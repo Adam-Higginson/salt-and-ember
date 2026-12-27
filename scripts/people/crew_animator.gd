@@ -59,6 +59,10 @@ const GESTURE_LINES: int = 4
 ## with a walk in a file of its own). Its first animation is taken, or the one
 ## named after a "#" in the path ("res://x.glb#Talk_with_Hands_Open").
 @export_file("*.glb") var walk_animation_from: String = ""
+## How fast [member walk_animation]'s feet go over the ground at its own pace, in metres a
+## second at the size the model is drawn. It's played slower or faster to match the
+## [member walker], so a planted foot stays where it is. 0 plays it as it comes.
+@export var walk_covers: float = 0.0
 ## Other animations to borrow the same way, by the name to play them as: a
 ## file each, made on the same skeleton, whose first animation is taken (the
 ## heron's drink, #207), or the one named after a "#" in the path.
@@ -256,7 +260,9 @@ func play_once(clip: StringName) -> float:
 ## frame; &"loop" round and round. A held or looping pose stays until
 ## [method direct] is called again or [method release_pose], whatever the
 ## conversation says. Returns whether the model has that clip to play.
-func direct(clip: StringName, mode: StringName = &"") -> bool:
+## A person can start [param from] seconds in and take [param over] seconds to get there.
+func direct(clip: StringName, mode: StringName = &"", from: float = 0.0,
+		over: float = -1.0) -> bool:
 	if not _has(clip):
 		return false
 	_down_at = &""
@@ -268,7 +274,7 @@ func direct(clip: StringName, mode: StringName = &"") -> bool:
 			get_tree().create_timer(character.clip_length(clip), false).timeout.connect(func() -> void:
 				if token == _pose_token:
 					release_pose())
-		return character.direct(clip, mode)
+		return character.direct(clip, mode, from, over)
 	_restore_loop()
 	var played: Animation = _animator.get_animation(clip)
 	# The clip is shared with the idle and the talks, so its own looping is
@@ -290,13 +296,13 @@ func direct(clip: StringName, mode: StringName = &"") -> bool:
 
 ## Lets the conversation and the walker drive the animation again after
 ## [method direct], playing what they say now.
-func release_pose() -> void:
+func release_pose(over: float = -1.0) -> void:
 	if not _directed:
 		return
 	_directed = false
 	_pose_token += 1
 	if character != null:
-		character.release_pose()
+		character.release_pose(over)
 	_restore_loop()
 	_show()
 
@@ -403,7 +409,12 @@ func _play(blend: float) -> void:
 	var wanted: StringName = animation
 	if _directed or _animator == null or wanted == &"" or not _animator.has_animation(wanted):
 		return
-	_animator.play(wanted, blend)
+	_animator.play(wanted, blend, _pace() if _mood == Mood.WALK else 1.0)
+
+
+# How fast to play the walk for the ground they cover.
+func _pace() -> float:
+	return walker.speed / walk_covers if walker != null and walk_covers > 0.0 else 1.0
 
 
 func _on_character_dressed(_shown: bool) -> void:

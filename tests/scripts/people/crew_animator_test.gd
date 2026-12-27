@@ -238,6 +238,23 @@ func test_walks_while_their_walker_moves_them() -> void:
 	assert_int(animator.mood).is_equal(CrewAnimator.Mood.IDLE)
 
 
+func test_the_walk_is_played_as_fast_as_the_ground_goes_by() -> void:
+	var animator: CrewAnimator = _animator()
+	animator.walk_animation = WALK
+	animator.walk_covers = 2.0
+	var walker: CrewWalker = CrewWalker.new()
+	auto_free(walker)
+	walker.speed = 1.0
+	animator.walker = walker
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+	player.get_animation_library(&"").add_animation(WALK, Animation.new())
+
+	animator.hear_walking(true)
+	assert_float(player.get_playing_speed()).is_equal_approx(0.5, 0.001)
+	animator.hear_walking(false)
+	assert_float(player.get_playing_speed()).is_equal_approx(1.0, 0.001)
+
+
 func test_a_line_said_on_the_move_is_walked_and_talked_once_they_stop() -> void:
 	var animator: CrewAnimator = _animator()
 	animator.walk_animation = WALK

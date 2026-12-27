@@ -53,8 +53,8 @@ transform = Transform3D(0.8321, 0, -0.5547, 0, 1, 0, 0.5547, 0, 0.8321, 36.5, 1.
 transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 9.87, 35.5)
 
 [node name="BellTowerSpot" type="Marker3D" parent="Spots"]
-editor_description = "Where the bell tower will stand (#301). The bell-ringer waits here until it does."
-transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 4.0, 26.61, 46.0)
+editor_description = "Where the bell-ringer stands, the bell rope hanging between his hands: move it with cine_ringer."
+transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 3.87, 26.61, 46.14)
 
 [node name="CottageDoor" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
@@ -331,7 +331,7 @@ coat_colour = Color(0.36, 0.5, 0.3, 1)
 home_animation = &"Idle"
 
 [node name="BellRinger" parent="." instance=ExtResource("7_cast")]
-transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 4.0, 26.61, 46.0)
+transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 3.87, 26.61, 46.14)
 person = ExtResource("5_bell")
 talk = &"bell_ringer"
 
