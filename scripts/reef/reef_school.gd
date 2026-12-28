@@ -40,7 +40,9 @@ const TRUST_AFTER: float = 3.0
 const STAGE: float = 6.0
 const FOLLOWS_WITHIN: float = 7.0
 ## A patient shoal stays this far in front of whoever follows, in metres.
-const KEEPS_AHEAD: float = 5.0
+const KEEPS_AHEAD: float = 4.0
+## And this far below them, so they stay in view, dipping over the last two stages, in metres.
+const LEADS_BELOW: float = 0.3
 ## How far they'll come to food on the water, in metres.
 const SMELLS: float = 11.0
 
@@ -328,9 +330,11 @@ func _decide(delta: float) -> void:
 			pace = plan.cruise * 2.2
 			if plan.patient and errand == Errand.LEADING and _follower_gap() < KEEPS_AHEAD:
 				# A quick swimmer never overtakes them, or loses them behind.
-				pace = clampf(watcher.velocity.length() * 1.2, pace, maxf(plan.dart, plan.calm))
-				# The fish go at the shoal's own pace too, or they string out behind it.
-				_hurry = pace - plan.cruise * 0.55
+				var quick: float = minf(watcher.velocity.length() * 1.2, maxf(plan.dart, plan.calm))
+				if quick > pace:
+					# The fish go at the shoal's own pace too, or they string out behind it.
+					pace = quick
+					_hurry = pace - plan.cruise * 0.55
 	if _meal.is_finite():
 		goal = _meal + Vector3.DOWN * 0.35
 		pace = plan.cruise * 1.8
@@ -444,6 +448,8 @@ func _lead(delta: float) -> bool:
 					errand = Errand.THERE
 					_left_behind = 0.0
 				_stage = _stage.move_toward(plan.leads_to, STAGE)
+			if plan.patient and with:
+				_stage.y = _leading_height()
 		Errand.THERE:
 			_stage = plan.leads_to
 			_left_behind = 0.0 if with and plan.patient else _left_behind + delta
@@ -455,6 +461,15 @@ func _lead(delta: float) -> bool:
 			if centre.distance_to(plan.home) < 1.0:
 				errand = Errand.HOME
 	return errand != Errand.HOME
+
+
+# Beside whoever follows, then down to where they're going.
+func _leading_height() -> float:
+	var left: float = Vector2(_stage.x, _stage.z).distance_to(
+			Vector2(plan.leads_to.x, plan.leads_to.z))
+	var beside: float = clampf(watcher.position.y - LEADS_BELOW,
+			minf(plan.leads_to.y, plan.home.y), -UNDER_SURFACE - plan.spread * 0.5)
+	return lerpf(plan.leads_to.y, beside, clampf(left / (STAGE * 2.0), 0.0, 1.0))
 
 
 func _follower_gap() -> float:

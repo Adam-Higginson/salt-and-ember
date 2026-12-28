@@ -120,6 +120,22 @@ func test_a_patient_shoal_keeps_ahead_of_a_quick_swimmer_and_stays_with_them() -
 	assert_int(school.errand).is_not_equal(ReefSchool.Errand.THERE)
 
 
+func test_a_patient_shoal_leads_at_the_height_of_whoever_follows() -> void:
+	var home: Vector3 = Vector3(24.0, -4.0, -20.0)
+	var plan: ReefSchoolPlan = _plan(home)
+	plan.leads = true
+	plan.patient = true
+	plan.calm = 4.2
+	plan.leads_to = Vector3(0.0, -4.5, -44.0)
+	var school: ReefSchool = _school(plan)
+	var here: Vector3 = home + Vector3(2.0, 3.0, 2.0)
+	school.watcher.see(STEP, here, Vector3(0.3, 0.0, 0.0), true, false)
+	_run(school, ReefSchool.TRUST_AFTER + 6.0)
+	assert_int(school.errand).is_equal(ReefSchool.Errand.LEADING)
+	# Up from where they live, to somebody swimming along the top.
+	assert_float(school.middle().y).is_greater(home.y + 1.0)
+
+
 func test_swimming_gently_among_friends_brings_them_along() -> void:
 	var plan: ReefSchoolPlan = _plan(Vector3(12.0, -3.0, -28.0))
 	plan.befriends = true
