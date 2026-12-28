@@ -38,3 +38,34 @@ func test_a_building_holds_at_its_eaves_and_not_in_its_plaster() -> void:
 	var body: StaticBody3D = _body("Cottage", Vector3(4, 12, 4))
 	assert_int(ClawMaterial.hold(body, Vector3(0, 5.5, 2))).is_equal(ClawMaterial.Hold.FIRM)
 	assert_int(ClawMaterial.hold(body, Vector3(0, -4.0, 2))).is_equal(ClawMaterial.Hold.NONE)
+
+
+func test_a_house_holds_at_its_door_and_roof_and_not_in_the_wall_between() -> void:
+	for path: String in ["res://scenes/props/home/cottage.tscn",
+			"res://scenes/props/home/jetty_cottage.tscn"]:
+		var house: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+		auto_free(house)
+		add_child(house)
+		# Wherever a house stands, whichever way it faces and whatever its size.
+		house.transform = Transform3D(Basis(Vector3.UP, 1.1).scaled(Vector3.ONE * 0.8),
+				Vector3(20, 3, -7))
+		var walls: Node = house.get_node(^"Walls")
+		var timber: Array = ClawMaterial.TIMBER[path.get_file()]
+		var door: AABB = timber[0]
+		var roof: AABB = timber[timber.size() - 1]
+		var wall: Vector3 = Vector3(0.0, roof.position.y - 0.3, -2.5)
+		assert_int(ClawMaterial.hold(walls, house.transform * door.get_center())) \
+				.is_equal(ClawMaterial.Hold.FIRM)
+		assert_int(ClawMaterial.hold(walls, house.transform * (wall + Vector3.UP * 0.6))) \
+				.is_equal(ClawMaterial.Hold.FIRM)
+		assert_int(ClawMaterial.hold(walls, house.transform * wall)) \
+				.is_equal(ClawMaterial.Hold.NONE)
+
+
+func test_nobody_can_be_hung_from_even_in_a_wooden_shop() -> void:
+	var shop: Node3D = Node3D.new()
+	auto_free(shop)
+	shop.name = "Tree"
+	var who: Crewmate = Crewmate.new()
+	shop.add_child(who)
+	assert_int(ClawMaterial.hold(who, Vector3.ZERO)).is_equal(ClawMaterial.Hold.NONE)
