@@ -108,6 +108,20 @@ void fragment() {
 	float net = caustics_at(vec3(v_spot.x, -2.0, v_spot.z), TIME, 1.0 + far * 0.05);
 	below += sunlight * water_glow * daylight * net * 0.30 * near * smoothstep(0.4, 2.2, v_spot.y - eye.y);
 	vec3 colour = mix(below, sky, through);
+	// A wave breaking overhead: a cloud of churned bubbles rolls by, lit from above, ragged at
+	// its edges and thinning behind.
+	Surf rolling = surf_at(v_spot.xz);
+	if (rolling.broken > 0.01) {
+		vec2 churns = v_spot.xz * 0.33 - rolling.way * TIME * 0.35;
+		float torn = texture(detail_a, churns).x * 0.6 + texture(detail_b, churns * 2.7 + 0.3).y * 0.4;
+		float cloud = smoothstep(-rolling.front * 1.7, -rolling.front * 0.4, rolling.behind)
+				* (1.0 - smoothstep(0.2, 4.0, rolling.behind))
+				* rolling.broken * smoothstep(0.08, 0.3, rolling.tall);
+		float thick = smoothstep(0.38, 0.75, cloud + (torn - 0.5) * 2.2 * step(0.01, cloud));
+		vec3 bubbles = (sunlight * 0.45 + vec3(0.30, 0.48, 0.52)) * daylight
+				* mix(0.45, 1.0, smoothstep(0.38, 0.62, torn));
+		colour = mix(colour, bubbles, thick * 0.9);
+	}
 	vec3 from = vec3(eye.x, min(eye.y - v_spot.y, -0.001), eye.z);
 	colour *= exp(-(soak + murk) * far);
 	// The haze between and the shafts in it are the lens's, already there: this only adds to them.

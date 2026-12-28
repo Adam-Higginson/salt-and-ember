@@ -51,8 +51,8 @@ Surf surf_at(vec2 spot) {
 	float grown = surf_height * surf_size(number, spot) * open * clamp(pow(1.6 / max(deep, 0.2), 0.3), 0.7, 1.6);
 	float most = 0.78 * deep + 0.09;
 	float strain = grown / most;
-	s.steep = smoothstep(0.35, 1.0, strain);
-	s.broken = smoothstep(0.85, 1.35, strain);
+	s.steep = smoothstep(0.28, 0.85, strain);
+	s.broken = smoothstep(0.66, 1.1, strain);
 	s.tall = min(grown, most);
 	s.behind = s.since * pace;
 	s.front = mix(3.2, 0.7, s.steep);

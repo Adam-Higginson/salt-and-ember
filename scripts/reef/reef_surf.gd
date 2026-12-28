@@ -64,8 +64,8 @@ static func at(spot: Vector2, time: float, height: float) -> ReefSurf:
 	var grown: float = height * _size(here.number, spot) * open \
 			* clampf(pow(1.6 / maxf(deep, 0.2), 0.3), 0.7, 1.6)
 	var most: float = 0.78 * deep + 0.09
-	here.steep = smoothstep(0.35, 1.0, grown / most)
-	here.broken = smoothstep(0.85, 1.35, grown / most)
+	here.steep = smoothstep(0.28, 0.85, grown / most)
+	here.broken = smoothstep(0.66, 1.1, grown / most)
 	here.tall = minf(grown, most)
 	var front: float = lerpf(3.2, 0.7, here.steep)
 	var along: float = here.behind / (front if here.behind < 0.0 else lerpf(4.2, 2.8, here.steep))
