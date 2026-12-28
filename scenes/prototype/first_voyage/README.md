@@ -8,7 +8,9 @@
 2. Let Clem count. Pan left and a little up to the single mast with a bow
    light. Try another run skipping the cards and lowering the glass immediately.
    Both routes should offer a reply, with different questions from Clem.
-3. Pick a reply. After Nell calls and the conversation ends, walk down the oak.
+3. Pick a reply. Nell calls from below. Follow Clem to the rail in the film.
+   Check the view down to Nell, then the twins turning to each other. Try
+   advancing quickly and lingering on the supper line. Walk down the oak.
    Open the journal to see the supper entry. Save, walk farther, then load.
    Check the entry remains, Clem stays at the rail and the boat outing stays off.
 

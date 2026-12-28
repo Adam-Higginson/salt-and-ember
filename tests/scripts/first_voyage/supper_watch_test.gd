@@ -28,13 +28,14 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 		return
 	var chose: bool = false
 	var called: bool = false
-	for step: int in 32:
+	for step: int in 270:
 		if not talk.is_active():
 			break
 		chose = chose or talk.choices_waiting() > 0
 		called = called or talk.shown_speaker() == &"nell"
 		talk.press()
 		await physics_ticks(runner, 2)
+	assert_bool(talk.is_active()).is_false()
 	assert_bool(chose).is_true()
 	assert_bool(called).is_true()
 	await physics_ticks(runner, 65)
