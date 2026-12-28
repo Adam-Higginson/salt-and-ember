@@ -59,7 +59,7 @@ const ROCKS: Array[Vector4] = [
 	Vector4(8.4, 36.6, 3.0, 0), Vector4(11.6, 35.2, 3.4, 172), Vector4(16.2, 36.2, 3.8, 14),
 	Vector4(20.4, 37.8, 4.0, 190), Vector4(24.8, 41, 4.4, 30), Vector4(28.2, 45.2, 3.6, 215),
 	Vector4(12.9, 31.8, 3.2, 0), Vector4(30, 51, 3.4, 60),
-	Vector4(-10.0, 17.6, 2.2, 40), Vector4(-9.6, 25.6, 2.2, 100),
+	Vector4(-9.3, 17.2, 2.5, 40), Vector4(-9.9, 25.4, 2.9, 100),
 	Vector4(9.6, 35.4, 4.4, 20), Vector4(12.9, 36.0, 5.0, 190), Vector4(15.4, 38.4, 5.4, 8),
 	Vector4(18.8, 40.2, 5.4, 205), Vector4(22.4, 42.4, 5.4, 26), Vector4(25.8, 45.6, 4.6, 200),
 	Vector4(11.2, 37.6, 4.0, 100), Vector4(13.4, 34.4, 2.0, 60), Vector4(6.4, 37.4, 3.2, -10),
@@ -530,7 +530,8 @@ func _flowers() -> void:
 		if steep > 0.75 and kind == GRASS:
 			for _tuft: int in 4:
 				var beside: Vector2 = at + Vector2(_random.randf() - 0.5, _random.randf() - 0.5) * 0.6
-				if _grows_at(beside, height):
+				var stands: Vector2 = BayFrame.seen(Vector3(beside.x, 0.0, beside.y))
+				if _grows_at(beside, height) and not HUT.has_point(stands):
 					_plant(plants, GRASS, beside, _random.randf_range(0.26, 0.42),
 							_random.randf() * 360.0)
 	var growth: UnderstoryPlanter = UnderstoryPlanter.new()

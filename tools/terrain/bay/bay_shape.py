@@ -131,6 +131,9 @@ def shape(base):
     roll *= 1 - 0.85 * smooth(5.4, 11.8, -r) * smooth(9.5, 20, d)
     easy = 0.02 + 0.085 * np.maximum(shore, 0) + 3.2 * smooth(3.5, 14, shore) + 60 * smooth(14, 22, shore)
     land = land + (np.minimum(land, easy) - land) * roll
+    # The flower bank is a round turfed one, not a cut face.
+    soft = gaussian_filter(land, 3.6)
+    land = land + (soft - land) * smooth(6.2, 7.6, -r) * smooth(9, 12, d) * (1 - smooth(25, 28, d)) * smooth(2.0, 4.5, shore)
     out = np.maximum(-shore, 0)
     bed = -0.15 * out - 0.75 * smooth(2.5, 9, out) - 0.3 * smooth(8, 15, out) - 3.2 * smooth(15, 28, out)
     bed -= 0.9 * smooth(0, 3, out) * smooth(13, 17, r)
@@ -174,7 +177,7 @@ def shape(base):
     where = np.where((off_high <= 0.1) & (d > 44) & (r > 6), GRASS, where)
     where = np.where((on_path < 0.95 + 0.12 * ripple) & (ground > 0.9), np.where(d < 58, SAND, EARTH), where)
     # The stair's stones are broader than a path, and no turf grows up through them.
-    where = np.where((on_path < 1.75) & (d > 31) & (d < 44) & (r < -7.6), SAND, where)
+    where = np.where((on_path < 1.4) & (d > 31) & (d < 44) & (r < -7.6), SAND, where)
     where = np.where((gap < wide * 0.95) & (d > 33), STREAM_BED, where)
     where = np.where((where == AUTO) & (d < 78) & (r > -27) & (r < 14), GRASS, where)
     where = np.where(touched, where, -1)

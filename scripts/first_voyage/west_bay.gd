@@ -274,7 +274,7 @@ func _brook() -> void:
 
 func _stair() -> void:
 	var line: Array[Vector3] = BayFrame.line(STAIR)
-	_underfoot(line, 3.6)
+	_underfoot(line, 2.9)
 	for i: int in range(1, line.size()):
 		var low: Vector3 = line[i - 1]
 		var high: Vector3 = line[i]
@@ -284,7 +284,7 @@ func _stair() -> void:
 		for j: int in count:
 			var at: Vector3 = low.lerp(high, (j + 0.5) / count) + Vector3.UP * 0.05
 			var turn: float = yaw + 0.17 * sin(j * 3.4 + i * 2.3)
-			var wide: float = 3.5 + 0.75 * sin(j * 7.4 + i * 1.9)
+			var wide: float = 2.85 + 0.6 * sin(j * 7.4 + i * 1.9)
 			at += run.normalized().cross(Vector3.UP) * 0.24 * sin(j * 5.1 + i * 2.7)
 			# Deep enough to reach the ground at both ends, where the hill falls away.
 			var deep: float = 0.46
@@ -295,7 +295,7 @@ func _stair() -> void:
 				deep = maxf(deep, at.y + 0.12 - GroundSnap.height_at(_terrain, end.x, end.z))
 			var stone: ThirdPartyModel = art(STONE_STEP, at + Vector3.UP * (0.04 - deep),
 					Vector3(tread, deep, wide), turn + PI / 2,
-					Color(1.15, 1.25, 1.35))
+					Color(0.92, 1.02, 1.08) * (1.0 + 0.12 * sin(j * 2.9 + i)))
 			if stone.model == null:
 				box(at - Vector3.UP * 0.16, Vector3(wide, 0.34, run.length() / count), STONE) \
 						.rotation.y = turn
@@ -388,11 +388,19 @@ func _pier() -> void:
 	spot("float_hook", sea_end + Vector3.UP * 0.2)
 
 
-func _flag(foot: Vector3, high: float, wide: float, lit: bool = true) -> void:
-	rod(foot - Vector3.UP * 0.46, foot + Vector3.UP * high, 0.08, oak)
+func _flag(foot: Vector3, high: float, wide: float, lit: bool = true,
+		stout: float = 1.0) -> void:
+	rod(foot - Vector3.UP * 0.46, foot + Vector3.UP * high, 0.08 * stout, oak)
 	var out: Vector3 = Vector3(BayFrame.RIGHT.x, 0, BayFrame.RIGHT.y)
 	var top: Vector3 = foot + Vector3.UP * (high - 0.16)
-	rod(top - out * 0.12, top + out * (wide + 0.16), 0.034, oak)
+	rod(top - out * 0.12 * stout, top + out * (wide + 0.16), 0.034 * stout, oak)
+	if stout > 1.0:
+		# Lashed on, and the cloth tied up at its corners.
+		for turn: int in 3:
+			rod(top + Vector3.UP * (turn * 0.06 - 0.09), top + Vector3.UP * (turn * 0.06 - 0.04),
+					0.1 * stout, ROPE)
+		for along: float in [0.14, wide]:
+			rod(top + out * (along - 0.03), top + out * (along + 0.03), 0.05 * stout, ROPE)
 	var cloth: StandardMaterial3D = StandardMaterial3D.new()
 	cloth.albedo_texture = FLAG
 	cloth.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -412,7 +420,7 @@ func _flags() -> void:
 	_flag(_ground(Vector2(-31, 70.8)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-20.2, 53.4)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-3.4, 63.7)), 2.2, 1.0)
-	_flag(_ground(BayFrame.spot(-4.15, 19.95)), 4.1, 1.35, false)
+	_flag(_ground(BayFrame.spot(-4.15, 19.95)), 4.1, 1.35, false, 1.5)
 	_flag(_ground(BayFrame.spot(20.8, 57.4)), 2.6, 1.25, false)
 
 
