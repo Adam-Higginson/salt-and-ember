@@ -11,10 +11,11 @@ For writing, `docs/voice.md` is the companion page: who each character is in one
 | The last evening at home | Belonging: a place you know, people who know you |
 | The chain breaking | Loss: the one thing you can't mend with your hands |
 | The ship | Relief: the stove is lit and nothing can reach you |
-| A new island | Wonder, with a little danger |
+| The fog, the deep and the night | Fear: something is there, and your light is small |
+| A new island | Wonder, with something wrong underneath |
 | The galley | Care: you made this for them, and they noticed |
 
-**What makes it ours:** a cosy Ocarina of Time where the map is a recipe and a song.
+**What makes it ours:** an Ocarina of Time where the map is a recipe and a song, and where the kitchen is warm because the sea is frightening.
 
 For hearts, damage and healing, read **Living embers** in [Combat](gdd/combat.md#combat) before changing the HUD or hit effects. Painted glass holds the player's warmth. The fog reaches in from the edges as that warmth fades, and a meal brings it back. Keep the fight readable throughout.
 
@@ -24,19 +25,23 @@ For the toolbar, prompts and inventory, follow [Player](gdd/player.md#player) an
 
 ## Principles
 
-The GDD's five pillars stand. Of the six principles first suggested, one is already a pillar (warmth against wilderness is *Safe hearth, dangerous shore*). Two sharpen pillars (rituals: *Hands-on*; curiosity: *Wonder*), and three are new (attachment, silence, placed by hand). The sixth here, more than one way, came later, from the test beach (#873). Each has a test.
+The GDD's five pillars stand. Of the six principles first suggested, one is already a pillar (warmth against wilderness is *Warm hearth, frightening dark*). Two sharpen pillars (rituals: *Hands-on*; curiosity: *Wonder*), and three are new (attachment, silence, placed by hand). *More than one way* came later, from the test beach (#873). The two about fear came on 28 December 2026 and lead the list, because the rest of the feeling hangs on them. Each has a test.
 
-1. **Attachment before loss.** Before the game takes something away, you have used it, been helped by it or helped it. You miss it because of what you did, not what you were told.
+1. **Cosiness comes from fear.** The stove is warm because of what's outside. Every warm place has a dark it keeps out, and every dark place makes you long for a warm one. So design them as pairs: a frightening place comes with its own homecoming (a lamp in a window, soup, somebody pleased to see you). Let the dark follow the player to the door, but never in. Let them see the light from far off before they reach it. Sometimes the warmth comes first, as on the last evening at home, or the pattern shows.
+   *Test: what did the player just come in from?*
+2. **Fear is earned.** Build it from quiet, darkness and things half seen. The player keeps control and can see a way back to the light. Every fright leads somewhere: to wonder, sadness, relief or a real threat. They can't all turn out to be friendly, or nobody stays afraid. Keep it rare: about one properly frightening place to an island, with real calm round it. Jump scares are allowed, but only after a build-up.
+   *Test: is it still frightening before anything appears?*
+3. **Attachment before loss.** Before the game takes something away, you have used it, been helped by it or helped it. You miss it because of what you did, not what you were told.
    *Test: what has the player done with this person or place before losing it?*
-2. **Rituals, not chores.** Cooking, rowing, tending the lantern, fishing: small things done by hand. A ritual changes or means more each time; one that only repeats gets shortened or cut.
+4. **Rituals, not chores.** Cooking, rowing, tending the lantern, fishing: small things done by hand. A ritual changes or means more each time; one that only repeats gets shortened or cut.
    *Test: is the fifth time still worth doing?*
-3. **Silence is a choice.** The score runs underneath (see the GDD's Music), but quiet is a tool. Some moments land harder with only the place: sea, wind, bells, people. Then the music coming back is an event.
+5. **Silence is a choice.** The score runs underneath (see the GDD's Music), but quiet is a tool. Some moments land harder with only the place: sea, wind, bells, people. Then the music coming back is an event.
    *Test: would this moment be stronger with less sound?*
-4. **Curiosity, not markers.** People, light and sound lead you. No markers, exclamation marks or quest log (the GDD's Quests). The one exception is the few handwritten words at the side of the screen that say what to do next (Adam, 23 December 2026): they say what, never where on the screen.
+6. **Curiosity, not markers.** People, light and sound lead you. No markers, exclamation marks or quest log (the GDD's Quests). The one exception is the few handwritten words at the side of the screen that say what to do next (Adam, 23 December 2026): they say what, never where on the screen.
    *Test: would a player find it with the overlay off?*
-5. **Placed by hand.** Every prop, path and person is somewhere for a reason. Models can be generated; where they go is authored.
+7. **Placed by hand.** Every prop, path and person is somewhere for a reason. Models can be generated; where they go is authored.
    *Test: can you say why it's here?*
-6. **More than one way.** An objective says what is wanted, never how to get it. A quest offers at least two real ways to finish, each good at something different: a net takes a few small fish quietly, the launcher takes one big one loudly, and buying one costs coins you earned somewhere else. The ways come from rules that hold everywhere (smell, noise, fire, the hook) rather than tricks scripted for one place, so players find ways we didn't plan. No way is marked as the right one, and any XP is for doing it well, not for which way was picked. Story moments that need one shape keep it: the chain breaking, the first fight with Stumpback.
+8. **More than one way.** An objective says what is wanted, never how to get it. A quest offers at least two real ways to finish, each good at something different: a net takes a few small fish quietly, the launcher takes one big one loudly, and buying one costs coins you earned somewhere else. The ways come from rules that hold everywhere (smell, noise, fire, the hook) rather than tricks scripted for one place, so players find ways we didn't plan. No way is marked as the right one, and any XP is for doing it well, not for which way was picked. Story moments that need one shape keep it: the chain breaking, the first fight with Stumpback.
    *Test: could two players finish this and have different stories to tell?*
 
 ## What we avoid
@@ -46,6 +51,8 @@ The GDD's five pillars stand. Of the six principles first suggested, one is alre
 - Music that never stops to breathe.
 - A menu where a place could be.
 - More stuff instead of better composition and light.
+- Gore, cruelty for its own sake, strobing, and lingering on a child being hurt. (The twins can be knocked about in a fight; it is never dwelt on.)
+- Anything frightening getting aboard once the stove is lit.
 
 ## Judging a new idea
 
@@ -89,7 +96,8 @@ The GDD's five pillars stand. Of the six principles first suggested, one is alre
 - 13 Dec 2026: the dialogue plays it straight. The humour across the home-island files was lame and the lines were too clipped, so toppers and constructed gags come off and fragments open into full sentences. Crisis scenes stay sparse. See `docs/voice.md`.
 - 13 Dec 2026: the captain keeps his dryness, as deliberate contrast to the lantern's eagerness. Nobody else gets to be dry.
 - 13 Dec 2026: your twin is named **Clem** (unisex; the twin is written they/them throughout). The speaker id stays `twin`.
-- 23 Dec 2026: objectives have more than one way to complete them (principle 6). It came out of the test beach (#873), where a crab can be fought, baited, lured or sneaked past, and fishing will have both a net and the launcher. A fish can also be bought: that takes coins, from other quests or found around the island, while fishing is free but less direct.
+- 23 Dec 2026: objectives have more than one way to complete them (the principle *More than one way*). It came out of the test beach (#873), where a crab can be fought, baited, lured or sneaked past, and fishing will have both a net and the launcher. A fish can also be bought: that takes coins, from other quests or found around the island, while fishing is free but less direct.
+- 28 Dec 2026: the game should have fear in it, and the cosiness comes from the fear (Adam). The pitch, pillar 2, the feelings and the first two principles say so. The ship stays safe once her stove is lit.
 
 ## Friction log
 
