@@ -8,8 +8,8 @@ tess: Well, you’ll want a roof before it rains.
 - Can we pick some thyme for Nell? -> pick
 
 ~ pick
-tess: Help yourself, love. Little purple flowers beside the watering can. Leave the roots in, mind.
-tess: Take a few other things while you’re here. Those tomatoes won’t wait another day.
+tess: One sprig for Nell, love. Little purple flowers beside the watering can. Leave the roots in, mind.
+tess: Mind the tomatoes. I’ve promised those to the market.
 -> END
 
 ~ reminder

@@ -159,6 +159,8 @@ func _action() -> String:
 	var plant: Gatherable3D = garden.nearest(player)
 	if plant == null:
 		return ""
+	if plant.item != Garden.THYME:
+		return "Inspect %s" % plant.item.display_name
 	if not garden.invited:
 		return "%s · Ask Tess first" % plant.item.display_name
 	return plant.prompt(player)
@@ -176,11 +178,14 @@ func _use() -> void:
 				section, DialogueState.new()):
 			await talk.set_aside
 			if not garden.invited:
-				garden.allow_picking()
+				garden.permit_thyme(true)
 				_write(DayPages.THYME)
 		return
 	var plant: Gatherable3D = garden.nearest(player)
 	if plant == null:
+		return
+	if plant.item != Garden.THYME:
+		notes.tell(Garden.INSPECTIONS[plant.item.id])
 		return
 	if not garden.invited:
 		garden.tess.head.say_now("Over here, love. Mind my beans!")
@@ -189,18 +194,13 @@ func _use() -> void:
 		notes.tell("Your hands are full.")
 		return
 	player.reach_out()
-	if plant.item == Garden.THYME:
-		# A trellis can hide Clem's bubble. Give this memory the regular banner.
-		notes.tell("", 0.0)
-		clem.head.hush(true)
-		_linger = 0.6
-		_write(DayPages.HOMEWARD)
-		talk.preview(DialogueLibrary.find(&"supper_garden"), player, clem,
-				&"gran", DialogueState.new())
-	else:
-		player.turn_towards(plant.global_position, 0.2)
-		notes.tell(plant.item.lore, 2.5)
-		_save()
+	# A trellis can hide Clem's bubble. Give this memory the regular banner.
+	notes.tell("", 0.0)
+	clem.head.hush(true)
+	_linger = 0.6
+	_write(DayPages.HOMEWARD)
+	talk.preview(DialogueLibrary.find(&"supper_garden"), player, clem,
+			&"gran", DialogueState.new())
 
 
 func _process(_delta: float) -> void:

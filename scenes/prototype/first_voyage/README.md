@@ -14,9 +14,9 @@
 4. Walk down the winding stairs. Stop, let Clem catch up or take a shortcut.
    Head through the wood gate to the bean trellises. Read the supper journal
    and talk to Tess. Try both replies on separate runs.
-5. Harvest a vegetable first. Open the inventory, then reload. The crop
-   should still be gone and in the inventory, and the thyme should still be
-   growing beside the watering can. Each harvest updates the checkpoint.
+5. Inspect a vegetable before and after speaking to Tess. Check the inventory,
+   then reload. Vegetables should stay in their beds. Only the thyme by the
+   watering can is yours to pick, once, after Tess gives permission.
 6. Pick the thyme and walk across the bridge by the mill. Head down to Nell’s
    step with Clem or cut ahead. The journal should remember the way home.
    The boat outing and clawshots stay off.

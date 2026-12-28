@@ -13,6 +13,15 @@ const CHILLI: Item = preload("res://data/items/chilli.tres")
 const PARSLEY: Item = preload("res://data/items/parsley.tres")
 const SHOOTS: Item = preload("res://data/items/bean_shoots.tres")
 
+const INSPECTIONS: Dictionary[StringName, String] = {
+	&"tomato": "Ripe enough for soup. Tess has saved these for market.",
+	&"lettuce": "Crisp leaves. I’d slice a tomato over them.",
+	&"onion": "Even the little ones make my eyes water when I chop them.",
+	&"chilli": "One of these would give a whole pot of soup a kick.",
+	&"parsley": "Nell snips a little over the fish just before serving.",
+	&"bean_shoots": "Tess is keeping these for the next row of beans.",
+}
+
 var crops: Array[Gatherable3D] = []
 var tess: Crewmate
 var invited: bool = false
@@ -48,6 +57,7 @@ func _bed(item: Item, x: float, z: float) -> void:
 	var plant: Gatherable3D = PICK.instantiate() as Gatherable3D
 	plant.name = item.id
 	plant.item = item
+	plant.takes = false
 	plant.position = Vector3(x, 25.22, z)
 	# The bean plot is level. Its soil sits above the bank, particularly by the wall.
 	plant.get_node(^"GroundSnap").free()
@@ -92,10 +102,12 @@ func nearest(player: Player3D) -> Gatherable3D:
 	return best
 
 
-func allow_picking() -> void:
-	invited = true
+func permit_thyme(allowed: bool) -> void:
+	invited = allowed
 	for crop: Gatherable3D in crops:
-		crop.set_pickable(true)
+		# Gatherable3D.pick can also be called directly, outside the detector.
+		crop.takes = invited and crop.item == THYME
+		crop.set_pickable(crop.takes)
 
 
 func harvest() -> Array[String]:
@@ -107,7 +119,6 @@ func harvest() -> Array[String]:
 
 
 func restore(allowed: bool, picked: Array) -> void:
-	invited = allowed
 	for crop: Gatherable3D in crops:
 		crop.restore({"bare": true} if picked.has(String(crop.item.id)) else {})
-		crop.set_pickable(invited)
+	permit_thyme(allowed)
