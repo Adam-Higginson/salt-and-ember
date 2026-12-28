@@ -10,27 +10,72 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/inn/down.glb" id="x2"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/inn/up.glb" id="x3"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/inn/bridge.glb" id="x4"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/glass.glb" id="x5"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/door.glb" id="x6"]
-[ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_sign.gd" id="x7"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/sign.glb" id="x8"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/table.glb" id="x9"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/supper.glb" id="x10"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/lamp.glb" id="x11"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/stool.glb" id="x12"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/flowers.glb" id="x13"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/mat.glb" id="x14"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/chamberstick.tscn" id="x15"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/log_basket.tscn" id="x16"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/round_rag_rug.tscn" id="x17"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/inn/jar.glb" id="x18"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="x19"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="x20"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/chimney_smoke.tscn" id="x21"]
-[ext_resource type="Script" path="res://scripts/terrain/quay_wall.gd" id="x22"]
-[ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_quay.gd" id="x23"]
-[ext_resource type="Shader" path="res://shaders/hearth_flame.gdshader" id="x24"]
-[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="x25"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/lived.glb" id="x5"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/guest.glb" id="x6"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/glass.glb" id="x7"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/door.glb" id="x8"]
+[ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_sign.gd" id="x9"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/sign.glb" id="x10"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/table.glb" id="x11"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/supper.glb" id="x12"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/lamp.glb" id="x13"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/stool.glb" id="x14"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/flowers.glb" id="x15"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/mat.glb" id="x16"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/chamberstick.tscn" id="x17"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/log_basket.tscn" id="x18"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/round_rag_rug.tscn" id="x19"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/jar.glb" id="x20"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="x21"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/fallen_plaster.webp" id="x22"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/damp.webp" id="x23"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/crack.webp" id="x24"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/scuffs.webp" id="x25"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/soot.webp" id="x26"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/grit.webp" id="x27"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/footprints.webp" id="x28"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/spill.webp" id="x29"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hearth_chair.tscn" id="x30"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/knitting_bag.tscn" id="x31"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/braided_hearth_rug.tscn" id="x32"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/oval_door_mat.tscn" id="x33"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/boots.tscn" id="x34"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hung_coat.tscn" id="x35"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/coat_hooks.tscn" id="x36"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/harbour_painting.tscn" id="x37"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/sea_pinks.tscn" id="x38"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/foxgloves.tscn" id="x39"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/sheltered_bay.tscn" id="x40"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/red_sail_print.tscn" id="x41"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_herbs.tscn" id="x42"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/garlic_braid.tscn" id="x43"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/net_bag_onions.tscn" id="x44"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bottled_ship.tscn" id="x45"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/quay_basil.tscn" id="x46"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/lavender.tscn" id="x47"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/window_cushion.tscn" id="x48"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/half_read_book.tscn" id="x49"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/rope_coil.tscn" id="x50"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/yarn_basket.tscn" id="x51"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/kit_bag.tscn" id="x52"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/accordion.tscn" id="x53"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/heron.tscn" id="x54"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/folded_blankets.tscn" id="x55"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_stool.tscn" id="x56"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/face_down_book.tscn" id="x57"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hung_net.tscn" id="x58"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/sea_chest_tripo.tscn" id="x59"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/blanket_stack.tscn" id="x60"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="x61"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/chimney_smoke.tscn" id="x62"]
+[ext_resource type="Script" path="res://scripts/terrain/quay_wall.gd" id="x63"]
+[ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_quay.gd" id="x64"]
+[ext_resource type="Shader" path="res://shaders/hearth_flame.gdshader" id="x65"]
+[ext_resource type="Shader" path="res://shaders/inn_fire.gdshader" id="x66"]
+[ext_resource type="Shader" path="res://shaders/spark.gdshader" id="x67"]
+[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="x68"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/light_window.png" id="x69"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/light_door.png" id="x70"]
 [ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_sound.gd" id="snd"]
 [ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="zone"]
 
@@ -108,92 +153,133 @@ size = Vector3(2.1256, 0.72, 0.42)
 [sub_resource type="BoxShape3D" id="Wall3"]
 size = Vector3(1.8008, 0.72, 0.42)
 
-[sub_resource type="ShaderMaterial" id="MFlame0"]
-shader = ExtResource("x24")
-shader_parameter/seed = 0.3
-shader_parameter/intensity = 0.8
-shader_parameter/speed = 1.6
-shader_parameter/core = Color(1, 0.76, 0.32, 1)
-shader_parameter/body = Color(1, 0.4, 0.05, 1)
+[sub_resource type="ShaderMaterial" id="FireWalk"]
+resource_local_to_scene = true
+render_priority = 1
+shader = ExtResource("x66")
+shader_parameter/half_extents = Vector3(0.3, 0.575, 0.44)
 
-[sub_resource type="QuadMesh" id="QFlame0"]
-material = SubResource("MFlame0")
-size = Vector2(0.44, 0.56)
+[sub_resource type="BoxMesh" id="FireBox"]
+resource_local_to_scene = true
+material = SubResource("FireWalk")
+size = Vector3(0.6, 1.15, 0.88)
 
-[sub_resource type="ShaderMaterial" id="MFlame1"]
-shader = ExtResource("x24")
-shader_parameter/seed = 2.0
-shader_parameter/intensity = 0.8
-shader_parameter/speed = 1.6
-shader_parameter/core = Color(1, 0.76, 0.32, 1)
-shader_parameter/body = Color(1, 0.4, 0.05, 1)
+[sub_resource type="FastNoiseLite" id="BlotchNoise"]
+noise_type = 1
+frequency = 0.014
+fractal_octaves = 4
 
-[sub_resource type="QuadMesh" id="QFlame1"]
-material = SubResource("MFlame1")
-size = Vector2(0.3, 0.42)
+[sub_resource type="NoiseTexture2D" id="Blotches"]
+width = 256
+height = 256
+generate_mipmaps = true
+seamless = true
+noise = SubResource("BlotchNoise")
 
-[sub_resource type="ShaderMaterial" id="MFlame2"]
-shader = ExtResource("x24")
-shader_parameter/seed = 3.6999999999999997
-shader_parameter/intensity = 0.8
-shader_parameter/speed = 1.6
-shader_parameter/core = Color(1, 0.76, 0.32, 1)
-shader_parameter/body = Color(1, 0.4, 0.05, 1)
+[sub_resource type="Gradient" id="SparkFadeG"]
+offsets = PackedFloat32Array(0, 0.4, 0.8, 1)
+colors = PackedColorArray(1, 0.8, 0.4, 1, 1, 0.42, 0.08, 1, 0.7, 0.1, 0.02, 0.7, 0.3, 0.03, 0, 0)
 
-[sub_resource type="QuadMesh" id="QFlame2"]
-material = SubResource("MFlame2")
-size = Vector2(0.32, 0.46)
+[sub_resource type="GradientTexture1D" id="SparkFade"]
+gradient = SubResource("SparkFadeG")
+use_hdr = true
 
-[sub_resource type="ShaderMaterial" id="MFlame3"]
-shader = ExtResource("x24")
-shader_parameter/seed = 5.3999999999999995
-shader_parameter/intensity = 0.8
-shader_parameter/speed = 1.6
-shader_parameter/core = Color(1, 0.76, 0.32, 1)
-shader_parameter/body = Color(1, 0.4, 0.05, 1)
+[sub_resource type="ShaderMaterial" id="SparkPaint"]
+shader = ExtResource("x67")
+shader_parameter/brightness = 3.0
 
-[sub_resource type="QuadMesh" id="QFlame3"]
-material = SubResource("MFlame3")
-size = Vector2(0.34, 0.5)
+[sub_resource type="QuadMesh" id="SparkQuad"]
+material = SubResource("SparkPaint")
 
-[sub_resource type="ShaderMaterial" id="MFlame4"]
-shader = ExtResource("x24")
-shader_parameter/seed = 7.1
-shader_parameter/intensity = 0.8
-shader_parameter/speed = 1.6
-shader_parameter/core = Color(1, 0.76, 0.32, 1)
-shader_parameter/body = Color(1, 0.4, 0.05, 1)
+[sub_resource type="ParticleProcessMaterial" id="SparkRise"]
+emission_shape = 3
+emission_box_extents = Vector3(0.16, 0.03, 0.26)
+direction = Vector3(0.12, 1, 0)
+spread = 14.0
+initial_velocity_min = 0.35
+initial_velocity_max = 0.95
+gravity = Vector3(-0.05, 0.25, 0)
+scale_min = 0.012
+scale_max = 0.026
+color_ramp = SubResource("SparkFade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+turbulence_noise_scale = 1.6
+turbulence_influence_min = 0.05
+turbulence_influence_max = 0.16
 
-[sub_resource type="QuadMesh" id="QFlame4"]
-material = SubResource("MFlame4")
-size = Vector2(0.24, 0.3)
+[sub_resource type="Gradient" id="PuffG"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.42, 1, 1, 1, 0)
 
-[sub_resource type="ShaderMaterial" id="MFlame5"]
-shader = ExtResource("x24")
-shader_parameter/seed = 8.8
-shader_parameter/intensity = 0.8
-shader_parameter/speed = 1.6
-shader_parameter/core = Color(1, 0.76, 0.32, 1)
-shader_parameter/body = Color(1, 0.4, 0.05, 1)
+[sub_resource type="GradientTexture2D" id="Puff"]
+width = 64
+height = 64
+gradient = SubResource("PuffG")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.98, 0.5)
 
-[sub_resource type="QuadMesh" id="QFlame5"]
-material = SubResource("MFlame5")
-size = Vector2(0.2, 0.26)
+[sub_resource type="StandardMaterial3D" id="SteamPaint"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Puff")
+billboard_mode = 3
+billboard_keep_scale = true
+proximity_fade_enabled = true
+proximity_fade_distance = 0.06
 
-[sub_resource type="ShaderMaterial" id="MFlame6"]
-shader = ExtResource("x24")
-shader_parameter/seed = 10.5
-shader_parameter/intensity = 0.8
-shader_parameter/speed = 1.6
-shader_parameter/core = Color(1, 0.76, 0.32, 1)
-shader_parameter/body = Color(1, 0.4, 0.05, 1)
+[sub_resource type="QuadMesh" id="SteamQuad"]
+material = SubResource("SteamPaint")
 
-[sub_resource type="QuadMesh" id="QFlame6"]
-material = SubResource("MFlame6")
-size = Vector2(0.2, 0.28)
+[sub_resource type="Gradient" id="SteamFadeG"]
+offsets = PackedFloat32Array(0, 0.18, 0.55, 1)
+colors = PackedColorArray(1, 0.86, 0.72, 0, 1, 0.86, 0.72, 0.17, 0.92, 0.84, 0.84, 0.08, 0.85, 0.8, 0.86, 0)
+
+[sub_resource type="GradientTexture1D" id="SteamFade"]
+gradient = SubResource("SteamFadeG")
+use_hdr = true
+
+[sub_resource type="Curve" id="SteamGrowC"]
+_data = [Vector2(0, 0.3), 0.0, 0.8, 0, 0, Vector2(1, 1), 0.5, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="SteamGrow"]
+curve = SubResource("SteamGrowC")
+
+[sub_resource type="ParticleProcessMaterial" id="KettleSteamRise"]
+emission_shape = 1
+emission_sphere_radius = 0.024
+direction = Vector3(0.25, 1, -0.5)
+spread = 9.0
+initial_velocity_min = 0.21
+initial_velocity_max = 0.36
+gravity = Vector3(0, 0.06, 0)
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.14
+scale_max = 0.24
+scale_curve = SubResource("SteamGrow")
+color_ramp = SubResource("SteamFade")
+
+[sub_resource type="ParticleProcessMaterial" id="SoupSteamRise"]
+emission_shape = 1
+emission_sphere_radius = 0.0204
+direction = Vector3(0, 1, 0)
+spread = 9.0
+initial_velocity_min = 0.084
+initial_velocity_max = 0.144
+gravity = Vector3(0, 0.06, 0)
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.119
+scale_max = 0.204
+scale_curve = SubResource("SteamGrow")
+color_ramp = SubResource("SteamFade")
 
 [sub_resource type="ShaderMaterial" id="MBayFlame"]
-shader = ExtResource("x24")
+shader = ExtResource("x65")
 shader_parameter/seed = 0.7
 shader_parameter/intensity = 1.1
 shader_parameter/speed = 0.5
@@ -203,7 +289,7 @@ material = SubResource("MBayFlame")
 size = Vector2(0.05, 0.1)
 
 [sub_resource type="ShaderMaterial" id="MMantelFlame"]
-shader = ExtResource("x24")
+shader = ExtResource("x65")
 shader_parameter/seed = 2.8
 shader_parameter/intensity = 1.1
 shader_parameter/speed = 0.5
@@ -213,7 +299,7 @@ material = SubResource("MMantelFlame")
 size = Vector2(0.05, 0.1)
 
 [sub_resource type="ShaderMaterial" id="MCandleFlame"]
-shader = ExtResource("x24")
+shader = ExtResource("x65")
 shader_parameter/seed = 4.9
 shader_parameter/intensity = 1.1
 shader_parameter/speed = 0.5
@@ -223,13 +309,33 @@ material = SubResource("MCandleFlame")
 size = Vector2(0.04000000000000001, 0.08000000000000002)
 
 [sub_resource type="ShaderMaterial" id="MBedsideFlame"]
-shader = ExtResource("x24")
+shader = ExtResource("x65")
 shader_parameter/seed = 7.000000000000001
 shader_parameter/intensity = 1.1
 shader_parameter/speed = 0.5
 
 [sub_resource type="QuadMesh" id="QBedsideFlame"]
 material = SubResource("MBedsideFlame")
+size = Vector2(0.04000000000000001, 0.08000000000000002)
+
+[sub_resource type="ShaderMaterial" id="MPressFlame"]
+shader = ExtResource("x65")
+shader_parameter/seed = 9.1
+shader_parameter/intensity = 1.1
+shader_parameter/speed = 0.5
+
+[sub_resource type="QuadMesh" id="QPressFlame"]
+material = SubResource("MPressFlame")
+size = Vector2(0.05, 0.1)
+
+[sub_resource type="ShaderMaterial" id="MDeskFlame"]
+shader = ExtResource("x65")
+shader_parameter/seed = 11.2
+shader_parameter/intensity = 1.1
+shader_parameter/speed = 0.5
+
+[sub_resource type="QuadMesh" id="QDeskFlame"]
+material = SubResource("MDeskFlame")
 size = Vector2(0.04000000000000001, 0.08000000000000002)
 
 [sub_resource type="StandardMaterial3D" id="LampGlass"]
@@ -678,6 +784,70 @@ cast_shadow = 0
 position = Vector3(-3.5, 5.65, 2.025)
 size = Vector3(0.8, 2.7, 1.05)
 material = SubResource("stone")
+use_collision = true
+layers = 0
+cast_shadow = 0
+
+[node name="ChairBox" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.625, 0.45, 0.85)
+size = Vector3(0.75, 0.9, 0.7)
+material = SubResource("wood")
+use_collision = true
+layers = 0
+cast_shadow = 0
+
+[node name="BucketBox" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.525, 0.15, 3.06)
+size = Vector3(0.35, 0.3, 0.36)
+material = SubResource("wood")
+use_collision = true
+layers = 0
+cast_shadow = 0
+
+[node name="CoilBox" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.425, 0.1, 4.725)
+size = Vector3(0.65, 0.2, 0.65)
+material = SubResource("wood")
+use_collision = true
+layers = 0
+cast_shadow = 0
+
+[node name="CrockBox" type="CSGBox3D" parent="Fittings"]
+position = Vector3(1.24, 0.3, 0.52)
+size = Vector3(0.24, 0.6, 0.24)
+material = SubResource("wood")
+use_collision = true
+layers = 0
+cast_shadow = 0
+
+[node name="YarnBox" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.5, 0.15, 3.625)
+size = Vector3(0.36, 0.3, 0.35)
+material = SubResource("wood")
+use_collision = true
+layers = 0
+cast_shadow = 0
+
+[node name="KitBagBox" type="CSGBox3D" parent="Fittings"]
+position = Vector3(1.635, 3.3, 0.875)
+size = Vector3(0.43, 0.6, 0.55)
+material = SubResource("wood")
+use_collision = true
+layers = 0
+cast_shadow = 0
+
+[node name="ReadingBox" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.75, 3.205, 2.75)
+size = Vector3(0.4, 0.41, 0.4)
+material = SubResource("wood")
+use_collision = true
+layers = 0
+cast_shadow = 0
+
+[node name="SeaChestBox" type="CSGBox3D" parent="Fittings"]
+position = Vector3(1.55, 3.25, 5.825)
+size = Vector3(0.7, 0.5, 0.55)
+material = SubResource("wood")
 use_collision = true
 layers = 0
 cast_shadow = 0
@@ -1140,15 +1310,20 @@ use_collision = true
 layers = 0
 cast_shadow = 0
 
-[node name="Look" type="Node3D" parent="." node_paths=PackedStringArray("lamps", "fire", "flames", "lamp_flames", "rooms", "panes", "past")]
+[node name="Look" type="Node3D" parent="." node_paths=PackedStringArray("low_sun", "lamps", "fire", "in_the_grate", "flames", "sparks", "indoors", "lamp_flames", "rooms", "panes", "past")]
 script = ExtResource("x0")
-lamps = [NodePath("SignGlow"), NodePath("BayGlow"), NodePath("MantelGlow"), NodePath("CandleGlow"), NodePath("LoftGlow"), NodePath("DoorSpill"), NodePath("BaySpill"), NodePath("SillSpill")]
+low_sun = [NodePath("SunThroughBay"), NodePath("SunThroughDoor")]
+lamps = [NodePath("SignGlow"), NodePath("BayGlow"), NodePath("MantelGlow"), NodePath("CandleGlow"), NodePath("LoftGlow"), NodePath("DeskGlow"), NodePath("LandingGlow"), NodePath("DoorSpill"), NodePath("BaySpill"), NodePath("SillSpill")]
 fire = NodePath("FireGlow")
-flames = [NodePath("Flame0"), NodePath("Flame1"), NodePath("Flame2"), NodePath("Flame3"), NodePath("Flame4"), NodePath("Flame5"), NodePath("Flame6")]
-lamp_flames = [NodePath("BayFlame"), NodePath("MantelFlame"), NodePath("CandleFlame"), NodePath("BedsideFlame")]
+in_the_grate = NodePath("GrateGlow")
+flames = NodePath("Flames")
+sparks = NodePath("Sparks")
+indoors = [NodePath("Down"), NodePath("Up"), NodePath("Door"), NodePath("Lived"), NodePath("Guest"), NodePath("BayTable"), NodePath("FireTable"), NodePath("SpareStool"), NodePath("FireStool0"), NodePath("FireStool1"), NodePath("FireStool2"), NodePath("BarStool0"), NodePath("BarStool1"), NodePath("DeskStool")]
+blotches = SubResource("Blotches")
+lamp_flames = [NodePath("BayFlame"), NodePath("MantelFlame"), NodePath("CandleFlame"), NodePath("BedsideFlame"), NodePath("PressFlame"), NodePath("DeskFlame")]
 rooms = [NodePath("RoomDown"), NodePath("RoomUp")]
 panes = NodePath("Glass")
-past = [NodePath("Down"), NodePath("Door")]
+past = [NodePath("Down"), NodePath("Door"), NodePath("Up")]
 
 [node name="Outside" parent="Look" instance=ExtResource("x1")]
 
@@ -1158,115 +1333,773 @@ past = [NodePath("Down"), NodePath("Door")]
 
 [node name="Bridge" parent="Look" instance=ExtResource("x4")]
 
-[node name="Glass" parent="Look" instance=ExtResource("x5")]
+[node name="Lived" parent="Look" instance=ExtResource("x5")]
 
-[node name="Door" parent="Look" instance=ExtResource("x6")]
+[node name="Guest" parent="Look" instance=ExtResource("x6")]
+
+[node name="Glass" parent="Look" instance=ExtResource("x7")]
+
+[node name="Door" parent="Look" instance=ExtResource("x8")]
 position = Vector3(3.03, 0, 0.36)
 rotation = Vector3(0, 1.6232, 0)
 
-[node name="Sign" parent="Look" instance=ExtResource("x8")]
-script = ExtResource("x7")
+[node name="Sign" parent="Look" instance=ExtResource("x10")]
+script = ExtResource("x9")
 position = Vector3(4.86, 2.88, -0.16)
 scale = Vector3(1.25, 1.25, 1.25)
 
-[node name="BayTable" parent="Look" instance=ExtResource("x9")]
+[node name="BayTable" parent="Look" instance=ExtResource("x11")]
 position = Vector3(-0.5, 0, 0.42)
 rotation = Vector3(0, 0.3491, 0)
 
-[node name="Supper" parent="Look/BayTable" instance=ExtResource("x10")]
+[node name="Supper" parent="Look/BayTable" instance=ExtResource("x12")]
 position = Vector3(0, 0.74, 0)
 rotation = Vector3(0, -0.3491, 0)
 
-[node name="TableLamp" parent="Look/BayTable" instance=ExtResource("x11")]
+[node name="TableLamp" parent="Look/BayTable" instance=ExtResource("x13")]
 position = Vector3(0, 0.74, -0.04)
 
-[node name="FireTable" parent="Look" instance=ExtResource("x9")]
+[node name="FireTable" parent="Look" instance=ExtResource("x11")]
 position = Vector3(-1.95, 0, 4)
 rotation = Vector3(0, 0.9599, 0)
 
-[node name="SpareStool" parent="Look" instance=ExtResource("x12")]
+[node name="SpareStool" parent="Look" instance=ExtResource("x14")]
 position = Vector3(-0.5, 0, 1.42)
 rotation = Vector3(0, 0.1745, 0)
 
-[node name="FireStool0" parent="Look" instance=ExtResource("x12")]
+[node name="FireStool0" parent="Look" instance=ExtResource("x14")]
 position = Vector3(-1, 0, 4)
 
-[node name="FireStool1" parent="Look" instance=ExtResource("x12")]
+[node name="FireStool1" parent="Look" instance=ExtResource("x14")]
 position = Vector3(-2.9, 0, 4)
 rotation = Vector3(0, 0.6458, 0)
 
-[node name="FireStool2" parent="Look" instance=ExtResource("x12")]
+[node name="FireStool2" parent="Look" instance=ExtResource("x14")]
 position = Vector3(-1.95, 0, 3.05)
 rotation = Vector3(0, 1.2915, 0)
 
-[node name="BarStool0" parent="Look" instance=ExtResource("x12")]
+[node name="BarStool0" parent="Look" instance=ExtResource("x14")]
 position = Vector3(1.68, 0, 2.75)
 rotation = Vector3(0, 0.1396, 0)
 scale = Vector3(1, 1.35, 1)
 
-[node name="BarStool1" parent="Look" instance=ExtResource("x12")]
+[node name="BarStool1" parent="Look" instance=ExtResource("x14")]
 position = Vector3(1.68, 0, 3.45)
 rotation = Vector3(0, 0.5411, 0)
 scale = Vector3(1, 1.35, 1)
 
-[node name="FireTableFlowers" parent="Look/FireTable" instance=ExtResource("x13")]
+[node name="FireTableFlowers" parent="Look/FireTable" instance=ExtResource("x15")]
 position = Vector3(-0.36, 0.74, 0.05)
 
-[node name="CandleMat" parent="Look/FireTable" instance=ExtResource("x14")]
+[node name="CandleMat" parent="Look/FireTable" instance=ExtResource("x16")]
 position = Vector3(-0.12, 0.7405, 0.18)
 
-[node name="Chamberstick" parent="Look/FireTable" instance=ExtResource("x15")]
+[node name="Chamberstick" parent="Look/FireTable" instance=ExtResource("x17")]
 position = Vector3(-0.12, 0.747, 0.18)
 rotation = Vector3(0, 0.6981, 0)
 
-[node name="MantelFlowers" parent="Look" instance=ExtResource("x13")]
+[node name="MantelFlowers" parent="Look" instance=ExtResource("x15")]
 position = Vector3(-3.03, 1.7, 2.45)
 rotation = Vector3(0, 1.2217, 0)
 scale = Vector3(1.7, 1.7, 1.7)
 
-[node name="MantelLamp" parent="Look" instance=ExtResource("x11")]
+[node name="MantelLamp" parent="Look" instance=ExtResource("x13")]
 position = Vector3(-3.02, 1.7, 1.5)
 
-[node name="LogBasket" parent="Look" instance=ExtResource("x16")]
+[node name="LogBasket" parent="Look" instance=ExtResource("x18")]
 position = Vector3(-3.42, 0, 0.82)
 rotation = Vector3(0, 1.5708, 0)
 
-[node name="LoftRug" parent="Look" instance=ExtResource("x17")]
+[node name="LoftRug" parent="Look" instance=ExtResource("x19")]
 position = Vector3(0.6, 3.004, 2.75)
 scale = Vector3(1.2, 1.2, 1.2)
 
-[node name="BarFlowers" parent="Look" instance=ExtResource("x18")]
+[node name="BarFlowers" parent="Look" instance=ExtResource("x20")]
 position = Vector3(3.2, 0.951, 2.36)
 rotation = Vector3(0, 1.9199, 0)
 scale = Vector3(1.1, 1.1, 1.1)
 
-[node name="BedsideCandle" parent="Look" instance=ExtResource("x15")]
+[node name="DeskCandle" parent="Look" instance=ExtResource("x17")]
+position = Vector3(-1.18, 3.743, 0.84)
+rotation = Vector3(0, 1.0472, 0)
+
+[node name="BedsideCandle" parent="Look" instance=ExtResource("x17")]
 position = Vector3(1.55, 3.553, 3.76)
 rotation = Vector3(0, -0.5236, 0)
 
-[node name="DeskStool" parent="Look" instance=ExtResource("x12")]
+[node name="DeskStool" parent="Look" instance=ExtResource("x14")]
 position = Vector3(-0.5, 3.003, 1.35)
 rotation = Vector3(0, 0.5236, 0)
 
-[node name="QuayFlowers" parent="Look" instance=ExtResource("x19")]
+[node name="QuayFlowers" parent="Look" instance=ExtResource("x21")]
 position = Vector3(-3.72, 0, -0.95)
 rotation = Vector3(0, 3.1416, 0)
 scale = Vector3(0.62, 0.62, 0.62)
 
-[node name="HangingLantern" parent="." instance=ExtResource("x20")]
+[node name="Marks" type="Node3D" parent="Look"]
+
+[node name="PlasterByNet" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -3.83, 0.62, 4.66)
+size = Vector3(0.95, 0.24, 0.95)
+texture_albedo = ExtResource("x22")
+modulate = Color(0.96, 0.84, 0.72, 1)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="DampByStairs" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -3.83, 2.15, 5.02)
+size = Vector3(0.75, 0.24, 0.95)
+texture_albedo = ExtResource("x23")
+modulate = Color(1, 1, 1, 0.5)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="CrackByFern" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -3.83, 0.72, 3.42)
+size = Vector3(0.9, 0.24, 1.3)
+texture_albedo = ExtResource("x24")
+modulate = Color(1, 1, 1, 0.7)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="DampUnderWindow" type="Decal" parent="Look/Marks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -2.72, 0.62, 0.32)
+size = Vector3(0.5, 0.24, 0.62)
+texture_albedo = ExtResource("x23")
+modulate = Color(1, 1, 1, 0.5)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="PlasterByDoor" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0.436, 0, 0.9, 0.9, 0, -0.436, 0, 1, 0, 1.62, 0.34, 0.32)
+size = Vector3(0.5, 0.24, 0.42)
+texture_albedo = ExtResource("x22")
+modulate = Color(0.96, 0.84, 0.72, 1)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="CrackOverWindow" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0.937, 0, -0.35, -0.35, 0, -0.937, 0, 1, 0, -3.5, 2.38, 0.32)
+size = Vector3(0.6, 0.24, 0.8)
+texture_albedo = ExtResource("x24")
+modulate = Color(1, 1, 1, 0.65)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="PlasterByPicture" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, -1, 0, -0.6, 0, 0.8, -0.8, 0, -0.6, 3.83, 0.7, 1.68)
+size = Vector3(1, 0.24, 0.62)
+texture_albedo = ExtResource("x22")
+modulate = Color(0.96, 0.84, 0.72, 1)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="ScuffsAtPantry" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, 2.05, 0.55, 4.91)
+size = Vector3(0.55, 0.24, 0.55)
+texture_albedo = ExtResource("x25")
+modulate = Color(0.5, 0.38, 0.32, 0.6)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="CrackAtPantry" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.954, 0, 0.3, -0.3, 0, -0.954, 0, -1, 0, 2.12, 2.2, 4.91)
+size = Vector3(0.6, 0.24, 0.9)
+texture_albedo = ExtResource("x24")
+modulate = Color(1, 1, 1, 0.6)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="PlasterUnderBoard" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, -1, 0, 0.954, 0, -0.3, 0.3, 0, 0.954, 1.63, 0.52, 5.62)
+size = Vector3(0.5, 0.24, 0.8)
+texture_albedo = ExtResource("x22")
+modulate = Color(0.96, 0.84, 0.72, 1)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="DampAtFoot" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, 1.2, 0.9, 6.18)
+size = Vector3(0.6, 0.24, 0.9)
+texture_albedo = ExtResource("x23")
+modulate = Color(1, 1, 1, 0.45)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="SootOnHood" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -3.18, 2.18, 2.1)
+size = Vector3(1.15, 0.7, 1.15)
+texture_albedo = ExtResource("x26")
+modulate = Color(1, 1, 1, 0.75)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="SootOnCheek" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -3.12, 1.12, 2.62)
+size = Vector3(0.5, 0.24, 0.8)
+texture_albedo = ExtResource("x26")
+modulate = Color(1, 1, 1, 0.55)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="SootOnCheek2" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -3.12, 1.2, 1.42)
+size = Vector3(0.45, 0.24, 0.7)
+texture_albedo = ExtResource("x26")
+modulate = Color(1, 1, 1, 0.45)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="SandAtDoor" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, 2.3, 0.01, 1.5)
+size = Vector3(1.2, 0.24, 1.2)
+texture_albedo = ExtResource("x27")
+modulate = Color(1, 1, 1, 0.75)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="SandAtDoor2" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.766, 2.75, 0.01, 0.6)
+size = Vector3(0.8, 0.24, 0.8)
+texture_albedo = ExtResource("x27")
+modulate = Color(1, 1, 1, 0.7)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="PrintsIn" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.788, 0, 0.6157, 0, 1, 0, -0.6157, 0, -0.788, 1.75, 0.01, 1.95)
+size = Vector3(1.15, 0.24, 1.15)
+texture_albedo = ExtResource("x28")
+modulate = Color(1, 1, 1, 0.55)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="PrintsOn" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.9703, 0, 0.2419, 0, 1, 0, -0.2419, 0, -0.9703, 1.12, 0.01, 2.95)
+size = Vector3(1.15, 0.24, 1.15)
+texture_albedo = ExtResource("x28")
+modulate = Color(1, 1, 1, 0.34)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="PrintsToFire" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.1736, 0, 0.9848, 0, 1, 0, -0.9848, 0, -0.1736, -0.1, 0.01, 2.35)
+size = Vector3(1.1, 0.24, 1.1)
+texture_albedo = ExtResource("x28")
+modulate = Color(1, 1, 1, 0.26)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="AleByStool" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.5, 0, -0.866, 0, 1, 0, 0.866, 0, -0.5, 1.3, 0.01, 3.75)
+size = Vector3(0.62, 0.24, 0.62)
+texture_albedo = ExtResource("x29")
+modulate = Color(0.6, 0.45, 0.42, 0.55)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="AleByTable" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, -1.1, 0.01, 4.62)
+size = Vector3(0.5, 0.24, 0.5)
+texture_albedo = ExtResource("x29")
+modulate = Color(0.6, 0.45, 0.42, 0.45)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="AleOnBar" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, -0.9659, 2.3, 0.95, 3.3)
+size = Vector3(0.26, 0.1, 0.26)
+texture_albedo = ExtResource("x29")
+modulate = Color(1, 1, 1, 0.5)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="StoolScuffs" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.2588, 0, -0.9659, 0, 1, 0, 0.9659, 0, -0.2588, 1.4, 0.01, 2.7)
+size = Vector3(0.55, 0.24, 0.55)
+texture_albedo = ExtResource("x25")
+modulate = Color(1, 1, 1, 0.5)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="ShavingsByLogs" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, -0.1736, -3.05, 0.01, 1.08)
+size = Vector3(0.55, 0.24, 0.55)
+texture_albedo = ExtResource("x27")
+modulate = Color(1, 1, 1, 0.9)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="AshOnHearth" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.86, 0.18, 2)
+size = Vector3(1, 0.16, 0.62)
+texture_albedo = ExtResource("x26")
+modulate = Color(1, 1, 1, 0.7)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="AshOnFlags" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.5, 0.01, 2.1)
+size = Vector3(1.1, 0.24, 0.8)
+texture_albedo = ExtResource("x26")
+modulate = Color(1, 1, 1, 0.45)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="LoftCrack" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, -1.6, 4.25, 6.18)
+size = Vector3(1, 0.24, 1.6)
+texture_albedo = ExtResource("x24")
+modulate = Color(1, 1, 1, 0.65)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="LoftDamp" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -3.75, 4.35, 3.85)
+size = Vector3(0.95, 0.24, 1.3)
+texture_albedo = ExtResource("x23")
+modulate = Color(1, 1, 1, 0.55)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="LoftPlaster2" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 1, 0, 0.968, 0, -0.25, -0.25, 0, -0.968, -3.75, 3.5, 3.3)
+size = Vector3(0.8, 0.24, 0.5)
+texture_albedo = ExtResource("x22")
+modulate = Color(0.96, 0.84, 0.72, 1)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="LoftCrack2" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, 3.75, 4.55, 2.6)
+size = Vector3(1, 0.24, 1.5)
+texture_albedo = ExtResource("x24")
+modulate = Color(1, 1, 1, 0.6)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="BreastSoot" type="Decal" parent="Look/Marks"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -3.2, 3.6, 2.35)
+size = Vector3(0.8, 0.24, 1)
+texture_albedo = ExtResource("x26")
+modulate = Color(1, 1, 1, 0.35)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="PartitionCrack" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.968, 0, -0.25, 0.25, 0, -0.968, 0, -1, 0, 1.95, 4.6, 4.04)
+size = Vector3(0.7, 0.24, 1.1)
+texture_albedo = ExtResource("x24")
+modulate = Color(1, 1, 1, 0.55)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="LandingDamp" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, 3.3, 4.75, 6.18)
+size = Vector3(0.7, 0.24, 1)
+texture_albedo = ExtResource("x23")
+modulate = Color(1, 1, 1, 0.45)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="DeskScuffs" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, -0.1736, -0.45, 3.005, 1.55)
+size = Vector3(0.8, 0.24, 0.8)
+texture_albedo = ExtResource("x25")
+modulate = Color(1, 1, 1, 0.6)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="BedScuffs" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.9848, 0, -0.1736, 0, 1, 0, 0.1736, 0, -0.9848, 1.75, 3.005, 3)
+size = Vector3(0.6, 0.24, 0.6)
+texture_albedo = ExtResource("x25")
+modulate = Color(1, 1, 1, 0.45)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="StairheadScuffs" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.8192, 0, -0.5736, 0, 1, 0, 0.5736, 0, -0.8192, -3.35, 3.005, 5)
+size = Vector3(0.9, 0.24, 0.9)
+texture_albedo = ExtResource("x25")
+modulate = Color(1, 1, 1, 0.55)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="InkOnBoards" type="Decal" parent="Look/Marks"]
+transform = Transform3D(-0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, -0.766, 0.12, 3.005, 1.12)
+size = Vector3(0.24, 0.24, 0.24)
+texture_albedo = ExtResource("x29")
+modulate = Color(0.35, 0.4, 0.6, 0.7)
+normal_fade = 0.55
+upper_fade = 0.2
+lower_fade = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_length = 4.0
+cull_mask = 1024
+
+[node name="HearthChair" parent="Look" instance=ExtResource("x30")]
+position = Vector3(-2.62, 0.008, 0.84)
+rotation = Vector3(0, -0.4189, 0)
+
+[node name="Knitting" parent="Look" instance=ExtResource("x31")]
+position = Vector3(-2.02, 0.008, 0.62)
+rotation = Vector3(0, 0.5236, 0)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="HearthRug" parent="Look" instance=ExtResource("x32")]
+position = Vector3(-2.15, 0.01, 2.05)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="DoorMat" parent="Look" instance=ExtResource("x33")]
+position = Vector3(2.42, 0.01, 0.98)
+rotation = Vector3(0, 0.0698, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="DryingBoots" parent="Look" instance=ExtResource("x34")]
+position = Vector3(-2.95, 0.178, 2.6)
+rotation = Vector3(0, 1.3963, 0)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="CoatByDoor" parent="Look" instance=ExtResource("x35")]
+position = Vector3(1.46, 1.86, 0.345)
+scale = Vector3(0.86, 0.86, 0.86)
+
+[node name="OilskinHooks" parent="Look" instance=ExtResource("x36")]
+position = Vector3(-1.98, 1.88, 5.262)
+rotation = Vector3(0, 3.1416, 0)
+scale = Vector3(0.92, 0.92, 0.92)
+
+[node name="HarbourPainting" parent="Look" instance=ExtResource("x37")]
+position = Vector3(-3.82, 1.12, 4.42)
+rotation = Vector3(0, 1.5708, -0.0279)
+
+[node name="SeaPinks" parent="Look" instance=ExtResource("x38")]
+position = Vector3(-3.82, 1.2, 3.66)
+rotation = Vector3(0, 1.5708, 0.0209)
+scale = Vector3(1, 1, 1)
+
+[node name="Foxgloves" parent="Look" instance=ExtResource("x39")]
+position = Vector3(-3.82, 1, 3.14)
+rotation = Vector3(0, 1.5708, -0.0419)
+scale = Vector3(0.72, 0.72, 0.72)
+
+[node name="StairPicture" parent="Look" instance=ExtResource("x40")]
+position = Vector3(-0.95, 2.35, 6.17)
+rotation = Vector3(0, 3.1416, 0.0262)
+scale = Vector3(0.62, 0.62, 0.62)
+
+[node name="StairPrint" parent="Look" instance=ExtResource("x41")]
+position = Vector3(-2.15, 3.4, 6.17)
+rotation = Vector3(0, 3.1416, 0)
+scale = Vector3(0.7, 0.7, 0.7)
+
+[node name="BeamHerbs" parent="Look" instance=ExtResource("x42")]
+position = Vector3(3.02, 1.84, 2.3)
+
+[node name="Garlic" parent="Look" instance=ExtResource("x43")]
+position = Vector3(2.06, 1.42, 4.86)
+
+[node name="Onions" parent="Look" instance=ExtResource("x44")]
+position = Vector3(1.9, 2.43, 4.55)
+scale = Vector3(0.85, 0.85, 0.85)
+
+[node name="BottledShip" parent="Look" instance=ExtResource("x45")]
+position = Vector3(-3.05, 1.7, 2)
+rotation = Vector3(0, 1.5708, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="BaySillBasil" parent="Look" instance=ExtResource("x46")]
+position = Vector3(0.62, 0.896, -0.42)
+scale = Vector3(0.62, 0.62, 0.62)
+
+[node name="BaySillLavender" parent="Look" instance=ExtResource("x47")]
+position = Vector3(-1.68, 0.896, -0.42)
+scale = Vector3(0.42, 0.42, 0.42)
+
+[node name="BayCushion" parent="Look" instance=ExtResource("x48")]
+position = Vector3(0.42, 0.452, -0.2)
+rotation = Vector3(0, 1.0821, 0)
+
+[node name="BayCushion2" parent="Look" instance=ExtResource("x48")]
+position = Vector3(-1.52, 0.452, -0.22)
+rotation = Vector3(0, -1.0472, 0)
+
+[node name="HalfReadBook" parent="Look" instance=ExtResource("x49")]
+position = Vector3(-0.35, 0.452, -0.52)
+rotation = Vector3(0, 0.2094, 0)
+scale = Vector3(0.85, 0.85, 0.85)
+
+[node name="NetCoil" parent="Look" instance=ExtResource("x50")]
+position = Vector3(-3.42, 0.008, 4.72)
+scale = Vector3(0.72, 0.72, 0.72)
+
+[node name="YarnBasket" parent="Look" instance=ExtResource("x51")]
+position = Vector3(-3.5, 0.008, 3.62)
+scale = Vector3(0.78, 0.78, 0.78)
+
+[node name="KitBag" parent="Look" instance=ExtResource("x52")]
+position = Vector3(1.62, 3.003, 0.86)
+rotation = Vector3(0, -0.4363, 0)
+
+[node name="GuestAccordion" parent="Look" instance=ExtResource("x53")]
+position = Vector3(2.35, 3.485, 0.76)
+rotation = Vector3(0, 0.2618, 0)
+
+[node name="GuestCoat" parent="Look" instance=ExtResource("x35")]
+position = Vector3(1.18, 4.86, 4.03)
+rotation = Vector3(0, 3.1416, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="BedPicture" parent="Look" instance=ExtResource("x38")]
+position = Vector3(2.4, 4.25, 4.03)
+rotation = Vector3(0, 3.1416, 0)
+scale = Vector3(1.1, 1.1, 1.1)
+
+[node name="BedPicture2" parent="Look" instance=ExtResource("x54")]
+position = Vector3(3.25, 4.18, 4.03)
+rotation = Vector3(0, 3.1416, 0.0384)
+scale = Vector3(0.72, 0.72, 0.72)
+
+[node name="BreastPicture" parent="Look" instance=ExtResource("x41")]
+position = Vector3(-3.2, 4.12, 2.02)
+rotation = Vector3(0, 1.5708, -0.0314)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="GuestBoots" parent="Look" instance=ExtResource("x34")]
+position = Vector3(1.75, 3.003, 2.05)
+rotation = Vector3(0, -1.2217, 0)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="BedBlankets" parent="Look" instance=ExtResource("x55")]
+position = Vector3(2.85, 3.52, 2.22)
+rotation = Vector3(0, 0.0524, 0)
+
+[node name="WashRug" parent="Look" instance=ExtResource("x33")]
+position = Vector3(-2.6, 3.004, 1.35)
+scale = Vector3(0.85, 0.85, 0.85)
+
+[node name="ReadingStool" parent="Look" instance=ExtResource("x56")]
+position = Vector3(-2.75, 3.004, 2.75)
+rotation = Vector3(0, 0.3491, 0)
+
+[node name="ReadingBook" parent="Look" instance=ExtResource("x57")]
+position = Vector3(-2.75, 3.414, 2.75)
+rotation = Vector3(0, 1.0472, 0)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="LandingNet" parent="Look" instance=ExtResource("x58")]
+position = Vector3(0.75, 4.95, 6.16)
+rotation = Vector3(0, 3.1416, 0)
+
+[node name="LandingChest" parent="Look" instance=ExtResource("x59")]
+position = Vector3(1.55, 3.003, 5.82)
+rotation = Vector3(0, 3.1416, 0)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="LandingBlankets" parent="Look" instance=ExtResource("x60")]
+position = Vector3(1.55, 3.52, 5.82)
+rotation = Vector3(0, 0.1745, 0)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="PressLamp" parent="Look" instance=ExtResource("x13")]
+position = Vector3(2.85, 4.823, 5.92)
+
+[node name="HangingLantern" parent="." instance=ExtResource("x61")]
 light_energy = 1.6
 light_range = 6.5
 still_light = true
 position = Vector3(1.45, 2.43, 2.3)
 scale = Vector3(1.3, 1.3, 1.3)
 
-[node name="Smoke" parent="." instance=ExtResource("x21")]
+[node name="Smoke" parent="." instance=ExtResource("x62")]
 position = Vector3(-3.5, 7.55, 2.02)
 
 [node name="SeaWall1" type="StaticBody3D" parent="."]
 position = Vector3(2.5, 0.36, -2.55)
 rotation = Vector3(0, 2.7533, 0)
-script = ExtResource("x22")
+script = ExtResource("x63")
 
 [node name="Shape" type="CollisionShape3D" parent="SeaWall1"]
 shape = SubResource("Wall0")
@@ -1274,7 +2107,7 @@ shape = SubResource("Wall0")
 [node name="SeaWall2" type="StaticBody3D" parent="."]
 position = Vector3(0.3, 0.36, -3.15)
 rotation = Vector3(0, 3.0061, 0)
-script = ExtResource("x22")
+script = ExtResource("x63")
 
 [node name="Shape" type="CollisionShape3D" parent="SeaWall2"]
 shape = SubResource("Wall1")
@@ -1282,7 +2115,7 @@ shape = SubResource("Wall1")
 [node name="SeaWall3" type="StaticBody3D" parent="."]
 position = Vector3(-1.8, 0.36, -3.225)
 rotation = Vector3(0, -3.0667, 0)
-script = ExtResource("x22")
+script = ExtResource("x63")
 
 [node name="Shape" type="CollisionShape3D" parent="SeaWall3"]
 shape = SubResource("Wall2")
@@ -1290,49 +2123,50 @@ shape = SubResource("Wall2")
 [node name="SeaWall4" type="StaticBody3D" parent="."]
 position = Vector3(-3.575, 0.36, -2.825)
 rotation = Vector3(0, -2.7445, 0)
-script = ExtResource("x22")
+script = ExtResource("x63")
 
 [node name="Shape" type="CollisionShape3D" parent="SeaWall4"]
 shape = SubResource("Wall3")
 
 [node name="Paving" type="Node3D" parent="." node_paths=PackedStringArray("deck")]
-script = ExtResource("x23")
+script = ExtResource("x64")
 deck = NodePath("../Stone")
 
-[node name="Flame0" type="MeshInstance3D" parent="Look"]
-position = Vector3(-3.42, 0.66, 2.02)
-mesh = SubResource("QFlame0")
+[node name="Flames" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.43, 0.895, 2.02)
+mesh = SubResource("FireBox")
 cast_shadow = 0
 
-[node name="Flame1" type="MeshInstance3D" parent="Look"]
-position = Vector3(-3.38, 0.59, 1.84)
-mesh = SubResource("QFlame1")
+[node name="Sparks" type="GPUParticles3D" parent="Look"]
+position = Vector3(-3.42, 0.6, 2.02)
 cast_shadow = 0
+amount = 16
+lifetime = 1.5
+randomness = 0.6
+preprocess = 1.5
+visibility_aabb = AABB(-0.6, -0.4, -0.7, 1.2, 1.8, 1.4)
+process_material = SubResource("SparkRise")
+draw_pass_1 = SubResource("SparkQuad")
 
-[node name="Flame2" type="MeshInstance3D" parent="Look"]
-position = Vector3(-3.38, 0.61, 2.2)
-mesh = SubResource("QFlame2")
+[node name="KettleSteam" type="GPUParticles3D" parent="Look"]
+position = Vector3(-3.34, 0.95, 1.77)
 cast_shadow = 0
+amount = 12
+lifetime = 2.4
+preprocess = 2.4
+visibility_aabb = AABB(-0.4, -0.2, -0.4, 0.8, 1.2, 0.8)
+process_material = SubResource("KettleSteamRise")
+draw_pass_1 = SubResource("SteamQuad")
 
-[node name="Flame3" type="MeshInstance3D" parent="Look"]
-position = Vector3(-3.48, 0.63, 1.95)
-mesh = SubResource("QFlame3")
+[node name="SoupSteam" type="GPUParticles3D" parent="Look"]
+position = Vector3(-0.5, 0.83, 0.55)
 cast_shadow = 0
-
-[node name="Flame4" type="MeshInstance3D" parent="Look"]
-position = Vector3(-3.3, 0.53, 2.08)
-mesh = SubResource("QFlame4")
-cast_shadow = 0
-
-[node name="Flame5" type="MeshInstance3D" parent="Look"]
-position = Vector3(-3.32, 0.51, 1.74)
-mesh = SubResource("QFlame5")
-cast_shadow = 0
-
-[node name="Flame6" type="MeshInstance3D" parent="Look"]
-position = Vector3(-3.34, 0.52, 2.32)
-mesh = SubResource("QFlame6")
-cast_shadow = 0
+amount = 8
+lifetime = 2.4
+preprocess = 2.4
+visibility_aabb = AABB(-0.4, -0.2, -0.4, 0.8, 1.2, 0.8)
+process_material = SubResource("SoupSteamRise")
+draw_pass_1 = SubResource("SteamQuad")
 
 [node name="BayFlame" type="MeshInstance3D" parent="Look"]
 position = Vector3(-0.5, 0.975, 0.38)
@@ -1354,6 +2188,16 @@ position = Vector3(1.55, 3.691, 3.76)
 mesh = SubResource("QBedsideFlame")
 cast_shadow = 0
 
+[node name="PressFlame" type="MeshInstance3D" parent="Look"]
+position = Vector3(2.85, 5.058, 5.92)
+mesh = SubResource("QPressFlame")
+cast_shadow = 0
+
+[node name="DeskFlame" type="MeshInstance3D" parent="Look"]
+position = Vector3(-1.18, 3.881, 0.84)
+mesh = SubResource("QDeskFlame")
+cast_shadow = 0
+
 [node name="BayChimney" type="MeshInstance3D" parent="Look"]
 position = Vector3(-0.5, 1.005, 0.38)
 mesh = SubResource("LampChimney")
@@ -1364,18 +2208,36 @@ position = Vector3(-3.02, 1.965, 1.5)
 mesh = SubResource("LampChimney")
 cast_shadow = 0
 
+[node name="PressChimney" type="MeshInstance3D" parent="Look"]
+position = Vector3(2.85, 5.088, 5.92)
+mesh = SubResource("LampChimney")
+cast_shadow = 0
+
 [node name="FireGlow" type="OmniLight3D" parent="Look"]
-position = Vector3(-2.62, 0.9, 2.02)
-light_color = Color(1, 0.56, 0.24, 1)
-omni_range = 7
+position = Vector3(-2.55, 0.95, 2.02)
+light_color = Color(1, 0.54, 0.22, 1)
+omni_range = 7.5
 omni_attenuation = 1.1
 shadow_enabled = true
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x25")
-base_energy = 1.9
-amount = 0.2
+script = ExtResource("x68")
+base_energy = 1.75
+amount = 0.24
 speed = 5
+
+[node name="GrateGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-3.34, 0.66, 2.02)
+light_color = Color(1, 0.42, 0.12, 1)
+omni_range = 1.3
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x68")
+base_energy = 0.75
+amount = 0.3
+speed = 8
 
 [node name="SignGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(5.05, 2.35, -1)
@@ -1385,8 +2247,21 @@ omni_attenuation = 1.1
 shadow_enabled = false
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x25")
+script = ExtResource("x68")
 base_energy = 1.5
+amount = 0.08
+speed = 2
+
+[node name="LandingGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(2.7, 5, 5.6)
+light_color = Color(1, 0.62, 0.28, 1)
+omni_range = 4.5
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x68")
+base_energy = 1
 amount = 0.08
 speed = 2
 
@@ -1398,8 +2273,8 @@ omni_attenuation = 1.1
 shadow_enabled = true
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x25")
-base_energy = 1
+script = ExtResource("x68")
+base_energy = 0.72
 amount = 0.07
 speed = 2
 
@@ -1411,8 +2286,8 @@ omni_attenuation = 1.1
 shadow_enabled = false
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x25")
-base_energy = 1.15
+script = ExtResource("x68")
+base_energy = 0.85
 amount = 0.1
 speed = 2.5
 
@@ -1424,21 +2299,34 @@ omni_attenuation = 1.1
 shadow_enabled = false
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x25")
+script = ExtResource("x68")
 base_energy = 0.5
+amount = 0.08
+speed = 2
+
+[node name="DeskGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-1.05, 4, 0.78)
+light_color = Color(1, 0.62, 0.28, 1)
+omni_range = 4.2
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x68")
+base_energy = 0.8
 amount = 0.08
 speed = 2
 
 [node name="LoftGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(1.5, 3.95, 3.6)
 light_color = Color(1, 0.62, 0.28, 1)
-omni_range = 5.5
+omni_range = 6.5
 omni_attenuation = 1.1
 shadow_enabled = true
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x25")
-base_energy = 1.3
+script = ExtResource("x68")
+base_energy = 2.3
 amount = 0.07
 speed = 2
 
@@ -1477,6 +2365,34 @@ shadow_enabled = false
 shadow_bias = 0.04
 light_specular = 0.6
 light_cull_mask = 4294966271
+
+[node name="SunThroughBay" type="SpotLight3D" parent="Look"]
+transform = Transform3D(-0.9595, -0.1463, 0.2406, 0, 0.8544, 0.5196, -0.2816, 0.4986, -0.8198, 0.75, 4.2, -5)
+light_color = Color(1, 0.5, 0.13, 1)
+light_energy = 70
+spot_range = 13
+spot_angle = 9.6
+spot_attenuation = 0.7
+shadow_enabled = true
+shadow_bias = 0.04
+light_specular = 0.25
+light_cull_mask = 1024
+light_projector = ExtResource("x69")
+shadow_caster_mask = 524288
+
+[node name="SunThroughDoor" type="SpotLight3D" parent="Look"]
+transform = Transform3D(-0.9755, -0.1219, 0.1831, 0, 0.8324, 0.5541, -0.22, 0.5405, -0.8121, 3.6, 4.6, -5)
+light_color = Color(1, 0.5, 0.13, 1)
+light_energy = 60
+spot_range = 13
+spot_angle = 9.5
+spot_attenuation = 0.7
+shadow_enabled = true
+shadow_bias = 0.04
+light_specular = 0.25
+light_cull_mask = 1024
+light_projector = ExtResource("x70")
+shadow_caster_mask = 524288
 
 [node name="RoomDown" type="ReflectionProbe" parent="Look"]
 position = Vector3(0, 1.2, 2.75)

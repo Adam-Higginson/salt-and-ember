@@ -5,7 +5,8 @@
 Written in the inn's own space, the one its scene uses: X towards the bakery, Y up from the
 quay's paving, Z back into the cliff, in metres. `g` turns that into Blender's. Whatever stands on
 something is given that thing's height, so nothing floats. The parts are outside, down, up, sign,
-door, table, stool, supper, flowers, lamp, bridge and glass; name some to build only those.
+door, table, stool, supper, flowers, lamp, bridge, glass, and lived and guest, which
+are what people have left about on each floor; name some to build only those.
 """
 import math
 import os
@@ -66,7 +67,7 @@ def mats():
             ("Wood", "7a4526", .8, 0), ("WoodPale", "b98a54", .8, 0), ("Iron", IRON, .6, .2),
             ("Brass", BRASS, .4, .5), ("Glaze", "e9e0cf", .4, 0), ("Cloth", "a33a31", .95, 0),
             ("Rope", "c9a86a", .95, 0), ("Ember", "ff6a1e", .9, 0), ("Leaf", "4d7a35", .9, 0),
-            ("Glass", "3f6f5a", .3, 0)]:
+            ("Glass", "3f6f5a", .3, 0), ("Char", "2a1a14", .95, 0)]:
         M[name] = kit.coat(name, H(colour), rough, metal)
 
 
@@ -779,7 +780,7 @@ def flags(region, wide=.66, deep=.52):
 
 def downstairs():
     obs = [box(-3.88, 3.88, -.06, -.018, -.02, 6.25, "Flag", "4b434d", 0, 0, 0)]
-    lid = kit.thing("Flag", [g(x, -.018, z) for x, z in bay_line(-.02)], [(0, 1, 2, 3)], M["Flag"], False)
+    lid = kit.thing("Flag", [g(x, .002, z) for x, z in bay_line(-.02)], [(0, 1, 2, 3)], M["Flag"], False)
     obs.append(tint(lid, "4b434d"))
     obs += flags([(-3.86, .3), (3.86, .3), (3.86, 6.22), (-3.86, 6.22)])
     obs += flags([(-1.96, .3), (-1.46, -.78), (.46, -.78), (.96, .3)])
@@ -854,7 +855,18 @@ def hearth():
             y += tall
             i += 1
     soot = "241a1c"
-    obs.append(box(-3.84, -3.72, 0, 1.55, z0 + .3, z1 - .3, "Stone", soot, 0, .01, 4))
+    obs.append(box(-3.84, -3.78, 0, 1.55, z0 + .3, z1 - .3, "Stone", soot, 0, .01, 4))
+    # Its back is brick, black but for where the fire has burnt it clean.
+    clean = lambda y, z: max(0, 1 - math.hypot((y - .55) / .42, (z - 2.02) / .4))  # noqa: E731
+    for row in range(14):
+        y, z = .17 + row * .1, z0 + .3 - (.11 if row % 2 else 0)
+        while z < z1 - .3:
+            a, b = max(z, z0 + .3), min(z + .215, z1 - .3)
+            if b - a > .03:
+                c = Vector(H(R.choice(["33262a", "2b2024", "3a2a29"]))).lerp(Vector(H("7a4a38")), .75 * clean(y + .05, (a + b) / 2))
+                brick = kit.block("Stone", (.07, b - a - .012, .088), M["Stone"], g(-3.755 + R.uniform(-.006, .006), y + .05, (a + b) / 2), .012, .006, 2, R.uniform(0, 50))
+                obs.append(kit.paint(brick, .3, 14, lambda q, k, c=c: tuple(c), R.uniform(0, 99)))
+            z += .215
     obs.append(box(-3.84, face - .06, 0, .17, z0 + .3, z1 - .3, "Stone", "3a2c2a", 0, .008, 3))
     # Its hood leans back to the wall as it climbs.
     rows = [(1.68, face + .02), (2.0, face - .06), (2.35, face - .16), (2.82, face - .3)]
@@ -904,16 +916,24 @@ def hearth():
     for i in range(1, 7):
         z = 1.66 + .72 * i / 7
         obs.append(cord([(-3.2, .25, z), (-3.2, .47, z)], .009, "Iron", IRON, 6, 0))
-    for a, b, r in (((-3.5, .355, 1.68), (-3.46, .36, 2.35), .062), ((-3.33, .35, 1.72), (-3.36, .355, 2.32), .055),
-            ((-3.44, .46, 1.75), (-3.36, .455, 2.26), .058), ((-3.3, .44, 1.85), (-3.53, .45, 2.2), .045)):
-        log = kit.sweep("Wood", [g(*(a[q] + (b[q] - a[q]) * i / 5 for q in range(3))) for i in range(6)], r, M["Wood"], 9, 1, .18, r * 90)
-        obs.append(tint(log, ["4a2c1c", "3a2019"], .35))
-    # The coals lie on a bed of ash.
-    obs.append(box(-3.66, -3.23, .14, .186, 1.69, 2.35, "Stone", ["2a2220", "3a2c26"], .02, .012, 5))
-    for i in range(46):
-        r = R.uniform(.018, .042)
-        lump = kit.block("Ember", (r * 2, r * 1.7, r * 1.5), M["Ember"], g(R.uniform(-3.62, -3.26), .17 + r * .55, R.uniform(1.72, 2.32)), r * .3, .004, 0, i, R.uniform(0, 3))
-        obs.append(tint(lump, ["a83a0a", "701f06", "c9600f", "3a1008"], .4, 20))
+    # Two great logs along the dogs, split ones leaning across them, all of them alight.
+    for a, b, r in (((-3.52, .385, 1.63), (-3.5, .385, 2.4), .082), ((-3.31, .37, 1.66), (-3.33, .37, 2.37), .068),
+            ((-3.52, .515, 1.72), (-3.3, .478, 2.12), .058), ((-3.29, .47, 1.9), (-3.55, .53, 2.32), .055),
+            ((-3.42, .585, 1.8), (-3.44, .6, 2.22), .046)):
+        obs += burning_log(a, b, r)
+    # The coals: a deep bed of them, spilling to the bars, on ash that has spilled further.
+    obs.append(box(-3.72, -3.2, .14, .19, 1.6, 2.44, "Stone", ["6a6262", "7c7472"], .02, .016, 6))
+    for i in range(150):
+        x, z = R.uniform(-3.66, -3.225), R.gauss(2.02, .2)
+        if not 1.64 < z < 2.4:
+            continue
+        r = R.uniform(.016, .04)
+        heap = .085 * (1 - ((z - 2.02) / .4) ** 2)
+        obs.append(boulder(x, .185 + r * .5 + max(0, heap) * R.random(), z, r * 2.3, r * 1.7, r * 1.9, ["a83a0a", "701f06", "c9600f", "3a1008"], .5, 2, .012, R.uniform(0, 3), "Ember"))
+    for i in range(16):
+        # What has rolled out under the bars has gone cold.
+        r = R.uniform(.008, .017)
+        obs.append(boulder(R.uniform(-3.19, -3.14), .17 + r * .7, R.uniform(1.7, 2.35), r * 2, r * 1.6, r * 1.8, ["2a2426", "4a4244", "7c7472"], .5, 1, .004))
     obs += kettle()
     # Mittens drying on the rail under the mantel.
     obs.append(cord([(-2.99, 1.42, 1.38), (-2.99, 1.42, 1.96)], .009, "Iron", IRON, 8, 0))
@@ -923,6 +943,22 @@ def hearth():
         obs.append(cord([(-2.99, 1.43, z - .005), (-2.995, 1.36, z)], .004, "Rope", "e8dcc4", 5, 0))
         obs.append(mitten(-2.99, 1.36, z, c))
     return obs
+
+
+def burning_log(a, b, r):
+    """Bark split along its length, a sawn end each side."""
+    a, b, n, far = Vector(a), Vector(b), 14, R.uniform(0, 50)
+    path = [g(*(a + (b - a) * i / n + Vector((0, .008 * math.sin(i * 1.3 + far), 0)))) for i in range(n + 1)]
+    log = kit.sweep("Char", path, r, M["Char"], 18, 1, .12, r * 90)
+    mid = lambda q: a + (b - a) * max(0, min(1, (Vector((q.x, q.z, -q.y)) - a).dot(b - a) / (b - a).length_squared))  # noqa: E731
+    for v in log.data.vertices:
+        c = g(*mid(v.co))
+        out = v.co - c
+        if out.length > .5 * r:
+            turn = math.atan2(out.z, (out - Vector((0, 0, out.z))).length * (1 if out.x > 0 else -1))
+            v.co = c + out * (1 + .13 * noise.noise(Vector((turn * 2.6 + far, v.co.y * 5, 1))) - .1 * abs(noise.noise(Vector((turn * 5, v.co.y * 9 + far, 4)))))
+    kit.tidy(log)
+    return [tint(log, ["4a2c1e", "3a241c", "2c1c18"], .4, 16)]
 
 
 def mitten(x, y, z, colour):
@@ -949,8 +985,9 @@ def kettle():
     top = 1.0
     hook = [(x, 1.32, z), (x + .02, 1.27, z), (x, 1.22, z), (x, 1.16, z), (x + .018, 1.12, z), (x, 1.1, z)]
     obs.append(cord(hook, .008, "Iron", IRON, 6, 5))
-    obs.append(turned([(0, -.235), (.09, -.235), (.125, -.2), (.142, -.13), (.13, -.06), (.095, -.02), (.07, -.012), (.072, 0),
-            (.03, .02), (.012, .024), (.012, .035), (.018, .045), (0, .055)], (x, top - .06, z), "Iron", "221f25", 28))
+    belly = [(.142 * max(0, math.cos(a)) ** .62, -.125 + .112 * math.sin(a)) for a in [math.radians(d) for d in range(-72, 61, 6)]]
+    obs.append(turned([(0, -.235)] + belly + [(.07, -.012), (.074, -.004), (.072, 0), (.05, .014), (.03, .02), (.012, .024), (.011, .032),
+            (.017, .038), (.02, .046), (.016, .054), (0, .058)], (x, top - .06, z), "Iron", "221f25", 44))
     arc = [(x, top - .1 + .22 * math.sin(a), z + .125 * math.cos(a)) for a in [math.pi * i / 10 for i in range(11)]]
     obs.append(cord(arc, .009, "Iron", "221f25", 8, 0))
     spout = [(x, top - .2, z - .1), (x, top - .17, z - .17), (x, top - .1, z - .2), (x, top - .06, z - .235)]
@@ -1384,6 +1421,12 @@ def upstairs():
         cut = 5.24 if -3.02 < x + w / 2 < -.06 else 6.2
         obs.append(box(x + .002, x + w - .002, LOFT - .02, LOFT + .003, .3, cut, "WoodPale", pine, .004, .001, 3))
         x += w
+    # Two boards somebody has mended, in whatever wood was to hand.
+    for x0, x1, z0, z1, c in ((-.98, -.77, 3.55, 4.5, "d8b27a"), (1.22, 1.4, 1.3, 2.05, "8f6a4c")):
+        obs.append(box(x0, x1, LOFT, LOFT + .0065, z0, z1, "WoodPale", c, .002, .001, 2))
+        for x in (x0 + .03, x1 - .03):
+            for z in (z0 + .04, z1 - .04):
+                obs.append(turned([(0, .0085), (.006, .008), (.007, .006), (0, .005)], (x, LOFT, z), "Iron", IRON, 8))
     cream = ["f0ddbf", "e8d4b4"]
     face = lambda u: ry(u) - .02  # noqa: E731
     for s, seed in ((1, 91), (-1, 93)):
@@ -1486,8 +1529,7 @@ def loft_room():
     obs.append(quilt(x0 + .0, x1 - .0, z0 + .075, z1 - .62, F + .515))
     obs.append(box(x0 + .05, x1 - .05, F + .505, F + .545, z1 - .74, z1 - .56, "Cloth", "f1e8d6", .02, .008, 4))
     for x in (x0 + .47, x1 - .47):
-        p = kit.balls("Cloth", [(g(x + dx, F + .565, z1 - .33 + dz), .085) for dx in (-.24, -.12, 0, .12, .24) for dz in (-.1, 0, .1)], M["Cloth"], .02, 5)
-        obs.append(tint(p, "f3ead9", .08))
+        obs.append(pillow(x, F + .5, z1 - .33, .62, .42, .17))
     # Beside it, and what is on it.
     obs += table_square(1.42, 1.86, 3.5, 3.94, F, .55)
     obs += book(1.7, F + .55, 3.6, .3, "7a2f2a")
@@ -1525,6 +1567,26 @@ def loft_room():
     for z in (4.4, 5.52):
         obs.append(box(3.45, 3.84, F, F + 1.25, z, z + .035, "Wood", OAK, .008))
     return obs
+
+
+def pillow(x, y, z, wide, deep, tall):
+    """Plump, dented where a head has been, its corners pulled out to points."""
+    n, m, v, f = 26, 20, [], []
+    for side in (1, -1):
+        for j in range(m + 1):
+            for i in range(n + 1):
+                a, b = i / n * 2 - 1, j / m * 2 - 1
+                full = max(0, (1 - abs(a) ** 2.6) * (1 - abs(b) ** 2.6)) ** .5
+                pull = 1 - .07 * (1 - abs(a * b))
+                dent = .38 * math.exp(-((a / .42) ** 2 + ((b - .1) / .5) ** 2)) if side > 0 else 0
+                fold = .008 * noise.noise(Vector((a * 4 + x, b * 4, side))) * full
+                v.append(g(x + a * wide / 2 * pull, y + tall * (.42 + side * (.42 if side < 0 else .58) * full * (1 - dent)) + fold, z + b * deep / 2 * pull))
+    k = (n + 1) * (m + 1)
+    for j in range(m):
+        for i in range(n):
+            a = j * (n + 1) + i
+            f += [(a, a + 1, a + n + 2, a + n + 1), (a + k, a + n + 1 + k, a + n + 2 + k, a + 1 + k)]
+    return tint(kit.thing("Cloth", v, f, M["Cloth"]), "f3ead9", .08)
 
 
 def quilt(x0, x1, z0, z1, y):
@@ -1814,6 +1876,389 @@ def bridge():
     return obs
 
 
+# ------------------------------------------------------------------ what people leave about
+
+def netting(corners, cols, rows, sag, r=.0032, colour="c9b48a"):
+    """A net hung by its top corners: [corners] are top left, top right, bottom right, bottom
+    left. Diamonds, knotted where they cross."""
+    tl, tr, br, bl = [Vector(c) for c in corners]
+
+    def at(u, v):
+        top, low = tl.lerp(tr, u), bl.lerp(br, u)
+        p = top.lerp(low, v)
+        p.y -= sag * 4 * u * (1 - u) * (1 - .35 * v)
+        p += Vector((.012 * math.sin(u * 17 + v * 5), .018 * noise.noise(Vector((u * 6, v * 6, 2))), .012 * math.sin(u * 13 + v * 9)))
+        return p
+    obs = []
+    for s in (-1, 1):
+        for k in range(-rows, cols + rows + 1, 2):
+            run = [(k + s * j, j) for j in range(rows + 1)]
+            run = [(i / cols, j / rows) for i, j in run if 0 <= i <= cols]
+            if len(run) > 1:
+                obs.append(cord([tuple(at(*q)) for q in run], r, "Rope", colour, 4, 2))
+    rim = [at(i / 14, 0) for i in range(15)]
+    obs.append(cord([tuple(p) for p in rim], .008, "Rope", "b89358", 7, 2))
+    foot = [at(i / 14, 1) for i in range(15)]
+    obs.append(cord([tuple(p) for p in foot], .007, "Rope", "b89358", 7, 2))
+    return obs, at
+
+
+def crumbs(x, y, z, reach, n, colours, size=.004):
+    obs = []
+    for _ in range(n):
+        a, d, r = R.uniform(0, 6.28), reach * math.sqrt(R.random()), R.uniform(.5, 1.3) * size
+        obs.append(boulder(x + d * math.cos(a), y + r * .7, z + d * math.sin(a), r * 2, r * 1.6, r * 2.2, colours, .4, 1, .001, 0, "Cloth"))
+    return obs
+
+
+def sheet(cx, cy, cz, wide, tall, colour, marks, turn=0.0, face="x", dark="4a3a30", pin=True):
+    """Paper pinned to a wall that looks along -X, curling off it, with [marks] in ink."""
+    n, v, f = 10, [], []
+    c, s = math.cos(turn), math.sin(turn)
+
+    def put(a, b, lift):
+        u, w = a * c - b * s, a * s + b * c
+        curl = .010 * (abs(b + tall / 2) / tall < .3) * (1 - abs(b + tall / 2) / tall / .3) * abs(a / wide * 2) ** 2
+        return g(cx - lift - curl, cy + w, cz + u)
+    for j in range(n + 1):
+        for i in range(n + 1):
+            v.append(put((i / n - .5) * wide, (j / n - .5) * tall, .003))
+    for j in range(n):
+        for i in range(n):
+            a = j * (n + 1) + i
+            f.append((a, a + 1, a + n + 2, a + n + 1))
+    ob = kit.thing("Cloth", v, f, M["Cloth"])
+    m = ob.modifiers.new("t", "SOLIDIFY")
+    m.thickness, m.offset = .0015, 0
+    kit.apply(ob)
+    obs = [tint(ob, colour, .12, 14)]
+    for way in marks:
+        ink, r, pts = way
+        pts = [Vector((a * wide, b * tall)) for a, b in pts]
+        run = []
+        for a, b in zip(pts, pts[1:]):
+            c2, s2 = math.cos(turn), math.sin(turn)
+            for q in (a, b):
+                u, w = q.x * c2 - q.y * s2, q.x * s2 + q.y * c2
+                run.append((cx - .0045, cy + w, cz + u))
+        obs.append(cord(run, r, "Cloth", ink, 4, 0, .3))
+    if pin:
+        a, b = 0, tall * .44
+        obs.append(turned([(0, -.004), (.006, -.003), (.006, .003), (0, .005)], (cx - .007, cy + a * s + b * c, cz + a * c - b * s), "Brass", BRASS, 10))
+    return obs
+
+
+def lines(n, x0=-.38, x1=.38, top=.3, gap=.12):
+    return [("5a463a", .0016, [(x0, top - gap * i), (x1 - R.uniform(0, .25), top - gap * i + R.uniform(-.006, .006))]) for i in range(n)]
+
+
+def notice_board():
+    """The village's news, on the pantry's side by the foot of the stairs."""
+    x, y0, y1, z0, z1 = 1.612, 1.16, 1.86, 5.02, 5.16
+    z0, z1 = 5.0, 6.0
+    obs = [box(x - .012, x + .02, y0, y1, z0, z1, "Rope", ["a8784a"], .004, .003, 3)]
+    for a, b, c, d in ((y0 - .03, y0 + .02, z0 - .03, z1 + .03), (y1 - .02, y1 + .03, z0 - .03, z1 + .03),
+            (y0 - .03, y1 + .03, z0 - .03, z0 + .02), (y0 - .03, y1 + .03, z1 - .02, z1 + .03)):
+        obs.append(box(x - .03, x + .02, a, b, c, d, "Wood", OAK, .008))
+    f = x - .013
+    # The tide table, a lost mitten, a fair wind for the regatta, somebody's drawing of the sign.
+    obs += sheet(f, 1.6, 5.2, .26, .34, "efe2c0", lines(7, top=.28, gap=.09) + [("a03a30", .0025, [(-.3, .4), (.3, .4)])], .04)
+    wave = [(-.42 + .06 * i, -.1 + .12 * math.sin(i * 1.1)) for i in range(15)]
+    obs += sheet(f, 1.66, 5.52, .27, .2, "e4eadf", [("2f5f78", .003, wave), ("2f5f78", .003, [(a, b - .16) for a, b in wave]),
+            ("a03a30", .003, [(-.05, .02), (-.05, .4), (.2, .06), (-.05, .06)]), ("5a3a28", .004, [(-.18, .02), (.2, .02)])], -.06)
+    obs += sheet(f, 1.35, 5.46, .17, .2, "f3e8cd", lines(4, top=.22, gap=.13), .1)
+    needle = [(-.3, -.3), (.3, .32)]
+    obs += sheet(f, 1.42, 5.75, .22, .28, "e9d4a4", [("5a3a28", .005, needle), ("5a3a28", .002, [(.0, -.1), (.3, -.34)]), ("5a3a28", .002, [(.12, .06), (.36, -.2)]),
+            ("5a3a28", .002, [(.02, -.32), (.34, -.04)])], -.09)
+    obs += sheet(f, 1.71, 5.83, .15, .15, "d9b9a0", lines(3, top=.2, gap=.18), .12)
+    obs += sheet(f - .004, 1.27, 5.2, .18, .12, "e8d9b8", lines(2, top=.1, gap=.25), -.13)
+    return obs
+
+
+def fire_things():
+    """Poker, shovel and brush on their stand, a bucket for the ash, and kindling."""
+    obs = []
+    x, y, z = -2.93, .175, 1.36
+    obs.append(turned([(0, 0), (.075, 0), (.08, .01), (.05, .022), (.014, .03), (.012, .56), (.02, .575), (.012, .6), (0, .605)], (x, y, z), "Iron", IRON, 18))
+    for i, a in enumerate((.3, 2.4, 4.5)):
+        dx, dz = .052 * math.cos(a), .052 * math.sin(a)
+        obs.append(cord([(x, y + .54, z), (x + dx, y + .545, z + dz)], .005, "Iron", IRON, 6, 0))
+        obs.append(cord([(x + dx, y + .6, z + dz), (x + dx, y + .12, z + dz)], .0055, "Iron", IRON, 7, 0))
+        obs.append(turned([(0, 0), (.011, .004), (.013, .05), (.009, .075), (.012, .085), (0, .092)], (x + dx, y + .6, z + dz), "Brass", BRASS, 12))
+        if i == 0:
+            obs.append(cord([(x + dx, y + .13, z + dz), (x + dx, y + .07, z + dz), (x + dx + .03, y + .075, z + dz)], .006, "Iron", IRON, 6, 3))
+        elif i == 1:
+            obs.append(box(x + dx - .035, x + dx + .035, y + .035, y + .13, z + dz - .005, z + dz + .005, "Iron", IRON, .003))
+        else:
+            obs.append(turned([(0, .03), (.032, .03), (.02, .11), (.012, .13), (0, .13)], (x + dx, y, z + dz), "Rope", "6a4a30", 14, .1))
+    # The bucket, standing on the flags past the hearth.
+    x, z = -3.52, 3.06
+    obs.append(turned([(0, .012), (.11, .012), (.112, 0), (.118, 0), (.15, .25), (.158, .252), (.158, .262), (.146, .262), (.112, .02), (0, .02)], (x, .008, z), "Iron", "5a5a62", 26, .012))
+    obs.append(turned([(0, .2), (.09, .19), (.139, .165)], (x, .008, z), "Stone", ["8a8280", "9c9490"], 22, .1, .3))
+    arc = [(x + .152 * math.cos(q), .262 - .05 * math.sin(q), z + .152 * math.sin(q) * .9 - .02) for q in [math.pi * k / 10 for k in range(11)]]
+    obs.append(cord(arc, .005, "Iron", IRON, 6, 2))
+    obs.append(cord([(x + .02, .2, z + .02), (x + .1, .34, z + .06), (x + .17, .46, z + .1)], .009, "Wood", OAK, 8, 0))
+    # Kindling, tied, and what has dropped off it.
+    x, z = -3.2, .4
+    for i in range(13):
+        a, r = i * 2.4, .013 * math.sqrt(i)
+        dy, dx = .055 + r * math.sin(a), r * math.cos(a)
+        obs.append(spar((x + dx - .02, .008 + dy, z - .16 + R.uniform(-.02, .02)), (x + dx + .02, .008 + dy, z + .2 + R.uniform(-.03, .03)), .022, .02, "WoodPale", ["b98a54", "a37443", "c79c66"], .003, .002, 1))
+    obs.append(cord([(x + .058 * math.cos(q), .063 + .058 * math.sin(q), z + .02) for q in [math.tau * k / 14 for k in range(15)]], .005, "Rope", "d8bd84", 6, 0))
+    for i in range(26):
+        a = R.uniform(0, 6.28)
+        px, pz, L = R.uniform(-3.7, -2.75), R.uniform(.98, 1.2), R.uniform(.02, .06)
+        obs.append(spar((px, .0065, pz), (px + L * math.cos(a), .0065, pz + L * math.sin(a)), .008, .006, "WoodPale", ["b98a54", "8a5c36", "6a4630"], .001, 0, 0))
+    return obs
+
+
+def bar_things():
+    obs, y = [], BAR + .001
+    # The loaf has been started: slices, the knife, and crumbs nobody has wiped up.
+    for i in range(3):
+        lump = kit.balls("Cloth", [(g(0, .055, -.022), .05), (g(0, .055, .022), .05), (g(0, .03, 0), .052)], M["Cloth"], .008, 4)
+        for v in lump.data.vertices:
+            v.co.x *= .15
+            v.co.z = max(v.co.z, 0)
+        lump.data.transform(Matrix.Rotation(math.radians(-90 + 4 * i), 4, "Y"))
+        lump.data.transform(Matrix.Translation(g(2.13 + .012 * i, y + .009 + .0165 * i, 3.33 - .02 * i)))
+        obs.append(kit.paint(lump, .1, 30, lambda p, n: tuple(H("efd9a8") if abs(n.z) > .6 else H("a9642e")), i))
+    obs.append(box(2.055, 2.095, y, y + .003, 3.42, 3.62, "Iron", "9a9aa4", .001, 0, 0))
+    obs.append(box(2.06, 2.09, y, y + .018, 3.62, 3.73, "Wood", DARK_OAK, .006))
+    obs += crumbs(2.17, y, 3.42, .15, 46, ["d8a862", "efd9a8", "b5763a"])
+    # The slate: who has had what.
+    x, z = 2.3 - .078, 2.3
+    obs.append(box(x - .008, x + .004, 1.36, 1.68, z - .105, z + .105, "Iron", "2a2f36", .002, .001))
+    for a, b, c, d in ((1.345, 1.37, -.12, .12), (1.67, 1.695, -.12, .12), (1.345, 1.695, -.12, -.095), (1.345, 1.695, .095, .12)):
+        obs.append(box(x - .014, x + .004, a, b, z + c, z + d, "Wood", ["a87a48"], .004))
+    obs.append(cord([(x, 1.69, z - .07), (x, 1.78, z), (x, 1.69, z + .07)], .0025, "Rope", "d8bd84", 5, 0))
+    f = x - .0095
+    for row, tally in enumerate((5, 3, 7, 2)):
+        for i in range(tally):
+            k, cy = i % 5, 1.625 - row * .062
+            cz = z + .07 - (i // 5) * .085 - k * .015
+            if k == 4:
+                obs.append(cord([(f, cy - .014, cz - .004), (f, cy + .016, cz + .062)], .0018, "Cloth", "e8e6dc", 4, 0))
+            else:
+                obs.append(cord([(f, cy - .018, cz), (f, cy + .018, cz + R.uniform(-.003, .003))], .0018, "Cloth", "e8e6dc", 4, 0))
+    # Nell's book of what is owed, open, a pencil in its fold, and a saucer of coins.
+    cx, cz = 2.44, 2.78
+    for s in (-1, 1):
+        v, ff, n = [], [], 8
+        for j in range(2):
+            for i in range(n + 1):
+                t = i / n
+                v.append(g(cx - .1 + .2 * j, y + .006 + .016 * math.sin(math.pi * min(1, t * 1.15)) ** .7 * (1 - .4 * t), cz + s * (.003 + .14 * t)))
+        for i in range(n):
+            ff.append((i, i + 1, n + 2 + i, n + 1 + i))
+        ob = kit.thing("Cloth", v, ff, M["Cloth"])
+        m = ob.modifiers.new("t", "SOLIDIFY")
+        m.thickness, m.offset = .004, 0
+        kit.apply(ob)
+        obs.append(tint(ob, "f0e4c6", .08, 20))
+        for i in range(6):
+            px = cx - .075 + .026 * i
+            obs.append(cord([(px, y + .0225, cz + s * .035), (px, y + .0235, cz + s * .075), (px, y + .0185, cz + s * R.uniform(.09, .115))], .0011, "Cloth", "5a4a44", 4, 0))
+    obs.append(box(cx - .11, cx + .11, y, y + .005, cz - .152, cz + .152, "Cloth", "6a2c2a", .002, 0, 0))
+    obs.append(cord([(cx - .06, y + .012, cz - .004), (cx + .09, y + .013, cz + .004)], .0036, "WoodPale", "d59a45", 6, 0))
+    obs.append(turned([(0, .001), (.035, .001), (.05, .012), (.052, .016), (.046, .015), (0, .006)], (2.1, y, 2.62), "Glaze", "6f8790", 22))
+    for i in range(6):
+        a = i * 1.1
+        obs.append(turned([(0, 0), (.0105, 0), (.0105, .002), (0, .002)], (2.1 + .017 * math.cos(a), y + .007 + .002 * (i % 3), 2.62 + .017 * math.sin(a)), "Brass", BRASS, 12))
+    # A stack of bowls to go out, and spoons in a jar.
+    for i in range(4):
+        obs += bowl(2.98, y + i * .021, 2.33, .085, False)
+    obs.append(turned([(0, 0), (.042, 0), (.046, .01), (.044, .1), (.048, .115), (.041, .115), (.038, .02), (0, .015)], (2.99, y, 2.52), "Glaze", "c98b54", 20, .01))
+    for i in range(6):
+        a = i * 1.05
+        tip = (2.99 + .04 * math.cos(a), y + .185 + .02 * (i % 2), 2.52 + .04 * math.sin(a))
+        obs.append(cord([(2.99 + .012 * math.cos(a), y + .02, 2.52 + .012 * math.sin(a)), tip], .0035, "WoodPale", ["b98a54", "a37443"], 6, 0))
+        bowl_of = kit.balls("WoodPale", [(g(*tip), .015)], M["WoodPale"], .004, 3)
+        for v in bowl_of.data.vertices:
+            v.co.z = tip[1] + (v.co.z - tip[1]) * 1.4
+        obs.append(tint(bowl_of, ["b98a54", "a37443"]))
+    return obs
+
+
+def pans():
+    """Copper, on hooks from the beam over the pantry door."""
+    obs, z = [], 4.415
+    obs.append(cord([(2.62, 2.5, z), (3.46, 2.5, z)], .009, "Iron", IRON, 8, 0))
+    for x in (2.66, 3.42):
+        obs.append(cord([(x, 2.5, z), (x, 2.5, z + .04)], .008, "Iron", IRON, 6, 0))
+    for x, r, long in ((2.78, .085, .16), (3.0, .105, .17), (3.23, .07, .15)):
+        obs.append(cord([(x, 2.51, z), (x, 2.485, z - .012), (x, 2.46, z), (x, 2.45, z + .004)], .004, "Iron", IRON, 6, 3))
+        obs.append(cord([(x, 2.462, z), (x, 2.455 - long, z + .004)], .0075, "Iron", IRON, 8, 0, .6))
+        pan = kit.lathe("Brass", [(0, 0), (r * .9, 0), (r, .012), (r * 1.04, .06), (r * 1.08, .062), (r * 1.0, .06), (r * .95, .014), (0, .006)], M["Brass"], 30)
+        pan.data.transform(Matrix.Translation(g(x, 2.455 - long - r * .96, z + .002)) @ Matrix.Rotation(math.radians(90), 4, "X"))
+        obs.append(tint(pan, ["c4713c", "b8622f"], .22, 14))
+    return obs
+
+
+def crock_of_sticks():
+    """By the door: two sticks, a boathook and a rolled chart in an old crock."""
+    x, z = 1.24, .52
+    obs = [turned(rounded([(0, .0), (.095, 0), (.11, .02), (.12, .18), (.108, .34), (.115, .37), (.118, .39), (.1, .39), (.098, .34), (.1, .03), (0, .025)], 4), (x, .008, z), "Glaze", "9c6a45", 28, .012)]
+    for a, tall, r, c in ((.4, 1.02, .013, "7a5230"), (2.3, .94, .012, "94663c"), (4.0, 1.28, .014, "b98a54")):
+        foot = (x - .05 * math.cos(a), .03, z - .04 * math.sin(a))
+        top = (x + .085 * math.cos(a), tall, z + .06 * math.sin(a))
+        obs.append(cord([foot, top], r, "Wood", c, 9, 0))
+        if tall < 1.03:
+            d = Vector((math.cos(a), 0, math.sin(a)))
+            t = Vector(top)
+            obs.append(cord([tuple(t - Vector((0, .01, 0))), tuple(t + Vector((0, .05, 0)) + d * .012), tuple(t + Vector((0, .07, 0)) + d * .05), tuple(t + Vector((0, .04, 0)) + d * .085)], r * 1.08, "Wood", c, 9, 5))
+        else:
+            t = Vector(top)
+            obs.append(turned([(.011, -.05), (.018, -.045), (.017, .03), (.005, .1), (0, .11)], top, "Brass", BRASS, 12))
+            obs.append(cord([tuple(t), tuple(t + Vector((.05, .02, 0))), tuple(t + Vector((.055, -.04, 0)))], .006, "Brass", BRASS, 7, 5))
+    obs.append(cord([(x + .02, .03, z - .02), (x - .03, .72, z + .05)], .026, "Cloth", "e6d3a6", 14, 0))
+    obs.append(turned([(.026, 0), (.029, .004), (.029, .02), (.026, .024)], (x + .02 - .05 * .7, .5, z - .02 + .07 * .7), "Cloth", "a03a30", 14))
+    return obs
+
+
+def mending():
+    """Somebody's net, half mended: hung along the cove wall with its floats, the rest in a heap,
+    and the needle left in the mesh."""
+    obs, at = netting([(-3.79, 2.36, 4.98), (-3.79, 2.4, 3.18), (-3.76, 1.98, 3.3), (-3.75, 1.86, 4.9)], 26, 8, .16, .0046, "dcc79a")
+    for u in (0, .5, 1):
+        p = at(u, 0)
+        obs.append(cord([(-3.86, p.y + .012, p.z), (-3.77, p.y + .02, p.z), (-3.765, p.y + .045, p.z)], .008, "Iron", IRON, 7, 3))
+    for i, c in ((2, "3f7f6a"), (5, "c98f45"), (8, "3a6f8a"), (12, "3f7f6a")):
+        p = at(i / 14, 1)
+        ball = kit.lathe("Glass", [(0, -.055)] + [(.055 * math.sin(math.pi * k / 10), -.055 * math.cos(math.pi * k / 10)) for k in range(1, 10)] + [(0, .055)], M["Glass"], 20)
+        ball.matrix_world = Matrix.Translation(g(p.x + .035, p.y - .058, p.z))
+        obs.append(tint(ball, c, .16, 16))
+        for turn in (0, math.pi / 2):
+            loop = [(p.x + .035 + .057 * math.sin(q) * math.cos(turn), p.y - .058 + .057 * math.cos(q), p.z + .057 * math.sin(q) * math.sin(turn)) for q in [math.tau * k / 16 for k in range(17)]]
+            obs.append(cord(loop, .003, "Rope", "c9b48a", 5, 0))
+    return obs
+
+
+def mantel_things():
+    obs, y = [], 1.7005
+    # Spills in a jar, a clay pipe, a shell, a stub of candle in its own wax.
+    x, z = -3.0, 1.76
+    obs.append(turned([(0, 0), (.03, 0), (.036, .01), (.034, .07), (.038, .08), (.031, .08), (.028, .012), (0, .01)], (x, y, z), "Glaze", "4f7079", 18, .01))
+    for i in range(9):
+        a = i * 2.4
+        obs.append(cord([(x + .008 * math.cos(a), y + .012, z + .008 * math.sin(a)), (x + .032 * math.cos(a), y + .17 + .012 * (i % 3), z + .032 * math.sin(a))], .0024, "WoodPale", ["d8b27a", "b98a54"], 5, 0))
+    obs.append(turned([(0, 0), (.05, 0), (.045, .006), (.024, .012), (.021, .05), (.017, .056), (0, .053)], (-3.0, y, 2.18), "Cloth", "efe2c4", 18, .08))
+    obs.append(cord([(-3.0, y + .05, 2.18), (-3.0, y + .064, 2.181)], .0018, "Iron", "1c1a1c", 5, 0))
+    obs.append(cord([(-2.94, y + .008, 1.6), (-2.935, y + .008, 1.7)], .005, "Glaze", "efe6d6", 8, 0))
+    obs.append(turned([(0, 0), (.011, 0), (.014, .014), (.012, .03), (.009, .03), (.009, .01), (0, .008)], (-2.94, y, 1.594), "Glaze", "e4d6c0", 14))
+    # A postcard from another island, leaning on the hood.
+    obs.append(spar((-3.075, y, 2.7), (-3.105, y + .1, 2.7), .15, .003, "Cloth", "e9d9b4", .001, 0, 0, (1, 0, 0)))
+    return obs
+
+
+def small_table_things():
+    """On the window table and its sill."""
+    obs = crumbs(-.72, .7415, .52, .13, 26, ["d8a862", "efd9a8", "b5763a"])
+    y = .896
+    # Shells along the sill, biggest first, the way a child lays them out.
+    for i in range(6):
+        r, x = .026 - .003 * i, -1.22 + .1 * i
+        fan = [(0, 0), (r, .001), (r * .9, r * .5), (r * .5, r * .85), (0, r)]
+        obs.append(turned(fan, (x, y, -.7), "Glaze", ["f0d9c4", "e8b8a0", "d9c6b0", "f3e6d2"], 16, .12))
+    # A brass spyglass left lying.
+    for a, b, r in ((.0, .13, .024), (.12, .22, .02), (.21, .3, .0165)):
+        obs.append(cord([(-.1 + a, y + .025, -.705 + a * .06), (-.1 + b, y + .025, -.705 + b * .06)], r, "Brass", BRASS, 16, 0))
+    for a, r in ((.0, .0265), (.12, .0255), (.3, .019)):
+        obs.append(cord([(-.105 + a, y + .025, -.705 + a * .06), (-.09 + a, y + .025, -.705 + a * .06)], r, "Brass", "a8752c", 16, 0))
+    return obs
+
+
+def chalk_heights():
+    """The village children, measured against the post by the stairs."""
+    obs, x = [], 1.596
+    for i, (y, w) in enumerate(((.92, .05), (.99, .035), (1.05, .05), (1.13, .04), (1.24, .05))):
+        obs.append(box(x - .0025, x + .004, y - .002, y + .002, 4.9, 4.9 + w, "Cloth", "efe9dc", 0, 0, 0))
+    return obs
+
+
+def lived():
+    return fire_things() + bar_things() + pans() + crock_of_sticks() + mending() + mantel_things() + small_table_things() \
+            + notice_board() + chalk_heights()
+
+
+def curtain(x0, x1, top, foot, z, colour, stripe):
+    """Gathered on a rod, a hand's breadth off the wall."""
+    n, m, v, f = 40, 14, [], []
+    for j in range(m + 1):
+        t = j / m
+        pinch = 1 - .34 * math.exp(-((t - .62) / .2) ** 2)
+        for i in range(n + 1):
+            u = i / n
+            side = x0 if x0 < x1 else x0
+            x = side + (x1 - x0) * u * pinch
+            v.append(g(x, top + (foot - top) * t, z + .018 * math.sin(u * 34) * (.6 + .4 * t) + .004 * math.sin(t * 9 + u * 5)))
+    for j in range(m):
+        for i in range(n):
+            a = j * (n + 1) + i
+            f.append((a, a + 1, a + n + 2, a + n + 1))
+    ob = kit.thing("Cloth", v, f, M["Cloth"])
+    s = ob.modifiers.new("t", "SOLIDIFY")
+    s.thickness, s.offset = .004, 0
+    kit.apply(ob)
+    kit.tidy(ob)
+    a, b = Vector(H(colour)), Vector(H(stripe))
+    return kit.paint(ob, .1, 18, lambda p, n: tuple(b if .05 < p.z - foot < .075 or .09 < p.z - foot < .1 else a), 2)
+
+
+def guest():
+    """Upstairs: whoever has the room this week."""
+    obs, F = [], LOFT + .003
+    rod = 4.72
+    obs.append(cord([(-1.16, rod, .42), (.16, rod, .42)], .011, "Iron", IRON, 9, 0))
+    for x in (-1.12, .12):
+        obs.append(cord([(x, rod, .42), (x, rod, .33)], .008, "Iron", IRON, 7, 0))
+    for x0, x1 in ((-1.12, -.84), (.12, -.16)):
+        obs.append(curtain(x0, x1, rod + .012, 3.93, .42, "c9574a", "f0dfc0"))
+    # On the desk: letters tied up, one half written, a cup, and sand.
+    top = F + .74
+    for i in range(5):
+        obs.append(box(-1.22, -1.06, top + .006 * i, top + .006 * i + .005, .62 + .003 * i, .73 + .002 * i, "Cloth", ["efe0bd", "e4d0a4", "f3e8cd"], .001, 0, 0, .05 * i))
+    obs.append(box(-1.147, -1.137, top + .0302, top + .0318, .615, .745, "Cloth", "a03a30", 0, 0, 0, .1))
+    obs += mug(-.02, top, .62, .8, ("d9cbb0", "a03a30"))
+    for i in range(7):
+        obs.append(cord([(-.7, top + .0052, .59 + .024 * i), (-.46 - R.uniform(0, .12), top + .0052, .592 + .024 * i)], .0011, "Cloth", "5a463a", 4, 0))
+    # Finds from the beach on the sill.
+    for i, (x, r) in enumerate(((-.86, .03), (-.77, .022), (-.68, .026), (-.6, .017))):
+        obs.append(turned([(0, 0), (r, .001), (r * .9, r * .5), (r * .5, r * .9), (0, r)], (x, 3.912, .39), "Glaze", ["f0d9c4", "9fb8b4", "e8b8a0", "c9c2b8"], 14, .14))
+    obs.append(turned([(0, 0), (.034, 0), (.036, .01), (.036, .1), (.016, .13), (.016, .15), (.012, .15), (0, .02)], (-.32, 3.912, .39), "Glass", "7fb0a4", 18))
+    for i in range(5):
+        a = i * 1.3
+        obs.append(cord([(-.32, 3.96, .39), (-.32 + .02 * math.cos(a), 4.1, .39 + .015 * math.sin(a)), (-.32 + .06 * math.cos(a), 4.2 + .02 * (i % 3), .39 + .03 * math.sin(a))], .002, "Leaf", "6f8a45", 5, 4))
+        obs.append(turned([(0, -.012), (.014, -.004), (.013, .008), (0, .014)], (-.32 + .06 * math.cos(a), 4.205 + .02 * (i % 3), .39 + .03 * math.sin(a)), "Cloth", ["d98ab0", "e8a0c0"], 10, .15))
+    # Washing on a line under the slope, over the landing side of the washstand.
+    a, b = (-3.2, 4.3, 1.5), (-1.45, 4.3, 1.5)
+    line = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] - .16 * t * (1 - t) * 4 * .5, a[2])  # noqa: E731
+    obs.append(cord([line(i / 12) for i in range(13)], .0045, "Rope", "d8bd84", 6, 0))
+    for x, t in ((a[0], 0), (b[0], 1)):
+        obs.append(cord([(x, 4.3, 1.5), (x, ry(1.5) - .03, 1.5)], .006, "Iron", IRON, 6, 0))
+    for t0, t1, drop, c in ((.12, .3, .34, "e8dcc6"), (.36, .42, .24, "3f5f80"), (.45, .51, .25, "3f5f80"), (.6, .8, .3, "c79a4a")):
+        n, m, v, f = 10, 10, [], []
+        for j in range(m + 1):
+            for i in range(n + 1):
+                p = line(t0 + (t1 - t0) * i / n)
+                w = .016 * math.sin(i * 1.4 + t0 * 20) * j / m
+                v.append(g(p[0] + .02 * (j / m) * (.5 - i / n), p[1] + .006 - drop * j / m, p[2] + w))
+        for j in range(m):
+            for i in range(n):
+                q = j * (n + 1) + i
+                f.append((q, q + 1, q + n + 2, q + n + 1))
+        ob = kit.thing("Cloth", v, f, M["Cloth"])
+        s = ob.modifiers.new("t", "SOLIDIFY")
+        s.thickness, s.offset = .007, 0
+        kit.apply(ob)
+        kit.tidy(ob)
+        obs.append(tint(ob, c, .14, 16))
+        for t in (t0 + .01, t1 - .01):
+            p = line(t)
+            obs.append(box(p[0] - .006, p[0] + .006, p[1] - .035, p[1] + .022, p[2] - .009, p[2] + .009, "WoodPale", "d8b27a", .002, 0, 0))
+    return obs
+
+
 def glass():
     """Every pane, a hand's breadth inside its bars."""
     v, f = [], []
@@ -1842,7 +2287,7 @@ def glass():
 
 PARTS = {"outside": (outside, .5), "down": (downstairs, .55), "up": (upstairs, .5), "sign": (sign, 0), "door": (door, 0),
         "table": (table, .4), "stool": (stool, .2), "supper": (supper, .1), "bowls": (bowls, .1), "places": (places, .1), "lamp": (lamp, 0), "flowers": (lambda: jug_of_flowers(0, 0, 0, .13), 0), "jar": (lambda: jug_of_flowers(0, 0, 0, .15, ["8a4a2c", "7a3e24"], 5, 1.25), 0),
-        "mat": (lambda: [turned([(0, 0), (.118, 0), (.122, .003), (.118, .006), (.09, .005), (.085, .0065), (.05, .005), (.045, .0065), (0, .006)], (0, 0, 0), "Cloth", ["b8935a", "a37d48"], 36, .02)], 0), "bridge": (bridge, .4), "glass": (glass, 0)}
+        "mat": (lambda: [turned([(0, 0), (.118, 0), (.122, .003), (.118, .006), (.09, .005), (.085, .0065), (.05, .005), (.045, .0065), (0, .006)], (0, 0, 0), "Cloth", ["b8935a", "a37d48"], 36, .02)], 0), "bridge": (bridge, .4), "lived": (lived, .16), "guest": (guest, .16), "glass": (glass, 0)}
 os.makedirs(OUT, exist_ok=True)
 for part, (build, corners) in PARTS.items():
     if ONLY and part not in ONLY:
