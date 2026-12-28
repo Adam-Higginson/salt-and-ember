@@ -12,6 +12,9 @@ const NOT_OURS: Array[String] = ["Island/Lamps", "Player", "NellsCottage", "Kitc
 const LAMPS: Array[NodePath] = [^"Island/Cottage4/DeliveryShelter/Lamp/LanternGlow",
 	^"Promenade/Bakehouse/WindowLight", ^"ShrineWood/Hideout/Shelter/PaperGlow",
 	^"Promenade/Fishmonger/Stall/ShelfLight"]
+## A fire that burns all day, and what it throws in full sun, where it would only bleach the sand.
+const FIRE: NodePath = ^"CoveShore/Fire/Glow"
+const FIRE_BY_DAY: float = 0.12
 ## Lights that are the sun, or the sky through leaves.
 const DAYLIGHT: Array[NodePath] = [^"ShrineWood/Glade/Sun", ^"ShrineWood/Lights/ThresholdFill",
 	^"ShrineWood/Lights/DeepWoodFill", ^"ShrineWood/Lights/ClearingBounce",
@@ -36,8 +39,9 @@ const HOUSES: Dictionary[StringName, NodePath] = {&"Garden": ^"Island/Cottage2",
 	&"Jetty": ^"Island/JettyCottage"}
 const LANTERN: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const GLOWS: Array[StringName] = [&"window_glow", &"glow"]
-## The mill bridge's lamps are hung close to pale boards, and shout over whoever is crossing.
+## The mill's lamps are hung close to pale boards, and shout over whoever is crossing.
 const BRIDGE: float = 0.6
+const MILL_RUN: float = 0.45
 
 
 ## A light and how bright it is when it's all there.
@@ -64,6 +68,7 @@ var _clock: VoyageClock
 var _lanterns: Array[Lantern] = []
 var _lamps: Array[LightKept] = []
 var _beams: Array[LightKept] = []
+var _fires: Array[LightKept] = []
 var _smoke: Array[ParticleProcessMaterial] = []
 var _houses: Array[House] = []
 var _bridge: Node3D
@@ -90,10 +95,13 @@ func setup(world: Node3D, sky: VoyageSky, village: VillageDay, clock: VoyageCloc
 	for node: Node in world.find_children("*", "Node3D", true, false):
 		if node is Lantern and not _is_theirs(str(world.get_path_to(node))):
 			_lanterns.append(node as Lantern)
+			if world.get_node(^"MillRun").is_ancestor_of(node):
+				(node as Lantern).shade(MILL_RUN)
 		elif node is GPUParticles3D and node.name == &"Smoke":
 			_take_smoke(node as GPUParticles3D)
 	_hang_the_porch_light(village.get_node(^"Rest/HutPorchLight") as Node3D)
 	_keep(world, LAMPS, _lamps)
+	_keep(world, [FIRE], _fires)
 	_keep(world, DAYLIGHT, _beams)
 	for i: int in _beams.size():
 		for child: Node in _beams[i].light.find_children("*", "Light3D", true, false):
@@ -118,6 +126,8 @@ func show_now() -> void:
 			lantern.set_glow(_sky.lamps)
 		for lamp: LightKept in _lamps:
 			lamp.light.light_energy = lamp.energy * _sky.lamps
+		for fire: LightKept in _fires:
+			fire.light.light_energy = fire.energy * lerpf(FIRE_BY_DAY, 1.0, _sky.lamps)
 		for house: House in _houses:
 			house.door.glow = clampf(_sky.lamps, 0.0, 1.0)
 		_light_the_bridge(_sky.lamps)

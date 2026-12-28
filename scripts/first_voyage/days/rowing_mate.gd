@@ -48,8 +48,13 @@ func _physics_process(_delta: float) -> void:
 ## Called as you take the oars: Clem comes if they're here.
 func ask_along() -> void:
 	if not along and _rowing.can_board():
-		along = _village.is_about(WHO) \
-				and _clem.global_position.distance_to(_player.global_position) < IN_CALL
+		along = would_come()
+
+
+## Whether Clem would come if you took the oars now.
+func would_come() -> bool:
+	return along or (_village.is_about(WHO)
+			and _clem.global_position.distance_to(_player.global_position) < IN_CALL)
 
 
 ## The oars were taken, or laid down.

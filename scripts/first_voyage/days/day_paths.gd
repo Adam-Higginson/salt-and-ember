@@ -19,7 +19,7 @@ const DECKS: Array[NodePath] = [^"Island/Jetty/Walkway"]
 
 
 ## Lays the network in [param world] and makes it the only one people find.
-static func lay(world: Node3D, links: Node3D) -> Walkways:
+static func lay(world: Node3D, links: Node3D, doors: Array[DayDoor]) -> Walkways:
 	var ways: Walkways = Walkways.new()
 	ways.name = "DayPaths"
 	ways.group = Walkways.FOOTPATHS
@@ -37,6 +37,9 @@ static func lay(world: Node3D, links: Node3D) -> Walkways:
 			strands.append(_take_in(ways, node as Node3D))
 			node.remove_from_group(Walkways.FOOTPATHS)
 	strands.append(_take_in(ways, links))
+	# A waypoint on each doorstep, so nobody sets out by going back the wrong way to the first.
+	for door: DayDoor in doors:
+		strands.append([_put(ways, "%sDoorstep" % door.name, door.outside())] as Array[Waypoint])
 	_join(world, strands)
 	_drop_the_cut_off(ways)
 	world.add_child(ways)

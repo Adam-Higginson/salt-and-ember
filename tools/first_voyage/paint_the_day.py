@@ -78,6 +78,7 @@ DUSK = {k: parse(v) for k, v in {
     "sun:rotation": "Vector3(-0.26, -2.53, 0)", "sky_sun:rotation": "Vector3(-0.0122, -2.76266, 0)",
     "sun:light_color": "Color(1, 0.82, 0.63, 1)", "sun:light_energy": "2.2",
     "fill:light_color": "Color(0.65, 0.7, 0.82, 1)", "fill:light_energy": "0.27",
+    "env:tonemap_exposure": "1.0",
     "env:ambient_light_color": "Color(0.34, 0.38, 0.62, 1)", "env:ambient_light_energy": "0.36",
     "env:fog_light_color": "Color(0.32, 0.28, 0.5, 1)", "env:fog_sun_scatter": "0.12",
     "grade:colors": "PackedColorArray(0, 0, 0.03, 1, 0.34, 0.34, 0.37, 1, 0.72, 0.7, 0.67, 1, 1, 0.97, 0.9, 1)",
@@ -122,7 +123,7 @@ dark = dict(moonlit)
 dark["sky_sun:light_energy"] = number(0.0)
 dark["sun:light_energy"] = number(0.0)
 # With no moon up, the sky has to do the moon's work or the paths are lost.
-dark["env:ambient_light_energy"] = number(1.0)
+dark["env:ambient_light_energy"] = number(1.15)
 dark["sky:sun_strength"] = number(0.0)
 dark["sky:glow_strength"] = number(0.0)
 dark["water:sky_sun_color"] = colour("2a3350")
@@ -151,14 +152,16 @@ early["sun:light_color"] = colour("ffe2b4")
 morning = mix(dawn, midday, 0.88)
 # The evening's sun is set for a low, warm light. Overhead it bleaches the stone.
 morning["sun:light_energy"] = number(2.5)
+morning["env:tonemap_exposure"] = number(0.9)
 midday = dict(midday)
 midday["sun:light_energy"] = number(2.25)
+midday["env:tonemap_exposure"] = number(0.86)
 afternoon = mix(midday, steps[0], 0.42)
 afternoon["sun:light_energy"] = number(2.8)
 after = mix(DUSK, night, 0.62)
 for part in ("sky_sun:light_energy", "sun:light_energy", "sky:sun_strength", "sky:glow_strength"):
     after[part] = number(0.0)
-after["env:ambient_light_energy"] = number(0.95)
+after["env:ambient_light_energy"] = number(1.1)
 after["water:glitter_color"] = colour("4a4a72")
 
 # minute, name, land, lamps, windows, dark, the turn after it, the reef's own hour

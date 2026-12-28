@@ -14,26 +14,45 @@ signal fish_followed
 
 const SHOAL: String = "Lanterns"
 ## Off the end of the jetty, where they come up at night, and how far under.
-const UP: Vector3 = Vector3(37.0, -2.3, -3.5)
-const UP_BAND: Vector2 = Vector2(-3.4, -1.5)
-const SHINES: float = 4.2
+const UP: Vector3 = Vector3(37.4, -1.7, -8.5)
+const UP_BAND: Vector2 = Vector2(-2.8, -1.0)
+const SHINES: float = 2.6
 ## Big enough to be fish and not sparks.
 const GROWN: float = 1.7
 ## The light on the water over them is for finding them by. It is gone by the time you are this
 ## near, and the fish themselves are what shines. In metres: gone, and all there.
-const GLOW_NEAR: Vector2 = Vector2(4.0, 11.0)
+const GLOW_NEAR: Vector2 = Vector2(2.5, 7.5)
+## How strong that light is, and how far they stray from under it, in metres.
+const GLOW: float = 2.8
+const UP_ROAM: float = 1.6
 ## Deeper than this their light doesn't reach the top.
 const SHALLOW: float = -5.0
-const COLOUR: Color = Color(1.0, 0.72, 0.36)
+const COLOUR: Color = Color(1.0, 0.6, 0.2)
 ## How near they are clearly fish, and for how long they must be looked at, in seconds.
 const SEEN_FROM: float = 19.0
 const LOOKED_AT: float = 1.5
+## They aren't seen till they are this far lit, 0 to 1.
+const SHOWING: float = 0.6
+## Slower than this doesn't trouble them: a steady swim, but not a hard kick. Metres a second.
+const CALM: float = 4.2
+## How near you are for Clem to say so, in metres.
+const SAYS_FROM: float = 9.0
 ## How far off Clem notices the light coming, in metres.
 const CLEM_SEES: float = 26.0
 ## The gulls' roost, this much further out than their day's round, in metres.
 const ROOST: float = 120.0
 const SOUNDS: Array[NodePath] = [^"SoundBed/Gulls", ^"SoundBed/DistantGulls",
 	^"SoundBed/CottageLife"]
+## The day's sounds thin out over this much of the dusk, till their gaps are this many times longer,
+## while the crickets come in.
+const THINS: Vector2 = Vector2(0.2, 0.7)
+const GAPS: float = 3.0
+const CRICKETS_FROM: float = 0.3
+const CRICKET_DB: Vector2 = Vector2(-24.0, -14.0)
+## The gulls wake the island with a few calls close together, at these seconds.
+const DAWN_CALLS: PackedFloat32Array = [0.2, 1.7, 2.6, 5.0]
+const WOOD_OWL: NodePath = ^"ShrineWood/Sound/Wood/Owl"
+const OWL: String = "res://assets/third_party/elevenlabs/shrine_wood/owl.mp3"
 ## How much of the painted wind is left in the dark, where white lines shout.
 const NIGHT_WIND: float = 0.12
 const CRICKET: String = "res://assets/audio/water/bank_cricket.ogg"
@@ -48,12 +67,16 @@ var _shoal: ReefSchool
 var _deep: Vector3
 var _deep_band: Vector2
 var _deep_glow: float
+var _deep_roam: float
 var _glow: float = 0.0
 var _gulls: Dictionary[Gull, float] = {}
 var _flocks: Array[Node3D] = []
 var _bees: Array[Node3D] = []
 var _wind: Dictionary[WindStreaks, float] = {}
-var _by_day: Array[Node] = []
+var _by_day: Dictionary[BedShot, Vector2] = {}
+var _owls: Array[Node] = []
+var _was_dark: float = 0.0
+var _dawn: float = -1.0
 var _crickets: Array[BedShot] = []
 var _looked: float = 0.0
 var _was_seen: bool = false
@@ -72,6 +95,7 @@ static func prepare(world: Node3D) -> void:
 				if plan.name == SHOAL:
 					plan.route = PackedVector3Array([plan.home, UP])
 					plan.size *= GROWN
+					plan.calm = CALM
 
 
 func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
@@ -92,8 +116,11 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 		elif node is WindStreaks:
 			_wind[node as WindStreaks] = (node as WindStreaks).opacity
 	for path: NodePath in SOUNDS:
-		_by_day.append(world.get_node(path))
+		var shot: BedShot = world.get_node(path) as BedShot
+		_by_day[shot] = Vector2(shot.min_gap, shot.max_gap)
 	_place_crickets(world)
+	_place_owl(world)
+	_was_dark = sky.dark
 	show_now()
 
 
@@ -106,6 +133,7 @@ func restore(seen: bool, followed: bool) -> void:
 
 func _process(delta: float) -> void:
 	show_now()
+	_wake_the_gulls(delta)
 	if _shoal == null:
 		return
 	_shine(delta)
@@ -123,11 +151,33 @@ func show_now() -> void:
 		_send_home(bees, night > 0.3)
 	for wind: WindStreaks in _wind:
 		wind.opacity = _wind[wind] * lerpf(1.0, NIGHT_WIND, night)
-	for sound: Node in _by_day:
-		sound.set_process(night < 0.6)
+	var thin: float = smoothstep(THINS.x, THINS.y, night)
+	for sound: BedShot in _by_day:
+		sound.set_process(thin < 1.0)
+		sound.min_gap = _by_day[sound].x * lerpf(1.0, GAPS, thin)
+		sound.max_gap = _by_day[sound].y * lerpf(1.0, GAPS, thin)
 	for cricket: BedShot in _crickets:
-		cricket.set_process(night > 0.6)
+		cricket.set_process(night > CRICKETS_FROM)
+		cricket.volume_db = lerpf(CRICKET_DB.x, CRICKET_DB.y, smoothstep(CRICKETS_FROM, 0.8, night))
+	for owl: Node in _owls:
+		owl.set_process(night > 0.6)
 	_raise(_sky.lamps > 0.15)
+
+
+func _wake_the_gulls(delta: float) -> void:
+	if _was_dark >= 0.5 and _sky.dark < 0.5 and _was_dark - _sky.dark < 0.1:
+		_dawn = 0.0
+	_was_dark = _sky.dark
+	if _dawn < 0.0:
+		return
+	var before: float = _dawn
+	_dawn += delta
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	for at: float in DAWN_CALLS:
+		if eye != null and before < at and _dawn >= at:
+			(_world.get_node(SOUNDS[0]) as BedShot).play_now(eye.global_position)
+	if _dawn > DAWN_CALLS[-1]:
+		_dawn = -1.0
 
 
 # The sea can show one warm patch and the water one lamp, and the drowned lanterns have them. At
@@ -146,7 +196,7 @@ func _shine(delta: float) -> void:
 			return
 	var breath: float = 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.0011)
 	var far: float = smoothstep(GLOW_NEAR.x, GLOW_NEAR.y, near)
-	_world.optics.set_glow_below(at, _glow * 1.7 * breath * far)
+	_world.optics.set_glow_below(at, _glow * GLOW * breath * far)
 	if under:
 		_world.optics.set_lamp(at, COLOUR, _glow * 2.0 * breath)
 
@@ -158,6 +208,7 @@ func _raise(up: bool) -> void:
 	_has_pointed = false
 	_shoal.plan.home = UP if up else _deep
 	_shoal.plan.band = UP_BAND if up else _deep_band
+	_shoal.plan.roam = UP_ROAM if up else _deep_roam
 	(_shoal.material_override as ShaderMaterial).set_shader_parameter(&"glow",
 			SHINES if up else _deep_glow)
 
@@ -170,6 +221,8 @@ func _look_out(delta: float) -> void:
 	var at: Vector3 = _shoal.centre
 	var player: Vector3 = _world.walk.player.global_position
 	if at.y < SHALLOW and not _world.swimmer.is_under():
+		return
+	if at.y >= SHALLOW and _glow < SHOWING:
 		return
 	var near: bool = player.distance_to(at) < SEEN_FROM and eye.is_position_in_frustum(at)
 	_looked = _looked + delta if near else 0.0
@@ -184,11 +237,11 @@ func _look_out(delta: float) -> void:
 
 
 func _let_clem_point(player: Vector3) -> void:
-	if _has_pointed or not _village.is_about(RowingMate.WHO) or _shoal.centre.y < SHALLOW:
+	if _has_pointed or _glow < SHOWING or not _village.is_about(RowingMate.WHO) or _shoal.centre.y < SHALLOW:
 		return
 	var clem: Crewmate = _village.residents[RowingMate.WHO].body
 	if clem.global_position.distance_to(_shoal.centre) < CLEM_SEES \
-			and clem.global_position.distance_to(player) < 5.0 and not clem.head.is_busy():
+			and clem.global_position.distance_to(player) < SAYS_FROM and not clem.head.is_busy():
 		_has_pointed = true
 		clem.head.say_now(JETTY_WORDS)
 
@@ -198,6 +251,7 @@ func _take_shoal(shoal: ReefSchool) -> void:
 	_deep = shoal.plan.home
 	_deep_band = shoal.plan.band
 	_deep_glow = shoal.plan.glow
+	_deep_roam = shoal.plan.roam
 	shoal.plan.route = PackedVector3Array()
 	(shoal.material_override as ShaderMaterial).set_shader_parameter(&"glow_colour", COLOUR)
 
@@ -219,12 +273,32 @@ func _place_crickets(world: Node3D) -> void:
 		cricket.name = "Cricket" + mark.name
 		cricket.recordings = [CRICKET]
 		cricket.anchors = [mark as Node3D]
-		cricket.audible_range = 22.0
-		cricket.min_gap = 2.5
-		cricket.max_gap = 9.0
-		cricket.volume_db = -20.0
+		cricket.audible_range = 32.0
+		cricket.min_gap = 1.5
+		cricket.max_gap = 5.0
+		cricket.volume_db = CRICKET_DB.x
 		cricket.pitch_spread = 0.12
 		cricket.scatter = 2.5
 		cricket.layer = "Crickets"
 		world.add_child(cricket)
 		_crickets.append(cricket)
+
+
+# One owl for the whole island, over in the wood. The wood's own is for when you're in there.
+func _place_owl(world: Node3D) -> void:
+	_owls.append(world.get_node(WOOD_OWL))
+	if not ResourceLoader.exists(OWL):
+		return
+	var owl: BedShot = BedShot.new()
+	owl.name = "NightOwl"
+	owl.recordings = [OWL]
+	owl.anchors = [_village.get_node(^"Crickets/Wood") as Node3D]
+	owl.audible_range = 90.0
+	owl.min_gap = 35.0
+	owl.max_gap = 80.0
+	owl.volume_db = -12.0
+	owl.pitch_spread = 0.04
+	owl.lift = 6.0
+	owl.layer = "Owl"
+	world.add_child(owl)
+	_owls.append(owl)

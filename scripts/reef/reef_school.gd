@@ -414,7 +414,7 @@ func _part() -> void:
 func _lead(delta: float) -> bool:
 	var with: bool = watcher != null and watcher.in_water \
 			and watcher.position.distance_to(centre) < FOLLOWS_WITHIN
-	var calm: bool = with and watcher.velocity.length() < HARD
+	var calm: bool = with and watcher.velocity.length() < plan.calm
 	match errand:
 		Errand.HOME:
 			_trust = _trust + delta if calm and watcher.velocity.length() > 0.1 \
@@ -456,7 +456,7 @@ func _move_slice(first: int, delta: float) -> void:
 		swimmer = watcher.position
 		moving = watcher.velocity
 	var speed: float = moving.length()
-	var hard: bool = speed > HARD
+	var hard: bool = speed > plan.calm
 	var curious: bool = there and watcher.still_for > CURIOUS_AFTER \
 			and swimmer.distance_to(centre) < 7.0 and not _meal.is_finite()
 	var keep: float = maxf(_length * 1.5, 0.12)

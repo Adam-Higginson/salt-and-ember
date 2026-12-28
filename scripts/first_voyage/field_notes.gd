@@ -1,7 +1,9 @@
 extends CanvasLayer
 ## One spread in the prototype, with a second pencil entry on the right leaf.
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
-const PAPER: String = "res://assets/first_voyage/boat.png"
+## Where the words go on the right leaf: under what is on the boat's, or on a clean one.
+const BY_THE_BOAT: Vector2 = Vector2(820, 525)
+const ON_ITS_OWN: Vector2 = Vector2(835, 290)
 
 var page: TextureRect = TextureRect.new()
 var lens: Lens
@@ -11,7 +13,8 @@ var prompt: Label
 var note: Label
 var _addition: Label
 var _turning: Label
-var _pages: Array[String] = []
+var _written: DayPages
+var _pages: Array[StringName] = []
 var _open: int = 0
 var _when: String = ""
 var _timer: float = 0.0
@@ -27,14 +30,12 @@ func _ready() -> void:
 	add_child(page)
 	page.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	page.stretch_mode = TextureRect.STRETCH_SCALE
-	page.texture = load(PAPER) as Texture2D
 	page.hide()
 	_addition = Label.new()
 	page.add_child(_addition)
 	_addition.add_theme_font_override("font", load("res://assets/fonts/Kalam-Regular.ttf") as Font)
 	_addition.add_theme_font_size_override("font_size", 39)
 	_addition.add_theme_color_override("font_color", Color("443735"))
-	_addition.position = Vector2(820, 525)
 	page.size = Vector2(1536, 1024)
 	_turning = Label.new()
 	page.add_child(_turning)
@@ -54,34 +55,24 @@ func _fit() -> void:
 	page.position = (extent - page.size * page.scale) / 2.0
 
 
-## Opens the book at the newest of what's been written since, to turn through with [method turn].
-## [param when] is the day and time, along the foot.
-func read_pages(rowed: bool, visited: bool, first: String, later: Array[String],
-		when: String) -> void:
+## Opens the book at the newest of what's been written, to turn through with [method turn].
+## [param when] is the day and time, along the head of the page.
+func read_pages(written: DayPages, when: String) -> void:
 	_when = when
-	_pages = later.duplicate()
-	if not first.is_empty() or rowed or later.is_empty():
-		read(rowed, visited, first)
-		_pages.push_front(_addition.text)
+	_written = written
+	_pages = written.to_read()
 	_open = _pages.size() - 1
 	turn(0)
+	badge.hide()
 
 
 func turn(by: int) -> void:
 	_open = clampi(_open + by, 0, _pages.size() - 1)
-	read(true, false, _pages[_open])
-
-
-func read(rowed: bool, visited: bool = false, discovery: String = "") -> void:
+	var spread: String = _written.spread(_pages[_open])
+	page.texture = load(spread) as Texture2D
+	_addition.position = BY_THE_BOAT if spread == DayPages.BOAT_SPREAD else ON_ITS_OWN
+	_addition.text = DayPages.WORDS[_pages[_open]]
 	page.show()
-	_addition.visible = rowed or not discovery.is_empty()
-	if not discovery.is_empty():
-		_addition.text = discovery
-	elif visited:
-		_addition.text = "We found the golden shoal!\n\nThey dance in our wake when\nwe turn. There’s a high rock\nbeyond them. Gull’s Rest!"
-	else:
-		_addition.text = "We’re afloat! Clem’s on watch.\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. We’ll land where we\nput out."
-	badge.hide()
 
 
 func glass(on: bool) -> void:

@@ -30,6 +30,12 @@ const THERE: float = 1.0
 const A_WORD: float = 3.5
 ## After this long they put down what they hold, wherever that is, in seconds.
 const PATIENCE: float = 90.0
+## A moment on the step before going in, in seconds.
+const ON_THE_STEP: float = 0.5
+## Held up by you for this long, they say so, once. In seconds, and how near you are.
+const HELD_UP: float = 3.0
+const IN_THE_WAY: float = 1.6
+const EXCUSE_ME: String = "Mind if I get by?"
 
 
 ## One resident, and how they're getting on.
@@ -47,6 +53,8 @@ class Resident:
 	var waiting: float = 0.0
 	var opened: bool = false
 	var pause: float = 0.0
+	var held_up: float = 0.0
+	var was_at: Vector3
 
 
 var clock: VoyageClock
@@ -65,10 +73,12 @@ func setup(world: Node3D, time: VoyageClock) -> void:
 	_world = world
 	clock = time
 	add_child(bell)
+	var doors: Array[DayDoor] = []
 	for door: Node in find_children("*", "Node3D", true, false):
 		if door is DayDoor:
 			(door as DayDoor).setup(world)
-	paths = DayPaths.lay(world, _links)
+			doors.append(door as DayDoor)
+	paths = DayPaths.lay(world, _links, doors)
 	for child: Node in get_children():
 		var plan: DayPlan = child as DayPlan
 		if plan != null:
@@ -81,6 +91,7 @@ func _physics_process(delta: float) -> void:
 		return
 	for who: Resident in residents.values():
 		_mind(who, delta)
+		_say_if_held_up(who, delta)
 	_ring_the_hours()
 
 
@@ -167,6 +178,14 @@ func doing(who: StringName) -> DayBlock:
 	return residents[who].block if residents.has(who) else null
 
 
+## Turns [param who] back to what they were doing, if they're standing at it.
+func look_back(who: StringName) -> void:
+	var one: Resident = residents.get(who)
+	if one != null and one.where == Where.ABOUT and one.block != null \
+			and not one.routine.walker.is_walking and _is_there(one):
+		one.body.face_towards(one.body.global_position - one.block.global_basis.z)
+
+
 ## Everybody home and indoors behind [param door].
 func all_in(door: DayDoor) -> bool:
 	for who: Resident in residents.values():
@@ -241,7 +260,7 @@ func _mind(who: Resident, delta: float) -> void:
 	if who.where != Where.ABOUT:
 		return
 	if who.block.indoors:
-		_near_the_door(who)
+		_near_the_door(who, delta)
 	elif who.routine.place == Islander.Place.HOME and not who.routine.walker.is_walking \
 			and not _is_there(who) and not _is_talking(who):
 		# Something stopped them short of it. They set off again.
@@ -327,6 +346,7 @@ func _stand(who: Resident, block: DayBlock) -> void:
 	who.block = block
 	who.waiting = 0.0
 	who.opened = false
+	who.pause = 0.0
 	who.body.directed = false
 	who.routine.walker.stop()
 	_belongs(who, block)
@@ -348,7 +368,7 @@ func _stand(who: Resident, block: DayBlock) -> void:
 
 # --- The front door ---
 
-func _near_the_door(who: Resident) -> void:
+func _near_the_door(who: Resident, delta: float) -> void:
 	var away: float = who.body.global_position.distance_to(who.door.outside())
 	if not who.opened and away < OPENS_FROM:
 		who.opened = true
@@ -361,6 +381,9 @@ func _near_the_door(who: Resident) -> void:
 		if not who.opened:
 			who.opened = true
 			who.door.open()
+		who.pause += delta
+		if who.pause < ON_THE_STEP:
+			return
 		who.where = Where.GOING_IN
 		who.pause = 0.0
 		who.body.directed = true
@@ -374,6 +397,13 @@ func _come_out(who: Resident) -> void:
 	who.opened = true
 	who.pause = DOOR_SECONDS
 	who.door.open()
+	who.body.global_position = who.door.inside()
+	who.body.face_towards(who.door.to_global(Vector3(0.0, 0.0, -DayDoor.IN)))
+	who.body.rest()
+	who.body.snap_turn()
+	who.body.set_present(true)
+	who.body.directed = true
+	who.body.reset_physics_interpolation()
 
 
 func _mind_the_door(who: Resident, delta: float) -> void:
@@ -384,13 +414,22 @@ func _mind_the_door(who: Resident, delta: float) -> void:
 		return
 	if who.routine.walker.is_walking:
 		return
-	who.opened = false
-	who.door.shut()
-	if who.where == Where.GOING_IN:
+	if who.where == Where.GOING_IN and not who.opened:
+		# Round the corner, till the door is to.
+		who.pause -= delta
+		if who.pause > 0.0:
+			return
+		who.pause = 0.0
 		who.where = Where.INSIDE
 		who.routine.start_over(false)
 		who.body.set_present(false)
 		return
+	who.opened = false
+	who.door.shut()
+	if who.where == Where.GOING_IN:
+		who.pause = who.door.seconds_to_shut()
+		return
+	who.pause = 0.0
 	who.where = Where.ABOUT
 	who.body.directed = false
 	who.routine.start_over(true)
@@ -401,13 +440,6 @@ func _mind_the_door(who: Resident, delta: float) -> void:
 func _step_out(who: Resident) -> void:
 	var way: PackedVector3Array = who.door.way_in()
 	way.reverse()
-	who.body.global_position = way[0]
-	who.body.global_rotation.y = atan2(-who.door.global_basis.z.x, -who.door.global_basis.z.z)
-	who.body.rest()
-	who.body.snap_turn()
-	who.body.set_present(true)
-	who.body.directed = true
-	who.body.reset_physics_interpolation()
 	who.routine.walker.walk_via(way.slice(1), who.door.global_basis.z)
 
 
@@ -415,6 +447,22 @@ func _come_away_from_the_door(who: Resident) -> void:
 	if who.opened:
 		who.opened = false
 		who.door.shut()
+
+
+# Somebody waiting for you to move waits as long as it takes, but not without a word.
+func _say_if_held_up(who: Resident, delta: float) -> void:
+	var here: Vector3 = who.body.global_position
+	var stopped: bool = here.distance_to(who.was_at) < 0.2 * delta
+	who.was_at = here
+	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	if not who.body.is_present() or not who.routine.walker.is_walking or player == null \
+			or player.global_position.distance_to(here) > IN_THE_WAY:
+		who.held_up = 0.0
+	elif stopped and not _is_talking(who):
+		var before: float = who.held_up
+		who.held_up += delta
+		if before < HELD_UP and who.held_up >= HELD_UP and who.body.head != null:
+			who.body.head.say_now(EXCUSE_ME)
 
 
 # --- The bell ---

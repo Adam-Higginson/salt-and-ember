@@ -112,12 +112,25 @@ func _show_the_hour(delta: float, at_once: bool) -> void:
 	sky.show_time(clock.now() if story.running.is_empty() else story.minute, delta, at_once)
 
 
-func _on_rested(_spot: RestSpot, asleep: bool) -> void:
+func _on_rested(_spot: RestSpot, _asleep: bool) -> void:
 	mate.come_home_overnight()
 	village.settle()
 	_show_the_hour(0.0, true)
 	worth_keeping.emit()
-	_write(DayPages.SLEPT if asleep else DayPages.WAITED)
+	_write(DayPages.RESTED)
+
+
+## Puts what the voyage has come to in the journal, in the order it came, and whatever a voyage
+## kept before the journal had an order has done already.
+func catch_up(book: Logbook, looked_in_the_boat: bool) -> void:
+	var done: Dictionary[StringName, bool] = {
+		DayPages.BOAT: looked_in_the_boat, DayPages.AFLOAT: book.rowed,
+		DayPages.SHOAL: book.visited, DayPages.LENS: book.lens_found,
+		DayPages.SPYGLASS: book.lens_fitted,
+	}
+	for page: StringName in done:
+		if done[page]:
+			pages.write(page)
 
 
 func _write(page: StringName) -> void:

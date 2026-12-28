@@ -28,6 +28,8 @@ extends Resource
 @export var obstacles: Array[Vector4] = []
 ## Where they tuck in when something big goes by.
 @export var shelters: PackedVector3Array = PackedVector3Array()
+## A swimmer slower than this is a calm one to them, in metres a second.
+@export var calm: float = 2.6
 ## Whether swimming gently among them makes friends: they come along.
 @export var befriends: bool = false
 ## How big the fish are drawn, against the model.

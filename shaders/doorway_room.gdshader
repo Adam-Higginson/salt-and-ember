@@ -6,6 +6,8 @@ render_mode unshaded, shadows_disabled, fog_disabled;
 uniform vec2 opening = vec2(1.08, 2.1);
 // How far the fire and the lamps are lit, 0 a shady room by day to 1 at night.
 uniform float lit : hint_range(0.0, 1.0) = 1.0;
+// How far back the pane counts as being, in metres, so somebody in the doorway is drawn whole.
+uniform float set_back = 1.6;
 uniform vec3 room = vec3(3.4, 2.5, 3.0);
 uniform vec3 plaster : source_color = vec3(0.72, 0.52, 0.36);
 uniform vec3 boards : source_color = vec3(0.40, 0.23, 0.14);
@@ -47,8 +49,12 @@ void fragment() {
 	vec3 warm = vec3(1.0, 0.58, 0.25) * (0.30 + 1.9 * near) * waver;
 	vec3 shady = vec3(0.30, 0.27, 0.30) * (0.5 + 0.9 * smoothstep(-room.z, 0.0, spot.z));
 	// Darker overhead and down the jambs, so it is a room to look into and not a lit card.
-	float high_up = smoothstep(-0.25, 0.5, at.y / opening.y);
+	float high_up = smoothstep(-0.15, 0.4, at.y / opening.y);
 	float jamb = smoothstep(0.3, 0.5, abs(at.x) / opening.x);
-	warm *= mix(1.0, 0.38, high_up) * mix(1.0, 0.6, jamb);
+	warm *= mix(1.0, 0.2, high_up) * mix(1.0, 0.6, jamb);
+	vec3 along = normalize(VERTEX);
+	vec4 there = PROJECTION_MATRIX * vec4(
+			VERTEX + along * set_back / max(-dir.z, 0.3), 1.0);
+	DEPTH = there.z / there.w;
 	ALBEDO = tint * mix(shady + warm * 0.16, warm, lit);
 }

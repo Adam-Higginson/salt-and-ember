@@ -2,15 +2,24 @@
 class_name DayDoor
 extends Node3D
 ## A cottage door people go in and out by. The cottages are solid models with the door painted on,
-## so while it is open a leaf swings over the painted one and a lit room shows behind it; shut,
-## none of this is drawn. Put it at the foot of the doorway, +Z out of the house.
+## so while it is open the wall is swapped for one with a real opening cut in it, a leaf swings
+## and a lit room shows behind; shut, the house is as it was. Put it at the foot of the doorway,
+## +Z out of the house.
 ##
 ## Nell's has a real door and rooms: name her [member facade] and it swings that.
 
 const LEAF: PackedScene = preload("res://scenes/prototype/dressing/nells_front_door.tscn")
 const ROOM: Shader = preload("res://shaders/doorway_room.gdshader")
+const PORTAL: Shader = preload("res://shaders/doorway_portal.gdshader")
+const Openings = preload("res://scripts/intro/cottage_openings.gd")
 const OPEN: float = 1.95
 const SWING_SECONDS: float = 0.7
+## Nell's own door is quicker.
+const FACADE_SECONDS: float = 0.45
+## How far in the wall is cut away, and how far to the side people turn out of sight.
+const CUT: float = 0.9
+const ASIDE: float = 0.75
+const IN: float = 0.85
 ## How bright the room is on the step, with the door wide and the lamps lit.
 const SPILL: float = 1.3
 ## Only a walker's look for footing finds this layer, as with Nell's own steps.
@@ -26,6 +35,8 @@ const LEAF_SIZE: Vector2 = Vector2(1.0, 2.1)
 @export var paint: Color = Color.WHITE
 ## How far in front of the wall the room is drawn, to cover what sticks out of the painted door.
 @export var proud: float = 0.012
+## The house whose wall opens, from the world.
+@export var house: String = ""
 ## A house with a door of its own, from the world.
 @export var facade: String = ""
 ## Where the recorded latch is, if the art is here.
@@ -38,7 +49,11 @@ var _leaf: Node3D
 var _room: MeshInstance3D
 var _look: ShaderMaterial
 var _spill: OmniLight3D
-var _house: Node
+var _facade: Node
+## The parts of the house with the door in them, and each one shut and open.
+var _walls: Array[MeshInstance3D] = []
+var _whole: Array[Mesh] = []
+var _cut: Array[Mesh] = []
 var _swing: Tween
 var _using: int = 0
 var _sound: AudioStreamPlayer3D
@@ -82,7 +97,10 @@ func _ready() -> void:
 
 func setup(world: Node) -> void:
 	if not facade.is_empty():
-		_house = world.get_node_or_null(facade)
+		_facade = world.get_node_or_null(facade)
+		_deepen(world)
+	else:
+		_cut_the_wall(world)
 	if not latch.is_empty() and ResourceLoader.exists(latch):
 		_sound = AudioStreamPlayer3D.new()
 		_sound.stream = load(latch) as AudioStream
@@ -93,21 +111,22 @@ func setup(world: Node) -> void:
 		add_child(_sound)
 
 
-## Where somebody waits on the ground outside, and just past the sill where nobody sees them.
+## Where somebody waits on the ground outside, and round the corner inside, out of sight.
 func outside() -> Vector3:
 	var out: Vector2 = steps[-1] if not steps.is_empty() else Vector2(1.0, 0.0)
 	return to_global(Vector3(0.0, out.y, out.x + 0.35))
 
 
 func inside() -> Vector3:
-	return to_global(Vector3(0.0, 0.0, -0.75))
+	return to_global(Vector3(-opening.x * 0.5 - ASIDE, 0.0, -IN))
 
 
-## The way in, from outside: up each step, then over the sill.
+## The way in, from outside: up the steps, over the sill, then round the corner.
 func way_in() -> PackedVector3Array:
 	var way: PackedVector3Array = PackedVector3Array([outside()])
 	if not steps.is_empty():
 		way.append(to_global(Vector3(0.0, steps[0].y, steps[0].x)))
+	way.append(to_global(Vector3(0.0, 0.0, -IN)))
 	way.append(inside())
 	return way
 
@@ -126,6 +145,11 @@ func shut() -> void:
 		_turn(false)
 
 
+## Seconds from [method shut] to the latch.
+func seconds_to_shut() -> float:
+	return FACADE_SECONDS if _facade != null else SWING_SECONDS
+
+
 func is_open() -> bool:
 	return _using > 0
 
@@ -135,39 +159,82 @@ func slam() -> void:
 	_using = 0
 	if _swing != null:
 		_swing.kill()
-	if _house != null:
-		_house.call(&"swing_door", false)
+	if _facade != null:
+		_facade.call(&"swing_door", false)
 	elif _leaf != null:
 		_leaf.rotation.y = 0.0
-		_leaf.hide()
-		_room.hide()
-		_spill.hide()
 		_spill.light_energy = 0.0
+		_show_open(false)
 
 
 func _turn(wide: bool) -> void:
-	if _sound != null:
-		_sound.pitch_scale = randf_range(0.94, 1.06)
-		_sound.play()
-	if _house != null:
-		_house.call(&"swing_door", wide)
+	if _swing != null:
+		_swing.kill()
+	if wide:
+		_click()
+	if _facade != null:
+		_facade.call(&"swing_door", wide)
+		if not wide:
+			_swing = create_tween()
+			_swing.tween_callback(_click).set_delay(FACADE_SECONDS)
 		return
 	if _leaf == null:
 		return
-	if _swing != null:
-		_swing.kill()
 	_look.set_shader_parameter(&"lit", glow)
-	_leaf.show()
-	_room.show()
-	_spill.show()
+	_show_open(true)
 	_swing = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_swing.tween_property(_leaf, ^"rotation:y", -OPEN if wide else 0.0, SWING_SECONDS)
 	_swing.parallel().tween_property(_spill, ^"light_energy", SPILL * glow if wide else 0.0,
 			SWING_SECONDS)
 	if not wide:
-		_swing.tween_callback(_leaf.hide)
-		_swing.tween_callback(_room.hide)
-		_swing.tween_callback(_spill.hide)
+		_swing.tween_callback(_show_open.bind(false))
+		_swing.tween_callback(_click)
+
+
+# The latch: as it's lifted, and as it falls home.
+func _click() -> void:
+	if _sound != null:
+		_sound.pitch_scale = randf_range(0.94, 1.06)
+		_sound.play()
+
+
+func _show_open(on: bool) -> void:
+	_leaf.visible = on
+	_room.visible = on
+	_spill.visible = on
+	for i: int in _walls.size():
+		_walls[i].mesh = _cut[i] if on else _whole[i]
+
+
+# The wall as it is with the door open. The house keeps its own until then.
+func _cut_the_wall(world: Node) -> void:
+	var home: Node3D = world.get_node_or_null(house) as Node3D
+	if home == null:
+		return
+	var hole: AABB = AABB(Vector3(-opening.x * 0.5, 0.02, -CUT),
+			Vector3(opening.x, opening.y - 0.02, CUT + proud + 0.1))
+	var inwards: Transform3D = global_transform.affine_inverse()
+	var cutter: Openings = Openings.new()
+	for node: Node in home.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node as MeshInstance3D
+		if part.mesh == null or not part.is_visible_in_tree() \
+				or not (inwards * part.global_transform * part.mesh.get_aabb()).intersects(hole):
+			continue
+		var whole: Mesh = part.mesh
+		cutter.fit(part, home, [home.global_transform.affine_inverse() * global_transform * hole])
+		_walls.append(part)
+		_whole.append(whole)
+		_cut.append(part.mesh)
+		part.mesh = whole
+
+
+# Nell's wall is cut already. Only the picture in it has to stand back.
+func _deepen(world: Node) -> void:
+	for node: Node in world.get_node(house).find_children("*", "MeshInstance3D", true, false):
+		var pane: PortalWindow = node as PortalWindow
+		if pane != null and pane.global_position.distance_to(
+				to_global(Vector3.UP * opening.y * 0.5)) < 0.6:
+			(pane.material_override as ShaderMaterial).shader = PORTAL
 
 
 func _paint_planks() -> void:
@@ -190,8 +257,7 @@ func _paint_planks() -> void:
 func _lay_steps() -> void:
 	if steps.is_empty():
 		return
-	var line: PackedVector2Array = PackedVector2Array([Vector2(-1.6, 0.0)])
-	line.append_array(steps)
+	var line: PackedVector2Array = steps.duplicate()
 	var faces: PackedVector3Array = PackedVector3Array()
 	var half: float = opening.x * 0.62
 	for i: int in line.size() - 1:
@@ -201,6 +267,13 @@ func _lay_steps() -> void:
 				Vector3(half, a.y, a.x), Vector3(half, b.y, b.x), Vector3(-half, b.y, b.x)])
 		for corner: int in [0, 1, 2, 0, 2, 3]:
 			faces.append(corners[corner])
+	# And the floor inside, as far as round the corner.
+	var sill: Vector2 = steps[0]
+	var far: float = opening.x * 0.5 + ASIDE + 0.6
+	for corner: Vector3 in [Vector3(-far, sill.y, -IN - 0.6), Vector3(half, sill.y, -IN - 0.6),
+			Vector3(half, sill.y, sill.x), Vector3(-far, sill.y, -IN - 0.6),
+			Vector3(half, sill.y, sill.x), Vector3(-far, sill.y, sill.x)]:
+		faces.append(corner)
 	var slope: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	slope.backface_collision = true
 	slope.set_faces(faces)

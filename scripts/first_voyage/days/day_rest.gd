@@ -10,15 +10,21 @@ extends Node
 signal rested(spot: RestSpot, asleep: bool)
 
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
+const TICK: AudioStream = preload("res://assets/audio/ui/click_002.wav")
+const LIE_DOWN: AudioStream = preload("res://assets/audio/ui/linen.wav")
+const SIT: AudioStream = preload("res://assets/audio/ui/leather.wav")
 
 ## The hours to choose from: what they're called, and when.
 const HOURS: Array[String] = ["first light", "noon", "dusk", "midnight"]
-const MINUTES: PackedInt32Array = [6 * 60 + 20, 12 * 60, 18 * 60 + 40, 0]
+## Noon is in time to hear the bell.
+const MINUTES: PackedInt32Array = [6 * 60 + 20, 11 * 60 + 50, 18 * 60 + 40, 0]
 const TO_DARK: float = 0.7
 const IN_THE_DARK: float = 0.9
 const TO_LIGHT: float = 1.1
 ## Sooner than this isn't worth choosing, in minutes: it's that time already.
 const NOW: float = 20.0
+## Standing right on the spot, resting comes before the boat beside it. In metres.
+const ON_THE_SPOT: float = 1.0
 
 ## Whether they're choosing, or it's dark.
 var is_busy: bool:
@@ -35,6 +41,8 @@ var _player: Player3D
 var _clock: VoyageClock
 var _notes: Notes
 var _controls: int = 0
+var _step: StickStep = StickStep.new()
+var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _shade: ColorRect = ColorRect.new()
 
 
@@ -47,6 +55,8 @@ func setup(player: Player3D, clock: VoyageClock, notes: Notes, spots: Array[Rest
 	# Under the notes, so the time shows on the dark.
 	layer.layer = 84
 	add_child(layer)
+	add_child(_sound)
+	_sound.volume_db = -14.0
 	layer.add_child(_shade)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.color = Color(0.035, 0.03, 0.07, 0.0)
@@ -60,6 +70,13 @@ func here() -> RestSpot:
 		if _player.is_on_floor() and _player.global_position.distance_to(spot.stands_at()) < spot.reach:
 			return spot
 	return null
+
+
+## Whether they're standing right where they'd sit.
+func is_on_the_spot() -> bool:
+	var spot: RestSpot = here()
+	return spot != null and _player.global_position.distance_to(spot.stands_at()) < ON_THE_SPOT \
+			and not prompt().is_empty()
 
 
 func prompt() -> String:
@@ -97,15 +114,20 @@ func choosing_prompt() -> String:
 func choose(event: InputEvent) -> void:
 	if not _choosing:
 		return
-	if event.is_action_pressed("move_right"):
-		_choice = (_choice + 1) % HOURS.size()
-	elif event.is_action_pressed("move_left"):
-		_choice = (_choice + HOURS.size() - 1) % HOURS.size()
+	var step: int = _step.read(event)
+	if step != 0:
+		_choice = posmod(_choice + step, HOURS.size())
+		_play(TICK)
 	elif event.is_action_pressed("interact"):
 		_rest()
 	elif event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel"):
 		_choosing = false
 		_player.give_back_controls(_controls)
+
+
+func _play(stream: AudioStream) -> void:
+	_sound.stream = stream
+	_sound.play()
 
 
 func _says(i: int) -> String:
@@ -123,6 +145,7 @@ func _wait_for(i: int) -> float:
 func _rest() -> void:
 	_choosing = false
 	_dark = true
+	_play(LIE_DOWN if _spot.bed else SIT)
 	_notes.tell("", 0.0)
 	_shade.show()
 	var fade: Tween = create_tween()

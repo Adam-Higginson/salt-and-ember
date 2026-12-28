@@ -80,7 +80,7 @@ func _nearest(here: Vector3, reach: float) -> Crewmate:
 
 func _greet(who: Crewmate) -> void:
 	VillageDay.stop_for_a_word(who, _player.global_position)
-	if who == _tom and who.global_position.distance_to(POT) > 6.0:
+	if who == _tom and who.global_position.distance_to(POT) > 4.0:
 		who.head.say_now("You’ve got your pitch, then? Press it in warm."
 				if "pitch" in _book.stores else
 				"There’s pitch in the pot by my door. Help yourself.")
@@ -92,7 +92,7 @@ func _greet(who: Crewmate) -> void:
 	elif who.name == &"Otis":
 		who.head.say_now("I saw bees carrying yellow dust over the ridge.")
 	else:
-		who.head.say_now("You’ll find Clem down at the fishing cove.")
+		who.head.say_now("Clem’s always down at the fishing cove by day.")
 
 
 func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:

@@ -18,44 +18,50 @@ editor_description = "The front doors people go in and out by."
 transform = Transform3D(-0.7490, 0, 0.6626, 0, 1, 0, -0.6626, 0, -0.7490, 23.684, 10.500, 31.150)
 script = ExtResource("3")
 opening = Vector2(1.1, 2.1)
-steps = PackedVector2Array(0.42, 0, 0.9, -0.27, 1.3, -0.55, 1.6, -0.7)
+steps = PackedVector2Array(0.36, -0.04, 0.44, -0.3, 0.85, -0.34, 0.92, -0.62, 1.12, -0.62, 1.4, -0.7)
 latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage2"
 
 [node name="Nells" type="Node3D" parent="Doors"]
 transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -23.492, 14.900, 34.717)
 script = ExtResource("3")
 opening = Vector2(1.1, 2.1)
-steps = PackedVector2Array(0.42, 0, 0.9, -0.27, 1.3, -0.55, 1.6, -0.7)
+steps = PackedVector2Array(0.36, 0.025, 0.44, -0.235, 0.85, -0.275, 0.92, -0.555, 1.12, -0.555, 1.4, -0.7)
 latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage3"
 facade = "NellsCottageViews"
 
 [node name="Porch" type="Node3D" parent="Doors"]
 transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 38.632, 17.100, 60.489)
 script = ExtResource("3")
 opening = Vector2(1.1, 2.1)
-steps = PackedVector2Array(0.42, 0, 0.9, -0.27, 1.3, -0.55, 1.6, -0.7)
+steps = PackedVector2Array(0.36, -0.04, 0.44, -0.3, 0.85, -0.34, 0.92, -0.62, 1.12, -0.62, 1.4, -0.7)
 latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage4"
 
 [node name="Field" type="Node3D" parent="Doors"]
 transform = Transform3D(-0.9858, 0, -0.1682, 0, 1, 0, 0.1682, 0, -0.9858, -7.626, 27.200, 44.625)
 script = ExtResource("3")
 opening = Vector2(1.1, 2.1)
-steps = PackedVector2Array(0.42, 0, 0.9, -0.27, 1.3, -0.55, 1.6, -0.7)
+steps = PackedVector2Array(0.33, -0.04, 0.4, -0.3, 0.77, -0.34, 0.85, -0.62, 1.12, -0.62, 1.4, -0.7)
 latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage5"
 
 [node name="Ridge" type="Node3D" parent="Doors"]
 transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 17.684, 31.800, 81.733)
 script = ExtResource("3")
 opening = Vector2(1.1, 2.1)
-steps = PackedVector2Array(0.42, 0, 0.9, -0.27, 1.3, -0.55, 1.6, -0.7)
+steps = PackedVector2Array(0.36, 0.005, 0.44, -0.255, 0.85, -0.295, 0.92, -0.575, 1.12, -0.575, 1.4, -0.7)
 latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage6"
 
 [node name="Jetty" type="Node3D" parent="Doors"]
 transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, 41.840, 2.170, 21.425)
 script = ExtResource("3")
 opening = Vector2(0.98, 1.78)
-steps = PackedVector2Array(0.75, 0, 1.2, -0.22, 1.55, -0.45, 1.85, -0.57)
+steps = PackedVector2Array(0.76, 0, 0.83, -0.21, 1.24, -0.23, 1.31, -0.42, 1.55, -0.42, 1.8, -0.57)
 latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/JettyCottage"
 paint = Color(0.3, 0.8, 0.5, 1)
 proud = 0.09
 
@@ -116,7 +122,7 @@ what = "minds the pitch pot"
 work = true
 
 [node name="Dinner" type="Marker3D" parent="Tom"]
-transform = Transform3D(-0.9021, 0, -0.4315, 0, 1, 0, 0.4315, 0, -0.9021, 36.300, 1.600, 18.600)
+transform = Transform3D(-0.3328, 0, 0.9430, 0, 1, 0, -0.9430, 0, -0.3328, 37.300, 1.600, 18.100)
 script = ExtResource("2")
 from = "12:30"
 what = "eats with Kit and Otis"
@@ -290,7 +296,7 @@ work = true
 round_path = "Islanders/Neighbours/KitRound"
 
 [node name="Dinner" type="Marker3D" parent="Kit"]
-transform = Transform3D(0.7526, 0, -0.6585, 0, 1, 0, 0.6585, 0, 0.7526, 36.200, 1.600, 19.900)
+transform = Transform3D(0.9985, 0, -0.0555, 0, 1, 0, 0.0555, 0, 0.9985, 36.700, 1.600, 18.900)
 script = ExtResource("2")
 from = "12:00"
 what = "eats with Tom and Otis"
@@ -329,7 +335,7 @@ from = "08:00"
 what = "watches the water"
 
 [node name="Dinner" type="Marker3D" parent="Otis"]
-transform = Transform3D(0.2696, 0, 0.9630, 0, 1, 0, -0.9630, 0, 0.2696, 37.500, 1.600, 19.600)
+transform = Transform3D(-0.6000, 0, -0.8000, 0, 1, 0, 0.8000, 0, -0.6000, 36.200, 1.600, 17.900)
 script = ExtResource("2")
 from = "12:30"
 what = "eats with Tom and Kit"
@@ -729,7 +735,7 @@ script = ExtResource("6")
 title = "The end of the jetty"
 
 [node name="GullsRest" type="Marker3D" parent="Rest"]
-transform = Transform3D(-0.8553, 0, -0.5182, 0, 1, 0, 0.5182, 0, -0.8553, -47.200, 1.150, -41.400)
+transform = Transform3D(-0.8522, 0, -0.5232, 0, 1, 0, 0.5232, 0, -0.8522, -49.600, 1.150, -44.500)
 script = ExtResource("6")
 title = "The jetty at Gull's Rest"
 
@@ -737,6 +743,9 @@ title = "The jetty at Gull's Rest"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.35, 23.72, 76.55)
 
 [node name="Crickets" type="Node3D" parent="."]
+
+[node name="Cove" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 1, 14)
 
 [node name="Garden" type="Marker3D" parent="Crickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 9.9, 33)

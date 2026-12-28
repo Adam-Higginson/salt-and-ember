@@ -38,6 +38,8 @@ var _wide_zoom: float = -1.0
 var _glass: Camera3D = Camera3D.new()
 var _ready_to_play: bool = false
 var _near_clem: bool = false
+var _has_turned: bool = false
+var _page_step: StickStep = StickStep.new()
 var _last_save: float = 0.0
 var _return_time: float = 0.0
 var _settling: int = 0
@@ -152,7 +154,11 @@ func _physics_process(delta: float) -> void:
 		if not _near_clem and not book.rowed:
 			clem.head.say_now("You found something sticky!" if not book.stores.is_empty() else "Look at the water in the boat.")
 			_near_clem = true
-		clem.face_towards(player.global_position)
+			_has_turned = true
+			clem.face_towards(player.global_position)
+	elif _has_turned:
+		_has_turned = false
+		days.village.look_back(RowingMate.WHO)
 	if _aboard():
 		_at_sea(delta)
 	_last_save += delta
@@ -202,6 +208,8 @@ func _action() -> String:
 		return ""
 	if _at_lens():
 		return "Lift the lens from the brass frame"
+	if days.rest.is_on_the_spot():
+		return days.rest.prompt()
 	if not hut.prompt().is_empty():
 		return hut.prompt()
 	if player.global_position.distance_to(LOOKOUT) < 3.0:
@@ -228,8 +236,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if notes.page.visible:
-		if event.is_action_pressed("move_left") or event.is_action_pressed("move_right"):
-			notes.turn(1 if event.is_action_pressed("move_right") else -1)
+		var step: int = _page_step.read(event)
+		if step != 0:
+			notes.turn(step)
 		elif event.is_action_pressed("journal") or event.is_action_pressed("menu_back") \
 				or event.is_action_pressed("interact"):
 			notes.page.hide()
@@ -247,9 +256,9 @@ func _input(event: InputEvent) -> void:
 		if _load_checkpoint():
 			notes.tell("Back where we left off.")
 	elif event.is_action_pressed("journal") and notes.lens == null:
-		if _discovered() or book.lens_found or not days.pages.written.is_empty():
-			notes.read_pages(book.rowed, book.visited, _discovery(), days.pages.read_out(),
-					days.clock.says())
+		days.catch_up(book, _discovered())
+		if not days.pages.written.is_empty():
+			notes.read_pages(days.pages, days.clock.says())
 			world.process_mode = Node.PROCESS_MODE_DISABLED
 			book.unread = false
 			_save()
@@ -272,6 +281,8 @@ func _use() -> void:
 		gull.set_taken(true)
 		_clem_says("That’ll fit the spyglass at our hut!")
 		_record_discovery()
+	elif days.rest.is_on_the_spot():
+		days.rest.use()
 	elif not hut.prompt().is_empty():
 		hut.use()
 	elif not _aboard() and player.global_position.distance_to(LOOKOUT) < 3.0:
@@ -305,16 +316,9 @@ func _record_discovery() -> void:
 	_save()
 
 
-func _discovery() -> String:
-	if book.lens_fitted:
-		return "Our old spyglass\n\nWith the lens in place\nwe can see beyond\nGull’s Rest. I wonder\nwho’s out there."
-	if book.lens_found:
-		return "Gull’s Rest\n\nA lens under the sail!\nOur spyglass is up in\nthe woods, on the deck\nof the hut."
-	return ""
-
-
 func _save() -> void:
 	_last_save = 0.0
+	days.catch_up(book, _discovered())
 	days.pack(book)
 	if not book.keep(_hull_data(), _rowing_data(), safe):
 		notes.tell("Couldn’t keep this voyage.")
@@ -450,7 +454,7 @@ func _boat_action() -> String:
 	if hull.is_repaired():
 		if not rowing.can_board():
 			return "Step closer to the stern"
-		return "Take the oars with Clem" if days.mate.is_here() else "Take the oars"
+		return "Take the oars with Clem" if days.mate.would_come() else "Take the oars"
 	if not hull.is_discovered():
 		return "Inspect the water in the boat"
 	if book.stores.is_empty():
@@ -485,7 +489,7 @@ func _use_boat() -> void:
 			book.take_oars()
 			notes.badge.flash()
 			notes.tell("Clem   •   I’ll watch the bow. You take us out!" if days.mate.along
-					else "Just me tonight. She pulls easily with one aboard.")
+					else "Just me this time. She pulls easily with one aboard.")
 	elif book.stores.is_empty():
 		var hints: Array[String] = [
 			"Remember that sticky pine above the mill?",
