@@ -32,6 +32,7 @@ func test_the_reef_gives_back_what_it_borrows() -> void:
 			.is_equal_approx(swell * reef.optics.look.swell, 0.001)
 
 	await _comes_back_from_a_swim(runner, hero, swimmer)
+	await _swims_on_once_a_book_is_shut(runner, reef, hero, swimmer)
 	await _lands_a_jump_on_the_jetty(runner, reef, hero, swimmer)
 
 	assert_dict(_kept(island_air.sky.sky_material)).is_equal(sky)
@@ -62,6 +63,31 @@ func _comes_back_from_a_swim(runner: GdUnitSceneRunner, hero: Player3D,
 	assert_bool(hero.controls_enabled).is_true()
 	assert_bool(hero.is_physics_processing()).is_true()
 	assert_int(hero.toolbar.selected_index).is_equal(held)
+
+
+# A book opened on the way down is still open under water, and shut there (Codex, PR 1169).
+func _swims_on_once_a_book_is_shut(runner: GdUnitSceneRunner, reef: ReefWaters, hero: Player3D,
+		swimmer: ReefSwimmer) -> void:
+	hero.controls_enabled = false
+	hero.global_position = Vector3(20.0, -4.0, -16.0)
+	swimmer.begin_under(Vector3.FORWARD)
+	assert_bool(swimmer.is_listening()).is_false()
+	await physics_ticks(runner, 5)
+	assert_bool(swimmer.is_listening()).is_false()
+	hero.controls_enabled = true
+	await physics_ticks(runner, 2)
+	assert_bool(swimmer.is_swimming()).is_true()
+	assert_bool(swimmer.is_listening()).is_true()
+	# And one opened and shut while swimming.
+	hero.controls_enabled = false
+	await physics_ticks(runner, 2)
+	assert_bool(swimmer.is_listening()).is_false()
+	hero.controls_enabled = true
+	await physics_ticks(runner, 2)
+	assert_bool(swimmer.is_listening()).is_true()
+	reef.go_to(ReefWaters.Start.JETTY)
+	await physics_ticks(runner, 40)
+	assert_bool(hero.controls_enabled).is_true()
 
 
 func _lands_a_jump_on_the_jetty(runner: GdUnitSceneRunner, reef: ReefWaters, hero: Player3D,

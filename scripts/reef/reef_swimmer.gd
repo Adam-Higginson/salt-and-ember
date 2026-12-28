@@ -148,6 +148,11 @@ func is_diving_in() -> bool:
 	return _header and state == State.LAND
 
 
+## Whether the stick steers the swimming: not while a conversation, a book or a menu has it.
+func is_listening() -> bool:
+	return player.holds_controls(_controls) and not get_tree().paused
+
+
 func is_under() -> bool:
 	return state == State.UNDER
 
@@ -170,6 +175,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_dry_for += delta
 	_remember(delta)
+	if is_swimming():
+		_take_free_controls()
 	match state:
 		State.LAND:
 			_on_land(delta)
@@ -307,7 +314,8 @@ func _take_over() -> void:
 	_header = false
 	if _model.rotation.x != 0.0:
 		_model.global_basis = Basis(Vector3.UP, _model.global_rotation.y)
-	_controls = player.take_controls()
+	_controls = -1
+	_take_free_controls()
 	player.set_physics_process(false)
 	player.reset_motion()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -1020,14 +1028,16 @@ func _play_once(delta: float) -> bool:
 
 # --- Asking ----------------------------------------------------------------------------
 
-# Nobody steers while a conversation or a menu has the controls.
-func _listening() -> bool:
-	return player.holds_controls(_controls) and not get_tree().paused
+# The controls belong to the swimming for as long as it lasts, but a book or a conversation that
+# had them first, or asked for them since, keeps them until it switches them back on.
+func _take_free_controls() -> void:
+	if player.controls_enabled:
+		_controls = player.take_controls()
 
 
 func _stick() -> Vector2:
 	return Input.get_vector("move_left", "move_right", "move_up", "move_down") \
-			if _listening() else Vector2.ZERO
+			if is_listening() else Vector2.ZERO
 
 
 func _stick_flat() -> Vector3:
@@ -1035,7 +1045,7 @@ func _stick_flat() -> Vector3:
 
 
 func _held(action: StringName) -> bool:
-	return _listening() and (Input.is_action_pressed(action)
+	return is_listening() and (Input.is_action_pressed(action)
 			or (ALSO.has(action) and Input.is_action_pressed(ALSO[action])))
 
 
@@ -1050,7 +1060,7 @@ func _pressed(action: StringName) -> bool:
 func _remember(delta: float) -> void:
 	for action: StringName in [&"jump", &"sneak"]:
 		_asked[action] = maxf(_asked[action] - delta, 0.0)
-		if is_swimming() and _listening() and (Input.is_action_just_pressed(action)
+		if is_swimming() and is_listening() and (Input.is_action_just_pressed(action)
 				or (ALSO.has(action) and Input.is_action_just_pressed(ALSO[action]))):
 			_asked[action] = REMEMBERS
 
