@@ -175,7 +175,10 @@ func _check_lookout(run: IslandRun) -> void:
 	assert_bool(scope.global_position.is_equal_approx(eye.origin)).is_true()
 	assert_bool(scope.global_basis.is_equal_approx(eye.basis)).is_false()
 	assert_float(scope.fov).is_less(fov)
-	run.hut.use()
+	var lower := InputEventAction.new()
+	lower.action = &"interact"
+	lower.pressed = true
+	run._input(lower)
 	assert_bool(run.hut.viewing()).is_false()
 	assert_bool(previous.current).is_true()
 	assert_bool(run.player.controls_enabled).is_true()

@@ -116,7 +116,7 @@ func _lantern() -> void:
 func _bench() -> void:
 	var page: StandardMaterial3D = colour("f7e1ac")
 	var leather: StandardMaterial3D = colour("773c2a")
-	var crease: Vector3 = Vector3(1.73, 0.55, -0.82)
+	var crease: Vector3 = Vector3(1.57, 0.49, -0.79)
 	for side: int in [-1, 1]:
 		var middle: Vector3 = crease + Vector3.BACK * 0.103 * side
 		box(middle - Vector3.UP * 0.021, Vector3(0.31, 0.012, 0.22), leather).rotation.x = -0.12 * side
@@ -136,7 +136,7 @@ func _bench() -> void:
 	var nib: Vector3 = crease + Vector3(0.08, 0.036, 0.16)
 	rod(nib, nib + Vector3(-0.17, -0.009, -0.078), 0.008, brass)
 	rod(nib, nib + Vector3(0.018, 0.0, 0.008), 0.004, ink)
-	var apple: Vector3 = Vector3(1.78, 0.591, -1.16)
+	var apple: Vector3 = Vector3(1.52, 0.56, -1.14)
 	var fruit: SphereMesh = SphereMesh.new()
 	fruit.height = 0.174
 	fruit.radius = 0.091

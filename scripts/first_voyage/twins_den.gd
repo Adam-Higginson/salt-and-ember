@@ -1,5 +1,6 @@
 extends "res://scripts/first_voyage/bay_joinery.gd"
 ## The old den remains the anchor for story references. Everything here belongs to First Voyage.
+const Nest = preload("res://scripts/first_voyage/crows_nest.gd")
 const FRAME := "res://assets/third_party/tripo/bay_hut/model.glb"
 ## The middle of the deck, on the headland (18.5 right of the painter, 60 ahead).
 const CENTRE: Vector3 = Vector3(-55.21, 15.35, 115.8)
@@ -14,6 +15,7 @@ const FOOTING_TINT: Color = Color(0.78, 0.84, 0.92)
 const TABLE: Vector3 = Vector3(2.1, 0, 0.9)
 const ENTRY: Vector3 = Vector3(-57.57, 14.6, 111.53)
 
+var nest: Nest
 var _terrain: Terrain3D
 
 
@@ -46,6 +48,9 @@ func setup(world: HomeWaters) -> void:
 	_lanterns()
 	_furnish(old.get_node("Shelter") as Node3D)
 	_outside()
+	nest = Nest.new()
+	add_child(nest)
+	nest.build()
 
 
 func _deck() -> void:

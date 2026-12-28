@@ -18,7 +18,7 @@ const ROW_FEET: Array[Vector2] = [
 	Vector2(-0.3, 50.5), Vector2(4.1, 52.5), Vector2(5.6, 53.5), Vector2(9.0, 62), Vector2(10.6, 66)]
 ## The oak that shelters the hut, and the one the sea wind has bent.
 const OAK_HUT: PackedScene = preload("res://assets/placeholder/bay/hut_oak.glb")
-const HUT_ROOT: Vector2 = Vector2(13.4, 58.6)
+const HUT_ROOT: Vector2 = Vector2(12.49, 60.17)
 const OAK_BENT: PackedScene = preload("res://assets/placeholder/bay/wind_oak.glb")
 const BENT_ROOT: Vector2 = Vector2(18.0, 48.4)
 const OAK_WOOD: String = "res://assets/third_party/tripo/bay_oak_wood/model.glb"
@@ -232,7 +232,9 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	for foot: Vector2 in ROW_FEET:
 		_trunk(foot.x, foot.y, 0.45)
 	var old: Node3D = _traced(OAK_HUT, HUT_ROOT, 1.1, 0.45, _bark(Color.WHITE, 0.74, 0.5))
-	_trunk(HUT_ROOT.x, HUT_ROOT.y, 1.6)
+	old.scale = Vector3(1.14, 1.68, 1.12)
+	old.position.y -= (old.scale.y - 1.0) * 13.6
+	_trunk(HUT_ROOT.x, HUT_ROOT.y, 1.75)
 	_traced(OAK_BENT, BENT_ROOT, 0.8, 0.45, _bark(Color(0.9, 0.92, 0.95), 0.5, 0.5))
 	_shade_the_wood()
 	_keep_the_camera_out(giant, BayFrame.point(OAK_ROOT.x, OAK_ROOT.y, 2.4))
@@ -466,6 +468,10 @@ func _spray(made: Node3D, places: PackedVector3Array, ways: PackedVector3Array, 
 		var side: Vector3 = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
 		var stood: Basis = Basis(side, way.cross(side), way) \
 				* Basis(Vector3.BACK, _random.randf() * TAU)
+		# Sweep just the tips beside the switchback back into the bridge oak.
+		# Keep the random sequence intact for the rest of the island.
+		if made.scene_file_path == OAK_ROW.resource_path and places[i].z > -9.0:
+			places[i].x = minf(places[i].x, 12.0)
 		leaves.set_instance_transform(i, Transform3D(
 				stood.scaled(Vector3.ONE * _random.randf_range(0.7, 1.25)),
 				places[i] + way * size * 0.12))

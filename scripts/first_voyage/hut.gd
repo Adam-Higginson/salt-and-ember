@@ -12,8 +12,8 @@ const TIMBER: Material = preload("res://assets/placeholder/materials/weathered_w
 const CHART: Material = preload("res://assets/placeholder/materials/chart.tres")
 const CORD: Material = preload("res://assets/placeholder/materials/rope.tres")
 const REACH: float = 2.1
-const TRIPOD: Vector3 = Vector3(0, 0, 1.25)
-const BARREL: Vector3 = Vector3(-0.8, 0.0, 0.6)
+const TRIPOD: Vector3 = Den.Nest.TRIPOD
+const BARREL: Vector3 = Den.Nest.BARREL
 
 var _book: Logbook
 var _notes: Notes
@@ -134,7 +134,7 @@ func _open_view() -> void:
 	_notes.glass(true)
 	if _at_lookout():
 		# Just clear the far end of the tube. Only the bearing changes as we pan.
-		_camera.global_position = _nest.to_global(TRIPOD + Vector3.UP * 1.42 + BARREL * 0.95)
+		_camera.global_position = _nest.to_global(TRIPOD + Vector3.UP * Den.Nest.EYE_HEIGHT + BARREL * 0.95)
 		_camera.look_at(_buoy.global_position + Vector3.UP * 5.0)
 		_bearing = _camera.global_basis
 		_offset = Vector2.ZERO
