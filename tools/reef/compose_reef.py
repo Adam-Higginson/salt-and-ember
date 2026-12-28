@@ -287,9 +287,12 @@ group("TheLanding", "A stair somebody built, going down into the sea and stoppin
 piece("stair_flight", -1.6, -42.8, 75, 1.15, 1.05)
 piece("wall_block", -5.0, -40.3, 75, .9, .75)
 piece("wall_block", -5.6, -44.6, 80, .8, .7, lean=(0, 4))
-for x, z, t, l in [(-6.0, -39.6, 0, (0, 0)), (-10.4, -40.2, 80, (0, 3)), (-7.0, -45.2, 200, (4, 0)),
-                   (-11.6, -45.4, 300, (0, -7))]:
-    piece("pillar_broken", x, z, t, 1.1, .25, lean=l)
+# The two at the stair's head still stand nearly whole: they are what shows from far off.
+for x, z, t, size, l in [(-6.0, -39.6, 0, 1.9, (0, 0)), (-10.4, -40.2, 80, 1.1, (0, 3)),
+                         (-7.0, -45.2, 200, 1.65, (3, 0)), (-11.6, -45.4, 300, 1.1, (0, -7))]:
+    piece("pillar_broken", x, z, t, size, .25, lean=l)
+# One lantern is still up where it was put, high on the taller post.
+lantern(-6.0, -39.6, 75, 1.1, y=round(bed(-6.0, -39.6) - .25 + 3.0 * 1.9 - .5, 2), ember=.8, power=3.0)
 piece("pillar_broken", 3.6, -43.6, 40, 1.1, y=bed(3.6, -43.6) + .35, lean=(86, 0))
 piece("wall_block", 2.6, -46.4, 20, .8, .3, lean=(0, 14))
 lantern(-2.6, -40.0, 75, 1.05)
@@ -329,10 +332,11 @@ patch("BoatGrowth", "coral_ruffle barnacles anemone starfish", 53, -28.4, 30, (3
 
 # --- Under the falls: the way through, and the way home. ------------------------------------
 group("UnderTheFalls", "A passage under the foot of the waterfall, bent so you can't see through it, with a "
-      "breathing hole at its end that throws you back up on to the hill.")
+      "breathing hole at its end that throws whoever came through back up on to the hill.")
 cave_yaw = math.degrees(math.atan2(-5.5, 12.0))
 piece("cave_roof", 5.9, -5.6, cave_yaw, 1.0, 0, y=-7.7, more="in_the_way = false\n")
-piece("vent_rocks", 2.9, 3.8, 180, .82, 0, y=bed(2.9, 3.8) - .1, more="in_the_way = false\n")
+# Set deep enough that the low stone on the cave side is no sill: from in the hole you swim straight out.
+piece("vent_rocks", 2.9, 3.8, 180, .82, 0, y=bed(2.9, 3.8) - .65, more="in_the_way = false\n")
 lantern(4.5, -3.2, 90, .8)
 patch("CaveMouth", "coral_fan coral_tubes anemone coral_ruffle", 9.6, -13.2, 22, (3.4, 2.4), (.5, 1.1), 3,
       rocks=False, steep=.2)
@@ -369,7 +373,10 @@ for x, z, n in [(-6, -84, 26), (-24, -83, 26), (6, -88, 20), (22, -84, 20)]:
     patch("DropFans", "coral_fan coral_tubes", x, z, n, (6, 3), (.9, 2.2), 0, rocks=9.0, steep=-1, seen=80)
 patch("LastFans", "coral_fan", -9, -63, 12, (7, 3), (.8, 1.6), 0, rocks=True, steep=.15)
 patch("LastWeed", "kelp_low coral_tubes", -2, -57, 18, (12, 5), (.5, 1.0), 5)
-lantern(-17.4, -60.6, 20, 1.15, lean=(-4, 5))
+lantern(-17.4, -60.6, 20, 1.15, lean=(-4, 5), ember=.45)
+# And one more between it and the drowned landing, on a rock: from the chain they make a way to go.
+piece("rock_lump_c", -11.0, -53.4, 40, 1.0, .25)
+lantern(-11.0, -53.4, 40, 1.0, y=round(bed(-11.0, -53.4) - .25 + 1.1 - .1, 2), ember=.55)
 stream("DownTheRavine", [(26, -7.5, -20), (18, -10, -26), (13, -12, -36), (3, -13.4, -42.5),
                          (-1, -15.5, -54), (-8.5, -17, -63), (-12, -18.5, -74)], 2.6, 3.4)
 stream("AlongTheLip", [(10, -11, -68), (28, -9, -58), (42, -7.5, -44), (47, -5.6, -26), (44, -3.4, -10),

@@ -12,6 +12,8 @@ uniform sampler2D distances : hint_depth_texture, filter_nearest, repeat_disable
 uniform sampler2D detail_a : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail_b : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float eye_opens = 1.0;
+// How far the eye is under the water, in metres: less than 0 above it.
+uniform float eye_below = 1.0;
 uniform float ripple = 0.34;
 uniform vec3 sky_glow : source_color = vec3(0.7, 0.6, 0.7);
 // The sky's own colours, for where the bent look goes off the edge of the picture.
@@ -35,6 +37,8 @@ void vertex() {
 		moved += vec3(wave_a[i].x * wave_b[i].y * tall * cos(phase), tall * sin(phase),
 				wave_a[i].y * wave_b[i].y * tall * cos(phase));
 	}
+	Surf rolling = surf_at(world.xz);
+	moved += vec3(rolling.way.x * rolling.lean, rolling.level, rolling.way.y * rolling.lean);
 	VERTEX += moved;
 	v_spot = world + moved;
 }
@@ -59,6 +63,14 @@ void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 sight = normalize(v_spot - eye);
 	float far = distance(v_spot, eye);
+	// With the eye at the line, the lens says which pixels are under: only they see this.
+	float wet = 1.0;
+	if (abs(eye_below) < 0.2) {
+		wet = smoothstep(-0.002, 0.002, lens_under(eye, sight, VIEW.z));
+		if (wet <= 0.0) {
+			discard;
+		}
+	}
 	vec3 shape = surface_shape(v_spot.xz);
 	vec2 uv = v_spot.xz * 0.16;
 	vec2 small = (texture(detail_a, uv + vec2(0.026, 0.017) * TIME).xy
@@ -106,8 +118,22 @@ void fragment() {
 	float net = caustics_at(vec3(v_spot.x, -2.0, v_spot.z), TIME, 1.0 + far * 0.05);
 	below += sunlight * water_glow * daylight * net * 0.30 * near * smoothstep(0.4, 2.2, v_spot.y - eye.y);
 	vec3 colour = mix(below, sky, through);
+	// A wave breaking overhead: a cloud of churned bubbles rolls by, lit from above, ragged at
+	// its edges and thinning behind.
+	Surf rolling = surf_at(v_spot.xz);
+	if (rolling.broken > 0.01) {
+		vec2 churns = v_spot.xz * 0.33 - rolling.way * TIME * 0.35;
+		float torn = texture(detail_a, churns).x * 0.6 + texture(detail_b, churns * 2.7 + 0.3).y * 0.4;
+		float cloud = smoothstep(-rolling.front * 1.7, -rolling.front * 0.4, rolling.behind)
+				* (1.0 - smoothstep(0.2, 4.0, rolling.behind))
+				* rolling.broken * smoothstep(0.08, 0.3, rolling.tall);
+		float thick = smoothstep(0.38, 0.75, cloud + (torn - 0.5) * 2.2 * step(0.01, cloud));
+		vec3 bubbles = (sunlight * 0.45 + vec3(0.30, 0.48, 0.52)) * daylight
+				* mix(0.45, 1.0, smoothstep(0.38, 0.62, torn));
+		colour = mix(colour, bubbles, thick * 0.9);
+	}
 	vec3 from = vec3(eye.x, min(eye.y - v_spot.y, -0.001), eye.z);
 	colour *= exp(-(soak + murk) * far);
 	// The haze between and the shafts in it are the lens's, already there: this only adds to them.
-	ALBEDO = colour * eye_opens;
+	ALBEDO = colour * eye_opens * wet;
 }

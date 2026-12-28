@@ -89,6 +89,9 @@ func _step(words: PackedStringArray) -> void:
 		"start":
 			_reef.go_to(ReefWaters.Start.keys().find(words[1].to_upper()) as ReefWaters.Start)
 			await _ticks(30)
+		"wave":
+			# Until the next wave to come in is this many metres short of the swimmer.
+			await _until_wave(-words[1].to_float())
 		"wait":
 			await _ticks(int(words[1].to_float() * 60.0))
 		"hold":
@@ -324,3 +327,17 @@ func _write_down() -> void:
 			swimmer.flow.length() if swimmer.is_swimming() else swimmer.player.velocity.length(),
 			swimmer.flow.y, swimmer._tilt, swimmer._clip, swimmer._phase, swimmer.breath,
 			_reef.optics.camera_depth, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+
+
+func _until_wave(behind: float) -> void:
+	var sea: ReefSea = _reef.sea as ReefSea
+	var was: float = 99.0
+	for tick: int in 1200:
+		var at: Vector3 = _reef.walk.player.global_position
+		var now: float = sea.surf_at(Vector2(at.x, at.z)).behind
+		if was < behind and now >= behind:
+			return
+		was = now
+		await _ticks(1)
+	_missed += 1
+	print("MISSED a wave")

@@ -33,10 +33,13 @@ const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
 ## front of. Well under, there's nothing to be seen of them.
 ## How far under the eye is, in metres, when what stands above the sea stops being drawn: it would
 ## show through the surface, which is only a window straight up.
-const UNDER_IT: float = 0.04
+const UNDER_IT: float = 0.0
 
 var hide_when_under: Array[Node] = []
 # By instance id: something here may be freed while it is held.
+## Places whose every part is hidden from under the water. They are looked through each time the
+## eye goes under, as some (the stream) make their parts late, or again.
+var places_unseen: Array[Node] = []
 var _unseen: Dictionary[int, float] = {}
 var _were_under: bool = false
 
@@ -138,6 +141,8 @@ func _process(delta: float) -> void:
 		# Down past the lip nothing stirs the water, and you can see a long way into the dark.
 		var clear: float = lerpf(1.0, clear_deep, smoothstep(9.0, 24.0, camera_depth))
 		_lens.set_shader_parameter(&"murk", look.murk * clear)
+		_lens.set_shader_parameter(&"eye_below", camera_depth)
+		_under.set_shader_parameter(&"eye_below", camera_depth)
 		_lens.set_shader_parameter(&"swimmer_at", swimmer.player.get_global_transform_interpolated()
 				* (Vector3.UP * ReefSwimmer.MIDDLE) if swimmer != null else Vector3.UP * 1000.0)
 		_lens.set_shader_parameter(&"need", swimmer.need() if swimmer != null else 0.0)
@@ -192,6 +197,13 @@ func _hide_from_under(under: bool) -> void:
 	if under == _were_under:
 		return
 	_were_under = under
+	if under:
+		for place: Node in places_unseen:
+			var parts: Array[Node] = place.find_children("*", "GeometryInstance3D", true, false)
+			parts.append(place)
+			for part: Node in parts:
+				if part is GeometryInstance3D and not _unseen.has(part.get_instance_id()):
+					unseen_from_under(part as GeometryInstance3D)
 	for id: int in _unseen:
 		var drawn: GeometryInstance3D = instance_from_id(id) as GeometryInstance3D
 		if drawn != null:

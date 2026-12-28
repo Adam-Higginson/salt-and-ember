@@ -6,6 +6,7 @@ uniform vec4 wave_b[4];
 uniform float wave_time = 0.0;
 uniform vec4 calm_pools[2];
 uniform sampler2D bed_map : repeat_disable, filter_linear;
+#include "res://shaders/reef/reef_surf.gdshaderinc"
 
 float waves_left(vec2 spot) {
 	float still = 0.0;
@@ -40,9 +41,19 @@ vec3 surface_shape(vec2 spot) {
 		got.x += tall * sin(phase);
 		got.yz += wave_a[i].xy * tall * wave_a[i].z * cos(phase);
 	}
+	float rolling = surf_at(spot).level;
+	got.x += rolling;
+	got.yz += surf_slope(spot, rolling);
 	return got;
 }
 
 float surface_at(vec2 spot) {
 	return surface_shape(spot).x;
+}
+
+// How far under the water this pixel's own bit of the lens is, in metres. [ahead] is how squarely
+// the look goes forward, 1 in the middle of the picture. A hand's width out, so the line has depth.
+float lens_under(vec3 eye, vec3 ray, float ahead) {
+	vec3 glass = eye + ray * 0.11 / max(ahead, 0.2);
+	return surface_at(glass.xz) - glass.y;
 }

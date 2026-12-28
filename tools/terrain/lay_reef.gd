@@ -6,6 +6,8 @@ extends SceneTree
 ##   C:/Godot/godot_console.exe --headless --path . -s res://tools/terrain/lay_reef.gd -- dump OUT/ground.f32
 ##   py tools/terrain/reef/reef_shape.py OUT/ground.f32 OUT/reef.f32 OUT/map.png
 ##   C:/Godot/godot_console.exe --headless --path . -s res://tools/terrain/lay_reef.gd -- lay OUT/reef.f32
+##   py tools/terrain/reef/surf_map.py OUT/reef.f32.bed OUT/surf.f32
+##   C:/Godot/godot_console.exe --headless --path . -s res://tools/terrain/lay_reef.gd -- surf OUT/surf.f32
 
 const HOME: String = "res://data/terrain/home_island"
 const REEF: String = "res://data/terrain/home_reef"
@@ -35,6 +37,8 @@ func _run() -> void:
 	await process_frame
 	if args[0] == "dump":
 		_dump(ground, args[1])
+	elif args[0] == "surf":
+		_lay_surf(args[1])
 	else:
 		_lay(ground, args[1])
 	quit()
@@ -70,6 +74,14 @@ func _lay(ground: Terrain3D, path: String) -> void:
 			FileAccess.get_file_as_bytes(path + ".bed"))
 	ResourceSaver.save(map, ReefBed.MAP, ResourceSaver.FLAG_COMPRESS)
 	print("REEF laid: %d points" % changed)
+
+
+# The map of the waves coming in, from tools/terrain/reef/surf_map.py.
+func _lay_surf(path: String) -> void:
+	var map: Image = Image.create_from_data(COUNT.x / 2, COUNT.y / 2, false, Image.FORMAT_RGBAF,
+			FileAccess.get_file_as_bytes(path))
+	var wrong: int = ResourceSaver.save(map, ReefSurf.MAP, ResourceSaver.FLAG_COMPRESS)
+	print("SURF laid: %d" % wrong)
 
 
 # Sand lies where it's flat, thinning into rock as the bed steepens.

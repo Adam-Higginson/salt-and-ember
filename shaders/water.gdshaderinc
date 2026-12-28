@@ -375,6 +375,8 @@ vec3 lamp_light(vec3 world, vec3 eye, vec3 n, vec3 n_swell) {
 // The reef's sea only (#1143): shaders/reef/reef_sea.gdshader. Nothing else defines it.
 #include "res://shaders/reef/reef_optics.gdshaderinc"
 uniform sampler2D bed_map : repeat_disable, filter_linear;
+#include "res://shaders/reef/reef_surf.gdshaderinc"
+varying vec2 v_surf_at;
 // A light close under the surface, seen from the air: where, and how strong.
 uniform vec4 glow_below = vec4(0.0, -1000.0, 0.0, 0.0);
 uniform sampler2D bed_facings : hint_normal_roughness_texture, filter_nearest, repeat_disable;
@@ -530,6 +532,11 @@ void vertex() {
 			v_wave_dir = dir;
 		}
 	}
+#ifdef REEF_WATER
+	v_surf_at = world.xz;
+	Surf rolling = surf_at(world.xz);
+	moved += vec3(rolling.way.x * rolling.lean, rolling.level, rolling.way.y * rolling.lean);
+#endif
 	// The mesh is only ever moved, never turned, so a world offset is a local one.
 	if (sounding.w > 0.) {
 		float radial = length(below(world.xz));
@@ -826,6 +833,11 @@ void fragment() {
 	}
 #ifdef REEF_WATER
 	float ring_foam = 0.0;
+	Surf surf = surf_at(v_surf_at);
+	if (surf.tall > 0.0 || surf.sheet > 0.0) {
+		vec2 tilt = surf_slope(v_surf_at, surf.level);
+		n = normalize(n - vec3(tilt.x, 0.0, tilt.y) * 0.9);
+	}
 	// By the eye one ring fills the picture, and would lie across it like a ribbon.
 	float ring_tilt = 0.5 * mix(0.25, 1.0, smoothstep(3.0, 11.0, length(v_world - CAMERA_POSITION_WORLD)));
 	for (int i = 0; i < 12; i++) {
@@ -847,6 +859,13 @@ void fragment() {
 	float glow = clamp(v_height * 0.35 + 0.2, 0.0, 1.0) * clamp(v_crest * 2.0 + 0.4, 0.0, 1.0);
 	vec3 water = mix(deep_color.rgb, crest_color.rgb, glow);
 
+#ifdef REEF_WATER
+	// The face of a wave about to break is thin, and the light comes through it.
+	float face = surf.steep * smoothstep(-surf.front * 1.6, -surf.front * 0.3, surf.behind)
+			* (1.0 - smoothstep(0.0, 0.8, surf.behind));
+	water = mix(water, crest_color.rgb * 1.25, face * 0.7);
+#endif
+
 	// Foam: on sharp crests, hugging the hull, and trailing behind the ship.
 	float noise = texture(foam_noise, sea_at * 0.08 + vec2(0.0, TIME * 0.03)).r;
 	float foam = smoothstep(crest_foam_from, 1.0, v_crest + noise * 0.25);
@@ -866,6 +885,42 @@ void fragment() {
 		foam = tip * strokes;
 		foam *= crest_paint;
 	}
+#ifdef REEF_WATER
+	float surf_foam = 0.0;
+	float surf_lit = 1.0;
+	if (surf.tall > 0.02 || surf.sheet > 0.01) {
+		vec2 along_it = vec2(surf.way.y, -surf.way.x);
+		// Marks that go with the wave, and marks it leaves lying on the water.
+		vec2 riding = vec2(dot(v_surf_at, along_it) * 0.16, surf.behind * 0.22 + surf_time * 0.10);
+		float torn = texture(foam_noise, riding).r * 0.65 + texture(foam_noise, riding * 3.1 + 0.4).r * 0.35;
+		float lying = texture(foam_noise, v_surf_at * 0.21 + 0.02 * surf_time).r * 0.6
+				+ texture(foam_noise, v_surf_at * 0.53).r * 0.4;
+		float worth = smoothstep(0.03, 0.16, surf.tall);
+		// The tumbling front, whole and white, ragged where it ends.
+		float roller = smoothstep(-surf.front * 1.5, -surf.front * 0.5, surf.behind)
+				* (1.0 - smoothstep(-0.1, 1.7, surf.behind)) * surf.broken * worth;
+		surf_foam = smoothstep(0.42, 0.56, roller * 0.86 + (torn - 0.5) * 1.5);
+		// Lumps of it, lit on top and blue underneath, darkest down its front.
+		float lumps = texture(foam_noise, riding * 1.7 + 0.21).r * 0.6 + texture(foam_noise, riding * 5.3).r * 0.4;
+		float down_front = 1.0 - smoothstep(-surf.front * 1.2, -surf.front * 0.15, surf.behind);
+		surf_lit = clamp(smoothstep(0.34, 0.58, lumps + 0.10) - down_front * 0.75, 0.0, 1.0);
+		surf_lit = mix(1.0, surf_lit, clamp(roller * 1.6, 0.0, 1.0));
+		// The lip, catching the light just before it goes.
+		float lip = smoothstep(-0.55, -0.1, surf.behind) * (1.0 - smoothstep(0.1, 0.45, surf.behind))
+				* smoothstep(0.65, 1.0, surf.steep) * worth;
+		surf_foam = max(surf_foam, smoothstep(0.45, 0.6, lip + (torn - 0.5) * 0.9));
+		// Lace left behind it, opening into holes as it dies.
+		float dying = surf.broken * worth * smoothstep(0.0, 0.5, surf.since) * exp(-max(surf.since, 0.0) / 1.5);
+		surf_foam = max(surf_foam, (1.0 - smoothstep(0.045 * dying, 0.045 * dying + 0.02, abs(lying - 0.5)))
+				* smoothstep(0.05, 0.3, dying) * 0.85);
+		// And on the sheet that runs up the sand and drains off it.
+		float thin = surf.sheet * (1.0 - smoothstep(0.2, 0.7, surf.deep));
+		float lace = 0.035 * (1.0 - smoothstep(0.8, 5.0, surf.ran));
+		surf_foam = max(surf_foam, (1.0 - smoothstep(lace, lace + 0.018, abs(lying - 0.5)))
+				* smoothstep(0.02, 0.1, thin) * 0.9);
+	}
+	foam *= 1.0 - surf_foam;
+#endif
 	vec2 local = (hull_inverse * vec4(v_world, 1.0)).xz;
 	// Under way, the bow shoulders the water aside in a wider wave of foam.
 	float at_bow = smoothstep(-hull_half.y + 3.0, -hull_half.y - bow_reach, local.y);
@@ -981,6 +1036,13 @@ void fragment() {
 		foam = max(foam, drops.w * rain_marks);
 	}
 	ALBEDO = mix(water, foam_color.rgb, foam);
+#ifdef REEF_WATER
+	// White water has its own white: the island's foam is dimmed at noon, down to the sand's colour.
+	vec3 white = foam_color.rgb / max(max(foam_color.r, foam_color.g), max(foam_color.b, 0.01));
+	white = mix(white, vec3(0.86, 0.95, 1.0), 0.5);
+	ALBEDO = mix(ALBEDO, mix(white * vec3(0.30, 0.44, 0.54), white * 0.62, surf_lit), surf_foam);
+	foam = max(foam, surf_foam);
+#endif
 	// A night sea has almost no light on it, so crests and foam glow a
 	// little on their own, the way painted night seas do; otherwise the swell
 	// would vanish into black.

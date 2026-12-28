@@ -33,6 +33,9 @@ static func mesh(piece: String) -> Mesh:
 
 static func paint(piece: String) -> ShaderMaterial:
 	var kind: String = piece if SWAYS.has(piece) else ("rock" if piece.begins_with("rock_") else "stone")
+	# Each coral has its own paint: it has to know how big it is.
+	if _tucks(piece):
+		kind = piece
 	if piece.begins_with("chain_"):
 		kind = "iron"
 	if not _paints.has(kind):
@@ -43,6 +46,11 @@ static func paint(piece: String) -> ShaderMaterial:
 		if kind == "iron":
 			# Seen across a long way of bright water, only its darkness shows.
 			made.set_shader_parameter(&"shade", 0.42)
+		if _tucks(piece) and mesh(piece) != null:
+			var box: AABB = mesh(piece).get_aabb()
+			made.set_shader_parameter(&"tuck", 1.0)
+			made.set_shader_parameter(&"bulk_middle", box.get_center())
+			made.set_shader_parameter(&"bulk_half", box.size * 0.5)
 		if SWAYS.has(piece):
 			made.set_shader_parameter(&"sway", SWAYS[piece])
 			made.set_shader_parameter(&"lets_light_through", 0.55)
@@ -57,6 +65,12 @@ static func part_for(swimmer_at: Vector3, flow: Vector3) -> void:
 		_paints[kind].set_shader_parameter(&"swimmer_at", swimmer_at)
 		if SWAYS.has(kind):
 			_paints[kind].set_shader_parameter(&"swimmer_flow", flow)
+
+
+# Whether a piece sinks into its own foot as the lens comes up to it, all of it together, so it
+# is gone before it can fill the picture.
+static func _tucks(piece: String) -> bool:
+	return piece.begins_with("coral_") or piece == "anemone"
 
 
 static func _brush() -> Texture2D:

@@ -8,6 +8,12 @@ const BUBBLE: Shader = preload("res://shaders/reef/reef_bubble.gdshader")
 const SPECKS: Shader = preload("res://shaders/reef/reef_specks.gdshader")
 const PUFF: Shader = preload("res://shaders/reef/reef_puff.gdshader")
 const ON_THE_LENS: Shader = preload("res://shaders/reef/reef_drops.gdshader")
+const CROWN: Shader = preload("res://shaders/reef/reef_crown.gdshader")
+const DROP: Shader = preload("res://shaders/reef/reef_drop.gdshader")
+## How many crowns can be up at once.
+const CROWNS: int = 5
+## The grid a crown is shaped from: columns round it, and rows up it.
+const CROWN_GRID: Vector2i = Vector2i(72, 8)
 ## How long the water takes to run off the lens, in seconds.
 const RUNS_OFF: float = 2.6
 ## How near the bed a kick lifts the sand, in metres.
@@ -15,6 +21,7 @@ const STIRS: float = 1.5
 
 @export var swimmer: ReefSwimmer
 @export var optics: ReefOptics
+## The sea's own crests and posts. A swimmer's splashes are drawn here instead.
 @export var splashes: SeaSplashes
 ## How many specks hang in the water: the quality setting.
 @export_range(0, 4000) var specks: int = 1500:
@@ -37,12 +44,20 @@ var _stir: float = 0.0
 var _drift: Vector3 = Vector3.ZERO
 var _plume: float = 0.0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+var _spray: GPUParticles3D
+var _crowns: Array[MeshInstance3D] = []
+# How old each crown is, 0 to 1, and how long it lasts in seconds.
+var _crown_ages: PackedFloat32Array = []
+var _crown_lives: PackedFloat32Array = []
 
 
 func _ready() -> void:
 	process_priority = 60
 	_bubbles = _particles(&"Bubbles", 1100, 3.4, BUBBLE, _rising())
 	_sand = _particles(&"Sand", 90, 2.6, PUFF, _settling())
+	_spray = _particles(&"Drops", 320, 1.3, DROP, _falling())
+	(_spray.draw_pass_1.surface_get_material(0) as ShaderMaterial).render_priority = 5
+	_add_crowns()
 	_add_specks()
 	_add_glass()
 	swimmer.entered.connect(_went_in)
@@ -66,6 +81,7 @@ func _process(delta: float) -> void:
 		_cloud_paint.set_shader_parameter(&"drift", _drift)
 		_cloud_paint.set_shader_parameter(&"deep", deep)
 	_run_off(delta, deep)
+	_age_crowns(delta)
 	_make_wake(delta)
 	_breathe_out(delta)
 	_stir_sand(delta)
@@ -90,38 +106,40 @@ func _fizz(at: Vector3, many: int, wide: float, along: Vector3) -> void:
 
 func _went_in(at: Vector3, speed: Vector3, headfirst: bool) -> void:
 	var hard: float = clampf(-speed.y / 11.0, 0.05, 1.0)
-	var way: Vector2 = Vector2(speed.x, speed.z).normalized()
 	# Hands first, a body makes a neat hole. Feet first, it makes a mess.
-	var grow: float = lerpf(0.75, 1.1, hard) * (0.72 if headfirst else 1.0)
-	# A dive goes in through a hole its own size: a small crown, however fast.
-	_throw_up(at, SeaSplashes.Shape.CROWN, way, hard * (0.42 if headfirst else 0.55), grow)
-	if hard > 0.3 and not headfirst and swimmer.is_under():
-		for i: int in 3:
-			var out: Vector2 = Vector2.from_angle(TAU * float(i) / 3.0 + _random.randf())
-			_throw_up(at + Vector3(out.x, 0.0, out.y) * 0.5, SeaSplashes.Shape.SHEET, out, hard,
-					grow * 0.8)
-	optics.ring(at, 0.9 + hard)
-	get_tree().create_timer(0.35).timeout.connect(optics.ring.bind(at, 0.6 + hard * 0.6))
+	var mess: float = 0.6 if headfirst else 1.0
+	_crown(at, lerpf(0.3, 0.55, hard) * mess, lerpf(0.4, 1.15, hard) * mess)
+	_throw_drops(at, int(lerpf(12.0, 90.0, hard) * mess), 0.4, lerpf(2.2, 4.8, hard) * mess)
+	if hard > 0.3 and not headfirst:
+		# The hole closes behind them and spits a column straight up.
+		get_tree().create_timer(0.22).timeout.connect(
+				_throw_drops.bind(at, int(hard * 45.0), 0.08, 3.6 + hard * 2.4))
+	optics.ring(at, 0.6 + hard * 0.6)
 	_fizz(at + Vector3.DOWN * 0.5, int(lerpf(30.0, 220.0, hard)), 0.42, speed * 0.22)
 	_plume = lerpf(0.1, 0.65, hard)
 
 
 func _ducked(at: Vector3) -> void:
-	optics.ring(at, 0.9)
-	_throw_up(at, SeaSplashes.Shape.CROWN, Vector2.ZERO, 0.1, 0.9)
+	optics.ring(at, 0.7)
+	_crown(at, 0.3, 0.22)
+	_throw_drops(at, 8, 0.25, 1.6)
 	_plume = 0.3
 
 
 func _came_up(at: Vector3, speed: float) -> void:
 	optics.ring(at, 0.6 + clampf(speed * 0.2, 0.0, 1.0))
 	if speed > 2.6:
-		_throw_up(at, SeaSplashes.Shape.CROWN, Vector2.ZERO, clampf(speed / 9.0, 0.0, 1.0), 0.6)
+		var hard: float = clampf(speed / 9.0, 0.0, 1.0)
+		_crown(at, 0.34, 0.25 + hard * 0.5)
+		_throw_drops(at, int(10.0 + hard * 30.0), 0.3, 2.0 + hard * 2.0)
 
 
 func _leapt(at: Vector3, speed: float) -> void:
-	optics.ring(at, 0.8 + speed * 0.12)
-	_throw_up(at, SeaSplashes.Shape.CROWN, Vector2.ZERO, clampf(speed / 8.0, 0.0, 1.0),
-			0.8 + speed * 0.12)
+	var hard: float = clampf(speed / 8.0, 0.0, 1.0)
+	optics.ring(at, 0.8 + speed * 0.1)
+	_crown(at, 0.36 + hard * 0.1, 0.4 + hard * 0.55)
+	# What they drag up out of the sea with them.
+	_throw_drops(at, int(30.0 + hard * 50.0), 0.3, 2.4 + hard * 2.8)
 
 
 func _pushed_off(at: Vector3) -> void:
@@ -141,10 +159,67 @@ func _stroked(at: Vector3, strength: float) -> void:
 			_fizz(top - ahead * 1.1 + Vector3.DOWN * 0.15, 9, 0.25, Vector3.DOWN * 0.5)
 
 
-func _throw_up(at: Vector3, shape: SeaSplashes.Shape, way: Vector2, power: float,
-		grow: float) -> void:
-	if splashes != null:
-		splashes.splash(at, shape, way, power, grow)
+## A crown of water at [param at], [param wide] metres round at first and [param tall] high.
+func _crown(at: Vector3, wide: float, tall: float) -> void:
+	# The oldest makes way.
+	var which: int = 0
+	for i: int in CROWNS:
+		if _crown_ages[i] > _crown_ages[which]:
+			which = i
+	var crown: MeshInstance3D = _crowns[which]
+	_crown_ages[which] = 0.0
+	_crown_lives[which] = 0.55 + tall * 0.35
+	crown.position = Vector3(at.x, FloatOnSea.surface_height(optics.sea, at), at.z)
+	var paint: ShaderMaterial = crown.material_override as ShaderMaterial
+	var look: ReefLook = optics.look
+	var bright: float = clampf(look.daylight * 0.75, 0.22, 1.0)
+	paint.set_shader_parameter(&"lit", _opaque(look.sunlight.lerp(Color.WHITE, 0.45) * minf(bright * 1.25, 1.0)))
+	paint.set_shader_parameter(&"shade",
+			_opaque(look.sky_glow.lerp(look.water_glow, 0.6) * bright * 0.95))
+	paint.set_shader_parameter(&"sun_direction", look.sun_towards)
+	paint.set_shader_parameter(&"radius", wide)
+	paint.set_shader_parameter(&"tall", tall)
+	paint.set_shader_parameter(&"seed", _random.randf() * 50.0)
+
+
+# Drops flung up and out from a ring [param wide] metres round, at about [param speed] up.
+func _throw_drops(at: Vector3, many: int, wide: float, speed: float) -> void:
+	var sea_at: float = FloatOnSea.surface_height(optics.sea, at)
+	var paint: ShaderMaterial = _spray.draw_pass_1.surface_get_material(0) as ShaderMaterial
+	var look: ReefLook = optics.look
+	paint.set_shader_parameter(&"sea_at", sea_at)
+	paint.set_shader_parameter(&"lit", _opaque(look.sunlight.lerp(Color.WHITE, 0.7)
+			* clampf(look.daylight * 0.75, 0.22, 1.0)))
+	for i: int in many:
+		var out: Vector2 = Vector2.from_angle(_random.randf() * TAU)
+		var flung: float = _random.randf_range(0.2, 1.0)
+		var from: Vector3 = Vector3(at.x + out.x * wide * flung, sea_at + 0.06,
+				at.z + out.y * wide * flung)
+		var side: float = _random.randf_range(0.3, 1.5) * minf(wide * 3.0, 1.0)
+		_puff(_spray, from, Vector3(out.x * side, speed * _random.randf_range(0.4, 1.15),
+				out.y * side))
+
+
+static func _opaque(colour: Color) -> Color:
+	return Color(colour.r, colour.g, colour.b, 1.0)
+
+
+func _age_crowns(delta: float) -> void:
+	# From under the sea neither is there to be seen: the surface is in the way, and both are
+	# drawn after it.
+	var above: bool = optics.camera_depth <= 0.0
+	_spray.visible = above
+	for i: int in CROWNS:
+		var crown: MeshInstance3D = _crowns[i]
+		if _crown_ages[i] >= 1.0:
+			crown.visible = false
+			continue
+		_crown_ages[i] += delta / _crown_lives[i]
+		# It rides the water it was thrown up from.
+		crown.position.y = FloatOnSea.surface_height(optics.sea, crown.position)
+		crown.visible = above
+		(crown.material_override as ShaderMaterial).set_shader_parameter(&"age",
+				minf(_crown_ages[i], 1.0))
 
 
 # Whoever swims on top trails rings; whoever treads water sits in the middle of slow ones.
@@ -174,8 +249,9 @@ func _wade(delta: float) -> void:
 		_wake = 0.8
 		optics.ring(feet, 0.3 + minf(wet, 0.8) * 0.5)
 		if pace > 3.0 and wet < 0.6:
-			_throw_up(Vector3(feet.x, swimmer.surface(), feet.z), SeaSplashes.Shape.CROWN,
-					Vector2.ZERO, 0.0, 0.3 + wet * 0.3)
+			var step: Vector3 = Vector3(feet.x, swimmer.surface(), feet.z)
+			_crown(step, 0.14 + wet * 0.1, 0.16 + wet * 0.25)
+			_throw_drops(step, 6, 0.15, 1.6)
 
 
 func _breathe_out(delta: float) -> void:
@@ -284,6 +360,16 @@ static func _rising() -> ParticleProcessMaterial:
 	return moves
 
 
+static func _falling() -> ParticleProcessMaterial:
+	var moves: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	moves.gravity = Vector3(0.0, -9.8, 0.0)
+	moves.damping_min = 0.2
+	moves.damping_max = 0.6
+	moves.scale_min = 0.014
+	moves.scale_max = 0.07
+	return moves
+
+
 static func _settling() -> ParticleProcessMaterial:
 	var moves: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	moves.gravity = Vector3(0.0, -0.10, 0.0)
@@ -317,6 +403,42 @@ func _add_specks() -> void:
 	_cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cloud.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_cloud)
+
+
+func _add_crowns() -> void:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for column: int in CROWN_GRID.x + 1:
+		for row: int in CROWN_GRID.y + 1:
+			tool.set_uv(Vector2(float(column) / CROWN_GRID.x, float(row) / CROWN_GRID.y))
+			tool.add_vertex(Vector3.ZERO)
+	for column: int in CROWN_GRID.x:
+		for row: int in CROWN_GRID.y:
+			var a: int = column * (CROWN_GRID.y + 1) + row
+			var b: int = a + CROWN_GRID.y + 1
+			for index: int in [a, b, a + 1, a + 1, b, b + 1]:
+				tool.add_index(index)
+	var grid: ArrayMesh = tool.commit()
+	_crown_ages.resize(CROWNS)
+	_crown_ages.fill(1.0)
+	_crown_lives.resize(CROWNS)
+	_crown_lives.fill(1.0)
+	for i: int in CROWNS:
+		var crown: MeshInstance3D = MeshInstance3D.new()
+		crown.name = "Crown%d" % i
+		crown.mesh = grid
+		var paint: ShaderMaterial = ShaderMaterial.new()
+		paint.shader = CROWN
+		# After the sea, which would otherwise paint over it.
+		paint.render_priority = 4
+		crown.material_override = paint
+		# The shader shapes it, so the engine can't know how big it gets.
+		crown.custom_aabb = AABB(Vector3(-3.0, -0.5, -3.0), Vector3(6.0, 4.0, 6.0))
+		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		crown.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		crown.visible = false
+		add_child(crown)
+		_crowns.append(crown)
 
 
 func _add_glass() -> void:
