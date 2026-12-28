@@ -18,8 +18,10 @@ const RINGS: int = 12
 const NEAR: float = 1.6
 const RING_SECONDS: float = 3.2
 ## The underside's name for each colour of the sky, and the sky's own.
-const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
-	["sky_high", "high_color"], ["sky_mid", "mid_color"], ["sky_low", "horizon_color"]]
+const SKY_SHARES: Dictionary[StringName, StringName] = {
+	&"sky_top": &"zenith_color", &"sky_high": &"high_color",
+	&"sky_mid": &"mid_color", &"sky_low": &"horizon_color",
+}
 
 @export var sea: ReefSea
 @export var world: WorldEnvironment
@@ -315,8 +317,8 @@ func _apply_look() -> void:
 	_top.set_shader_parameter(&"lamp_streaks",
 			_streaks * look.lamp_streaks)
 	var sky: ShaderMaterial = world.environment.sky.sky_material as ShaderMaterial
-	for pair: PackedStringArray in SKY_SHARES:
-		_under.set_shader_parameter(pair[0], sky.get_shader_parameter(pair[1]))
+	for ours: StringName in SKY_SHARES:
+		_under.set_shader_parameter(ours, sky.get_shader_parameter(SKY_SHARES[ours]))
 
 
 # The island's air has a mist that thickens below head height. Under water it would paint
