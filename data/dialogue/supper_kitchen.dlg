@@ -1,0 +1,60 @@
+~ start
+@fade out 0.45
+@show nells_cottage
+@place player kitchen_player
+@show nell
+@place nell kitchen_nell
+@place twin kitchen_table_end
+@face nell player
+@shot kitchen_doorway cut
+@fade in 0.65
+nell: There you are. I could smell Tess’s thyme before you opened the door.
+twin: I’ll do the bread.
+nell: The stock’s on. Keep that sprig for the pot, love. Will you do the fish?
+- Can I use your knife? -> gift
+
+~ gift
+@place nell kitchen_give_nell
+@place player kitchen_give_you
+@shot kitchen_three cut
+@anim nell Knife_Offer hold
+@knife offer
+@anim player Knife_Reach hold
+nell: This was your grandad’s favourite cooking knife. Feel where his thumb wore that little hollow in the handle?
+@shot kitchen_nell_close cut
+nell: He used to let you sit on his knee and guide his hand while he sliced the apples. I think it’s time you had it for your own.
+@shot kitchen_give cut
+@wait 0.6
+@anim player Knife_Grasp hold
+@anim nell Knife_Let_Go hold
+@knife pass
+@wait 3.2
+@knife away
+@anim player Idle
+@anim nell Idle
+@place player kitchen_cook
+@place nell kitchen_nell_aside
+@shot behind cut
+nell: Start with the herring on the board. Take your time.
+-> END
+
+~ back
+@fade out 0.45
+@show nells_cottage
+@show nell
+@place nell kitchen_nell_aside
+@place twin kitchen_table_end
+@place player kitchen_player
+@shot behind cut
+@fade in 0.6
+-> END
+
+~ leave
+@fade out 0.45
+@place player nells_step_out
+@place twin nells_step_twin
+@hide nell
+@hide nells_cottage
+@shot behind cut
+@fade in 0.6
+-> END

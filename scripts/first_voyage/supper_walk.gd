@@ -1,6 +1,7 @@
 extends "res://scripts/first_voyage/island.gd"
 ## From the oak to supper. The player can take any shortcut or stay in the garden.
 
+const Family = preload("res://scripts/intro/family_supper.gd")
 const Garden = preload("res://scripts/first_voyage/supper_garden.gd")
 const Planting = preload("res://scripts/first_voyage/bay_planting.gd")
 const GATE := Vector3(-22.45, 26.19, 58.65)
@@ -9,6 +10,11 @@ const SECTION := "supper_walk"
 
 enum Leg { RAIL, STAIRS, WOOD, GARDEN, HOME, STEP }
 
+var inside: bool = false
+var board: Counter3D
+var _room: Node3D
+var _actors: ActorCues
+var _nell: Crewmate
 var garden := Garden.new()
 var talk: Conversation
 var _walker: GroundWalker
@@ -38,6 +44,12 @@ func begin_walk() -> void:
 	_detector = player.get_node(^"InteractionDetector") as InteractionDetector3D
 	talk = world.get_node(^"Story/Conversation") as Conversation
 	talk.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_room = world.get_node(^"NellsCottage") as Node3D
+	_actors = world.get_node(^"Story/ActorCues") as ActorCues
+	_nell = _actors.find_actor("nell") as Crewmate
+	for path: String in ["Story/ShotCues", "Story/ActorCues", "Story/WaitCues",
+			"Story/FadeCues", "Errand/KnifeGift"]:
+		world.get_node(path).process_mode = Node.PROCESS_MODE_PAUSABLE
 	_ready_to_play = true
 	player.controls_enabled = true
 	notes.show()
@@ -154,6 +166,14 @@ func _can_talk() -> bool:
 func _action() -> String:
 	if not _ready_to_play or not player.controls_enabled or notes.page.visible:
 		return ""
+	if inside:
+		if _near_exit():
+			return "Go outside"
+		if board.has_food_to_cut() and player.global_position.distance_to(board.global_position) < 1.6:
+			return "Fillet the herring"
+		return ""
+	if _at_step():
+		return "Go inside"
 	if _can_talk():
 		return garden.tess.prompt()
 	var plant: Gatherable3D = garden.nearest(player)
@@ -166,7 +186,74 @@ func _action() -> String:
 	return plant.prompt(player)
 
 
+func _at_step() -> bool:
+	return _leg == Leg.STEP and player.global_position.distance_to(_door) < 3.0
+
+
+func _near_exit() -> bool:
+	var exit: Node3D = _room.get_node(^"KitchenDoorway") as Node3D
+	return player.global_position.distance_to(exit.global_position) < 1.85
+
+
+func _set_table() -> void:
+	if board != null:
+		return
+	var supper: Family = _room.get_node(^"FamilySupper") as Family
+	board = supper.set_out_board()
+	board.chopped.connect(_keep_cut)
+
+
+func _keep_cut(_grade: int) -> void:
+	_save()
+
+
+func _in_kitchen(active: bool) -> void:
+	clem.head.keeps_out_of_chatter = active
+	_nell.head.keeps_out_of_chatter = active
+	_walker.follow_ground = not active and _leg != Leg.RAIL and _leg != Leg.STAIRS
+
+
+func _doorway() -> void:
+	var first: bool = board == null
+	var section: StringName = &"leave" if inside else (&"start" if first else &"back")
+	_walker.stop()
+	_in_kitchen(true)
+	_nell.head.hush(true)
+	clem.head.hush(true)
+	notes.tell("", 0.0)
+	if first:
+		_set_table()
+		board.slot.get_item().contents.add_item(ItemInstance.new(Family.HERRING))
+	if not talk.preview(DialogueLibrary.find(&"supper_kitchen"), player, null,
+			section, DialogueState.new()):
+		_in_kitchen(inside)
+		if first:
+			board.queue_free()
+			board = null
+		return
+	await talk.set_aside
+	inside = _room.visible
+	_in_kitchen(inside)
+	safe = player.global_position
+	if first:
+		player.toolbar.add_tool(Family.KNIFE)
+		_write(DayPages.KNIFE)
+	_save()
+
+
 func _use() -> void:
+	if inside and not _near_exit():
+		var bar: Toolbar = player.toolbar
+		for index: int in Toolbar.SLOT_COUNT:
+			if bar.get_tool(index) == Family.KNIFE:
+				bar.select(index)
+				if board.start_chopping(player, Family.KNIFE):
+					_detector.set_busy("Stop chopping", "Cut on gold")
+				return
+		return
+	if inside or _at_step():
+		_doorway()
+		return
 	if _can_talk():
 		notes.tell("", 0.0)
 		var section: StringName = &"start"
@@ -207,14 +294,20 @@ func _process(_delta: float) -> void:
 	if not _ready_to_play:
 		return
 	notes.badge.visible = book.unread and not notes.page.visible and not talk.is_active()
+	if board != null and board.is_chopping():
+		return
 	var action: String = _action()
 	_hud.hint_held = not action.is_empty()
 	# The campaign detector stays off in the rehearsal. Feed its normal corner
-	# prompt only the garden target that will actually receive the press.
+	# prompt for the action that will actually receive the press.
 	if action.is_empty():
 		_detector.focused = null
 		_detector.clear_busy()
 	else:
+		if inside or _at_step():
+			_detector.focused = world.get_node(^"CottageDoor/Reach") as Interactable3D
+			_detector.set_busy(action, "")
+			return
 		var target: Node = garden.tess.get_node(^"Reach") if _can_talk() else \
 				garden.nearest(player).get_node(^"Interactable")
 		_detector.focused = target as Interactable3D
@@ -229,7 +322,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _save() -> void:
-	if not _ready_to_play:
+	if not _ready_to_play or talk == null or talk.is_active():
 		return
 	var route: Array = []
 	for point: Vector3 in _walker.remaining():
@@ -237,11 +330,14 @@ func _save() -> void:
 	var pos: Vector3 = clem.global_position
 	book.sections[SECTION] = {"hands": player.toolbar.to_dict(), "picked": garden.harvest(),
 			"invited": garden.invited, "leg": _leg, "feet": [pos.x, pos.y, pos.z],
-			"route": route, "linger": _linger}
+			"route": route, "linger": _linger, "inside": inside,
+			"board": board.to_dict() if board != null else {}}
 	super()
 
 
 func _load_checkpoint() -> bool:
+	if board != null:
+		board.stop_chopping()
 	if not super._load_checkpoint():
 		return false
 	clem.head.hush(true)
@@ -264,6 +360,21 @@ func _load_checkpoint() -> bool:
 		route.append(_position_of(point))
 	var stage: int = state.get("leg", Leg.RAIL)
 	_travel(stage as Leg, route)
+	var saved_board: Dictionary = state.get("board", {})
+	if not saved_board.is_empty():
+		_set_table()
+		board.restore(saved_board)
+	elif board != null:
+		board.queue_free()
+		board = null
+	inside = state.get("inside", false)
+	_room.visible = inside
+	_nell.set_present(inside)
+	_in_kitchen(inside)
+	if inside:
+		_actors.handle(&"place", PackedStringArray(["nell", "kitchen_nell_aside"]))
+		player.camera_rig.look_along(board.global_position - player.global_position)
+		player.camera_rig.reframe()
 	clem.reset_physics_interpolation()
 	return true
 

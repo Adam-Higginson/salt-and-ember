@@ -109,24 +109,30 @@ func _area(at: Vector3, action: Callable) -> Interactable3D:
 	return area
 
 
-func _build() -> void:
+## The same carved tabletop and chopping controls in the campaign and the supper rehearsal.
+func set_out_board() -> Counter3D:
 	for prop: String in ["ChoppedLeek", "CarrotsAndLeeks", "Onion", "SecondOnion"]:
 		(get_node("../Dressing/Supper/" + prop) as Node3D).hide()
-	board = COUNTER.instantiate() as Counter3D
-	board.start_item = preload("res://data/items/chopping_board.tres")
-	board.name = "SupperBoard"
-	board.position = Vector3(0.45, 0, 0.19)
-	board.collision_layer = 0
+	var counter: Counter3D = COUNTER.instantiate() as Counter3D
+	counter.start_item = preload("res://data/items/chopping_board.tres")
+	counter.name = "SupperBoard"
+	counter.position = Vector3(0.45, 0, 0.19)
+	counter.collision_layer = 0
 	for part: String in ["Mesh", "Top", "Plinth", "Meshy"]:
-		(board.get_node(part) as Node3D).hide()
-	(board.get_node("Interactable") as Interactable3D).enabled = false
+		(counter.get_node(part) as Node3D).hide()
+	(counter.get_node("Interactable") as Interactable3D).enabled = false
 	for mark: String in ["ChopFeel", "ItemSpot", "ChopShot"]:
-		(board.get_node(mark) as Node3D).position.y -= 0.15
-	add_child(board)
+		(counter.get_node(mark) as Node3D).position.y -= 0.15
+	add_child(counter)
 	# The carved board is part of this tabletop. Use just the food from
 	# the shared counter, without layering another board over the wood.
-	board.item_shown.connect(_show_food)
-	_show_food()
+	counter.item_shown.connect(_show_food.bind(counter))
+	_show_food(counter)
+	return counter
+
+
+func _build() -> void:
+	board = set_out_board()
 	board.slot.food_made.connect(_filleted)
 	table = _area(Vector3(0.45, 0.79, 0.38), _use_table)
 	table.name = "Table"
@@ -206,9 +212,9 @@ func _hand_nell_the_spice() -> void:
 			_player.toolbar.take_item(index)
 
 
-func _show_food() -> void:
-	var item: Node3D = board.get_node("ItemSpot/Item") as Node3D
-	var food: Array[ItemInstance] = board.slot.get_item().contents.get_contents()
+func _show_food(counter: Counter3D) -> void:
+	var item: Node3D = counter.get_node("ItemSpot/Item") as Node3D
+	var food: Array[ItemInstance] = counter.slot.get_item().contents.get_contents()
 	if not food.is_empty() and food[0].item == HERRING:
 		# Roll the belly-based model onto its side, then turn it across the blade.
 		# Re-centre the flank and rest it on the carved top below the hidden board.

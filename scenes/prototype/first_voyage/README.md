@@ -21,7 +21,12 @@
    step with Clem or cut ahead. The journal should remember the way home.
    The boat outing and clawshots stay off.
 
-The rehearsal ends outside Nell’s cottage. The evening clock stays still.
+7. Go inside and ask Nell about the knife. Read Grandad’s knife in the journal.
+   Approach the herring and start filleting. Cut once, stop and reload. The
+   board should remember the cut and the thyme should still be in the bag.
+8. Walk out the front door and go back inside. The gift should not repeat.
+
+The rehearsal covers the first cut. The evening clock stays still.
 Cooking and the next morning are outside this scene. Running the scene starts
 the opening again. Its checkpoints use a separate supper slot. Load from
 free play after lowering the glass.

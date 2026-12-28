@@ -114,3 +114,43 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(walk.days.pages.written.has(DayPages.HOMEWARD)).is_true()
 	assert_bool(walk.outing.active).is_false()
 	assert_bool(walk.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
+	walk._place(supper._door + Vector3.UP * 0.1)
+	await physics_ticks(runner, 12)
+	assert_str(supper._action()).is_not_empty()
+	var flags: Dictionary = Game.dialogue.to_dict()
+	await _through_door(runner, supper)
+	assert_bool(supper.inside).is_true()
+	assert_bool(walk.player.toolbar.has_tool(OakOpening.SupperRun.Family.KNIFE.id)).is_true()
+	assert_bool(walk.days.pages.written.has(DayPages.KNIFE)).is_true()
+	assert_bool(walk.player.toolbar.has_item(&"thyme")).is_true()
+	assert_str(supper._action()).is_not_empty()
+	supper._use()
+	assert_bool(supper.board.is_chopping()).is_true()
+	assert_bool(supper.board.cut_with(walk.player, OakOpening.SupperRun.Family.KNIFE)).is_true()
+	var progress: Vector2i = supper.board.cut_progress()
+	assert_int(progress.x).is_greater(0)
+	assert_bool(supper._load_checkpoint()).is_true()
+	await physics_ticks(runner, 5)
+	assert_bool(supper.inside).is_true()
+	assert_bool(walk.player.controls_enabled).is_true()
+	assert_bool(supper.board.cut_progress() == progress).is_true()
+	var entry: Node3D = supper._room.get_node(^"Marks/kitchen_player") as Node3D
+	walk._place(entry.global_position)
+	await physics_ticks(runner, 4)
+	await _through_door(runner, supper)
+	assert_bool(supper.inside).is_false()
+	await _through_door(runner, supper)
+	assert_bool(supper.inside).is_true()
+	assert_bool(supper.board.cut_progress() == progress).is_true()
+	assert_dict(Game.dialogue.to_dict()).is_equal(flags)
+
+
+func _through_door(runner: GdUnitSceneRunner, supper: OakOpening.SupperRun) -> void:
+	supper._use()
+	for tick: int in 220:
+		if not supper.talk.is_active():
+			break
+		supper.talk.press()
+		await physics_ticks(runner, 3)
+	assert_bool(supper.talk.is_active()).is_false()
+	await physics_ticks(runner, 5)
