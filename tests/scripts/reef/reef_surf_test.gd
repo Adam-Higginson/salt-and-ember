@@ -45,19 +45,23 @@ func test_a_breaking_wave_carries_you_towards_the_beach() -> void:
 
 func test_swimming_in_with_a_wave_is_quicker_than_swimming_alone() -> void:
 	const SWIMS: float = 2.3
-	var best: float = INF
+	var caught: int = 0
 	for start: int in 13:
 		var spot: Vector2 = Vector2(-14.0, -8.0)
 		var speed: Vector2 = Vector2.ZERO
 		var time: float = 100.0 + start * 0.5
 		var began: float = time
 		while spot.y < 0.0 and time - began < 10.0:
-			var goal: Vector2 = ReefSurf.at(spot, time, TALL).ride(Vector2(0.0, SWIMS))
-			speed = speed.lerp(goal, 1.0 - exp(-3.4 / 60.0))
+			var wave: ReefSurf = ReefSurf.at(spot, time, TALL)
+			var swims: Vector2 = Vector2(0.0, SWIMS)
+			var grip: float = ReefSurf.HOLD if wave.catches(swims) else 3.4
+			speed = speed.lerp(wave.ride(swims), 1.0 - exp(-grip / 60.0))
 			spot += speed / 60.0
 			time += 1.0 / 60.0
-		best = minf(best, time - began)
-	assert_float(best).is_less(8.0 / SWIMS * 0.85)
+		if time - began < 8.0 / SWIMS * 0.9:
+			caught += 1
+	# Not every time, or there would be nothing to it; but often enough to find.
+	assert_int(caught).is_between(3, 10)
 
 
 func _next_crest(spot: Vector2, from: float) -> float:

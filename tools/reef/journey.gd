@@ -8,6 +8,7 @@ extends SceneTree
 ##   hour sunset | start jetty | wait 1.5 | hold move_up | let move_up | tap jump
 ##   look YAW PITCH SECONDS   turn the view to a heading (0 is out to sea), in degrees
 ##   aim X Y Z SECONDS        turn the view to a place, and keep on it
+##   wave METRES              until the next wave in is that far short of the swimmer
 ##   until under|surface|land SECONDS | near X Y Z METRES SECONDS
 ##   pic NAME | sheetless note WORDS | set feel PROPERTY VALUE | view X Y Z  X Y Z FOV | free
 ## "until" and "near" say in the log if they ran out of time, and the run ends with 1.

@@ -83,6 +83,8 @@ var _rig_height: float = 1.2
 var _pinned: float = 0.0
 ## How far the sea has turned them about on top of it, 0 to 1.
 var _turned_back: float = 0.0
+# How hard the wave they are on has hold of them.
+var _wave_hold: float = 0.0
 var _yaw: float = 0.0
 var _tilt: float = 0.0
 var _bank: float = 0.0
@@ -447,8 +449,8 @@ func _on_surface(delta: float) -> void:
 			else 0.20 * cos((_phase - 0.72) * TAU))
 	var goal: Vector3 = _on_the_waves(wish * top * surge) + current.slide(Vector3.UP)
 	var flat: Vector3 = flow.slide(Vector3.UP)
-	flat = flat.lerp(goal, 1.0 - exp(-feel.surface_grip * (1.0 if wish.length() > 0.1 else 0.9)
-			* delta))
+	var grip: float = maxf(feel.surface_grip * (1.0 if wish.length() > 0.1 else 0.9), _wave_hold)
+	flat = flat.lerp(goal, 1.0 - exp(-grip * delta))
 	# Up and down with the swell, never bolted to it.
 	var goal_y: float = level - feel.float_line + (0.12 if wish.length() > 0.12 else 0.0)
 	var lift: float = (goal_y - player.global_position.y) * 26.0 - flow.y * 6.5
@@ -496,11 +498,14 @@ func _on_surface(delta: float) -> void:
 
 # The waves coming in carry you with them.
 func _on_the_waves(swims: Vector3) -> Vector3:
+	_wave_hold = 0.0
 	var surf: ReefSea = sea as ReefSea
 	if surf == null:
 		return swims
 	var wave: ReefSurf = surf.surf_at(Vector2(player.global_position.x, player.global_position.z))
-	var moved: Vector2 = wave.ride(Vector2(swims.x, swims.z))
+	var flat: Vector2 = Vector2(swims.x, swims.z)
+	_wave_hold = ReefSurf.HOLD if wave.catches(flat) else 0.0
+	var moved: Vector2 = wave.ride(flat)
 	return Vector3(moved.x, swims.y, moved.y)
 
 

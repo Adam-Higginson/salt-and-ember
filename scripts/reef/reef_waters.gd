@@ -273,6 +273,10 @@ func _add_swimming() -> void:
 	sound.life = life
 	sound.garden = garden
 	add_child(sound)
+	var surf: ReefSurfSound = ReefSurfSound.new()
+	surf.name = "SurfSound"
+	surf.sea = sea as ReefSea
+	add_child(surf)
 	var guide: ReefGuide = ReefGuide.new()
 	guide.name = "Guide"
 	guide.swimmer = swimmer

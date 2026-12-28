@@ -191,9 +191,92 @@ def swim_2():
     return swim(42, 290)
 
 
+def surf_break_1(seed=151, seconds=2.6):
+    """A shore wave falling over: a low thump, then a rush that swells and tumbles away."""
+    own = dice(seed)
+    t = times(seconds)
+    thump = tone(46 + 75 * np.exp(-t * 6)) * np.exp(-t * 4.5) * np.minimum(t * 60, 1)
+
+    def rush():
+        rumble = between(noise(own, seconds), 80, 600)
+        white = between(noise(own, seconds), 500, 4200)
+        # The top opens as the lip comes down, and closes as it spreads out.
+        opening = np.clip(t / 0.55, 0, 1) ** 1.5 * np.exp(-np.maximum(t - 0.55, 0) * 1.3)
+        low = np.clip(t / 0.3, 0, 1) * np.exp(-np.maximum(t - 0.3, 0) * 1.7)
+        tumble = np.clip(1 + between(noise(own, seconds), 1.5, 11) * 6, 0.35, 1.7)
+        return level((level(rumble, 1) * low + level(white, 1) * opening * 0.85) * tumble, 1)
+
+    fizz = sea.under(sea.bubbles(own, seconds - 0.5, 150, 0.0012, 0.009, lambda r: r ** 2), 3500)
+    return done(mix(seconds, (0, two(rush), 0.85), (0.04, np.stack([thump, thump], 1), 0.6),
+                    (0.4, level(fizz, 1), 0.3)))
+
+
+def surf_break_2():
+    return surf_break_1(152, 2.4)
+
+
+def surf_break_3():
+    return surf_break_1(153, 2.8)
+
+
+def surf_wash_1(seed=161, seconds=1.6):
+    """The broken water running up the sand: a soft, wide hiss."""
+    own = dice(seed)
+    t = times(seconds)
+    shape = np.sin(np.pi * np.clip(t / seconds, 0, 1) ** 0.6) ** 1.6
+
+    def hiss():
+        sand = between(noise(own, seconds), 1100, 5200)
+        body = between(noise(own, seconds), 300, 1400)
+        grain = np.clip(1 + between(noise(own, seconds), 0, 24) * 5, 0.5, 1.5)
+        return level((level(sand, 1) + level(body, 1) * 0.55) * grain * shape, 1)
+
+    return done(two(hiss), high=6500)
+
+
+def surf_wash_2():
+    return surf_wash_1(162, 1.5)
+
+
+def surf_wash_3():
+    return surf_wash_1(163, 1.75)
+
+
+def surf_drain_1(seed=171, seconds=3.2):
+    """The water drawing back through the sand: thin, fizzing, and falling away."""
+    own = dice(seed)
+    t = times(seconds)
+    shape = np.minimum(t / 0.35, 1) * np.clip(1 - t / seconds, 0, 1) ** 1.4
+
+    def sheet():
+        high = between(noise(own, seconds), 2200, 5500)
+        low = between(noise(own, seconds), 600, 1900)
+        turn = np.clip(t / (seconds * 0.8), 0, 1)
+        return level((level(high, 1) * (1 - turn) + level(low, 1) * turn) * shape, 1)
+
+    pops = sea.under(sea.bubbles(own, seconds, 260, 0.0007, 0.0028), 5000)[:len(t)]
+    fizz = level(pops, 1) * shape[:len(pops), None]
+    return done(mix(seconds, (0, two(sheet), 0.45), (0, fizz, 0.75)), high=6500)
+
+
+def surf_drain_2():
+    return surf_drain_1(172, 3.0)
+
+
+def surf_drain_3():
+    return surf_drain_1(173, 3.4)
+
+
 def closed_loop(bed, over, peak):
     got = sea.closed(bed, over)
     return level(got, peak)
+
+
+def joined_quietly(loop):
+    """Turned round to join where it is quietest and flattest: coding the file bends its two ends a little."""
+    flat = np.abs(loop.mean(1)) + 8 * np.abs(np.gradient(loop.mean(1)))
+    calm = np.convolve(flat, np.ones(400) / 400, "same")
+    return np.roll(loop, -int(np.argmin(calm[1000:-1000]) + 1000), axis=0)
 
 
 def round_noise(own, n, low, high):
@@ -232,6 +315,10 @@ def reef_crackle(seconds=30.0, over=3.0):
     return level(bed, PEAK)
 
 
+# How loud the deep's higher voice is, beside its hum.
+BODY = 0.06
+
+
 def abyss(seconds=40.0, over=5.0):
     """The deep off the lip: a soft low groan, and iron creaking a long way down."""
     own = dice(61)
@@ -244,6 +331,12 @@ def abyss(seconds=40.0, over=5.0):
     for ear in range(2):
         hum = tone(np.full(n, 43.0 + ear * 0.21)) * 0.5 + tone(np.full(n, 64.6 - ear * 0.17)) * 0.25
         bed[:, ear] = hum * swell * 0.22 + level(round_noise(own, n, 28, 130), 0.20)
+    # The same voice an octave or two up, quiet: small speakers can't play the hum itself.
+    air = dice(62)
+    for ear in range(2):
+        body = sum(tone(np.full(n, note + side)) * loud for note, side, loud in (
+            (172.0, ear * 0.3, 1.0), (258.4, -ear * 0.25, 0.6), (193.5, ear * 0.2, 0.35)))
+        bed[:, ear] += body * swell * BODY + level(round_noise(air, n, 150, 400), BODY * 1.6) * swell
     bed = sea.closed(bed, over)
 
     def far_groan(length, note, bend):
@@ -264,10 +357,11 @@ def abyss(seconds=40.0, over=5.0):
     for at, length, note, bend, side in ((5, 7.0, 71, 0.14, -0.4), (21, 8.5, 58, -0.1, 0.5),
                                          (33, 6.0, 88, 0.09, 0.0)):
         sea.lay(bed, level(far_groan(length, note, bend), 1.0), at, 0.24, side)
+        sea.lay(bed, level(far_groan(length, note * 2, bend), 1.0), at, 0.09, side)
     for at, length, note, side in ((12.5, 2.2, 176, 0.7), (15.6, 1.1, 149, 0.6),
                                    (29, 2.8, 121, -0.7)):
         sea.lay(bed, level(far_iron(length, note), 1.0), at, 0.13, side)
-    return level(bed, PEAK)
+    return joined_quietly(level(bed, PEAK))
 
 
 def thin(seconds=8.0, over=1.0):
@@ -333,19 +427,55 @@ def shimmer():
     return done(wet, high=5000)
 
 
-def gasp():
-    """Air at last: one big breath in, and a shaky one out."""
-    own = dice(131)
-    seconds = 1.7
-    t = times(seconds)
-    def breath(start, length, low, high):
-        at = np.clip((t - start) / length, 0, 1)
-        swell = np.sin(np.pi * at ** 0.6) ** 1.3
-        air = noise(own, seconds)
-        throat = between(air, low, low * 1.7) + 0.7 * between(air, high * 0.75, high) + 0.15 * between(air, low, high * 1.4)
-        return level(throat * swell, 1)
-    one = breath(0.0, 0.62, 620, 2300) + 0.45 * breath(0.78, 0.85, 420, 1500) * (1 + 0.2 * np.sin(2 * np.pi * 9 * t))
-    return done(np.stack([one, one], 1), high=5000)
+def mouth(source, low, high, width):
+    """[source] through one resonance of a mouth that moves from [low] to [high] sample by sample."""
+    keep = np.exp(-np.pi * width / RATE)
+    turn = 2 * keep * np.cos(2 * np.pi * np.linspace(low, high, len(source)) / RATE)
+    out = np.zeros(len(source))
+    one = two_back = 0.0
+    for i in range(len(source)):
+        now = (1 - keep) * source[i] + turn[i] * one - keep * keep * two_back
+        two_back, one = one, now
+        out[i] = now
+    return out
+
+
+def child_breath(own, seconds, opens, shape, width):
+    """A breath through a small child's mouth: three resonances, each gliding as [opens] says."""
+    air = between(noise(own, seconds), 250, 6000)
+    got = sum(level(mouth(air, low, high, width * wide), 1) * loud
+              for (low, high), wide, loud in zip(opens, (1.0, 1.4, 2.2), (1.0, 0.75, 0.4)))
+    return level(got + level(air, 1) * 0.05, 1) * shape
+
+
+def gasp(seed=131, inward=0.40, outward=0.75, size=1.0):
+    """Air at last: a quick sharp breath in as the mouth opens, a tiny catch, and a soft one out."""
+    own = dice(seed)
+    t = times(inward)
+    # In: it swells fast and stops short.
+    shape = np.minimum(t / 0.05, 1) * (0.45 + 0.55 * t / inward) * np.clip((inward - t) / 0.035, 0, 1)
+    drawn = child_breath(own, inward, ((520 * size, 1050 * size), (1550 * size, 2300 * size),
+                                       (3100 * size, 3900 * size)), shape, 170)
+    # The catch: the throat closing on the air for a moment.
+    c = times(0.03)
+    catch = np.sin(2 * np.pi * 390 * size * c) * np.exp(-c * 170) * np.minimum(c * 900, 1)
+    # Out: softer, longer, the mouth closing again, and no shake in it.
+    u = times(outward)
+    ease = np.minimum(u / 0.11, 1) ** 1.5 * np.exp(-u * 3.4) * np.clip((outward - u) / 0.2, 0, 1)
+    let_go = child_breath(own, outward, ((880 * size, 520 * size), (1750 * size, 1350 * size),
+                                         (3200 * size, 2850 * size)), ease, 240)
+    seconds = inward + 0.18 + outward
+    one = lambda sound: np.stack([sound, sound], 1)
+    return done(mix(seconds, (0, one(drawn), 1.0), (inward + 0.055, one(catch), 0.16),
+                    (inward + 0.17, one(level(let_go, 1)), 0.45)), high=6000)
+
+
+def gasp_2():
+    return gasp(132, 0.34, 0.68, 1.07)
+
+
+def gasp_3():
+    return gasp(133, 0.45, 0.85, 0.95)
 
 
 def lantern_wake():
@@ -402,17 +532,15 @@ def falls_below(seconds=14.0, over=2.5):
     for ear in range(2):
         roll = 0.8 + 0.2 * np.sin(2 * np.pi * place / 1.9 + ear * 1.3) * np.sin(2 * np.pi * place / 0.73)
         bed[:, ear] = level(round_noise(own, n, 45, 210), 0.42) * roll + level(round_noise(own, n, 210, 760), 0.13) * roll ** 3
-    loop = closed_loop(bed, over, PEAK)
-    # Joined where it is quietest and flattest: coding the file bends its two ends a little.
-    flat = np.abs(loop.mean(1)) + 8 * np.abs(np.gradient(loop.mean(1)))
-    calm = np.convolve(flat, np.ones(400) / 400, "same")
-    return np.roll(loop, -int(np.argmin(calm[1000:-1000]) + 1000), axis=0)
+    return joined_quietly(closed_loop(bed, over, PEAK))
 
 
 ONE_SHOTS = (splash_1, splash_2, splash_3, surface_burst, surface_burst_2, surface_burst_3, lap_1, lap_2, lap_3, lap_4,
-             gasp, lantern_wake, plunge_body, bubbles_1, bubbles_2,
+             gasp, gasp_2, gasp_3, lantern_wake, plunge_body, bubbles_1, bubbles_2,
              bubbles_3, bubbles_4, swim_1, swim_2, sand_puff, wood_step_1, wood_step_2,
-             wood_step_3, shimmer)
+             wood_step_3, shimmer,
+             surf_break_1, surf_break_2, surf_break_3, surf_wash_1, surf_wash_2, surf_wash_3,
+             surf_drain_1, surf_drain_2, surf_drain_3)
 LOOPS = (reef_crackle, abyss, thin, lapping, current, falls_below)
 
 

@@ -10,6 +10,9 @@ extends Node
 
 const OWN: String = "res://assets/audio/reef/"
 const GRAVE: String = "res://assets/audio/grave/"
+## The twins' own recorded gasps: third-party art, so not there on a fresh clone or in CI.
+const GASP_GIRL: String = "res://assets/third_party/elevenlabs/rescue/gasp_girl.ogg"
+const GASP_BOY: String = "res://assets/third_party/elevenlabs/rescue/gasp_boy.ogg"
 ## The camera is under once this far below the surface, and out once this far above, in metres:
 ## a bob at the surface doesn't flicker.
 const UNDER_AT: float = 0.06
@@ -158,7 +161,7 @@ func update(delta: float, depth: float, swims: bool, need: float) -> void:
 		# The ambience sets its bus afresh every frame, before this.
 		var bus: int = AudioServer.get_bus_index(Ambience.BUS)
 		AudioServer.set_bus_volume_db(bus, AudioServer.get_bus_volume_db(bus) + linear_to_db(_hush))
-	_set_layer(_lapping, (1.0 - wet) if swims else 0.0, -17.0)
+	_set_layer(_lapping, (1.0 - wet) if swims else 0.0, -13.0)
 	var going: float = swimmer.current.length() if alone and swims else 0.0
 	_set_layer(_rush, wet * smoothstep(0.8, 5.5, going), -11.0)
 	# The deep empties out: its groan is all that's left in it.
@@ -225,7 +228,16 @@ func _dived(_at: Vector3) -> void:
 func _surfaced(_at: Vector3, speed: float) -> void:
 	_burst(lerpf(-19.0, -9.0, clampf(speed / 3.5, 0.0, 1.0)))
 	if swimmer != null and swimmer.breath < 0.55:
-		play(OWN + "gasp.wav", lerpf(-9.0, -15.0, swimmer.breath / 0.55))
+		_gasp(lerpf(-9.0, -15.0, swimmer.breath / 0.55))
+
+
+# The playing twin's own gasp where the recordings are, and our made ones where they aren't.
+func _gasp(volume: float) -> void:
+	var own: String = GASP_GIRL if Game.look == PlayerLook.Body.GIRL else GASP_BOY
+	if ResourceLoader.exists(own):
+		play(own, volume, 1.0, 0.02)
+		return
+	_one_of(&"gasp", [OWN + "gasp.wav", OWN + "gasp_2.wav", OWN + "gasp_3.wav"], volume)
 
 
 func _stroked(_at: Vector3, strength: float) -> void:
@@ -237,7 +249,7 @@ func _stroked(_at: Vector3, strength: float) -> void:
 			_bubbles(-24.0)
 	else:
 		_one_of(&"lap", [OWN + "lap_1.wav", OWN + "lap_2.wav", OWN + "lap_3.wav",
-				OWN + "lap_4.wav"], lerpf(-23.0, -13.0, push), lerpf(0.95, 1.12, push))
+				OWN + "lap_4.wav"], lerpf(-19.0, -9.0, push), lerpf(0.95, 1.12, push))
 
 
 func _pushed_off(_at: Vector3) -> void:

@@ -8,6 +8,8 @@ extends RefCounted
 const MAP: String = "res://data/reef/surf.res"
 ## Seconds from one wave to the next.
 const EVERY: float = 6.5
+## How quickly a swimmer comes up to the speed of a wave that has hold of them.
+const HOLD: float = 9.0
 
 static var _picture: Image
 static var _texture: ImageTexture
@@ -82,11 +84,17 @@ func carries() -> Vector2:
 	return way * face * pace * (0.35 * steep + 0.55 * broken) * clampf(tall / 0.4, 0.0, 1.0)
 
 
+## Whether the wave has hold of a swimmer who would move by [param swims] in still water: they
+## swim its way, and it is tall enough and just reaching them.
+func catches(swims: Vector2) -> bool:
+	return swims.length() > 0.7 and swims.normalized().dot(way) > 0.6 and tall > 0.18 \
+			and behind > -2.6 and behind < 2.0
+
+
 ## How a swimmer moves on the wave, who would move by [param swims] in still water. It pushes
 ## anyone along; whoever swims its way as it reaches them stays on its face, all the way in.
 func ride(swims: Vector2) -> Vector2:
-	var with_it: bool = swims.length() > 0.7 and swims.normalized().dot(way) > 0.6
-	if not with_it or tall < 0.18 or behind < -2.2 or behind > 1.2:
+	if not catches(swims):
 		return swims + carries()
 	# A little ahead of the crest is where it holds you, and it draws you back there.
 	var holds: float = pace + clampf((behind + 0.5) * 1.6, -1.5, 0.7)
