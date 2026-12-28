@@ -161,6 +161,27 @@ func test_finds_the_hut_and_the_purse_stay_in_step() -> void:
 	assert_int(Belongings.carried(run.player, &"blackberries")).is_equal(2)
 	assert_bool(home.finds.is_there(home.finds.source("amber"))).is_false()
 
+	# Taking the shortcut is optional. The box and fruit can both be claimed in
+	# one descent. Only fruit grows back, even when loading during the lid lift.
+	var box: IslandRun.HomeShelf.Finds.Source = home.finds.source("ledge_chest")
+	var bramble: IslandRun.HomeShelf.Finds.Source = home.finds.source("bean_row_bramble")
+	run.player.global_position = box.at
+	assert_str(run._action()).is_equal(box.prompt)
+	home.finds.use()
+	run._load_checkpoint()
+	assert_int(Belongings.carried(run.player, box.item)).is_equal(1)
+	assert_bool(home.finds.is_there(box)).is_false()
+	run.player.global_position = bramble.at
+	assert_str(run._action()).is_equal(bramble.prompt)
+	var picked: int = Belongings.carried(run.player, bramble.item)
+	home.finds.use()
+	run._load_checkpoint()
+	assert_int(Belongings.carried(run.player, bramble.item)).is_equal(picked + 1)
+	assert_bool(bramble.shown.visible).is_false()
+	_sleep(home.days, 2)
+	assert_bool(bramble.shown.visible).is_true()
+	assert_bool(home.finds.is_there(box)).is_false()
+
 	# A sealant is the boat's until she's mended, then it stops the leak once.
 	run.book.stores.assign(["wax"])
 	assert_bool(home.shelf.seal_roof("wax")).is_false()

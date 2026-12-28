@@ -6,6 +6,7 @@ signal changed
 ## A thing that's there only once has been found.
 signal found(id: String)
 
+const Lookout = preload("res://scripts/first_voyage/lookout_finds.gd")
 const Belongings = preload("res://scripts/first_voyage/home_shelf/belongings.gd")
 const Days = preload("res://scripts/first_voyage/home_shelf/voyage_days.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
@@ -44,6 +45,7 @@ var _player: Player3D
 var _notes: Notes
 var _days: Days
 var _swimmer: ReefSwimmer
+var _lookout: Lookout = Lookout.new()
 var _float_glow: OmniLight3D
 
 
@@ -70,6 +72,23 @@ func setup(world: ReefWaters, notes: Notes, days: Days, nest: Vector3) -> void:
 	_add(Source.new("amber", &"amber_bee", _on(ground, Vector2(-16.0, 59.6)),
 			"Pick up the golden stone", "Old sap, gone to stone. There’s a bee inside.", false),
 			"amber_bee")
+	add_child(_lookout)
+	_lookout.setup(source("amber").shown)
+	var box: Source = Source.new(Lookout.LEDGE, &"sea_glass", Lookout.AT,
+			"Open the little chest", "A handful of sea glass, all green and blue.", false)
+	var gleam: OmniLight3D = OmniLight3D.new()
+	gleam.light_color = Color("ffc77f")
+	gleam.light_energy = 0.8
+	gleam.omni_range = 0.9
+	_lookout.add_child(gleam)
+	gleam.global_position = box.at + Vector3.UP * 0.45
+	box.shown = gleam
+	_sources.append(box)
+	var patch: Source = Source.new("bean_row_bramble", &"blackberries",
+			_on(ground, Vector2(-22.56, 53)), "Pick the blackberries",
+			"Blackberries, growing in among the beans.", true)
+	patch.shown = _lookout.bramble(patch.at)
+	_sources.append(patch)
 	var float_at: Vector3 = _on(ground, Vector2(-10.0, -38.0)) + Vector3.UP * 0.75
 	var ball: Source = Source.new("glass_float", &"glass_float", float_at,
 			"Untie the glass float", "A fishing float, a long way from its net.", false)
@@ -149,6 +168,8 @@ func use() -> void:
 	elif not Belongings.give(_player, near.item):
 		_notes.tell("Your arms are full.")
 		return
+	if near.id == Lookout.LEDGE:
+		_lookout.open()
 	_taken[near.id] = _days.morning_day()
 	refresh()
 	_notes.tell(near.words, 5.0)
@@ -166,6 +187,7 @@ func restore(data: Dictionary) -> void:
 	var kept: Dictionary = HomeKeeper.part_of(data, "taken")
 	for id: Variant in kept:
 		_taken[str(id)] = int(str(kept[id]).to_float())
+	_lookout.restore_lid(_taken.has(Lookout.LEDGE))
 	refresh()
 
 
