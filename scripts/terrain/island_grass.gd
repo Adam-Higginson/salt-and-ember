@@ -123,6 +123,9 @@ const YARD_REACH: float = 1.85
 @export var backlight: float = 0.8
 ## How far the roots are narrowed and sunk, for grass seen where it stops at bare ground.
 @export var rooted: float = 0.0
+## No tuft grows where the ground drops this far (metres) from under its outer blades, as it
+## does at the lip of a bank. INF: they grow there and hang over.
+@export var overhang: float = INF
 ## A blade's height in metres (before each tuft's own size) and half its
 ## width at the root.
 @export var blade_height: float = 0.4
@@ -457,6 +460,7 @@ func _plot_over(rect: Rect2) -> GrassPlot:
 	plot.shade_thins = shade_thins
 	plot.shade_shortens = shade_shortens
 	plot.shade_darkens = shade_darkens
+	plot.overhang = overhang
 	plot.take_ground(terrain, rect)
 	if is_inside_tree():
 		plot.paths = IslandPaths.pieces(get_tree())

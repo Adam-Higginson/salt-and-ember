@@ -229,7 +229,9 @@ void vertex() {
 	float surface_y = root.y;
 	root.y -= bank * (0.06 + min(0.16, overhang * 0.4)) * (1.0 - t);
 
-	root.y -= rooted * 0.05 * (1.0 - t);
+	// The further a blade stands from the spot its tuft was measured at, the deeper it goes, so
+	// it still meets the ground where that dips to a path.
+	root.y -= rooted * (0.05 + 0.45 * overhang) * (1.0 - t);
 
 	// Thinning with distance: each blade has its own rank, never below its
 	// patch's (the CPU draws a patch only once the carpet is that thick).

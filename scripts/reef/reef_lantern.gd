@@ -56,7 +56,9 @@ func tick(delta: float, swimmer_at: Vector3) -> void:
 	var shown: float = lit * (1.0 + 0.35 * sin(lit * PI * 3.0) * (1.0 - lit))
 	shown *= 1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.0031 + position.x * 7.0)
 	_flame.visible = shown > 0.01
-	var bright: Color = COLOUR * (0.4 + shown * 4.0)
+	# Water eats warm light: from far off the ember has to be a hotter one to be seen at all.
+	var far: float = clampf((swimmer_at.distance_to(light_at()) - 7.0) / 20.0, 0.0, 1.0)
+	var bright: Color = COLOUR * (0.4 + shown * 4.0) * (1.0 + 7.0 * far)
 	bright.a = 1.0
 	_glass.albedo_color = bright
-	_flame.scale = Vector3.ONE * (0.4 + 0.6 * shown)
+	_flame.scale = Vector3.ONE * (0.4 + 0.6 * shown + 0.7 * far)

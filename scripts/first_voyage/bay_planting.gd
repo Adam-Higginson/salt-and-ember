@@ -45,8 +45,8 @@ const CLIFFS: Array[Vector4] = [
 	Vector4(22.4, 58.5, 13, 66), Vector4(23.2, 68, 14, 95), Vector4(12.6, 40.6, 12, -6),
 	Vector4(17.2, 42.4, 10.5, 18), Vector4(22, 45.6, 8, 40), Vector4(7.4, 41.2, 7.5, -16),
 	Vector4(43.7, 95, 7, 0), Vector4(49.6, 97, 2.6, 40)]
-const CLIFF_FOOT: Array[float] = [4.6, 4.2, 5.4, 3.0, 2.0, -0.2, -0.6, -1.0, 0.2, -1.0, -0.8]
-const CLIFF_TALL: Array[float] = [7.6, 8.4, 3.4, 10.5, 11.5, 6.9, 6.7, 3.6, 5.4, 4.4, 1.6]
+const CLIFF_FOOT: Array[float] = [4.6, 4.2, 5.2, 0.6, 0.1, -0.2, -0.6, -1.0, 0.2, -2.4, -2.4]
+const CLIFF_TALL: Array[float] = [7.6, 8.4, 3.6, 12.9, 13.4, 6.9, 6.7, 3.6, 5.4, 5.8, 3.2]
 ## The headland itself, shaped from the painting.
 const HEADLAND: String = "res://assets/third_party/tripo/bay_headland/model.glb"
 ## Which of the cliffs are the sheer kind.
@@ -127,9 +127,24 @@ const ALIVE: Dictionary[StringName, Variant] = {
 	&"fades": true, &"fades_whole": true, &"fade_near": 2.2, &"fade_clear": 0.6,
 }
 
+## How far each plant spreads from its middle, for every metre it is tall.
+const SPREADS: Dictionary[String, float] = {
+	FERN_BANK: 1.35, GRASS: 0.45, FOXGLOVE: 0.32, COW_PARSLEY: 0.4}
+## Steeper than this a plant is not laid along the ground any further: it is sunk instead.
+const STEEPEST: float = 1.3
+const STEEPEST_GRASS: float = 2.4
+## The most a plant is sunk to meet uneven ground, as a share of its height. Past that it is
+## left out, or grass grows there and not a fern.
+const DEEPEST: float = 0.3
+
+## The most a tree or rock is let down to reach the ground on its downhill side.
+const LET_DOWN: float = 4.0
+
 var _leafy: Array[OptionalSound3D] = []
 var _terrain: Terrain3D
 var _player: Player3D
+# Where each model meets the ground, as shares of its size: eight spots round its foot.
+var _feet: Dictionary[String, PackedVector3Array] = {}
 var _oaks: Array[Vector3] = []
 var _by_an_oak: bool = false
 var _growth: Array[ShaderMaterial] = []
@@ -144,10 +159,10 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	_world = world
 	_random.seed = 1154
 	# Its trunk leans in from the left of its own box, so the box stands to the right of its roots.
-	var giant: ThirdPartyModel = _tree(OAK_GIANT, -10.0, 27.8, 18.0, 0.0, 0.1,
+	var giant: ThirdPartyModel = _tree(OAK_GIANT, -10.0, 27.8, 18.0, 0.0, 0.4,
 			Color(0.6, 0.55, 0.13), 0.95, 0.9)
 	_trunk(-15.1, 27.8, 1.6)
-	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.0, 60.5, 13.6, 0.0, 1.3)
+	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.0, 60.5, 14.2, 0.0, 2.15)
 	_trunk(11.5, 60.6, 1.6)
 	for oak: ThirdPartyModel in [giant, old]:
 		_keep_the_camera_out(oak)
@@ -177,8 +192,12 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	for rock: Vector4 in WEEDED:
 		_rock(WEED_ROCK, rock, 0.8, 0.2)
 	for dome: Vector4 in DOMES:
-		var tall: float = maxf(dome.w - 0.32 - _height(dome.x, dome.y) + 0.16, dome.z * 0.3)
 		var broad: float = dome.z * 1.45
+		var ground: float = _height(dome.x, dome.y)
+		for i: int in 8:
+			var rim: Vector2 = Vector2.from_angle(i * TAU / 8.0) * broad * 0.5
+			ground = minf(ground, _height(dome.x + rim.x, dome.y + rim.y))
+		var tall: float = maxf(dome.w - 0.32 - ground + 0.16, dome.z * 0.3)
 		_stand(MOSS_BOULDER, BayFrame.point(dome.x, dome.y, dome.w - 0.32 - tall),
 				Vector3(broad * 0.86, tall, broad), dome.x * 71.0)
 	_flowers()
@@ -276,6 +295,12 @@ func _slender(tree: Vector4) -> void:
 			Color(0.84, 0.95, 0.88).lerp(Color(0.76, 0.97, 0.98), smoothstep(48.0, 60.0, tree.y)))
 	made.rotation.x = deg_to_rad(_random.randf_range(-11.0, 11.0))
 	made.rotation.z = deg_to_rad(_random.randf_range(-11.0, 11.0))
+	# Its trunk is not in the middle of its box, and has to stand where you bump into it.
+	var foot: Vector3 = Vector3.ZERO
+	for spot: Vector3 in _foot_of(made, 0.03):
+		foot += made.basis * spot / 8.0
+	made.position -= foot.slide(Vector3.UP)
+	_bed(made, 0.03)
 	_leaf(made, LEAF_GLOW, 0.95, 0.2)
 	_haze(made, smoothstep(40.0, 62.0, tree.y))
 
@@ -379,8 +404,52 @@ func _rock(path: String, rock: Vector4, tall: float, sink: float) -> void:
 	var foot: float = maxf(ground, -0.7) - rock.z * tall * sink
 	var made: ThirdPartyModel = _stand(path, BayFrame.point(rock.x, rock.y, foot),
 			Vector3(rock.z * 0.78, rock.z * tall, rock.z), rock.w, ROCK_TINT)
+	_bed(made, 0.12)
 	if rock.z > 1.4:
 		_make_solid(made)
+
+
+# Lets a model down until none of its foot stands clear of the ground.
+func _bed(made: ThirdPartyModel, share: float) -> void:
+	var gap: float = 0.0
+	for spot: Vector3 in _foot_of(made, share):
+		var at: Vector3 = to_global(made.transform * spot)
+		gap = maxf(gap, at.y - GroundSnap.height_at(_terrain, at.x, at.z) + 0.04)
+	made.position.y -= minf(gap, LET_DOWN)
+
+
+# Eight spots round a model's foot in its own space: the furthest out each way of what lies in
+# the lowest [param share] of it.
+func _foot_of(made: ThirdPartyModel, share: float) -> PackedVector3Array:
+	if made.model == null:
+		return PackedVector3Array()
+	var size: Vector3 = _extent(made)
+	if not _feet.has(made.path):
+		var low: PackedVector3Array = PackedVector3Array()
+		var foot: float = INF
+		var all: PackedVector3Array = PackedVector3Array()
+		for part: Node in made.model.find_children("*", "MeshInstance3D", true, false):
+			var piece: MeshInstance3D = part as MeshInstance3D
+			all.append_array(made.global_transform.affine_inverse() * piece.global_transform \
+					* piece.mesh.get_faces())
+		for spot: Vector3 in all:
+			foot = minf(foot, spot.y)
+		for spot: Vector3 in all:
+			if spot.y < foot + size.y * share:
+				low.append(spot / size)
+		var round_it: PackedVector3Array = PackedVector3Array()
+		for i: int in 8:
+			var way: Vector2 = Vector2.from_angle(i * TAU / 8.0)
+			var best: Vector3 = low[0]
+			for spot: Vector3 in low:
+				if way.dot(Vector2(spot.x, spot.z)) > way.dot(Vector2(best.x, best.z)):
+					best = spot
+			round_it.append(best)
+		_feet[made.path] = round_it
+	var spots: PackedVector3Array = PackedVector3Array()
+	for spot: Vector3 in _feet[made.path]:
+		spots.append(spot * size)
+	return spots
 
 
 func _make_solid(made: ThirdPartyModel) -> void:
@@ -413,9 +482,18 @@ func _flowers() -> void:
 		var kind: String = FERN_BANK if from_path > 2.4 \
 				and _random.randf() < 0.07 + steep * 0.2 else GRASS
 		var lush: float = 1.0 if ahead < 49.0 else lerpf(1.0, 1.9, smoothstep(3.0, 6.0, from_path))
-		plants.append({"model": kind, "pos": Vector3(at.x, 0, at.y),
-				"height": (_random.randf_range(0.4, 0.75) if kind == FERN_BANK \
-				else _random.randf_range(0.4, 0.8)) * lush, "yaw": _random.randf() * 360.0})
+		var tall: float = _random.randf_range(0.4, 0.75 if kind == FERN_BANK else 0.8) * lush
+		var turn: float = _random.randf() * 360.0
+		if not _plant(plants, kind, at, tall, turn) and kind == FERN_BANK:
+			kind = GRASS
+			_plant(plants, GRASS, at, tall, turn)
+		# The meadow's own carpet stops at the lip of a bank. Short tufts take over down its face.
+		if steep > 0.75 and kind == GRASS:
+			for _tuft: int in 4:
+				var beside: Vector2 = at + Vector2(_random.randf() - 0.5, _random.randf() - 0.5) * 0.6
+				if _grows_at(beside, height):
+					_plant(plants, GRASS, beside, _random.randf_range(0.26, 0.42),
+							_random.randf() * 360.0)
 	var growth: UnderstoryPlanter = UnderstoryPlanter.new()
 	growth.heroes = plants
 	add_child(growth)
@@ -491,8 +569,43 @@ func _clump(plants: Array[Dictionary], model: String, clump: Vector4, count: int
 	for i: int in count:
 		var off: Vector2 = Vector2.from_angle(_random.randf() * TAU) * _random.randf() * clump.w
 		var at: Vector2 = BayFrame.spot(clump.x + off.x, clump.y + off.y)
-		plants.append({"model": model, "pos": Vector3(at.x, 0, at.y),
-				"height": clump.z * _random.randf_range(0.75, 1.1), "yaw": _random.randf() * 360.0})
+		_plant(plants, model, at, clump.z * _random.randf_range(0.75, 1.1),
+				_random.randf() * 360.0)
+
+
+# Beds a plant into the ground all the way round, and says whether the ground is even enough.
+func _plant(plants: Array[Dictionary], model: String, at: Vector2, tall: float,
+		turn: float) -> bool:
+	var reach: float = SPREADS[model] * tall
+	var lie: Vector3 = _lie(at, reach, STEEPEST_GRASS if model == GRASS else STEEPEST)
+	if lie.z > tall * DEEPEST:
+		return false
+	plants.append({"model": model, "pos": Vector3(at.x, 0, at.y), "height": tall, "yaw": turn,
+			"slope": Vector2(lie.x, lie.y), "sink": lie.z + tall * 0.06})
+	return true
+
+
+# A spot in three rings of eight, the widest first.
+static func _round(i: int, reach: float) -> Vector2:
+	return Vector2.from_angle(i * TAU / 8.0) * reach * (1.0 - floori(i / 8.0) * 0.3)
+
+
+# The ground's slope along world x and z, and how far below that slope it falls within reach.
+func _lie(at: Vector2, reach: float, steepest: float) -> Vector3:
+	var middle: float = GroundSnap.height_at(_terrain, at.x, at.y)
+	var heights: Array[float] = []
+	var slope: Vector2 = Vector2.ZERO
+	for i: int in 24:
+		var way: Vector2 = _round(i, reach)
+		heights.append(GroundSnap.height_at(_terrain, at.x + way.x, at.y + way.y) - middle)
+		if i < 8:
+			slope += way * heights[i] / (4.0 * reach * reach)
+	slope = slope.limit_length(steepest)
+	var drop: float = 0.0
+	for i: int in 24:
+		var way: Vector2 = _round(i, reach)
+		drop = maxf(drop, slope.dot(way) - heights[i])
+	return Vector3(slope.x, slope.y, drop)
 
 
 # The way up to the hut stays in sight from the beach, and the one through the wood is clear.

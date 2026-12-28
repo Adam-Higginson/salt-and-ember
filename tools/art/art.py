@@ -4,6 +4,7 @@
     py tools/art/art.py link      # bring the art in from the main checkout
     py tools/art/art.py unlink    # take this worktree's linked art away again
     py tools/art/art.py unshare <path>   # before CHANGING a linked file
+    py tools/art/art.py share-cache      # after importing: share Godot's cache too
 
 `check` is the preflight. Run it before you judge anything a player sees: a
 worktree with no art renders every character as a coloured block, and nothing
@@ -32,9 +33,17 @@ project's own import cache, and a shared one would let a worktree's import
 reach into the canonical copy. `.git` is skipped, because a worktree wants the
 files, not the art repo's history. Generating new art still wants a real clone
 (see the `art-assets` skill).
+
+`share-cache` does for Godot's import cache what `link` does for the art. Each
+imported worktree otherwise keeps its own 3.5 to 4.4 GB of it (#1159). Only files
+whose whole contents match the main checkout's are linked. Unlike the art these
+need no `unshare`: measured on pictures, sounds, models and scenes, a reimport
+makes a new file and leaves the one it was linked to alone.
 """
 
 import argparse
+import csv
+import filecmp
 import os
 import shutil
 import subprocess
@@ -47,16 +56,26 @@ PROJECT = os.path.dirname(os.path.dirname(HERE))
 INSIDE = os.path.join("assets", "third_party")
 COPY_NOT_LINK = (".import",)
 SKIP = (".git",)
+CACHE = os.path.join(".godot", "imported")
+# Smaller files save next to nothing, and Godot's .md5 notes are among them.
+WORTH_SHARING = 16 * 1024
 
 
-def canonical():
-    """The main checkout's art, which every worktree shares. "" if not found."""
+def main_checkout():
+    """The folder of the main checkout this worktree belongs to. "" if not found."""
     try:
         common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=PROJECT,
                                 capture_output=True, text=True, check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return ""
-    main = os.path.dirname(os.path.abspath(os.path.join(PROJECT, common)))
+    return os.path.dirname(os.path.abspath(os.path.join(PROJECT, common)))
+
+
+def canonical():
+    """The main checkout's art, which every worktree shares. "" if not found."""
+    main = main_checkout()
+    if not main:
+        return ""
     art = os.path.join(main, INSIDE)
     return art if os.path.isdir(art) else ""
 
@@ -294,6 +313,177 @@ def unshare(args):
     return 0
 
 
+def _worktrees():
+    """Every worktree of this repo that is still on disk, the main checkout too."""
+    told = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=PROJECT,
+                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    found = [line[len("worktree "):] for line in told.splitlines()
+             if line.startswith("worktree ")]
+    return [os.path.abspath(one) for one in found if os.path.isdir(one)]
+
+
+def _godot_ids():
+    """The process ids of every Godot that is running."""
+    if os.name != "nt":
+        ids = []
+        for one in os.listdir("/proc") if os.path.isdir("/proc") else []:
+            try:
+                with open("/proc/%s/comm" % one, encoding="utf-8") as told:
+                    if one.isdigit() and told.read().lower().startswith("godot"):
+                        ids.append(int(one))
+            except OSError:
+                pass
+        return ids
+    told = subprocess.run(["tasklist", "/FI", "IMAGENAME eq godot*", "/NH", "/FO", "CSV"],
+                          capture_output=True, text=True, errors="replace", check=True).stdout
+    # godot-ai.exe is the editor connection's own server, not a Godot.
+    return [int(row[1]) for row in csv.reader(told.splitlines())
+            if len(row) > 1 and row[1].isdigit() and row[0].lower() != "godot-ai.exe"]
+
+
+def _working_folder(pid):
+    """The folder a process is working in, or "" if it can't be told.
+
+    Godot moves into its project's folder as it starts, however it was given the
+    path, so this says which project it has open even for `--path .`.
+    """
+    if os.name != "nt":
+        try:
+            return os.readlink("/proc/%d/cwd" % pid)
+        except OSError:
+            return ""
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel.ReadProcessMemory.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p,
+                                         ctypes.c_size_t, ctypes.c_void_p]
+    query = ctypes.WinDLL("ntdll").NtQueryInformationProcess
+    query.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.ULONG,
+                      ctypes.c_void_p]
+    process = kernel.OpenProcess(0x0410, False, pid)  # QUERY_INFORMATION | VM_READ
+    if not process:
+        return ""
+
+    def read(at, size):
+        into = ctypes.create_string_buffer(size)
+        if not at or not kernel.ReadProcessMemory(process, at, into, size, None):
+            raise OSError("unreadable")
+        return into.raw
+
+    try:
+        basic = (ctypes.c_uint64 * 6)()
+        if query(process, 0, basic, ctypes.sizeof(basic), None) != 0:
+            return ""
+        # 64-bit Windows: the process block, its parameters, the current folder.
+        parameters = int.from_bytes(read(basic[1] + 0x20, 8), "little")
+        text = read(parameters + 0x38, 16)
+        length = int.from_bytes(text[:2], "little")
+        return read(int.from_bytes(text[8:], "little"), length).decode("utf-16-le")
+    except (OSError, UnicodeDecodeError):
+        return ""
+    finally:
+        kernel.CloseHandle(process)
+
+
+def _open_in_godot(project):
+    """Why Godot may be using [project], or "" when it certainly is not."""
+    try:
+        running = _godot_ids()
+    except (OSError, subprocess.CalledProcessError):
+        return "couldn't tell whether Godot is running"
+    want = os.path.normcase(os.path.realpath(project))
+    for pid in running:
+        folder = _working_folder(pid)
+        if not folder:
+            # It may simply have closed since it was listed.
+            try:
+                if pid not in _godot_ids():
+                    continue
+            except (OSError, subprocess.CalledProcessError):
+                pass
+            return "couldn't tell what Godot (process %d) has open" % pid
+        if os.path.normcase(os.path.realpath(folder)) == want:
+            return "Godot has it open (process %d)" % pid
+    return ""
+
+
+def _share(mine, theirs):
+    """Make every cache file in [mine] that matches one in [theirs] a link to it.
+
+    Gives back the files linked, the bytes that freed, and the files left alone
+    because they were in use.
+    """
+    linked = freed = busy = 0
+    for entry in list(os.scandir(mine)):
+        if not entry.is_file(follow_symlinks=False):
+            continue
+        original = os.path.join(theirs, entry.name)
+        spare = os.path.join(mine, ".share-%d-%s" % (os.getpid(), entry.name))
+        try:
+            here, there = os.stat(entry.path), os.stat(original)
+        except OSError:
+            continue
+        if here.st_size < WORTH_SHARING or here.st_size != there.st_size \
+                or os.path.samestat(here, there):
+            continue
+        try:
+            # Link first and compare the link: if the main checkout reimports in
+            # the meantime, what was compared is still what gets used.
+            os.link(original, spare)
+            if filecmp.cmp(entry.path, spare, shallow=False):
+                os.replace(spare, entry.path)
+                linked += 1
+                # A file something else still names frees nothing by going.
+                freed += here.st_size if here.st_nlink == 1 else 0
+        except OSError:
+            busy += 1
+        finally:
+            if os.path.exists(spare):
+                os.remove(spare)
+    return linked, freed, busy
+
+
+def share_cache(args):
+    main = main_checkout()
+    theirs = os.path.join(main, CACHE) if main else ""
+    if not theirs or not os.path.isdir(theirs):
+        sys.exit("the main checkout has no import cache to share: import it first")
+    if args.all:
+        projects = [one for one in _worktrees() if not os.path.samefile(one, main)]
+    elif os.path.samefile(PROJECT, main):
+        sys.exit("this is the main checkout, whose cache the worktrees share. Use --all "
+                 "to share it with every worktree")
+    else:
+        projects = [PROJECT]
+    total = skipped = 0
+    for project in projects:
+        mine = os.path.join(project, CACHE)
+        name = os.path.basename(project)
+        if not os.path.isdir(mine):
+            print("%s: not imported, nothing to share" % name)
+            continue
+        if any(_is_junction(one) or os.path.islink(one)
+               for one in (os.path.dirname(mine), mine)):
+            print("%s: SKIPPED, its cache is a junction to somewhere else" % name)
+            skipped += 1
+            continue
+        why = _open_in_godot(project)
+        if why:
+            print("%s: SKIPPED, %s" % (name, why))
+            skipped += 1
+            continue
+        linked, freed, busy = _share(mine, theirs)
+        total += freed
+        print("%s: %d files shared, %.2f GB freed%s" % (
+            name, linked, freed / 1e9, ", %d in use and left alone" % busy if busy else ""))
+    if len(projects) > 1:
+        print("%.2f GB freed in all" % (total / 1e9))
+    return 1 if skipped and not args.all else 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -309,6 +499,10 @@ def main():
                                help="give this worktree its own copy, before changing a file")
     freeing.add_argument("paths", nargs="+", help="file or folder under the art")
     freeing.set_defaults(do=unshare)
+    sharing = verbs.add_parser("share-cache",
+                               help="share Godot's import cache with the main checkout")
+    sharing.add_argument("--all", action="store_true", help="every worktree, not just this one")
+    sharing.set_defaults(do=share_cache)
     args = parser.parse_args()
     sys.exit(args.do(args))
 

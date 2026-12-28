@@ -47,7 +47,7 @@ const INSTEAD: Dictionary[StringName, StringName] = {
 ## When in a stroke the arms begin to pull, as parts of it.
 const PULL: Array[float] = [0.12]
 const PULLS: Dictionary[StringName, Array] = {&"Reef_Crawl": [0.02, 0.52], &"Reef_Paddle": [0.12],
-	&"Reef_Dolphin": [0.4], &"Reef_Tread": [0.3]}
+	&"Reef_Dolphin": [0.4], &"Reef_Tread": [0.3], &"Reef_Rise": [0.14, 0.64]}
 
 ## Hanging and gliding: no stroke in them to hear or see.
 const QUIET: Array[StringName] = [&"Reef_Hover", &"Reef_Glide", &"Reef_Sink", &"Reef_Turn_L",
@@ -150,6 +150,11 @@ func is_diving_in() -> bool:
 	return _header and state == State.LAND
 
 
+## Whether the stick steers the swimming: not while a conversation, a book or a menu has it.
+func is_listening() -> bool:
+	return player.holds_controls(_controls) and not get_tree().paused
+
+
 func is_under() -> bool:
 	return state == State.UNDER
 
@@ -180,6 +185,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_dry_for += delta
 	_remember(delta)
+	if is_swimming():
+		_take_free_controls()
 	match state:
 		State.LAND:
 			_on_land(delta)
@@ -197,16 +204,16 @@ func _physics_process(delta: float) -> void:
 func _on_land(delta: float) -> void:
 	_right_themselves(delta)
 	if not player.is_physics_processing():
-		_header = false
+		_call_off_the_dive()
 		_air = 0.0
 		return  # A ladder or the clawshot has them.
 	if player.is_on_floor():
 		_air = 0.0
-		_header = false
+		_call_off_the_dive()
 		_hopping = false
 		_keep_the_view_dry(delta, true)
-		if _hands_empty:
-			_empty_hands(false)
+		if _hands_empty and _dry_for > 0.3:
+			_empty_hands(false)  # Once they have straightened up, not in the same breath.
 	else:
 		_air += delta
 		_fall = player.velocity
@@ -236,9 +243,10 @@ func _look_before_diving() -> void:
 	var height: float = player.global_position.y - surface()
 	if height < 1.0 or not player.controls_enabled:
 		return
-	var seconds: float = (_fall.y + sqrt(maxf(_fall.y * _fall.y + 19.6 * height, 0.0))) / 9.8
+	var heavy: float = _falls_at()
+	var seconds: float = (_fall.y + sqrt(maxf(_fall.y * _fall.y + 2.0 * heavy * height, 0.0))) / heavy
 	var there: Vector3 = player.global_position + _fall.slide(Vector3.UP) * seconds
-	if seconds < 0.3 or -ReefBed.at(Vector2(there.x, there.z)).x < 2.3:
+	if seconds < 0.3 or _something_in_the_way(seconds) or -ReefBed.at(Vector2(there.x, there.z)).x < 2.3:
 		return
 	_header = true
 	_falls_for = _air + seconds
@@ -246,6 +254,36 @@ func _look_before_diving() -> void:
 	_yaw = atan2(-_fall.x, -_fall.z)
 	_tilt = 0.0
 	_bank = 0.0
+
+
+# They came down on something dry after all: they land like anybody.
+func _call_off_the_dive() -> void:
+	if not _header:
+		return
+	_header = false
+	_body.shown_fade = 0.12
+	_body.shown_clip = &""
+
+
+# What pulls them down: a jump has a gravity of its own, about twice the world's.
+func _falls_at() -> float:
+	if player.jumping:
+		return 2.0 * player.jump_height / (player.rise_seconds * player.rise_seconds)
+	return player.get_gravity().length()
+
+
+# Whether a deck, a rock or a boat is where a fall of [param seconds] would end: the bed's own
+# heights know nothing of those.
+func _something_in_the_way(seconds: float) -> bool:
+	var from: Vector3 = player.global_position + Vector3.UP * 0.4
+	for i: int in range(1, 5):
+		var after: float = seconds * i / 4.0
+		var to: Vector3 = player.global_position + Vector3.UP * 0.4 + _fall * after \
+				+ Vector3.DOWN * _falls_at() * 0.5 * after * after
+		if not _ray(from, to).is_empty():
+			return true
+		from = to
+	return not _ray(from, from + Vector3.DOWN * 1.4).is_empty()
 
 
 func _bed_below() -> float:
@@ -286,7 +324,8 @@ func _take_over() -> void:
 	_header = false
 	if _model.rotation.x != 0.0:
 		_model.global_basis = Basis(Vector3.UP, _model.global_rotation.y)
-	_controls = player.take_controls()
+	_controls = -1
+	_take_free_controls()
 	player.set_physics_process(false)
 	player.reset_motion()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -298,16 +337,18 @@ func _take_over() -> void:
 	_yaw = _model.global_rotation.y
 	_bank = 0.0
 	_phase = 0.0
+	_turned_back = 0.0
 	_once = &""
 	_idle = 0.0
 	_trail.clear()
 	player.camera_rig.look_up = 65.0
-	if not _hands_empty:
-		_empty_hands(true)
+	_empty_hands(true)
 
 
 # You swim with your hands: whatever they held is stowed until you're out.
 func _empty_hands(empty: bool) -> void:
+	if empty == _hands_empty:
+		return
 	var bar: Toolbar = player.toolbar
 	_hands_empty = empty
 	if not empty:
@@ -334,8 +375,6 @@ func _give_back(speed: Vector3) -> void:
 	_pose_body(player.global_position)
 	_body.shown_fade = 0.18
 	_body.shown_clip = &""
-	if speed.is_zero_approx():
-		_empty_hands(false)  # Otherwise when their feet are down.
 	player.camera_rig.height = _rig_height
 	player.set_physics_process(true)
 	player.give_back_controls(_controls)
@@ -409,7 +448,7 @@ func _on_surface(delta: float) -> void:
 	var pull: Vector3 = current.slide(Vector3.UP)
 	var taken: float = -wish.dot(pull) / top
 	_turned_back = move_toward(_turned_back, smoothstep(0.55, 0.85, taken), delta * 0.8)
-	if _turned_back > 0.0 and wish.length() > 0.1:
+	if _turned_back > 0.0 and wish.length() > 0.1 and pull.length() > 0.5:
 		wish = _toward(wish.normalized(), pull.normalized(), _turned_back * PI) * wish.length()
 		_turn_the_view_home(delta, 0.0)
 	var level: float = surface()
@@ -473,6 +512,7 @@ func _dive(wish: Vector3) -> void:
 			_start_once(&"Reef_Duck", 0.6)
 		return
 	state = State.UNDER
+	_turned_back = 0.0
 	_under_for = 0.0
 	_fresh = 0.45
 	var way: Vector3 = (_ahead() * (1.0 if wish.length() > 0.1 else 0.55) + Vector3.DOWN).normalized()
@@ -703,7 +743,7 @@ func _tilt_under(asked: Vector3, delta: float) -> void:
 	if asked.length() <= 0.12 and _fresh <= 0.0:
 		goal = lerpf(goal, 0.75, smoothstep(0.7, 2.6, _idle))
 	elif asked.slide(Vector3.UP).length() < 0.1 and asked.y > 0.0:
-		goal = 0.55  # Straight up, but never like someone standing.
+		goal = 0.75  # Straight up, but never like someone standing.
 	_tilt = lerpf(_tilt, goal, 1.0 - exp(-7.0 * delta))
 	var flat: Vector3 = facing.slide(Vector3.UP)
 	if flat.length() > 0.22:
@@ -998,14 +1038,16 @@ func _play_once(delta: float) -> bool:
 
 # --- Asking ----------------------------------------------------------------------------
 
-# Nobody steers while a conversation or a menu has the controls.
-func _listening() -> bool:
-	return player.holds_controls(_controls) and not get_tree().paused
+# The controls belong to the swimming for as long as it lasts, but a book or a conversation that
+# had them first, or asked for them since, keeps them until it switches them back on.
+func _take_free_controls() -> void:
+	if player.controls_enabled:
+		_controls = player.take_controls()
 
 
 func _stick() -> Vector2:
 	return Input.get_vector("move_left", "move_right", "move_up", "move_down") \
-			if _listening() else Vector2.ZERO
+			if is_listening() else Vector2.ZERO
 
 
 func _stick_flat() -> Vector3:
@@ -1013,7 +1055,7 @@ func _stick_flat() -> Vector3:
 
 
 func _held(action: StringName) -> bool:
-	return _listening() and (Input.is_action_pressed(action)
+	return is_listening() and (Input.is_action_pressed(action)
 			or (ALSO.has(action) and Input.is_action_pressed(ALSO[action])))
 
 
@@ -1028,7 +1070,7 @@ func _pressed(action: StringName) -> bool:
 func _remember(delta: float) -> void:
 	for action: StringName in [&"jump", &"sneak"]:
 		_asked[action] = maxf(_asked[action] - delta, 0.0)
-		if is_swimming() and _listening() and (Input.is_action_just_pressed(action)
+		if is_swimming() and is_listening() and (Input.is_action_just_pressed(action)
 				or (ALSO.has(action) and Input.is_action_just_pressed(ALSO[action]))):
 			_asked[action] = REMEMBERS
 
@@ -1044,6 +1086,8 @@ func _look() -> Vector3:
 func _over_the_back() -> float:
 	var rig: CameraRig = player.camera_rig
 	var up: float = rig.zoom * tan(deg_to_rad(feel.over_the_back)) * maxf(cos(rig.pitch * 1.3), 0.0)
+	# Nor out through the top, in the shallows.
+	up = minf(up, maxf(depth() - 0.55, 0.0))
 	var from: Vector3 = middle()
 	var hit: Dictionary = _ray(from, from + Vector3.UP * (up + 0.9))
 	if hit.is_empty():

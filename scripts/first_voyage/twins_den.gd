@@ -6,12 +6,20 @@ const CENTRE: Vector3 = Vector3(-55.21, 15.35, 115.8)
 ## The hut's model, front to back, tall and wide, and how high its boards are off the ground.
 const SIZE: Vector3 = Vector3(4.6, 4.3, 7.0)
 const DECK: float = 0.95
+## The posts along the front of the deck (across, out), and the stones they stand on.
+const POSTS: Array[Vector2] = [
+	Vector2(-2.63, 1.6), Vector2(-1.02, 1.9), Vector2(1.0, 2.0), Vector2(2.75, 1.95)]
+const FOOTING: String = "res://assets/third_party/tripo/bay_stone_step/model.glb"
+const FOOTING_TINT: Color = Color(0.78, 0.84, 0.92)
 const TABLE: Vector3 = Vector3(2.1, 0, 0.9)
 const ENTRY: Vector3 = Vector3(-57.57, 14.6, 111.53)
+
+var _terrain: Terrain3D
 
 
 func setup(world: HomeWaters) -> void:
 	name = "TwinsDen"
+	_terrain = world.get_node("Island/Terrain") as Terrain3D
 	global_transform = Transform3D(Basis(Vector3.UP, BayFrame.FACING), CENTRE)
 	var old: Node3D = world.get_node("ShrineWood/Hideout") as Node3D
 	old.hide()
@@ -50,12 +58,34 @@ func _deck() -> void:
 		box(Vector3(0, -0.1, 0), Vector3(SIZE.z, 0.2, SIZE.x), oak)
 		solid(Vector3(0, 1.3, -1.9), Vector3(5.6, 2.6, 0.16))
 		_fallback_roof()
-	# Two broad steps in the gap in the rail.
-	for i: int in 3:
-		box(Vector3(-1.15, -0.22 - i * 0.24, SIZE.x * 0.5 + 0.18 + i * 0.3),
-				Vector3(1.3, 0.12, 0.36), faded if i == 1 else oak)
-	solid(Vector3(-1.15, -0.52, SIZE.x * 0.5 + 0.62), Vector3(1.3, 0.14, 1.62),
+	# Broad steps in the gap in the rail, as many as it takes to reach the hill.
+	var foot: float = SIZE.x * 0.5 + 0.18
+	var count: int = 3
+	while count < 7 and -0.22 - count * 0.24 > _ground(Vector3(-1.15, 0, foot + count * 0.3)) + 0.08:
+		count += 1
+	for i: int in count:
+		box(Vector3(-1.15, -0.22 - i * 0.24, foot + i * 0.3),
+				Vector3(1.3, 0.12, 0.36), faded if i % 2 == 1 else oak)
+	var run: float = 1.62 + (count - 3) * 0.38
+	var down: Vector3 = Vector3(0, -sin(0.66), cos(0.66))
+	solid(Vector3(-1.15, -0.02, foot - 0.2) + down * run * 0.5, Vector3(1.3, 0.14, run),
 			Vector3(0.66, 0, 0))
+	for side: float in [-0.54, 0.54]:
+		box(Vector3(-1.15 + side, -0.2, foot - 0.1) + down * run * 0.5,
+				Vector3(0.09, 0.2, run + 0.1), bark).rotation.x = 0.66
+	# The hill falls away under the front of the deck, so each post stands on a stone.
+	for post: Vector2 in POSTS:
+		var ground: float = _ground(Vector3(post.x, 0, post.y))
+		var top: float = -DECK + 0.08
+		if top - ground > 0.1:
+			art(FOOTING, Vector3(post.x, ground - 0.3, post.y),
+					Vector3(0.84, top - ground + 0.3, 0.92), post.x * 0.4, FOOTING_TINT)
+
+
+# How high the hill is under a spot, from here.
+func _ground(at: Vector3) -> float:
+	var there: Vector3 = to_global(at)
+	return GroundSnap.height_at(_terrain, there.x, there.z) - global_position.y
 
 
 # Each strake follows the narrowing bow and the raised keel of an upturned boat.

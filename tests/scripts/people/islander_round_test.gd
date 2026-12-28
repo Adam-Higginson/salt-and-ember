@@ -187,10 +187,11 @@ func test_a_thing_put_down_somewhere_new_stays_there() -> void:
 
 
 func test_they_go_down_to_low_things_and_lean_in_to_high_ones() -> void:
-	assert_str(Islander.way_down_to(0.3)).is_equal(Islander.STOOP)
+	assert_str(Islander.way_down_to(0.2)).is_equal(Islander.STOOP_LOW)
+	assert_str(Islander.way_down_to(0.6)).is_equal(Islander.STOOP)
 	assert_str(Islander.way_down_to(0.95)).is_equal(Islander.LEAN)
 	assert_str(Islander.way_down_to(1.3)).is_equal(Islander.REACH)
-	for way: StringName in [Islander.STOOP, Islander.LEAN, Islander.REACH]:
+	for way: StringName in [Islander.STOOP, Islander.STOOP_LOW, Islander.LEAN, Islander.REACH]:
 		assert_bool(Islander.GETS_THERE.has(way)).is_true()
 
 

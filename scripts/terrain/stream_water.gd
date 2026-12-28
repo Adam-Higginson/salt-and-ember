@@ -99,6 +99,8 @@ const RUNNEL_SHORE: float = 0.02
 ## metres, and how much of the swell it rides.
 const RUNNEL_FOAM: float = 0.8
 const RUNNEL_SWELL: float = 0.06
+## Over how much of its end it is lost in the sea, in metres.
+const RUNNEL_LOST: float = 1.3
 ## How many stone shapes there are of each kind.
 const SHAPES: int = 4
 
@@ -132,6 +134,9 @@ var swell_amount: float = 0.45
 ## How far from the end of the course it runs out over a beach as a shallow runnel, in
 ## metres. 0: it falls straight into the sea.
 var runnel: float = 0.0
+## Half as wide as that runnel is, and how much wider again it has fanned out by the sea.
+var runnel_half: float = RUNNEL_HALF
+var runnel_fan: float = 0.0
 ## How loud the tallest fall and the running water are, in decibels.
 var falls_db: float = -4.0
 var running_db: float = -4.0
@@ -269,9 +274,13 @@ func build(stone_material: Material) -> void:
 		var narrow: float = maxf(sheet, lip)
 		half = lerpf(half, bed_half * FALL_WIDTH, narrow)
 		var beach: float = _beach(far[i])
-		half = lerpf(half, RUNNEL_HALF + 0.07 * sin(far[i] * 4.3), beach)
+		var fanned: float = runnel_fan * smoothstep(runnel, 0.0, run - far[i])
+		half = lerpf(half, runnel_half + fanned + 0.07 * sin(far[i] * 4.3), beach)
 		var deep: float = lerpf(lerpf(DEPTH, FALL_DEPTH, steep), RUNNEL_DEPTH, beach)
 		var shows: float = smoothstep(0.0, SPRING_FADE, far[i])
+		if runnel > 0.0:
+			# Lost in the sea, not cut off at it.
+			shows *= smoothstep(0.0, RUNNEL_LOST, run - far[i])
 		# It breaks white as it spills off its last shelf into the sea.
 		var breaking: float = smoothstep(MOUTH_BREAK, MOUTH_BREAK * 0.4, run - far[i]) if ended and runnel <= 0.0 else 0.0
 		# Several points across, each no higher over the ground under it than

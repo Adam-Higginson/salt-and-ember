@@ -33,11 +33,16 @@ static func mesh(piece: String) -> Mesh:
 
 static func paint(piece: String) -> ShaderMaterial:
 	var kind: String = piece if SWAYS.has(piece) else ("rock" if piece.begins_with("rock_") else "stone")
+	if piece.begins_with("chain_"):
+		kind = "iron"
 	if not _paints.has(kind):
 		var made: ShaderMaterial = ShaderMaterial.new()
 		made.shader = SHADER
 		made.set_shader_parameter(&"brush", _brush())
 		made.set_shader_parameter(&"rock", 1.0 if kind == "rock" else 0.0)
+		if kind == "iron":
+			# Seen across a long way of bright water, only its darkness shows.
+			made.set_shader_parameter(&"shade", 0.42)
 		if SWAYS.has(piece):
 			made.set_shader_parameter(&"sway", SWAYS[piece])
 			made.set_shader_parameter(&"lets_light_through", 0.55)
@@ -46,11 +51,11 @@ static func paint(piece: String) -> ShaderMaterial:
 	return _paints[kind]
 
 
-## Tells the weed where the swimmer is, so it leans aside.
+## Tells the reef where the swimmer is: weed leans aside, and nothing hides them.
 static func part_for(swimmer_at: Vector3, flow: Vector3) -> void:
 	for kind: String in _paints:
+		_paints[kind].set_shader_parameter(&"swimmer_at", swimmer_at)
 		if SWAYS.has(kind):
-			_paints[kind].set_shader_parameter(&"swimmer_at", swimmer_at)
 			_paints[kind].set_shader_parameter(&"swimmer_flow", flow)
 
 

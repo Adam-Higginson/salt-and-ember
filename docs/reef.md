@@ -6,7 +6,7 @@ copy** of the island. The campaign doesn't load any of it, and it isn't merged i
 ## Play it
 
 1. Open `scenes/prototype/intro/home_waters_reef.tscn` and press **F6**. You stand on the jetty at sunset.
-2. Walk off the end, or jump. Looking down as you leap makes it a dive.
+2. Run and jump off the end: it turns into a dive. Walk off and you drop in feet first.
 3. In the water: move where you look. The game shows the button for each new thing the first time it matters.
 
 | To do | Action |
@@ -65,5 +65,10 @@ happens if you stay). Nobody drowns in any of them.
 - No person has played it with a controller or judged the sound: every run so far is scripted input.
 - In overcast and unsettled weather the fog banks far out keep the story's purple.
 - The clawshots don't fire under water.
-- Measured on one fast PC (RTX 4090) only. It costs more on the graphics card than the original island.
+- Measured on one fast PC (RTX 4090) only. On the jetty the usual frame takes about 13 to 14 ms (the original island: 10 to 13), so it fits 60 a second. The slowest frames, 17 to 35 ms, don't, there or on the original. It takes 1 to 3 ms more of the graphics card.
+- For a frame or two, as the eye crosses the surface, the far clouds show through the water.
+- No reviewer has seen the last changes to the look and the movement. The animation reviewer still found the hanging poses (hover, glide, sink) too still.
+- The breathing hole throws you straight back up if you drop into it from above: the way into the cave is from below.
+- Pressed hard into a coral bank, the camera sees through the corals in a jumble of dots.
+- Load and quick load on the pause screen still load your real voyage, as in any scene opened with F6. The reef itself never saves.
 - The story's first deep water is the Grave. A reef before it would change that beat: a decision for the story.

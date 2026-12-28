@@ -199,3 +199,21 @@ func test_a_moved_planter_places_everything_again_at_its_new_place() -> void:
 	var moved: Dictionary = planter.placed()[0]
 	var now: Vector3 = moved["pos"]
 	assert_float(now.x - was.x).is_greater(50.0)
+
+
+func test_a_hero_on_a_hillside_lies_along_it_with_its_stems_upright() -> void:
+	var slope: Vector2 = Vector2(0.5, -0.8)
+	var planter: UnderstoryPlanter = auto_free(UnderstoryPlanter.new())
+	planter.heroes = [{"model": "standin_shrub", "pos": Vector3(1.0, 2.0, 1.0), "height": 1.0,
+			"yaw": 40.0, "slope": slope, "sink": 0.25}]
+	add_child(planter)
+	planter.rebuild()
+	var hero: Dictionary = planter.placed()[0]
+	var at: Vector3 = hero["pos"]
+	assert_float(at.y).is_equal_approx(1.75, 0.001)
+	var lean: Vector2 = hero["slope"]
+	assert_vector(lean).is_equal(slope)
+	var lies: Basis = UnderstoryPlanter.laid_along(slope) * Basis(Vector3.UP, 0.7)
+	assert_vector(lies.y).is_equal_approx(Vector3.UP, Vector3.ONE * 0.001)
+	for side: Vector3 in [lies.x, lies.z]:
+		assert_float(side.y).is_equal_approx(slope.dot(Vector2(side.x, side.z)), 0.001)

@@ -23,6 +23,8 @@ var flower_colors: PackedColorArray = PackedColorArray()
 var shade_thins: float = 0.0
 var shade_shortens: float = 0.0
 var shade_darkens: float = 0.0
+## See [member IslandGrass.overhang].
+var overhang: float = INF
 
 ## What can change the grass here: the lamps, cottages and so on (x, z, how
 ## far is kept clear and the fade), the bare fields, the pressed paths, the
@@ -121,6 +123,8 @@ func _grow_row(made: IslandGrass.Growth, rng: RandomNumberGenerator, j: int,
 				lerpf(0.85, 1.2, size)))
 		var place: Transform3D = Transform3D(tuft_basis, Vector3(at.x, ground - 0.02, at.y))
 		var slope: Vector2 = _slope(at)
+		if overhang < INF and _hangs(at, ground, slope):
+			continue
 		if pick < _flower_odds(at) * worn.z:
 			made.flowers.append(place)
 			made.flower_ranks.append(rank)
@@ -252,6 +256,17 @@ func _slope(at: Vector2) -> Vector2:
 	if is_nan(normal.x) or normal.y < 0.5:
 		return Vector2.ZERO
 	return Vector2(-normal.x / normal.y, -normal.z / normal.y)
+
+
+# Whether the ground falls away from under a tuft, which would leave its outer blades in the air.
+func _hangs(at: Vector2, ground: float, slope: Vector2) -> bool:
+	var reach: float = maxf(spacing * 1.3, 0.42)
+	for i: int in 8:
+		var way: Vector2 = Vector2.from_angle(i * TAU / 8.0) * reach
+		var under: float = height(at.x + way.x, at.y + way.y)
+		if under < ground + slope.dot(way) - overhang:
+			return true
+	return false
 
 
 ## The ground's own tint at [param at] (the terrain's colour map), so the

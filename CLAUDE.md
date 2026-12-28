@@ -85,7 +85,6 @@ quitting there and how it is kept, or why nothing needs keeping. The steps are i
 ## Working with Claude (cost and hand-offs)
 The user is on Claude Pro and runs out of weekly usage early, so cost matters.
 - **Model:** Sonnet is the default. Use Opus only to plan, and to design tools and data models. Use Haiku for read-only work (searching, reading, summarising). Never trim a task's scope to save tokens: pick a cheaper model or split the work instead.
-- **At most two sessions at once.**
 - **Read small:** read `docs/gdd/README.md` then only the files you need. `docs/godot-notes.md` is about 190 KB: grep it by heading (`grep -n "^## " docs/godot-notes.md`), never read it whole. Read other big files by range, not whole.
 - **When a session ends,** leave a short hand-off note (what is done, what is left, where things are) as `HANDOFF.md` in its worktree, or in the shared notes folder if the session was given one.
 

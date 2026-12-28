@@ -68,7 +68,7 @@ void fragment() {
 	float calm = 1.0 - 0.8 * smoothstep(7.0, 28.0, far);
 	vec2 tilt = shape.yz * calm + small * ripple * near + rings_at(v_spot.xz);
 	// With your eyes just under it a small tilt is a great swoop: it settles as you go down.
-	tilt *= mix(0.35, 1.0, smoothstep(0.3, 2.6, v_spot.y - eye.y));
+	tilt *= mix(0.15, 1.0, smoothstep(0.3, 2.6, v_spot.y - eye.y));
 	vec3 up = normalize(vec3(-tilt.x, 1.0, -tilt.y));
 	float square_on = max(dot(up, sight), 0.0);
 	vec3 leaves = refract(sight, -up, 1.333);
@@ -104,7 +104,7 @@ void fragment() {
 	down.y = -abs(down.y);
 	vec3 below = haze(vec3(v_spot.x, -0.05, v_spot.z), down, 60.0);
 	float net = caustics_at(vec3(v_spot.x, -2.0, v_spot.z), TIME, 1.0 + far * 0.05);
-	below += sunlight * water_glow * daylight * net * 0.30 * near;
+	below += sunlight * water_glow * daylight * net * 0.30 * near * smoothstep(0.4, 2.2, v_spot.y - eye.y);
 	vec3 colour = mix(below, sky, through);
 	vec3 from = vec3(eye.x, min(eye.y - v_spot.y, -0.001), eye.z);
 	colour *= exp(-(soak + murk) * far);

@@ -402,7 +402,11 @@ def falls_below(seconds=14.0, over=2.5):
     for ear in range(2):
         roll = 0.8 + 0.2 * np.sin(2 * np.pi * place / 1.9 + ear * 1.3) * np.sin(2 * np.pi * place / 0.73)
         bed[:, ear] = level(round_noise(own, n, 45, 210), 0.42) * roll + level(round_noise(own, n, 210, 760), 0.13) * roll ** 3
-    return closed_loop(bed, over, PEAK)
+    loop = closed_loop(bed, over, PEAK)
+    # Joined where it is quietest and flattest: coding the file bends its two ends a little.
+    flat = np.abs(loop.mean(1)) + 8 * np.abs(np.gradient(loop.mean(1)))
+    calm = np.convolve(flat, np.ones(400) / 400, "same")
+    return np.roll(loop, -int(np.argmin(calm[1000:-1000]) + 1000), axis=0)
 
 
 ONE_SHOTS = (splash_1, splash_2, splash_3, surface_burst, surface_burst_2, surface_burst_3, lap_1, lap_2, lap_3, lap_4,

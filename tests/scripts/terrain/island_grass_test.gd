@@ -590,6 +590,28 @@ func test_asking_only_the_nearby_paths_and_clearings_changes_nothing() -> void:
 			assert_vector(plot.pressed(at, 0.5)).is_equal(alone.pressed(at, 0.5))
 
 
+func test_no_tuft_hangs_over_the_lip_of_a_bank_when_told_not_to() -> void:
+	var over: int = 0
+	for look: Vector3 in LOOKS:
+		var cell: Vector2i = Vector2i(floori(look.x / IslandGrass.CHUNK),
+				floori(look.z / IslandGrass.CHUNK))
+		var free: IslandGrass.Growth = _grass.growth(cell)
+		_grass.overhang = 0.05
+		var held: IslandGrass.Growth = _grass.growth(cell)
+		_grass.overhang = INF
+		over += free.blades.size() - held.blades.size()
+		for i: int in held.blades.size():
+			var at: Vector3 = held.blades[i].origin
+			var slope: Vector2 = held.blade_slopes[i]
+			for turn: int in 8:
+				var way: Vector2 = Vector2.from_angle(turn * TAU / 8.0) * 0.42
+				var ground: float = GroundSnap.height_at(_terrain, at.x + way.x, at.z + way.y)
+				if ground < at.y + slope.dot(way) - 0.1:
+					fail("A tuft hangs over at %s" % at)
+					return
+	assert_int(over).is_greater(0)
+
+
 ## Tends the grass at [param at], a frame at a time, until all of
 ## [param cells] have grown (or half a minute has gone). Test frames go by far
 ## faster than real time, so each one here gives the other thread a moment.

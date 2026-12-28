@@ -31,6 +31,10 @@ const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
 
 ## Far see-through things (the sea past the reef, the horizon's fog) the lens can't put water in
 ## front of. Well under, there's nothing to be seen of them.
+## How far under the eye is, in metres, when what stands above the sea stops being drawn: it would
+## show through the surface, which is only a window straight up.
+const UNDER_IT: float = 0.04
+
 var hide_when_under: Array[Node] = []
 # By instance id: something here may be freed while it is held.
 var _unseen: Dictionary[int, float] = {}
@@ -48,6 +52,8 @@ var _under: ShaderMaterial = ShaderMaterial.new()
 var _top: ShaderMaterial
 var _sun_path: float = 0.0
 var _glitter: float = 0.0
+var _foam_sun: float = 0.0
+var _foam: Color = Color.WHITE
 var _streaks: float = 0.0
 var _sheet: MeshInstance3D
 var _rings: PackedVector4Array = []
@@ -69,6 +75,10 @@ func _ready() -> void:
 	_sun_path = str(_top.get_shader_parameter(&"sun_path")).to_float()
 	_streaks = str(_top.get_shader_parameter(&"lamp_streaks")).to_float()
 	_glitter = str(_top.get_shader_parameter(&"glitter")).to_float()
+	_foam_sun = str(_top.get_shader_parameter(&"edge_foam_sun")).to_float()
+	var foam: Variant = _top.get_shader_parameter(&"foam_color")
+	if foam is Color:
+		_foam = foam
 	_lens.shader = LENS
 	_lens.render_priority = FIRST
 	_under.shader = UNDER
@@ -102,8 +112,8 @@ func _process(delta: float) -> void:
 	# Always just in front of whoever is looking, or it would be left out of the picture.
 	_sheet.global_position = eye - camera.global_basis.z * 2.0
 	for far: Node in hide_when_under:
-		(far as Node3D).visible = camera_depth < 0.7
-	_hide_from_under(camera_depth >= 0.7)
+		(far as Node3D).visible = camera_depth < UNDER_IT
+	_hide_from_under(camera_depth >= UNDER_IT)
 	# One thing a frame, so that going down or coming up never drops one.
 	for high: Node3D in hide_when_deep:
 		var shows: bool = camera_depth < (DEEP - 0.8 if not high.visible else DEEP)
@@ -133,7 +143,7 @@ func _process(delta: float) -> void:
 				* (Vector3.UP * ReefSwimmer.MIDDLE) if swimmer != null else Vector3.UP * 1000.0)
 		_lens.set_shader_parameter(&"need", swimmer.need() if swimmer != null else 0.0)
 	# Far off, the sea curves down out of sight, and from below you would see its top.
-	_top.set_shader_parameter(&"eye_under", 1.0 if camera_depth > 0.3 else 0.0)
+	_top.set_shader_parameter(&"eye_under", 1.0 if camera_depth > 0.08 else 0.0)
 	for paint: ShaderMaterial in paints:
 		paint.set_shader_parameter(&"swim_rings", _rings)
 		paint.set_shader_parameter(&"eye_opens", eyes)
@@ -267,6 +277,10 @@ func _apply_look() -> void:
 	var low: float = 1.0 - smoothstep(0.4, 0.75, look.sun_towards.normalized().y)
 	_top.set_shader_parameter(&"sun_path", _sun_path * low * look.glitter)
 	_top.set_shader_parameter(&"glitter", _glitter * lerpf(0.35, 1.0, low) * look.glitter)
+	# The foam was painted for a low sun: under a high one it burns out to plain white.
+	_top.set_shader_parameter(&"edge_foam_sun", _foam_sun * low)
+	var dim: float = lerpf(0.42, 1.0, low)
+	_top.set_shader_parameter(&"foam_color", Color(_foam.r * dim, _foam.g * dim, _foam.b * dim))
 	# By day the lamps are lit and nobody would know it from the water.
 	_top.set_shader_parameter(&"lamp_streaks",
 			_streaks * look.lamp_streaks)

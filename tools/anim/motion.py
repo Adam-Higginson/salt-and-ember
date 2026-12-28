@@ -31,6 +31,8 @@ What each one means, and what to do, is in the animation-artist skill.
 
 import json
 import os
+import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -59,6 +61,8 @@ FROZEN = 0.4
 MOVING, REST = 6.0, 0.5
 # Left and right this alike, frame for frame, are copies.
 TWINNED = 0.985
+# The furthest (degrees) a limb swings in one frame outside a blow.
+WHIP = 90
 # How far (degrees) a wrist bends from the line of the forearm before it looks broken.
 WRIST = 80.0
 # Planted feet: how near the clip's lowest (metres), and how far from where they were put down.
@@ -72,6 +76,8 @@ FLAT, BACK_KNUCKLE, BACK_MIDDLE = 15.0, 40.0, 12.0
 POINTED, FLEXED = 25.0, 115.0
 SUNK = 0.02
 OFF_THE_GROUND = 0.25  # metres
+# A flat foot held still this far (metres) above where it stands, for this long (seconds), is standing on nothing.
+HOVERS, HOVERS_FOR, HOVERS_STILL = 0.03, 0.35, 0.003
 
 # Set on 25 December 2026 against Sword_Idle's fist, a good one on the twins' own hands (7%, 0.24,
 # 1.11), and Drink_Flask's, which Adam sent back (24%, 0.01, 1.55). The thumb's skin past its own
@@ -148,6 +154,27 @@ def jumps(clip):
             bone, size, clip.seconds(i), i, ", with " + ", ".join(others[:3]) if others else ""),
             "Usually an IK knee or elbow flipping, a key too few, or a pose taken from another clip. "
             "Look at the frames: motion.py strip.", clip.seconds(i), bone))
+    return out
+
+
+def whips(clip):
+    """A limb thrown right round in a frame. `jumps` lets it by when the frames beside it are fast too."""
+    out = []
+    for side in SIDES:
+        for limb, end in (("UpperArm", "LowerArm"), ("LowerArm", "Hand"), ("UpperLeg", "LowerLeg"), ("LowerLeg", "Foot")):
+            if side + limb not in clip.index or side + end not in clip.index or len(clip.at) < 2:
+                continue
+            way = clip.at[:, clip.index[side + end]] - clip.at[:, clip.index[side + limb]]
+            size = np.linalg.norm(way, axis=1)
+            swing = np.degrees(np.arccos((np.sum(way[1:] * way[:-1], axis=1)
+                                          / np.maximum(size[1:] * size[:-1], 1e-9)).clip(-1, 1)))
+            swing[np.minimum(size[1:], size[:-1]) < 1e-6] = 0
+            i = int(swing.argmax())
+            if swing[i] > WHIP:
+                out.append(note("warn", "whip", "%s swings %.0f degrees in one frame, at %.2f s" % (
+                    side + limb, swing[i], clip.seconds(i)),
+                    "Right in a sword cut. Elsewhere the arm has let go of one goal before it takes the next: "
+                    "fold it straight across (CROSSES in drink_clips.py).", clip.seconds(i), side + limb))
     return out
 
 
@@ -414,6 +441,17 @@ def feet(clip):
             out.append(note("warn", "sinks", "The %s toes go %.0f cm through the floor at %.2f s" % (
                 low, (ground - toes[i, 1]) * 100, clip.seconds(i)), "Keep the ball of the foot down and bend the toes.",
                 clip.seconds(i), side + "Toes"))
+        # Both ends of the foot up by as much, and neither going anywhere: a step would be moving.
+        # Counted from the first pose, so a clip that starts on a stool or a rung is not asked.
+        up = np.minimum(ankle[:, 1] - ankle[0, 1], toes[:, 1] - toes[0, 1])
+        level = abs((ankle - toes)[:, 1] - (ankle - toes)[0, 1]) < 0.02
+        still = np.append(np.linalg.norm(np.diff(ankle, axis=0), axis=1) < HOVERS_STILL * 30 / clip.fps, True)
+        held = max(stretches((up > HOVERS) & level & still), key=lambda s: s[1], default=(0, 0))
+        if held[1] / clip.fps >= HOVERS_FOR:
+            out.append(note("warn", "hovers", "The %s foot hangs %.0f cm off the floor for %.1f s, from %.2f s" % (
+                low, np.median(up[held[0]:sum(held)]) * 100, held[1] / clip.fps, clip.seconds(held[0])),
+                "Unless it stands on something. A clip made for other legs does this: see tools/anim/react/plant_clips.py.",
+                clip.seconds(held[0]), side + "Foot"))
         # Rolling off the ball of the foot bends the toes; a stiff boot tips on its point.
         raised = ankle[:, 1] - ankle[:, 1].min() > 0.05
         rolling = raised & (toes[:, 1] - toes[:, 1].min() < 0.015)
@@ -452,7 +490,7 @@ def stalls(clip):
 
 def judge(clip):
     out = []
-    for check in (jumps, jitter, frozen, machine_starts, together, twinned, slides, wrists, hands, skin, feet, seam, stalls):
+    for check in (jumps, whips, jitter, frozen, machine_starts, together, twinned, slides, wrists, hands, skin, feet, seam, stalls):
         out += check(clip)
     return out
 
@@ -503,6 +541,28 @@ def parts_of(name):
     if not os.path.isfile(os.path.join(ROOT, "data/characters/cast", name + ".tres")):
         raise Stop("nobody called %s in data/characters/cast" % name)
     return "res://data/characters/cast/%s.tres" % name
+
+
+def other_bones(glb):
+    """The body parts a clip's import settings look for under a name its file hasn't got. Settings left
+    behind by the file it replaced do this, and the person stands frozen instead of moving."""
+    if not os.path.isfile(glb) or not os.path.isfile(glb + ".import"):
+        return []
+    with open(glb + ".import", encoding="utf-8") as f:
+        asked = re.findall(r'"bone_map/(\w+)":&"([^"]+)"', f.read())
+    with open(glb, "rb") as f:
+        size = struct.unpack("<5I", f.read(20))[3]
+        nodes = {re.sub(r"[:/.]", "_", n.get("name", "")) for n in json.loads(f.read(size)).get("nodes", [])}
+    return [part for part, bone in asked if part in ("Hips", "Spine", "LeftUpperArm", "RightUpperArm", "LeftFoot")
+            and re.sub(r"[:/.]", "_", bone) not in nodes]
+
+
+def misread(name, wanted=()):
+    """Which of a person's clips are read by another skeleton's bones, as (clip, file)."""
+    with open(os.path.join(ROOT, parts_of(name)[len("res://"):]), encoding="utf-8") as f:
+        clips = re.findall(r'&"(\w+)": "res://([^"#]+\.glb)', f.read())
+    return [(clip, path) for clip, path in clips
+            if (not wanted or clip in wanted) and other_bones(os.path.join(ROOT, path))]
 
 
 def godot(words, seconds):
@@ -634,6 +694,10 @@ def main(words):
         report[label] = {c.name: judge(c) for c in clips}
         for clip in clips:
             failed = say(clip, report[label][clip.name]) == "FAIL" or failed
+        for clip, path in misread(name, wanted):
+            print("FAIL  %s is read by another skeleton's bones, so it doesn't play\n            Copy the bone map "
+                  "from the .import of a clip made on the same rig into %s.import, and import again." % (clip, path))
+            failed = True
         failed = failed or bool(missing and wanted)
         if what in ("film", "audit"):
             film(name, [c.name for c in clips], folder)

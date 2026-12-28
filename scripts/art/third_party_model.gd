@@ -442,6 +442,8 @@ func _hide_under_outfit(skeleton: Skeleton3D) -> void:
 			if hidden.has(bone):
 				mask |= 1 << bind
 		body.set_instance_shader_parameter(&"hidden_bones", mask)
+		if outfit.sleeve_end > 0.0:
+			body.set_instance_shader_parameter(&"sleeve_end", outfit.sleeve_end)
 		var drawn: ArrayMesh = body.mesh as ArrayMesh
 		if drawn != null and (_is_finely_skinned(drawn) or outfit.covered_box.has_volume()):
 			body.mesh = without_covered(drawn, mask, outfit.covered_box)

@@ -139,6 +139,10 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export var hair_skull_centre: Vector3 = Vector3.ZERO
 ## That ball's radius, in metres. Zero for none.
 @export_range(0.0, 0.3, 0.001, "suffix:m") var hair_skull_radius: float = 0.0
+## What else the swinging parts rest on and can't pass into (#1146): a ball on each bone
+## named here (a neck, a shoulder), its middle in the same model coordinates and, last,
+## its radius in metres.
+@export var hair_rests_on: Dictionary[StringName, Vector4] = {}
 ## Only for the approved twins. Their rest poses define the hair, cheeks and scarf.
 @export var twin_detail: bool = false
 ## Leave transparent to keep the scarf's original dye.

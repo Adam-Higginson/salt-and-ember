@@ -3,6 +3,7 @@ extends GameTestSuite
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
 const IslandRun = preload("res://scripts/first_voyage/island.gd")
 const TwinsDen = preload("res://scripts/first_voyage/twins_den.gd")
+const BayPlanting = preload("res://scripts/first_voyage/bay_planting.gd")
 
 
 func test_patch_then_resume_aboard_and_land() -> void:
@@ -15,6 +16,7 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	await physics_ticks(runner, 6)
 	assert_bool(run.hull.is_discovered()).is_false()
 	_check_dry_crossing(run.world)
+	_check_everything_is_rooted(run.world)
 	# Out of your depth in the bay, saving keeps you where you last stood dry.
 	var dry: Vector3 = run.safe
 	run._place(BayFrame.point(9.0, 18.0, -1.3))
@@ -203,3 +205,35 @@ func _check_dry_crossing(world: ReefWaters) -> void:
 				if timber.has_point(relative * vertex):
 					fail("Falling water cuts through the bridge at " + str(plank.name))
 					return
+
+
+# Nothing that grows in the bay stands clear of the hill, and the brook gets to the sea.
+func _check_everything_is_rooted(world: HomeWaters) -> void:
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
+	var bay: Node = world.get_node("WestBay")
+	var floating: int = 0
+	var seen: int = 0
+	for node: Node in bay.get_node("BayPlanting").get_children():
+		var growth: UnderstoryPlanter = node as UnderstoryPlanter
+		if growth == null:
+			continue
+		for plant: Dictionary in growth.heroes:
+			seen += 1
+			var at: Vector3 = plant["pos"]
+			var slope: Vector2 = plant["slope"]
+			var sink: float = plant["sink"]
+			var tall: float = plant["height"]
+			var model: String = plant["model"]
+			var foot: float = GroundSnap.height_at(terrain, at.x, at.z) - sink
+			var reach: float = BayPlanting.SPREADS[model] * tall
+			for i: int in 8:
+				var way: Vector2 = Vector2.from_angle(i * TAU / 8.0) * reach
+				if foot + slope.dot(way) > 0.02 \
+						+ GroundSnap.height_at(terrain, at.x + way.x, at.z + way.y):
+					floating += 1
+					break
+	assert_int(seen).is_greater(0)
+	assert_int(floating).is_zero()
+	var brooks: Array[Node] = bay.find_children("*", "StreamWater", true, false)
+	assert_int(brooks.size()).is_equal(1)
+	assert_float((brooks[0] as StreamWater).bottom).is_less(0.1)

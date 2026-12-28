@@ -22,11 +22,15 @@ const SHORE: Vector3 = Vector3(-61.6, 1.7, 71.7)
 const BROOK: Array[Vector2] = [
 	Vector2(-6.4, 50), Vector2(-5.6, 47.6), Vector2(-4.6, 44.5), Vector2(-4.2, 41), Vector2(-3.8, 40.2), Vector2(-3, 38.7),
 	Vector2(-2.6, 37.9), Vector2(-1.5, 36.9), Vector2(-1, 36.1), Vector2(-0.2, 35.2),
-	Vector2(0.1, 34.4), Vector2(0.3, 33.4)]
+	Vector2(0.1, 34.4), Vector2(0.3, 33.2), Vector2(0.7, 32), Vector2(0.7, 30.8),
+	Vector2(0.3, 29.6), Vector2(0.4, 28.4), Vector2(0.9, 27.2), Vector2(1.2, 25.6)]
 ## The stone stair, bottom to top (right, ahead, height).
 const STAIR: Array[Vector3] = [
 	Vector3(-9.5, 31.5, 2.8), Vector3(-9.4, 33.5, 3.6), Vector3(-10.4, 38.5, 6.4),
 	Vector3(-9.8, 40.8, 7.3), Vector3(-8.5, 42, 7.65)]
+## Round about here (metres right, metres ahead) and this far, the hill is not as it was.
+const MIDDLE: Vector2 = Vector2(0, 42)
+const REACH: float = 48.0
 ## The bridge's two ends.
 const NEAR_END: Vector3 = Vector3(-8.0, 42.0, 7.6)
 const FAR_END: Vector3 = Vector3(0.4, 42.0, 7.6)
@@ -47,6 +51,7 @@ func setup(world: HomeWaters) -> void:
 	var planting: Planting = Planting.new()
 	add_child(planting)
 	planting.setup(world, _terrain)
+	_settle_the_meadow(world.get_node("Island/Meadow"))
 	var life: Life = Life.new()
 	add_child(life)
 	life.setup(world as ReefWaters, _terrain)
@@ -79,6 +84,7 @@ func _green(world: HomeWaters) -> void:
 		grass.sheen_color = Color(0.52, 0.56, 0.24)
 		grass.backlight = 0.3
 		grass.rooted = 1.0
+		grass.overhang = 0.05
 		grass.repaint()
 
 
@@ -161,6 +167,28 @@ func _open_the_way(ferns: UnderstoryPlanter) -> void:
 	ferns.rebuild()
 
 
+# The island's own wild plants were set on the hill as it was. They come down, or up, to the
+# hill as it is now, and are gone where it is no longer turf.
+func _settle_the_meadow(meadow: Node) -> void:
+	for part: Node in meadow.find_children("*", "MultiMeshInstance3D", true, false):
+		var drawn: MultiMeshInstance3D = part as MultiMeshInstance3D
+		for i: int in drawn.multimesh.instance_count:
+			var stands: Transform3D = drawn.multimesh.get_instance_transform(i)
+			var at: Vector3 = drawn.global_transform * stands.origin
+			if BayFrame.seen(at).distance_to(MIDDLE) > REACH:
+				continue
+			var gap: float = at.y - GroundSnap.height_at(_terrain, at.x, at.z)
+			if absf(gap) < 0.3:
+				continue
+			var turf: bool = _terrain.data.get_control_base_id(at) == IslandGrass.GRASS
+			if turf and _from_path(at) > 1.6:
+				stands.origin.y -= gap + 0.05
+			else:
+				stands = stands.scaled_local(Vector3.ONE * 0.001)
+				stands.origin.y -= gap + 1.0
+			drawn.multimesh.set_instance_transform(i, stands)
+
+
 # The shrine wood's rocks and bushes that the path down to the hut now runs through.
 func _on_the_way_up(world: HomeWaters) -> Array[Node3D]:
 	var way: Array[Vector2] = _way_up()
@@ -211,7 +239,9 @@ func _brook() -> void:
 	for mark: Vector2 in BROOK:
 		water.course.append(BayFrame.spot(mark.x, mark.y))
 	water.bed = 0.8
-	water.runnel = 1.5
+	water.runnel = 7.4
+	water.runnel_half = 0.62
+	water.runnel_fan = 0.75
 	water.spring_rocks = true
 	water.seed_value = 1154
 	water.running_db = -14.0
@@ -242,8 +272,15 @@ func _stair() -> void:
 			var at: Vector3 = low.lerp(high, (j + 0.5) / count) + Vector3.UP * 0.05
 			var turn: float = yaw + 0.09 * sin(j * 3.4 + i)
 			var wide: float = 4.1 + 0.6 * sin(j * 7.4 + i)
-			var stone: ThirdPartyModel = art(STONE_STEP, at - Vector3.UP * 0.42,
-					Vector3(run.length() / count * 1.5, 0.46, wide), turn + PI / 2,
+			# Deep enough to reach the ground at both ends, where the hill falls away.
+			var deep: float = 0.46
+			var tread: float = run.length() / count * 1.5
+			for corner: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+				var end: Vector3 = at + Basis(Vector3.UP, turn) \
+						* Vector3(corner.x * wide * 0.5, 0.0, corner.y * tread * 0.5)
+				deep = maxf(deep, at.y + 0.12 - GroundSnap.height_at(_terrain, end.x, end.z))
+			var stone: ThirdPartyModel = art(STONE_STEP, at + Vector3.UP * (0.04 - deep),
+					Vector3(tread, deep, wide), turn + PI / 2,
 					Color(1.15, 1.25, 1.35))
 			if stone.model == null:
 				box(at - Vector3.UP * 0.16, Vector3(wide, 0.34, run.length() / count), STONE) \

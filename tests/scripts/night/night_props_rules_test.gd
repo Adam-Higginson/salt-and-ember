@@ -30,6 +30,25 @@ func test_the_door_holds_bursts_and_never_goes_through_the_wall() -> void:
 	assert_float(bangs[0]).is_equal(bangs.max())
 
 
+func test_the_door_gathers_speed_as_it_bursts_and_never_leaps() -> void:
+	var door: WindDoor = WindDoor.new()
+	# Up to the last frames it is held, so the burst itself is watched.
+	while door.elapsed < WindDoor.BURSTS_AT - 0.05:
+		door.advance(1.0 / 60.0)
+	var last: float = 0.0
+	while door.elapsed < WindDoor.BURSTS_AT + 1.0:
+		var from: float = door.angle
+		door.advance(1.0 / 60.0)
+		if door.angle > 1.0 and door.speed < 0.0:
+			# It has hit the wall and is on its way back.
+			break
+		var turned: float = door.angle - from
+		# No frame may jump ahead and leave the next one crawling.
+		assert_float(turned).is_greater_equal(last)
+		last = turned
+	assert_float(door.angle).is_greater(1.0)
+
+
 func test_the_broken_walk_gets_there_but_only_in_lurches() -> void:
 	var walk: BrokenWalk = BrokenWalk.new()
 	var gone: float = 0.0
