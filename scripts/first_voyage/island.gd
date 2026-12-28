@@ -133,6 +133,7 @@ func _ready() -> void:
 	# must always pause together, including during the pickup at the hut.
 	world.add_child(outing)
 	outing.setup(days, clem, player, home)
+	outing.guidance_ended.connect(_on_guidance_ended)
 	_sync_tools()
 	days.worth_keeping.connect(_save)
 	days.worth_writing.connect(_record_discovery)
@@ -159,6 +160,15 @@ func begin_walk() -> void:
 	_ready_to_play = true
 	if days.pages.write(DayPages.OUTING):
 		_record_discovery()
+
+
+func _on_guidance_ended() -> void:
+	# The player can beat Clem to the deck, or take a shortcut straight to the water.
+	if outing.visited_hut and not _discovered() and days.pages.write(DayPages.HIDEOUT):
+		home.turn_page()
+		_record_discovery()
+	else:
+		_save()
 
 
 # A restored split is also the point where the launcher becomes available.
@@ -295,14 +305,13 @@ func _process(delta: float) -> void:
 	notes.prompt.modulate.a = 1.0
 	_swimming_for = _swimming_for + delta if world.swimmer.is_swimming() else 0.0
 	notes.objective.text = _goal()
+	notes.badge.visible = book.unread and not notes.page.visible and notes.lens == null
 	if not _aboard() and player.global_position.distance_to(LOOKOUT) < 4.0:
 		if _from_glass and not notes.page.visible and notes.lens == null:
 			notes.prompt.text = ""
-			notes.objective.text = ""
 			return
 		if not _discovered() and not book.lens_found and not days.pages.written.has(DayPages.OUTING):
 			notes.objective.text = "Find our hut through the wood gate"
-	notes.badge.visible = book.unread and not notes.page.visible and notes.lens == null
 	if not player.controls_enabled and not _aboard() and notes.lens == null \
 			and not supplies.mixing and not days.rest.is_busy and not world.swimmer.is_swimming():
 		notes.prompt.text = ""
@@ -530,7 +539,11 @@ func _goal() -> String:
 	if book.lens_fitted:
 		return ""
 	if not hull.is_discovered():
-		return "Take our boat out with Clem" if outing.active else "Take our boat out"
+		if outing.guiding:
+			return "Go to the hideout with Clem"
+		if outing.active:
+			return "Find our red boat on the beach"
+		return "Take our boat out"
 	if hull.is_repaired():
 		return "Take the oars" if not book.rowed else ""
 	if book.stores.is_empty():

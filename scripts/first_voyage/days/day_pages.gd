@@ -5,6 +5,7 @@ extends RefCounted
 ## looked into.
 
 const OUTING: StringName = &"outing"
+const HIDEOUT: StringName = &"hideout"
 const BOAT: StringName = &"boat"
 const AFLOAT: StringName = &"afloat"
 const SHOAL: StringName = &"shoal"
@@ -14,7 +15,8 @@ const RESTED: StringName = &"rested"
 const FISH: StringName = &"fish"
 const FOLLOWED: StringName = &"followed"
 const WORDS: Dictionary[StringName, String] = {
-	OUTING: "Out past the rocks\n\nOur boat’s on the beach below\nour hut. Through the wood gate\nby the mill, then down across\nthe little bridge. Clem’s gone\nto fetch the bailer.",
+	OUTING: "Out past the rocks\n\nCan we row that far? Clem\nand I set off for the bailer.\nOur hideout’s through the\ngate by the mill, up in the\ntrees above our beach.",
+	HIDEOUT: "Our hideout\n\nI made it up to the hut.\nThe steps across the little\nbridge lead down to our beach.\nI bet I can get to the red\nboat another way.",
 	BOAT: "",
 	AFLOAT: "We’re afloat!\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. We’ll land where we\nput out.",
 	SHOAL: "We found the golden shoal!\n\nThey dance in our wake when\nwe turn. There’s a high rock\nbeyond them. Gull’s Rest!",
@@ -58,7 +60,7 @@ func to_read() -> Array[StringName]:
 
 
 func spread(page: StringName) -> String:
-	if page == OUTING:
+	if page == OUTING or page == HIDEOUT:
 		return PLAIN_SPREAD
 	if SPREADS.has(page):
 		return SPREADS[page]
