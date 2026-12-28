@@ -4,8 +4,9 @@ extends CanvasLayer
 signal brass_heard
 
 const IRIS: Shader = preload("res://shaders/beacon_iris.gdshader")
-const EYE := Vector3(8.7, 7.0, -46.0)
-const END: float = 54.0
+const FIELD: float = 10.15
+const EYE := Vector3(8.7, 4.2, -46.0)
+const END: float = 54.85
 const RIM := Vector2(482.0, 220.0)
 
 var matched: bool = false
@@ -14,7 +15,7 @@ var _page: Node2D
 var _ink: ShaderMaterial = ShaderMaterial.new()
 var _glass: Camera3D
 var _world: ReefWaters
-var _summit: Vector3
+var _start_yaw: float
 var _closing: bool = false
 
 
@@ -37,7 +38,7 @@ func set_up(cards: Overture, glass: Camera3D, world: ReefWaters) -> void:
 	process_priority = 1
 	_world = world
 	_glass = glass
-	_summit = glass.global_position
+
 	_legend = cards.get_node("Legend/View") as Legend
 	(cards.get_node("Legend") as Stage).covers_world = false
 	var spring: SubViewport = _legend.get_node("Pages/Spring") as SubViewport
@@ -53,8 +54,9 @@ func set_up(cards: Overture, glass: Camera3D, world: ReefWaters) -> void:
 	var lamp: BuoyLamp = world.get_node("Buoy/Lamp") as BuoyLamp
 	lamp.light_up()
 	glass.global_position = EYE
-	glass.look_at(world.buoy.global_position + Vector3.UP * 4.2)
-	glass.fov = 10.15
+	glass.look_at(Vector3(world.buoy.global_position.x, EYE.y, world.buoy.global_position.z))
+	_start_yaw = glass.rotation.y
+	glass.fov = FIELD
 
 
 func _process(_delta: float) -> void:
@@ -77,14 +79,14 @@ func _process(_delta: float) -> void:
 		show()
 		brass_heard.emit()
 	_ink.set_shader_parameter(&"closing", smoothstep(46.72, 51.2, t))
-	_ink.set_shader_parameter(&"change", smoothstep(51.55, 53.7, t))
-	var glow: float = smoothstep(51.05, 52.42, t) * (1.0 - smoothstep(52.42, 53.85, t))
+	_ink.set_shader_parameter(&"change", smoothstep(51.55, 54.55, t))
+	var glow: float = smoothstep(51.05, 52.89, t) * (1.0 - smoothstep(52.89, 54.7, t))
 	_ink.set_shader_parameter(&"flare", glow)
 	# Let the real surf arrive as the gold spreads out over the paper.
 	if t >= 50.2:
 		var bed: SoundBed = _world.get_node("SoundBed") as SoundBed
-		bed.hush = 1.0 - smoothstep(50.2, 53.95, t)
-	matched = t >= 53.7
+		bed.hush = 1.0 - smoothstep(50.2, 54.8, t)
+	matched = t >= 54.55
 
 
 func follow_brig() -> void:
@@ -95,22 +97,14 @@ func follow_brig() -> void:
 		move.tween_interval(3.65)
 		move.tween_method(_pan, 0.0, 1.0, 4.65)
 		await move.finished
-	_glass.global_position = _summit
-	_glass.fov = 10.0
+	else:
+		_pan(1.0)
 
 
 func _pan(t: float) -> void:
+	# The glass swings about its tripod. Only the bearing changes, even when
+	# the drifting ship changes course during the hold.
 	var brig: FarShip = _world.get_node("FarWorld/Ships/ShipLeft") as FarShip
-	# Start the turn at the beacon. Keep the brig on the same arc as the eye
-	# moves inland, irrespective of its changing distance from the camera.
-	var aim: Vector3 = brig.global_position + Vector3.UP * 9.0
-	var start: Vector3 = (_world.buoy.global_position + Vector3.UP * 4.2 - EYE).normalized()
-	var offset: Quaternion = Quaternion((aim - EYE).normalized(), start)
-	var away: float = smoothstep(0.32, 1.0, t)
-	_glass.global_position = EYE.lerp(_summit, away)
-	var course: Vector3 = (aim - _glass.global_position).normalized()
-	var line: Vector3 = offset.slerp(Quaternion.IDENTITY, smoothstep(0.0, 0.87, t)) * course
-	_glass.look_at(_glass.global_position + line)
-	# Exclude the near links and chimney while the viewpoint crosses the chain.
-	_glass.near = 60.0 if t < 1.0 else 0.05
-	_glass.fov = lerpf(10.15, 10.0, away)
+	var offset: Vector3 = brig.global_position - _glass.global_position
+	var bearing: float = atan2(-offset.x, -offset.z)
+	_glass.rotation.y = lerp_angle(_start_yaw, bearing, smoothstep(0.0, 1.0, t))

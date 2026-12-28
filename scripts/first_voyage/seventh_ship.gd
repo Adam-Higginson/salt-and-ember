@@ -62,7 +62,7 @@ func _ready() -> void:
 	var gull: GullIsland = GullIsland.new()
 	world.add_child(gull)
 	gull.setup(world)
-	_frame(world)
+	_frame()
 	var match_cut: BeaconMatch = BeaconMatch.new()
 	add_child(match_cut)
 	match_cut.set_up(cards, glass, world)
@@ -112,14 +112,11 @@ func _prepare(world: ReefWaters) -> void:
 	world.boat.hide()
 
 
-func _frame(world: ReefWaters) -> void:
-	var stand: Node3D = world.get_node("SummitLookout") as Node3D
+func _frame() -> void:
 	glass = Camera3D.new()
 	# The glass follows the eye every drawn frame, just like the ships.
 	glass.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(glass)
-	glass.global_position = stand.global_position + Vector3(-0.3, 1.45, -1.2)
-	glass.fov = 10.0
 	glass.far = 1200.0
 	glass.make_current()
 	_view = CanvasLayer.new()
@@ -138,9 +135,7 @@ func _frame(world: ReefWaters) -> void:
 
 
 func _open(world: ReefWaters, matched: bool) -> void:
-	# Aim at the live brig, even when slow loading or a skip changed its position.
-	var ship: FarShip = world.get_node("FarWorld/Ships/ShipLeft") as FarShip
-	glass.look_at(ship.global_position + Vector3.UP * 9.0)
+	# Keep the last optical frame untouched as the player takes control.
 	glass.force_update_transform()
 	_angle = Vector2(-glass.rotation_degrees.y, -glass.rotation_degrees.x)
 	_target = _angle
@@ -195,7 +190,7 @@ func _process(delta: float) -> void:
 	_angle = _angle.lerp(_target, weight)
 	_zoom = lerpf(_zoom, _magnification, weight)
 	glass.rotation_degrees = Vector3(-_angle.y, -_angle.x, 0.0)
-	glass.fov = 10.0 / _zoom
+	glass.fov = BeaconMatch.FIELD / _zoom
 
 
 func _pan(amount: Vector2) -> void:
