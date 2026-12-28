@@ -2,10 +2,14 @@ extends HungryCrab
 ## Test-beach guard. The shared senses decide what it knows. Only a visible
 ## target can start a swing. Once committed, even a miss must play out.
 
+const RockclawSounds = preload("res://scripts/combat/rockclaw_sounds.gd")
 const ART: String = "res://assets/third_party/rockclaw/rockclaw.glb"
 const CIRCLE_SECONDS: float = 0.68
 const CIRCLE_SPEED: float = 0.92
 const MODEL_SIZE: float = 0.34
+
+## Extra warning on the first slam of each encounter, including time to sidestep.
+@export_range(0.0, 1.5) var first_slam_delay: float = 0.6
 
 var _circle: float = 0.0
 var _side: float = 1.0
@@ -38,14 +42,30 @@ func playing() -> StringName:
 	return _clip if _player != null else super()
 
 
+func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
+		flips_lunging: bool = false) -> bool:
+	# While the crusher is embedded, a basic cut shouldn't push the next one out of reach.
+	return super(Vector3.ZERO if _claw_stuck() else push, damage_done, flips_lunging)
+
+
+func _claw_stuck() -> bool:
+	return cycle.state in [CrabCycle.State.OPENING, CrabCycle.State.STAGGERED] \
+			and not is_eating() and cycle.progress < RockclawSounds.RELEASE
+
+
 func _start_fight() -> void:
 	super()
+	cycle.windup_seconds = windup_seconds + first_slam_delay
+	cycle.commit_seconds = commit_seconds + first_slam_delay * 0.5
 	_misses = 0
 	_circle = CIRCLE_SECONDS
 
 
 func _changed(next: CrabCycle.State) -> void:
 	if next == CrabCycle.State.ATTACK:
+		# Losing sight before commitment shouldn't spend the extra warning.
+		cycle.windup_seconds = windup_seconds
+		cycle.commit_seconds = commit_seconds
 		_misses = 0 if _can_hit() else _misses + 1
 	if next == CrabCycle.State.IDLE:
 		_circle = CIRCLE_SECONDS + (0.5 if _misses >= 2 else 0.0)
@@ -109,6 +129,14 @@ func _approach(delta: float, distance: float, seen: bool) -> void:
 	cycle.tick(delta)
 
 
+func _show_dial() -> void:
+	# A successful sidehop can break sight. Leave the strike cue clear until he recovers.
+	if mood == Mood.FIGHTING and _is_mid_blow() and not is_eating():
+		_dial.hide()
+	else:
+		super()
+
+
 func _act_out(delta: float) -> void:
 	if _player == null:
 		super(delta)
@@ -117,9 +145,9 @@ func _act_out(delta: float) -> void:
 	_body.position.y = -0.016 - sunk_amount() * 2.0
 	# The crusher lands to the side in the authored clip. Turn the body so
 	# the striking claw lands down the committed line.
-	var braced: bool = cycle.state in [CrabCycle.State.ATTACK, CrabCycle.State.STAGGERED] \
+	var braced: bool = cycle.state == CrabCycle.State.ATTACK \
 			or (cycle.state == CrabCycle.State.WINDUP and cycle.progress > 0.5) \
-			or (cycle.state == CrabCycle.State.OPENING and cycle.progress < 0.62 and not is_eating())
+			or _claw_stuck()
 	_swing = move_toward(_swing, 1.0 if braced else 0.0, delta * 2.5)
 	_body.rotation.y = PI + smoothstep(0.0, 1.0, _swing) * 1.16
 

@@ -2,6 +2,8 @@ extends CrabSounds
 ## Rockclaw's foley follows the same fractions of the combat cycle as his poses.
 ## The original crab sounds remain available without the private recordings.
 
+## Point in Recovery when the crusher comes free of the sand.
+const RELEASE: float = 0.63
 const CLIPS: Dictionary[StringName, String] = {
 	&"Snap": "res://assets/third_party/rockclaw/snap.wav",
 	&"Slam": "res://assets/third_party/rockclaw/slam.wav",
@@ -62,7 +64,7 @@ func _physics_process(delta: float) -> void:
 				_cue(&"Tug", 0.04, progress)
 				_cue(&"Tug", 0.26, progress)
 				_cue(&"Tug", 0.49, progress)
-				_cue(&"Pop", 0.63, progress)
+				_cue(&"Pop", RELEASE, progress)
 		CrabCycle.State.FLIPPED:
 			_cue(&"Landing", 0.18, progress)
 			scuttling = progress > 0.21 and progress < 0.78
