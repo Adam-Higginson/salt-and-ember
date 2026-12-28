@@ -9,3 +9,5 @@ display_name = "Bean Shoots"
 lore = "They grow in the dark, and ask very little."
 color = Color(0.55, 0.72, 0.36, 1)
 model_size = Vector3(0.14, 0.18, 0.14)
+throw_weight = 1
+landing = 4

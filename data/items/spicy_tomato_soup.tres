@@ -9,3 +9,5 @@ display_name = "Spicy Tomato Soup"
 lore = "Soup with a little fire in it. Lantern is very fond."
 color = Color(0.78, 0.2, 0.1, 1)
 liquid = true
+throw_weight = 2
+landing = 3

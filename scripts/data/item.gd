@@ -19,6 +19,10 @@ enum VesselShape { FLAT, BOWL, PAN, POT, FLASK, JAR }
 ## What sort of food it is, to a creature that might be tempted by it. New kinds
 ## go at the end (saved as numbers).
 enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY }
+## How heavy it is in the hand, for throwing (saved as numbers: new ones go at the end).
+enum ThrowWeight { UNSET, LIGHT, MEDIUM, HEAVY }
+## How it behaves where it comes down (saved as numbers: new ones go at the end).
+enum Landing { UNSET, LIMP, ROUND, SOFT, LEAFY, HARD }
 
 ## Stable internal name (e.g. &"sliced_tomato"). Saves will refer to this, so don't change it.
 @export var id: StringName = &""
@@ -90,6 +94,10 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 ## Whether it can be thrown. Not for anything a job needs and can't be had twice: the
 ## sea doesn't give things back.
 @export var throwable: bool = true
+## Its weight and how it lands (#1142): every throwable item has both. What they do is
+## in [code]data/throwing.tres[/code] (see [ThrowFeel]).
+@export var throw_weight: ThrowWeight = ThrowWeight.UNSET
+@export var landing: Landing = Landing.UNSET
 ## What's thrown from it, a bit at a time: a pinch of the bait in the tin. Empty throws the
 ## thing itself.
 @export var helping: Item = null

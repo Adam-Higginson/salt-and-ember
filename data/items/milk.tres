@@ -11,3 +11,5 @@ color = Color(0.93, 0.89, 0.8, 1)
 model_path = "res://assets/placeholder/night/milk_bottle.glb"
 model_size = Vector3(0.12, 0.26, 0.12)
 liquid = true
+throw_weight = 2
+landing = 5

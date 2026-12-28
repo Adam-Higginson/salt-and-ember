@@ -33,9 +33,9 @@ func _ready() -> void:
 		return "" if item == null else "Take %s" % item.item.display_name
 	reach.describe_use = func(player: Player3D) -> String:
 		var held: ItemInstance = player.toolbar.top()
-		return "" if not _wants(held) else "Cook %s" % held.item.display_name
+		return "" if not wants(held) else "Cook %s" % held.item.display_name
 	reach.used.connect(func(player: Player3D) -> void:
-		if _wants(player.toolbar.top()):
+		if wants(player.toolbar.top()):
 			lay(player.toolbar.take_top()))
 	reach.interacted.connect(func(player: Player3D) -> void:
 		if item != null and player.toolbar.add(item):
@@ -44,7 +44,7 @@ func _ready() -> void:
 
 ## Puts [param what] over the flames. Returns whether there was room.
 func lay(what: ItemInstance) -> bool:
-	if not _wants(what):
+	if not wants(what):
 		return false
 	item = what
 	_heat = 0.0
@@ -83,7 +83,7 @@ func _physics_process(delta: float) -> void:
 		_show()
 
 
-func _wants(what: ItemInstance) -> bool:
+func wants(what: ItemInstance) -> bool:
 	return item == null and what != null and what.item.id == &"herring"
 
 
