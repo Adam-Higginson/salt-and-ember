@@ -312,6 +312,8 @@ func _add_swimming() -> void:
 	cut.swimmer = swimmer
 	cut.optics = optics
 	cut.passing = get_node_or_null(^"Starback") as Starback
+	cut.watcher = life.watcher
+	cut.lantern = garden.lantern_in(^"TheDarkCut")
 	cut.reached.connect(_let_night_fall)
 	add_child(cut)
 	var sound: ReefSound = ReefSound.new()

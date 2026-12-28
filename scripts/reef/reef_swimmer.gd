@@ -72,6 +72,8 @@ var breath: float = 1.0
 var helped: bool = false
 ## Whatever the water itself is doing here, in metres a second (see [ReefCurrents]).
 var current: Vector3 = Vector3.ZERO
+## Whether they are kicking hard under the water, by their own choice.
+var kicking: bool = false
 ## Set by whoever knows about rock overhead: whether [param spot] has open water above it.
 var open_above: Callable = Callable()
 
@@ -195,6 +197,8 @@ func _physics_process(delta: float) -> void:
 			_under_water(delta)
 		State.CLIMB:
 			_climbing(delta)
+	if state != State.UNDER:
+		kicking = false
 	_breathe(delta)
 
 
@@ -600,6 +604,7 @@ func _under_water(delta: float) -> void:
 	var along: float = minf(wish.length(), 1.0)
 	var asked: Vector3 = wish + Vector3.UP * rises * (0.9 if along > 0.1 else 1.0)
 	var fast: bool = (_held(&"sprint") or helped) and asked.length() > 0.1
+	kicking = fast and not helped
 	if _fresh > 0.0:
 		_carry_on(delta)
 	elif asked.length() > 0.12:

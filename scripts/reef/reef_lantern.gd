@@ -17,7 +17,10 @@ const COLOUR: Color = Color(1.0, 0.66, 0.30)
 ## 0 dark, 1 shining.
 var lit: float = 0.0
 var awake: bool = false
+## Somebody hanging still beside it, 0 to 1: it burns up towards waking.
+var coaxed: float = 0.0
 
+var _out: bool = false
 var _flame: MeshInstance3D
 var _glass: StandardMaterial3D
 
@@ -47,12 +50,29 @@ func light_at() -> Vector3:
 	return to_global(Vector3.UP * chamber)
 
 
-func tick(delta: float, swimmer_at: Vector3) -> void:
-	if not awake and swimmer_at.distance_to(light_at()) < wakes_at:
+## Wakes it, however far off anybody is.
+func wake_up() -> void:
+	_out = false
+	if not awake:
 		awake = true
 		woke.emit(light_at())
+
+
+## Puts it out, ember and all, until [method kindle].
+func go_out() -> void:
+	_out = true
+
+
+func kindle() -> void:
+	_out = false
+
+
+func tick(delta: float, swimmer_at: Vector3) -> void:
+	if not awake and swimmer_at.distance_to(light_at()) < wakes_at:
+		wake_up()
 	# It catches, sinks back, and then holds.
-	lit = move_toward(lit, 1.0 if awake else ember, delta * 0.55)
+	var goal: float = 1.0 if awake else lerpf(ember, maxf(ember, 0.8), coaxed)
+	lit = move_toward(lit, 0.0 if _out else goal, delta * (1.6 if _out else 0.55))
 	var shown: float = lit * (1.0 + 0.35 * sin(lit * PI * 3.0) * (1.0 - lit))
 	shown *= 1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.0031 + position.x * 7.0)
 	_flame.visible = shown > 0.01
