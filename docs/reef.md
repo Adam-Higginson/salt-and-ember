@@ -6,7 +6,7 @@ copy** of the island. The campaign doesn't load any of it, and it isn't merged i
 ## Play it
 
 1. Open `scenes/prototype/intro/home_waters_reef.tscn` and press **F6**. You stand on the jetty at sunset.
-2. Walk off the end, or jump. Looking down as you leap makes it a dive.
+2. Run and jump off the end: it turns into a dive. Walk off and you drop in feet first.
 3. In the water: move where you look. The game shows the button for each new thing the first time it matters.
 
 | To do | Action |
