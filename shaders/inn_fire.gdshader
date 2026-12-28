@@ -96,6 +96,8 @@ void fragment() {
 			// A waist climbs each tongue and pinches it: what is above lets go as a lick of its own.
 			float waist = noise(vec3(float(i) * 3.7, y * 9.5 - t * 8.0, t * 0.6));
 			wide -= smoothstep(0.34, 0.78, up) * smoothstep(0.46, 0.72, waist) * STANDING[i].w * 0.85;
+			// And a lick on its own soon burns away.
+			wide *= 1.0 - 0.55 * smoothstep(0.55, 0.95, up);
 			inside = max(inside, wide - distance(bent, STANDING[i].xy));
 		}
 		// Torn: more of it goes the higher it gets.
@@ -108,7 +110,8 @@ void fragment() {
 				+ 0.1 * (m - 0.5);
 		vec3 colour = mix(edge.rgb * 1.2, body.rgb * 1.35, smoothstep(0.05, 0.42, heat));
 		colour = mix(colour, core.rgb * 1.6, smoothstep(0.46, 0.82, heat));
-		float some = 1.0 - exp(-here * stride * mix(15.0, 34.0, clamp(heat, 0.0, 1.0)));
+		float some = 1.0 - exp(-here * stride * mix(15.0, 34.0, clamp(heat, 0.0, 1.0))
+				* (1.0 - 0.7 * smoothstep(0.42, 0.8, y)));
 		fire += (1.0 - cover) * some * colour;
 		cover += (1.0 - cover) * some;
 	}

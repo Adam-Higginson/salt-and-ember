@@ -2133,7 +2133,7 @@ def smooth(a, b, x):
 
 def bellied(z):
     """How far the bakery side's plaster stands in from true, [z] along it."""
-    return .115 * smooth(3.3, 3.9, z) * smooth(5.2, 4.75, z)
+    return .115 * smooth(2.95, 3.4, z) * smooth(5.2, 4.75, z)
 
 
 def crock_of_sticks():

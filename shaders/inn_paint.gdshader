@@ -143,7 +143,7 @@ void fragment() {
 		// What is under it, in the heart of the fire, glows dully all over.
 		glow += vec3(0.42, 0.05, 0.004) * heat * smoothstep(0.5, -0.6, out_from.y);
 		glow *= burning;
-		colour = mix(vec3(0.045, 0.036, 0.036), vec3(0.2, 0.18, 0.175),
+		colour = mix(vec3(0.045, 0.036, 0.036), vec3(0.12, 0.1, 0.1),
 				smoothstep(0.5, 0.95, out_from.y) * smoothstep(0.42, 0.6, fine));
 	} else if (stuff == 6) {
 		// Logs: ash on top, fire in the cracks underneath.
