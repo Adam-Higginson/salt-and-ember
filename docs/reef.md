@@ -77,6 +77,25 @@ They come in sets, one about every six and a half seconds. The place to see them
 | A sound | `tools/reef/make_sounds.py` |
 | Swim a route by script, with pictures | `tools/reef/journey.gd` (its header lists the steps) |
 
+## Planned: the Dark Cut
+
+Not built. The rough version (steps 1 to 3 with a still whale, and the lamp from step 6) waits for Adam's go-ahead, and he
+sees a film of it before anything is animated. The rules are the first two principles in `docs/studio.md`.
+
+A side cut off the deep end of the ravine, so that going in is a choice: the ravine itself is the main road.
+
+1. **The mouth**, about 18 m down in the east wall. Fish won't go near it. One lantern glows faintly far inside.
+2. **Going in:** the reef's crackle fades, then the light. The mouth stays blue behind you.
+3. **The chamber**, about 27 m down. Gold specks along one wall like stars; then the wall breathes. It is the Starback, asleep.
+4. **How you move matters.** Swimming is safe. A hard kick makes her stir; a second puts the lantern out, and the swell of her
+   turning pushes you back out. After about 20 seconds you can try again. Nobody is hurt.
+5. **Hang still by the lantern** and it wakes. She opens an eye, and rises out through the open roof. You can follow her up.
+6. **The homecoming:** you come up cold at dusk and see the lamp on the jetty. Somebody is waiting there with a blanket and
+   something hot. The rough version has only the lamp.
+
+To watch: breath (about 40 of the 60 seconds, by estimate), always leaving something to steer by, and her ordinary crossings
+pausing while you are near. If the reef joins the game: save the lantern and her having gone, and add a journal page. No XP.
+
 ## Known limits
 
 - No person has played it with a controller or judged the sound: every run so far is scripted input.

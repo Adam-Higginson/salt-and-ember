@@ -36,8 +36,9 @@ this one would.
 
 ## How it should feel
 
-`docs/studio.md` is the fuller account and governs. In short: cosy, in the spirit of
-Ocarina of Time; an island you want to live on; warmth before danger. `docs/look.md`
+`docs/studio.md` is the fuller account and governs. In short: in the spirit of
+Ocarina of Time; an island you want to live on; a sea that is truly frightening, and a kitchen
+that is warm because of it. Cosiness comes from fear (28 December 2026). `docs/look.md`
 describes the painted environments and stylised character materials, and `docs/voice.md`
 the way people speak.
 
