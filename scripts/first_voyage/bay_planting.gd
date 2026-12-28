@@ -22,7 +22,7 @@ const GRASS: String = \
 
 ## The wood behind the bridge: right, ahead, height, turn.
 const WOOD: Array[Vector4] = [
-	Vector4(-12.4, 42.4, 11, 20), Vector4(-10.8, 44.6, 10.5, 200), Vector4(-9.3, 47.8, 11, 70),
+	Vector4(-14.2, 43.4, 11, 20), Vector4(-10.8, 44.6, 10.5, 200), Vector4(-9.3, 47.8, 11, 70),
 	Vector4(-7.7, 50.4, 11, 160), Vector4(-4.2, 48.6, 10.5, 330), Vector4(-0.9, 49.4, 11, 90),
 	Vector4(0.9, 51.4, 10.5, 270), Vector4(4, 51.8, 11, 40), Vector4(5.6, 53.4, 10, 190),
 	Vector4(8.2, 56, 10, 120), Vector4(-15.2, 37.6, 11.5, 250), Vector4(-2.4, 54.2, 12, 60),
@@ -38,7 +38,7 @@ const WOOD: Array[Vector4] = [
 	Vector4(-4.4, 57.2, 12, 350), Vector4(4.6, 64.4, 12, 95)]
 ## Trees the sea wind has bent, out along the cliff.
 const BENT: Array[Vector4] = [
-	Vector4(20.9, 51.4, 10, 0), Vector4(22.4, 52.6, 5.5, 25), Vector4(16.8, 48.2, 4.2, -20)]
+	Vector4(21.2, 51.4, 11.2, 0), Vector4(22.4, 52.6, 5.5, 25), Vector4(16.8, 48.2, 4.2, -20)]
 ## Cliffs: right, ahead, width, turn. They hide the cut faces of the ground.
 const CLIFFS: Array[Vector4] = [
 	Vector4(15, 48.8, 12.5, 0), Vector4(19.2, 51.6, 9, 24), Vector4(9.4, 48, 7, -18),
@@ -98,10 +98,10 @@ const BANK: Array[Vector4] = [
 const FOXGLOVES: Array[Vector4] = [
 	Vector4(-10.7, 19.4, 2.3, 0.5), Vector4(-11.2, 21, 2.2, 0.6), Vector4(-10.0, 18.2, 1.8, 0.4),
 	Vector4(-12.4, 31, 1.8, 0.8), Vector4(-13.6, 35.4, 1.7, 0.8), Vector4(1.6, 45.4, 1.6, 0.8),
-	Vector4(5.0, 42.4, 1.7, 0.7), Vector4(-12.6, 40.5, 1.5, 0.6), Vector4(9.6, 53.4, 1.4, 0.8)]
+	Vector4(5.0, 42.4, 1.7, 0.7), Vector4(-14.4, 40.5, 1.5, 0.6), Vector4(9.6, 53.4, 1.4, 0.8)]
 const PARSLEY: Array[Vector4] = [
 	Vector4(-9.5, 20.2, 1.3, 0.7), Vector4(-9.2, 21.6, 1.1, 0.6), Vector4(-10.2, 22.8, 1.2, 0.6),
-	Vector4(-11.8, 25.6, 1.0, 0.8), Vector4(-7.6, 33.8, 0.8, 0.6), Vector4(-11.6, 37, 0.8, 0.7)]
+	Vector4(-11.8, 25.6, 1.0, 0.8), Vector4(-7.6, 33.8, 0.8, 0.6), Vector4(-13.6, 36.6, 0.8, 0.6)]
 
 ## How far up the great oaks the camera is kept out of the wood.
 const ROOTS_REACH: float = 5.0
@@ -119,8 +119,12 @@ const LEAVES: Dictionary[String, String] = {
 	WIND_TREE: "res://assets/third_party/tripo/bay_wind_tree/leaves.res",
 }
 const HUT_PATH: Array[Vector2] = [
-	Vector2(-0.1, 42), Vector2(3.1, 45.2), Vector2(6.6, 50.2), Vector2(8.6, 53.6), Vector2(12.2, 54.2),
+	Vector2(-0.6, 42), Vector2(3.1, 45.2), Vector2(6.6, 50.2), Vector2(8.6, 53.6), Vector2(12.2, 54.2),
 	Vector2(15.2, 54.8), Vector2(17.2, 55.8)]
+## The stone stair and its landing, up to the bridge.
+const STAIR_PATH: Array[Vector2] = [
+	Vector2(-9.8, 31.5), Vector2(-10.1, 33.5), Vector2(-11.7, 38.5), Vector2(-11.6, 40.6),
+	Vector2(-10.4, 41.9), Vector2(-8.9, 42)]
 ## Up from there through the trees to the shrine wood.
 const WOOD_PATH: Array[Vector2] = [
 	Vector2(8.6, 53.6), Vector2(5.4, 58.6), Vector2(0.4, 61.4), Vector2(-6, 62), Vector2(-12.6, 60.9),
@@ -177,10 +181,10 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	_world = world
 	_random.seed = 1154
 	# Its trunk leans in from the left of its own box, so the box stands to the right of its roots.
-	var giant: ThirdPartyModel = _tree(OAK_GIANT, -10.0, 27.8, 18.0, 0.0, 0.4,
+	var giant: ThirdPartyModel = _tree(OAK_GIANT, -9.5, 27.8, 19.8, 0.0, 0.45,
 			Color(0.6, 0.55, 0.13), 0.95, 0.9)
 	_trunk(-15.1, 27.8, 1.6)
-	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.0, 60.5, 14.2, 0.0, 2.15)
+	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.7, 60.9, 16.4, 0.0, 3.0)
 	_trunk(11.5, 60.6, 1.6)
 	for oak: ThirdPartyModel in [giant, old]:
 		_keep_the_camera_out(oak)
@@ -653,7 +657,8 @@ func _lie(at: Vector2, reach: float, steepest: float) -> Vector3:
 
 # The way up to the hut stays in sight from the beach, and the one through the wood is clear.
 func _by_the_path(right: float, ahead: float) -> bool:
-	if _off(WOOD_PATH, Vector2(right, ahead)) < 1.4:
+	if _off(WOOD_PATH, Vector2(right, ahead)) < 1.4 \
+			or _off(STAIR_PATH, Vector2(right, ahead)) < 1.3:
 		return true
 	return _off(HUT_PATH, Vector2(right, ahead)) < 1.5 \
 			or (right < 13.0 and _off(HUT_PATH, Vector2(right, ahead + 1.0)) < 1.9 \

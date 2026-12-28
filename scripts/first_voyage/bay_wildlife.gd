@@ -5,8 +5,8 @@ extends Node3D
 const VOICES: String = "res://assets/third_party/elevenlabs/woodland_bay/"
 ## The bridge's seaward rail, end to end (right, height).
 const RAIL: Array[Vector2] = [
-	Vector2(-6.95, 8.66), Vector2(-5.9, 8.85), Vector2(-4.85, 8.92), Vector2(-3.8, 8.98),
-	Vector2(-2.75, 8.96), Vector2(-1.7, 8.88), Vector2(-0.65, 8.73), Vector2(0.3, 8.6)]
+	Vector2(-7.45, 8.66), Vector2(-6.4, 8.85), Vector2(-5.35, 8.92), Vector2(-4.3, 8.98),
+	Vector2(-3.25, 8.96), Vector2(-2.2, 8.88), Vector2(-1.15, 8.73), Vector2(-0.2, 8.6)]
 const RAIL_AHEAD: float = 40.95
 const SQUIRREL_SITS: int = 3
 ## Where rabbits graze, kept clear of long grass, and the cover each of them makes for.
@@ -17,7 +17,7 @@ const LAWN: float = 0.85
 const FROG_STONE: Vector2 = Vector2(2.9, 29.6)
 const FROG_POOL: Vector2 = Vector2(4.6, 28.2)
 const POSTS: Array[Vector3] = [
-	Vector3(-6.68, 21.27, 1.84), Vector3(-5.35, 22.05, 1.75), Vector3(-5.62, 19.02, 1.76)]
+	Vector3(-8.26, 21.45, 1.84), Vector3(-7.23, 22.6, 1.75), Vector3(-6.4, 19.42, 1.76)]
 const FISHING: Vector2 = Vector2(1.6, 21.6)
 ## Four places to each crab.
 const CRAB_BEATS: Array[Vector2] = [

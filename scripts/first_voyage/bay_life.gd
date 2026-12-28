@@ -23,7 +23,7 @@ func setup(world: ReefWaters, terrain: Terrain3D) -> void:
 	add_child(_bird)
 	_bird.flee_range = 4.5
 	_bird.sit_on(GullPerch.make(GullPerch.Kind.JETTY, self,
-			Vector3(-68.7, 1.72, 68.6)), _player.global_position)
+			BayFrame.point(-4.9, 17.37, 1.72)), _player.global_position)
 	for centre: Vector3 in [Vector3(-77.3, -0.6, 72.6), Vector3(-74.6, -0.6, 77.2)]:
 		var fish: ReefSchool = ReefSchool.new()
 		fish.watcher = _watch
@@ -45,7 +45,7 @@ func setup(world: ReefWaters, terrain: Terrain3D) -> void:
 func _eelgrass(terrain: Terrain3D) -> void:
 	var count: int = 0
 	for clump: Vector2 in MEADOW:
-		for i: int in 6:
+		for i: int in 4:
 			var off: Vector2 = Vector2.from_angle(i * 2.38) * 0.17 * sqrt(i) * 1.3
 			var at: Vector2 = BayFrame.spot(clump.x + off.x, clump.y + off.y)
 			var bed: float = GroundSnap.height_at(terrain, at.x, at.y)
@@ -58,7 +58,7 @@ func _eelgrass(terrain: Terrain3D) -> void:
 			tuft.material_override = ReefKit.paint(kind)
 			tuft.position = Vector3(at.x, bed, at.y)
 			tuft.rotation.y = i * 1.4
-			tuft.scale = Vector3(1.9, clampf(-bed * 1.35, 0.6, 1.7), 1.9)
+			tuft.scale = Vector3(3.6, clampf(-bed * 1.2, 0.5, 1.5), 3.6)
 			add_child(tuft)
 
 

@@ -26,14 +26,14 @@ const BROOK: Array[Vector2] = [
 	Vector2(0.3, 29.6), Vector2(0.4, 28.4), Vector2(0.9, 27.2), Vector2(1.2, 25.6)]
 ## The stone stair, bottom to top (right, ahead, height).
 const STAIR: Array[Vector3] = [
-	Vector3(-9.5, 31.5, 2.8), Vector3(-9.4, 33.5, 3.6), Vector3(-10.4, 38.5, 6.4),
-	Vector3(-9.8, 40.8, 7.3), Vector3(-8.5, 42, 7.65)]
+	Vector3(-9.8, 31.5, 2.8), Vector3(-10.1, 33.5, 3.6), Vector3(-11.7, 38.5, 6.4),
+	Vector3(-11.6, 40.6, 7.25), Vector3(-10.4, 41.9, 7.5), Vector3(-8.9, 42, 7.65)]
 ## Round about here (metres right, metres ahead) and this far, the hill is not as it was.
 const MIDDLE: Vector2 = Vector2(0, 42)
 const REACH: float = 48.0
 ## The bridge's two ends.
-const NEAR_END: Vector3 = Vector3(-8.0, 42.0, 7.6)
-const FAR_END: Vector3 = Vector3(0.4, 42.0, 7.6)
+const NEAR_END: Vector3 = Vector3(-8.5, 42.0, 7.6)
+const FAR_END: Vector3 = Vector3(-0.1, 42.0, 7.6)
 
 var _terrain: Terrain3D
 
@@ -350,8 +350,8 @@ func _arch(along: float) -> float:
 
 
 func _pier() -> void:
-	var land_end: Vector3 = BayFrame.point(-6.2, 22.0, 1.3)
-	var sea_end: Vector3 = BayFrame.point(-3.8, 17.0, 1.3)
+	var land_end: Vector3 = BayFrame.point(-8.07, 22.34, 1.3)
+	var sea_end: Vector3 = BayFrame.point(-3.85, 17.8, 1.3)
 	var run: Vector3 = sea_end - land_end
 	var yaw: float = atan2(run.x, run.z)
 	var middle: Vector3 = (land_end + sea_end) * 0.5
@@ -398,7 +398,7 @@ func _flags() -> void:
 	_flag(_ground(Vector2(-31, 70.8)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-20.2, 53.4)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-3.4, 63.7)), 2.2, 1.0)
-	_flag(BayFrame.point(-4.1, 19.9, 1.3), 2.9, 1.2, false)
+	_flag(_ground(BayFrame.spot(-4.15, 19.95)), 4.1, 1.35, false)
 	_flag(_ground(BayFrame.spot(20.8, 57.4)), 2.6, 1.25, false)
 
 

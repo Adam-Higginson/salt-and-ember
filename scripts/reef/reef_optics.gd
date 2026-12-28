@@ -266,6 +266,7 @@ func _apply_look() -> void:
 		paint.set_shader_parameter(&"sun_under", bent(sun))
 		paint.set_shader_parameter(&"caustic_strength", look.caustics)
 		paint.set_shader_parameter(&"bed_light", look.bed_light)
+		paint.set_shader_parameter(&"lit_from", look.lit_from)
 		paint.set_shader_parameter(&"from_air", look.from_air)
 		paint.set_shader_parameter(&"shade_steps", float(look.shade_steps))
 	_lens.set_shader_parameter(&"shaft_strength", look.shafts)
