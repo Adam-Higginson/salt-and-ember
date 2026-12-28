@@ -54,7 +54,7 @@ const DAWN_CALLS: PackedFloat32Array = [0.2, 1.7, 2.6, 5.0]
 const WOOD_OWL: NodePath = ^"ShrineWood/Sound/Wood/Owl"
 const OWL: String = "res://assets/third_party/elevenlabs/shrine_wood/owl.mp3"
 ## How much of the painted wind is left in the dark, where white lines shout.
-const NIGHT_WIND: float = 0.12
+const NIGHT_WIND: float = 0.07
 const CRICKET: String = "res://assets/audio/water/bank_cricket.ogg"
 const JETTY_WORDS: String = "See that? There’s a light under the water."
 
@@ -111,10 +111,14 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 					_gulls[gull] = gull.circuit_radius
 		elif node is GullFlock:
 			_flocks.append(node as Node3D)
-		elif node is BeeLine or node is BeeSwarm:
+		elif node is BeeSwarm:
 			_bees.append(node as Node3D)
 		elif node is WindStreaks:
 			_wind[node as WindStreaks] = (node as WindStreaks).opacity
+	# The trail to the wax is the voyage's own, beside the world and not in it.
+	for line: Node in world.get_parent().find_children("*", "Path3D", true, false):
+		if line is BeeLine:
+			_bees.append(line as Node3D)
 	for path: NodePath in SOUNDS:
 		var shot: BedShot = world.get_node(path) as BedShot
 		_by_day[shot] = Vector2(shot.min_gap, shot.max_gap)
@@ -151,6 +155,9 @@ func show_now() -> void:
 		_send_home(bees, night > 0.3)
 	for wind: WindStreaks in _wind:
 		wind.opacity = _wind[wind] * lerpf(1.0, NIGHT_WIND, night)
+		# And any already in the air.
+		for streak: WindStreaks.Streak in wind.streaks():
+			streak.node.set_instance_shader_parameter(&"opacity", wind.opacity * 0.85)
 	var thin: float = smoothstep(THINS.x, THINS.y, night)
 	for sound: BedShot in _by_day:
 		sound.set_process(thin < 1.0)
@@ -237,7 +244,8 @@ func _look_out(delta: float) -> void:
 
 
 func _let_clem_point(player: Vector3) -> void:
-	if _has_pointed or _glow < SHOWING or not _village.is_about(RowingMate.WHO) or _shoal.centre.y < SHALLOW:
+	if _has_pointed or _glow < SHOWING or _shoal.centre.y < SHALLOW \
+			or not _village.is_about(RowingMate.WHO):
 		return
 	var clem: Crewmate = _village.residents[RowingMate.WHO].body
 	if clem.global_position.distance_to(_shoal.centre) < CLEM_SEES \

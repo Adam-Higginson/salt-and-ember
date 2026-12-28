@@ -132,6 +132,17 @@ func test_the_boat_is_never_shut_and_wakes_nobody() -> void:
 	assert_bool((_run.rowing.get_node(^"Rowboat/Clem") as Node3D).visible).is_false()
 
 
+func test_the_wax_can_be_had_while_the_bees_sleep() -> void:
+	var swarm: BeeSwarm = (_run.world.get_node("AskTheBees") as AskTheBees).swarm
+	await _ticks(2)
+	_run.player.global_position = swarm.global_position
+	assert_str(_run.supplies.prompt()).is_not_equal("Take the wax")
+	_run.days.go_to(LATE)
+	await _ticks(2)
+	_run.player.global_position = swarm.global_position
+	assert_str(_run.supplies.prompt()).is_equal("Take the wax")
+
+
 func test_kept_at_midnight_and_had_back() -> void:
 	var days: VoyageDays = _run.days
 	days.clock.wait_until(0)

@@ -60,7 +60,7 @@ func _physics_process(_delta: float) -> void:
 		if _nearby != null:
 			_greet(_nearby)
 	var distance: float = here.distance_to(_green.global_position)
-	if distance < 6.0 and not _by_hive and _comb.visible:
+	if distance < 6.0 and not _by_hive and _comb.visible and _green.is_visible_in_tree():
 		_by_hive = true
 		_green.send_off()
 		_notes.tell("The green hive’s bees are flying over the brow.")
@@ -172,6 +172,11 @@ func _tom_is_by() -> bool:
 	return _tom.is_present() and _tom.global_position.distance_to(POT) < 4.0
 
 
+# At night they are asleep in the hive, and nobody minds the comb.
+func _bees_let_you() -> bool:
+	return _swarm.lets_you_pick() or not _swarm.is_visible_in_tree()
+
+
 func prompt() -> String:
 	var here: Vector3 = _player.global_position
 	if _at_pot(here) and "pitch" not in _book.stores:
@@ -182,7 +187,7 @@ func prompt() -> String:
 	if here.distance_to(BASKET) < 2.6 and not _book.berries and _comb.visible:
 		return "Pick blackberries for the bees"
 	if here.distance_to(_swarm.global_position) < 4.5 and _comb.visible:
-		if _swarm.lets_you_pick():
+		if _bees_let_you():
 			return "Take the wax" if here.distance_to(_swarm.global_position) < 2.1 else ""
 		return "Set berries beside the flowers" if _book.berries else "Look for berries up the path"
 	if here.distance_to(_slide.top.global_position) < 3.7 and _slide.can_join():
@@ -210,7 +215,7 @@ func use() -> void:
 		_notes.tell("A handful of sweet berries. The bees are just downhill.")
 		changed.emit()
 	elif here.distance_to(_swarm.global_position) < 4.5:
-		if _swarm.lets_you_pick() and here.distance_to(_swarm.global_position) < 2.1:
+		if _bees_let_you() and here.distance_to(_swarm.global_position) < 2.1:
 			_gather("wax")
 		elif _book.berries:
 			var lure: Vector3 = _swarm.global_position + Vector3(-1.8, -0.4, 0)
