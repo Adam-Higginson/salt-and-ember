@@ -18,7 +18,7 @@ const ROW_FEET: Array[Vector2] = [
 	Vector2(-0.3, 50.5), Vector2(4.1, 52.5), Vector2(5.6, 53.5), Vector2(9.0, 62), Vector2(10.6, 66)]
 ## The oak that shelters the hut, and the one the sea wind has bent.
 const OAK_HUT: PackedScene = preload("res://assets/placeholder/bay/hut_oak.glb")
-const HUT_ROOT: Vector2 = Vector2(12.49, 60.17)
+const HUT_ROOT: Vector2 = Vector2(12.49, 61.62)
 const OAK_BENT: PackedScene = preload("res://assets/placeholder/bay/wind_oak.glb")
 const BENT_ROOT: Vector2 = Vector2(18.0, 48.4)
 const OAK_WOOD: String = "res://assets/third_party/tripo/bay_oak_wood/model.glb"
@@ -232,8 +232,11 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	for foot: Vector2 in ROW_FEET:
 		_trunk(foot.x, foot.y, 0.45)
 	var old: Node3D = _traced(OAK_HUT, HUT_ROOT, 1.1, 0.45, _bark(Color.WHITE, 0.74, 0.5))
-	old.scale = Vector3(1.14, 1.68, 1.12)
-	old.position.y -= (old.scale.y - 1.0) * 13.6
+	# Lean the crown inland about the roots to frame the lookout against open water.
+	var roots: Vector3 = old.position + Vector3.UP * 13.6
+	old.basis = old.basis * Basis(Vector3.BACK, 0.18) * Basis(Vector3.UP, 1.24)
+	old.scale = Vector3(1.03, 1.68, 1.0)
+	old.position = roots - old.basis.y * 13.6
 	_trunk(HUT_ROOT.x, HUT_ROOT.y, 1.75)
 	_traced(OAK_BENT, BENT_ROOT, 0.8, 0.45, _bark(Color(0.9, 0.92, 0.95), 0.5, 0.5))
 	_shade_the_wood()

@@ -1,5 +1,5 @@
 extends "res://scripts/first_voyage/crows_bow.gd"
-## The landing and three timber flights share the bow's two batched surfaces.
+## The landing and winding stair share the bow's two batched surfaces.
 
 const Sail = preload("res://scripts/first_voyage/crows_sail.gd")
 const BENCH := "res://assets/third_party/tripo/nest_bench/seat.glb"
@@ -10,8 +10,6 @@ const BARREL := Vector3(-0.8, 0, 0.6)
 const EYE_HEIGHT := 1.23
 const LAND := 0.83
 const START := Vector3(-3.1, -1.04, 3.65)
-const LOW := Vector3(-9.55, 3.5, 3.65)
-const HIGH := Vector3(-9.55, 5.15, 7.0)
 const ARRIVE := Vector3(-1.05, 9.5, 7.0)
 
 
@@ -47,18 +45,7 @@ func build() -> void:
 func _braces() -> void:
 	super._braces()
 	_landing(START)
-	_landing(LOW)
-	_landing(HIGH)
-	_flight(START, LOW, 17)
-	_flight(LOW, HIGH, 6)
-	_flight(HIGH, ARRIVE, 20, false)
-	# Closed sides of the turns, open on the two meeting flights.
-	for foot: Vector3 in [LOW, HIGH]:
-		_rail(foot + Vector3(-0.76, 0, -0.76), foot + Vector3(-0.76, 0, 0.76))
-		var edge: float = -0.76 if foot == LOW else 0.76
-		_rail(foot + Vector3(-0.76, 0, edge), foot + Vector3(0.76, 0, edge))
-	_timber(Vector3(-9.55, 2.7, 4.1) - DECK, Vector3(-9.55, 4.83, 7) - DECK,
-			0.24, 0.29, DARK)
+	_wind()
 	_grow_fork()
 
 
@@ -66,19 +53,20 @@ func _grow_fork() -> void:
 	var skin := SurfaceTool.new()
 	skin.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Centres in den space, thickness falls away towards each tip.
-	var start: int = _limb(skin, 0, [Vector3(-6, -1, 0), Vector3(-5.5, 2, 1.1), Vector3(-4.4, 3.9, 2.6),
+	var start: int = _limb(skin, 0, [Vector3(-6, -1, -1.5), Vector3(-5.5, 2, 0.36), Vector3(-4.4, 3.9, 1.84),
 			Vector3(-1.6, 5.45, 4.9), Vector3(0.6, 6.4, 7.1), Vector3(1.5, 7.45, 8.6),
 			Vector3(1.5, 7.85, 9.9)], [1.6, 1.38, 1.03, 0.96, 0.84, 0.6, 0.16])
-	start = _limb(skin, start, [Vector3(-6, -0.8, 0), Vector3(-7, 1.3, 1.95),
-			Vector3(-9.55, 2.45, 3.9), Vector3(-9.5, 3.28, 5.86),
-			Vector3(-9.55, 4.84, 7)], [1.23, 1.03, 0.81, 0.61, 0.14])
-	start = _limb(skin, start, [Vector3(-4.4, 3.9, 2.6), Vector3(-1.5, 5.1, 4.7),
+	start = _limb(skin, start, [Vector3(-6, -0.8, -1.45), Vector3(-7.7, -0.03, 1.34),
+			Vector3(-9.46, 0.45, 3.2), Vector3(-10.18, 2.22, 5.63),
+			Vector3(-9.45, 3.81, 7.05)], [1.23, 0.91, 0.78, 0.60, 0.14])
+	start = _limb(skin, start, [Vector3(-4.4, 3.9, 1.84), Vector3(-1.5, 5.1, 4.7),
 			Vector3(1.9, 6.8, 5.2), Vector3(3.7, 8.1, 6.2),
 			Vector3(4.2, 9.14, 7.6)], [0.81, 0.67, 0.53, 0.37, 0.08])
-	_limb(skin, start, [Vector3(-5.9, 5, 0.7), Vector3(-3.5, 9.4, 2.6),
-			Vector3(-1.9, 12.8, 4.6), Vector3(0, 13.5, 6), Vector3(1.8, 13.13, 7.6),
+	_limb(skin, start, [Vector3(-6.85, 3.3, -1.42), Vector3(-5.7, 6.7, 1.93),
+			Vector3(-5.67, 10.45, 3.4),
+			Vector3(-4.08, 14.44, 4.62), Vector3(-0.6, 14.92, 6), Vector3(1.8, 13.13, 7.6),
 			Vector3(1.5, 13.5, 9.6), Vector3(0, 13.4, 11.3), Vector3(-2, 13.65, 11.9)],
-			[0.88, 0.68, 0.58, 0.48, 0.34, 0.26, 0.16, 0.02])
+			[1.22, 1.06, 0.83, 0.64, 0.48, 0.34, 0.26, 0.16, 0.02])
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/oak_bark.gdshader")
 	paint.set_shader_parameter(&"drawn", true)
@@ -102,7 +90,7 @@ func _crown() -> void:
 	var tips: Array[Vector3] = [
 		Vector3(-2, 13.73, 11.9), Vector3(-1, 13.88, 11.5), Vector3(0.25, 14.1, 11.45),
 		Vector3(1.7, 14.0, 10.35), Vector3(1.9, 14.14, 9.45), Vector3(2, 13.84, 7.4),
-		Vector3(0, 14.14, 6.0), Vector3(-2.2, 13.5, 4.6)]
+		Vector3(0, 15.14, 6.0), Vector3(-4.3, 15.22, 4.6)]
 	spray.instance_count = tips.size() * 85
 	for i: int in spray.instance_count:
 		var dir := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
@@ -166,14 +154,6 @@ func _landing(foot: Vector3) -> void:
 	solid(centre - Vector3.UP * 0.09, Vector3(LAND * 2, 0.18, LAND * 2))
 
 
-func _rail(a: Vector3, b: Vector3) -> void:
-	var mid: Vector3 = (a + b) * 0.5 - DECK
-	var yaw: float = atan2(b.x - a.x, b.z - a.z)
-	solid(mid + Vector3.UP * 0.4, Vector3(0.13, 0.85, a.distance_to(b)), Vector3.UP * yaw)
-	_post(a)
-	_rope(a, b)
-
-
 func _rope(a: Vector3, b: Vector3) -> void:
 	var last: Vector3 = a - DECK + Vector3.UP * 0.85
 	for i: int in range(1, 9):
@@ -191,32 +171,111 @@ func _post(p: Vector3) -> void:
 		_tube(start, start + Vector3.UP * 0.041, 0.111, HEMP)
 
 
-func _flight(a: Vector3, b: Vector3, count: int, turn: bool = true) -> void:
-	var dir: Vector3 = (b - a).slide(Vector3.UP).normalized()
-	var side: Vector3 = dir.cross(Vector3.UP)
-	var base: Vector3 = a + dir * LAND
-	var top: Vector3 = b - dir * (LAND if turn else 0.0)
-	var run: float = (top - base).slide(Vector3.UP).length()
-	var tilt: float = atan2(top.y - base.y, run)
-	var axis := Vector3(-tilt, atan2(dir.x, dir.z), 0)
-	var mid: Vector3 = (top + base) * 0.5 - DECK
-	solid(mid - Vector3.UP * (0.065 / cos(tilt)),
-			Vector3(1.66, 0.13, top.distance_to(base) + 0.12), axis)
-	for i: int in count:
-		var step: Vector3 = base.lerp(top, (i + 0.5) / count) - DECK - Vector3.UP * 0.065
-		_timber(step - side * 0.85, step + side * 0.85,
-				run / count + 0.045, 0.14, HONEY.lerp(DARK, 0.09 * (i % 3)))
-	for signum: int in [-1, 1]:
-		var edge: Vector3 = side * signum * 0.76
-		var seat: Vector3 = edge - Vector3.UP * 0.23 - DECK
-		_timber(base + seat, top + seat, 0.14, 0.25, DARK)
-		solid(mid + edge + Vector3.UP * 0.43, Vector3(0.12, 0.85, top.distance_to(base)), axis)
-		var sections: int = ceili(run / 1.55)
-		var last: Vector3 = base + edge
-		_post(last)
-		for j: int in range(1, sections + 1):
-			var post: Vector3 = base.lerp(top, float(j) / sections) + edge
-			_rope(last, post)
-			if turn or j < sections:
-				_post(post)
-			last = post
+# Each pair of marks spans four treads. The rise eases at the hairpin,
+# where the inside edge is much shorter than the outside.
+func _wind() -> void:
+	var marks: Array[Vector2] = [
+		Vector2(START.x - LAND, START.z), Vector2(-5.18, 3.87),
+		Vector2(-6.54, 3.72), Vector2(-7.92, 3.32),
+		Vector2(-9.26, 3.47), Vector2(-10.18, 4.48),
+		Vector2(-10.29, 5.91), Vector2(-9.45, 7.05),
+		Vector2(-8.04, 7.54), Vector2(-6.61, 7.34),
+		Vector2(-5.28, 6.76), Vector2(-3.89, 6.46),
+		Vector2(-2.45, 6.77), Vector2(ARRIVE.x, ARRIVE.z)]
+	var ramp := PackedVector3Array()
+	var edges: Array[Vector3] = []
+	var lengths: Array[float] = [0.0]
+	var posts: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var last: int = (marks.size() - 1) * 4
+	for i: int in last + 1:
+		var p: Vector3 = _along(marks, i)
+		var dir: Vector3 = _along(marks, i + 1) - _along(marks, i - 1)
+		if i == 0 or i == last:
+			dir = Vector3.LEFT if i == 0 else Vector3.RIGHT
+		var across: Vector3 = dir.cross(Vector3.UP).normalized()
+		var a: Vector3 = p - across * LAND
+		var b: Vector3 = p + across * LAND
+		if i > 0:
+			var run: float = minf(a.distance_to(edges[-2]), b.distance_to(edges[-1]))
+			lengths.append(lengths[-1] + run)
+		edges.append(a)
+		edges.append(b)
+	# Grade by the shorter edge so even the inside of a turn is walkable.
+	var left: Vector3
+	var right: Vector3
+	for i: int in last + 1:
+		var rise: float = lerpf(START.y, ARRIVE.y, lengths[i] / lengths[-1])
+		var a: Vector3 = edges[i * 2] + Vector3.UP * rise
+		var b: Vector3 = edges[i * 2 + 1] + Vector3.UP * rise
+		if i > 0:
+			_tread(left, right, a, b, i)
+			ramp.append_array(PackedVector3Array([left, a, b, b, right, left]))
+		left = a
+		right = b
+		if i % 4 == 0:
+			for j: int in 2:
+				var post: Vector3 = a.lerp(b, 0.04 if j == 0 else 0.96)
+				if i > 0:
+					_stringer(posts[j], post)
+				if i < last:
+					_post(post)
+				posts[j] = post
+	# One continuous walking surface avoids ridges between sloping boxes.
+	var floor_shape := ConcavePolygonShape3D.new()
+	floor_shape.backface_collision = true
+	floor_shape.set_faces(ramp)
+	var floor_hit := CollisionShape3D.new()
+	floor_hit.shape = floor_shape
+	floor_hit.position = -DECK
+	_body.add_child(floor_hit)
+
+
+func _along(marks: Array[Vector2], tick: int) -> Vector3:
+	var last: int = marks.size() - 1
+	var step: int = clampi(tick, 0, last * 4)
+	var i: int = mini(floori(step / 4.0), last - 1)
+	var point: Vector2 = marks[i].cubic_interpolate(marks[i + 1], marks[maxi(0, i - 1)],
+			marks[mini(last, i + 2)], (step - i * 4) / 4.0)
+	return Vector3(point.x, 0, point.y)
+
+
+func _stringer(a: Vector3, b: Vector3) -> void:
+	_rope(a, b)
+	var offset: Vector3 = DECK + Vector3.UP * 0.23
+	_timber(a - offset, b - offset, 0.16, 0.27, DARK)
+	var dir: Vector3 = b - a
+	var slope: float = atan2(dir.y, dir.slide(Vector3.UP).length())
+	solid((a + b) * 0.5 - DECK + Vector3.UP * 0.44,
+			Vector3(0.13, 0.94, dir.length() + 0.04),
+			Vector3(-slope, atan2(dir.x, dir.z), 0))
+
+
+# The sides of each plank follow the two edges of the curve.
+func _tread(a: Vector3, b: Vector3, c: Vector3, d: Vector3, index: int) -> void:
+	var y: float = (a.y + c.y) * 0.5
+	var corners: Array[Vector3] = []
+	for point: Vector3 in [a, c, d, b]:
+		corners.append(Vector3(point.x, y, point.z) - DECK)
+	var down := Vector3.DOWN * 0.16
+	var tint: Color = HONEY.lerp(DARK, 0.085 * (index % 3))
+	var uv := Vector2(0.32, 0.03 + fposmod(index * 0.07561, 0.4))
+	_face_board(corners[0], corners[1], corners[2], corners[3], tint, uv)
+	_face_board(corners[1] + down, corners[0] + down, corners[3] + down, corners[2] + down,
+			DARK, uv)
+	for i: int in 4:
+		var start: Vector3 = corners[i]
+		var end: Vector3 = corners[(i + 1) % 4]
+		_face_board(start, start + down, end + down, end, tint.darkened(0.12), uv)
+
+
+func _face_board(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color,
+		uv: Vector2) -> void:
+	var normal: Vector3 = (d - a).cross(b - a).normalized()
+	var u := Vector2(0.135 * a.distance_to(d), 0)
+	var v := Vector2(0, 0.075 * a.distance_to(b))
+	_vertex(_boards, a, normal, tint, uv)
+	_vertex(_boards, b, normal, tint, uv + v)
+	_vertex(_boards, c, normal, tint, uv + u + v)
+	_vertex(_boards, c, normal, tint, uv + u + v)
+	_vertex(_boards, d, normal, tint, uv + u)
+	_vertex(_boards, a, normal, tint, uv)

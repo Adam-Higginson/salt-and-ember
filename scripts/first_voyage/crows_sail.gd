@@ -7,7 +7,7 @@ const CREST: Texture2D = preload("res://assets/placeholder/bay_flag.svg")
 const FOOT: Vector3 = Vector3(2.52, 2.28, -1.79)
 const PEAK: Vector3 = Vector3(0.83, 3.44, -0.43)
 const TIP: Vector3 = Vector3(2.0, 2.31, 1.45)
-const POLE: Vector3 = Vector3(-2.48, 3.13, 0.76)
+const POLE: Vector3 = Vector3(-2.02, 2.63, 1.49)
 
 
 func build() -> void:
@@ -18,7 +18,7 @@ func build() -> void:
 	_spar(Vector3(2.47, 1.52, -1.71), PEAK)
 	rod(PEAK, TIP, 0.029, ROPE)
 	rod(FOOT, PEAK, 0.029, ROPE)
-	_spar(Vector3(-2.4, -0.12, 0.72), POLE)
+	_spar(Vector3(-2.05, -0.12, 1.42), POLE)
 	ring(POLE + Vector3.UP * 0.07, 0.073, 0.018, brass)
 	for panel: int in 3:
 		_cloth(panel)
