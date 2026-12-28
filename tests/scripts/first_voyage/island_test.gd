@@ -27,6 +27,7 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	assert_bool(run.world.swimmer.is_swimming()).is_false()
 	assert_float(run.player.global_position.distance_to(dry)).is_less(0.5)
 	await _check_the_way_down_and_back(runner, run)
+	_check_lookout(run)
 	run._place(dry)
 	await physics_ticks(runner, 5)
 	# Sap only comes away when pulled. Loading drops the loose strand.
@@ -153,6 +154,33 @@ func test_patch_then_resume_aboard_and_land() -> void:
 		var file: String = path % [run.book.prefix, VoyageSlots.current]
 		SaveGame.erase(file)
 		SaveGame.erase_backup(file)
+
+
+# Looking out over the bay works before finding the lens and leaves the chart table alone.
+func _check_lookout(run: IslandRun) -> void:
+	var previous: Camera3D = run.get_viewport().get_camera_3d()
+	run._place(run.hut.lookout_station())
+	run._use()
+	assert_bool(run.hut.viewing()).is_true()
+	assert_bool(run.player.controls_enabled).is_false()
+	var scope: Camera3D = run.get_viewport().get_camera_3d()
+	var eye: Transform3D = scope.global_transform
+	var fov: float = scope.fov
+	run.hut._pan(Vector2(0.15, 0.05))
+	var zoom: InputEventAction = InputEventAction.new()
+	zoom.action = &"zoom_in"
+	zoom.pressed = true
+	run.hut._input(zoom)
+	run.hut._process(0.0)
+	assert_bool(scope.global_position.is_equal_approx(eye.origin)).is_true()
+	assert_bool(scope.global_basis.is_equal_approx(eye.basis)).is_false()
+	assert_float(scope.fov).is_less(fov)
+	run.hut.use()
+	assert_bool(run.hut.viewing()).is_false()
+	assert_bool(previous.current).is_true()
+	assert_bool(run.player.controls_enabled).is_true()
+	assert_bool(run.book.lens_found).is_false()
+	assert_bool(run.book.lens_fitted).is_false()
 
 
 # The shrine wood, the hut, the bridge, the stair, the beach and the jetty join up on foot, both ways.

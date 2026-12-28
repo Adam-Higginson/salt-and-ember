@@ -12,6 +12,8 @@ const TIMBER: Material = preload("res://assets/placeholder/materials/weathered_w
 const CHART: Material = preload("res://assets/placeholder/materials/chart.tres")
 const CORD: Material = preload("res://assets/placeholder/materials/rope.tres")
 const REACH: float = 2.1
+const TRIPOD: Vector3 = Vector3(0, 0, 1.25)
+const BARREL: Vector3 = Vector3(-0.8, 0.0, 0.6)
 
 var _book: Logbook
 var _notes: Notes
@@ -20,6 +22,9 @@ var _gate: Gate
 var _ship: FarShip
 var _table: Node3D = Node3D.new()
 var _fitting: Node3D = Node3D.new()
+var _nest: Den.Nest
+var _buoy: Node3D
+var _bearing: Basis
 var _previous: Camera3D
 var _camera: Camera3D
 var _fleet: Fleet
@@ -37,6 +42,8 @@ func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:
 	var hut: Den = Den.new()
 	world.add_child(hut)
 	hut.setup(world)
+	_nest = hut.nest
+	_buoy = world.buoy
 	add_child(_table)
 	_table.global_transform = hut.global_transform.translated_local(Den.TABLE)
 	_build_table()
@@ -60,9 +67,20 @@ func station() -> Vector3:
 	return _table.to_global(Vector3(-0.68, 0, -0.75))
 
 
+## Standing room behind the eyepiece on the upper deck.
+func lookout_station() -> Vector3:
+	return _nest.to_global(TRIPOD - BARREL)
+
+
+func _at_lookout() -> bool:
+	return _player.global_position.distance_to(_nest.to_global(TRIPOD)) <= REACH
+
+
 func prompt() -> String:
 	if viewing():
 		return "Lower the glass"
+	if _at_lookout():
+		return "Watch the bay through the spyglass"
 	if _player.global_position.distance_to(_table.global_position) > REACH:
 		return ""
 	if _book.lens_fitted:
@@ -75,7 +93,7 @@ func use() -> void:
 		return
 	if viewing():
 		close_view()
-	elif _book.lens_fitted:
+	elif _at_lookout() or _book.lens_fitted:
 		_open_view()
 	elif _book.lens_found:
 		_book.lens_fitted = true
@@ -102,8 +120,9 @@ func close_view() -> void:
 	_camera.queue_free()
 	_camera = null
 	# Restore the distant hulls before another look can begin.
-	_fleet.free()
-	_fleet = null
+	if _fleet != null:
+		_fleet.free()
+		_fleet = null
 
 
 func _open_view() -> void:
@@ -112,14 +131,21 @@ func _open_view() -> void:
 	_camera = Camera3D.new()
 	add_child(_camera)
 	_camera.fov = Fleet.BASE_FOV
-	_fleet = Fleet.new()
-	_ship.add_child(_fleet)
-	_fleet.build(_ship)
-	_offset = _fleet.aim(_camera, Vector2.ZERO, true).limit_length(0.32)
-	_fleet.aim(_camera, _offset)
-	_camera.make_current()
 	_notes.glass(true)
-	_notes.tell("Follow the mast up to the blue pennant.", 6.0)
+	if _at_lookout():
+		# Just clear the far end of the tube. Only the bearing changes as we pan.
+		_camera.global_position = _nest.to_global(TRIPOD + Vector3.UP * 1.42 + BARREL * 0.95)
+		_camera.look_at(_buoy.global_position + Vector3.UP * 5.0)
+		_bearing = _camera.global_basis
+		_offset = Vector2.ZERO
+	else:
+		_fleet = Fleet.new()
+		_ship.add_child(_fleet)
+		_fleet.build(_ship)
+		_offset = _fleet.aim(_camera, Vector2.ZERO, true).limit_length(0.32)
+		_fleet.aim(_camera, _offset)
+		_notes.tell("Follow the mast up to the blue pennant.", 6.0)
+	_camera.make_current()
 	_recognised = false
 	_zoom = 1.0
 	set_process(true)
@@ -142,6 +168,10 @@ func _process(delta: float) -> void:
 	var steer: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	_pan(steer * delta * 0.42)
 	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(Fleet.BASE_FOV * 0.5)) / _zoom))
+	if _fleet == null:
+		var yaw: Basis = _bearing.rotated(Vector3.UP, -_offset.x)
+		_camera.global_basis = yaw.rotated(yaw.x, -_offset.y)
+		return
 	_fleet.aim(_camera, _offset)
 	_notes.lens.focus = 1.0 - smoothstep(0.07, 0.3, _offset.length())
 	if not _recognised and _offset.length() < 0.09:
@@ -150,7 +180,11 @@ func _process(delta: float) -> void:
 
 
 func _pan(amount: Vector2) -> void:
-	_offset = (_offset + amount / _zoom).limit_length(0.44)
+	_offset += amount / _zoom
+	if _fleet == null:
+		_offset = _offset.clamp(Vector2(-1.2, -0.55), Vector2(1.2, 0.8))
+	else:
+		_offset = _offset.limit_length(0.44)
 
 
 func _build_table() -> void:
