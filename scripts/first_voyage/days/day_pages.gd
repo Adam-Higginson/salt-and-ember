@@ -5,6 +5,9 @@ extends RefCounted
 ## looked into.
 
 const SUPPER: StringName = &"supper"
+const TESS: StringName = &"tess_garden"
+const THYME: StringName = &"supper_thyme"
+const HOMEWARD: StringName = &"homeward"
 const OUTING: StringName = &"outing"
 const HIDEOUT: StringName = &"hideout"
 const BOAT: StringName = &"boat"
@@ -17,6 +20,9 @@ const FISH: StringName = &"fish"
 const FOLLOWED: StringName = &"followed"
 const WORDS: Dictionary[StringName, String] = {
 	SUPPER: "Up in the oak\n\nClem and I were counting\nships when Nell called.\nTime to go home for supper.",
+	TESS: "By the garden gate\n\nClem remembered the thyme.\nI’ll ask Tess by the beans\nif we can pick some.",
+	THYME: "Tess’s garden\n\nPurple flowers beside the\nwatering can. Tess says to\nleave the roots so more\nwill grow. We can pick\nsomething else too.",
+	HOMEWARD: "Something familiar\n\nThe thyme smells like Gran’s\nkitchen. Across the bridge,\npast the mill and down to\nNell’s for supper.",
 	OUTING: "Out past the rocks\n\nDoes our little boat still\nfloat? Clem left the bailer\nat the hideout. From the\nmill it’s uphill, away from\nthe sea. Our two lanterns\npast the garden gate mark\nthe path into the woods.",
 	HIDEOUT: "Our hideout\n\nFrom our deck I can hear\nthe falls. The steps across\nthe little bridge wind down\nto our red boat. I wonder\nif I can beat the water\nto the beach.",
 	BOAT: "",
@@ -62,7 +68,7 @@ func to_read() -> Array[StringName]:
 
 
 func spread(page: StringName) -> String:
-	if page == SUPPER or page == OUTING or page == HIDEOUT:
+	if page in [SUPPER, TESS, THYME, HOMEWARD, OUTING, HIDEOUT]:
 		return PLAIN_SPREAD
 	if SPREADS.has(page):
 		return SPREADS[page]

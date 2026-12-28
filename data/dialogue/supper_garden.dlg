@@ -1,0 +1,25 @@
+~ start
+tess: There you two are. I thought you’d moved into that tree.
+- Have you got any thyme? -> pick
+- We’re considering it. -> tree
+
+~ tree
+tess: Well, you’ll want a roof before it rains.
+- Can we pick some thyme for Nell? -> pick
+
+~ pick
+tess: Help yourself, love. Little purple flowers beside the watering can. Leave the roots in, mind.
+tess: Take a few other things while you’re here. Those tomatoes won’t wait another day.
+-> END
+
+~ reminder
+tess: Just beside the watering can, love. Rub a little leaf between your fingers. You’ll know it.
+-> END
+
+~ thanks
+tess: Give Nell my love. And tell her I’d like that bowl back one day.
+-> END
+
+~ gran
+twin: Smells like Gran’s kitchen, doesn’t it?
+-> END

@@ -11,12 +11,20 @@
 3. Pick a reply. Nell calls from below. Follow Clem to the rail in the film.
    Check the view down to Nell, then the twins turning to each other. Try
    advancing quickly and lingering on the supper line. Walk down the oak.
-   Open the journal to see the supper entry. Save, walk farther, then load.
-   Check the entry remains, Clem stays at the rail and the boat outing stays off.
+4. Walk down the winding stairs. Stop, let Clem catch up or take a shortcut.
+   Head through the wood gate to the bean trellises. Read the supper journal
+   and talk to Tess. Try both replies on separate runs.
+5. Harvest a vegetable first. Open the inventory, then reload. The crop
+   should still be gone and in the inventory, and the thyme should still be
+   growing beside the watering can. Each harvest updates the checkpoint.
+6. Pick the thyme and walk across the bridge by the mill. Head down to Nell’s
+   step with Clem or cut ahead. The journal should remember the way home.
+   The boat outing and clawshots stay off.
 
-This rehearsal ends in free movement. The evening clock stays still, and the
-garden, kitchen and next morning are outside this scene. Running the scene
-starts the opening again. Its checkpoints use a separate supper slot.
+The rehearsal ends outside Nell’s cottage. The evening clock stays still.
+Cooking and the next morning are outside this scene. Running the scene starts
+the opening again. Its checkpoints use a separate supper slot. Load from
+free play after lowering the glass.
 
 ## From the opening to the first step
 

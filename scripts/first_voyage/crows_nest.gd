@@ -12,6 +12,8 @@ const LAND := 0.83
 const START := Vector3(-3.1, -1.04, 3.65)
 const ARRIVE := Vector3(-1.05, 9.5, 7.0)
 
+## Centre of the walkable ramp, in den space, from the landing to the rail.
+var stair_line := PackedVector3Array()
 var bend_light: OmniLight3D
 var bend_paper: StandardMaterial3D = colour("ffaf50", 0.12)
 
@@ -223,6 +225,7 @@ func _wind() -> void:
 		Vector2(-8.04, 7.54), Vector2(-6.61, 7.34),
 		Vector2(-5.28, 6.76), Vector2(-3.89, 6.46),
 		Vector2(-2.45, 6.77), Vector2(ARRIVE.x, ARRIVE.z)]
+	stair_line.clear()
 	var ramp := PackedVector3Array()
 	var edges: Array[Vector3] = []
 	var lengths: Array[float] = [0.0]
@@ -248,6 +251,7 @@ func _wind() -> void:
 		var rise: float = lerpf(START.y, ARRIVE.y, lengths[i] / lengths[-1])
 		var a: Vector3 = edges[i * 2] + Vector3.UP * rise
 		var b: Vector3 = edges[i * 2 + 1] + Vector3.UP * rise
+		stair_line.append((a + b) * 0.5)
 		if i > 0:
 			_tread(left, right, a, b, i)
 			ramp.append_array(PackedVector3Array([left, a, b, b, right, left]))

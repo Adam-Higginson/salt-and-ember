@@ -51,3 +51,55 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(walk.days.pages.written.has(DayPages.OUTING)).is_false()
 	assert_bool(walk.outing.active).is_false()
 	assert_bool(walk.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
+	var supper: OakOpening.SupperRun = walk as OakOpening.SupperRun
+	var herb: Gatherable3D
+	var other: Gatherable3D
+	for plant: Gatherable3D in supper.garden.crops:
+		if plant.item.id == &"thyme":
+			herb = plant
+		else:
+			other = plant
+	assert_object(herb).is_not_null()
+	assert_object(other).is_not_null()
+	# A shortcut to the garden must work even if Clem is still at the oak.
+	walk._place(herb.global_position + Vector3.UP * 0.15)
+	await physics_ticks(runner, 6)
+	assert_bool(herb.is_pickable()).is_false()
+	assert_bool(walk.days.pages.written.has(DayPages.TESS)).is_true()
+	walk._place(supper.garden.tess.global_position + Vector3(0.75, 0.3, 0.7))
+	await physics_ticks(runner, 8)
+	supper._use()
+	assert_bool(supper.talk.is_active()).is_true()
+	for i: int in 20:
+		if not supper.talk.is_active():
+			break
+		supper.talk.press()
+		await physics_ticks(runner, 2)
+	assert_bool(herb.is_pickable()).is_true()
+	assert_bool(walk.days.pages.written.has(DayPages.THYME)).is_true()
+	walk._place(other.global_position + Vector3.UP * 0.1)
+	await physics_ticks(runner, 8)
+	supper._use()
+	assert_bool(walk.player.toolbar.has_item(other.item.id)).is_true()
+	assert_bool(walk.days.pages.written.has(DayPages.HOMEWARD)).is_false()
+	assert_bool(supper._load_checkpoint()).is_true()
+	assert_bool(other.is_bare).is_true()
+	assert_bool(walk.player.toolbar.has_item(other.item.id)).is_true()
+	assert_bool(herb.is_pickable()).is_true()
+	walk._place(herb.global_position + Vector3.UP * 0.1)
+	await physics_ticks(runner, 8)
+	supper._use()
+	assert_bool(walk.player.toolbar.has_item(&"thyme")).is_true()
+	assert_bool(supper.talk.is_active()).is_true()
+	for i: int in 5:
+		if not supper.talk.is_active():
+			break
+		supper.talk.press()
+		await physics_ticks(runner, 2)
+	assert_bool(walk.player.controls_enabled).is_true()
+	assert_bool(supper._load_checkpoint()).is_true()
+	assert_bool(herb.is_bare).is_true()
+	assert_bool(walk.player.toolbar.has_item(&"thyme")).is_true()
+	assert_bool(walk.days.pages.written.has(DayPages.HOMEWARD)).is_true()
+	assert_bool(walk.outing.active).is_false()
+	assert_bool(walk.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
