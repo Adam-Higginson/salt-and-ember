@@ -87,6 +87,8 @@ var _rig_height: float = 1.2
 var _pinned: float = 0.0
 ## How far the sea has turned them about on top of it, 0 to 1.
 var _turned_back: float = 0.0
+# The view is on its way round to face home.
+var _view_turns: bool = false
 # How hard the wave they are on has hold of them.
 var _wave_hold: float = 0.0
 var _yaw: float = 0.0
@@ -448,7 +450,7 @@ func _on_surface(delta: float) -> void:
 	_turned_back = move_toward(_turned_back, smoothstep(0.55, 0.85, taken), delta * 0.8)
 	if _turned_back > 0.0 and wish.length() > 0.1 and pull.length() > 0.5:
 		wish = _toward(wish.normalized(), pull.normalized(), _turned_back * PI) * wish.length()
-		_turn_the_view_home(delta, 0.0)
+	_turn_the_view_home(delta, _turned_back > 0.0)
 	var level: float = surface()
 	# The arms pull once or twice a stroke, and the body surges with them.
 	var surge: float = 1.0 + (0.10 * sin(_phase * TAU * 2.0) if fast \
@@ -634,12 +636,18 @@ func _follow_with_the_view(fast: bool, delta: float) -> void:
 			if fast else 0.0
 	_kicks = lerpf(_kicks, goal, 1.0 - exp(-4.0 * delta))
 	player.camera_rig.rush = _kicks
-	_turn_the_view_home(delta)
+	_turn_the_view_home(delta, current.slide(Vector3.UP).length() > 3.0)
 
 
-func _turn_the_view_home(delta: float, over: float = 3.0) -> void:
+# Once begun it goes right round, or whoever holds on would be sent along the edge and not home.
+func _turn_the_view_home(delta: float, begins: bool) -> void:
 	var pull: Vector3 = current.slide(Vector3.UP)
-	if pull.length() > over and _look().dot(pull) < 0.0:
+	var facing_it: float = _look().slide(Vector3.UP).normalized().dot(pull.normalized())
+	if pull.length() < 0.6 or facing_it > 0.85:
+		_view_turns = false
+	elif begins and facing_it < 0.0:
+		_view_turns = true
+	if _view_turns:
 		var gap: float = angle_difference(player.camera_rig.yaw, atan2(-pull.x, -pull.z))
 		player.camera_rig.yaw += clampf(gap, -1.0, 1.0) * deg_to_rad(55.0) * delta
 

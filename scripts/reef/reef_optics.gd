@@ -174,6 +174,13 @@ func set_glow_below(at: Vector3, power: float) -> void:
 	_top.set_shader_parameter(&"glow_below", Vector4(at.x, at.y, at.z, power))
 
 
+## The end of the island's sea, seen from under it: the dark lies [param way] (x and z), as deep as
+## [param much], 0 to 1.
+func set_edge(way: Vector2, much: float) -> void:
+	for paint: ShaderMaterial in [_lens, _under]:
+		paint.set_shader_parameter(&"edge_dark", Vector3(way.x, way.y, much))
+
+
 ## A light under the water, such as a lantern: where, what colour and how strong.
 func set_lamp(at: Vector3, colour: Color, power: float) -> void:
 	_lens.set_shader_parameter(&"lamp_spot", at)

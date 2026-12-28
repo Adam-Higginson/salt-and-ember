@@ -32,7 +32,11 @@ The annotated map is drawn from the real heights by `tools/reef/draw_map.py`.
 - **The reef** (3 to 12 m): a gate, a coral garden, a ravine. Anemones fold when you rush at them and open when you keep
   still. Thrown food brings the shoals. A shoal of lantern fish leads whoever is patient to the drowned landing.
 - **The hidden coast:** a cave under the falls whose breathing hole throws you up onto the hill, 9 m above the sea.
-- **The drop:** the bed ends, and the great chain goes down out of sight. Currents turn you back; there is no wall.
+- **The drop:** the bed ends, and the great chain goes down out of sight. The sea turns you back; there is no wall.
+- **The edge:** past the drop the fish leave you and the swell gets up. On top, fog gathers ahead; below, the blue goes
+  cold and black that way and the chain groans once. Then the current turns you, and the view with you, to face home.
+  How far out it starts, how thick it is and how quickly it gathers are the numbers at the top of `scripts/reef/reef_edge.gd`;
+  the push itself is in `scripts/reef/reef_currents.gd`. Nothing is lost and nobody is hurt.
 
 **Breath** has three settings to compare, and its length is a dial: *endless*; *generous* (the default: a minute, the
 edges close in and the heart is heard, then the sea brings you up to the top); and *warns* (the same signs, but nothing
@@ -81,6 +85,7 @@ They come in sets, one about every six and a half seconds. The place to see them
 - Measured on one fast PC (RTX 4090) only. The usual frame takes 11 to 14 ms on five views from the shore and the sea, so it fits 60 a second there; the slowest frames, 17 to 32 ms, don't, there or on the original island. The waves and their spray are at most half a millisecond of it. With other work running on the same PC, the view back from the sea averaged 20 ms.
 - For a frame, as the eye crosses the surface, a strip of the water can be paler than the rest.
 - Only the beach by the falls has real breaking waves. Elsewhere the swell laps, or slaps up the rocks.
+- The edge's fog is for a swimmer: a boat out there would go through it.
 - The spray was looked at from fixed cameras and on film, not from the swimmer's own view.
 - No reviewer has seen the waves, the spray or the newest clips. Before them, the animation reviewer found the hanging poses (hover, glide, sink) too still.
 - The breathing hole only throws somebody who has been down in the passage under the falls since they were last near the top; dropping into it from above, you sink through into the cave and can swim out. Tried by scripted swimming only.

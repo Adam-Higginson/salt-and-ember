@@ -28,6 +28,8 @@ const OPEN_HZ: float = 20000.0
 const MUFFLED_DB: float = -8.0
 const SILENT: float = -60.0
 const VOICES: int = 10
+## The great chain, taking the strain: a ship's timbers, slowed to half.
+const GROAN: String = "res://assets/audio/ship/bow_groan.ogg"
 ## Faster than this going in is a plunge, in metres a second.
 const PLUNGE_SPEED: float = 4.5
 ## A person on the jetty takes a step this far apart, and is heard this near, in metres.
@@ -44,6 +46,8 @@ const FALLS_CARRY: float = 30.0
 @export var life: ReefLife
 ## For its lanterns waking and its breathing hole.
 @export var garden: ReefGarden
+## Out by the end of the sea the island goes quiet, and the great chain groans.
+@export var edge: ReefEdge
 
 ## How far under the water the ears are, 0 in the air to 1.
 var wet: float = 0.0
@@ -58,6 +62,7 @@ var _lapping: AudioStreamPlayer
 var _rush: AudioStreamPlayer
 var _falls: AudioStreamPlayer3D
 var _hush: float = 1.0
+var _groaned: bool = false
 var _voices: Array[AudioStreamPlayer] = []
 var _turns: Dictionary[StringName, int] = {}
 var _streams: Dictionary[String, AudioStream] = {}
@@ -157,14 +162,18 @@ func update(delta: float, depth: float, swims: bool, need: float) -> void:
 	var alone: bool = swimmer != null
 	# A held breath as they fall, so that the water is the biggest thing in it.
 	_hush = move_toward(_hush, 0.3 if alone and swimmer.is_diving_in() else 1.0, delta * 3.0)
-	if is_instance_valid(_ambience) and _hush < 1.0 and not is_under:
+	var out: float = edge.close if edge != null else 0.0
+	var left: float = _hush * (1.0 - 0.7 * out)
+	if is_instance_valid(_ambience) and left < 1.0 and not is_under:
 		# The ambience sets its bus afresh every frame, before this.
 		var bus: int = AudioServer.get_bus_index(Ambience.BUS)
-		AudioServer.set_bus_volume_db(bus, AudioServer.get_bus_volume_db(bus) + linear_to_db(_hush))
+		AudioServer.set_bus_volume_db(bus, AudioServer.get_bus_volume_db(bus) + linear_to_db(left))
 	_set_layer(_lapping, (1.0 - wet) if swims else 0.0, -13.0)
 	var going: float = swimmer.current.length() if alone and swims else 0.0
 	_set_layer(_rush, wet * smoothstep(0.8, 5.5, going), -11.0)
 	# The deep empties out: its groan is all that's left in it.
+	deep = maxf(deep, out)
+	_groan(out)
 	_set_layer(_hum, wet * (1.0 - 0.5 * short) * (1.0 - 0.8 * deep), -20.0)
 	_set_layer(_crackle, wet * (1.0 - deep) * (1.0 - 0.7 * short), -6.0)
 	_set_layer(_abyss, wet * deep, -13.0)
@@ -268,6 +277,15 @@ func _leapt(_at: Vector3, speed: float) -> void:
 
 func _came_ashore(_at: Vector3) -> void:
 	_splash(-22.0, 1.3)
+
+
+# Once each time they go out there, heard only from under the water.
+func _groan(out: float) -> void:
+	if out < 0.15:
+		_groaned = false
+	elif out > 0.55 and wet > 0.5 and not _groaned:
+		_groaned = true
+		play(GROAN, -9.0, 0.55, 0.02)
 
 
 func _heart(delta: float, short: float) -> void:

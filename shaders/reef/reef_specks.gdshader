@@ -8,6 +8,8 @@ uniform vec3 middle;
 uniform vec3 drift;
 uniform float deep = 0.0;
 uniform float box = 22.0;
+// How the water moves, in metres a second: in a strong current they are drawn out along it.
+uniform vec3 pull = vec3(0.0);
 varying float shown;
 varying float hue;
 
@@ -25,7 +27,18 @@ void vertex() {
 	shown *= 1.0 - smoothstep(-0.05, 0.05, middle.y + at.y);
 	size *= shown;
 	hue = own.w;
-	VERTEX = middle + at + (INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y) * size;
+	vec3 right = INV_VIEW_MATRIX[0].xyz;
+	vec3 up = INV_VIEW_MATRIX[1].xyz;
+	float strong = smoothstep(1.0, 5.0, length(pull));
+	if (strong > 0.0) {
+		vec3 along = normalize(pull);
+		vec3 across = cross(along, at / max(far, 0.001));
+		if (length(across) > 0.05) {
+			right = along * mix(1.0, 26.0, strong);
+			up = normalize(across);
+		}
+	}
+	VERTEX = middle + at + (right * VERTEX.x + up * VERTEX.y) * size;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(VERTEX, 1.0);
 }
 
