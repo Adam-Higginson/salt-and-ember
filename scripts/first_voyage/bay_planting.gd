@@ -15,10 +15,13 @@ const ROW_ROOT: Vector2 = Vector2(-6.0, 50.0)
 ## Where the row's trunks meet the ground.
 const ROW_FEET: Array[Vector2] = [
 	Vector2(-15.0, 49), Vector2(-9.5, 48), Vector2(-8.2, 50), Vector2(-4.0, 50), Vector2(-2.7, 50.5),
-	Vector2(-0.3, 50.5)]
-const OAK_HEADLAND: String = "res://assets/third_party/tripo/bay_oak_headland/model.glb"
+	Vector2(-0.3, 50.5), Vector2(4.1, 52.5), Vector2(5.6, 53.5), Vector2(9.0, 62), Vector2(10.6, 66)]
+## The oak that shelters the hut, and the one the sea wind has bent.
+const OAK_HUT: PackedScene = preload("res://assets/placeholder/bay/hut_oak.glb")
+const HUT_ROOT: Vector2 = Vector2(13.4, 58.6)
+const OAK_BENT: PackedScene = preload("res://assets/placeholder/bay/wind_oak.glb")
+const BENT_ROOT: Vector2 = Vector2(18.0, 48.4)
 const OAK_WOOD: String = "res://assets/third_party/tripo/bay_oak_wood/model.glb"
-const WIND_TREE: String = "res://assets/third_party/tripo/bay_wind_tree/model.glb"
 const CLIFF: String = "res://assets/third_party/tripo/bay_cliff/model.glb"
 ## Sheer broken slabs, where the first cliff is rounder and turfed.
 const CRAG: String = "res://assets/third_party/tripo/bay_crag/model.glb"
@@ -34,7 +37,6 @@ const GRASS: String = \
 
 ## The wood behind the bridge: right, ahead, height, turn.
 const WOOD: Array[Vector4] = [
-	Vector4(4, 51.8, 11, 40), Vector4(5.6, 53.4, 10, 190),
 	Vector4(8.2, 56, 10, 120), Vector4(-15.2, 37.6, 11.5, 250), Vector4(-2.4, 54.2, 12, 60),
 	Vector4(-6.2, 55, 12, 220), Vector4(1.8, 57.4, 12, 330), Vector4(-11.8, 51.2, 12, 10),
 	Vector4(-5.6, 59.5, 13, 45),
@@ -46,18 +48,15 @@ const WOOD: Array[Vector4] = [
 	Vector4(-8.2, 53.5, 11, 75), Vector4(2.6, 54.6, 11, 200),
 	Vector4(-10.2, 54.8, 12, 300), Vector4(6.4, 58.6, 11, 15), Vector4(-0.6, 56.4, 12, 250), Vector4(-16.2, 43.2, 11, 120),
 	Vector4(-4.4, 57.2, 12, 350), Vector4(4.6, 64.4, 12, 95)]
-## Trees the sea wind has bent, out along the cliff.
-const BENT: Array[Vector4] = [
-	Vector4(21.2, 51.4, 11.2, 0), Vector4(22.4, 52.6, 5.5, 25), Vector4(16.8, 48.2, 4.2, -20)]
 ## Cliffs: right, ahead, width, turn. They hide the cut faces of the ground.
 const CLIFFS: Array[Vector4] = [
 	Vector4(15, 48.8, 12.5, 0), Vector4(19.2, 51.6, 9, 24), Vector4(9.4, 48, 7, -18),
 	Vector4(22.4, 58.5, 13, 66), Vector4(23.2, 68, 14, 95), Vector4(12.6, 40.6, 12, -6),
 	Vector4(17.2, 42.4, 10.5, 18), Vector4(22, 45.6, 8, 40), Vector4(7.4, 41.2, 7.5, -16),
 	Vector4(92, 200, 13, 0), Vector4(101, 203, 5, 40),
-	Vector4(21.6, 51.2, 7.5, 38)]
-const CLIFF_FOOT: Array[float] = [4.6, 4.2, 5.2, 0.6, 0.1, -0.2, -0.6, -1.0, 0.2, -1.6, -1.4, 0.4]
-const CLIFF_TALL: Array[float] = [7.6, 8.4, 3.6, 12.9, 13.4, 6.9, 6.7, 3.6, 5.4, 8.6, 3.4, 9.2]
+	Vector4(20.6, 51.0, 7.0, 12)]
+const CLIFF_FOOT: Array[float] = [4.6, 4.2, 5.2, 0.6, 0.1, -0.2, -0.6, -1.0, 0.2, -1.6, -1.4, -0.4]
+const CLIFF_TALL: Array[float] = [7.6, 8.4, 3.6, 12.9, 13.4, 6.9, 6.7, 3.6, 5.4, 8.6, 3.4, 10.4]
 ## The headland itself, shaped from the painting.
 const HEADLAND: String = "res://assets/third_party/tripo/bay_headland/model.glb"
 ## Which of the cliffs are the sheer kind.
@@ -125,9 +124,7 @@ const SPRAY: Shader = preload("res://shaders/oak_spray.gdshader")
 const SPRAY_ART: Texture2D = preload("res://assets/placeholder/shrine_wood/oak_spray.png")
 ## Where each tree's leaves grow (tools/terrain/bay/leaf_spots.py).
 const LEAVES: Dictionary[String, String] = {
-	OAK_HEADLAND: "res://assets/third_party/tripo/bay_oak_headland/leaves.res",
 	OAK_WOOD: "res://assets/third_party/tripo/bay_oak_wood/leaves.res",
-	WIND_TREE: "res://assets/third_party/tripo/bay_wind_tree/leaves.res",
 }
 const HUT_PATH: Array[Vector2] = [
 	Vector2(-0.6, 42), Vector2(3.1, 45.2), Vector2(6.6, 50.2), Vector2(8.6, 53.6), Vector2(12.2, 54.2),
@@ -155,6 +152,10 @@ const ALIVE: Dictionary[StringName, Variant] = {
 
 ## The old oaks' bark, inked and mossy.
 const BARK: Shader = preload("res://shaders/oak_bark.gdshader")
+## Where the wood is dim: right, ahead, height. And the light that is missing there.
+const SHADES: Array[Vector3] = [
+	Vector3(-11.5, 54, 13), Vector3(-4.0, 55, 13), Vector3(3.0, 59, 14), Vector3(-17, 46, 12)]
+const SUN_TAKEN: Color = Color(1.0, 0.66, 0.5)
 ## The painter's slate, for the round boulders.
 const SLATE: Color = Color(0.8, 0.76, 0.86)
 ## Right of this the rocks are the headland's broken ones. Left of it they are worn round.
@@ -205,14 +206,15 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	_traced(OAK_PAIR, PAIR_ROOT, 1.0, 0.3, _bark(Color(0.86, 0.88, 0.88), 0.78, 0.5))
 	_trunk(-12.7, 44.0, 0.8)
 	_trunk(-11.3, 43.8, 0.5)
-	_traced(OAK_ROW, ROW_ROOT, 1.0, 0.2, _bark(Color(0.95, 1.08, 1.1), 0.62, 0.45))
+	_traced(OAK_ROW, ROW_ROOT, 1.0, 0.4, _bark(Color(0.95, 1.08, 1.1), 0.62, 0.45))
 	for foot: Vector2 in ROW_FEET:
 		_trunk(foot.x, foot.y, 0.45)
-	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.7, 60.9, 16.4, 0.0, 3.0)
-	_trunk(11.5, 60.6, 1.6)
-	_ink(old, Color.WHITE, 0.55, 0.6)
+	var old: Node3D = _traced(OAK_HUT, HUT_ROOT, 1.1, 0.45, _bark(Color.WHITE, 0.74, 0.5))
+	_trunk(HUT_ROOT.x, HUT_ROOT.y, 1.6)
+	_traced(OAK_BENT, BENT_ROOT, 0.8, 0.45, _bark(Color(0.9, 0.92, 0.95), 0.5, 0.5))
+	_shade_the_wood()
 	_keep_the_camera_out(giant, BayFrame.point(OAK_ROOT.x, OAK_ROOT.y, 2.4))
-	_keep_the_camera_out(old, old.position)
+	_keep_the_camera_out(old, BayFrame.point(HUT_ROOT.x, HUT_ROOT.y, 13.6))
 	_player = world.walk.player
 	for tree: Vector4 in WOOD:
 		# Room to walk, and for the camera that follows.
@@ -221,8 +223,6 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 			continue
 		_slender(tree)
 		_trunk(tree.x, tree.y, 0.45)
-	for tree: Vector4 in BENT:
-		_tree(WIND_TREE, tree.x, tree.y, tree.z, tree.w, 0.3)
 	_make_solid(_stand(HEADLAND, BayFrame.point(16.6, 45.2, -0.5), Vector3(16, 12.9, 19.5), 0))
 	for i: int in CLIFFS.size():
 		if i in [0, 1, 5, 6, 7]:
@@ -280,17 +280,19 @@ func _stand(path: String, at: Vector3, extent: Vector3, turn: float,
 	return made
 
 
-func _tree(path: String, right: float, ahead: float, tall: float, turn: float, sink: float,
-		glow: Color = LEAF_GLOW, spray: float = 0.9, gold: float = 0.3) -> ThirdPartyModel:
-	var made: ThirdPartyModel = ThirdPartyModel.new()
-	made.path = path
-	made.fit_size = Vector3(tall * 4.0, tall, tall * 4.0)
-	made.double_sided = true
-	made.position = BayFrame.point(right, ahead, _height(right, ahead) - sink)
-	made.rotation.y = BayFrame.FACING - PI / 2 + deg_to_rad(turn)
-	add_child(made)
-	_leaf(made, glow, spray, gold)
-	return made
+# Takes the sun's warmth out from under the trees, so the wood is as dim and blue-green as the
+# painting's.
+func _shade_the_wood() -> void:
+	for spot: Vector3 in SHADES:
+		var shade: OmniLight3D = OmniLight3D.new()
+		shade.light_negative = true
+		shade.light_color = SUN_TAKEN
+		shade.light_energy = 1.1
+		shade.light_specular = 0.0
+		shade.omni_range = 13.0
+		shade.omni_attenuation = 0.8
+		shade.position = BayFrame.point(spot.x, spot.y, spot.z)
+		add_child(shade)
 
 
 # An oak traced from the painting, its bark and leaves drawn here. Its heights are above the sea.
