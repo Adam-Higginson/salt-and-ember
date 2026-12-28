@@ -56,6 +56,8 @@ Audio made on the ElevenLabs paid plan (elevenlabs.io), under its commercial lic
   The player's knife, pan and dodge (eleven_text_to_sound_v2, mixed with original
   instrumental layers) and their hurt cries (eleven_text_to_sound_v3). Kept out of the
   public repository.
+Rockclaw uses six edited ElevenLabs Sound Effects v2 mixes (elevenlabs.io),
+  with original synthesised impacts. Recordings are kept in the private art pack.
 The chain launchers use three edited ElevenLabs Sound Effects v2 mixes
   (elevenlabs.io, 26 December 2026). Winch, tension and loose chain recordings
   are kept in the private art pack. Public builds use bundled effects.
