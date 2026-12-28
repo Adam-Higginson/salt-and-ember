@@ -5,6 +5,31 @@
 [ext_resource type="Script" path="res://scripts/terrain/grass_clearing.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/people/room_floor.gd" id="4"]
 
+[ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_look.gd" id="x0"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/outside.glb" id="x1"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/down.glb" id="x2"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/up.glb" id="x3"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/bridge.glb" id="x4"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/glass.glb" id="x5"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/door.glb" id="x6"]
+[ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_sign.gd" id="x7"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/sign.glb" id="x8"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/table.glb" id="x9"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/supper.glb" id="x10"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/lamp.glb" id="x11"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/stool.glb" id="x12"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/flowers.glb" id="x13"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/chamberstick.tscn" id="x14"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/log_basket.tscn" id="x15"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/round_rag_rug.tscn" id="x16"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="x17"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="x18"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/chimney_smoke.tscn" id="x19"]
+[ext_resource type="Script" path="res://scripts/terrain/quay_wall.gd" id="x20"]
+[ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_quay.gd" id="x21"]
+[ext_resource type="Shader" path="res://shaders/hearth_flame.gdshader" id="x22"]
+[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="x23"]
+
 [sub_resource type="StandardMaterial3D" id="stone"]
 albedo_color = Color(0.78, 0.76, 0.72, 1)
 roughness = 0.95
@@ -67,8 +92,148 @@ size = Vector3(1, 0.8, 0.06)
 [sub_resource type="ConvexPolygonShape3D" id="Ramp"]
 points = PackedVector3Array(0.8, 0, 5.27, -3, 3, 5.27, -3, 2.7, 5.27, 0.35, -0.02, 5.27, 0.8, 0, 6.2, -3, 3, 6.2, -3, 2.7, 6.2, 0.35, -0.02, 6.2)
 
+[sub_resource type="BoxShape3D" id="Wall0"]
+size = Vector3(2.497, 0.72, 0.42)
+
+[sub_resource type="BoxShape3D" id="Wall1"]
+size = Vector3(2.3404, 0.72, 0.42)
+
+[sub_resource type="BoxShape3D" id="Wall2"]
+size = Vector3(2.1256, 0.72, 0.42)
+
+[sub_resource type="BoxShape3D" id="Wall3"]
+size = Vector3(1.8008, 0.72, 0.42)
+
+[sub_resource type="ShaderMaterial" id="MFlame0"]
+shader = ExtResource("x22")
+shader_parameter/seed = 0.3
+shader_parameter/intensity = 1.3
+shader_parameter/speed = 1.6
+
+[sub_resource type="QuadMesh" id="QFlame0"]
+material = SubResource("MFlame0")
+size = Vector2(0.44, 0.56)
+
+[sub_resource type="ShaderMaterial" id="MFlame1"]
+shader = ExtResource("x22")
+shader_parameter/seed = 2.0
+shader_parameter/intensity = 1.3
+shader_parameter/speed = 1.6
+
+[sub_resource type="QuadMesh" id="QFlame1"]
+material = SubResource("MFlame1")
+size = Vector2(0.3, 0.42)
+
+[sub_resource type="ShaderMaterial" id="MFlame2"]
+shader = ExtResource("x22")
+shader_parameter/seed = 3.6999999999999997
+shader_parameter/intensity = 1.3
+shader_parameter/speed = 1.6
+
+[sub_resource type="QuadMesh" id="QFlame2"]
+material = SubResource("MFlame2")
+size = Vector2(0.32, 0.46)
+
+[sub_resource type="ShaderMaterial" id="MFlame3"]
+shader = ExtResource("x22")
+shader_parameter/seed = 5.3999999999999995
+shader_parameter/intensity = 1.3
+shader_parameter/speed = 1.6
+
+[sub_resource type="QuadMesh" id="QFlame3"]
+material = SubResource("MFlame3")
+size = Vector2(0.34, 0.5)
+
+[sub_resource type="ShaderMaterial" id="MFlame4"]
+shader = ExtResource("x22")
+shader_parameter/seed = 7.1
+shader_parameter/intensity = 1.3
+shader_parameter/speed = 1.6
+
+[sub_resource type="QuadMesh" id="QFlame4"]
+material = SubResource("MFlame4")
+size = Vector2(0.24, 0.3)
+
+[sub_resource type="ShaderMaterial" id="MFlame5"]
+shader = ExtResource("x22")
+shader_parameter/seed = 8.8
+shader_parameter/intensity = 1.3
+shader_parameter/speed = 1.6
+
+[sub_resource type="QuadMesh" id="QFlame5"]
+material = SubResource("MFlame5")
+size = Vector2(0.2, 0.26)
+
+[sub_resource type="ShaderMaterial" id="MFlame6"]
+shader = ExtResource("x22")
+shader_parameter/seed = 10.5
+shader_parameter/intensity = 1.3
+shader_parameter/speed = 1.6
+
+[sub_resource type="QuadMesh" id="QFlame6"]
+material = SubResource("MFlame6")
+size = Vector2(0.2, 0.28)
+
+[sub_resource type="ShaderMaterial" id="MBayFlame"]
+shader = ExtResource("x22")
+shader_parameter/seed = 0.7
+shader_parameter/intensity = 1.1
+shader_parameter/speed = 0.5
+
+[sub_resource type="QuadMesh" id="QBayFlame"]
+material = SubResource("MBayFlame")
+size = Vector2(0.05, 0.1)
+
+[sub_resource type="ShaderMaterial" id="MMantelFlame"]
+shader = ExtResource("x22")
+shader_parameter/seed = 2.8
+shader_parameter/intensity = 1.1
+shader_parameter/speed = 0.5
+
+[sub_resource type="QuadMesh" id="QMantelFlame"]
+material = SubResource("MMantelFlame")
+size = Vector2(0.05, 0.1)
+
+[sub_resource type="ShaderMaterial" id="MCandleFlame"]
+shader = ExtResource("x22")
+shader_parameter/seed = 4.9
+shader_parameter/intensity = 1.1
+shader_parameter/speed = 0.5
+
+[sub_resource type="QuadMesh" id="QCandleFlame"]
+material = SubResource("MCandleFlame")
+size = Vector2(0.04000000000000001, 0.08000000000000002)
+
+[sub_resource type="ShaderMaterial" id="MBedsideFlame"]
+shader = ExtResource("x22")
+shader_parameter/seed = 7.000000000000001
+shader_parameter/intensity = 1.1
+shader_parameter/speed = 0.5
+
+[sub_resource type="QuadMesh" id="QBedsideFlame"]
+material = SubResource("MBedsideFlame")
+size = Vector2(0.04000000000000001, 0.08000000000000002)
+
+[sub_resource type="StandardMaterial3D" id="LampGlass"]
+transparency = 1
+albedo_color = Color(1, 0.86, 0.6, 0.16)
+emission_enabled = true
+emission = Color(1, 0.55, 0.2, 1)
+emission_energy_multiplier = 0.12
+roughness = 0.08
+cull_mode = 2
+
+[sub_resource type="CylinderMesh" id="LampChimney"]
+material = SubResource("LampGlass")
+top_radius = 0.024
+bottom_radius = 0.036
+height = 0.2
+radial_segments = 20
+cap_top = false
+cap_bottom = false
+
 [node name="NeedleAndNet" type="Node3D"]
-editor_description = "The Needle & Net, greybox (#1154). +X is the bakery side, -X the cove, +Z the cliff. The ground under it is opened by its script in First Voyage only."
+editor_description = "The Needle & Net (#1154). What you see is under Look; the hidden boxes carry feet and shadows. +X is the bakery side, -X the cove, +Z the cliff. The ground under it is opened by its script in First Voyage only."
 position = Vector3(10, 1.62, 12.7)
 script = ExtResource("1")
 
@@ -80,6 +245,7 @@ editor_description = "The hill grass keeps off the front of the roof. Behind it,
 
 [node name="Shell" type="CSGCombiner3D" parent="."]
 use_collision = true
+cast_shadow = 3
 
 [node name="BakeryWall" type="CSGPolygon3D" parent="Shell"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.85, 0, 0)
@@ -121,21 +287,35 @@ position = Vector3(0, 2.55, 6.35)
 size = Vector3(7.7, 5.5, 0.3)
 material = SubResource("stone")
 
-[node name="Flagstones" type="CSGBox3D" parent="Shell"]
+[node name="Floors" type="CSGCombiner3D" parent="."]
+use_collision = true
+layers = 0
+cast_shadow = 0
+
+[node name="Flagstones" type="CSGBox3D" parent="Floors"]
 position = Vector3(0, -0.1, 3.25)
 size = Vector3(7.7, 0.2, 5.9)
 material = SubResource("floor")
+use_collision = true
+layers = 0
+cast_shadow = 0
 
-[node name="LoftFloor" type="CSGBox3D" parent="Shell"]
+[node name="LoftFloor" type="CSGBox3D" parent="Floors"]
 position = Vector3(0, 2.91, 3.25)
 size = Vector3(7.7, 0.18, 5.9)
 material = SubResource("pine")
+use_collision = true
+layers = 0
+cast_shadow = 0
 
-[node name="Stairwell" type="CSGBox3D" parent="Shell"]
+[node name="Stairwell" type="CSGBox3D" parent="Floors"]
 position = Vector3(-1.55, 2.95, 5.725)
 size = Vector3(2.9, 0.5, 0.95)
 material = SubResource("pine")
+use_collision = true
 operation = 2
+layers = 0
+cast_shadow = 0
 
 [node name="FrontRoof" type="CSGPolygon3D" parent="Shell"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4.45, 0, 0)
@@ -160,14 +340,16 @@ position = Vector3(-0.5, 4.225, 0.26)
 size = Vector3(1.7, 1.45, 0.12)
 material = SubResource("stone")
 
-[node name="DormerSideA" type="CSGBox3D" parent="Shell"]
-position = Vector3(0.31, 4.225, 1.1)
-size = Vector3(0.12, 1.45, 1.8)
+[node name="DormerSideA" type="CSGPolygon3D" parent="Shell"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.25, 0, 0)
+polygon = PackedVector2Array(0.2, 3.5, 0.2, 4.95, 2, 4.95)
+depth = 0.12
 material = SubResource("stone")
 
-[node name="DormerSideB" type="CSGBox3D" parent="Shell"]
-position = Vector3(-1.31, 4.225, 1.1)
-size = Vector3(0.12, 1.45, 1.8)
+[node name="DormerSideB" type="CSGPolygon3D" parent="Shell"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.37, 0, 0)
+polygon = PackedVector2Array(0.2, 3.5, 0.2, 4.95, 2, 4.95)
+depth = 0.12
 material = SubResource("stone")
 
 [node name="DormerWindow" type="CSGBox3D" parent="Shell"]
@@ -196,6 +378,8 @@ polygon = PackedVector2Array(-2, -0.05, -1.5, 0.8, 0.5, 0.8, 1, -0.05, 0.9, -0.0
 depth = 0.85
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Head" type="CSGPolygon3D" parent="Bay"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 2.6, 0)
@@ -203,6 +387,8 @@ polygon = PackedVector2Array(-2, -0.05, -1.5, 0.8, 0.5, 0.8, 1, -0.05, 0.9, -0.0
 depth = 0.25
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="BayRoof" type="CSGPolygon3D" parent="Bay"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 2.78, 0)
@@ -210,6 +396,8 @@ polygon = PackedVector2Array(-2.2, -0.05, -1.62, 1, 0.62, 1, 1.2, -0.05)
 depth = 0.18
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="BayFloor" type="CSGPolygon3D" parent="Bay"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
@@ -217,42 +405,56 @@ polygon = PackedVector2Array(-2, -0.35, -1.5, 0.8, 0.5, 0.8, 1, -0.35)
 depth = 0.2
 material = SubResource("floor")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Post0" type="CSGBox3D" parent="Bay"]
 position = Vector3(-1.97, 1.6, 0)
 size = Vector3(0.1, 1.5, 0.08)
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Post1" type="CSGBox3D" parent="Bay"]
 position = Vector3(-1.5, 1.6, -0.76)
 size = Vector3(0.1, 1.5, 0.08)
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Post2" type="CSGBox3D" parent="Bay"]
 position = Vector3(-0.83, 1.6, -0.76)
 size = Vector3(0.1, 1.5, 0.08)
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Post3" type="CSGBox3D" parent="Bay"]
 position = Vector3(-0.17, 1.6, -0.76)
 size = Vector3(0.1, 1.5, 0.08)
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Post4" type="CSGBox3D" parent="Bay"]
 position = Vector3(0.5, 1.6, -0.76)
 size = Vector3(0.1, 1.5, 0.08)
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Post5" type="CSGBox3D" parent="Bay"]
 position = Vector3(0.97, 1.6, 0)
 size = Vector3(0.1, 1.5, 0.08)
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Bench" type="CSGPolygon3D" parent="Bay"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.45, 0)
@@ -260,6 +462,8 @@ polygon = PackedVector2Array(-1.88, -0.1, -1.42, 0.7, 0.42, 0.7, 0.88, -0.1, 0.5
 depth = 0.45
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Panes" type="StaticBody3D" parent="."]
 
@@ -298,95 +502,127 @@ position = Vector3(3.035, 1.1, 0.885)
 size = Vector3(0.07, 2.2, 1.13)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="BarFront" type="CSGBox3D" parent="Fittings"]
 position = Vector3(2.335, 0.475, 2.955)
 size = Vector3(0.57, 0.95, 1.65)
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="BarReturn" type="CSGBox3D" parent="Fittings"]
 position = Vector3(3.01, 0.475, 2.365)
 size = Vector3(0.78, 0.95, 0.47)
 material = SubResource("teal")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="BackShelf" type="CSGBox3D" parent="Fittings"]
-position = Vector3(3.675, 1.05, 3.225)
-size = Vector3(0.35, 2.1, 2.65)
+position = Vector3(3.675, 1.05, 3.5)
+size = Vector3(0.35, 2.1, 2.16)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="PantryWallA" type="CSGBox3D" parent="Fittings"]
 position = Vector3(3.625, 1.41, 4.98)
 size = Vector3(0.45, 2.82, 0.1)
 material = SubResource("stone")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="PantryWallB" type="CSGBox3D" parent="Fittings"]
 position = Vector3(2.09, 1.41, 4.98)
 size = Vector3(0.68, 2.82, 0.1)
 material = SubResource("stone")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="PantryHead" type="CSGBox3D" parent="Fittings"]
 position = Vector3(2.915, 2.485, 4.98)
 size = Vector3(0.97, 0.67, 0.1)
 material = SubResource("stone")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="PantrySide" type="CSGBox3D" parent="Fittings"]
 position = Vector3(1.7, 1.41, 5.565)
 size = Vector3(0.1, 2.82, 1.27)
 material = SubResource("stone")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="PantryShelf" type="CSGBox3D" parent="Fittings"]
 position = Vector3(2.575, 0.95, 6.05)
 size = Vector3(1.45, 1.9, 0.3)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Barrels" type="CSGBox3D" parent="Fittings"]
 position = Vector3(3.625, 0.45, 5.625)
 size = Vector3(0.45, 0.9, 1.05)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Hearth" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-3.5, 1.41, 2.02)
 size = Vector3(0.7, 2.82, 1.56)
 material = SubResource("stone")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Fire" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-3.16, 0.675, 2.025)
 size = Vector3(0.08, 0.85, 0.85)
 material = SubResource("fire")
+layers = 0
+cast_shadow = 0
 
 [node name="Hearthstone" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-2.95, 0.09, 2.02)
 size = Vector3(0.4, 0.18, 1.56)
 material = SubResource("stone")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Mantel" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-3.05, 1.59, 2.02)
 size = Vector3(0.3, 0.18, 1.76)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Breast" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-3.55, 4, 2.02)
 size = Vector3(0.6, 2, 1.36)
 material = SubResource("stone")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Chimney" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-3.5, 5.65, 2.025)
 size = Vector3(0.8, 2.7, 1.05)
 material = SubResource("stone")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="BayTable" type="CSGCylinder3D" parent="Fittings"]
 position = Vector3(-0.5, 0.37, 0.42)
@@ -395,6 +631,8 @@ height = 0.74
 sides = 20
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="SpareStool" type="CSGCylinder3D" parent="Fittings"]
 position = Vector3(-0.5, 0.23, 1.42)
@@ -403,6 +641,8 @@ height = 0.46
 sides = 20
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="FireTable" type="CSGCylinder3D" parent="Fittings"]
 position = Vector3(-1.95, 0.37, 4)
@@ -411,6 +651,8 @@ height = 0.74
 sides = 20
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="FireStool0" type="CSGCylinder3D" parent="Fittings"]
 position = Vector3(-1, 0.23, 4)
@@ -419,6 +661,8 @@ height = 0.46
 sides = 20
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="FireStool1" type="CSGCylinder3D" parent="Fittings"]
 position = Vector3(-2.9, 0.23, 4)
@@ -427,6 +671,8 @@ height = 0.46
 sides = 20
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="FireStool2" type="CSGCylinder3D" parent="Fittings"]
 position = Vector3(-1.95, 0.23, 3.05)
@@ -435,6 +681,8 @@ height = 0.46
 sides = 20
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="BarStool0" type="CSGCylinder3D" parent="Fittings"]
 position = Vector3(1.68, 0.31, 2.55)
@@ -443,6 +691,8 @@ height = 0.62
 sides = 20
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="BarStool1" type="CSGCylinder3D" parent="Fittings"]
 position = Vector3(1.68, 0.31, 3.35)
@@ -451,81 +701,113 @@ height = 0.62
 sides = 20
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Step01" type="CSGBox3D" parent="Fittings"]
 position = Vector3(0.625, 0.1, 5.735)
 size = Vector3(0.25, 0.2, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step02" type="CSGBox3D" parent="Fittings"]
 position = Vector3(0.375, 0.2, 5.735)
 size = Vector3(0.25, 0.4, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step03" type="CSGBox3D" parent="Fittings"]
 position = Vector3(0.125, 0.3, 5.735)
 size = Vector3(0.25, 0.6, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step04" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-0.125, 0.675, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step05" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-0.375, 0.875, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step06" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-0.625, 1.075, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step07" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-0.875, 1.275, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step08" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-1.125, 1.475, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step09" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-1.375, 1.675, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step10" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-1.625, 1.875, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step11" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-1.875, 2.075, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step12" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-2.125, 2.275, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step13" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-2.375, 2.475, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step14" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-2.625, 2.675, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="Step15" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-2.875, 2.875, 5.735)
 size = Vector3(0.25, 0.25, 0.93)
 material = SubResource("wood")
+layers = 0
+cast_shadow = 0
 
 [node name="StairRamp" type="StaticBody3D" parent="." groups=["walkable"]]
 
@@ -537,113 +819,143 @@ position = Vector3(0.35, 0.77, 5.22)
 size = Vector3(0.06, 0.9, 0.06)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Baluster1" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-0.31, 1.298, 5.22)
 size = Vector3(0.06, 0.9, 0.06)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Baluster2" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-0.97, 1.826, 5.22)
 size = Vector3(0.06, 0.9, 0.06)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Baluster3" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-1.63, 2.354, 5.22)
 size = Vector3(0.06, 0.9, 0.06)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Baluster4" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-2.29, 2.882, 5.22)
 size = Vector3(0.06, 0.9, 0.06)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Baluster5" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-2.95, 3.41, 5.22)
 size = Vector3(0.06, 0.9, 0.06)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="UnderStair" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-1.75, 0.6, 5.295)
 size = Vector3(2.5, 1.2, 0.05)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="LandingRail" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-1.525, 3.45, 5.2)
 size = Vector3(2.95, 0.9, 0.06)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="LandingRailEnd" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-0.07, 3.45, 5.715)
 size = Vector3(0.06, 0.9, 0.97)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="PartitionA" type="CSGBox3D" parent="Fittings"]
-position = Vector3(0.725, 4.375, 4.09)
-size = Vector3(6.25, 2.75, 0.08)
+position = Vector3(2.3, 4.375, 4.09)
+size = Vector3(3.1, 2.75, 0.08)
 material = SubResource("stone")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
-[node name="PartitionB" type="CSGBox3D" parent="Fittings"]
-position = Vector3(-3.6, 4.375, 4.09)
-size = Vector3(0.5, 2.75, 0.08)
-material = SubResource("stone")
+[node name="PartitionRail" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.825, 3.475, 4.09)
+size = Vector3(3.15, 0.95, 0.06)
+material = SubResource("rail")
 use_collision = true
-
-[node name="PartitionHead" type="CSGBox3D" parent="Fittings"]
-position = Vector3(-2.875, 5.35, 4.09)
-size = Vector3(0.95, 0.8, 0.08)
-material = SubResource("stone")
-use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="LinenPress" type="CSGBox3D" parent="Fittings"]
 position = Vector3(3.125, 3.9, 5.975)
 size = Vector3(1.45, 1.8, 0.45)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="LinenShelf" type="CSGBox3D" parent="Fittings"]
 position = Vector3(3.625, 3.65, 5)
 size = Vector3(0.45, 1.3, 1.2)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Bed" type="CSGBox3D" parent="Fittings"]
 position = Vector3(2.85, 3.25, 2.9)
 size = Vector3(1.7, 0.5, 2.1)
 material = SubResource("cloth")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Bedhead" type="CSGBox3D" parent="Fittings"]
 position = Vector3(2.85, 3.55, 3.995)
 size = Vector3(1.7, 1.1, 0.09)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Bedside" type="CSGBox3D" parent="Fittings"]
 position = Vector3(1.625, 3.275, 3.725)
 size = Vector3(0.45, 0.55, 0.45)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Rug" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-0.3, 3.01, 2.65)
 size = Vector3(2.4, 0.02, 1.3)
 material = SubResource("person")
+layers = 0
+cast_shadow = 0
 
 [node name="Desk" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-0.5, 3.37, 0.675)
 size = Vector3(1.8, 0.74, 0.55)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="DeskStool" type="CSGCylinder3D" parent="Fittings"]
 position = Vector3(-0.5, 3.225, 1.35)
@@ -652,36 +964,32 @@ height = 0.45
 sides = 20
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Chest" type="CSGBox3D" parent="Fittings"]
 position = Vector3(2.75, 3.25, 0.725)
 size = Vector3(1.7, 0.5, 0.55)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Washstand" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-2.6, 3.275, 0.725)
 size = Vector3(1.4, 0.55, 0.55)
 material = SubResource("wood")
 use_collision = true
-
-[node name="SignArm" type="CSGBox3D" parent="Fittings"]
-position = Vector3(3.4, 3, -0.55)
-size = Vector3(0.1, 0.1, 1.1)
-material = SubResource("teal")
-use_collision = true
-
-[node name="Sign" type="CSGBox3D" parent="Fittings"]
-position = Vector3(3.4, 2.475, -0.625)
-size = Vector3(0.08, 0.75, 0.85)
-material = SubResource("teal")
-use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Seat" type="CSGBox3D" parent="Fittings"]
 position = Vector3(-3.15, 0.225, -0.3)
 size = Vector3(1.2, 0.45, 0.4)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="Quay" type="StaticBody3D" parent="." groups=["walkable"]]
 
@@ -691,6 +999,8 @@ polygon = PackedVector2Array(3.6, 2.1, 1.4, 3, -0.8, 3.3, -2.8, 3.15, -4.35, 2.5
 depth = 2.3
 material = SubResource("quay")
 use_collision = false
+layers = 0
+cast_shadow = 0
 
 [node name="MapGround" type="Node3D" parent="Stone"]
 script = ExtResource("2")
@@ -700,122 +1010,401 @@ transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -1.75, 0)
 depth = 3.5
 polygon = PackedVector2Array(3.6, 2.1, 1.4, 3, -0.8, 3.3, -2.8, 3.15, -4.35, 2.5, -4.35, -1.2, -3.9, -1.2, -3.9, -0.1, 3.6, -0.1)
 
-[node name="SeaWall1" type="CSGBox3D" parent="."]
-position = Vector3(2.5, 0.36, -2.55)
-rotation = Vector3(0, 2.7533, 0)
-size = Vector3(2.527, 0.72, 0.42)
-material = SubResource("quay")
-use_collision = true
-
-[node name="SeaWall2" type="CSGBox3D" parent="."]
-position = Vector3(0.3, 0.36, -3.15)
-rotation = Vector3(0, 3.0061, 0)
-size = Vector3(2.3704, 0.72, 0.42)
-material = SubResource("quay")
-use_collision = true
-
-[node name="SeaWall3" type="CSGBox3D" parent="."]
-position = Vector3(-1.8, 0.36, -3.225)
-rotation = Vector3(0, -3.0667, 0)
-size = Vector3(2.1556, 0.72, 0.42)
-material = SubResource("quay")
-use_collision = true
-
-[node name="SeaWall4" type="CSGBox3D" parent="."]
-position = Vector3(-3.575, 0.36, -2.825)
-rotation = Vector3(0, -2.7445, 0)
-size = Vector3(1.8308, 0.72, 0.42)
-material = SubResource("quay")
-use_collision = true
-
 [node name="Footbridge" type="CSGBox3D" parent="." groups=["walkable"]]
 transform = Transform3D(0.9756, 0.2195, 0, -0.2195, 0.9756, 0, 0, 0, 1, -5.9, 0.3, -1.55)
 size = Vector3(3.38, 0.12, 1.5)
 material = SubResource("wood")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="SeaPost0" type="CSGBox3D" parent="."]
 position = Vector3(-4.3, -0.3, -2.27)
 size = Vector3(0.14, 2.6, 0.14)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="SeaPost1" type="CSGBox3D" parent="."]
 position = Vector3(-5.9, 0.06, -2.27)
 size = Vector3(0.14, 2.6, 0.14)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="SeaPost2" type="CSGBox3D" parent="."]
 position = Vector3(-7.5, 0.42, -2.27)
 size = Vector3(0.14, 2.6, 0.14)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="SeaRope" type="CSGBox3D" parent="."]
 transform = Transform3D(0.9756, 0.2195, 0, -0.2195, 0.9756, 0, 0, 0, 1, -5.9, 1.21, -2.27)
 size = Vector3(3.28, 0.05, 0.05)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="LandPost0" type="CSGBox3D" parent="."]
 position = Vector3(-4.3, -0.3, -0.83)
 size = Vector3(0.14, 2.6, 0.14)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="LandPost1" type="CSGBox3D" parent="."]
 position = Vector3(-5.9, 0.06, -0.83)
 size = Vector3(0.14, 2.6, 0.14)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="LandPost2" type="CSGBox3D" parent="."]
 position = Vector3(-7.5, 0.42, -0.83)
 size = Vector3(0.14, 2.6, 0.14)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
 [node name="LandRope" type="CSGBox3D" parent="."]
 transform = Transform3D(0.9756, 0.2195, 0, -0.2195, 0.9756, 0, 0, 0, 1, -5.9, 1.21, -0.83)
 size = Vector3(3.28, 0.05, 0.05)
 material = SubResource("rail")
 use_collision = true
+layers = 0
+cast_shadow = 0
 
-[node name="StandIns" type="Node3D" parent="."]
-editor_description = "Grey people for scale. Not in the finished inn."
+[node name="Look" type="Node3D" parent="." node_paths=PackedStringArray("lamps", "fire", "flames", "lamp_flames", "rooms", "panes")]
+script = ExtResource("x0")
+lamps = [NodePath("BayGlow"), NodePath("MantelGlow"), NodePath("CandleGlow"), NodePath("LoftGlow"), NodePath("DoorSpill"), NodePath("BaySpill")]
+fire = NodePath("FireGlow")
+flames = [NodePath("Flame0"), NodePath("Flame1"), NodePath("Flame2"), NodePath("Flame3"), NodePath("Flame4"), NodePath("Flame5"), NodePath("Flame6")]
+lamp_flames = [NodePath("BayFlame"), NodePath("MantelFlame"), NodePath("CandleFlame"), NodePath("BedsideFlame")]
+rooms = [NodePath("RoomDown"), NodePath("RoomUp")]
+panes = NodePath("Glass")
 
-[node name="StandIn0" type="CSGCylinder3D" parent="StandIns"]
-position = Vector3(3.05, 0.825, 3.1)
-radius = 0.2
-height = 1.65
-sides = 20
-material = SubResource("person")
+[node name="Outside" parent="Look" instance=ExtResource("x1")]
 
-[node name="StandIn1" type="CSGCylinder3D" parent="StandIns"]
-position = Vector3(0.75, 0.85, 0.85)
-radius = 0.2
-height = 1.7
-sides = 20
-material = SubResource("person")
+[node name="Down" parent="Look" instance=ExtResource("x2")]
 
-[node name="StandIn2" type="CSGCylinder3D" parent="StandIns"]
-position = Vector3(-1.75, 0.825, 0.95)
-radius = 0.2
-height = 1.65
-sides = 20
-material = SubResource("person")
+[node name="Up" parent="Look" instance=ExtResource("x3")]
 
-[node name="StandIn3" type="CSGCylinder3D" parent="StandIns"]
-position = Vector3(-2.3, 0.825, 3.2)
-radius = 0.2
-height = 1.65
-sides = 20
-material = SubResource("person")
+[node name="Bridge" parent="Look" instance=ExtResource("x4")]
 
-[node name="StandIn4" type="CSGCylinder3D" parent="StandIns"]
-position = Vector3(-1.2, 0.875, -2)
-radius = 0.2
-height = 1.75
-sides = 20
-material = SubResource("person")
+[node name="Glass" parent="Look" instance=ExtResource("x5")]
+
+[node name="Door" parent="Look" instance=ExtResource("x6")]
+position = Vector3(3.03, 0, 0.36)
+rotation = Vector3(0, 1.6232, 0)
+
+[node name="Sign" parent="Look" instance=ExtResource("x8")]
+script = ExtResource("x7")
+position = Vector3(4.86, 2.88, -0.16)
+
+[node name="BayTable" parent="Look" instance=ExtResource("x9")]
+position = Vector3(-0.5, 0, 0.42)
+rotation = Vector3(0, 0.3491, 0)
+
+[node name="Supper" parent="Look/BayTable" instance=ExtResource("x10")]
+position = Vector3(0, 0.74, 0)
+rotation = Vector3(0, -0.3491, 0)
+
+[node name="TableLamp" parent="Look/BayTable" instance=ExtResource("x11")]
+position = Vector3(0, 0.74, -0.04)
+
+[node name="FireTable" parent="Look" instance=ExtResource("x9")]
+position = Vector3(-1.95, 0, 4)
+rotation = Vector3(0, 0.9599, 0)
+
+[node name="SpareStool" parent="Look" instance=ExtResource("x12")]
+position = Vector3(-0.5, 0, 1.42)
+rotation = Vector3(0, 0.1745, 0)
+
+[node name="FireStool0" parent="Look" instance=ExtResource("x12")]
+position = Vector3(-1, 0, 4)
+
+[node name="FireStool1" parent="Look" instance=ExtResource("x12")]
+position = Vector3(-2.9, 0, 4)
+rotation = Vector3(0, 0.6458, 0)
+
+[node name="FireStool2" parent="Look" instance=ExtResource("x12")]
+position = Vector3(-1.95, 0, 3.05)
+rotation = Vector3(0, 1.2915, 0)
+
+[node name="BarStool0" parent="Look" instance=ExtResource("x12")]
+position = Vector3(1.68, 0, 2.75)
+rotation = Vector3(0, 0.1396, 0)
+scale = Vector3(1, 1.35, 1)
+
+[node name="BarStool1" parent="Look" instance=ExtResource("x12")]
+position = Vector3(1.68, 0, 3.45)
+rotation = Vector3(0, 0.5411, 0)
+scale = Vector3(1, 1.35, 1)
+
+[node name="FireTableFlowers" parent="Look/FireTable" instance=ExtResource("x13")]
+position = Vector3(0.12, 0.74, -0.2)
+
+[node name="Chamberstick" parent="Look/FireTable" instance=ExtResource("x14")]
+position = Vector3(-0.12, 0.741, 0.18)
+rotation = Vector3(0, 0.6981, 0)
+
+[node name="MantelFlowers" parent="Look" instance=ExtResource("x13")]
+position = Vector3(-3.03, 1.7, 2.45)
+rotation = Vector3(0, 1.2217, 0)
+scale = Vector3(1.7, 1.7, 1.7)
+
+[node name="MantelLamp" parent="Look" instance=ExtResource("x11")]
+position = Vector3(-3.02, 1.7, 1.5)
+
+[node name="LogBasket" parent="Look" instance=ExtResource("x15")]
+position = Vector3(-3.42, 0, 0.82)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="LoftRug" parent="Look" instance=ExtResource("x16")]
+position = Vector3(0.6, 3.004, 2.75)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="BarFlowers" parent="Look" instance=ExtResource("x13")]
+position = Vector3(3.2, 0.951, 2.36)
+rotation = Vector3(0, 1.9199, 0)
+scale = Vector3(1.3, 1.3, 1.3)
+
+[node name="BedsideCandle" parent="Look" instance=ExtResource("x14")]
+position = Vector3(1.55, 3.553, 3.76)
+rotation = Vector3(0, -0.5236, 0)
+
+[node name="DeskStool" parent="Look" instance=ExtResource("x12")]
+position = Vector3(-0.5, 3.003, 1.35)
+rotation = Vector3(0, 0.5236, 0)
+
+[node name="QuayFlowers" parent="Look" instance=ExtResource("x17")]
+position = Vector3(-3.72, 0, -0.95)
+rotation = Vector3(0, 3.1416, 0)
+scale = Vector3(0.62, 0.62, 0.62)
+
+[node name="HangingLantern" parent="." instance=ExtResource("x18")]
+light_energy = 1.6
+light_range = 6.5
+still_light = true
+position = Vector3(1.45, 2.43, 2.3)
+
+[node name="Smoke" parent="." instance=ExtResource("x19")]
+position = Vector3(-3.5, 7.55, 2.02)
+
+[node name="SeaWall1" type="StaticBody3D" parent="."]
+position = Vector3(2.5, 0.36, -2.55)
+rotation = Vector3(0, 2.7533, 0)
+script = ExtResource("x20")
+
+[node name="Shape" type="CollisionShape3D" parent="SeaWall1"]
+shape = SubResource("Wall0")
+
+[node name="SeaWall2" type="StaticBody3D" parent="."]
+position = Vector3(0.3, 0.36, -3.15)
+rotation = Vector3(0, 3.0061, 0)
+script = ExtResource("x20")
+
+[node name="Shape" type="CollisionShape3D" parent="SeaWall2"]
+shape = SubResource("Wall1")
+
+[node name="SeaWall3" type="StaticBody3D" parent="."]
+position = Vector3(-1.8, 0.36, -3.225)
+rotation = Vector3(0, -3.0667, 0)
+script = ExtResource("x20")
+
+[node name="Shape" type="CollisionShape3D" parent="SeaWall3"]
+shape = SubResource("Wall2")
+
+[node name="SeaWall4" type="StaticBody3D" parent="."]
+position = Vector3(-3.575, 0.36, -2.825)
+rotation = Vector3(0, -2.7445, 0)
+script = ExtResource("x20")
+
+[node name="Shape" type="CollisionShape3D" parent="SeaWall4"]
+shape = SubResource("Wall3")
+
+[node name="Paving" type="Node3D" parent="." node_paths=PackedStringArray("deck")]
+script = ExtResource("x21")
+deck = NodePath("../Stone")
+
+[node name="Flame0" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.42, 0.66, 2.02)
+mesh = SubResource("QFlame0")
+cast_shadow = 0
+
+[node name="Flame1" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.38, 0.59, 1.84)
+mesh = SubResource("QFlame1")
+cast_shadow = 0
+
+[node name="Flame2" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.38, 0.61, 2.2)
+mesh = SubResource("QFlame2")
+cast_shadow = 0
+
+[node name="Flame3" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.48, 0.63, 1.95)
+mesh = SubResource("QFlame3")
+cast_shadow = 0
+
+[node name="Flame4" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.3, 0.53, 2.08)
+mesh = SubResource("QFlame4")
+cast_shadow = 0
+
+[node name="Flame5" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.32, 0.51, 1.74)
+mesh = SubResource("QFlame5")
+cast_shadow = 0
+
+[node name="Flame6" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.34, 0.52, 2.32)
+mesh = SubResource("QFlame6")
+cast_shadow = 0
+
+[node name="BayFlame" type="MeshInstance3D" parent="Look"]
+position = Vector3(-0.5, 0.975, 0.38)
+mesh = SubResource("QBayFlame")
+cast_shadow = 0
+
+[node name="MantelFlame" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.02, 1.935, 1.5)
+mesh = SubResource("QMantelFlame")
+cast_shadow = 0
+
+[node name="CandleFlame" type="MeshInstance3D" parent="Look"]
+position = Vector3(-1.8714, 0.878, 4.2015)
+mesh = SubResource("QCandleFlame")
+cast_shadow = 0
+
+[node name="BedsideFlame" type="MeshInstance3D" parent="Look"]
+position = Vector3(1.55, 3.691, 3.76)
+mesh = SubResource("QBedsideFlame")
+cast_shadow = 0
+
+[node name="BayChimney" type="MeshInstance3D" parent="Look"]
+position = Vector3(-0.5, 1.005, 0.38)
+mesh = SubResource("LampChimney")
+cast_shadow = 0
+
+[node name="MantelChimney" type="MeshInstance3D" parent="Look"]
+position = Vector3(-3.02, 1.965, 1.5)
+mesh = SubResource("LampChimney")
+cast_shadow = 0
+
+[node name="FireGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-2.9, 0.85, 2.02)
+light_color = Color(1, 0.56, 0.24, 1)
+omni_range = 7
+omni_attenuation = 1.1
+shadow_enabled = true
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x23")
+base_energy = 2.3
+amount = 0.2
+speed = 5
+
+[node name="BayGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-0.5, 1.12, 0.42)
+light_color = Color(1, 0.62, 0.26, 1)
+omni_range = 4.5
+omni_attenuation = 1.1
+shadow_enabled = true
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x23")
+base_energy = 1.15
+amount = 0.07
+speed = 2
+
+[node name="CandleGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-1.8714, 1.02, 4.2015)
+light_color = Color(1, 0.62, 0.26, 1)
+omni_range = 2.6
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x23")
+base_energy = 0.7
+amount = 0.1
+speed = 2.5
+
+[node name="MantelGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-2.8, 2, 1.5)
+light_color = Color(1, 0.62, 0.26, 1)
+omni_range = 2.6
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x23")
+base_energy = 0.5
+amount = 0.08
+speed = 2
+
+[node name="LoftGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(1.5, 3.95, 3.6)
+light_color = Color(1, 0.62, 0.28, 1)
+omni_range = 5.5
+omni_attenuation = 1.1
+shadow_enabled = true
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x23")
+base_energy = 1.3
+amount = 0.07
+speed = 2
+
+[node name="DoorSpill" type="SpotLight3D" parent="Look"]
+transform = Transform3D(0.9923, 0.0621, -0.1073, 0, 0.8655, 0.501, 0.124, -0.4971, 0.8588, 2.3, 2.1, 2)
+light_color = Color(1, 0.6, 0.24, 1)
+light_energy = 9
+spot_range = 9
+spot_angle = 42
+spot_attenuation = 0.7
+shadow_enabled = true
+shadow_bias = 0.04
+light_specular = 0.6
+
+[node name="BaySpill" type="SpotLight3D" parent="Look"]
+transform = Transform3D(1, 0, 0, 0, 0.9082, 0.4185, 0, -0.4185, 0.9082, -0.5, 2.35, 2.1)
+light_color = Color(1, 0.6, 0.24, 1)
+light_energy = 7
+spot_range = 9
+spot_angle = 52
+spot_attenuation = 0.7
+shadow_enabled = true
+shadow_bias = 0.04
+light_specular = 0.6
+
+[node name="RoomDown" type="ReflectionProbe" parent="Look"]
+position = Vector3(0, 1.2, 2.75)
+size = Vector3(8.1, 3.4, 7.2)
+interior = true
+ambient_mode = 2
+ambient_color = Color(0.8, 0.75, 0.75, 1)
+ambient_color_energy = 0.6
+intensity = 0
+blend_distance = 0.05
+box_projection = false
+
+[node name="RoomUp" type="ReflectionProbe" parent="Look"]
+position = Vector3(0, 4.5, 3.2)
+size = Vector3(8.1, 3.16, 6.3)
+interior = true
+ambient_mode = 2
+ambient_color = Color(0.8, 0.75, 0.75, 1)
+ambient_color_energy = 0.6
+intensity = 0
+blend_distance = 0.05
+box_projection = false

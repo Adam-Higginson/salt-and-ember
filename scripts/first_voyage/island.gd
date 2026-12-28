@@ -133,6 +133,7 @@ func _ready() -> void:
 	supplies.acquired.connect(_save)
 	add_child(days)
 	days.setup(world, notes, supplies, rowing)
+	inn.follow(days.sky)
 	home.days.follow(days)
 	var trail: Trail = Trail.new()
 	world.add_child(trail)
