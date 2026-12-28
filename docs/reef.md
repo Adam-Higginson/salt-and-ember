@@ -47,6 +47,7 @@ They come in sets, one about every six and a half seconds. The place to see them
 - **How big:** `surf_height` in `scripts/reef/reef_sea.gd`, in metres, for the biggest of a set. 0 turns them off.
 - **What they do:** `scripts/reef/reef_surf.gd` (what you float on and ride) and `shaders/reef/reef_surf.gdshaderinc`
   (what you see) are the same sums twice. Change both together, or you will float beside the wave you see.
+- **Spray:** `scripts/reef/reef_surf_spray.gd`. `DROPS` and `PUFFS` are how much a crest throws; `ROCKS` are the places it slaps up.
 - **Where they go:** `data/reef/surf.res`, baked from the shape of the bed. If the bed changes, or how fast they travel,
   run `tools/terrain/reef/surf_map.py` and then `tools/terrain/lay_reef.gd` with `surf`; both say how at the top.
 
@@ -77,9 +78,11 @@ They come in sets, one about every six and a half seconds. The place to see them
 - No person has played it with a controller or judged the sound: every run so far is scripted input.
 - In overcast and unsettled weather the fog banks far out keep the story's purple.
 - The clawshots don't fire under water.
-- Measured on one fast PC (RTX 4090) only. On the jetty the usual frame takes about 13 to 14 ms (the original island: 10 to 13), so it fits 60 a second. The slowest frames, 17 to 35 ms, don't, there or on the original. It takes 1 to 3 ms more of the graphics card.
-- For a frame or two, as the eye crosses the surface, the far clouds show through the water.
-- No reviewer has seen the last changes to the look and the movement. The animation reviewer still found the hanging poses (hover, glide, sink) too still.
+- Measured on one fast PC (RTX 4090) only. The usual frame takes 11 to 14 ms on five views from the shore and the sea, so it fits 60 a second there; the slowest frames, 17 to 32 ms, don't, there or on the original island. The waves and their spray are at most half a millisecond of it. With other work running on the same PC, the view back from the sea averaged 20 ms.
+- For a frame, as the eye crosses the surface, a strip of the water can be paler than the rest.
+- Only the beach by the falls has real breaking waves. Elsewhere the swell laps, or slaps up the rocks.
+- The spray was looked at from fixed cameras and on film, not from the swimmer's own view.
+- No reviewer has seen the waves, the spray or the newest clips. Before them, the animation reviewer found the hanging poses (hover, glide, sink) too still.
 - The breathing hole only throws somebody who has been down in the passage under the falls since they were last near the top; dropping into it from above, you sink through into the cave and can swim out. Tried by scripted swimming only.
 - Pressed hard into a coral bank, the camera sees through the corals in a jumble of dots.
 - Load and quick load on the pause screen still load your real voyage, as in any scene opened with F6. The reef itself never saves.
