@@ -25,7 +25,7 @@ func _ready() -> void:
 	_fish.visible = false
 	add_child(_fish)
 	# Same herring as the ones leaping at sea. Its nose points along +Z.
-	var model: Node3D = ItemModel.food(preload("res://data/items/herring.tres"), 0.25)
+	var model: Node3D = ItemModel.food(preload("res://data/items/herring.tres"), 0.34)
 	model.rotation.y = PI
 	model.position.y = -0.045
 	_fish.add_child(model)

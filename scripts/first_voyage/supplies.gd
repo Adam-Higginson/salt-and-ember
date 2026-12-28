@@ -200,7 +200,7 @@ func prompt() -> String:
 		if _bees_let_you():
 			return "Take the wax" if here.distance_to(_swarm.global_position) < 2.1 else ""
 		return "Set berries beside the flowers" if _book.berries else "Look for berries up the path"
-	if here.distance_to(_slide.top.global_position) < 3.7 and _slide.can_join():
+	if _grapple.is_in_hand() and here.distance_to(_slide.top.global_position) < 3.7 and _slide.can_join():
 		return "Hook the line to the hives" if not _drops[0].visible else "Hook the line through the resin"
 	return ""
 
@@ -236,7 +236,7 @@ func use() -> void:
 			_notes.tell("Give them a moment to find the juice.")
 		else:
 			_notes.tell("There’s a punnet just uphill.")
-	else:
+	elif _grapple.is_in_hand():
 		var hook: HookCatch = HookCatch.new()
 		hook.kind = HookCatch.Kind.LINE
 		hook.line = _slide

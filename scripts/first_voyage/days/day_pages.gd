@@ -4,6 +4,7 @@ extends RefCounted
 ## once it has been done or seen. The boat's own spread can't be turned to before the boat has been
 ## looked into.
 
+const OUTING: StringName = &"outing"
 const BOAT: StringName = &"boat"
 const AFLOAT: StringName = &"afloat"
 const SHOAL: StringName = &"shoal"
@@ -13,6 +14,7 @@ const RESTED: StringName = &"rested"
 const FISH: StringName = &"fish"
 const FOLLOWED: StringName = &"followed"
 const WORDS: Dictionary[StringName, String] = {
+	OUTING: "Out past the rocks\n\nOur boat’s on the beach below\nour hut. Through the wood gate\nby the mill, then down across\nthe little bridge. Clem’s gone\nto fetch the bailer.",
 	BOAT: "",
 	AFLOAT: "We’re afloat!\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. We’ll land where we\nput out.",
 	SHOAL: "We found the golden shoal!\n\nThey dance in our wake when\nwe turn. There’s a high rock\nbeyond them. Gull’s Rest!",
@@ -56,6 +58,8 @@ func to_read() -> Array[StringName]:
 
 
 func spread(page: StringName) -> String:
+	if page == OUTING:
+		return PLAIN_SPREAD
 	if SPREADS.has(page):
 		return SPREADS[page]
 	return BOAT_SPREAD if written.has(BOAT) else PLAIN_SPREAD

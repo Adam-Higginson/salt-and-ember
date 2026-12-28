@@ -6,11 +6,14 @@
    `scenes/prototype/first_voyage/seventh_ship.tscn` and choose Run Current Scene.
 2. Watch the cards dissolve into the glass, or skip them. Look past the beacon for
    the small ship. Lower the glass whenever you like. Try a second run without finding it.
-3. Pick replies. The hands, camera and clock should stay out of your control until Clem
-   sets off and the view settles behind you. Wait before walking. The village day should
-   now advance from 5 pm even if you stay on the hill.
-4. Walk through the wood gate. The boat stays available when Clem leaves for the evening.
-   Quick-save and load partway down. The clock, discoveries and boat should come back.
+3. Pick replies. After Clem leaves, check the journal and take the path or a shortcut.
+   Try the launcher controls. Your hands should be empty. Let a minute pass. The hour
+   stays at 5 pm until you investigate the boat or choose to pass time.
+4. Look for amber by the stream. Hang it at the hut in the afternoon light or skip
+   the hut entirely. Clem has her own errand and won't wait on the path.
+5. Quick-save and load halfway down. At the west pier bail once, load and bail again.
+   Watch the seam, check the boat spread and try the launchers. A sealant picked up
+   early should still work. On another run dive under the hull and inspect it alone.
    This opening starts fresh and uses its own `first_voyage_summit` checkpoint after
    the handoff. Replaying it can replace that checkpoint. The campaign slots are separate.
 

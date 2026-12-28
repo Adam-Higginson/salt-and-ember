@@ -35,7 +35,8 @@ func setup(world: ReefWaters, home: HomeShelf) -> void:
 	gleam.omni_range = 1.05
 	gleam.position.y = 0.16
 	amber.shown.add_child(gleam)
-	_sign(terrain)
+	_sign(terrain, BayFrame.spot(9.15, 52.9), 1.74)
+	_sign(terrain, Vector2(-22.65, 56.15), -2.72)
 	var fork: ForkWildlife = ForkWildlife.new()
 	add_child(fork)
 	fork.setup(world.walk.player, terrain)
@@ -72,13 +73,11 @@ func _shelf(terrain: Terrain3D, index: int) -> void:
 			Vector3.UP * yaw)
 
 
-func _sign(terrain: Terrain3D) -> void:
+func _sign(terrain: Terrain3D, xy: Vector2, yaw: float) -> void:
 	# Face the approach. The painted end points downhill towards the bridge.
-	var xy: Vector2 = BayFrame.spot(9.65, 52.25)
 	var foot: Vector3 = Vector3(xy.x, GroundSnap.height_at(terrain, xy.x, xy.y), xy.y)
 	var post: Vector3 = foot + Vector3.UP * 1.45
 	rod(foot - Vector3.UP * 0.4, post + Vector3.UP * 0.46, 0.085, oak)
-	var yaw: float = 1.74
 	var along: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, yaw)
 	var front: Vector3 = Vector3.BACK.rotated(Vector3.UP, yaw)
 	var centre: Vector3 = post + front * 0.12

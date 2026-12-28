@@ -24,18 +24,19 @@ twin: Imagine waking up and having a different island outside your window.
 -> ours
 
 ~ ours
-twin: I went down to our boat this morning. There were two little fish in it.
-- In the boat? -> fish
-- How big’s the hole now? -> hole
+twin: D’you reckon we could get ours out past those rocks?
+- Easily. -> beach
+- You’d have to let me row this time. -> row
+- Does ours even float? -> float
 
-~ fish
-twin: They swam out again. That’s the trouble.
+~ row
+twin: Fine. I’ll point out when we’re going in circles.
 -> beach
 
-~ hole
-twin: Big enough for them to get out again.
+~ float
+twin: Only one way to find out.
 -> beach
 
 ~ beach
-twin: I reckon we could mend her. I’ll be down on the beach, past our hut.
+twin: I’ll grab the bailer from the hut. Meet you on the beach below!
 -> END

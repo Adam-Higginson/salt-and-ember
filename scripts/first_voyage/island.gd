@@ -2,6 +2,9 @@ extends Node3D
 ## A separate entry point. Nothing in the main game loads this scene.
 signal island_ready
 
+const Outing = preload("res://scripts/first_voyage/twins_outing.gd")
+const Discovery = preload("res://scripts/first_voyage/boat_discovery.gd")
+const Trail = preload("res://scripts/first_voyage/twins_trail.gd")
 const WestBay = preload("res://scripts/first_voyage/west_bay.gd")
 const GullIsland = preload("res://scripts/first_voyage/gulls_rest.gd")
 const Hut = preload("res://scripts/first_voyage/hut.gd")
@@ -25,6 +28,8 @@ const SHORT_OF_BREATH: float = 0.34
 
 @export var continue_voyage: bool = true
 
+var outing: Outing = Outing.new()
+var discovery: Discovery = Discovery.new()
 var gull: GullIsland = GullIsland.new()
 var hut: Hut = Hut.new()
 var rowing: DayRowing
@@ -54,6 +59,8 @@ var _page_step: StickStep = StickStep.new()
 var _last_save: float = 0.0
 var _return_time: float = 0.0
 var _swimming_for: float = 0.0
+var _lean: float = 0.0
+var _view_at_boat: Node3D = Node3D.new()
 var _settling: int = 0
 
 
@@ -119,6 +126,12 @@ func _ready() -> void:
 	add_child(days)
 	days.setup(world, notes, supplies, rowing)
 	home.days.follow(days)
+	var trail: Trail = Trail.new()
+	world.add_child(trail)
+	trail.setup(world, home)
+	add_child(outing)
+	outing.setup(days, clem, player, home)
+	_sync_tools()
 	days.worth_keeping.connect(_save)
 	days.worth_writing.connect(_record_discovery)
 	if not continue_voyage and not opening:
@@ -138,22 +151,51 @@ func _ready() -> void:
 
 func begin_walk() -> void:
 	_from_glass = true
-	var walker: GroundWalker = clem.get_node(^"Walker") as GroundWalker
-	if walker.is_walking:
-		walker.walk_ended.connect(_release_clem, CONNECT_ONE_SHOT)
-	else:
-		_release_clem()
-	days.clock.resume(self)
+	outing.begin(self)
 	player.controls_enabled = true
 	notes.show()
 	_ready_to_play = true
+	if days.pages.write(DayPages.OUTING):
+		_record_discovery()
 
 
-func _release_clem() -> void:
-	days.village.give_back(RowingMate.WHO, self)
+# A restored split is also the point where the launcher becomes available.
+func _sync_tools() -> void:
+	var belt: Toolbar = player.toolbar
+	if hull.is_discovered():
+		belt.add_tool(Grapple.TOOL)
+	else:
+		for i: int in Toolbar.SLOT_COUNT:
+			var item: HandTool = belt.get_tool(i)
+			if item != null and item.id == Grapple.TOOL.id:
+				belt.set_tool(i, null)
+	grapple.visible = hull.is_discovered() and not _aboard()
 
 
-## Configure the same world for the opening and the standalone island.
+# The normal follow camera puts the player's back directly over the seam.
+# Lean in only while bailing on foot. Movement always wins.
+func _look_in() -> void:
+	_view_at_boat.global_position = hull.to_global(Vector3(2.55, 2.4, 2.25))
+	_view_at_boat.look_at(hull.to_global(Vector3(0.48, 0.0, 0.33)))
+	player.camera_rig.hold_shot(_view_at_boat)
+	_lean = 2.6
+
+
+func _stand_up() -> void:
+	if _lean > 0.0:
+		player.camera_rig.release_shot()
+		_lean = 0.0
+
+
+func _fish_line() -> void:
+	if not hull.is_discovered() or hull.is_repaired() or _aboard() or notes.page.visible:
+		return
+	if _by_boat() and days.mate.is_here():
+		notes.tell("Clem   •   There were two this morning.")
+	else:
+		notes.tell("A split in the hull!   %s   Read the journal" % InputGlyphs.name_of(&"journal"))
+
+
 func prepare(scene: ReefWaters) -> void:
 	world = scene
 	world.hosted = true
@@ -161,7 +203,7 @@ func prepare(scene: ReefWaters) -> void:
 	world.sibling = null
 	player = world.walk.player
 	player.start_items.clear()
-	player.start_tools = [Grapple.TOOL]
+	player.start_tools = []
 	# Leave the physical island, traversal and ambient life running.
 	for path: String in ["Walk", "Title", "Story", "Rowboat", "Screen", "Hud3D", "Meter",
 			"Errand", "ClemComesAlong", "NellsDoor", "CottageDoor", "TwinsPromise",
@@ -189,6 +231,12 @@ func _place(point: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if not _ready_to_play:
 		return
+	if _lean > 0.0:
+		if _lean <= delta or _aboard() or world.swimmer.is_swimming() \
+				or not player.is_on_floor() or player.velocity.slide(Vector3.UP).length() > 0.25:
+			_stand_up()
+		else:
+			_lean -= delta
 	if _settling > 0:
 		_settling -= 1
 	elif not _aboard() and player.controls_enabled and player.is_on_floor():
@@ -209,7 +257,7 @@ func _physics_process(delta: float) -> void:
 		player.camera_rig.zoom = _wide_zoom
 		_wide_zoom = -1.0
 	if not _aboard() and _by_boat() and days.mate.is_standing_by(6.0):
-		if not _near_clem and not book.rowed:
+		if not _near_clem and not book.rowed and not outing.active and not _discovered():
 			clem.head.say_now("You found something sticky!" if not book.stores.is_empty() else "Look at the water in the boat.")
 			_near_clem = true
 		_has_turned = true
@@ -217,7 +265,7 @@ func _physics_process(delta: float) -> void:
 	elif _has_turned:
 		_has_turned = false
 		days.village.look_back(RowingMate.WHO)
-	if home.clem.at_home != home.clem.should_be_home():
+	if not outing.active and home.clem.at_home != home.clem.should_be_home():
 		if home.clem.at_home:
 			home.clem.leave()
 			days.village.give_back(RowingMate.WHO, home)
@@ -250,7 +298,7 @@ func _process(delta: float) -> void:
 			notes.prompt.text = ""
 			notes.objective.text = ""
 			return
-		if not _discovered() and not book.lens_found:
+		if not _discovered() and not book.lens_found and not days.pages.written.has(DayPages.OUTING):
 			notes.objective.text = "Find our hut through the wood gate"
 	notes.badge.visible = book.unread and not notes.page.visible and notes.lens == null
 	if not player.controls_enabled and not _aboard() and notes.lens == null \
@@ -406,6 +454,8 @@ func _save() -> void:
 		return
 	_last_save = 0.0
 	days.catch_up(book, _discovered())
+	book.sections["outing"] = outing.snapshot()
+	book.sections["bailing"] = discovery.snapshot()
 	days.pack(book)
 	home.pack()
 	if not book.keep(_hull_data(), _rowing_data(), safe):
@@ -416,6 +466,10 @@ func _load_checkpoint() -> bool:
 	var data: Dictionary = book.resume()
 	if data.is_empty():
 		return false
+	# Unpacking the shelf emits changes. Don't checkpoint a half-restored outing.
+	_stand_up()
+	var playing: bool = _ready_to_play
+	_ready_to_play = false
 	var xyz: Array = data["feet"]
 	var x: float = xyz[0]
 	var y: float = xyz[1]
@@ -436,6 +490,10 @@ func _load_checkpoint() -> bool:
 	# One voyage at sea loaded over another doesn't take the oars again, so nothing has said.
 	days.mate.place()
 	days.story.all_back()
+	discovery.restore(book.section("bailing"))
+	outing.restore(book.section("outing"))
+	_sync_tools()
+	_ready_to_play = playing
 	return true
 
 
@@ -470,16 +528,11 @@ func _goal() -> String:
 	if book.lens_fitted:
 		return ""
 	if not hull.is_discovered():
-		if here.distance_to(DayRowing.WEST_PIER) < 9.0:
-			return "Walk out on the jetty to inspect our boat"
-		if here.y > 20 and here.x > -32 and here.z < 74:
-			return "Meet Clem • Through the wood gate to our hut"
-		return "Meet Clem on the beach below our hut" if days.is_clem_at_the_cove() \
-				else "Look at the boat below our hut"
+		return "Take our boat out with Clem" if outing.active else "Take our boat out"
 	if hull.is_repaired():
 		return "Take the oars" if not book.rowed else ""
 	if book.stores.is_empty():
-		return "Find a way to seal the leak"
+		return "Get our boat afloat"
 	return "Patch our boat on the west beach"
 
 
@@ -515,6 +568,10 @@ func _hint() -> String:
 			return "Tom keeps a pot by the jetty"
 		if here.z > 28.0 and here.x < 3.0:
 			return "Look for golden sap above the mill"
+	if not hull.is_discovered():
+		if player.global_position.distance_to(LOOKOUT) < 3.0:
+			return "Through the wood gate by the mill"
+		return ""
 	return "%s  Aim     %s  Fire launcher" % [
 			InputGlyphs.name_of(&"lock_on"), InputGlyphs.name_of(&"use_tool")]
 
@@ -530,6 +587,8 @@ func _build_boat() -> void:
 			as PackedScene).instantiate() as VoyageHullRepair
 	book.boat_leaks = func() -> bool: return not hull.is_repaired()
 	rowing.boat.add_child(hull)
+	hull.add_child(discovery)
+	add_child(_view_at_boat)
 	rowing.aboard_changed.connect(_crew)
 	_rings = Rings.new()
 	world.add_child(_rings)
@@ -540,7 +599,7 @@ func _crew(aboard: bool) -> void:
 	if book.visited:
 		_rings.answer(rowing.boat if aboard else null)
 	world.swimmer.set_physics_process(not aboard)
-	grapple.visible = not aboard
+	grapple.visible = hull.is_discovered() and not aboard
 	days.mate.place()
 	_return_time = 0.0
 
@@ -566,9 +625,6 @@ func _boat_action() -> String:
 		return "Land at the cove    •    Move to row" if rowing.can_land() else ""
 	if hull.is_repaired() and rowing.can_recall():
 		return "Call the boat over"
-	if not hull.is_discovered() and _by_boat() and days.mate.is_here() \
-			and player.global_position.distance_to(clem.global_position) < 2.5:
-		return "Ask Clem what’s wrong"
 	if not rowing.can_board() and player.global_position.distance_to(hull.leak_position()) > 2.6:
 		return ""
 	if hull.is_repaired():
@@ -576,7 +632,7 @@ func _boat_action() -> String:
 			return "Step closer to the stern"
 		return "Take the oars with Clem" if days.mate.would_come() else "Take the oars"
 	if not hull.is_discovered():
-		return "Inspect the water in the boat"
+		return discovery.prompt(world.swimmer.is_under())
 	if book.stores.is_empty():
 		return "Ask Clem about the split" if days.mate.is_here() else "Think about the split"
 	return "Press %s into the split" % book.stores[0]
@@ -593,15 +649,20 @@ func _use_boat() -> void:
 	elif hull.is_repaired() and rowing.can_recall():
 		rowing.recall()
 		days.mate.place()
-	elif not hull.is_discovered() and not rowing.can_board() \
-			and player.global_position.distance_to(clem.global_position) < 2.5:
-		clem.head.say_now("Look over the end of the jetty. She’s taking on water!")
-	elif hull.discover():
+	elif not hull.is_discovered():
+		var under: bool = world.swimmer.is_under()
+		if not world.swimmer.is_swimming():
+			_look_in()
+		if not discovery.use(under):
+			_save()
+			return
+		hull.discover()
+		home.turn_page()
+		outing.discovered()
+		_sync_tools()
 		book.unread = true
-		notes.tell("The seam’s open.   %s   Read the journal" % InputGlyphs.name_of(&"journal"))
 		notes.badge.flash()
-		if days.mate.is_here():
-			clem.head.say_now("We can mend that.")
+		get_tree().create_timer(0.96).timeout.connect(_fish_line)
 	elif hull.is_repaired():
 		if rowing.can_board():
 			world.swimmer.let_go()

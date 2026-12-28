@@ -74,7 +74,7 @@ func test_finds_the_hut_and_the_purse_stay_in_step() -> void:
 	var home: IslandRun.HomeShelf = run.home
 	var bag: Toolbar = run.player.toolbar
 	assert_array(home.shelf.points.missing()).is_empty()
-	assert_bool(bag.has_tool(Grapple.TOOL.id)).is_true()
+	assert_bool(bag.has_tool(Grapple.TOOL.id)).is_false()
 
 	# Every find can be reached without the boat taking the button, and the boat never loses it.
 	for glass: String in ["sea_glass_0", "sea_glass_1", "sea_glass_2"]:
@@ -168,6 +168,7 @@ func test_finds_the_hut_and_the_purse_stay_in_step() -> void:
 	assert_bool(run.book.stores.is_empty()).is_true()
 	run._load_checkpoint()
 	assert_bool(home.shelf.roof_is_sound()).is_true()
+	assert_bool(bag.has_tool(Grapple.TOOL.id)).is_true()
 
 	# None of it asked for a coin.
 	assert_int(Game.pockets.coins).is_equal(0)
