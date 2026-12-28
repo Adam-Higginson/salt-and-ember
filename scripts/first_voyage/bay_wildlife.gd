@@ -11,7 +11,7 @@ const RAIL_AHEAD: float = 40.95
 const SQUIRREL_SITS: int = 3
 ## Where rabbits graze, kept clear of long grass, and the cover each of them makes for.
 const RABBITS: Array[Vector4] = [
-	Vector4(-11.0, 28.6, -14.2, 32.6), Vector4(-11.9, 29.5, -14.8, 33.4),
+	Vector4(-12.6, 26.2, -15.2, 29.4), Vector4(-13.3, 27.1, -15.6, 30.2),
 	Vector4(2.9, 49.6, -2.4, 52.6), Vector4(1.9, 48.7, -3.2, 50.8)]
 const LAWN: float = 0.85
 const FROG_STONE: Vector2 = Vector2(2.9, 29.6)
@@ -32,9 +32,9 @@ const DRAGONFLY_HAUNTS: Array[Vector3] = [
 ## Flowers, three to each pair of butterflies: right, ahead, how far the blooms stand above
 ## the ground.
 const BLOOMS: Array[Vector3] = [
-	Vector3(-10.7, 19.4, 1.9), Vector3(-11.2, 21, 1.8), Vector3(-9.5, 20.2, 1.2),
-	Vector3(-12.4, 31, 1.5), Vector3(-13.6, 35.4, 1.4), Vector3(-11.8, 25.6, 0.9),
-	Vector3(1.6, 45.4, 1.3), Vector3(5, 42.4, 1.4), Vector3(9.6, 53.4, 1.2)]
+	Vector3(-12.4, 22.2, 2.6), Vector3(-11.7, 21.8, 2.3), Vector3(-10.8, 23.4, 1.2),
+	Vector3(-14.7, 38.4, 1.7), Vector3(-14.2, 35.4, 0.9), Vector3(-15.1, 38.2, 1.2),
+	Vector3(2.7, 43.4, 1.4), Vector3(4.6, 41.4, 1.7), Vector3(9.6, 53.4, 1.2)]
 
 var _player: Player3D
 var _terrain: Terrain3D

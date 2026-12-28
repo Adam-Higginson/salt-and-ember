@@ -281,6 +281,9 @@ func _stair() -> void:
 		var low: Vector3 = line[i - 1]
 		var high: Vector3 = line[i]
 		var run: Vector3 = (high - low).slide(Vector3.UP)
+		# Nearly level, it is only path.
+		if high.y - low.y < run.length() * 0.2:
+			continue
 		var yaw: float = atan2(run.x, run.z)
 		var count: int = maxi(1, roundi((high.y - low.y) / 0.4))
 		for j: int in count:
@@ -297,7 +300,7 @@ func _stair() -> void:
 				deep = maxf(deep, at.y + 0.12 - GroundSnap.height_at(_terrain, end.x, end.z))
 			var stone: ThirdPartyModel = art(STONE_STEP, at + Vector3.UP * (0.04 - deep),
 					Vector3(tread, deep, wide), turn + PI / 2,
-					Color(0.92, 1.02, 1.08) * (1.0 + 0.12 * sin(j * 2.9 + i)))
+					Color(0.6, 0.72, 0.8) * (1.0 + 0.16 * sin(j * 2.9 + i)))
 			if stone.model == null:
 				box(at - Vector3.UP * 0.16, Vector3(wide, 0.34, run.length() / count), STONE) \
 						.rotation.y = turn

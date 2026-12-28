@@ -26,6 +26,10 @@ const CLIFF: String = "res://assets/third_party/tripo/bay_cliff/model.glb"
 ## Sheer broken slabs, where the first cliff is rounder and turfed.
 const CRAG: String = "res://assets/third_party/tripo/bay_crag/model.glb"
 const DOME_ROCK: String = "res://assets/third_party/tripo/bay_dome_boulder/model.glb"
+## Our own slate boulders (tools/props/bay_rock.py), one shape after another.
+const BOULDERS: Array[String] = [
+	"res://assets/placeholder/bay/boulder_0.glb", "res://assets/placeholder/bay/boulder_1.glb",
+	"res://assets/placeholder/bay/boulder_2.glb", "res://assets/placeholder/bay/boulder_3.glb"]
 const SHORE_ROCK: String = "res://assets/third_party/tripo/bay_shore_rock/model.glb"
 const WEED_ROCK: String = "res://assets/third_party/tripo/bay_weed_rock/model.glb"
 const MOSS_BOULDER: String = "res://assets/third_party/tripo/bay_moss_boulder/model.glb"
@@ -63,25 +67,35 @@ const HEADLAND: String = "res://assets/third_party/tripo/bay_headland/model.glb"
 const SHEER: Array[int] = []
 ## Which stand full in the low sun, and would go white in it.
 const SUNLIT: Array[int] = [3, 4, 11]
-## Rocks along the tide and up the brook: right, ahead, width, turn.
+## Rocks along the tide and up the brook: right, ahead, width, turn. Those on the left stand where
+## a line from the painter through each painted rock meets the ground.
 const ROCKS: Array[Vector4] = [
-	Vector4(8.4, 36.6, 3.0, 0), Vector4(11.6, 35.2, 3.4, 172), Vector4(16.2, 36.2, 3.8, 14),
-	Vector4(20.4, 37.8, 4.0, 190), Vector4(24.8, 41, 4.4, 30), Vector4(28.2, 45.2, 3.6, 215),
-	Vector4(12.9, 31.8, 3.2, 0), Vector4(30, 51, 3.4, 60),
-	Vector4(-9.3, 17.2, 2.5, 40), Vector4(-9.9, 25.4, 2.9, 100),
-	Vector4(9.6, 35.4, 4.4, 20), Vector4(12.9, 36.0, 5.0, 190), Vector4(15.4, 38.4, 5.4, 8),
-	Vector4(18.8, 40.2, 5.4, 205), Vector4(22.4, 42.4, 5.4, 26), Vector4(25.8, 45.6, 4.6, 200),
-	Vector4(11.2, 37.6, 4.0, 100), Vector4(13.4, 34.4, 2.0, 60), Vector4(6.4, 37.4, 3.2, -10),
-	Vector4(2.6, 35.8, 2.2, 160), Vector4(-2.4, 34.6, 2.0, 30), Vector4(3.4, 38.6, 2.6, 200),
-	Vector4(-5.2, 39.2, 2.2, 0), Vector4(-0.4, 39.4, 2.4, 180), Vector4(-6.4, 42.9, 2.2, 20),
-	Vector4(-0.4, 44.6, 2.0, 200), Vector4(-11.5, 24.6, 2.6, 0), Vector4(-6.4, 27.2, 1.5, 90),
-	Vector4(-9.3, 16.8, 3.2, 10), Vector4(-9.8, 22.2, 1.9, 60), Vector4(-11.1, 23, 2.6, 120), Vector4(-7.4, 14.6, 1.3, 0), Vector4(-3.4, 18.4, 1.1, 0), Vector4(-2.2, 15.4, 0.8, 50),
-	Vector4(-4.8, 19.8, 0.9, 120), Vector4(-2.7, 27.4, 0.9, 0), Vector4(-1.4, 29.8, 0.8, 80),
-	Vector4(-6.5, 28.8, 1.3, 40), Vector4(-2.4, 12.8, 0.8, 0), Vector4(-3.0, 10.2, 0.9, 200),
-	Vector4(3.6, 42.6, 3.2, 20), Vector4(6.3, 43.4, 2.8, 190), Vector4(2.0, 41.8, 2.2, 90),
+	Vector4(8.4, 36.6, 3, 0), Vector4(11.6, 35.2, 3.4, 172), Vector4(16.2, 36.2, 3.8, 14),
+	Vector4(20.4, 37.8, 4, 190), Vector4(24.8, 41, 4.4, 30), Vector4(28.2, 45.2, 3.6, 215),
+	Vector4(12.9, 31.8, 3.2, 0), Vector4(30, 51, 3.4, 60), Vector4(9.6, 35.4, 4.4, 20),
+	Vector4(12.9, 36, 5, 190), Vector4(15.4, 38.4, 5.4, 8), Vector4(18.8, 40.2, 5.4, 205),
+	Vector4(22.4, 42.4, 5.4, 26), Vector4(25.8, 45.6, 4.6, 200), Vector4(11.2, 37.6, 4, 100),
+	Vector4(13.4, 34.4, 2, 60), Vector4(6.4, 37.4, 3.2, -10), Vector4(2.6, 35.8, 2.2, 160),
+	Vector4(-2.4, 34.6, 2, 30), Vector4(3.4, 38.6, 2.6, 200), Vector4(-5.2, 39.2, 2.2, 0),
+	Vector4(-0.4, 39.4, 2.4, 180), Vector4(-6.4, 42.9, 2.2, 20), Vector4(-0.4, 44.6, 2, 200),
+	Vector4(3.6, 42.6, 3.2, 20), Vector4(6.3, 43.4, 2.8, 190), Vector4(2, 41.8, 2.2, 90),
 	Vector4(-1.4, 35.2, 2.2, 0), Vector4(1.7, 35.4, 2.3, 170), Vector4(-2.2, 36.6, 1.9, 60),
-	Vector4(-1.6, 9.8, 1.0, 20), Vector4(-8.9, 16, 0.8, 70), Vector4(1.6, 31.2, 0.7, 30),
-	Vector4(-6.0, 16.6, 0.6, 0), Vector4(3.9, 32.9, 1.0, 10), Vector4(-0.2, 13.4, 0.7, 60)]
+	Vector4(-10.6, 20.74, 2.28, 0), Vector4(-10.2, 22.86, 1.1, 67),
+	Vector4(-11.3, 28.88, 2.7, 134), Vector4(-7.6, 26.73, 1.02, 201),
+	Vector4(-6.9, 25.16, 1.12, 268), Vector4(-7.2, 27.99, 1.21, 335),
+	Vector4(-3.8, 30.83, 1.95, 42), Vector4(-3.3, 30.89, 1.19, 109),
+	Vector4(-1.9, 31.34, 1.35, 176), Vector4(-1.6, 33.01, 1.27, 243),
+	Vector4(-0.7, 34.77, 1.77, 310), Vector4(-3.1, 33.94, 1.36, 17),
+	Vector4(2.5, 33.85, 0.77, 84), Vector4(-4.3, 29.31, 0.66, 151),
+	Vector4(3.1, 37.83, 2.87, 218), Vector4(3.1, 35.91, 1.58, 285),
+	Vector4(4.6, 36.25, 2.02, 352), Vector4(-6.5, 42, 1.22, 59), Vector4(-6, 40.54, 1.05, 126),
+	Vector4(-2.7, 20.08, 0.86, 193), Vector4(-3.8, 17.05, 0.77, 260),
+	Vector4(-4.5, 15.58, 0.56, 327), Vector4(-4.3, 18.03, 0.72, 34),
+	Vector4(-5, 17.27, 0.83, 101), Vector4(-3.8, 17.89, 0.29, 168),
+	Vector4(-8.1, 14.98, 0.54, 235), Vector4(-7.4, 14.53, 0.41, 302),
+	Vector4(-8, 14.11, 0.35, 9), Vector4(-3.6, 11.38, 0.55, 76),
+	Vector4(-2.5, 10.49, 0.91, 143), Vector4(-1.9, 10.52, 0.38, 210),
+	Vector4(-1.9, 9.9, 0.3, 277)]
 ## Rocks the falls come down between, a pair to each: right, ahead, width, turn.
 const FALLS: Array[Vector4] = [
 	Vector4(-5.4, 39.5, 2.7, -36), Vector4(-2.6, 41.5, 2.9, 139), Vector4(-4.2, 37.1, 2.7, -25),
@@ -105,12 +119,12 @@ const BANK: Array[Vector4] = [
 	Vector4(1.6, 40.6, 3.0, 60), Vector4(-7.0, 38.6, 2.2, 20)]
 ## Flowers: right, ahead, height, how far a clump spreads.
 const FOXGLOVES: Array[Vector4] = [
-	Vector4(-10.9, 19.4, 2.8, 0.5), Vector4(-11.4, 21, 2.6, 0.6), Vector4(-10.0, 18.2, 2.0, 0.4),
-	Vector4(-12.4, 31, 1.8, 0.8), Vector4(-13.6, 35.4, 1.7, 0.8), Vector4(1.6, 45.4, 1.6, 0.8),
-	Vector4(5.0, 42.4, 1.7, 0.7), Vector4(-14.4, 40.5, 1.5, 0.6), Vector4(11.2, 56.4, 1.4, 0.5)]
+	Vector4(-12.4, 22.2, 3.1, 0.25), Vector4(-11.7, 21.8, 2.8, 0.25), Vector4(-14.7, 38.4, 2.1, 0.5),
+	Vector4(-14.2, 39.2, 1.8, 0.4), Vector4(-15.1, 38.2, 1.5, 0.4), Vector4(2.7, 43.4, 1.8, 0.5),
+	Vector4(4.6, 41.4, 2.1, 0.3), Vector4(5.4, 41.6, 2.1, 0.3), Vector4(11.2, 56.4, 1.4, 0.5)]
 const PARSLEY: Array[Vector4] = [
-	Vector4(-9.5, 20.2, 1.3, 0.7), Vector4(-9.2, 21.6, 1.1, 0.6), Vector4(-10.2, 22.8, 1.2, 0.6),
-	Vector4(-11.8, 25.6, 1.0, 0.8), Vector4(-7.6, 33.8, 0.8, 0.6), Vector4(-13.6, 36.6, 0.8, 0.6)]
+	Vector4(-11.3, 22.8, 1.5, 0.3), Vector4(-10.8, 23.4, 1.3, 0.3), Vector4(-10.3, 23.8, 1.4, 0.3),
+	Vector4(-14.8, 35.4, 1.2, 0.4), Vector4(-14.2, 35.4, 1.0, 0.4)]
 
 ## How far up the great oaks the camera is kept out of the wood.
 const ROOTS_REACH: float = 5.0
@@ -152,10 +166,11 @@ const ALIVE: Dictionary[StringName, Variant] = {
 
 ## The old oaks' bark, inked and mossy.
 const BARK: Shader = preload("res://shaders/oak_bark.gdshader")
+const PAINTED_SLATE: Shader = preload("res://shaders/painted_slate.gdshader")
 ## Where the wood is dim: right, ahead, height. And the light that is missing there.
 const SHADES: Array[Vector3] = [
 	Vector3(-11.5, 54, 13), Vector3(-4.0, 55, 13), Vector3(3.0, 59, 14), Vector3(-17, 46, 12)]
-const SUN_TAKEN: Color = Color(1.0, 0.66, 0.5)
+const SUN_TAKEN: Color = Color(1.0, 0.62, 0.4)
 ## The painter's slate, for the round boulders.
 const SLATE: Color = Color(0.8, 0.76, 0.86)
 ## Right of this the rocks are the headland's broken ones. Left of it they are worn round.
@@ -163,13 +178,13 @@ const WORN_ROUND: float = 8.0
 
 ## How far each plant spreads from its middle, for every metre it is tall.
 const SPREADS: Dictionary[String, float] = {
-	FERN_BANK: 1.9, GRASS: 0.45, FOXGLOVE: 0.32, COW_PARSLEY: 0.4}
+	FERN_BANK: 2.3, GRASS: 0.45, FOXGLOVE: 0.32, COW_PARSLEY: 0.4}
 ## Steeper than this a plant is not laid along the ground any further: it is sunk instead.
 const STEEPEST: float = 1.3
 const STEEPEST_GRASS: float = 2.4
 const STEEPEST_FLOWER: float = 0.45
 ## The bay's green is a deep one, with the light only on its tips.
-const DEEP_GREEN: Color = Color(0.7, 0.83, 0.62)
+const DEEP_GREEN: Color = Color(0.74, 0.82, 0.4)
 ## The most a plant is sunk to meet uneven ground, as a share of its height. Past that it is
 ## left out, or grass grows there and not a fern.
 const DEEPEST: float = 0.3
@@ -235,7 +250,7 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 		_make_solid(face)
 	for rock: Vector4 in ROCKS:
 		if rock.x < WORN_ROUND:
-			_rock(DOME_ROCK, rock, 0.62, 0.32)
+			_rock(BOULDERS[roundi(rock.w) % BOULDERS.size()], rock, 0.68, 0.22)
 		else:
 			_rock(SHORE_ROCK, rock, 0.42, 0.24)
 	for rock: Vector4 in FALLS:
@@ -287,7 +302,7 @@ func _shade_the_wood() -> void:
 		var shade: OmniLight3D = OmniLight3D.new()
 		shade.light_negative = true
 		shade.light_color = SUN_TAKEN
-		shade.light_energy = 1.1
+		shade.light_energy = 1.9
 		shade.light_specular = 0.0
 		shade.omni_range = 13.0
 		shade.omni_attenuation = 0.8
@@ -535,6 +550,13 @@ func _rock(path: String, rock: Vector4, tall: float, sink: float) -> void:
 			Vector3(rock.z * 0.78, rock.z * tall, rock.z), rock.w,
 			WET_TINT if path == WEED_ROCK else ROCK_TINT)
 	_bed(made, 0.12)
+	if path in BOULDERS and made.model != null:
+		var slate: ShaderMaterial = ShaderMaterial.new()
+		slate.shader = PAINTED_SLATE
+		# Mossy up on the bank and bare down on the sand.
+		slate.set_shader_parameter(&"mossy", 0.9 if ground > 1.6 else 0.0)
+		for part: Node in made.model.find_children("*", "MeshInstance3D", true, false):
+			(part as MeshInstance3D).material_override = slate
 	if path == DOME_ROCK:
 		# The painter's slate, a little mossy up on the bank and bare down on the sand.
 		_ink(made, SLATE, 0.42 if ground > 1.6 else 0.0)
@@ -597,7 +619,7 @@ func _flowers() -> void:
 	for clump: Vector4 in FOXGLOVES:
 		_clump(plants, FOXGLOVE, clump, 2)
 	for clump: Vector4 in PARSLEY:
-		_clump(plants, COW_PARSLEY, clump, 4)
+		_clump(plants, COW_PARSLEY, clump, 3)
 	# Ferns and long grass fill the banks, thickest beside the path, the stair and the brook.
 	# One to a square, somewhere in it, so no bare patch is left by chance.
 	for i: int in ACROSS * 124:
@@ -606,6 +628,7 @@ func _flowers() -> void:
 		var at: Vector2 = BayFrame.spot(right, ahead)
 		var height: float = _height(right, ahead)
 		if height < 0.25 or not _grows_at(at, height) or _by_the_path(right, ahead) \
+				or _under_a_rock(right, ahead) \
 				or Wildlife.keeps_clear(right, ahead) \
 				or HUT.has_point(Vector2(right, ahead)):
 			continue
@@ -613,17 +636,21 @@ func _flowers() -> void:
 				+ absf(_height(right + 0.6, ahead) - height)
 		# Low beside a path, so nothing stands up into the camera that follows.
 		var from_path: float = off_paths(Vector2(right, ahead))
-		var kind: String = FERN_BANK if from_path > 2.4 \
+		# In front of the great boulder it is all grass, so the boulder shows.
+		var open: bool = ahead < 24.0
+		var kind: String = FERN_BANK if from_path > 2.4 and not open \
 				and _random.randf() < 0.07 + steep * 0.2 + _shade_of(right, ahead) else GRASS
 		var lush: float = 1.0 if ahead < 49.0 else lerpf(1.0, 1.9, smoothstep(3.0, 6.0, from_path))
 		var tall: float = _random.randf_range(0.4, 0.75 if kind == FERN_BANK else 0.8) * lush
+		if open:
+			tall *= 0.75
 		var turn: float = _random.randf() * 360.0
 		if not _plant(plants, kind, at, tall, turn) and kind == FERN_BANK:
 			kind = GRASS
 			_plant(plants, GRASS, at, tall, turn)
 		# The meadow's own carpet stops at the lip of a bank. Short tufts take over down its face.
 		if steep > 0.75 and kind == GRASS:
-			for _tuft: int in 4:
+			for _tuft: int in 5:
 				var beside: Vector2 = at + Vector2(_random.randf() - 0.5, _random.randf() - 0.5) * 0.6
 				var stands: Vector2 = BayFrame.seen(Vector3(beside.x, 0.0, beside.y))
 				if _grows_at(beside, height) and not HUT.has_point(stands):
@@ -646,9 +673,14 @@ func _flowers() -> void:
 	_bring_to_life.call_deferred(growth)
 
 
+func _under_a_rock(right: float, ahead: float) -> bool:
+	return ROCKS.any(func(rock: Vector4) -> bool:
+		return Vector2(rock.x, rock.y).distance_to(Vector2(right, ahead)) < rock.z * 0.42)
+
+
 # The damp bank beside the falls is ferns more than grass.
 func _shade_of(right: float, ahead: float) -> float:
-	return 0.5 * smoothstep(-1.0, 1.0, right) * smoothstep(33.0, 35.0, ahead) \
+	return 0.75 * smoothstep(-1.0, 1.0, right) * smoothstep(33.0, 35.0, ahead) \
 			* (1.0 - smoothstep(43.0, 45.0, ahead))
 
 
@@ -737,7 +769,7 @@ func _plant(plants: Array[Dictionary], model: String, at: Vector2, tall: float,
 	if lie.z > tall * DEEPEST:
 		return false
 	plants.append({"model": model, "pos": Vector3(at.x, 0, at.y), "height": tall, "yaw": turn,
-			"slope": Vector2(lie.x, lie.y), "sink": lie.z + tall * 0.06})
+			"slope": Vector2(lie.x, lie.y), "sink": lie.z + tall * (0.1 if model == FOXGLOVE else 0.06)})
 	return true
 
 
