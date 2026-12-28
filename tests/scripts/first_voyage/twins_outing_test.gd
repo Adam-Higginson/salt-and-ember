@@ -47,6 +47,19 @@ func test_errand_can_resume_ahead_of_you_and_releases_the_day() -> void:
 	await physics_ticks(runner, 2)
 	assert_bool(run.home.clem.at_home).is_true()
 	assert_float(run.home.shelf.points.to_local(run.clem.global_position).y).is_greater(-0.1)
+	# Reading freezes the bailer pickup as well as Clem's movement.
+	var journal: InputEventAction = InputEventAction.new()
+	journal.action = &"journal"
+	journal.pressed = true
+	run._input(journal)
+	assert_bool(run.notes.page.visible).is_true()
+	var at_hut: Dictionary = run.outing.snapshot()
+	await physics_ticks(runner, 5)
+	assert_dict(run.outing.snapshot()).is_equal(at_hut)
+	run._input(journal)
+	assert_bool(run.notes.page.visible).is_false()
+	await physics_ticks(runner, 2)
+	assert_bool(run.outing.snapshot() == at_hut).is_false()
 	run.outing._physics_process(100.0)
 	walker._physics_process(100.0)
 	await physics_ticks(runner, 2)

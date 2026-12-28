@@ -129,7 +129,9 @@ func _ready() -> void:
 	var trail: Trail = Trail.new()
 	world.add_child(trail)
 	trail.setup(world, home)
-	add_child(outing)
+	# Turning a journal page suspends the island. The errand and the walker
+	# must always pause together, including during the pickup at the hut.
+	world.add_child(outing)
 	outing.setup(days, clem, player, home)
 	_sync_tools()
 	days.worth_keeping.connect(_save)
