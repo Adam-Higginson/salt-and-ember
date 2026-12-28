@@ -10,3 +10,5 @@ lore = "It wasn't the onion. Probably."
 color = Color(0.92, 0.86, 0.72, 1)
 storage = 1
 model_path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion_chopped.gltf"
+throw_weight = 1
+landing = 3

@@ -9,3 +9,5 @@ display_name = "Fish Stock"
 lore = "Nell lets it simmer all morning."
 color = Color(0.78, 0.45, 0.16, 1)
 liquid = true
+throw_weight = 2
+landing = 3

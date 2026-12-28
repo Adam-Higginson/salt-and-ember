@@ -16,3 +16,5 @@ cut_stages = Array[String](["res://assets/third_party/meshy/herring/stages/headl
 hold_up_path = "res://assets/third_party/meshy/herring/model/model.glb"
 hold_up_size = Vector3(0.46, 0.18, 0.46)
 hold_up_turn_degrees = 0.0
+throw_weight = 2
+landing = 1

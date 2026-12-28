@@ -13,3 +13,5 @@ storage = 1
 model_path = "res://assets/third_party/meshy/herring_fillet/model/model.glb"
 model_size = Vector3(0.26, 0.26, 0.26)
 laid_out_path = "res://assets/third_party/meshy/herring/stages/fillet.glb"
+throw_weight = 1
+landing = 1

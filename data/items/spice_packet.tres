@@ -10,3 +10,5 @@ lore = "Folded paper, tied with thread. It smells of somewhere far off."
 color = Color(0.78, 0.34, 0.2, 1)
 model_path = "res://assets/placeholder/households/spice_packet.glb"
 model_size = Vector3(0.16, 0.2, 0.12)
+throw_weight = 1
+landing = 3
