@@ -111,3 +111,17 @@ func light_at(at: Vector3, energy: float, reach: float) -> OmniLight3D:
 	light.position = at
 	add_child(light)
 	return light
+
+
+## A model stood at [param at], stretched to [param extent] (its own x, y and z).
+func art(path: String, at: Vector3, extent: Vector3, yaw: float,
+		tint: Color = Color.WHITE) -> ThirdPartyModel:
+	var made: ThirdPartyModel = ThirdPartyModel.new()
+	made.path = path
+	made.stretch = true
+	made.fit_size = extent
+	made.tint = tint
+	made.position = at
+	made.rotation.y = yaw
+	add_child(made)
+	return made

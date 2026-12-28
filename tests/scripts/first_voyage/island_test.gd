@@ -2,6 +2,7 @@ extends GameTestSuite
 
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
 const IslandRun = preload("res://scripts/first_voyage/island.gd")
+const TwinsDen = preload("res://scripts/first_voyage/twins_den.gd")
 
 
 func test_patch_then_resume_aboard_and_land() -> void:
@@ -14,16 +15,18 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	await physics_ticks(runner, 6)
 	assert_bool(run.hull.is_discovered()).is_false()
 	_check_dry_crossing(run.world)
-	# Enter the high pool without teaching sea-level buoyancy about the island.
+	# Out of your depth in the bay, saving keeps you where you last stood dry.
 	var dry: Vector3 = run.safe
-	var spring: Vector2 = IslandRun.WestBay.POOL
-	run._place(Vector3(spring.x, IslandRun.WestBay.WATER - 1.3, spring.y))
+	run._place(BayFrame.point(9.0, 18.0, -1.3))
 	await physics_ticks(runner, 5)
 	assert_bool(run.world.swimmer.is_swimming()).is_true()
 	run._save()
 	assert_bool(run._load_checkpoint()).is_true()
 	assert_bool(run.world.swimmer.is_swimming()).is_false()
 	assert_float(run.player.global_position.distance_to(dry)).is_less(0.5)
+	await _check_the_way_down_and_back(runner, run)
+	run._place(dry)
+	await physics_ticks(runner, 5)
 	# Sap only comes away when pulled. Loading drops the loose strand.
 	run.player.global_position = run.mill.global_position + Vector3.RIGHT * 1.5
 	run._use()
@@ -137,9 +140,51 @@ func test_patch_then_resume_aboard_and_land() -> void:
 		SaveGame.erase_backup(file)
 
 
+# The shrine wood, the hut, the bridge, the stair, the beach and the jetty join up on foot, both ways.
+func _check_the_way_down_and_back(runner: GdUnitSceneRunner, run: IslandRun) -> void:
+	var stops: Array[Vector3] = [TwinsDen.ENTRY]
+	var path: Array[Vector2] = IslandRun.WestBay.Planting.HUT_PATH.duplicate()
+	path.reverse()
+	for mark: Vector2 in path:
+		stops.append(BayFrame.point(mark.x, mark.y, 0.0))
+	var stair: Array[Vector3] = BayFrame.line(IslandRun.WestBay.STAIR)
+	stair.reverse()
+	stops.append_array(stair)
+	for mark: Vector2 in [Vector2(-8.8, 28.0), Vector2(-8.3, 25.0), Vector2(-7.2, 22.6)]:
+		stops.append(BayFrame.point(mark.x, mark.y, 0.0))
+	stops.append(IslandRun.WestBay.SHORE)
+	stops.append(IslandRun.WestBay.JETTY)
+	await _walk(runner, run, stops, 2)
+	var wood: Array[Vector3] = []
+	var spur: GrassPath = run.world.get_node("ShrineWood/HideoutSpur") as GrassPath
+	for mark: Vector3 in spur.points:
+		wood.append(spur.to_global(mark))
+	var up: Array[Vector2] = IslandRun.WestBay.Planting.WOOD_PATH.duplicate()
+	up.reverse()
+	for mark: Vector2 in up:
+		wood.append(BayFrame.point(mark.x, mark.y, 0.0))
+	# Up is the hard way, and the wood's path is walked down only to be climbed again.
+	wood.reverse()
+	wood[0].y = TwinsDen.ENTRY.y
+	await _walk(runner, run, wood, 1)
+
+
+func _walk(runner: GdUnitSceneRunner, run: IslandRun, stops: Array[Vector3], legs: int) -> void:
+	run._place(stops[0] + Vector3.UP * 0.2)
+	await physics_ticks(runner, 10)
+	for leg: int in legs:
+		for i: int in range(1, stops.size()):
+			if not await walk_to_3d(runner, run.player, stops[i], 420, 0.8):
+				fail("Stuck at %s on the way to stop %d (%s), leg %d"
+						% [run.player.global_position, i, stops[i], leg])
+				return
+			assert_bool(run.world.swimmer.is_swimming()).is_false()
+		stops.reverse()
+
+
 # Use the actual walkable boxes so moving or rotating the bridge keeps the check useful.
 func _check_dry_crossing(world: ReefWaters) -> void:
-	var deck: Node = world.get_node("Island/ShelfBridge/Deck")
+	var deck: Node = world.get_node("WestBay/BridgeDeck")
 	var bay: Node = world.get_node("WestBay")
 	var sheets: Array[Node] = bay.find_children("Curtains", "MeshInstance3D", true, false)
 	assert_bool(sheets.is_empty()).is_false()

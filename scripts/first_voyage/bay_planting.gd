@@ -1,0 +1,518 @@
+extends Node3D
+## The bay's trees, cliffs, boulders and flowers, each stood where the painting has it (#1154).
+## Every row reads: metres right of the painter, metres ahead, how big, and a turn in degrees from
+## facing them.
+
+const Wildlife = preload("res://scripts/first_voyage/bay_wildlife.gd")
+const OAK_GIANT: String = "res://assets/third_party/tripo/bay_oak_giant/model.glb"
+const OAK_HEADLAND: String = "res://assets/third_party/tripo/bay_oak_headland/model.glb"
+const OAK_WOOD: String = "res://assets/third_party/tripo/bay_oak_wood/model.glb"
+const WIND_TREE: String = "res://assets/third_party/tripo/bay_wind_tree/model.glb"
+const CLIFF: String = "res://assets/third_party/tripo/bay_cliff/model.glb"
+## Sheer broken slabs, where the first cliff is rounder and turfed.
+const CRAG: String = "res://assets/third_party/tripo/bay_crag/model.glb"
+const SHORE_ROCK: String = "res://assets/third_party/tripo/bay_shore_rock/model.glb"
+const WEED_ROCK: String = "res://assets/third_party/tripo/bay_weed_rock/model.glb"
+const MOSS_BOULDER: String = "res://assets/third_party/tripo/bay_moss_boulder/model.glb"
+const FOXGLOVE: String = "res://assets/third_party/tripo/bay_foxglove/model.glb"
+const COW_PARSLEY: String = "res://assets/third_party/tripo/bay_cow_parsley/model.glb"
+const FERN_BANK: String = "res://assets/third_party/tripo/bay_fern_bank/model.glb"
+const GRASS: String = \
+		"res://assets/third_party/quaternius_stylized_nature/glTF/Grass_Wispy_Tall.gltf"
+
+## The wood behind the bridge: right, ahead, height, turn.
+const WOOD: Array[Vector4] = [
+	Vector4(-12.4, 42.4, 11, 20), Vector4(-10.8, 44.6, 10.5, 200), Vector4(-9.3, 47.8, 11, 70),
+	Vector4(-7.7, 50.4, 11, 160), Vector4(-4.2, 48.6, 10.5, 330), Vector4(-0.9, 49.4, 11, 90),
+	Vector4(0.9, 51.4, 10.5, 270), Vector4(4, 51.8, 11, 40), Vector4(5.6, 53.4, 10, 190),
+	Vector4(8.2, 56, 10, 120), Vector4(-15.2, 37.6, 11.5, 250), Vector4(-2.4, 54.2, 12, 60),
+	Vector4(-6.2, 55, 12, 220), Vector4(1.8, 57.4, 12, 330), Vector4(-11.8, 51.2, 12, 10),
+	Vector4(-5.6, 59.5, 13, 45),
+	Vector4(-13.5, 54.5, 13, 180), Vector4(-18, 48, 13, 90), Vector4(8.4, 63, 11, 300),
+	Vector4(3.4, 60, 12, 210), Vector4(-9, 62, 12, 110), Vector4(-15.5, 60, 12, 260),
+	Vector4(-21, 55, 12, 30), Vector4(-24, 43, 12, 170), Vector4(-0.6, 63, 12, 290), Vector4(-17, 53, 11, 330),
+	Vector4(-12.5, 57.5, 12, 80), Vector4(-20.5, 41.5, 11, 220), Vector4(-20, 35, 12, 0), Vector4(-19, 28, 11, 130),
+	Vector4(-17.6, 40, 12, 60), Vector4(-19.6, 44.6, 13, 200), Vector4(-16.4, 34.4, 11, 310),
+	Vector4(-8.2, 53.5, 11, 75), Vector4(-3.2, 51.6, 11, 140), Vector4(2.6, 54.6, 11, 200), Vector4(-14.2, 47.4, 11, 35),
+	Vector4(-10.2, 54.8, 12, 300), Vector4(6.4, 58.6, 11, 15), Vector4(-0.6, 56.4, 12, 250), Vector4(-16.2, 43.2, 11, 120),
+	Vector4(-4.4, 57.2, 12, 350), Vector4(4.6, 64.4, 12, 95)]
+## Trees the sea wind has bent, out along the cliff.
+const BENT: Array[Vector4] = [
+	Vector4(20.9, 51.4, 10, 0), Vector4(22.4, 52.6, 5.5, 25), Vector4(16.8, 48.2, 4.2, -20)]
+## Cliffs: right, ahead, width, turn. They hide the cut faces of the ground.
+const CLIFFS: Array[Vector4] = [
+	Vector4(15, 48.8, 12.5, 0), Vector4(19.2, 51.6, 9, 24), Vector4(9.4, 48, 7, -18),
+	Vector4(22.4, 58.5, 13, 66), Vector4(23.2, 68, 14, 95), Vector4(12.6, 40.6, 12, -6),
+	Vector4(17.2, 42.4, 10.5, 18), Vector4(22, 45.6, 8, 40), Vector4(7.4, 41.2, 7.5, -16),
+	Vector4(43.7, 95, 7, 0), Vector4(49.6, 97, 2.6, 40)]
+const CLIFF_FOOT: Array[float] = [4.6, 4.2, 5.4, 3.0, 2.0, -0.2, -0.6, -1.0, 0.2, -1.0, -0.8]
+const CLIFF_TALL: Array[float] = [7.6, 8.4, 3.4, 10.5, 11.5, 6.9, 6.7, 3.6, 5.4, 4.4, 1.6]
+## The headland itself, shaped from the painting.
+const HEADLAND: String = "res://assets/third_party/tripo/bay_headland/model.glb"
+## Which of the cliffs are the sheer kind.
+const SHEER: Array[int] = [9]
+## Rocks along the tide and up the brook: right, ahead, width, turn.
+const ROCKS: Array[Vector4] = [
+	Vector4(8.4, 36.6, 3.0, 0), Vector4(11.6, 35.2, 3.4, 172), Vector4(16.2, 36.2, 3.8, 14),
+	Vector4(20.4, 37.8, 4.0, 190), Vector4(24.8, 41, 4.4, 30), Vector4(28.2, 45.2, 3.6, 215),
+	Vector4(12.9, 31.8, 3.2, 0), Vector4(30, 51, 3.4, 60), Vector4(6.4, 37.4, 3.2, -10),
+	Vector4(2.6, 35.8, 2.2, 160), Vector4(-2.4, 34.6, 2.0, 30), Vector4(3.4, 38.6, 2.6, 200),
+	Vector4(-5.2, 39.2, 2.2, 0), Vector4(-0.4, 39.4, 2.4, 180), Vector4(-6.4, 42.9, 2.2, 20),
+	Vector4(-0.4, 44.6, 2.0, 200), Vector4(-11.5, 24.6, 2.6, 0), Vector4(-6.4, 27.2, 1.5, 90),
+	Vector4(-9.3, 16.8, 3.2, 10), Vector4(-9.8, 22.2, 1.9, 60), Vector4(-11.1, 23, 2.6, 120), Vector4(-7.4, 14.6, 1.3, 0), Vector4(-3.4, 18.4, 1.1, 0), Vector4(-2.2, 15.4, 0.8, 50),
+	Vector4(-4.8, 19.8, 0.9, 120), Vector4(-2.7, 27.4, 0.9, 0), Vector4(-1.4, 29.8, 0.8, 80),
+	Vector4(-6.5, 28.8, 1.3, 40), Vector4(-2.4, 12.8, 0.8, 0), Vector4(-3.0, 10.2, 0.9, 200),
+	Vector4(3.6, 42.6, 3.2, 20), Vector4(6.3, 43.4, 2.8, 190), Vector4(2.0, 41.8, 2.2, 90),
+	Vector4(-1.4, 35.2, 2.2, 0), Vector4(1.7, 35.4, 2.3, 170), Vector4(-2.2, 36.6, 1.9, 60),
+	Vector4(-1.6, 9.8, 1.0, 20), Vector4(-8.9, 16, 0.8, 70), Vector4(1.6, 31.2, 0.7, 30),
+	Vector4(-6.0, 16.6, 0.6, 0), Vector4(3.9, 32.9, 1.0, 10), Vector4(-0.2, 13.4, 0.7, 60)]
+## Rocks the falls come down between, a pair to each: right, ahead, width, turn.
+const FALLS: Array[Vector4] = [
+	Vector4(-5.4, 39.5, 2.7, -36), Vector4(-2.6, 41.5, 2.9, 139), Vector4(-4.2, 37.1, 2.7, -25),
+	Vector4(-1.4, 39.2, 2.9, 150), Vector4(-2.7, 35.4, 2.7, -11), Vector4(0.2, 37.4, 2.9, 164),
+	Vector4(-1.5, 33.6, 2.7, 0), Vector4(1.4, 35.7, 2.9, 175)]
+## The wet, weeded boulders at the painter's feet.
+const WEEDED: Array[Vector4] = [
+	Vector4(-4.5, 9.1, 2.0, 0), Vector4(-3.1, 8.0, 1.7, 30), Vector4(-5.6, 10.4, 1.8, 160),
+	Vector4(-4.1, 7.0, 1.8, 80), Vector4(-6.4, 8.6, 2.2, 230)]
+## Mossy domes in the shallows: right, ahead, width, how far the top stands from the surface.
+const DOMES: Array[Vector4] = [
+	Vector4(3.6, 16.2, 2.2, 0.02), Vector4(3.9, 13.9, 2.3, 0.04), Vector4(1.5, 12.3, 1.9, 0.05),
+	Vector4(4.0, 10.6, 2.5, 0.06), Vector4(0.7, 11.1, 0.9, -0.05), Vector4(-0.9, 13.9, 0.8, -0.04),
+	Vector4(2.2, 10.7, 1.0, -0.1), Vector4(6.6, 13.2, 1.9, -0.14), Vector4(1.7, 18.4, 1.3, -0.16),
+	Vector4(6.4, 18.4, 2.0, -0.2), Vector4(5.9, 9.2, 1.7, -0.12), Vector4(0.9, 15.6, 0.7, -0.08),
+	# The frog's.
+	Vector4(2.9, 29.6, 1.25, 0.74)]
+## Flowers: right, ahead, height, how far a clump spreads.
+const FOXGLOVES: Array[Vector4] = [
+	Vector4(-10.7, 19.4, 2.3, 0.5), Vector4(-11.2, 21, 2.2, 0.6), Vector4(-10.0, 18.2, 1.8, 0.4),
+	Vector4(-12.4, 31, 1.8, 0.8), Vector4(-13.6, 35.4, 1.7, 0.8), Vector4(1.6, 45.4, 1.6, 0.8),
+	Vector4(5.0, 42.4, 1.7, 0.7), Vector4(-12.6, 40.5, 1.5, 0.6), Vector4(9.6, 53.4, 1.4, 0.8)]
+const PARSLEY: Array[Vector4] = [
+	Vector4(-9.5, 20.2, 1.3, 0.7), Vector4(-9.2, 21.6, 1.1, 0.6), Vector4(-10.2, 22.8, 1.2, 0.6),
+	Vector4(-11.8, 25.6, 1.0, 0.8), Vector4(-7.6, 33.8, 0.8, 0.6), Vector4(-11.6, 37, 0.8, 0.7)]
+
+## How far up the great oaks the camera is kept out of the wood.
+const ROOTS_REACH: float = 5.0
+## The light that comes through leaves with the sun behind them.
+const LEAF_GLOW: Color = Color(0.4, 0.42, 0.13)
+## The painting's rock is greyer than the models came.
+const ROCK_TINT: Color = Color(0.84, 0.95, 1.04)
+const SPRAY: Shader = preload("res://shaders/oak_spray.gdshader")
+const SPRAY_ART: Texture2D = preload("res://assets/placeholder/shrine_wood/oak_spray.png")
+## Where each tree's leaves grow (tools/terrain/bay/leaf_spots.py).
+const LEAVES: Dictionary[String, String] = {
+	OAK_GIANT: "res://assets/third_party/tripo/bay_oak_giant/leaves.res",
+	OAK_HEADLAND: "res://assets/third_party/tripo/bay_oak_headland/leaves.res",
+	OAK_WOOD: "res://assets/third_party/tripo/bay_oak_wood/leaves.res",
+	WIND_TREE: "res://assets/third_party/tripo/bay_wind_tree/leaves.res",
+}
+const HUT_PATH: Array[Vector2] = [
+	Vector2(-0.1, 42), Vector2(3.1, 45.2), Vector2(6.6, 50.2), Vector2(8.6, 53.6), Vector2(12.2, 54.2),
+	Vector2(15.2, 54.8), Vector2(17.2, 55.8)]
+## Up from there through the trees to the shrine wood.
+const WOOD_PATH: Array[Vector2] = [
+	Vector2(8.6, 53.6), Vector2(5.4, 58.6), Vector2(0.4, 61.4), Vector2(-6, 62), Vector2(-12.6, 60.9),
+	Vector2(-18, 59.6), Vector2(-22.4, 54), Vector2(-24, 48.4), Vector2(-22.6, 43)]
+
+## Running through leaves.
+const LEAFY: Array[String] = [
+	"res://assets/third_party/elevenlabs/woodland_bay/brush_1.ogg",
+	"res://assets/third_party/elevenlabs/woodland_bay/brush_2.ogg",
+	"res://assets/third_party/elevenlabs/woodland_bay/brush_3.ogg"]
+
+## How the bay's own plants ride the wind, and thin out in front of the lens.
+const ALIVE: Dictionary[StringName, Variant] = {
+	&"bend": 0.08, &"gust_bend": 0.1, &"swing": 0.07, &"flutter": 0.09, &"sweep": 0.2,
+	&"fades": true, &"fades_whole": true, &"fade_near": 2.2, &"fade_clear": 0.6,
+}
+
+var _leafy: Array[OptionalSound3D] = []
+var _terrain: Terrain3D
+var _player: Player3D
+var _oaks: Array[Vector3] = []
+var _by_an_oak: bool = false
+var _growth: Array[ShaderMaterial] = []
+var _world: HomeWaters
+var _parting: PlantParting
+var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func setup(world: HomeWaters, terrain: Terrain3D) -> void:
+	name = "BayPlanting"
+	_terrain = terrain
+	_world = world
+	_random.seed = 1154
+	# Its trunk leans in from the left of its own box, so the box stands to the right of its roots.
+	var giant: ThirdPartyModel = _tree(OAK_GIANT, -10.0, 27.8, 18.0, 0.0, 0.1,
+			Color(0.6, 0.55, 0.13), 0.95, 0.9)
+	_trunk(-15.1, 27.8, 1.6)
+	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.0, 60.5, 13.6, 0.0, 1.3)
+	_trunk(11.5, 60.6, 1.6)
+	for oak: ThirdPartyModel in [giant, old]:
+		_keep_the_camera_out(oak)
+	_player = world.walk.player
+	for tree: Vector4 in WOOD:
+		# Room to walk, and for the camera that follows.
+		var stands: Vector2 = Vector2(tree.x, tree.y)
+		if _off(HUT_PATH, stands) < 2.8 or _off(WOOD_PATH, stands) < 4.0:
+			continue
+		_slender(tree)
+		_trunk(tree.x, tree.y, 0.45)
+	for tree: Vector4 in BENT:
+		_tree(WIND_TREE, tree.x, tree.y, tree.z, tree.w, 0.3)
+	_make_solid(_stand(HEADLAND, BayFrame.point(16.6, 45.2, -0.5), Vector3(16, 12.9, 19.5), 0))
+	for i: int in CLIFFS.size():
+		if i in [0, 1, 5, 6, 7]:
+			continue
+		var cliff: Vector4 = CLIFFS[i]
+		var face: ThirdPartyModel = _stand(CRAG if i in SHEER else CLIFF,
+				BayFrame.point(cliff.x, cliff.y, CLIFF_FOOT[i]),
+				Vector3(cliff.z * 0.62, CLIFF_TALL[i], cliff.z), cliff.w, ROCK_TINT)
+		_make_solid(face)
+	for rock: Vector4 in ROCKS:
+		_rock(SHORE_ROCK, rock, 0.42, 0.24)
+	for rock: Vector4 in FALLS:
+		_rock(SHORE_ROCK, rock, 0.72, 0.42)
+	for rock: Vector4 in WEEDED:
+		_rock(WEED_ROCK, rock, 0.8, 0.2)
+	for dome: Vector4 in DOMES:
+		var tall: float = maxf(dome.w - 0.32 - _height(dome.x, dome.y) + 0.16, dome.z * 0.3)
+		var broad: float = dome.z * 1.45
+		_stand(MOSS_BOULDER, BayFrame.point(dome.x, dome.y, dome.w - 0.32 - tall),
+				Vector3(broad * 0.86, tall, broad), dome.x * 71.0)
+	_flowers()
+
+
+## How far a spot is from the nearer of the two paths.
+static func off_paths(at: Vector2) -> float:
+	return minf(_off(HUT_PATH, at), _off(WOOD_PATH, at))
+
+
+func _height(right: float, ahead: float) -> float:
+	var at: Vector2 = BayFrame.spot(right, ahead)
+	return GroundSnap.height_at(_terrain, at.x, at.y)
+
+
+# The models are made facing +X, so a turn of nothing faces the painter.
+func _stand(path: String, at: Vector3, extent: Vector3, turn: float,
+		tint: Color = Color.WHITE) -> ThirdPartyModel:
+	var made: ThirdPartyModel = ThirdPartyModel.new()
+	made.path = path
+	made.stretch = true
+	made.fit_size = extent
+	made.tint = tint
+	made.position = at
+	made.rotation.y = BayFrame.FACING - PI / 2 + deg_to_rad(turn)
+	add_child(made)
+	return made
+
+
+func _tree(path: String, right: float, ahead: float, tall: float, turn: float, sink: float,
+		glow: Color = LEAF_GLOW, spray: float = 0.9, gold: float = 0.3) -> ThirdPartyModel:
+	var made: ThirdPartyModel = ThirdPartyModel.new()
+	made.path = path
+	made.fit_size = Vector3(tall * 4.0, tall, tall * 4.0)
+	made.double_sided = true
+	made.position = BayFrame.point(right, ahead, _height(right, ahead) - sink)
+	made.rotation.y = BayFrame.FACING - PI / 2 + deg_to_rad(turn)
+	add_child(made)
+	_leaf(made, glow, spray, gold)
+	return made
+
+
+# The two great oaks' trunks and roots, on the layer a camera can be told to stop at.
+func _keep_the_camera_out(oak: ThirdPartyModel) -> void:
+	if oak.model == null:
+		return
+	var faces: PackedVector3Array = PackedVector3Array()
+	for part: Node in oak.model.find_children("*", "MeshInstance3D", true, false):
+		var wood: MeshInstance3D = part as MeshInstance3D
+		var stood: Transform3D = global_transform.affine_inverse() * wood.global_transform
+		var all: PackedVector3Array = stood * wood.mesh.get_faces()
+		for i: int in range(0, all.size(), 3):
+			if all[i].y < oak.position.y + ROOTS_REACH:
+				faces.append_array(all.slice(i, i + 3))
+	var shell: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	shell.backface_collision = true
+	shell.set_faces(faces)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = shell
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = TreePlanter.LENS_LAYER
+	body.collision_mask = 0
+	body.add_child(shape)
+	add_child(body)
+	_oaks.append(oak.position)
+
+
+func _process(_delta: float) -> void:
+	if _player == null or _player.camera_rig == null:
+		return
+	var lens: Camera3D = _player.camera_rig.camera
+	for paint: ShaderMaterial in _growth:
+		paint.set_shader_parameter(&"fade_tube", 0.7 if lens.current else 0.0)
+		paint.set_shader_parameter(&"fade_camera", lens.global_position)
+		paint.set_shader_parameter(&"fade_focus", _player.global_position + Vector3.UP)
+
+
+# Elsewhere the camera passes through trunks by day, so only near the oaks is it stopped.
+func _physics_process(_delta: float) -> void:
+	if _player == null or _player.camera_rig == null:
+		return
+	var at: Vector3 = _player.global_position
+	var near: bool = _oaks.any(func(oak: Vector3) -> bool: return oak.distance_to(at) < 14.0)
+	if near != _by_an_oak:
+		_by_an_oak = near
+		_player.camera_rig.stop_at_trunks(near)
+
+
+# The wood's oaks drawn up tall and narrow by their neighbours, no two leaning alike.
+func _slender(tree: Vector4) -> void:
+	var tall: float = tree.z * _random.randf_range(1.1, 1.35)
+	var made: ThirdPartyModel = _stand(OAK_WOOD,
+			BayFrame.point(tree.x, tree.y, _height(tree.x, tree.y) - 0.5),
+			Vector3(tree.z * 0.44, tall, tree.z * 0.5), tree.w,
+			Color(0.84, 0.95, 0.88).lerp(Color(0.76, 0.97, 0.98), smoothstep(48.0, 60.0, tree.y)))
+	made.rotation.x = deg_to_rad(_random.randf_range(-11.0, 11.0))
+	made.rotation.z = deg_to_rad(_random.randf_range(-11.0, 11.0))
+	_leaf(made, LEAF_GLOW, 0.95, 0.2)
+	_haze(made, smoothstep(40.0, 62.0, tree.y))
+
+
+# The air between the trees, which goes blue-green the deeper you look.
+func _haze(made: ThirdPartyModel, deep: float) -> void:
+	if made.model == null:
+		return
+	for part: Node in made.model.find_children("*", "MeshInstance3D", true, false):
+		var trunk: MeshInstance3D = part as MeshInstance3D
+		var paint: StandardMaterial3D = trunk.get_active_material(0) as StandardMaterial3D
+		if paint == null:
+			continue
+		paint = paint.duplicate() as StandardMaterial3D
+		paint.emission_enabled = true
+		paint.emission = Color(0.02, 0.045, 0.045) * deep
+		trunk.material_override = paint
+
+
+# Leaves with the sun behind them glow green-gold instead of going black, and finer sprays of
+# them stand off the model's own broad ones. [param size] is how wide a spray is, in metres.
+func _leaf(made: ThirdPartyModel, glow: Color, size: float, gold: float) -> void:
+	if made.model == null:
+		return
+	for part: Node in made.model.find_children("*", "MeshInstance3D", true, false):
+		var paint: StandardMaterial3D = \
+				(part as MeshInstance3D).get_active_material(0) as StandardMaterial3D
+		if paint != null:
+			paint.backlight_enabled = true
+			paint.backlight = glow
+	var file: String = LEAVES.get(made.path, "")
+	if not ResourceLoader.exists(file):
+		return
+	var spots: Image = load(file) as Image
+	var card: QuadMesh = QuadMesh.new()
+	card.size = Vector2.ONE * size
+	var leaves: MultiMesh = MultiMesh.new()
+	leaves.transform_format = MultiMesh.TRANSFORM_3D
+	leaves.use_custom_data = true
+	leaves.mesh = card
+	leaves.instance_count = spots.get_width()
+	var box: Vector3 = _extent(made)
+	for i: int in leaves.instance_count:
+		var share: Color = spots.get_pixel(i, 0)
+		var out: Color = spots.get_pixel(i, 1)
+		var way: Vector3 = (Vector3(out.r, out.g, out.b) / box).normalized()
+		# Round the whole crown off, so the light falls across it in one sweep.
+		var crown: Vector3 = way.lerp(Vector3(share.r, share.g - 0.55, share.b).normalized(), 0.45)
+		way = (way + Vector3(_random.randf() - 0.5, _random.randf() - 0.2, _random.randf() - 0.5) \
+				* 1.3).normalized()
+		var side: Vector3 = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
+		var stood: Basis = Basis(side, way.cross(side), way) \
+				* Basis(Vector3.BACK, _random.randf() * TAU)
+		leaves.set_instance_transform(i, Transform3D(
+				stood.scaled(Vector3.ONE * _random.randf_range(0.7, 1.25)),
+				Vector3(share.r, share.g, share.b) * box + way * size * 0.12))
+		crown = made.basis.orthonormalized() * crown.normalized()
+		leaves.set_instance_custom_data(i, Color(crown.x * 0.5 + 0.5, crown.y * 0.5 + 0.5,
+				crown.z * 0.5 + 0.5))
+	var paint_leaf: ShaderMaterial = ShaderMaterial.new()
+	paint_leaf.shader = SPRAY
+	paint_leaf.set_shader_parameter(&"spray", SPRAY_ART)
+	paint_leaf.set_shader_parameter(&"gold", gold)
+	paint_leaf.set_shader_parameter(&"shine", gold)
+	var sprays: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	sprays.multimesh = leaves
+	sprays.material_override = paint_leaf
+	sprays.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	made.add_child(sprays)
+
+
+# How big a model came out once fitted.
+func _extent(made: ThirdPartyModel) -> Vector3:
+	var whole: AABB = AABB()
+	for part: Node in made.model.find_children("*", "MeshInstance3D", true, false):
+		var piece: MeshInstance3D = part as MeshInstance3D
+		var box: AABB = made.global_transform.affine_inverse() * piece.global_transform \
+				* piece.get_aabb()
+		whole = box if whole.size == Vector3.ZERO else whole.merge(box)
+	return whole.size
+
+
+func _trunk(right: float, ahead: float, radius: float) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = IslandPiece.SOLID_LAYER
+	var round_trunk: CylinderShape3D = CylinderShape3D.new()
+	round_trunk.radius = radius
+	round_trunk.height = 6.0
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = round_trunk
+	body.add_child(shape)
+	body.position = BayFrame.point(right, ahead, _height(right, ahead) + 2.4)
+	add_child(body)
+
+
+func _rock(path: String, rock: Vector4, tall: float, sink: float) -> void:
+	# On a slope it is the downhill side that has to reach the ground.
+	var ground: float = _height(rock.x, rock.y)
+	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		ground = minf(ground, _height(rock.x + way.x * rock.z * 0.4, rock.y + way.y * rock.z * 0.4))
+	var foot: float = maxf(ground, -0.7) - rock.z * tall * sink
+	var made: ThirdPartyModel = _stand(path, BayFrame.point(rock.x, rock.y, foot),
+			Vector3(rock.z * 0.78, rock.z * tall, rock.z), rock.w, ROCK_TINT)
+	if rock.z > 1.4:
+		_make_solid(made)
+
+
+func _make_solid(made: ThirdPartyModel) -> void:
+	if made.model == null:
+		return
+	for part: Node in made.model.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).create_trimesh_collision()
+
+
+func _flowers() -> void:
+	var plants: Array[Dictionary] = []
+	for clump: Vector4 in FOXGLOVES:
+		_clump(plants, FOXGLOVE, clump, 4)
+	for clump: Vector4 in PARSLEY:
+		_clump(plants, COW_PARSLEY, clump, 4)
+	# Ferns and long grass fill the banks, thickest beside the path, the stair and the brook.
+	# One to a square, somewhere in it, so no bare patch is left by chance.
+	for i: int in 56 * 124:
+		var right: float = -17.0 + (i % 56 + _random.randf()) * 0.54
+		var ahead: float = 9.5 + (floori(i / 56.0) + _random.randf()) * 0.54
+		var at: Vector2 = BayFrame.spot(right, ahead)
+		var height: float = _height(right, ahead)
+		if height < 0.25 or not _grows_at(at, height) or _by_the_path(right, ahead) \
+				or Wildlife.keeps_clear(right, ahead):
+			continue
+		var steep: float = absf(_height(right, ahead + 0.6) - height) \
+				+ absf(_height(right + 0.6, ahead) - height)
+		# Low beside a path, so nothing stands up into the camera that follows.
+		var from_path: float = off_paths(Vector2(right, ahead))
+		var kind: String = FERN_BANK if from_path > 2.4 \
+				and _random.randf() < 0.07 + steep * 0.2 else GRASS
+		var lush: float = 1.0 if ahead < 49.0 else lerpf(1.0, 1.9, smoothstep(3.0, 6.0, from_path))
+		plants.append({"model": kind, "pos": Vector3(at.x, 0, at.y),
+				"height": (_random.randf_range(0.4, 0.75) if kind == FERN_BANK \
+				else _random.randf_range(0.4, 0.8)) * lush, "yaw": _random.randf() * 360.0})
+	var growth: UnderstoryPlanter = UnderstoryPlanter.new()
+	growth.heroes = plants
+	add_child(growth)
+	_parting = PlantParting.new()
+	_parting.walker = _world.walk.player
+	add_child(_parting)
+	_parting.brushed.connect(_rustle)
+	for recording: String in LEAFY:
+		var sound: OptionalSound3D = OptionalSound3D.new()
+		sound.recording = recording
+		sound.max_distance = 20.0
+		add_child(sound)
+		_leafy.append(sound)
+	# The planters draw what they grow once this frame is done.
+	_bring_to_life.call_deferred(growth)
+
+
+# Leaves against your legs, louder the faster you go.
+func _rustle(at: Vector3, speed: float) -> void:
+	var sound: OptionalSound3D = _leafy[_random.randi() % _leafy.size()]
+	if sound.stream == null:
+		return
+	sound.global_position = at + Vector3.UP * 0.4
+	sound.volume_db = lerpf(-16.0, -5.0, clampf(speed / 6.0, 0.0, 1.0))
+	sound.pitch_scale = _random.randf_range(0.9, 1.12)
+	sound.play()
+
+
+# Has everything growing here ride the wind, part round the player and thin out in front of
+# the lens.
+func _bring_to_life(growth: UnderstoryPlanter) -> void:
+	var made: Dictionary[Mesh, Mesh] = {}
+	var paints: Dictionary[Material, ShaderMaterial] = {}
+	for part: Node in growth.find_children("*", "MultiMeshInstance3D", true, false):
+		var drawn: MultiMeshInstance3D = part as MultiMeshInstance3D
+		var source: Mesh = drawn.multimesh.mesh
+		if not made.has(source):
+			made[source] = _alive(source, paints)
+		drawn.multimesh.mesh = made[source]
+		_parting.grow(drawn)
+	for path: String in ["ShrineWood/Understory", "ShrineWood/DeepUnderstory"]:
+		var wood: Node = _world.get_node_or_null(path)
+		if wood == null:
+			continue
+		for part: Node in wood.find_children("*", "MultiMeshInstance3D", true, false):
+			var mesh: Mesh = (part as MultiMeshInstance3D).multimesh.mesh
+			_parting.grow(part as MultiMeshInstance3D)
+			for surface: int in mesh.get_surface_count():
+				var paint: ShaderMaterial = mesh.surface_get_material(surface) as ShaderMaterial
+				if paint != null and paint.shader == IslandLeaves.SHADER:
+					_parting.tend(paint, 0.9)
+
+
+func _alive(source: Mesh, paints: Dictionary[Material, ShaderMaterial]) -> Mesh:
+	var mesh: Mesh = source.duplicate() as Mesh
+	for surface: int in mesh.get_surface_count():
+		var was: ShaderMaterial = mesh.surface_get_material(surface) as ShaderMaterial
+		if was == null:
+			continue
+		if not paints.has(was):
+			var paint: ShaderMaterial = was.duplicate() as ShaderMaterial
+			for setting: StringName in ALIVE:
+				paint.set_shader_parameter(setting, ALIVE[setting])
+			paint.set_shader_parameter(&"model_base", mesh.get_aabb().position.y)
+			paints[was] = paint
+			_growth.append(paint)
+			_parting.tend(paint, 1.15)
+		mesh.surface_set_material(surface, paints[was])
+	return mesh
+
+
+func _clump(plants: Array[Dictionary], model: String, clump: Vector4, count: int) -> void:
+	for i: int in count:
+		var off: Vector2 = Vector2.from_angle(_random.randf() * TAU) * _random.randf() * clump.w
+		var at: Vector2 = BayFrame.spot(clump.x + off.x, clump.y + off.y)
+		plants.append({"model": model, "pos": Vector3(at.x, 0, at.y),
+				"height": clump.z * _random.randf_range(0.75, 1.1), "yaw": _random.randf() * 360.0})
+
+
+# The way up to the hut stays in sight from the beach, and the one through the wood is clear.
+func _by_the_path(right: float, ahead: float) -> bool:
+	if _off(WOOD_PATH, Vector2(right, ahead)) < 1.4:
+		return true
+	return _off(HUT_PATH, Vector2(right, ahead)) < 1.5 \
+			or (_off(HUT_PATH, Vector2(right, ahead + 1.0)) < 1.9 \
+			and _height(right, ahead) > _height(right, ahead + 1.0) - 0.7)
+
+
+# How far a spot is from the middle of a path.
+static func _off(path: Array[Vector2], at: Vector2) -> float:
+	var best: float = INF
+	for i: int in range(1, path.size()):
+		best = minf(best, Geometry2D.get_closest_point_to_segment(at, path[i - 1], path[i]) \
+				.distance_to(at))
+	return best
+
+
+# Only on turf, by what the ground is painted.
+func _grows_at(at: Vector2, height: float) -> bool:
+	return _terrain.data.get_control_base_id(Vector3(at.x, height, at.y)) == IslandGrass.GRASS

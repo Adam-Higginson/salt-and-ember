@@ -42,6 +42,8 @@ uniform float cutoff = 0.5;
 uniform bool painted = false;
 // The model's height in its own units, so the sway knows how far up a point is.
 uniform float model_height = 1.0;
+// Where its foot is in those units, for a model not made standing on nothing.
+uniform float model_base = 0.0;
 // The wind's motion (see IslandWind): how far the top leans downwind per
 // metre of height in a breeze (strength 1), how much further a full gust
 // leans it, how far it sways about that, and how fast; how far and how fast
@@ -52,6 +54,14 @@ uniform float gust_bend = 0.06;
 uniform float swing = 0.03;
 uniform float swing_speed = 1.1;
 uniform float flutter = 0.05;
+// How far a gust leans it as it crosses the ground, plant after plant (0 leaves it out).
+uniform float sweep = 0.0;
+group_uniforms parting;
+// Parts round the feet that have just gone by, and springs back (PlantParting): how far over
+// it goes (0 is off), and the feet, with how hard each still pushes in w.
+uniform float parts = 0.0;
+uniform float parts_within = 0.95;
+uniform vec4 treads[12];
 uniform float flutter_speed = 7.0;
 group_uniforms;
 // The wind is shared with everything else (the Wind autoload).
@@ -62,6 +72,8 @@ global uniform float wind_gust;
 // Leaves thin out when they are between the camera and the player (#635).
 // Bark and rock leave this off. See foliage_fade.gdshaderinc.
 uniform bool fades = false;
+// All of the plant thins out, not only what looks like a leaf.
+uniform bool fades_whole = false;
 // All of it thinned out by this much, dotted as the leaves are: a stump in the way of a fight.
 uniform float thinned = 0.0;
 #include "res://shaders/foliage_fade.gdshaderinc"
@@ -85,13 +97,48 @@ vec3 wind_offset(float frac, float height, float phase, float time, vec3 leaf) {
 			push.y + wind_direction.x * leaf_move);
 }
 
+// How far a point is pushed aside by the feet, in world space.
+vec3 parting_offset(vec3 origin, vec3 point, float frac, float height) {
+	// Each frond goes its own way a little, so a broad clump opens instead of tipping over.
+	vec2 stands = mix(origin.xz, point.xz, 0.55);
+	vec2 push = vec2(0.0);
+	// Trodden on, it goes down rather than out.
+	float press = 0.0;
+	for (int i = 0; i < 12; i++) {
+		vec2 off = stands - treads[i].xz;
+		float away = length(off);
+		float level = 1.0 - smoothstep(0.7, 1.5, abs(origin.y - treads[i].y));
+		push += off / max(away, 0.08) * treads[i].w * level * smoothstep(0.0, 0.4, away)
+				* (1.0 - smoothstep(parts_within * 0.3, parts_within, away));
+		press = max(press, treads[i].w * level
+				* (1.0 - smoothstep(0.1, 0.6, length(origin.xz - treads[i].xz))));
+	}
+	float up = frac * height;
+	vec3 offset = vec3(0.0, -press * 0.5 * up, 0.0);
+	float hard = length(push);
+	if (hard > 0.001) {
+		float angle = min(hard, 1.0) * parts * (0.35 + 0.65 * frac) * (1.0 - press * 0.65);
+		offset += vec3(push.x / hard * sin(angle), cos(angle) - 1.0, push.y / hard * sin(angle)) * up;
+	}
+	return offset;
+}
+
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
-	v_frac = clamp(VERTEX.y / max(model_height, 0.001), 0.0, 1.0);
+	v_frac = clamp((VERTEX.y - model_base) / max(model_height, 0.001), 0.0, 1.0);
 	// Each plant's own number, from where it stands: its colour and its beat.
 	v_rand = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	float height = model_height * length(MODEL_MATRIX[1].xyz);
 	vec3 moved = wind_offset(v_frac, height, v_rand * TAU, TIME, VERTEX);
+	if (sweep > 0.0) {
+		float along = dot(origin.xz, wind_direction);
+		float wave = sin(along * 0.42 - TIME * 1.7 + sin(along * 0.13 + TIME * 0.31) * 2.0);
+		wave = smoothstep(-0.2, 1.0, wave) * wind_strength * (0.6 + 0.6 * wind_gust);
+		moved.xz += wind_direction * wave * sweep * height * v_frac * v_frac;
+	}
+	if (parts > 0.0) {
+		moved += parting_offset(origin, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, v_frac, height);
+	}
 	// Into the plant's own frame (a windswept tree is stretched unevenly).
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * moved;
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -101,7 +148,7 @@ void fragment() {
 	vec4 t = texture(albedo_texture, UV);
 	// Which parts are leaves: all of a leaf or grass texture, the green of a
 	// bark-and-leaves one, none of bark.
-	if (fades && (flat_leaf || mono || painted || (green_leaves && !drop_leaves
+	if (fades && (fades_whole || flat_leaf || mono || painted || (green_leaves && !drop_leaves
 			&& smoothstep(0.0, 0.06, t.g - max(t.r * 0.9, t.b)) > 0.5))
 			&& foliage_fade_drops(v_world, FRAGCOORD.xy)) {
 		discard;

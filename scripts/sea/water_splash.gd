@@ -10,14 +10,17 @@ const RING_SECONDS: float = 1.1
 
 
 ## One at [param at], about [param size] metres across. [param loud] false for a ripple.
-static func make(parent: Node, at: Vector3, size: float, loud: bool = true) -> void:
+## [param heard] false when whoever fell in brings a sound of their own.
+static func make(parent: Node, at: Vector3, size: float, loud: bool = true,
+		heard: bool = true) -> void:
 	var splash: WaterSplash = WaterSplash.new()
 	parent.add_child(splash)
 	splash.global_position = at
 	splash._ring(size)
 	if loud:
 		splash._drops(size)
-		splash._speak(size)
+		if heard:
+			splash._speak(size)
 	splash.get_tree().create_timer(2.0, false).timeout.connect(splash.queue_free)
 
 

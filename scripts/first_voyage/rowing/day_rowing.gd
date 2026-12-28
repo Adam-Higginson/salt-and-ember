@@ -11,8 +11,8 @@ const BEACH: Vector3 = Vector3(-16.7, 0.0, 8.3)
 const ISLAND: Vector3 = Vector3(-48.0, 0.0, -52.0)
 const ISLAND_BERTH: Vector3 = Vector3(-48.0, 0.0, -39.0)
 const JETTY: Vector3 = Vector3(-48.0, 1.15, -42.0)
-const WEST: Vector3 = Vector3(-71.75,0,77.55)
-const WEST_PIER: Vector3 = Vector3(-70.45,0.89,75.32)
+const WEST: Vector3 = Vector3(-72.1,0,72.15)
+const WEST_PIER: Vector3 = Vector3(-69.5,1.35,69.6)
 const RANGE: float = 215.0
 
 ## Standalone rowing practice still starts in the fishing cove.

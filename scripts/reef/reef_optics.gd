@@ -265,8 +265,8 @@ func _apply_look() -> void:
 	_top.set_shader_parameter(&"reef_shows", look.reef_shows)
 	# Only a low sun lays a path across the sea. A high one just winks here and there.
 	var low: float = 1.0 - smoothstep(0.4, 0.75, look.sun_towards.normalized().y)
-	_top.set_shader_parameter(&"sun_path", _sun_path * low)
-	_top.set_shader_parameter(&"glitter", _glitter * lerpf(0.35, 1.0, low))
+	_top.set_shader_parameter(&"sun_path", _sun_path * low * look.glitter)
+	_top.set_shader_parameter(&"glitter", _glitter * lerpf(0.35, 1.0, low) * look.glitter)
 	# By day the lamps are lit and nobody would know it from the water.
 	_top.set_shader_parameter(&"lamp_streaks",
 			_streaks * look.lamp_streaks)

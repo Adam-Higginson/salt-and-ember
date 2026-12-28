@@ -42,5 +42,7 @@ extends Resource
 @export_range(0.0, 4.0, 0.05) var eyes_open: float = 0.7
 ## How much of the reef shows from the air.
 @export_range(0.0, 1.0, 0.05) var reef_shows: float = 1.0
+## How much of the sun's path and its glints lies on the water.
+@export_range(0.0, 1.0, 0.01) var glitter: float = 1.0
 ## How much of the lamps' streaks lies on the water: none by day.
 @export_range(0.0, 1.0, 0.05) var lamp_streaks: float = 1.0

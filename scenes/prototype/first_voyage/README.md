@@ -2,7 +2,7 @@
 
 Open this worktree’s project in Godot 4.7. Open `scenes/prototype/first_voyage/island.tscn` and run the current scene. Running the project opens the regular game.
 
-1. At the summit use the spyglass or head straight downhill. Go through the wood gate and follow the twins’ flags to their upturned boat roof. Take the winding steps past the bridge. Turn left towards the flag on the lower stairs. There is no timer.
+1. At the summit use the spyglass or head straight downhill. Go through the wood gate and follow the twins’ flags through the trees to their upturned boat roof. Take the path down from the hut, cross the bridge and go down the stone stair to the beach. There is no timer.
 2. Walk onto the west jetty beside Clem and inspect it. The book icon should flash. Read the new spread using the journal action.
 3. Try any one source. They work before inspecting the boat too.
    - Find the sticky stump above the mill. Touch the sap and walk away to stretch it until it snaps. Stop and let go to leave it behind.
@@ -30,16 +30,27 @@ TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arr
 
 ## Woodland Bay checks
 
-1. Walk up the pool steps and brush the middle of a rope span on the porch.
-   Step back. The rope should swing and settle while its ends stay tied to the posts.
-   Load a checkpoint and try again. Rope movement is temporary.
-2. Check both stairs and the chart table. The shelf starts empty. Decorating and buying
-   furniture are future work. The recovered lens is the working upgrade.
-3. Wade into the pool beside the steps, then climb out on the shallow bank.
-   Save and reload in the water to check the return to safe ground.
-4. Follow the route down to the fork by the bridge. Cross it to reach Clem.
-   Return from the boat and climb the stairs all the way back to the hut.
-5. Take the other path to the fishing shelter and swim out to the grass and shoal.
+The bay is laid out from its painting. Places in the scripts are metres right and ahead of
+where the painter stood (`BayFrame`). The land's shape comes from `tools/terrain/bay`.
 
-For the art pass the private Tripo folders are bay_hideout, bay_platform, bay_panel,
-bay_lamp and bay_shelter. The prototype also uses existing island and household assets.
+1. Walk from the shrine wood to the hut, over the bridge, down the stair and onto the jetty,
+   then all the way back. Turn the camera right round as you go: nothing should block it.
+2. Brush the middle of a rope span on the hut's porch. It should swing and settle.
+3. Stand still among the ferns and long grass: they sway, and gusts travel through them.
+   Run through: they part round you, spring back behind you and rustle.
+4. Meet the wildlife. Walking lets you get nearer than running, and everyone comes back
+   once you have gone.
+   - The squirrel on the bridge's seaward rail scolds you, then races off along it.
+   - Rabbits graze under the oak by the stair and beside the path above the bridge. They sit
+     up, thump and bolt into cover.
+   - The frog on the mossy stone at the water's edge croaks, and leaps in with a plop.
+   - The kingfisher on the jetty posts dives for fish, or whistles off low over the water.
+   - Hermit crabs on the sand shut their shells, then peep out.
+   - Dragonflies dart over the shallows. Butterflies settle on the foxgloves.
+   They are only company: nothing about them is saved and the journal has no page for them.
+5. Swim out from the beach, save and reload in the water to check the return to safe ground.
+
+Private art: the `bay_*` folders under `assets/third_party/tripo`, and the sounds in
+`assets/third_party/elevenlabs/woodland_bay`. Without them the bay shows plain shapes and is
+quieter. The creatures are our own (`assets/placeholder/bay_life`), built and animated in
+Blender by `tools/props/bay_creatures/build.py`.

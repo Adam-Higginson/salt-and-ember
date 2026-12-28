@@ -476,18 +476,24 @@ func _capture() -> void:
 	if night_look != null:
 		all_looks.append(night_look)
 	for look: EveningLook in all_looks:
-		for key: String in look.values:
-			if _dusk.has(key):
-				continue
-			if not _knows(key):
-				push_warning("EveningLight: '%s' in look '%s' names nothing in the scene."
-						% [key, look.label])
-				continue
-			_dusk[key] = _copy(_read(key))
+		learn(look)
 	_capture_sun_materials()
 	_capture_lamps()
 	_capture_windows()
 	_captured = true
+
+
+## Remembers how everything [param look] changes was built, so a look that comes along after the
+## scene has started is shown whole, and put back whole when the scene goes.
+func learn(look: EveningLook) -> void:
+	for key: String in look.values:
+		if _dusk.has(key):
+			continue
+		if not _knows(key):
+			push_warning("EveningLight: '%s' in look '%s' names nothing in the scene."
+					% [key, look.label])
+			continue
+		_dusk[key] = _copy(_read(key))
 
 
 func _capture_sun_materials() -> void:
