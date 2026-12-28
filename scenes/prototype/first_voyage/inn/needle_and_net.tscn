@@ -1,0 +1,821 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/inn/needle_and_net.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/maps/map_ground.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/terrain/grass_clearing.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/people/room_floor.gd" id="4"]
+
+[sub_resource type="StandardMaterial3D" id="stone"]
+albedo_color = Color(0.78, 0.76, 0.72, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="roof"]
+albedo_color = Color(0.72, 0.42, 0.3, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="teal"]
+albedo_color = Color(0.2, 0.42, 0.42, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.55, 0.4, 0.27, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="floor"]
+albedo_color = Color(0.5, 0.49, 0.5, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="pine"]
+albedo_color = Color(0.68, 0.55, 0.38, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="quay"]
+albedo_color = Color(0.42, 0.41, 0.43, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="cloth"]
+albedo_color = Color(0.45, 0.6, 0.58, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="fire"]
+albedo_color = Color(1, 0.5, 0.15, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="person"]
+albedo_color = Color(0.75, 0.35, 0.35, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="rail"]
+albedo_color = Color(0.45, 0.33, 0.22, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="Pane0"]
+size = Vector3(0.9862, 1.6, 0.06)
+
+[sub_resource type="BoxShape3D" id="Pane1"]
+size = Vector3(2, 1.6, 0.06)
+
+[sub_resource type="BoxShape3D" id="Pane2"]
+size = Vector3(0.9862, 1.6, 0.06)
+
+[sub_resource type="BoxShape3D" id="PaneS"]
+size = Vector3(0.8, 0.85, 0.06)
+
+[sub_resource type="BoxShape3D" id="PaneD"]
+size = Vector3(1, 0.8, 0.06)
+
+[sub_resource type="ConvexPolygonShape3D" id="Ramp"]
+points = PackedVector3Array(0.8, 0, 5.27, -3, 3, 5.27, -3, 2.7, 5.27, 0.35, -0.02, 5.27, 0.8, 0, 6.2, -3, 3, 6.2, -3, 2.7, 6.2, 0.35, -0.02, 6.2)
+
+[node name="NeedleAndNet" type="Node3D"]
+editor_description = "The Needle & Net, greybox (#1154). +X is the bakery side, -X the cove, +Z the cliff. The ground under it is opened by its script in First Voyage only."
+position = Vector3(10, 1.62, 12.7)
+script = ExtResource("1")
+
+[node name="NoGrass" type="Node3D" parent="."]
+script = ExtResource("3")
+outline = PackedVector2Array(-4.35, -0.2, 4.35, -0.2, 4.35, 5.4, -4.35, 5.4)
+margin = 0.2
+editor_description = "The hill grass keeps off the front of the roof. Behind it, it grows on over the back."
+
+[node name="Shell" type="CSGCombiner3D" parent="."]
+use_collision = true
+
+[node name="BakeryWall" type="CSGPolygon3D" parent="Shell"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.85, 0, 0)
+polygon = PackedVector2Array(0, -0.2, 0, 3.3, 3.25, 6, 6.5, 5.3, 6.5, -0.2)
+depth = 0.3
+material = SubResource("stone")
+
+[node name="CoveWall" type="CSGPolygon3D" parent="Shell"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4.15, 0, 0)
+polygon = PackedVector2Array(0, -0.2, 0, 3.3, 3.25, 6, 6.5, 5.3, 6.5, -0.2)
+depth = 0.3
+material = SubResource("stone")
+
+[node name="FrontWall" type="CSGBox3D" parent="Shell"]
+position = Vector3(0, 1.61, 0.15)
+size = Vector3(7.7, 3.62, 0.3)
+material = SubResource("stone")
+
+[node name="Doorway" type="CSGBox3D" parent="Shell"]
+position = Vector3(2.45, 1.125, 0.15)
+size = Vector3(1.2, 2.25, 0.7)
+material = SubResource("wood")
+operation = 2
+
+[node name="BayOpening" type="CSGBox3D" parent="Shell"]
+position = Vector3(-0.5, 1.3, 0.15)
+size = Vector3(3, 2.6, 0.7)
+material = SubResource("teal")
+operation = 2
+
+[node name="SmallWindow" type="CSGBox3D" parent="Shell"]
+position = Vector3(-3, 1.525, 0.15)
+size = Vector3(0.8, 0.85, 0.7)
+material = SubResource("wood")
+operation = 2
+
+[node name="RearWall" type="CSGBox3D" parent="Shell"]
+position = Vector3(0, 2.55, 6.35)
+size = Vector3(7.7, 5.5, 0.3)
+material = SubResource("stone")
+
+[node name="Flagstones" type="CSGBox3D" parent="Shell"]
+position = Vector3(0, -0.1, 3.25)
+size = Vector3(7.7, 0.2, 5.9)
+material = SubResource("floor")
+
+[node name="LoftFloor" type="CSGBox3D" parent="Shell"]
+position = Vector3(0, 2.91, 3.25)
+size = Vector3(7.7, 0.18, 5.9)
+material = SubResource("pine")
+
+[node name="Stairwell" type="CSGBox3D" parent="Shell"]
+position = Vector3(-1.55, 2.95, 5.725)
+size = Vector3(2.9, 0.5, 0.95)
+material = SubResource("pine")
+operation = 2
+
+[node name="FrontRoof" type="CSGPolygon3D" parent="Shell"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4.45, 0, 0)
+polygon = PackedVector2Array(-0.4, 2.9677, 3.25, 6, 3.25, 6.208, -0.4, 3.1757)
+depth = 8.9
+material = SubResource("roof")
+
+[node name="RearRoof" type="CSGPolygon3D" parent="Shell"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4.45, 0, 0)
+polygon = PackedVector2Array(3.25, 6, 6.6, 5.2785, 6.6, 5.4385, 3.25, 6.208)
+depth = 8.9
+material = SubResource("roof")
+
+[node name="DormerRoom" type="CSGBox3D" parent="Shell"]
+position = Vector3(-0.5, 4.31, 1.275)
+size = Vector3(1.5, 1.38, 1.85)
+material = SubResource("pine")
+operation = 2
+
+[node name="DormerFront" type="CSGBox3D" parent="Shell"]
+position = Vector3(-0.5, 4.225, 0.26)
+size = Vector3(1.7, 1.45, 0.12)
+material = SubResource("stone")
+
+[node name="DormerSideA" type="CSGBox3D" parent="Shell"]
+position = Vector3(0.31, 4.225, 1.1)
+size = Vector3(0.12, 1.45, 1.8)
+material = SubResource("stone")
+
+[node name="DormerSideB" type="CSGBox3D" parent="Shell"]
+position = Vector3(-1.31, 4.225, 1.1)
+size = Vector3(0.12, 1.45, 1.8)
+material = SubResource("stone")
+
+[node name="DormerWindow" type="CSGBox3D" parent="Shell"]
+position = Vector3(-0.5, 4.3, 0.25)
+size = Vector3(1, 0.8, 0.5)
+material = SubResource("wood")
+operation = 2
+
+[node name="DormerRoof" type="CSGPolygon3D" parent="Shell"]
+position = Vector3(0, 0, 2.75)
+polygon = PackedVector2Array(-1.6, 4.8, -0.5, 5.5, 0.6, 4.8, 0.6, 4.95, -0.5, 5.67, -1.6, 4.95)
+depth = 2.75
+material = SubResource("roof")
+
+[node name="DormerGable" type="CSGPolygon3D" parent="Shell"]
+position = Vector3(0, 0, 0.32)
+polygon = PackedVector2Array(-1.35, 4.93, -0.5, 5.5, 0.35, 4.93)
+depth = 0.12
+material = SubResource("stone")
+
+[node name="Bay" type="Node3D" parent="."]
+
+[node name="Panel" type="CSGPolygon3D" parent="Bay"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.85, 0)
+polygon = PackedVector2Array(-2, -0.05, -1.5, 0.8, 0.5, 0.8, 1, -0.05, 0.9, -0.05, 0.44, 0.7, -1.44, 0.7, -1.9, -0.05)
+depth = 0.85
+material = SubResource("teal")
+use_collision = true
+
+[node name="Head" type="CSGPolygon3D" parent="Bay"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 2.6, 0)
+polygon = PackedVector2Array(-2, -0.05, -1.5, 0.8, 0.5, 0.8, 1, -0.05, 0.9, -0.05, 0.44, 0.7, -1.44, 0.7, -1.9, -0.05)
+depth = 0.25
+material = SubResource("teal")
+use_collision = true
+
+[node name="BayRoof" type="CSGPolygon3D" parent="Bay"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 2.78, 0)
+polygon = PackedVector2Array(-2.2, -0.05, -1.62, 1, 0.62, 1, 1.2, -0.05)
+depth = 0.18
+material = SubResource("teal")
+use_collision = true
+
+[node name="BayFloor" type="CSGPolygon3D" parent="Bay"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+polygon = PackedVector2Array(-2, -0.35, -1.5, 0.8, 0.5, 0.8, 1, -0.35)
+depth = 0.2
+material = SubResource("floor")
+use_collision = true
+
+[node name="Post0" type="CSGBox3D" parent="Bay"]
+position = Vector3(-1.97, 1.6, 0)
+size = Vector3(0.1, 1.5, 0.08)
+material = SubResource("teal")
+use_collision = true
+
+[node name="Post1" type="CSGBox3D" parent="Bay"]
+position = Vector3(-1.5, 1.6, -0.76)
+size = Vector3(0.1, 1.5, 0.08)
+material = SubResource("teal")
+use_collision = true
+
+[node name="Post2" type="CSGBox3D" parent="Bay"]
+position = Vector3(-0.83, 1.6, -0.76)
+size = Vector3(0.1, 1.5, 0.08)
+material = SubResource("teal")
+use_collision = true
+
+[node name="Post3" type="CSGBox3D" parent="Bay"]
+position = Vector3(-0.17, 1.6, -0.76)
+size = Vector3(0.1, 1.5, 0.08)
+material = SubResource("teal")
+use_collision = true
+
+[node name="Post4" type="CSGBox3D" parent="Bay"]
+position = Vector3(0.5, 1.6, -0.76)
+size = Vector3(0.1, 1.5, 0.08)
+material = SubResource("teal")
+use_collision = true
+
+[node name="Post5" type="CSGBox3D" parent="Bay"]
+position = Vector3(0.97, 1.6, 0)
+size = Vector3(0.1, 1.5, 0.08)
+material = SubResource("teal")
+use_collision = true
+
+[node name="Bench" type="CSGPolygon3D" parent="Bay"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.45, 0)
+polygon = PackedVector2Array(-1.88, -0.1, -1.42, 0.7, 0.42, 0.7, 0.88, -0.1, 0.5, -0.1, 0.22, 0.32, -1.22, 0.32, -1.5, -0.1)
+depth = 0.45
+material = SubResource("teal")
+use_collision = true
+
+[node name="Panes" type="StaticBody3D" parent="."]
+
+[node name="Pane0" type="CollisionShape3D" parent="Panes"]
+position = Vector3(-1.75, 1.6, -0.375)
+rotation = Vector3(0, 1.0391, 0)
+shape = SubResource("Pane0")
+
+[node name="Pane1" type="CollisionShape3D" parent="Panes"]
+position = Vector3(-0.5, 1.6, -0.8)
+rotation = Vector3(0, 0, 0)
+shape = SubResource("Pane1")
+
+[node name="Pane2" type="CollisionShape3D" parent="Panes"]
+position = Vector3(0.75, 1.6, -0.375)
+rotation = Vector3(0, -1.0391, 0)
+shape = SubResource("Pane2")
+
+[node name="PaneSmall" type="CollisionShape3D" parent="Panes"]
+position = Vector3(-3, 1.52, 0.15)
+shape = SubResource("PaneS")
+
+[node name="PaneDormer" type="CollisionShape3D" parent="Panes"]
+position = Vector3(-0.5, 4.3, 0.26)
+shape = SubResource("PaneD")
+
+[node name="Fittings" type="Node3D" parent="."]
+
+[node name="PublicHouseFloor" type="Node3D" parent="."]
+script = ExtResource("4")
+position = Vector3(0, 0, 2.85)
+size = Vector3(8.3, 2.6, 7.3)
+
+[node name="DoorLeaf" type="CSGBox3D" parent="Fittings"]
+position = Vector3(3.035, 1.1, 0.885)
+size = Vector3(0.07, 2.2, 1.13)
+material = SubResource("wood")
+use_collision = true
+
+[node name="BarFront" type="CSGBox3D" parent="Fittings"]
+position = Vector3(2.335, 0.475, 2.955)
+size = Vector3(0.57, 0.95, 1.65)
+material = SubResource("teal")
+use_collision = true
+
+[node name="BarReturn" type="CSGBox3D" parent="Fittings"]
+position = Vector3(3.01, 0.475, 2.365)
+size = Vector3(0.78, 0.95, 0.47)
+material = SubResource("teal")
+use_collision = true
+
+[node name="BackShelf" type="CSGBox3D" parent="Fittings"]
+position = Vector3(3.675, 1.05, 3.225)
+size = Vector3(0.35, 2.1, 2.65)
+material = SubResource("wood")
+use_collision = true
+
+[node name="PantryWallA" type="CSGBox3D" parent="Fittings"]
+position = Vector3(3.625, 1.41, 4.98)
+size = Vector3(0.45, 2.82, 0.1)
+material = SubResource("stone")
+use_collision = true
+
+[node name="PantryWallB" type="CSGBox3D" parent="Fittings"]
+position = Vector3(2.09, 1.41, 4.98)
+size = Vector3(0.68, 2.82, 0.1)
+material = SubResource("stone")
+use_collision = true
+
+[node name="PantryHead" type="CSGBox3D" parent="Fittings"]
+position = Vector3(2.915, 2.485, 4.98)
+size = Vector3(0.97, 0.67, 0.1)
+material = SubResource("stone")
+use_collision = true
+
+[node name="PantrySide" type="CSGBox3D" parent="Fittings"]
+position = Vector3(1.7, 1.41, 5.565)
+size = Vector3(0.1, 2.82, 1.27)
+material = SubResource("stone")
+use_collision = true
+
+[node name="PantryShelf" type="CSGBox3D" parent="Fittings"]
+position = Vector3(2.575, 0.95, 6.05)
+size = Vector3(1.45, 1.9, 0.3)
+material = SubResource("wood")
+use_collision = true
+
+[node name="Barrels" type="CSGBox3D" parent="Fittings"]
+position = Vector3(3.625, 0.45, 5.625)
+size = Vector3(0.45, 0.9, 1.05)
+material = SubResource("wood")
+use_collision = true
+
+[node name="Hearth" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.5, 1.41, 2.02)
+size = Vector3(0.7, 2.82, 1.56)
+material = SubResource("stone")
+use_collision = true
+
+[node name="Fire" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.16, 0.675, 2.025)
+size = Vector3(0.08, 0.85, 0.85)
+material = SubResource("fire")
+
+[node name="Hearthstone" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.95, 0.09, 2.02)
+size = Vector3(0.4, 0.18, 1.56)
+material = SubResource("stone")
+use_collision = true
+
+[node name="Mantel" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.05, 1.59, 2.02)
+size = Vector3(0.3, 0.18, 1.76)
+material = SubResource("wood")
+use_collision = true
+
+[node name="Breast" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.55, 4, 2.02)
+size = Vector3(0.6, 2, 1.36)
+material = SubResource("stone")
+use_collision = true
+
+[node name="Chimney" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.5, 5.65, 2.025)
+size = Vector3(0.8, 2.7, 1.05)
+material = SubResource("stone")
+use_collision = true
+
+[node name="BayTable" type="CSGCylinder3D" parent="Fittings"]
+position = Vector3(-0.5, 0.37, 0.42)
+radius = 0.6
+height = 0.74
+sides = 20
+material = SubResource("wood")
+use_collision = true
+
+[node name="SpareStool" type="CSGCylinder3D" parent="Fittings"]
+position = Vector3(-0.5, 0.23, 1.42)
+radius = 0.21
+height = 0.46
+sides = 20
+material = SubResource("wood")
+use_collision = true
+
+[node name="FireTable" type="CSGCylinder3D" parent="Fittings"]
+position = Vector3(-1.95, 0.37, 4)
+radius = 0.58
+height = 0.74
+sides = 20
+material = SubResource("wood")
+use_collision = true
+
+[node name="FireStool0" type="CSGCylinder3D" parent="Fittings"]
+position = Vector3(-1, 0.23, 4)
+radius = 0.2
+height = 0.46
+sides = 20
+material = SubResource("wood")
+use_collision = true
+
+[node name="FireStool1" type="CSGCylinder3D" parent="Fittings"]
+position = Vector3(-2.9, 0.23, 4)
+radius = 0.2
+height = 0.46
+sides = 20
+material = SubResource("wood")
+use_collision = true
+
+[node name="FireStool2" type="CSGCylinder3D" parent="Fittings"]
+position = Vector3(-1.95, 0.23, 3.05)
+radius = 0.2
+height = 0.46
+sides = 20
+material = SubResource("wood")
+use_collision = true
+
+[node name="BarStool0" type="CSGCylinder3D" parent="Fittings"]
+position = Vector3(1.68, 0.31, 2.55)
+radius = 0.19
+height = 0.62
+sides = 20
+material = SubResource("wood")
+use_collision = true
+
+[node name="BarStool1" type="CSGCylinder3D" parent="Fittings"]
+position = Vector3(1.68, 0.31, 3.35)
+radius = 0.19
+height = 0.62
+sides = 20
+material = SubResource("wood")
+use_collision = true
+
+[node name="Step01" type="CSGBox3D" parent="Fittings"]
+position = Vector3(0.625, 0.1, 5.735)
+size = Vector3(0.25, 0.2, 0.93)
+material = SubResource("wood")
+
+[node name="Step02" type="CSGBox3D" parent="Fittings"]
+position = Vector3(0.375, 0.2, 5.735)
+size = Vector3(0.25, 0.4, 0.93)
+material = SubResource("wood")
+
+[node name="Step03" type="CSGBox3D" parent="Fittings"]
+position = Vector3(0.125, 0.3, 5.735)
+size = Vector3(0.25, 0.6, 0.93)
+material = SubResource("wood")
+
+[node name="Step04" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.125, 0.675, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step05" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.375, 0.875, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step06" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.625, 1.075, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step07" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.875, 1.275, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step08" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-1.125, 1.475, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step09" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-1.375, 1.675, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step10" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-1.625, 1.875, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step11" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-1.875, 2.075, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step12" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.125, 2.275, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step13" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.375, 2.475, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step14" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.625, 2.675, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="Step15" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.875, 2.875, 5.735)
+size = Vector3(0.25, 0.25, 0.93)
+material = SubResource("wood")
+
+[node name="StairRamp" type="StaticBody3D" parent="." groups=["walkable"]]
+
+[node name="Shape" type="CollisionShape3D" parent="StairRamp"]
+shape = SubResource("Ramp")
+
+[node name="Baluster0" type="CSGBox3D" parent="Fittings"]
+position = Vector3(0.35, 0.77, 5.22)
+size = Vector3(0.06, 0.9, 0.06)
+material = SubResource("rail")
+use_collision = true
+
+[node name="Baluster1" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.31, 1.298, 5.22)
+size = Vector3(0.06, 0.9, 0.06)
+material = SubResource("rail")
+use_collision = true
+
+[node name="Baluster2" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.97, 1.826, 5.22)
+size = Vector3(0.06, 0.9, 0.06)
+material = SubResource("rail")
+use_collision = true
+
+[node name="Baluster3" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-1.63, 2.354, 5.22)
+size = Vector3(0.06, 0.9, 0.06)
+material = SubResource("rail")
+use_collision = true
+
+[node name="Baluster4" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.29, 2.882, 5.22)
+size = Vector3(0.06, 0.9, 0.06)
+material = SubResource("rail")
+use_collision = true
+
+[node name="Baluster5" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.95, 3.41, 5.22)
+size = Vector3(0.06, 0.9, 0.06)
+material = SubResource("rail")
+use_collision = true
+
+[node name="UnderStair" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-1.75, 0.6, 5.295)
+size = Vector3(2.5, 1.2, 0.05)
+material = SubResource("wood")
+use_collision = true
+
+[node name="LandingRail" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-1.525, 3.45, 5.2)
+size = Vector3(2.95, 0.9, 0.06)
+material = SubResource("rail")
+use_collision = true
+
+[node name="LandingRailEnd" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.07, 3.45, 5.715)
+size = Vector3(0.06, 0.9, 0.97)
+material = SubResource("rail")
+use_collision = true
+
+[node name="PartitionA" type="CSGBox3D" parent="Fittings"]
+position = Vector3(0.725, 4.375, 4.09)
+size = Vector3(6.25, 2.75, 0.08)
+material = SubResource("stone")
+use_collision = true
+
+[node name="PartitionB" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.6, 4.375, 4.09)
+size = Vector3(0.5, 2.75, 0.08)
+material = SubResource("stone")
+use_collision = true
+
+[node name="PartitionHead" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.875, 5.35, 4.09)
+size = Vector3(0.95, 0.8, 0.08)
+material = SubResource("stone")
+use_collision = true
+
+[node name="LinenPress" type="CSGBox3D" parent="Fittings"]
+position = Vector3(3.125, 3.9, 5.975)
+size = Vector3(1.45, 1.8, 0.45)
+material = SubResource("wood")
+use_collision = true
+
+[node name="LinenShelf" type="CSGBox3D" parent="Fittings"]
+position = Vector3(3.625, 3.65, 5)
+size = Vector3(0.45, 1.3, 1.2)
+material = SubResource("wood")
+use_collision = true
+
+[node name="Bed" type="CSGBox3D" parent="Fittings"]
+position = Vector3(2.85, 3.25, 2.9)
+size = Vector3(1.7, 0.5, 2.1)
+material = SubResource("cloth")
+use_collision = true
+
+[node name="Bedhead" type="CSGBox3D" parent="Fittings"]
+position = Vector3(2.85, 3.55, 3.995)
+size = Vector3(1.7, 1.1, 0.09)
+material = SubResource("wood")
+use_collision = true
+
+[node name="Bedside" type="CSGBox3D" parent="Fittings"]
+position = Vector3(1.625, 3.275, 3.725)
+size = Vector3(0.45, 0.55, 0.45)
+material = SubResource("wood")
+use_collision = true
+
+[node name="Rug" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.3, 3.01, 2.65)
+size = Vector3(2.4, 0.02, 1.3)
+material = SubResource("person")
+
+[node name="Desk" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-0.5, 3.37, 0.675)
+size = Vector3(1.8, 0.74, 0.55)
+material = SubResource("wood")
+use_collision = true
+
+[node name="DeskStool" type="CSGCylinder3D" parent="Fittings"]
+position = Vector3(-0.5, 3.225, 1.35)
+radius = 0.2
+height = 0.45
+sides = 20
+material = SubResource("wood")
+use_collision = true
+
+[node name="Chest" type="CSGBox3D" parent="Fittings"]
+position = Vector3(2.75, 3.25, 0.725)
+size = Vector3(1.7, 0.5, 0.55)
+material = SubResource("wood")
+use_collision = true
+
+[node name="Washstand" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-2.6, 3.275, 0.725)
+size = Vector3(1.4, 0.55, 0.55)
+material = SubResource("wood")
+use_collision = true
+
+[node name="SignArm" type="CSGBox3D" parent="Fittings"]
+position = Vector3(3.4, 3, -0.55)
+size = Vector3(0.1, 0.1, 1.1)
+material = SubResource("teal")
+use_collision = true
+
+[node name="Sign" type="CSGBox3D" parent="Fittings"]
+position = Vector3(3.4, 2.475, -0.625)
+size = Vector3(0.08, 0.75, 0.85)
+material = SubResource("teal")
+use_collision = true
+
+[node name="Seat" type="CSGBox3D" parent="Fittings"]
+position = Vector3(-3.15, 0.225, -0.3)
+size = Vector3(1.2, 0.45, 0.4)
+material = SubResource("wood")
+use_collision = true
+
+[node name="Quay" type="StaticBody3D" parent="." groups=["walkable"]]
+
+[node name="Stone" type="CSGPolygon3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+polygon = PackedVector2Array(3.6, 2.1, 1.4, 3, -0.8, 3.3, -2.8, 3.15, -4.35, 2.5, -4.35, -1.2, -3.9, -1.2, -3.9, -0.1, 3.6, -0.1)
+depth = 2.3
+material = SubResource("quay")
+use_collision = false
+
+[node name="MapGround" type="Node3D" parent="Stone"]
+script = ExtResource("2")
+
+[node name="Deck" type="CollisionPolygon3D" parent="Quay"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -1.75, 0)
+depth = 3.5
+polygon = PackedVector2Array(3.6, 2.1, 1.4, 3, -0.8, 3.3, -2.8, 3.15, -4.35, 2.5, -4.35, -1.2, -3.9, -1.2, -3.9, -0.1, 3.6, -0.1)
+
+[node name="SeaWall1" type="CSGBox3D" parent="."]
+position = Vector3(2.5, 0.36, -2.55)
+rotation = Vector3(0, 2.7533, 0)
+size = Vector3(2.527, 0.72, 0.42)
+material = SubResource("quay")
+use_collision = true
+
+[node name="SeaWall2" type="CSGBox3D" parent="."]
+position = Vector3(0.3, 0.36, -3.15)
+rotation = Vector3(0, 3.0061, 0)
+size = Vector3(2.3704, 0.72, 0.42)
+material = SubResource("quay")
+use_collision = true
+
+[node name="SeaWall3" type="CSGBox3D" parent="."]
+position = Vector3(-1.8, 0.36, -3.225)
+rotation = Vector3(0, -3.0667, 0)
+size = Vector3(2.1556, 0.72, 0.42)
+material = SubResource("quay")
+use_collision = true
+
+[node name="SeaWall4" type="CSGBox3D" parent="."]
+position = Vector3(-3.575, 0.36, -2.825)
+rotation = Vector3(0, -2.7445, 0)
+size = Vector3(1.8308, 0.72, 0.42)
+material = SubResource("quay")
+use_collision = true
+
+[node name="Footbridge" type="CSGBox3D" parent="." groups=["walkable"]]
+transform = Transform3D(0.9756, 0.2195, 0, -0.2195, 0.9756, 0, 0, 0, 1, -5.9, 0.3, -1.55)
+size = Vector3(3.38, 0.12, 1.5)
+material = SubResource("wood")
+use_collision = true
+
+[node name="SeaPost0" type="CSGBox3D" parent="."]
+position = Vector3(-4.3, -0.3, -2.27)
+size = Vector3(0.14, 2.6, 0.14)
+material = SubResource("rail")
+use_collision = true
+
+[node name="SeaPost1" type="CSGBox3D" parent="."]
+position = Vector3(-5.9, 0.06, -2.27)
+size = Vector3(0.14, 2.6, 0.14)
+material = SubResource("rail")
+use_collision = true
+
+[node name="SeaPost2" type="CSGBox3D" parent="."]
+position = Vector3(-7.5, 0.42, -2.27)
+size = Vector3(0.14, 2.6, 0.14)
+material = SubResource("rail")
+use_collision = true
+
+[node name="SeaRope" type="CSGBox3D" parent="."]
+transform = Transform3D(0.9756, 0.2195, 0, -0.2195, 0.9756, 0, 0, 0, 1, -5.9, 1.21, -2.27)
+size = Vector3(3.28, 0.05, 0.05)
+material = SubResource("rail")
+use_collision = true
+
+[node name="LandPost0" type="CSGBox3D" parent="."]
+position = Vector3(-4.3, -0.3, -0.83)
+size = Vector3(0.14, 2.6, 0.14)
+material = SubResource("rail")
+use_collision = true
+
+[node name="LandPost1" type="CSGBox3D" parent="."]
+position = Vector3(-5.9, 0.06, -0.83)
+size = Vector3(0.14, 2.6, 0.14)
+material = SubResource("rail")
+use_collision = true
+
+[node name="LandPost2" type="CSGBox3D" parent="."]
+position = Vector3(-7.5, 0.42, -0.83)
+size = Vector3(0.14, 2.6, 0.14)
+material = SubResource("rail")
+use_collision = true
+
+[node name="LandRope" type="CSGBox3D" parent="."]
+transform = Transform3D(0.9756, 0.2195, 0, -0.2195, 0.9756, 0, 0, 0, 1, -5.9, 1.21, -0.83)
+size = Vector3(3.28, 0.05, 0.05)
+material = SubResource("rail")
+use_collision = true
+
+[node name="StandIns" type="Node3D" parent="."]
+editor_description = "Grey people for scale. Not in the finished inn."
+
+[node name="StandIn0" type="CSGCylinder3D" parent="StandIns"]
+position = Vector3(3.05, 0.825, 3.1)
+radius = 0.2
+height = 1.65
+sides = 20
+material = SubResource("person")
+
+[node name="StandIn1" type="CSGCylinder3D" parent="StandIns"]
+position = Vector3(0.75, 0.85, 0.85)
+radius = 0.2
+height = 1.7
+sides = 20
+material = SubResource("person")
+
+[node name="StandIn2" type="CSGCylinder3D" parent="StandIns"]
+position = Vector3(-1.75, 0.825, 0.95)
+radius = 0.2
+height = 1.65
+sides = 20
+material = SubResource("person")
+
+[node name="StandIn3" type="CSGCylinder3D" parent="StandIns"]
+position = Vector3(-2.3, 0.825, 3.2)
+radius = 0.2
+height = 1.65
+sides = 20
+material = SubResource("person")
+
+[node name="StandIn4" type="CSGCylinder3D" parent="StandIns"]
+position = Vector3(-1.2, 0.875, -2)
+radius = 0.2
+height = 1.75
+sides = 20
+material = SubResource("person")

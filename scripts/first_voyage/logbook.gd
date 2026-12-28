@@ -2,7 +2,7 @@ extends RefCounted
 ## A self-contained voyage. The hull is the sole authority on what was fitted.
 ## Never point the game's title, quests or campaign keeper at this slot.
 
-const PREFIX: String = "user://first_voyage_bay_shelf"
+const PREFIX: String = "user://first_voyage_needle_net"
 const MATERIALS: Array[String] = ["wax", "pitch", "resin"]
 const LEFT_OVER: Dictionary[String, String] = {
 	"wax": "A lump of wax.",

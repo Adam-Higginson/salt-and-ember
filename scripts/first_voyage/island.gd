@@ -8,6 +8,9 @@ const Trail = preload("res://scripts/first_voyage/twins_trail.gd")
 const WestBay = preload("res://scripts/first_voyage/west_bay.gd")
 const GullIsland = preload("res://scripts/first_voyage/gulls_rest.gd")
 const Hut = preload("res://scripts/first_voyage/hut.gd")
+const Inn = preload("res://scripts/first_voyage/inn/needle_and_net.gd")
+const INN: PackedScene = preload(
+		"res://scenes/prototype/first_voyage/inn/needle_and_net.tscn")
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
@@ -32,6 +35,7 @@ var outing: Outing = Outing.new()
 var discovery: Discovery = Discovery.new()
 var gull: GullIsland = GullIsland.new()
 var hut: Hut = Hut.new()
+var inn: Inn
 var rowing: DayRowing
 var hull: VoyageHullRepair
 var _rings: Rings
@@ -95,6 +99,9 @@ func _ready() -> void:
 	var bay: WestBay = WestBay.new()
 	world.add_child(bay)
 	bay.setup(world)
+	inn = INN.instantiate() as Inn
+	world.add_child(inn)
+	inn.setup(world)
 	_build_boat()
 	await get_tree().physics_frame
 	# Keep the bridge threshold clear of the net, post and lamp.

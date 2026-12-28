@@ -915,27 +915,27 @@ script = ExtResource("5")
 links = Array[StringName]([&"CoveToQuay9"])
 
 [node name="CoveToQuay11" type="Marker3D" parent="Links"]
-position = Vector3(4.50, 1.59, 11.00)
+position = Vector3(2.40, 2.32, 11.15)
 script = ExtResource("5")
 links = Array[StringName]([&"CoveToQuay10"])
 
 [node name="CoveToQuay12" type="Marker3D" parent="Links"]
-position = Vector3(8.50, 1.61, 11.00)
+position = Vector3(5.70, 1.62, 11.15)
 script = ExtResource("5")
 links = Array[StringName]([&"CoveToQuay11"])
 
 [node name="CoveToQuay13" type="Marker3D" parent="Links"]
-position = Vector3(10.50, 1.61, 12.00)
+position = Vector3(8.00, 1.62, 10.70)
 script = ExtResource("5")
 links = Array[StringName]([&"CoveToQuay12"])
 
 [node name="CoveToQuay14" type="Marker3D" parent="Links"]
-position = Vector3(13.00, 1.61, 12.00)
+position = Vector3(11.00, 1.62, 10.80)
 script = ExtResource("5")
 links = Array[StringName]([&"CoveToQuay13"])
 
 [node name="CoveToQuay15" type="Marker3D" parent="Links"]
-position = Vector3(13.50, 1.61, 12.50)
+position = Vector3(13.20, 1.62, 11.40)
 script = ExtResource("5")
 links = Array[StringName]([&"CoveToQuay14"])
 
