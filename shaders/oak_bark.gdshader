@@ -20,6 +20,12 @@ uniform vec3 sunward = vec3(0.0, 0.0, 1.0);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.8, 0.5);
 uniform float sunlit : hint_range(0.0, 2.0) = 0.0;
 
+/// Our own oak (tools/props/bay_oak.py) has no painting to ink, so its bark is drawn here in long
+/// plates. Its colour is red for how open to the light it is and green for its moss.
+uniform bool drawn = false;
+uniform vec3 plate_dark : source_color = vec3(0.27, 0.21, 0.19);
+uniform vec3 plate_light : source_color = vec3(0.5, 0.41, 0.33);
+
 varying vec3 stands;
 varying vec3 faces;
 
@@ -39,6 +45,29 @@ float noise(vec3 p) {
 			mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
+// Long plates of bark: x is how near the crack between two, y a number of the plate's own.
+vec2 plates(vec2 at) {
+	vec2 cell = floor(at);
+	float first = 9.0;
+	float second = 9.0;
+	float own = 0.0;
+	for (int x = -1; x <= 1; x++) {
+		for (int y = -1; y <= 1; y++) {
+			vec2 near = cell + vec2(float(x), float(y));
+			vec2 mid = near + vec2(hash(vec3(near, 3.0)), hash(vec3(near, 11.0))) * 0.85;
+			float away = length(at - mid);
+			if (away < first) {
+				second = first;
+				first = away;
+				own = hash(vec3(near, 23.0));
+			} else {
+				second = min(second, away);
+			}
+		}
+	}
+	return vec2(second - first, own);
+}
+
 void vertex() {
 	stands = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	faces = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -54,8 +83,24 @@ void fragment() {
 	wood = mix(wood, ink, smoothstep(0.08, 0.34, -grain) * inking);
 	wood = mix(wood, lit, smoothstep(0.12, 0.45, grain) * inking * 0.5);
 	float dabs = noise(stands * 2.6) * 0.6 + noise(stands * 7.0) * 0.4;
+	float settles = mossy;
+	if (drawn) {
+		leaf = 0.0;
+		vec2 at = UV * vec2(3.4, 0.85)
+				+ vec2(noise(stands * vec3(1.5, 0.6, 1.5)), noise(stands * 1.1 + 5.0)) * 1.3;
+		vec2 plate = plates(at);
+		vec2 chip = plates(at * vec2(1.9, 3.1) + 7.0);
+		wood = mix(plate_dark, plate_light, plate.y * 0.55 + chip.y * 0.45) * tint;
+		wood = mix(wood, wood * 0.75, 1.0 - smoothstep(0.02, 0.12, chip.x));
+		// Cracks open and close along their length, so no plate is ringed like a tile.
+		float open = smoothstep(0.3, 0.7, noise(stands * vec3(2.2, 0.9, 2.2) + 13.0));
+		float crack = 1.0 - smoothstep(0.02, 0.08 + 0.16 * open, plate.x);
+		wood = mix(wood, ink, crack * mix(0.35, 0.95, open) * inking);
+		wood *= mix(0.55, 1.1, COLOR.r);
+		settles = mossy + (COLOR.g - 0.5) * 0.3;
+	}
 	float top = normalize(faces).y;
-	float moss = smoothstep(0.52, 0.66, top * 0.6 + dabs * 0.5 + (mossy - 0.6)) * step(0.01, mossy);
+	float moss = smoothstep(0.52, 0.66, top * 0.6 + dabs * 0.5 + (settles - 0.6)) * step(0.01, mossy);
 	wood = mix(wood, mix(moss_dark, moss_light, smoothstep(0.35, 0.7, dabs)), moss * 0.92);
 	ALBEDO = mix(wood, art, leaf);
 	float caught = smoothstep(0.05, 0.6, dot(normalize(faces), normalize(sunward)) + (dabs - 0.5) * 0.7);

@@ -4,7 +4,9 @@ extends Node3D
 ## facing them.
 
 const Wildlife = preload("res://scripts/first_voyage/bay_wildlife.gd")
-const OAK_GIANT: String = "res://assets/third_party/tripo/bay_oak_giant/model.glb"
+## The giant oak, our own (tools/props/bay_oak.py), and where its root stands.
+const OAK_GIANT: PackedScene = preload("res://assets/placeholder/bay/oak.glb")
+const OAK_ROOT: Vector2 = Vector2(-13.4, 27.2)
 const OAK_HEADLAND: String = "res://assets/third_party/tripo/bay_oak_headland/model.glb"
 const OAK_WOOD: String = "res://assets/third_party/tripo/bay_oak_wood/model.glb"
 const WIND_TREE: String = "res://assets/third_party/tripo/bay_wind_tree/model.glb"
@@ -116,7 +118,6 @@ const SPRAY: Shader = preload("res://shaders/oak_spray.gdshader")
 const SPRAY_ART: Texture2D = preload("res://assets/placeholder/shrine_wood/oak_spray.png")
 ## Where each tree's leaves grow (tools/terrain/bay/leaf_spots.py).
 const LEAVES: Dictionary[String, String] = {
-	OAK_GIANT: "res://assets/third_party/tripo/bay_oak_giant/leaves.res",
 	OAK_HEADLAND: "res://assets/third_party/tripo/bay_oak_headland/leaves.res",
 	OAK_WOOD: "res://assets/third_party/tripo/bay_oak_wood/leaves.res",
 	WIND_TREE: "res://assets/third_party/tripo/bay_wind_tree/leaves.res",
@@ -190,17 +191,12 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	_terrain = terrain
 	_world = world
 	_random.seed = 1154
-	# Its trunk leans in from the left of its own box, so the box stands to the right of its roots.
-	var giant: ThirdPartyModel = _tree(OAK_GIANT, -9.5, 27.8, 19.8, 0.0, 0.45,
-			Color(0.66, 0.56, 0.09), 1.25, 1.0)
-	_let_the_sun_through(giant)
-	_trunk(-15.1, 27.8, 1.6)
-	_ink(giant, Color.WHITE, 0.62, 0.9)
+	var giant: Node3D = _giant_oak()
 	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.7, 60.9, 16.4, 0.0, 3.0)
 	_trunk(11.5, 60.6, 1.6)
 	_ink(old, Color.WHITE, 0.55, 0.6)
-	for oak: ThirdPartyModel in [giant, old]:
-		_keep_the_camera_out(oak)
+	_keep_the_camera_out(giant, BayFrame.point(OAK_ROOT.x, OAK_ROOT.y, 2.4))
+	_keep_the_camera_out(old, old.position)
 	_player = world.walk.player
 	for tree: Vector4 in WOOD:
 		# Room to walk, and for the camera that follows.
@@ -209,10 +205,6 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 			continue
 		_slender(tree)
 		_trunk(tree.x, tree.y, 0.45)
-	# The upright trunk behind the leaning one, its top lost in the leaves.
-	var second: ThirdPartyModel = _slender(Vector4(-16.8, 31.0, 21.0, 40.0))
-	_trunk(-16.8, 31.0, 1.2)
-	_ink(second, Color.WHITE, 0.5, 0.9)
 	for tree: Vector4 in BENT:
 		_tree(WIND_TREE, tree.x, tree.y, tree.z, tree.w, 0.3)
 	_make_solid(_stand(HEADLAND, BayFrame.point(16.6, 45.2, -0.5), Vector3(16, 12.9, 19.5), 0))
@@ -285,18 +277,44 @@ func _tree(path: String, right: float, ahead: float, tall: float, turn: float, s
 	return made
 
 
+# Two trunks from one root, and leaves with the sun behind them.
+func _giant_oak() -> Node3D:
+	var oak: Node3D = OAK_GIANT.instantiate() as Node3D
+	oak.position = BayFrame.point(OAK_ROOT.x, OAK_ROOT.y, 0.0)
+	oak.rotation.y = BayFrame.FACING
+	add_child(oak)
+	var marks: MeshInstance3D = oak.get_node("Leaves") as MeshInstance3D
+	var corners: PackedVector3Array = marks.mesh.get_faces()
+	var middle: Vector3 = marks.get_aabb().get_center() * Vector3(1.0, 0.0, 1.0)
+	var places: PackedVector3Array = PackedVector3Array()
+	var ways: PackedVector3Array = PackedVector3Array()
+	for i: int in range(0, corners.size(), 3):
+		places.append((corners[i] + corners[i + 1] + corners[i + 2]) / 3.0)
+		ways.append(Plane(corners[i], corners[i + 1], corners[i + 2]).normal)
+	var box: Vector3 = marks.get_aabb().size + middle
+	marks.free()
+	_spray(oak, places, ways, box, 1.05, 0.55)
+	_let_the_sun_through(oak)
+	var paint: ShaderMaterial = _bark(Color.WHITE, 0.92, 0.6)
+	paint.set_shader_parameter(&"drawn", true)
+	(oak.get_node("Wood") as MeshInstance3D).material_override = paint
+	_trunk(-13.0, 27.0, 1.5)
+	_trunk(-15.2, 28.6, 1.5)
+	return oak
+
+
 # The two great oaks' trunks and roots, on the layer a camera can be told to stop at.
-func _keep_the_camera_out(oak: ThirdPartyModel) -> void:
-	if oak.model == null:
-		return
+func _keep_the_camera_out(oak: Node3D, foot: Vector3) -> void:
 	var faces: PackedVector3Array = PackedVector3Array()
-	for part: Node in oak.model.find_children("*", "MeshInstance3D", true, false):
+	for part: Node in oak.find_children("*", "MeshInstance3D", true, false):
 		var wood: MeshInstance3D = part as MeshInstance3D
 		var stood: Transform3D = global_transform.affine_inverse() * wood.global_transform
 		var all: PackedVector3Array = stood * wood.mesh.get_faces()
 		for i: int in range(0, all.size(), 3):
-			if all[i].y < oak.position.y + ROOTS_REACH:
+			if all[i].y < foot.y + ROOTS_REACH:
 				faces.append_array(all.slice(i, i + 3))
+	if faces.is_empty():
+		return
 	var shell: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	shell.backface_collision = true
 	shell.set_faces(faces)
@@ -307,7 +325,7 @@ func _keep_the_camera_out(oak: ThirdPartyModel) -> void:
 	body.collision_mask = 0
 	body.add_child(shape)
 	add_child(body)
-	_oaks.append(oak.position)
+	_oaks.append(foot)
 
 
 func _process(_delta: float) -> void:
@@ -332,7 +350,7 @@ func _physics_process(_delta: float) -> void:
 
 
 # The wood's oaks drawn up tall and narrow by their neighbours, no two leaning alike.
-func _slender(tree: Vector4) -> ThirdPartyModel:
+func _slender(tree: Vector4) -> void:
 	var tall: float = tree.z * _random.randf_range(1.1, 1.35)
 	var made: ThirdPartyModel = _stand(OAK_WOOD,
 			BayFrame.point(tree.x, tree.y, _height(tree.x, tree.y) - 0.5),
@@ -347,7 +365,6 @@ func _slender(tree: Vector4) -> ThirdPartyModel:
 	made.position -= foot.slide(Vector3.UP)
 	_bed(made, 0.03)
 	_leaf(made, LEAF_GLOW, 0.95, 0.2)
-	return made
 	_haze(made, smoothstep(40.0, 62.0, tree.y))
 
 
@@ -381,20 +398,32 @@ func _leaf(made: ThirdPartyModel, glow: Color, size: float, gold: float) -> void
 	if not ResourceLoader.exists(file):
 		return
 	var spots: Image = load(file) as Image
+	var box: Vector3 = _extent(made)
+	var places: PackedVector3Array = PackedVector3Array()
+	var ways: PackedVector3Array = PackedVector3Array()
+	for i: int in spots.get_width():
+		var share: Color = spots.get_pixel(i, 0)
+		var out: Color = spots.get_pixel(i, 1)
+		places.append(Vector3(share.r, share.g, share.b) * box)
+		ways.append((Vector3(out.r, out.g, out.b) / box).normalized())
+	_spray(made, places, ways, box, size, gold)
+
+
+# Hangs a spray of leaves at each of a tree's [param places], facing its own of [param ways].
+func _spray(made: Node3D, places: PackedVector3Array, ways: PackedVector3Array, box: Vector3,
+		size: float, gold: float) -> void:
 	var card: QuadMesh = QuadMesh.new()
 	card.size = Vector2.ONE * size
 	var leaves: MultiMesh = MultiMesh.new()
 	leaves.transform_format = MultiMesh.TRANSFORM_3D
 	leaves.use_custom_data = true
 	leaves.mesh = card
-	leaves.instance_count = spots.get_width()
-	var box: Vector3 = _extent(made)
+	leaves.instance_count = places.size()
 	for i: int in leaves.instance_count:
-		var share: Color = spots.get_pixel(i, 0)
-		var out: Color = spots.get_pixel(i, 1)
-		var way: Vector3 = (Vector3(out.r, out.g, out.b) / box).normalized()
+		var share: Vector3 = places[i] / box
+		var way: Vector3 = ways[i]
 		# Round the whole crown off, so the light falls across it in one sweep.
-		var crown: Vector3 = way.lerp(Vector3(share.r, share.g - 0.55, share.b).normalized(), 0.45)
+		var crown: Vector3 = way.lerp((share - Vector3.UP * 0.55).normalized(), 0.45)
 		way = (way + Vector3(_random.randf() - 0.5, _random.randf() - 0.2, _random.randf() - 0.5) \
 				* 1.3).normalized()
 		var side: Vector3 = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
@@ -402,7 +431,7 @@ func _leaf(made: ThirdPartyModel, glow: Color, size: float, gold: float) -> void
 				* Basis(Vector3.BACK, _random.randf() * TAU)
 		leaves.set_instance_transform(i, Transform3D(
 				stood.scaled(Vector3.ONE * _random.randf_range(0.7, 1.25)),
-				Vector3(share.r, share.g, share.b) * box + way * size * 0.12))
+				places[i] + way * size * 0.12))
 		crown = made.basis.orthonormalized() * crown.normalized()
 		leaves.set_instance_custom_data(i, Color(crown.x * 0.5 + 0.5, crown.y * 0.5 + 0.5,
 				crown.z * 0.5 + 0.5))
@@ -420,7 +449,7 @@ func _leaf(made: ThirdPartyModel, glow: Color, size: float, gold: float) -> void
 
 
 # The painter looks up into the giant oak with the sun behind it, so even its shaded leaves glow.
-func _let_the_sun_through(oak: ThirdPartyModel) -> void:
+func _let_the_sun_through(oak: Node3D) -> void:
 	var sprays: MultiMeshInstance3D = oak.get_node_or_null("Sprays") as MultiMeshInstance3D
 	if sprays == null:
 		return
@@ -434,22 +463,27 @@ func _let_the_sun_through(oak: ThirdPartyModel) -> void:
 func _ink(made: ThirdPartyModel, tint: Color, mossy: float, sunlit: float = 0.0) -> void:
 	if made.model == null:
 		return
-	# The low sun comes in from the sea, to the painter's right.
-	var sunward: Vector3 = BayFrame.point(1.0, -0.7, 0.35) - BayFrame.point(0.0, 0.0, 0.0)
 	for part: Node in made.model.find_children("*", "MeshInstance3D", true, false):
 		var part_drawn: MeshInstance3D = part as MeshInstance3D
 		for surface: int in part_drawn.mesh.get_surface_count():
 			var was: BaseMaterial3D = part_drawn.get_active_material(surface) as BaseMaterial3D
 			if was == null:
 				continue
-			var paint: ShaderMaterial = ShaderMaterial.new()
-			paint.shader = BARK
+			var paint: ShaderMaterial = _bark(tint, mossy, sunlit)
 			paint.set_shader_parameter(&"albedo_texture", was.albedo_texture)
-			paint.set_shader_parameter(&"tint", tint)
-			paint.set_shader_parameter(&"mossy", mossy)
-			paint.set_shader_parameter(&"sunward", sunward)
-			paint.set_shader_parameter(&"sunlit", sunlit)
 			part_drawn.set_surface_override_material(surface, paint)
+
+
+# The low sun comes in from the sea, to the painter's right.
+func _bark(tint: Color, mossy: float, sunlit: float) -> ShaderMaterial:
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = BARK
+	paint.set_shader_parameter(&"tint", tint)
+	paint.set_shader_parameter(&"mossy", mossy)
+	paint.set_shader_parameter(&"sunward",
+			BayFrame.point(1.0, -0.7, 0.35) - BayFrame.point(0.0, 0.0, 0.0))
+	paint.set_shader_parameter(&"sunlit", sunlit)
+	return paint
 
 
 # How big a model came out once fitted.
