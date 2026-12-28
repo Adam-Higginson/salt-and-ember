@@ -43,7 +43,10 @@ func tick(delta: float) -> void:
 	_steers = _steers or rig.is_steered()
 	if not _steers and distance > 2.2 and distance < GIVE_ROOM \
 			and _player.travel.normalized().dot(-gap.normalized()) > 0.28:
-		rig.follow_heading(-gap, delta)
+		# Follow the same arc per metre on the switchback above the mill.
+		var stride: float = clampf(_player.travel.length() / _player.speed, 1.0,
+				_player.sprint_factor)
+		rig.follow_heading(-gap, delta * stride)
 	# Give the player time to turn the camera before the first blind corner.
 	if here.distance_to(FIRST_TURN) < 1.8 and not _seen.has("turn"):
 		_seen["turn"] = true
