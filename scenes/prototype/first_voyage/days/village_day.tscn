@@ -284,10 +284,11 @@ from = "17:30"
 what = "walks down to the quay"
 
 [node name="Supper" type="Marker3D" parent="Bea"]
-transform = Transform3D(0.5767, 0, 0.8170, 0, 1, 0, -0.8170, 0, 0.5767, 8.900, 1.620, 17.300)
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 8.050, 1.620, 15.936)
 script = ExtResource("2")
 from = "18:20"
 what = "looks in at the Needle & Net"
+clip = &"Sitting_Talking"
 company = true
 
 [node name="Indoors" type="Marker3D" parent="Bea"]
@@ -372,10 +373,11 @@ what = "meets Kit on the quay"
 company = true
 
 [node name="Supper" type="Marker3D" parent="Fern"]
-transform = Transform3D(-0.5812, 0, -0.8137, 0, 1, 0, 0.8137, 0, -0.5812, 7.350, 1.620, 16.200)
+transform = Transform3D(-0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, -0.0000, 7.254, 1.620, 16.700)
 script = ExtResource("2")
 from = "18:05"
 what = "has supper at the Needle & Net with Kit"
+clip = &"Sitting_Talking"
 company = true
 
 [node name="Indoors" type="Marker3D" parent="Fern"]
@@ -420,10 +422,11 @@ what = "stands on the quay with Fern"
 company = true
 
 [node name="Supper" type="Marker3D" parent="Kit"]
-transform = Transform3D(-0.6178, 0, 0.7863, 0, 1, 0, -0.7863, 0, -0.6178, 8.750, 1.620, 16.150)
+transform = Transform3D(-0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0000, 8.827, 1.620, 16.700)
 script = ExtResource("2")
 from = "17:55"
 what = "has supper at the Needle & Net with Fern"
+clip = &"Sitting_Talking"
 company = true
 
 [node name="Indoors" type="Marker3D" parent="Kit"]
@@ -1120,6 +1123,11 @@ links = Array[StringName]([&"InnMiddle"])
 position = Vector3(9.30, 1.62, 17.45)
 script = ExtResource("5")
 links = Array[StringName]([&"InnMiddle", &"InnFire"])
+
+[node name="InnKitsSeat" type="Marker3D" parent="Links"]
+position = Vector3(8.72, 1.62, 16.06)
+script = ExtResource("5")
+links = Array[StringName]([&"InnFire"])
 
 [node name="InnHearth" type="Marker3D" parent="Links"]
 position = Vector3(8.00, 1.62, 15.05)

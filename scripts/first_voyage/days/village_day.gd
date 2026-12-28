@@ -363,7 +363,9 @@ func _hands_are_free(who: Resident, delta: float) -> bool:
 # Tells the routine where they belong for [param block].
 func _belongs(who: Resident, block: DayBlock) -> void:
 	who.routine.move_home(_post(who, block))
-	who.routine.home_animation = who.idle if block.clip == &"" or block.indoors else block.clip
+	# A seat is taken at the stop, so that they get there on their feet.
+	var stands: bool = block.clip == &"" or block.indoors or block.clip in CrewAnimator.SEATED
+	who.routine.home_animation = who.idle if stands else block.clip
 	who.routine.errand = null
 	# A round, even an empty one, is what puts them on the footpaths.
 	who.routine.stops = block
@@ -418,7 +420,11 @@ func _stand(who: Resident, block: DayBlock) -> void:
 	who.body.global_rotation.y = post.basis.get_euler().y
 	who.body.snap_turn()
 	who.body.reset_physics_interpolation()
-	who.routine.start_over(true)
+	var seat: IslanderStop = block.get_node_or_null(^"Company") as IslanderStop
+	if seat != null and block.clip in CrewAnimator.SEATED:
+		who.routine.start_at(seat)
+	else:
+		who.routine.start_over(true)
 
 
 # --- The front door ---

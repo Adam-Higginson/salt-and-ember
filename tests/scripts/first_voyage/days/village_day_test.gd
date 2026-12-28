@@ -384,6 +384,13 @@ func test_supper_has_a_place_each_and_ends() -> void:
 				assert_float(other.global_position.distance_to(who.body.global_position)) \
 						.is_greater(0.7)
 			guests.append(who.body)
+			# In their seats already, not still to walk up to them, and staying put to be talked to.
+			assert_object(who.routine.current_stop()).is_not_null()
+			var facing: float = who.body.facing
+			who.body.keeps_seat = true
+			who.body.face_towards(who.body.to_global(Vector3(2.0, 0.0, 0.5)))
+			assert_float(who.body.facing).is_equal(facing)
+			who.body.keeps_seat = false
 	assert_int(guests.size()).is_greater(1)
 	_run.days.go_to(LATE)
 	for guest: Crewmate in guests:
