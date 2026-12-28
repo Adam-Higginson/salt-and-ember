@@ -205,22 +205,48 @@ func test_the_call_to_supper_shows_nell_on_the_hill_then_puts_her_away() -> void
 	# to her calling is of an empty hillside unless the script shows her first.
 	var nell: Crewmate = _world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
 	var hill: Marker3D = _world.get_node(^"CinematicMarks/cine_hill_call") as Marker3D
+	# And somebody whose work is at that rail would be standing in the same spot.
+	var sol: Crewmate = _world.get_node(^"Islanders/Neighbours/Sol") as Crewmate
+	sol.global_position = hill.global_position
 	assert_bool(nell.is_present()).is_false()
 	assert_bool(_walk.conversation.play(
 			HomeWalk.OPENING_FILM, _walk.player, &"dinner_bell")).is_true()
 	var waved: bool = false
+	var in_the_way: bool = false
 	var ticks: int = 0
 	while ticks < 400 and (ticks < 4 or _walk.conversation.is_active()):
 		waved = waved or (nell.is_present()
 				and nell.global_position.distance_to(hill.global_position) < 0.5)
+		in_the_way = in_the_way or (nell.is_present() and sol.is_present())
 		await physics_ticks(_runner, 1)
 		ticks += 1
 	assert_bool(waved).is_true()
+	assert_bool(in_the_way).is_false()
+	_check_on_his_way(sol, hill)
 	# Afterwards she is away again, and her animator is let go of the Call_Out
 	# pose, so she can still talk and listen in her kitchen.
 	assert_bool(nell.is_present()).is_false()
 	var model: CharacterModel = nell.get_node(^"Model/Character") as CharacterModel
 	assert_bool(model.is_directed()).is_false()
+
+	# Skipped while she calls, he is still back on his round, and she is still away.
+	_walk.conversation.stop()
+	sol.global_position = hill.global_position
+	assert_bool(_walk.conversation.play(
+			HomeWalk.OPENING_FILM, _walk.player, &"dinner_bell")).is_true()
+	await physics_ticks(_runner, 10)
+	assert_bool(sol.is_present()).is_false()
+	_walk.conversation.skip()
+	await physics_ticks(_runner, 90)
+	_check_on_his_way(sol, hill)
+	assert_bool(nell.is_present()).is_false()
+
+
+# About again, let go of by the film, and walking off from where it found him.
+func _check_on_his_way(who: Crewmate, from: Node3D) -> void:
+	assert_bool(who.is_present()).is_true()
+	assert_bool(who.directed).is_false()
+	assert_float(who.global_position.distance_to(from.global_position)).is_greater(0.5)
 
 
 func test_he_wakes_on_his_hook_then_flies_all_the_way_to_your_side() -> void:

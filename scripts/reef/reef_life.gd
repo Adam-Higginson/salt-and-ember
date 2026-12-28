@@ -6,6 +6,7 @@ extends Node
 ## A shoal has taken you in, or let you go.
 signal joined(at: Vector3)
 signal parted(at: Vector3)
+signal beckoned(at: Vector3)
 
 const FISH: String = "res://assets/placeholder/reef/fish_%s.glb"
 ## Food stays worth coming to this long after it was last seen on the water, in seconds.
@@ -38,6 +39,8 @@ func _ready() -> void:
 		schools.append(school)
 		school.joined.connect(func() -> void: joined.emit(school.centre))
 		school.parted.connect(func() -> void: parted.emit(school.centre))
+		school.beckoned.connect(func() -> void: beckoned.emit(school.centre))
+		school.arrived.connect(func() -> void: beckoned.emit(school.centre))
 	if swimmer != null:
 		swimmer.entered.connect(_splashed)
 		swimmer.dived.connect(func(at: Vector3) -> void: _startle(at, 2.2))
@@ -69,7 +72,7 @@ static func plans() -> Array[ReefSchoolPlan]:
 	all.append(_plan("Silvers", "silver", 350, Vector3(12.0, -5.0, -28.0), 7.0, Vector2(-7.5, -1.5),
 			{&"spread": 3.6, &"cruise": 0.85, &"dart": 4.2, &"boldness": 0.35, &"seed_value": 11}))
 	all.append(_plan("Lanterns", "lantern", 80, Vector3(20.0, -8.0, -27.0), 2.0,
-			Vector2(-9.0, -5.0), {&"spread": 1.3, &"cruise": 0.4, &"glow": 1.1, &"leads": true,
+			Vector2(-9.0, -5.0), {&"spread": 1.3, &"cruise": 0.4, &"glow": 1.1, &"size": 1.4, &"leads": true,
 			&"leads_to": Vector3(0.0, -11.0, -44.0), &"seed_value": 17}))
 	all.append(_plan("DeepLanterns", "lantern", 70, Vector3(-34.0, -10.0, -22.0), 2.5,
 			Vector2(-11.0, -7.0), {&"spread": 1.4, &"cruise": 0.4, &"glow": 1.3, &"seed_value": 19}))

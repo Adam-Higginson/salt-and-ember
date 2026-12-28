@@ -144,3 +144,14 @@ func test_crafts_lists_and_pays_the_crafts() -> void:
 			"crafts give cooking no_such_dish"]:
 		_commands.execute(line)
 		assert_bool(_commands.ok).is_false()
+
+
+func test_a_look_is_tried_on_and_taken_off() -> void:
+	var own: String = "res://data/characters/cast/nell.tres"
+	_commands.execute("look nell nell_otter")
+	assert_bool(_commands.ok).is_true()
+	assert_bool(CharacterModel.tried_looks.has(own)).is_true()
+	_commands.execute("look nell nobody_we_know")
+	assert_bool(_commands.ok).is_false()
+	_commands.execute("look nell")
+	assert_bool(CharacterModel.tried_looks.has(own)).is_false()

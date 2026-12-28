@@ -20,6 +20,8 @@ by path like any other.
                  and tucks it in the apron, then a higher one (loops). Both arms are kept here too
     Hammer       a mallet on a rail, three blows and a look at it, the left hand holding the rail down
                  (loops). Both arms are kept here too
+    Hammer_Low   the same down on one knee, on a post lying across two stools: the left hand holds it
+                 still (loops). Hammer_Low_Down and Hammer_Low_Up get there and back
     Tend_Bed     down on one knee at a garden bed: a weed pinched out and tossed aside, the soil firmed,
                  the leaves looked through (loops). Tend_Bed_Down and Tend_Bed_Up get there and back
                  (once): the game plays them round any job that has them (Islander)
@@ -248,9 +250,13 @@ def kneel_up():
 # and when (seconds).
 KNEELS = {"Tend_Bed": ((0, 30),), "Tend_Bed_Down": ((0, 0), (.10, 2), (1.10, 30)),
           "Tend_Bed_Up": ((0, 122), (.12, 122), (1.2, 150))}
+KNEELS.update({name.replace("Tend_Bed", "Hammer_Low"): marks for name, marks in KNEELS.items()})
 # The game puts the hips of a clip's first frame where the person stands, and these go forward as
 # they kneel. Going down starts that much forward, and has it back before the feet are looked at.
 SETTLES = .30
+# Len's shin hangs higher than the one that clip was made on, and the boot behind him was off the grass.
+# How far his shin and then the foot on it are laid down, in degrees.
+LAID = {name: (5, 7) for name in KNEELS if name.startswith("Hammer_Low")}
 LEGS = ("pelvis", "thigh", "calf", "foot", "ball")
 
 
@@ -260,6 +266,54 @@ def kneels_at(name, time):
         if time < b:
             return was + (then - was) * (time - a) / (b - a)
     return marks[-1][1]
+
+
+# Len's post lies across two stools: its top is .44 up and .66 ahead of him, and it runs from .42
+# to his left to well past him on the right.
+def striking(across=-.12, ahead=.68, height=.505, shaft=(.62, -.80, .18), face=(.10, -.10, -1), grip=58,
+             left=(.33, .54, .42), curl=34):
+    """The mallet said by its head, as in `hammer`, and the other hand over the post."""
+    shaft, face = Vector(shaft).normalized(), Vector(face)
+    face = (face - shaft * face.dot(shaft)).normalized()
+    wrist = Vector((across, -ahead, height)) - shaft * .27 - face * .08 - shaft.cross(face) * .03
+    return dict(held=1.0, wrist=tuple(wrist), fingers=tuple(face), thumb=tuple(shaft), elbow=(-1, .4, .1), grip=grip,
+                left=dict(wrist=(left[0], -left[1], left[2]), fingers=(-.10, -1, -.32), thumb=(-1, .10, .05),
+                          elbow=(1, .3, .1), curl=curl))
+
+
+STRIKES = dict(bend=36, nod=34, turn=4, look=-4)
+
+
+def hammer_low():
+    keys = [(0, dict(STRIKES), striking())]
+    # The three are not the same: a tap to find the place, a full one, and one to finish.
+    for at, high, along in ((.15, -.10, 0), (.90, .05, .01), (1.72, 0, -.01)):
+        lifted = striking(-.50, .46, .95 + high, (-.32, -.28, 1), (.05, -1, -.2))
+        struck = striking(-.12 + along)
+        keys += [(at + .34, dict(bend=31, nod=32, turn=-5), lifted),
+                 (at + .42, dict(), lifted),
+                 (at + .60, dict(bend=38, nod=35, turn=5), struck),
+                 # It bounces a little, and settles.
+                 (at + .67, dict(), striking(-.12 + along, height=.53, shaft=(.62, -.80, .26))),
+                 (at + .77, dict(bend=36, turn=4), struck)]
+    # The mallet waits beside it while he looks along the post.
+    aside = striking(-.24, .56, .56, (.55, -.80, .30))
+    return True, keys + [
+        (3.2, dict(bend=39, nod=35, turn=1, look=-16), aside),
+        (3.9, dict(look=-20, nod=30), aside),
+        (None, dict(STRIKES), striking())]
+
+
+def strike_down():
+    return False, [(0, dict(bend=0, nod=0), HANGS), (.15, dict(nod=12, bend=5), HANGS),
+                   (.75, dict(bend=22, nod=22, turn=2), striking(-.26, .50, .62, (.3, -1, .1), left=(.30, .44, .56))),
+                   (1.2, dict(STRIKES), striking()), (1.35, dict(STRIKES), striking())]
+
+
+def strike_up():
+    return False, [(0, dict(STRIKES), striking()), (.10, dict(STRIKES), striking()),
+                   (.50, dict(bend=30, nod=14, turn=0, look=0), striking(-.28, .48, .66, (.3, -1, .1), left=(.32, .44, .64))),
+                   (1.1, dict(bend=8, nod=6), HANGS), (1.4, dict(bend=0, nod=0), HANGS), (1.5, {}, HANGS)]
 
 
 def painting():
@@ -283,7 +337,8 @@ def painting():
 
 CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water, "Sweep": sweep, "Mend_Net": mend,
          "Pick_Beans": picking, "Hammer": hammer, "Tend_Bed": tend, "Tend_Bed_Down": kneel_down,
-         "Tend_Bed_Up": kneel_up, "Paint": painting}
+         "Tend_Bed_Up": kneel_up, "Hammer_Low": hammer_low, "Hammer_Low_Down": strike_down,
+         "Hammer_Low_Up": strike_up, "Paint": painting}
 
 
 def filled(keys, whole):
@@ -423,6 +478,15 @@ def make(name, source, out):
             at = kneels_at(name, frame / FPS)
             scene.frame_set(int(at), subframe=at % 1)
             knelt.append({n: rig.pose.bones[n].matrix.copy() for n in order})
+        for pose in knelt if name in LAID else ():
+            # The hips are at .88 standing and at .41 on the knee.
+            down = min(1, max(0, (.88 - pose["pelvis"].translation.z) / .47))
+            for joint, moves, much in (("calf_r", ("calf_r", "foot_r", "ball_r"), LAID[name][0]),
+                                       ("foot_r", ("foot_r", "ball_r"), LAID[name][1])):
+                lay = about(pose[joint].translation.copy(), turned((1, 0, 0), -much * down ** 3))
+                for n in order:
+                    if n.startswith(moves):
+                        pose[n] = lay @ pose[n]
         if name.endswith("_Down"):
             gone = knelt[-1]["pelvis"].translation - knelt[0]["pelvis"].translation
             for frame, pose in enumerate(knelt):

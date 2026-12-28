@@ -173,20 +173,20 @@ def climb(rise):
                         lt=(0.10, left, flat), rt=(-0.10, right, flat + 0.03), ro=toe)),
             # Off the ground; the arms take it and a knee comes up.
             (0.10, dict(palms(), hips=(0, 0.02, max(stand - 0.03, rise + 0.02)), bend=20, tip=18, nod=-8,
-                        lt=(0.10, left - 0.05, flat + rise * 0.10), lo=(0.13, -0.3, -0.95),
+                        lt=(0.10, left - 0.06, flat + rise * 0.16), lo=(0.13, -0.3, -0.95),
                         rt=(-0.11, 0.08, rise - 0.46), ro=(-0.13, -0.75, -0.65))),
-            (0.15, dict(palms(), hips=(0, 0.07, max(stand + 0.02, rise + 0.24)), bend=30, tip=36, nod=-12,
-                        lt=(0.09, 0.0, rise * 0.45), lo=(0.13, 0.0, -1),
-                        rt=(-0.11, 0.27, rise - 0.06), ro=(-0.13, -0.85, -0.5))),
+            (0.15, dict(palms(), hips=(0, 0.12, max(stand + 0.02, rise + 0.26)), bend=30, tip=36, nod=-12,
+                        lt=(0.09, -0.04, rise - 0.36), lo=(0.13, 0.0, -1),
+                        rt=(-0.11, 0.32, rise + 0.06), ro=(-0.13, -0.85, -0.5))),
             # A boot up beside them, and the hands peel off, fingertips last.
             (0.20, dict(palms(0.07), lf=(-0.10, -0.8, -0.6), rf=(0.10, -0.8, -0.6), lb=(-0.3, 0.3, -0.7), rb=(0.3, 0.3, -0.7),
-                        hips=(0, 0.20, rise + 0.42), bend=32, tip=40, nod=-10,
-                        lt=(0.09, 0.03, rise - 0.26), lo=(0.13, 0.1, -1),
+                        hips=(0, 0.28, rise + 0.44), bend=32, tip=40, nod=-10,
+                        lt=(0.09, 0.08, rise - 0.08), lo=(0.13, 0.1, -1),
                         rt=(-0.11, step, rise + flat), ro=FLAT_R)),
             # Over it, and the other one through.
             (0.24, dict(la=(0.23, 0.58, rise + 0.24), lf=(0.0, -0.5, -0.9), lb=(-0.7, 0.2, -0.4),
                         ra=(-0.23, 0.60, rise + 0.26), rf=(0.0, -0.5, -0.9), rb=(0.7, 0.2, -0.4),
-                        hips=(0, 0.44, rise + 0.54), bend=26, tip=28, nod=-4,
+                        hips=(0, 0.47, rise + 0.55), bend=26, tip=28, nod=-4,
                         lt=(0.10, 0.36, rise + 0.10), lo=(0.13, -0.2, -0.97), rt=(-0.11, step, rise + flat)))]
     else:
         keys += [
@@ -198,11 +198,11 @@ def climb(rise):
                         lt=(0.10, left, flat), rt=(-0.11, EDGE - 0.10, rise + flat + 0.05), ro=(-0.13, -0.9, -0.35))),
             (0.14, dict(hips=(0, 0.20, stand + rise * 0.30), bend=18, tip=18, nod=-2,
                         la=(0.24, 0.40, 0.95 + rise * 0.3), ra=(-0.27, 0.02, 0.76 + rise * 0.3),
-                        lt=(0.10, left, flat + 0.05), lo=(0.13, -0.45, -0.9),
+                        lt=(0.10, left, flat + 0.10), lo=(0.13, -0.35, -0.94),
                         rt=(-0.11, step, rise + flat), ro=FLAT_R)),
             (0.20, dict(hips=(0, 0.38, stand + rise * 0.76), bend=16, tip=16, nod=0,
                         la=(0.23, 0.52, 0.84 + rise * 0.8), ra=(-0.26, 0.28, 0.74 + rise * 0.8),
-                        lt=(0.10, 0.18, rise * 0.75), lo=(0.13, -0.15, -0.98), rt=(-0.11, step, rise + flat)))]
+                        lt=(0.10, 0.24, rise + 0.08), lo=(0.13, 0.05, -1), rt=(-0.11, step, rise + flat)))]
     down = dict(lf=(0.10, -0.35, -1), lb=(-1, 0, -0.1), le=(0.6, 1, -0.4),
                 rf=(-0.10, -0.35, -1), rb=(1, 0, -0.1), re=(-0.6, 1, -0.4))
     stood = [(name, (at[0], at[1] + ACROSS, at[2] + rise)) for name, at in first.items() if name in ("la", "ra", "lt", "rt", "hips")]
@@ -274,6 +274,14 @@ def eased(wanted):
             for i in range(len(most))]
 
 
+def in_reach(root, goal, long):
+    """A goal no further than a limb goes, slowing as it gets there: one that is locked straight snaps when it bends."""
+    line, easy = goal - root, long * 0.88
+    if line.length <= easy:
+        return goal
+    return root + line.normalized() * (easy + (long * 0.985 - easy) * (1 - math.exp((easy - line.length) / (long * 0.985 - easy))))
+
+
 def pose_at(keys, t, turned=None, rounds=None, floor=0.0):
     """A pose at a moment; without rounds, how far each knee would have to go round instead."""
     full, whole = [], {}
@@ -299,6 +307,12 @@ def pose_at(keys, t, turned=None, rounds=None, floor=0.0):
     if floor < 0:
         # Folded over an edge the hips face the ground, and a knee still comes up in front.
         poles.update(lt=Vector((0.25, -1, 0.5)), rt=Vector((-0.25, -1, 0.5)))
+        at = C.places(*G.solve(dict(G.REST, **dict(body, hips=said["hips"]))))
+        for limb, goal in goals.items():
+            long = sum((Vector(G.BONES[n][2]) - Vector(G.BONES[n][1])).length for n in C.CHAINS[limb][:2])
+            # Standing at either end is as it is everywhere else in the game.
+            goals[limb] = goal.lerp(in_reach(at[C.CHAINS[limb][0]], goal, long),
+                                    min(1.0, C.smooth(t / 0.07), C.smooth((full[-1][0] - t) / 0.2)))
     whole, needed = dict(body, hips=said["hips"]), {}
     for leg, side in (("lt", "Left"), ("rt", "Right")):
         if rounds is None:
@@ -333,7 +347,9 @@ def make(name, out):
     wanted = [pose_at(keys, t, floor=floor) for t in times]
     legs = {leg: eased([each[leg] for each in wanted]) for leg in ("lt", "rt")}
     for frame, t in enumerate(times):
-        G.key(rig, frame, pose_at(keys, t, turned, {leg: legs[leg][frame] for leg in legs}, floor), settled=True)
+        # Halfway up a ledge the floor is not where the body thinks it is.
+        settled = max(1.0 - C.smooth(t / 0.12), C.smooth((t - 0.25) / 0.13)) if name in LEDGES else True
+        G.key(rig, frame, pose_at(keys, t, turned, {leg: legs[leg][frame] for leg in legs}, floor), settled=settled)
     for bone in rig.pose.bones:
         if "last" in bone:
             del bone["last"]

@@ -7,6 +7,9 @@ extends Node3D
 ## Everything the hook can fight is in this, which is how [HookAim] finds it.
 const GROUP: StringName = &"tug_catch"
 
+## How fast it can turn as it swims, in radians a second.
+const TURN: float = 9.0
+
 ## What you get for landing it, if it goes in your hands.
 @export var item: Item
 
@@ -71,6 +74,16 @@ func land() -> void:
 ## Puts it at [param _at], heading [param _way], rolled over by [param _roll] radians.
 func lie(_at: Vector3, _way: Vector3, _roll: float) -> void:
 	pass
+
+
+## Which way it faces after [param delta] seconds of turning towards [param way].
+func turned(way: Vector3, delta: float) -> Vector3:
+	var nose: Vector3 = (-global_basis.z).slide(Vector3.UP)
+	if nose.length() < 0.05 or way.slide(Vector3.UP).is_zero_approx():
+		return way
+	var most: float = TURN * delta
+	return nose.normalized().rotated(Vector3.UP, clampf(
+			nose.signed_angle_to(way.slide(Vector3.UP), Vector3.UP), -most, most))
 
 
 ## The way out to open water, so it never runs up a beach. Zero if any way will do.

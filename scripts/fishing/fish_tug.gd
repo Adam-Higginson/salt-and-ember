@@ -38,6 +38,8 @@ const EDGE: float = 1.0
 const BRACE: float = 0.8
 const BACK_UP: float = 0.9
 const DEEP: float = 0.42
+## How fast it goes down to there from where it was hooked, per second.
+const SINK: float = 8.0
 const YANK_SECONDS: float = 0.5
 ## Out of the water and into your arms: how long, and how high over the straight line.
 const LEAP_SECONDS: float = 0.85
@@ -63,6 +65,8 @@ var _clip: StringName = &""
 var _yanking: float = 0.0
 var _spray: float = 0.0
 var _thrash: float = 0.0
+# How far above its depth it still is, from before it was hooked.
+var _high: float = 0.0
 var _leap: float = -1.0
 var _leap_from: Vector3 = Vector3.ZERO
 
@@ -91,6 +95,8 @@ func begin(player: Player3D, gun: HookLauncher, caught: TugCatch, play: Callable
 		_out = _out.slerp(fish.way_out(), 0.4).normalized()
 	_lean = 0.0
 	_yanking = 0.0
+	_thrash = 0.0
+	_high = fish.sighted().y - _surface(fish.sighted()) + DEEP
 	_leap = -1.0
 	# First the way it was already going.
 	fight = FishFight.new((-fish.global_basis.z).dot(_right()))
@@ -164,6 +170,8 @@ func _swim(delta: float) -> void:
 	_thrash = move_toward(_thrash, 1.0 if tired or _yanking > 0.0 else 0.0, delta * 5.0)
 	var time: float = Time.get_ticks_msec() * 0.001
 	at.y = _surface(at) - lerpf(DEEP, -0.05 - absf(sin(time * 7.0)) * 0.28, _thrash)
+	_high *= exp(-SINK * delta)
+	at.y += _high
 	var going: Vector3 = _flat(at - before)
 	if tired or going.length() < 0.2 * delta:
 		going = -_line()

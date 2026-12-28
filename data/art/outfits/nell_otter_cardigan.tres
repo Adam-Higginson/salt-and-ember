@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CharacterOutfit" format=3 uid="uid://fpa25tj3goyy"]
+
+[ext_resource type="Script" uid="uid://cen51li8qeih0" path="res://scripts/art/character_outfit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Cardigan"
+top = "res://assets/third_party/characters/nell_otter/cardigan.glb"
+elbow_sleeves = true
+sleeve_end = 0.56
+covered_box = AABB(-0.32, 0.5, -0.35, 0.64, 0.615, 0.7)
+legs = "res://assets/third_party/characters/nell_rebuilt/trousers.glb"
+feet = "res://assets/third_party/characters/nell_rebuilt/boots.glb"

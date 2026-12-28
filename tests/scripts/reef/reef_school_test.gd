@@ -87,6 +87,32 @@ func test_a_followed_shoal_shows_the_way() -> void:
 	assert_float(school.middle().distance_to(plan.leads_to)).is_less(4.0)
 
 
+func _leading(home: Vector3) -> ReefSchool:
+	var plan: ReefSchoolPlan = _plan(home, 12)
+	plan.roam = 1.0
+	plan.leads = true
+	plan.leads_to = home + Vector3(-14.0, 0.0, -11.0)
+	return _school(plan)
+
+
+func test_whoever_keeps_still_among_them_is_shown_the_way_too() -> void:
+	var school: ReefSchool = _leading(Vector3(20.0, -6.0, -27.0))
+	for i: int in int(8.0 / STEP):
+		school.watcher.see(STEP, school.plan.home + Vector3(2.0, 0.0, 0.0), Vector3.ZERO, true, true)
+		school.tick(STEP, school.centre)
+	assert_int(school.errand).is_equal(ReefSchool.Errand.LEADING)
+
+
+func test_a_leading_shoal_waits_for_a_straggler() -> void:
+	var home: Vector3 = Vector3(20.0, -6.0, -27.0)
+	var school: ReefSchool = _leading(home)
+	for i: int in int(12.0 / STEP):
+		# They stop where they are and never follow.
+		school.watcher.see(STEP, home, Vector3.ZERO, true, true)
+		school.tick(STEP, school.centre)
+		assert_float(school.centre.distance_to(home)).is_less(ReefSchool.FOLLOWS_WITHIN + 0.5)
+
+
 func test_swimming_gently_among_friends_brings_them_along() -> void:
 	var plan: ReefSchoolPlan = _plan(Vector3(12.0, -3.0, -28.0))
 	plan.befriends = true

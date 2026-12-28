@@ -298,29 +298,6 @@ float contact_gap(vec3 world, vec2 uv, float eye_dist, float reach, float turn,
 // (scripts/sea/lamp_reflections.gd). How many are lit (never more than
 // LAMP_LIMIT), where each one is (xyz) and how bright (w), and its colour
 // (linear, already warmed).
-#ifdef REEF_WATER
-// The reef's sea only (#1143): shaders/reef/reef_sea.gdshader. Nothing else defines it.
-#include "res://shaders/reef/reef_optics.gdshaderinc"
-uniform sampler2D bed_map : repeat_disable, filter_linear;
-// A light close under the surface, seen from the air: where, and how strong.
-uniform vec4 glow_below = vec4(0.0, -1000.0, 0.0, 0.0);
-uniform sampler2D bed_facings : hint_normal_roughness_texture, filter_nearest, repeat_disable;
-uniform vec4 swim_rings[12];
-// 1 while whoever is looking is under the water: the top of the sea is not drawn then.
-uniform float eye_under = 0.0;
-uniform float from_air = 1.0;
-// The height fog the land's air has, painted on the sea here so there is none under it.
-uniform vec4 sea_mist : source_color = vec4(0.32, 0.28, 0.5, 0.0);
-// How much of the reef shows from the air, and how fast that goes as you look further off.
-uniform float reef_shows : hint_range(0.0, 1.0) = 1.0;
-float bed_share(vec2 spot) {
-	vec2 uv = (spot + vec2(128.5)) / vec2(256.0, 384.0);
-	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
-		return 1.0;
-	}
-	return mix(1.0, 0.22, textureLod(bed_map, uv, 0.0).g);
-}
-#endif
 #define LAMP_LIMIT 16
 uniform int lamp_count = 0;
 uniform vec4 lamp_spot[LAMP_LIMIT];
@@ -391,6 +368,30 @@ vec3 lamp_light(vec3 world, vec3 eye, vec3 n, vec3 n_swell) {
 		lit += lamp_color[i].rgb * streak;
 	}
 	return lit * lamp_streaks;
+}
+#endif
+
+#ifdef REEF_WATER
+// The reef's sea only (#1143): shaders/reef/reef_sea.gdshader. Nothing else defines it.
+#include "res://shaders/reef/reef_optics.gdshaderinc"
+uniform sampler2D bed_map : repeat_disable, filter_linear;
+// A light close under the surface, seen from the air: where, and how strong.
+uniform vec4 glow_below = vec4(0.0, -1000.0, 0.0, 0.0);
+uniform sampler2D bed_facings : hint_normal_roughness_texture, filter_nearest, repeat_disable;
+uniform vec4 swim_rings[12];
+// 1 while whoever is looking is under the water: the top of the sea is not drawn then.
+uniform float eye_under = 0.0;
+uniform float from_air = 1.0;
+// The height fog the land's air has, painted on the sea here so there is none under it.
+uniform vec4 sea_mist : source_color = vec4(0.32, 0.28, 0.5, 0.0);
+// How much of the reef shows from the air, and how fast that goes as you look further off.
+uniform float reef_shows : hint_range(0.0, 1.0) = 1.0;
+float bed_share(vec2 spot) {
+	vec2 uv = (spot + vec2(128.5)) / vec2(256.0, 384.0);
+	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
+		return 1.0;
+	}
+	return mix(1.0, 0.22, textureLod(bed_map, uv, 0.0).g);
 }
 #endif
 
@@ -825,16 +826,20 @@ void fragment() {
 	}
 #ifdef REEF_WATER
 	float ring_foam = 0.0;
+	// By the eye one ring fills the picture, and would lie across it like a ribbon.
+	float ring_tilt = 0.5 * mix(0.25, 1.0, smoothstep(3.0, 11.0, length(v_world - CAMERA_POSITION_WORLD)));
 	for (int i = 0; i < 12; i++) {
 		if (swim_rings[i].w > 0.0) {
 			vec2 off = v_world.xz - swim_rings[i].xy;
 			float out_by = length(off);
 			float edge = out_by - swim_rings[i].z * 1.7;
 			float ring = exp(-edge * edge * 5.0) * swim_rings[i].w * exp(-swim_rings[i].z * 1.5);
-			n = normalize(n + vec3(off.x, 0.0, off.y) / max(out_by, 0.05) * sin(edge * 9.0) * ring);
-			ring_foam += exp(-edge * edge * 22.0) * ring * 1.6;
+			n = normalize(n + vec3(off.x, 0.0, off.y) / max(out_by, 0.05) * sin(edge * 9.0) * ring * ring_tilt);
+			ring_foam += exp(-edge * edge * 60.0) * ring * 1.8;
 		}
 	}
+	// A thin line of foam, broken up, and not a hoop.
+	ring_foam *= smoothstep(0.38, 0.62, texture(foam_noise, v_world.xz * 0.55).r);
 #endif
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
@@ -1066,10 +1071,12 @@ void fragment() {
 				* light_under(bed, bed_facing, thickness + length(VERTEX) * 0.25, TIME) * left_of_it
 				* mix(1.0, from_air, smoothstep(0.0, 0.5, -bed.y));
 		float clear = dot(left_of_it, vec3(0.1, 0.5, 0.4));
+		// What stands just under the top never outshines the sun on the land.
+		shown /= 1.0 + max(dot(shown, vec3(0.3, 0.5, 0.2)) - 0.45, 0.0) * 0.9;
 		shown += haze(vec3(v_world.x, -0.02, v_world.z), down_ray, thickness) * clear;
 		// Clear at your feet; far off, the sea keeps the look it always had from the land.
 		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam)
-				* (1.0 - 0.75 * smoothstep(22.0, 62.0, length(VERTEX)));
+				* (1.0 - 0.92 * smoothstep(18.0, 58.0, length(VERTEX)));
 		EMISSION += shown * open_to;
 		ALBEDO *= 1.0 - clear * open_to;
 #else
@@ -1098,6 +1105,15 @@ void fragment() {
 			length(v_world - CAMERA_POSITION_WORLD));
 	ALPHA = 1.0 - edge * horizon_haze;
 #endif
+#ifdef REEF_WATER
+	// An eye down at the water has a wave's face right against it, with no small faces on it to
+	// break a light up: there the paths of the sun and the lamps thin out into flecks and go.
+	float by_eye = length(v_world - CAMERA_POSITION_WORLD);
+	float flecks = texture(foam_noise, sea_at * vec2(0.9, 0.5) + vec2(TIME * 0.03, 0.0)).r + detail.x * 0.4;
+	by_eye = smoothstep(1.2, 5.0, by_eye) * mix(smoothstep(0.42, 0.62, flecks), 1.0, smoothstep(5.0, 22.0, by_eye));
+#else
+	const float by_eye = 1.0;
+#endif
 	vec3 sun_dir = sun_toward;
 	vec2 sun_flat = normalize(sun_dir.xz + vec2(0.0001));
 	float sunlit = 1.0;
@@ -1123,7 +1139,7 @@ void fragment() {
 		// Painted: two flat steps, not a smooth falloff.
 		float steps = floor(streak * 3.0) / 3.0 + step(0.66, streak) * 0.34;
 		// Rain comes from an overcast: little of the sun or moon gets through.
-		EMISSION += glitter_color.rgb * glitter * sunlit * glare * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * glitter * by_eye * sunlit * glare * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 	if (sun_path > 0.0) {
 		// A softer sheen along the same column, so the dashes sit in a glow.
@@ -1143,13 +1159,13 @@ void fragment() {
 		face = smoothstep(0.25, 0.35, face) * 0.4 + smoothstep(0.65, 0.75, face) * 0.6;
 		face = mix(face, 1.0, far_path * 0.7);
 		column *= 0.6 + far_path * 0.8;
-		EMISSION += glitter_color.rgb * sun_path * sunlit * glare * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * sun_path * by_eye * sunlit * glare * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 #ifdef CLEAR_WATER
 	if (lamp_streaks > 0.0 && lamp_count > 0) {
 		// The lamps' streaks, in a few flat painted steps of brightness. Foam
 		// isn't a mirror, so it doesn't carry them.
-		vec3 lamps = lamp_light(v_world, CAMERA_POSITION_WORLD, n, v_normal);
+		vec3 lamps = lamp_light(v_world, CAMERA_POSITION_WORLD, n, v_normal) * by_eye;
 		float bright = max(lamps.r, max(lamps.g, lamps.b));
 		float stepped = floor(bright * 3.0) / 3.0 + smoothstep(0.25, 0.75, fract(bright * 3.0)) / 3.0;
 		// Kept short of white, so even the brightest dab stays golden.

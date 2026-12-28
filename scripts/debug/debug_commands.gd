@@ -31,6 +31,7 @@ const HELP: PackedStringArray = [
 	"beat [preset]           start at a beat (no name: list them)",
 	"quest                   list the quests and where each is",
 	"quest set <quest> <stage>  jump a quest to a stage (no rewards)",
+	"look <who> [as]         try another look on somebody (look nell nell_otter; no name: their own)",
 	"crafts                  list each craft's level and XP",
 	"crafts give <craft> <source> [quality]  pay a craft for its work",
 ]
@@ -84,6 +85,8 @@ func execute(line: String) -> String:
 			return _quest(rest)
 		"crafts":
 			return _crafts(rest)
+		"look":
+			return _look(rest)
 	return _fail("Unknown command '%s'. Try help." % words[0])
 
 
@@ -199,6 +202,21 @@ func _crafts(rest: PackedStringArray) -> String:
 	var paid: int = known.grant(craft.id, source, quality, where)
 	return "%s +%d: level %d, %d XP" % [craft.display_name, paid, known.level(craft.id),
 			known.xp(craft.id)]
+
+
+# Somebody dressed as another cast file wherever they next appear, to compare the two.
+func _look(rest: PackedStringArray) -> String:
+	const CAST: String = "res://data/characters/cast/%s.tres"
+	if rest.is_empty() or not ResourceLoader.exists(CAST % rest[0]):
+		return _fail("look <who> [as], by their cast files' names.")
+	var own: String = CAST % rest[0]
+	if rest.size() < 2:
+		CharacterModel.tried_looks.erase(own)
+		return "%s looks like themself again, once the scene is next loaded." % rest[0]
+	if not ResourceLoader.exists(CAST % rest[1]):
+		return _fail("No cast file called '%s'." % rest[1])
+	CharacterModel.tried_looks[own] = load(CAST % rest[1]) as CharacterParts
+	return "%s will look like %s, once the scene is next loaded (beat)." % [rest[0], rest[1]]
 
 
 func _list_flags() -> String:

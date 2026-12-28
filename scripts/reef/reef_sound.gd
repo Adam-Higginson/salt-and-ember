@@ -30,6 +30,10 @@ const PLUNGE_SPEED: float = 4.5
 ## A person on the jetty takes a step this far apart, and is heard this near, in metres.
 const STRIDE: float = 0.65
 const HEARD: float = 14.0
+## Where the falls come down into the sea, and how far their rumble carries under it, in metres:
+## something to follow to the cave behind them.
+const FALLS: Vector3 = Vector3(4.6, -2.6, -2.0)
+const FALLS_CARRY: float = 30.0
 
 @export var swimmer: ReefSwimmer
 @export var optics: ReefOptics
@@ -49,6 +53,7 @@ var _abyss: AudioStreamPlayer
 var _thin: AudioStreamPlayer
 var _lapping: AudioStreamPlayer
 var _rush: AudioStreamPlayer
+var _falls: AudioStreamPlayer3D
 var _hush: float = 1.0
 var _voices: Array[AudioStreamPlayer] = []
 var _turns: Dictionary[StringName, int] = {}
@@ -72,6 +77,14 @@ func _ready() -> void:
 	_thin = _loop(OWN + "thin.ogg")
 	_lapping = _loop(OWN + "lapping.ogg")
 	_rush = _loop(OWN + "current.ogg")
+	_falls = AudioStreamPlayer3D.new()
+	_falls.stream = _looped(OWN + "falls_below.ogg")
+	_falls.unit_size = 6.0
+	_falls.max_distance = FALLS_CARRY
+	_falls.max_db = -6.0
+	_falls.attenuation_filter_cutoff_hz = 20500.0
+	_falls.position = FALLS
+	add_child(_falls)
 	for i: int in VOICES:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(voice)
@@ -90,7 +103,10 @@ func _ready() -> void:
 		swimmer.came_ashore.connect(_came_ashore)
 		swimmer.breath_spent.connect(func() -> void: play(GRAVE + "breath_out.ogg", -12.0))
 	if life != null:
-		life.joined.connect(func(_at: Vector3) -> void: play(OWN + "shimmer.wav", -18.0))
+		life.joined.connect(func(_at: Vector3) -> void:
+			play(OWN + "shimmer.wav", -18.0, 1.0, 0.0))
+		life.beckoned.connect(func(_at: Vector3) -> void:
+			play(OWN + "shimmer.wav", -14.0, 1.0, 0.0))
 	if garden != null:
 		garden.lantern_woke.connect(func(_at: Vector3) -> void:
 			play(OWN + "lantern_wake.wav", -11.0, 1.0, 0.0))
@@ -113,6 +129,9 @@ func _process(delta: float) -> void:
 	update(delta, depth, swims, swimmer.need() if swimmer != null else 0.0)
 	if wet > 0.5:
 		_hear_the_jetty(delta)
+	_falls.volume_db = maxf(-7.0 + linear_to_db(maxf(wet * _hush, 0.0001)), SILENT)
+	if _falls.playing != (wet > 0.01):
+		_falls.playing = wet > 0.01
 
 
 ## Moves the layers on: the camera [param depth] under (above zero is under water), whether
@@ -144,7 +163,7 @@ func update(delta: float, depth: float, swims: bool, need: float) -> void:
 	_set_layer(_rush, wet * smoothstep(0.8, 5.5, going), -11.0)
 	# The deep empties out: its groan is all that's left in it.
 	_set_layer(_hum, wet * (1.0 - 0.5 * short) * (1.0 - 0.8 * deep), -20.0)
-	_set_layer(_crackle, wet * (1.0 - deep) * (1.0 - 0.7 * short), -15.0)
+	_set_layer(_crackle, wet * (1.0 - deep) * (1.0 - 0.7 * short), -6.0)
 	_set_layer(_abyss, wet * deep, -13.0)
 	_set_layer(_thin, short * short, -36.0)
 	_heart(delta, short)
@@ -305,13 +324,17 @@ func _stream(path: String) -> AudioStream:
 
 func _loop(path: String) -> AudioStreamPlayer:
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()
-	var stream: AudioStreamOggVorbis = (load(path) as AudioStreamOggVorbis).duplicate() \
-			as AudioStreamOggVorbis
-	stream.loop = true
-	player.stream = stream
+	player.stream = _looped(path)
 	player.volume_db = SILENT
 	add_child(player)
 	return player
+
+
+func _looped(path: String) -> AudioStream:
+	var stream: AudioStreamOggVorbis = (load(path) as AudioStreamOggVorbis).duplicate() \
+			as AudioStreamOggVorbis
+	stream.loop = true
+	return stream
 
 
 # Loops only run while they can be heard.

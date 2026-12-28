@@ -1,0 +1,74 @@
+# The Living Reef (#1143)
+
+A prototype: free swimming, and a reef under the sea off the home island's north shore. It is a **separate playable
+copy** of the island. The campaign doesn't load any of it, and it isn't merged into the story.
+
+## Play it
+
+1. Open `scenes/prototype/intro/home_waters_reef.tscn` and press **F6**. You stand on the jetty at sunset.
+2. Run and jump off the end: it turns into a dive. Walk off and you drop in feet first.
+3. In the water: move where you look. The game shows the button for each new thing the first time it matters.
+
+| To do | Action |
+|---|---|
+| Swim | move, towards where you look |
+| Go up; leap out at the top | jump |
+| Duck under; go down | sneak, or lock on (the left trigger) |
+| Crawl on top; kick hard below | sprint, or use tool (the right trigger) |
+| Leave the water | swim at a beach, rock, jetty or boat |
+
+In the **Inspector**, on the scene's root: **Start At** (jetty, beach, cliff, surface, in the reef, the edge), **Hour**
+(midday, late afternoon, sunset, overcast, moonlight, unsettled) and **Feel**.
+
+**F6 while it runs** opens the dials: the hour, where you are, the breath setting, the water, the swimming, and how much
+is drawn. They work at once and save nothing. To keep a number, put it in `data/reef/feel.tres` (swimming) or the hour's
+file in `data/reef/looks/` (light and water).
+
+## What is down there
+
+The annotated map is drawn from the real heights by `tools/reef/draw_map.py`.
+
+- **The shallows** (0 to 3 m): sand, seagrass and small bright fish that swim along with you if you are gentle.
+- **The reef** (3 to 12 m): a gate, a coral garden, a ravine. Anemones fold when you rush at them and open when you keep
+  still. Thrown food brings the shoals. A shoal of lantern fish leads whoever is patient to the drowned landing.
+- **The hidden coast:** a cave under the falls whose breathing hole throws you up onto the hill, 9 m above the sea.
+- **The drop:** the bed ends, and the great chain goes down out of sight. Currents turn you back; there is no wall.
+
+**Breath** has three settings to compare, and its length is a dial: *endless*; *generous* (the default: a minute, the
+edges close in and the heart is heard, then the sea brings you up to the top); and *warns* (the same signs, but nothing
+happens if you stay). Nobody drowns in any of them.
+
+## How it is kept apart
+
+- The scene inherits `home_waters.tscn`; its seabed is its own copy (`data/terrain/home_reef`).
+- Three files of the game's own change, each doing nothing unless the reef asks: `camera_rig.gd` (`look_up`),
+  `first_watch.gd` (`show_objective`) and `water.gdshaderinc` (everything inside `#ifdef REEF_WATER`).
+- The swimmer is its own node. It borrows the player's body in the water and hands it back on land.
+- **Nothing is saved**, on purpose: the prototype never writes to a voyage. If it joins the game, what must be kept is
+  where the player is (a save made in the water puts them on the nearest shore), the lanterns woken, and anything
+  picked up.
+- **No journal pages or XP yet.** Swimming, the drowned landing and the way up through the falls each deserve a page if
+  this joins the story. Swimming itself shouldn't pay XP: it isn't one of the crafts.
+
+## Changing it
+
+| To change | Do |
+|---|---|
+| Where things are | `tools/reef/compose_reef.py` writes `reef_garden.tscn`; don't edit that scene by hand |
+| A coral, rock or fish | `tools/reef/model_reef.py`, in Blender |
+| A swimming clip | `tools/anim/reef_clips.py`, then `py tools/anim/reef_build.py` for each twin |
+| A sound | `tools/reef/make_sounds.py` |
+| Swim a route by script, with pictures | `tools/reef/journey.gd` (its header lists the steps) |
+
+## Known limits
+
+- No person has played it with a controller or judged the sound: every run so far is scripted input.
+- In overcast and unsettled weather the fog banks far out keep the story's purple.
+- The clawshots don't fire under water.
+- Measured on one fast PC (RTX 4090) only. On the jetty the usual frame takes about 13 to 14 ms (the original island: 10 to 13), so it fits 60 a second. The slowest frames, 17 to 35 ms, don't, there or on the original. It takes 1 to 3 ms more of the graphics card.
+- For a frame or two, as the eye crosses the surface, the far clouds show through the water.
+- No reviewer has seen the last changes to the look and the movement. The animation reviewer still found the hanging poses (hover, glide, sink) too still.
+- The breathing hole throws you straight back up if you drop into it from above: the way into the cave is from below.
+- Pressed hard into a coral bank, the camera sees through the corals in a jumble of dots.
+- Load and quick load on the pause screen still load your real voyage, as in any scene opened with F6. The reef itself never saves.
+- The story's first deep water is the Grave. A reef before it would change that beat: a decision for the story.

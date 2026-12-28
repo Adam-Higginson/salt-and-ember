@@ -249,7 +249,8 @@ def abyss(seconds=40.0, over=5.0):
     def far_groan(length, note, bend):
         t = times(length)
         pitch = note * (1 + bend * np.sin(np.pi * t / length) + 0.006 * np.sin(2 * np.pi * 3.1 * t))
-        voice = sum(tone(pitch * k) / k ** 1.1 for k in (1, 2.01, 3.02))
+        voice = sum(tone(pitch * k) / k ** 1.1 for k in (1, 2.01, 3.02)) \
+            + sum(tone(pitch * k) * 0.42 / (k - 3) ** 0.5 for k in (4.01, 5.03, 6.02))
         return sea.room(level(voice * np.sin(np.pi * t / length) ** 2, 1.0), 4.0, 900, 0.85)
 
     def far_iron(length, note):
@@ -321,7 +322,7 @@ def shimmer():
     own = dice(95)
     seconds = 2.2
     parts = []
-    for i, note in enumerate((659.3, 830.6, 987.8, 1318.5, 1661.2)):
+    for i, note in enumerate((440.0, 523.3, 987.8, 1046.5, 1760.0)):
         t = times(1.4)
         bell = (tone(np.full(len(t), note)) + 0.25 * tone(np.full(len(t), note * 2.01))) \
             * np.exp(-t * 3.6) * np.minimum(t * 40, 1)
@@ -392,11 +393,27 @@ def current(seconds=16.0, over=3.0):
     return closed_loop(bed, over, PEAK)
 
 
+def falls_below(seconds=14.0, over=2.5):
+    """A waterfall heard from under its pool: all rumble, with the air it drags down turning over in it."""
+    own = dice(141)
+    n = int((seconds + over) * RATE)
+    place = np.arange(n) / RATE
+    bed = np.zeros((n, 2))
+    for ear in range(2):
+        roll = 0.8 + 0.2 * np.sin(2 * np.pi * place / 1.9 + ear * 1.3) * np.sin(2 * np.pi * place / 0.73)
+        bed[:, ear] = level(round_noise(own, n, 45, 210), 0.42) * roll + level(round_noise(own, n, 210, 760), 0.13) * roll ** 3
+    loop = closed_loop(bed, over, PEAK)
+    # Joined where it is quietest and flattest: coding the file bends its two ends a little.
+    flat = np.abs(loop.mean(1)) + 8 * np.abs(np.gradient(loop.mean(1)))
+    calm = np.convolve(flat, np.ones(400) / 400, "same")
+    return np.roll(loop, -int(np.argmin(calm[1000:-1000]) + 1000), axis=0)
+
+
 ONE_SHOTS = (splash_1, splash_2, splash_3, surface_burst, surface_burst_2, surface_burst_3, lap_1, lap_2, lap_3, lap_4,
              gasp, lantern_wake, plunge_body, bubbles_1, bubbles_2,
              bubbles_3, bubbles_4, swim_1, swim_2, sand_puff, wood_step_1, wood_step_2,
              wood_step_3, shimmer)
-LOOPS = (reef_crackle, abyss, thin, lapping, current)
+LOOPS = (reef_crackle, abyss, thin, lapping, current, falls_below)
 
 
 def save_wav(sound, path):

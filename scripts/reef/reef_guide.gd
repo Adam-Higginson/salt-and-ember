@@ -7,19 +7,27 @@ extends Node
 enum Lesson { NONE, DIVE, RISE, KICK }
 
 const FLOATS_FIRST: float = 2.0
-const SHOWN_SECONDS: float = 9.0
+const SHOWN_SECONDS: float = 4.5
+## How long under water before the way up is worth a word, when the breath has not said so first.
+const UNDER_FIRST: float = 25.0
+## Holding the button this long under water is knowing it.
+const HELD: float = 0.6
 ## How soon after one lesson the next may come, in seconds.
 const BETWEEN: float = 6.0
+const TIMES: int = 3
 
 var swimmer: ReefSwimmer
 var hud: Hud3D
 
 var _learnt: Dictionary[Lesson, bool] = {}
+var _times: Dictionary[Lesson, int] = {}
 var _lesson: Lesson = Lesson.NONE
 var _shown: float = 0.0
 var _waited: float = 0.0
 var _rest: float = 0.0
 var _clear: float = 1.0
+var _rising: float = 0.0
+var _under: float = 0.0
 
 
 func _ready() -> void:
@@ -42,17 +50,22 @@ func _process(delta: float) -> void:
 ## Moves [param delta] seconds on: which lesson, if any, is wanted now.
 func step(delta: float) -> void:
 	_rest = maxf(_rest - delta, 0.0)
+	_under = _under + delta if swimmer.is_under() else 0.0
 	var now: Lesson = _wanted()
 	_waited = _waited + delta if now != Lesson.NONE else 0.0
 	if _lesson != Lesson.NONE:
 		_shown += delta
-		if _lesson != now and _shown > 1.5 or swimmer.state == ReefSwimmer.State.CLIMB or _shown > SHOWN_SECONDS:
-			_learn(_lesson)
+		if _shown > SHOWN_SECONDS or (_lesson != now and _shown > 1.5) \
+				or swimmer.state == ReefSwimmer.State.CLIMB:
+			_put_by(_lesson)
 	elif now != Lesson.NONE and _waited > FLOATS_FIRST and _rest <= 0.0:
 		_lesson = now
 		_shown = 0.0
 	if swimmer.is_under() and swimmer.flow.length() > swimmer.feel.swim_speed * 1.3:
 		_learn(Lesson.KICK)
+	_rising = _rising + delta if swimmer.is_under() and Input.is_action_pressed(&"jump") else 0.0
+	if _rising > HELD:
+		_learn(Lesson.RISE)
 
 
 func hud_hint() -> String:
@@ -85,11 +98,22 @@ func _wanted() -> Lesson:
 		return Lesson.DIVE
 	if swimmer.is_under():
 		# How to come up matters more as the breath goes.
-		if not _learnt.has(Lesson.RISE) and (swimmer.breath < 0.8 or _learnt.has(Lesson.KICK)):
+		if not _learnt.has(Lesson.RISE) and (swimmer.breath < 0.55 or _under > UNDER_FIRST):
 			return Lesson.RISE
 		if not _learnt.has(Lesson.KICK):
 			return Lesson.KICK
 	return Lesson.NONE
+
+
+# Shown, and not done yet: it comes back after a rest, [constant TIMES] times in all.
+func _put_by(lesson: Lesson) -> void:
+	_times[lesson] = _times.get(lesson, 0) + 1
+	if _times[lesson] >= TIMES:
+		_learn(lesson)
+		return
+	_lesson = Lesson.NONE
+	_waited = 0.0
+	_rest = BETWEEN * 3.0
 
 
 func _learn(lesson: Lesson) -> void:

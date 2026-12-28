@@ -26,6 +26,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if swimmer == null or not swimmer.is_swimming():
+		ReefKit.part_for(Vector3.UP * 1000.0, Vector3.ZERO)
 		_eased = Vector3.ZERO
 		return
 	_eased = _eased.lerp(flow_at(swimmer.middle()), 1.0 - exp(-2.2 * delta))

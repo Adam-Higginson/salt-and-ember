@@ -10,6 +10,9 @@ extends MultiMeshInstance3D
 ## The shoal has taken you as one of its own, and has let you go again.
 signal joined
 signal parted
+## They have begun to show the way, and have got there.
+signal beckoned
+signal arrived
 ## Something sent them off.
 signal scattered
 
@@ -39,6 +42,8 @@ const FRIEND_REST: float = 12.0
 const TRUST_AFTER: float = 3.0
 const STAGE: float = 6.0
 const FOLLOWS_WITHIN: float = 7.0
+## How long the line is that they draw themselves out into to show the way, in metres.
+const LINE: float = 4.5
 ## How far they'll come to food on the water, in metres.
 const SMELLS: float = 11.0
 
@@ -85,6 +90,7 @@ var _last_heading: Vector3 = Vector3.FORWARD
 var _trust: float = 0.0
 var _left_behind: float = 0.0
 var _stage: Vector3 = Vector3.ZERO
+var _onward: Vector3 = Vector3.FORWARD
 var _meal: Vector3 = Vector3.INF
 var _fed: float = 0.0
 
@@ -321,6 +327,11 @@ func _decide(delta: float) -> void:
 		if led:
 			goal = _stage
 			pace = plan.cruise * 2.2
+			if errand == Errand.LEADING:
+				pace = _leading_pace()
+				if centre.distance_to(goal) > 0.2:
+					_onward = _onward.lerp(centre.direction_to(goal),
+							1.0 - exp(-2.0 * delta)).normalized()
 	if _meal.is_finite():
 		goal = _meal + Vector3.DOWN * 0.35
 		pace = plan.cruise * 1.8
@@ -417,10 +428,12 @@ func _lead(delta: float) -> bool:
 	var calm: bool = with and watcher.velocity.length() < HARD
 	match errand:
 		Errand.HOME:
-			_trust = _trust + delta if calm and watcher.velocity.length() > 0.1 \
-					else maxf(_trust - delta, 0.0)
+			# Drifting among them counts as much as swimming with them.
+			_trust = _trust + delta if calm else maxf(_trust - delta, 0.0)
 			if _trust >= TRUST_AFTER:
 				errand = Errand.LEADING
+				_onward = centre.direction_to(plan.leads_to)
+				beckoned.emit()
 				_stage = centre.move_toward(plan.leads_to, STAGE)
 				_left_behind = 0.0
 		Errand.LEADING:
@@ -431,6 +444,7 @@ func _lead(delta: float) -> bool:
 				if _stage.distance_to(plan.leads_to) < 0.1:
 					errand = Errand.THERE
 					_left_behind = 0.0
+					arrived.emit()
 				_stage = _stage.move_toward(plan.leads_to, STAGE)
 		Errand.THERE:
 			_stage = plan.leads_to
@@ -443,6 +457,13 @@ func _lead(delta: float) -> bool:
 			if centre.distance_to(plan.home) < 1.0:
 				errand = Errand.HOME
 	return errand != Errand.HOME
+
+
+# As fast as whoever follows, and no faster: always just ahead, never out of sight.
+func _leading_pace() -> float:
+	var gap: float = watcher.position.distance_to(centre)
+	var pace: float = maxf(watcher.velocity.length() * 1.15, plan.cruise * 2.2)
+	return minf(pace, plan.dart * 0.7) * (1.0 - smoothstep(5.0, FOLLOWS_WITHIN, gap))
 
 
 # --- The fish -----------------------------------------------------------------------------
@@ -467,6 +488,9 @@ func _move_slice(first: int, delta: float) -> void:
 	var rise: Vector3 = side.cross(turn_axis)
 	var breathing: float = 1.0 + 0.12 * sin(_clock * 0.6 + plan.seed_value)
 	var spooked: bool = false
+	var leading: bool = errand == Errand.LEADING and there
+	var beside: Vector3 = _onward.cross(Vector3.UP).normalized()
+	var fetching: bool = leading and swimmer.distance_to(centre) > 4.5
 	var i: int = first
 	while i < count:
 		var at: Vector3 = _at[i] + _way[i] * _pace[i] * delta
@@ -484,6 +508,15 @@ func _move_slice(first: int, delta: float) -> void:
 			goal = swimmer + (side * cos(angle) + rise * sin(angle)) * out \
 					+ turn_axis * place.y * 2.2
 			quickness = 5.0
+		elif leading:
+			# Drawn out in a line that points the way, and a few come back for a straggler.
+			goal = centre + _onward * (float(i) / count - 0.35) * LINE \
+					+ beside * place.x * 0.45 + Vector3.UP * place.y * 0.4
+			if fetching and i % 9 == 0:
+				goal = swimmer + _onward * (1.3 + 0.8 * sin(_clock * 1.6 + i)) \
+						+ beside * place.x * 1.1
+			pace = maxf(pace, minf(speed * 1.2, plan.dart * 0.7))
+			quickness = 3.6
 		elif nibbler:
 			var round_at: float = _clock * (0.7 + place.y * 0.3) + i * 2.4
 			var reach: float = 0.55 + 0.22 * sin(_clock * 2.3 + i)
@@ -559,7 +592,11 @@ func _move_slice(first: int, delta: float) -> void:
 		_pace[i] = lerpf(_pace[i], pace, 1.0 - exp(-4.0 * delta))
 		_phase[i] = fposmod(_phase[i]
 				+ delta * TAU * (plan.beat.x + plan.beat.y * _pace[i] / maxf(_length * 4.0, 0.4)), TAU)
-		_draw_fish(i, bend, clampf(absf(bend) * 1.3 - 0.15 + maxf(fright - 1.6, 0.0), 0.0, 1.0))
+		var flash: float = clampf(absf(bend) * 1.3 - 0.15 + maxf(fright - 1.6, 0.0), 0.0, 1.0)
+		if leading:
+			# Light runs down the line from tail to nose, over and over: this way.
+			flash = pow(maxf(cos(TAU * (float(i) / count - _clock * 0.7)), 0.0), 6.0)
+		_draw_fish(i, bend, flash)
 		i += _slices
 	if spooked:
 		scattered.emit()

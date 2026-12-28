@@ -59,6 +59,13 @@ const SHIN_BONES: PackedStringArray = ["LeftLeg", "RightLeg", "LeftLowerLeg", "R
 	set(value):
 		elbow_sleeves = value
 		emit_changed()
+## How far along the arm the sleeves end, in metres from the middle of a body standing
+## with its arms out. Fur lies flat and shaded inside them (see fur_coat.gdshaderinc). 0
+## for nobody furred.
+@export var sleeve_end: float = 0.0:
+	set(value):
+		sleeve_end = value
+		emit_changed()
 ## Whether the top is closed up to the neck (a buttoned shirt, a coat): the
 ## body under it isn't drawn, so nothing pokes through as it moves. Off for
 ## an open collar that shows the chest.
@@ -66,6 +73,9 @@ const SHIN_BONES: PackedStringArray = ["LeftLeg", "RightLeg", "LeftLowerLeg", "R
 	set(value):
 		closed_top = value
 		emit_changed()
+## What a character's swinging hair or scarf rests on while this is worn (a raincoat's
+## hood), besides their own [member CharacterParts.hair_rests_on], and said the same way.
+@export var hair_rests_on: Dictionary[StringName, Vector4] = {}
 ## The part of the body the top covers whatever bones it hangs off, as a box
 ## round the body standing in its T-pose, in the model's own metres. For a
 ## sculpted body whose clothes hang off the wrong bones (Nell's cardigan is

@@ -24,11 +24,19 @@ var _swing: float = 6.0
 var _lens: Camera3D
 var _started: int = 0
 var _frames: PackedFloat32Array = []
+# What the script is holding down: a window that loses focus lets go of everything.
+var _holding: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_go()
+
+
+func _keep_holding() -> void:
+	for action: StringName in _holding:
+		if not Input.is_action_pressed(action):
+			_button(action, true)
 
 
 func _go() -> void:
@@ -54,6 +62,7 @@ func _go() -> void:
 	_reef.swimmer.pushed_off.connect(_say.bind("PUSHED OFF"))
 	_reef.swimmer.came_ashore.connect(_say.bind("CAME ASHORE"))
 	get_tree().physics_frame.connect(_write_down)
+	get_tree().physics_frame.connect(_keep_holding)
 	_started = Engine.get_physics_frames()
 	for line: String in FileAccess.get_file_as_string(args[0]).split("\n"):
 		var words: PackedStringArray = line.strip_edges().split(" ", false)
@@ -83,12 +92,15 @@ func _step(words: PackedStringArray) -> void:
 		"wait":
 			await _ticks(int(words[1].to_float() * 60.0))
 		"hold":
+			_holding[StringName(words[1])] = true
 			_button(words[1], true)
 		"let":
 			if words[1] == "all":
+				_holding.clear()
 				for action: StringName in InputMap.get_actions():
 					Input.action_release(action)
 			else:
+				_holding.erase(StringName(words[1]))
 				_button(words[1], false)
 		"tap":
 			_button(words[1], true)
@@ -101,6 +113,9 @@ func _step(words: PackedStringArray) -> void:
 		"aim":
 			_aim = Vector3(words[1].to_float(), words[2].to_float(), words[3].to_float())
 			await _ticks(int(words[4].to_float() * 60.0))
+		"follow":
+			# Keep looking at a shoal and swim after it as a player would, stopping when close.
+			await _follow(StringName(words[1]), words[2].to_float())
 		"until":
 			var wanted: int = ReefSwimmer.State.keys().find(words[1].to_upper())
 			var there: Callable = func() -> bool: return int(_reef.swimmer.state) == wanted
@@ -250,6 +265,24 @@ func _look(yaw: float, pitch: float, seconds: float) -> void:
 		rig.yaw = lerp_angle(from.x, yaw, t)
 		rig.pitch = lerpf(from.y, pitch, t)
 		await get_tree().physics_frame
+
+
+func _follow(shoal: StringName, seconds: float) -> void:
+	for school: ReefSchool in _reef.life.schools:
+		if school.plan.name != shoal:
+			continue
+		for i: int in int(seconds * 60.0):
+			_aim = school.middle()
+			var gap: float = _reef.swimmer.middle().distance_to(_aim)
+			if gap > 3.2:
+				Input.action_press("move_up")
+			elif gap < 2.4:
+				Input.action_release("move_up")
+			if i % 60 == 0:
+				print("NOTE %s: %s, %.1f m off, at %s" % [shoal,
+						ReefSchool.Errand.keys()[school.errand], gap, _aim.snapped(Vector3.ONE)])
+			await get_tree().physics_frame
+	Input.action_release("move_up")
 
 
 func _ticks(count: int) -> void:
