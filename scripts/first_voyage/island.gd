@@ -15,7 +15,7 @@ const LOOKOUT: Vector3 = Vector3(-6.7, 40, 67.5)
 const BEACH: Vector3 = WestBay.SHORE
 const HomeShelf = preload("res://scripts/first_voyage/home_shelf/home_shelf.gd")
 const RETURN_SECONDS: float = 1.6
-const RINGS: Vector3 = Vector3(-82.5, 0, 68.65)
+const RINGS: Vector3 = Vector3(-93.0, 0, 76.0)
 
 @export var continue_voyage: bool = true
 
@@ -88,15 +88,14 @@ func _ready() -> void:
 	clem.directed = true
 	add_child(notes)
 	add_child(_glass)
-	_glass.global_position = Vector3(-48, 28, 72)
+	_glass.global_position = BayFrame.point(15.2, 46.0, 18.2)
 	_glass.fov = 28.0
-	_glass.look_at(Vector3(-39,23.2,78.4))
+	_glass.look_at(Hut.Den.CENTRE + Vector3.UP * 1.4)
 	_place(safe)
 	add_child(supplies)
 	var bay: WestBay = WestBay.new()
 	world.add_child(bay)
 	bay.setup(world)
-	world.swimmer.inland_level = bay.pool_level
 	_build_boat()
 	await get_tree().physics_frame
 	# Keep the bridge threshold clear of the net, post and lamp.
@@ -143,7 +142,7 @@ func _clem_ashore() -> void:
 		clem.snap_turn()
 		return
 	if rowing.at_west():
-		clem.global_position = _ground(Vector3(-66.6,0,73.42))
+		clem.global_position = _ground(Vector3(-66.2,0,72.6))
 		clem.face_towards(DayRowing.WEST)
 	else:
 		clem.global_position = _ground(DayRowing.BEACH + Vector3(1.23, 0, -3.1))

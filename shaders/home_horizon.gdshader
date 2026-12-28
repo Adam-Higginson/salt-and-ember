@@ -7,6 +7,11 @@ render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never, shadows_dis
 // the near fog hides (0 none, 1 all), set by the island's storm (#747).
 uniform float light_level = 1.0;
 uniform float veiled = 0.0;
+// The banks part where the sun goes down: which way that is (x, z), how wide they part (lower is
+// wider) and how clear it is there.
+uniform vec2 sun_way = vec2(-0.37, -0.929);
+uniform float parting = 0.79;
+uniform float cleared = 0.76;
 
 varying vec3 point;
 
@@ -27,7 +32,7 @@ void fragment() {
 		discard;
 	}
 	float t = TIME * .074;
-	float sun = smoothstep(.79, .998, dot(dir, vec2(-.37, -.929)));
+	float sun = smoothstep(parting, .998, dot(dir, sun_way));
 	float ridge = noise(dir*3.6 + .12*sin(t))*.64 + noise(dir*8.2)*.36;
 	float mass = smoothstep(.21, .76, ridge) * (1.-.83*sun);
 	float height = .047 + .142*mass;
@@ -53,6 +58,6 @@ void fragment() {
 	float spread = length(vec2(length(dir-bolt)*6., (h-.072)*19.));
 	shade += vec3(1.3,.87,2.4)*pulse*exp(-spread)*(light+.28);
 	ALBEDO = shade * light_level;
-	ALPHA = cover*(.64+.35*mass)*(1.-.76*sun)*smoothstep(-.031,.006,h)
+	ALPHA = cover*(.64+.35*mass)*(1.-cleared*sun)*smoothstep(-.031,.006,h)
 			*(1.-smoothstep(.21,.253,h))*(1.-veiled);
 }

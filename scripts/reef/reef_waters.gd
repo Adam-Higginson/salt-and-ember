@@ -133,9 +133,14 @@ func go_to(start: Start) -> void:
 
 ## Puts the light, the weather and the water of [param which] on at once.
 func show_hour(which: Hour) -> void:
-	var look: ReefLook = load(LOOKS[which]) as ReefLook
+	show_look(load(LOOKS[which]) as ReefLook)
+
+
+## Shows [param look] over the land and the water, whatever the hour: a place with a light of its own.
+func show_look(look: ReefLook) -> void:
 	var looks: Array[EveningLook] = _own_looks.duplicate()
 	if look.land != null:
+		_evening.learn(look.land)
 		looks[0] = look.land
 	_evening.looks = looks
 	_evening.follow_errand = false

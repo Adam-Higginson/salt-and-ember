@@ -4,12 +4,12 @@ uniform int wave_count = 0;
 uniform vec4 wave_a[4];
 uniform vec4 wave_b[4];
 uniform float wave_time = 0.0;
-uniform vec4 calm_pools[2];
+uniform vec4 calm_pools[3];
 uniform sampler2D bed_map : repeat_disable, filter_linear;
 
 float waves_left(vec2 spot) {
 	float still = 0.0;
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < 3; i++) {
 		if (calm_pools[i].w > 0.0) {
 			still = max(still, 1.0 - smoothstep(calm_pools[i].z, calm_pools[i].w,
 					distance(spot, calm_pools[i].xy)));

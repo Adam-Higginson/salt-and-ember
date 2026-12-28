@@ -28,6 +28,9 @@ extends Resource
 @export var sun_towards: Vector3 = Vector3(-0.37, 0.25, -0.9)
 ## How bright the bed looks: less at midday, when the sand would glare.
 @export_range(0.3, 2.5, 0.05) var bed_light: float = 1.35
+## How deep the water is before the bed is lit through it: small brings the net of light and
+## the water's colour right up to a shallow beach.
+@export_range(0.05, 1.0, 0.05) var lit_from: float = 0.7
 ## The spray was painted for the evening: off for sunset, and any other hour finds its own colours.
 @export var spray_own_colours: bool = true
 ## How finely the shade under the rocks is worked out, 0 for no shade: a matter of speed.
@@ -42,5 +45,7 @@ extends Resource
 @export_range(0.0, 4.0, 0.05) var eyes_open: float = 0.7
 ## How much of the reef shows from the air.
 @export_range(0.0, 1.0, 0.05) var reef_shows: float = 1.0
+## How much of the sun's path and its glints lies on the water.
+@export_range(0.0, 1.0, 0.01) var glitter: float = 1.0
 ## How much of the lamps' streaks lies on the water: none by day.
 @export_range(0.0, 1.0, 0.05) var lamp_streaks: float = 1.0

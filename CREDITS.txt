@@ -59,6 +59,9 @@ Audio made on the ElevenLabs paid plan (elevenlabs.io), under its commercial lic
 The chain launchers use three edited ElevenLabs Sound Effects v2 mixes
   (elevenlabs.io, 26 December 2026). Winch, tension and loose chain recordings
   are kept in the private art pack. Public builds use bundled effects.
+The woodland bay's wildlife and leaves (eleven_text_to_sound_v3, 28 December 2026):
+  squirrel, frog, kingfisher, rabbit, crab, dragonfly and running through plants.
+  Kept in the private art pack.
 Original interface sounds synthesised for Salt and Ember (assets/audio/ui/):
   linen, wood, reply, lantern_glass, leather, satchel, rekindle and brass.
 Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.

@@ -26,7 +26,10 @@ extends Node3D
 ## Nothing lands on a [GrassPath], in a [GrassClearing] or in [member exclusions].
 ## The same [member seed_value] gives the same wood. [member heroes] places pieces
 ## by hand: [code]{"model": ..., "pos": Vector3, "yaw": 20.0, "height": 0.9,
-## "solid": true}[/code]. Pieces are drawn as a few [MultiMeshInstance3D]s per
+## "solid": true}[/code]. On a hillside a piece can also have a [code]"slope"[/code] (a
+## [Vector2]: how far the ground rises over a metre of world x and of z), which lays its foot
+## along the ground with its stems still upright, and a [code]"sink"[/code] in metres.
+## Pieces are drawn as a few [MultiMeshInstance3D]s per
 ## kind and square, and are never saved into the scene.
 ##
 ## What the shade and the trees are is found when it builds, so it builds on the
@@ -147,6 +150,12 @@ func draw_count() -> int:
 ## may be put: on a path, in a clearing or in an exclusion.
 func is_kept_clear(at: Vector2) -> bool:
 	return _is_kept(at, _kept_clear())
+
+
+## Lays a piece's foot along ground that rises by [param slope] over a metre of x and of z, and
+## leaves what stands up from it standing up.
+static func laid_along(slope: Vector2) -> Basis:
+	return Basis(Vector3(1.0, slope.x, 0.0), Vector3.UP, Vector3(0.0, slope.y, 1.0))
 
 
 # The paths and clearings as they lie now, each with the rectangle it stays in.
@@ -287,6 +296,10 @@ func _place_hero(index: int, hero: Dictionary, terrain: Terrain3D) -> void:
 	var solid: bool = hero.get("solid", false)
 	_add(-1, model, str(hero.get("stand_in", "standin_shrub")), Vector2(at.x, at.z),
 			height, deg_to_rad(yaw), solid, terrain, at.y)
+	var sink: float = hero.get("sink", 0.0)
+	var stands: Vector3 = _placed[-1]["pos"]
+	_placed[-1]["pos"] = stands + Vector3.DOWN * sink
+	_placed[-1]["slope"] = hero.get("slope", Vector2.ZERO)
 
 
 func _add(rule: int, model: String, stand_in: String, at: Vector2, height: float, yaw: float,
@@ -331,6 +344,8 @@ func _draw_all() -> void:
 		var size: float = height / maxf(info.height, 0.001)
 		var turned: Basis = Basis(Vector3.UP, yaw) \
 				* Basis.from_scale(Vector3.ONE * size)
+		var slope: Vector2 = piece.get("slope", Vector2.ZERO)
+		turned = laid_along(slope) * turned
 		# Stood on its lowest point, in this node's space.
 		var foot: Vector3 = to_local(world)
 		var where: Transform3D = Transform3D(turned, foot + Vector3.UP * (-info.base * size))

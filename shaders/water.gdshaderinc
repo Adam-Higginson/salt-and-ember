@@ -26,12 +26,12 @@ uniform vec4 wave_b[4];
 uniform float wave_time = 0.0;
 // Sheltered water (#905): x and z of its middle, how far out it's calm, and how far out
 // the waves are whole again. 0 is none. [Sea] works out heights with the same sum.
-uniform vec4 calm_pools[2];
+uniform vec4 calm_pools[3];
 const float CALM_LEFT = 0.06;
 
 float calm_at(vec2 spot) {
 	float calm = 0.0;
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < 3; i++) {
 		if (calm_pools[i].w > 0.0) {
 			calm = max(calm, 1.0 - smoothstep(calm_pools[i].z, calm_pools[i].w,
 					distance(spot, calm_pools[i].xy)));
@@ -248,6 +248,8 @@ uniform float shallows_deep : hint_range(0.1, 5.0) = 1.2;
 uniform float shallows_depth : hint_range(0.1, 10.0) = 1.5;
 uniform vec4 shallows_tint : source_color = vec4(0.36, 0.90, 0.86, 1.0);
 uniform float shallows_foam : hint_range(0.02, 1.0) = 0.12;
+// How broad the line of foam is where sheltered water runs out on a beach (1 is a thread).
+uniform float lapping_width : hint_range(0.5, 5.0) = 1.0;
 // Contact foam (#259): a painted band of foam wherever the water meets
 // something (a pile, the boat, a rock, the shore), found from the depth
 // texture. How much (0 is off), how far out it reaches (in metres of water
@@ -944,7 +946,7 @@ void fragment() {
 			float broke = (broken * 0.6 + fine * 0.4 - 0.5) * 0.07;
 			// It thins out before the very edge, which is as straight as the ground's triangles.
 			float thins = (texture(foam_noise, v_world.xz * 0.9).r - 0.5) * 0.04;
-			float lapping = (1.0 - smoothstep(0.02, 0.036, shore_depth + broke)) * 0.75
+			float lapping = (1.0 - smoothstep(0.02, 0.036, shore_depth / lapping_width + broke)) * 0.75
 					* smoothstep(0.004, 0.016, shore_depth + thins);
 			edge_band = mix(edge_band, lapping, calm);
 		}

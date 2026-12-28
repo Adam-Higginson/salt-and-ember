@@ -2,7 +2,7 @@
 
 Open this worktree’s project in Godot 4.7. Open `scenes/prototype/first_voyage/island.tscn` and run the current scene. Running the project opens the regular game.
 
-1. At the summit use the spyglass or head straight downhill. Go through the wood gate and follow the twins’ flags to their upturned boat roof. Take the winding steps past the bridge. Turn left towards the flag on the lower stairs. There is no timer.
+1. At the summit use the spyglass or head straight downhill. Go through the wood gate and follow the twins’ flags through the trees to their upturned boat roof. Take the path down from the hut, cross the bridge and go down the stone stair to the beach. There is no timer.
 2. Walk onto the west jetty beside Clem and inspect it. The book icon should flash. Read the new spread using the journal action.
 3. Try any one source. They work before inspecting the boat too.
    - Find the sticky stump above the mill. Touch the sap and walk away to stretch it until it snaps. Stop and let go to leave it behind.
@@ -16,44 +16,41 @@ Open this worktree’s project in Godot 4.7. Open `scenes/prototype/first_voyage
 7. Return to the jetty. Row back, or hold the indicated action in open water to come home. From the west jetty retrace the lit steps across the bridge to the hut. The old cove is still a secondary landing. Fit the lens and use the glass again. Pan up to find the pennant. Close the glass, reload and check it still works.
 8. Try crossing by swimming. There is a submerged flight of steps beside the jetty. If the repaired boat is at the other shore you can call it over. A save in the water resumes on the last safe ground.
 
-## The Shelf
-
-Finds change the twins' hut, and Clem notices. None of it is needed for the voyage, and nothing in the voyage costs coins. Clem is at the hut once the boat is mended.
-
-1. Pick up the amber by the stream below the mill. At the hut, hang it on the left side while the sun is up.
-2. Swim down for the glass float beside the reef. Hang it from the hut's beam, or on the post by the boat. Rest until night and look again.
-3. At Gull's Rest, look in the nest across from the lens. Take the button to the keepsake tin.
-4. Gather blackberries and the sea glass in the cove and sell them to Jo by day. The clockwork crab costs 10 coins and goes on the hut's shelf. Jo keeps the amber or float if you sell one, and sells it back for the same price.
-5. Rest at the folded blanket until it rains. Press spare wax, resin or pitch into the leak.
-6. Rest one more night and look for what Clem did while you were away.
-7. Save, load and check that the hut, bag, purse and days all match.
-
-What other work needs to know is in [the Shelf's README](../../../scripts/first_voyage/home_shelf/README.md).
-
-This integration has its own checkpoint prefix, `first_voyage_bay_shelf`. It keeps a separate local checkpoint on each milestone and periodically during play. To start over, untick **Continue Voyage** on the scene root before playing. This replaces the prototype checkpoint as you play. Restore the tick for subsequent runs. The original game slots stay separate.
+The scene keeps a separate local checkpoint on each milestone and periodically during play. To start over, untick **Continue Voyage** on the scene root before playing. This replaces the prototype checkpoint as you play. Restore the tick for subsequent runs. The original game slots stay separate.
 
 This local prototype uses the reef, clawshot and mill crossing in one copy of the island. The journal has one spread. The island, its sail and the chart table are draft scenery. Distant ships are visible through the glass. They have no landing yet. Campaign interactions remain inactive.
 
 
 ## Handoff for the parallel prototypes
 
-The runtime island adds TwinsDen and WestBay under the world in island.gd. The terrain cut stays in memory. Keep the campaign terrain and old rowing lab untouched. The integrated checkpoint stays separate from Woodland Bay and the campaign.
+The runtime island adds TwinsDen and WestBay under the world in island.gd. The terrain cut stays in memory. Keep the campaign terrain and old rowing lab untouched. Use the local first_voyage_woodland checkpoint for this layout.
 
-TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arrival, plot, stove and water_butt markers. The Shelf uses these positions for finds, rest and weather. The logbook saves the purse, carried goods, placed objects, flags and time together. Time advances when the player rests. The separate whole-day clock, schedules and garden are not part of this branch.
+TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arrival, plot, stove and water_butt markers. The porch_light is a light. These mark possible homes for discoveries, weather, sleep and future cooking. The lens and spyglass work now. Trading, a garden, placing finds, the clock and schedules are separate work. Before adding trade, save the purse, carried goods, stall stock and placed objects together to avoid duplicating them on reload.
 
 
 ## Woodland Bay checks
 
-1. Walk up the pool steps and brush the middle of a rope span on the porch.
-   Step back. The rope should swing and settle while its ends stay tied to the posts.
-   Load a checkpoint and try again. Rope movement is temporary.
-2. Check both stairs and the chart table. The shelf starts empty. Try placing the clockwork crab,
-   then check the spyglass still works. Furniture purchases are future work.
-3. Wade into the pool beside the steps, then climb out on the shallow bank.
-   Save and reload in the water to check the return to safe ground.
-4. Follow the route down to the fork by the bridge. Cross it to reach Clem.
-   Return from the boat and climb the stairs all the way back to the hut.
-5. Take the other path to the fishing shelter and swim out to the grass and shoal.
+The bay is laid out from its painting. Places in the scripts are metres right and ahead of
+where the painter stood (`BayFrame`). The land's shape comes from `tools/terrain/bay`.
 
-For the art pass the private Tripo folders are bay_hideout, bay_platform, bay_panel,
-bay_lamp and bay_shelter. The prototype also uses existing island and household assets.
+1. Walk from the shrine wood to the hut, over the bridge, down the stair and onto the jetty,
+   then all the way back. Turn the camera right round as you go: nothing should block it.
+2. Brush the middle of a rope span on the hut's porch. It should swing and settle.
+3. Stand still among the ferns and long grass: they sway, and gusts travel through them.
+   Run through: they part round you, spring back behind you and rustle.
+4. Meet the wildlife. Walking lets you get nearer than running, and everyone comes back
+   once you have gone.
+   - The squirrel on the bridge's seaward rail scolds you, then races off along it.
+   - Rabbits graze under the oak by the stair and beside the path above the bridge. They sit
+     up, thump and bolt into cover.
+   - The frog on the mossy stone at the water's edge croaks, and leaps in with a plop.
+   - The kingfisher on the jetty posts dives for fish, or whistles off low over the water.
+   - Hermit crabs on the sand shut their shells, then peep out.
+   - Dragonflies dart over the shallows. Butterflies settle on the foxgloves.
+   They are only company: nothing about them is saved and the journal has no page for them.
+5. Swim out from the beach, save and reload in the water to check the return to safe ground.
+
+Private art: the `bay_*` folders under `assets/third_party/tripo`, and the sounds in
+`assets/third_party/elevenlabs/woodland_bay`. Without them the bay shows plain shapes and is
+quieter. The creatures are our own (`assets/placeholder/bay_life`), built and animated in
+Blender by `tools/props/bay_creatures/build.py`.

@@ -266,6 +266,7 @@ func _apply_look() -> void:
 		paint.set_shader_parameter(&"sun_under", bent(sun))
 		paint.set_shader_parameter(&"caustic_strength", look.caustics)
 		paint.set_shader_parameter(&"bed_light", look.bed_light)
+		paint.set_shader_parameter(&"lit_from", look.lit_from)
 		paint.set_shader_parameter(&"from_air", look.from_air)
 		paint.set_shader_parameter(&"shade_steps", float(look.shade_steps))
 	_lens.set_shader_parameter(&"shaft_strength", look.shafts)
@@ -275,8 +276,8 @@ func _apply_look() -> void:
 	_top.set_shader_parameter(&"reef_shows", look.reef_shows)
 	# Only a low sun lays a path across the sea. A high one just winks here and there.
 	var low: float = 1.0 - smoothstep(0.4, 0.75, look.sun_towards.normalized().y)
-	_top.set_shader_parameter(&"sun_path", _sun_path * low)
-	_top.set_shader_parameter(&"glitter", _glitter * lerpf(0.35, 1.0, low))
+	_top.set_shader_parameter(&"sun_path", _sun_path * low * look.glitter)
+	_top.set_shader_parameter(&"glitter", _glitter * lerpf(0.35, 1.0, low) * look.glitter)
 	# The foam was painted for a low sun: under a high one it burns out to plain white.
 	_top.set_shader_parameter(&"edge_foam_sun", _foam_sun * low)
 	var dim: float = lerpf(0.42, 1.0, low)

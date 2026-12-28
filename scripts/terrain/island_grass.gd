@@ -119,6 +119,13 @@ const YARD_REACH: float = 1.85
 @export var tip_lush: Color = Color(0.72, 0.78, 0.3)
 @export var tip_dry: Color = Color(0.9, 0.78, 0.38)
 @export var sheen_color: Color = Color(0.86, 0.85, 0.55)
+## How much the blades glow with a low sun behind them.
+@export var backlight: float = 0.8
+## How far the roots are narrowed and sunk, for grass seen where it stops at bare ground.
+@export var rooted: float = 0.0
+## No tuft grows where the ground drops this far (metres) from under its outer blades, as it
+## does at the lip of a bank. INF: they grow there and hang over.
+@export var overhang: float = INF
 ## A blade's height in metres (before each tuft's own size) and half its
 ## width at the root.
 @export var blade_height: float = 0.4
@@ -453,6 +460,7 @@ func _plot_over(rect: Rect2) -> GrassPlot:
 	plot.shade_thins = shade_thins
 	plot.shade_shortens = shade_shortens
 	plot.shade_darkens = shade_darkens
+	plot.overhang = overhang
 	plot.take_ground(terrain, rect)
 	if is_inside_tree():
 		plot.paths = IslandPaths.pieces(get_tree())
@@ -816,11 +824,7 @@ func _material(heads: bool) -> ShaderMaterial:
 	material.set_shader_parameter(&"blade_bend", blade_bend * (0.4 if heads else 1.0))
 	material.set_shader_parameter(&"height_jitter", 0.25)
 	material.set_shader_parameter(&"clump_size", clump_size)
-	material.set_shader_parameter(&"root_color", root_color)
-	material.set_shader_parameter(&"body_color", body_color)
-	material.set_shader_parameter(&"tip_lush", tip_lush)
-	material.set_shader_parameter(&"tip_dry", tip_dry)
-	material.set_shader_parameter(&"sheen_color", sheen_color)
+	_paint(material)
 	material.set_shader_parameter(&"push_radius", push_radius)
 	material.set_shader_parameter(&"push_strength", 0.9 if push_radius > 0.0 else 0.0)
 	_set_fades(material)
@@ -828,6 +832,23 @@ func _material(heads: bool) -> ShaderMaterial:
 	material.set_shader_parameter(&"flower_heads", heads)
 	material.set_shader_parameter(&"head_scale", 1.1)
 	return material
+
+
+func _paint(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"root_color", root_color)
+	material.set_shader_parameter(&"body_color", body_color)
+	material.set_shader_parameter(&"tip_lush", tip_lush)
+	material.set_shader_parameter(&"tip_dry", tip_dry)
+	material.set_shader_parameter(&"sheen_color", sheen_color)
+	material.set_shader_parameter(&"glow", backlight)
+	material.set_shader_parameter(&"rooted", rooted)
+
+
+## Shows a change of colours on the grass already grown.
+func repaint() -> void:
+	for material: ShaderMaterial in [_blade_material, _flower_material]:
+		if material != null:
+			_paint(material)
 
 
 func _set_fades(material: ShaderMaterial) -> void:

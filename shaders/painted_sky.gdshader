@@ -32,6 +32,10 @@ uniform vec3 sun_direction = vec3(-0.37, 0.06, -0.93);
 // Sun disc size as an angle in degrees, and how soft its edge is.
 uniform float sun_size : hint_range(0.1, 10.0) = 2.6;
 uniform float sun_softness : hint_range(0.0, 1.0) = 0.4;
+// Thin painted bands of cloud lying just over the horizon, for a sunset: 0 for none.
+uniform float low_bands : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 band_light : source_color = vec4(1.0, 0.7, 0.4, 1.0);
+uniform vec4 band_shade : source_color = vec4(0.93, 0.44, 0.4, 1.0);
 uniform vec4 sun_color : source_color = vec4(1.0, 0.84, 0.55, 1.0);
 // Brightness of the sun disc. Above about 2 the disc blooms (Environment glow).
 uniform float sun_strength : hint_range(0.0, 12.0) = 5.0;
@@ -406,8 +410,27 @@ void sky() {
 		// --- Sun disc -------------------------------------------------------
 		float disc_edge = cos(radians(sun_size));
 		float soft = mix(0.0001, 0.004, sun_softness) * sun_size;
+		if (sun_softness <= 0.0) {
+			// A crisp edge however small the sun is.
+			soft = (1.0 - disc_edge) * 0.12;
+		}
 		float disc = smoothstep(disc_edge - soft, disc_edge + soft, dot(dir, sun));
 		col = mix(col, sun_color.rgb * sun_strength, disc);
+
+		// --- Bands low over the sea --------------------------------------------
+		if (low_bands > 0.0) {
+			vec2 lie = vec2(atan(dir.z, dir.x) * 1.1 - wind_travel.x * 0.00002, up * 5.5);
+			float bank = texture(cloud_noise, lie).r * 0.65
+					+ texture(cloud_noise, lie * vec2(2.7, 2.2) + 0.31).r * 0.35;
+			float above = texture(cloud_noise, lie + vec2(0.004, 0.035)).r * 0.65
+					+ texture(cloud_noise, (lie + vec2(0.004, 0.035)) * vec2(2.7, 2.2) + 0.31).r * 0.35;
+			float body = smoothstep(0.5, 0.56, bank + brush * 0.05)
+					* smoothstep(0.02, 0.05, up) * (1.0 - smoothstep(0.16, 0.3, up));
+			// The sun is lower than they are, so their undersides are the bright ones.
+			vec3 band = mix(band_shade.rgb, band_light.rgb,
+					smoothstep(-0.01, 0.05, above - bank + pow(toward, 20.0) * 0.05));
+			col = mix(col, band, body * low_bands);
+		}
 
 		// --- Cumulus (from the half-resolution pass) ------------------------
 		vec4 half_res = HALF_RES_COLOR;

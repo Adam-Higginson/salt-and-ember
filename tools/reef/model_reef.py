@@ -1038,6 +1038,33 @@ def eelgrass():
     return finish("eelgrass", m, 150, H=0.7, sharp=80, ao=0.2, reach=0.1, base_shade=0.45, double=True)
 
 
+def ribbon_weed():
+    """A thick clump of broad ribbons, each standing up and curling over at its tip."""
+    m = M()
+    luck = random.Random(1154)
+    for k in range(17):
+        a = k * 2.39996
+        r = 0.03 + 0.27 * math.sqrt((k + 0.5) / 17)
+        base = Vector((math.cos(a) * r, math.sin(a) * r * 0.7, -0.05))
+        out = Vector((math.cos(a), math.sin(a), 0))
+        lean = Vector((0.42, 0.12, 0)) * luck.uniform(0.4, 1.0) + out * (0.1 + r * 0.7)
+        L = luck.uniform(0.62, 1.0) * (1.05 - r)
+        hue = mix(hx("2f6a34"), hx("5a8c2e"), luck.random())
+        tip = mix(hx("7fae3c"), hx("b0c24e"), luck.random())
+        turn = a + luck.uniform(-0.7, 0.7)
+        side = Vector((-math.sin(turn), math.cos(turn), 0))
+        phase = luck.uniform(0, TAU)
+
+        def where(u, v, base=base, lean=lean, L=L, side=side, phase=phase):
+            w = 0.105 * (0.6 + 0.4 * smooth(0, 0.3, u)) * (1 - smooth(0.55, 1.0, u) * 0.93)
+            p = base + UP * L * (u - 0.3 * u ** 3) + lean * L * u * u * 0.9
+            return p + side * ((v - 0.5) * w + 0.03 * math.sin(u * 5 + phase) * u)
+
+        sheet(m, 7, 2, where, lambda u, v, sd, hue=hue, tip=tip: ramp([(0, hue * 0.5), (0.5, hue), (1, tip)], u)
+              * (1.0 if abs(v - 0.5) > 0.2 else 0.8), lambda u, v: u ** 1.3)
+    return finish("ribbon_weed", m, 500, H=1.0, sharp=80, ao=0.2, reach=0.1, base_shade=0.45, double=True)
+
+
 # --- little things ------------------------------------------------------------------------------
 
 def barnacles():
@@ -2355,7 +2382,7 @@ def chain_giant():
 
 PIECES = {f.__name__: f for f in (
     coral_brain, coral_table, coral_shelf, coral_antler, coral_fan, coral_tubes, coral_ruffle, anemone, kelp_tall,
-    kelp_low, eelgrass, barnacles, starfish, urchin, scallop, whelk, rock_arch, rock_shelf, rock_spire,
+    kelp_low, eelgrass, ribbon_weed, barnacles, starfish, urchin, scallop, whelk, rock_arch, rock_shelf, rock_spire,
     rock_lump_a, rock_lump_b, rock_lump_c, stair_flight, pillar_broken, stone_lantern, wall_block,
     net_float, drowned_boat, sea_pearl_shell, cave_roof, vent_rocks, chain_giant)}
 

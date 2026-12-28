@@ -1,14 +1,26 @@
 extends "res://scripts/first_voyage/bay_joinery.gd"
 ## The old den remains the anchor for story references. Everything here belongs to First Voyage.
-const FRAME := "res://assets/third_party/tripo/bay_hideout/model.glb"
-const CENTRE: Vector3 = Vector3(-39.0, 22.04, 78.4)
-const TABLE: Vector3 = Vector3(2.47, 0, 1.96)
-const ENTRY: Vector3 = Vector3(-38.4, 22.04, 74.8)
+const FRAME := "res://assets/third_party/tripo/bay_hut/model.glb"
+## The middle of the deck, on the headland (18.5 right of the painter, 60 ahead).
+const CENTRE: Vector3 = Vector3(-55.21, 15.35, 115.8)
+## The hut's model, front to back, tall and wide, and how high its boards are off the ground.
+const SIZE: Vector3 = Vector3(4.6, 4.3, 7.0)
+const DECK: float = 0.95
+## The posts along the front of the deck (across, out), and the stones they stand on.
+const POSTS: Array[Vector2] = [
+	Vector2(-2.63, 1.6), Vector2(-1.02, 1.9), Vector2(1.0, 2.0), Vector2(2.75, 1.95)]
+const FOOTING: String = "res://assets/third_party/tripo/bay_stone_step/model.glb"
+const FOOTING_TINT: Color = Color(0.78, 0.84, 0.92)
+const TABLE: Vector3 = Vector3(2.1, 0, 0.9)
+const ENTRY: Vector3 = Vector3(-57.57, 14.6, 111.53)
+
+var _terrain: Terrain3D
 
 
 func setup(world: HomeWaters) -> void:
 	name = "TwinsDen"
-	global_transform = Transform3D(Basis(Vector3.UP, -PI / 2), CENTRE)
+	_terrain = world.get_node("Island/Terrain") as Terrain3D
+	global_transform = Transform3D(Basis(Vector3.UP, BayFrame.FACING), CENTRE)
 	var old: Node3D = world.get_node("ShrineWood/Hideout") as Node3D
 	old.hide()
 	old.process_mode = Node.PROCESS_MODE_DISABLED
@@ -30,82 +42,50 @@ func setup(world: HomeWaters) -> void:
 		if not growth.exclusions.has(free):
 			growth.exclusions.append(free)
 			growth.rebuild()
-	_deck(world.walk.player)
-	_roof()
+	_deck()
+	_lanterns()
 	_furnish(old.get_node("Shelter") as Node3D)
 	_outside()
 
 
-func _deck(player: Node3D) -> void:
-	var base: ThirdPartyModel = _prop("res://assets/third_party/tripo/bay_platform/model.glb",
-			Vector3(0, -3.18, 0.2), Vector3(7.08, 3.08, 5.02), PI)
-	if not base.model or not ResourceLoader.exists("res://assets/third_party/tripo/bay_panel/model.glb"):
-		box(Vector3(0, -0.1, 0.2), Vector3(7, 0.2, 4.62), oak)
-	solid(Vector3(0, -0.14, 0.2), Vector3(7, 0.28, 4.62))
-	var panel_path: String = "res://assets/third_party/tripo/bay_panel/model.glb"
-	if ResourceLoader.exists(panel_path):
-		for row: int in 3:
-			for col: int in 4:
-				var panel := ThirdPartyModel.new()
-				panel.path = panel_path
-				panel.stretch = true
-				panel.fit_size = Vector3(0.32, 1.78, 1.56)
-				panel.rotation.z = -PI / 2
-				panel.position = Vector3(-3.52 + col * 1.76, -0.143, -1.34 + row * 1.54)
-				panel.tint = Color("abaaa2") if (row + col) % 3 else Color("9b978a")
-				add_child(panel)
-	for side: float in [-1.0, 1.0]:
-		_prop("res://assets/third_party/tripo/stair_step/stair_step_light.fbx",
-				Vector3(side * 1.75, -0.35, 2.42), Vector3(0.23, 0.35, 3.52), PI / 2)
-		rod(Vector3(3.1 * side, -1.46, 2.21), Vector3(2.07 * side, -0.18, 2.21), 0.117, bark)
-	for side: float in [-1.0, 1.0]:
-		# Matched ramps under the stair treads for a continuous walk in either direction.
-		for i: int in 5:
-			var x: float = side * (3.68 + 0.36 * i)
-			var at := Vector3(x, -0.37 - i * 0.16, 0.48)
-			var step: ThirdPartyModel = _prop("res://assets/third_party/tripo/stair_step/stair_step_light.fbx",
-					at, Vector3(0.39, 0.32, 1.98))
-			if not step.model:
-				box(at, Vector3(0.36, 0.18, 2.08), oak)
-		for z: float in [-0.42, 1.36]:
-			rod(Vector3(3.3 * side, -0.22, z), Vector3(5.36 * side, -1.05, z), 0.11, bark)
-		solid(Vector3(side * 4.4, -0.49, 0.48), Vector3(2.12, 0.18, 2.1),
-				Vector3(0, 0, -side * 0.418))
-	var frame := ThirdPartyModel.new()
-	frame.path = FRAME
-	frame.fit_size = Vector3(5.57, 3.52, 4.51)
-	frame.stretch = true
-	frame.rotation.y = PI
-	frame.position = Vector3(-0.11, -0.6, -0.13)
-	add_child(frame)
-	for x: float in [-2.46, 2.23]:
-		for z: float in [-1.93, 1.69]:
-			var foot := Vector3(x, 0, z)
-			if not frame.model:
-				rod(foot, foot + Vector3.UP * 2.96, 0.115, bark)
-			solid(foot + Vector3.UP * 1.38, Vector3(0.22,2.76,0.22))
-	if not frame.model:
-		for i: int in 20:
-			box(Vector3(-2.87 + i * 0.29,1.41,-1.72), Vector3(0.285,2.82,0.13),
-					bark if i % 4 == 0 else oak)
-	solid(Vector3(-0.14,1.41,-1.58), Vector3(5.85,2.82,0.13))
-	var previous: Vector3
-	for x: float in [-3.35, -1.6, 0.0, 1.6, 3.35]:
-		var top := Vector3(x, 0.88 + 0.035 * cos(x * 2.0), 2.31)
-		var post: Node3D = preload("res://scenes/prototype/dressing/newel_post.tscn").instantiate() as Node3D
-		post.position = top - Vector3.UP * 1.15
-		post.rotation.y = 0.08 * sin(3.0 * x)
-		add_child(post)
-		for i: int in 4:
-			var binding: MeshInstance3D = ring(top - Vector3.UP * (0.18 + i * 0.035),
-					0.104, 0.021, ROPE)
-			binding.rotation.z = 0.08 * cos(x + i)
-		if previous != Vector3.ZERO:
-			var rope := preload("res://scripts/first_voyage/rail_rope.gd").new()
-			add_child(rope)
-			rope.hang(previous - Vector3.UP * 0.22, top - Vector3.UP * 0.22, player)
-		previous = top
-	solid(Vector3(0,0.35,2.31), Vector3(6.9,0.75,0.14))
+func _deck() -> void:
+	var hut: ThirdPartyModel = art(FRAME, Vector3(0, -DECK, 0), SIZE, -PI / 2)
+	solid(Vector3(0, -0.14, 0), Vector3(SIZE.z * 0.94, 0.28, SIZE.x * 0.94))
+	if hut.model != null:
+		for part: Node in hut.model.find_children("*", "MeshInstance3D", true, false):
+			(part as MeshInstance3D).create_trimesh_collision()
+	else:
+		box(Vector3(0, -0.1, 0), Vector3(SIZE.z, 0.2, SIZE.x), oak)
+		solid(Vector3(0, 1.3, -1.9), Vector3(5.6, 2.6, 0.16))
+		_fallback_roof()
+	# Broad steps in the gap in the rail, as many as it takes to reach the hill.
+	var foot: float = SIZE.x * 0.5 + 0.18
+	var count: int = 3
+	while count < 7 and -0.22 - count * 0.24 > _ground(Vector3(-1.15, 0, foot + count * 0.3)) + 0.08:
+		count += 1
+	for i: int in count:
+		box(Vector3(-1.15, -0.22 - i * 0.24, foot + i * 0.3),
+				Vector3(1.3, 0.12, 0.36), faded if i % 2 == 1 else oak)
+	var run: float = 1.62 + (count - 3) * 0.38
+	var down: Vector3 = Vector3(0, -sin(0.66), cos(0.66))
+	solid(Vector3(-1.15, -0.02, foot - 0.2) + down * run * 0.5, Vector3(1.3, 0.14, run),
+			Vector3(0.66, 0, 0))
+	for side: float in [-0.54, 0.54]:
+		box(Vector3(-1.15 + side, -0.2, foot - 0.1) + down * run * 0.5,
+				Vector3(0.09, 0.2, run + 0.1), bark).rotation.x = 0.66
+	# The hill falls away under the front of the deck, so each post stands on a stone.
+	for post: Vector2 in POSTS:
+		var ground: float = _ground(Vector3(post.x, 0, post.y))
+		var top: float = -DECK + 0.08
+		if top - ground > 0.1:
+			art(FOOTING, Vector3(post.x, ground - 0.3, post.y),
+					Vector3(0.84, top - ground + 0.3, 0.92), post.x * 0.4, FOOTING_TINT)
+
+
+# How high the hill is under a spot, from here.
+func _ground(at: Vector3) -> float:
+	var there: Vector3 = to_global(at)
+	return GroundSnap.height_at(_terrain, there.x, there.z) - global_position.y
 
 
 # Each strake follows the narrowing bow and the raised keel of an upturned boat.
@@ -143,34 +123,22 @@ func _fallback_roof() -> void:
 			rod(first, first + face * 0.038, 0.019, brass)
 
 
-func _roof() -> void:
-	const HULL := "res://assets/third_party/meshy/rowboat_hull/model/model.glb"
-	if ResourceLoader.exists(HULL):
-		var hull: ThirdPartyModel = ThirdPartyModel.new()
-		hull.path = HULL
-		hull.fit_size = Vector3(10.2, 1.68, 5.38)
-		hull.stretch = true
-		hull.rotation.x = PI
-		hull.position = Vector3(-0.16, 3.85, -0.21)
-		add_child(hull)
-	else:
-		_fallback_roof()
-	rod(Vector3(-3,2.73,1.26), Vector3(3,2.73,1.26), 0.085, bark)
+func _lanterns() -> void:
 	var paper := ShaderMaterial.new()
 	paper.shader = preload("res://shaders/den_paper.gdshader")
 	for i: int in 5:
-		var at: Vector3 = Vector3((i-2) * 0.82, 2.01 + 0.021 * (i-2)*(i-2), 2.21)
+		var at: Vector3 = Vector3((i - 2) * 0.78, 1.86 + 0.03 * (i - 2) * (i - 2), 1.0)
 		var lantern := ThirdPartyModel.new()
 		lantern.path = "res://assets/third_party/tripo/bay_lamp/model.glb"
 		lantern.surface = paper
-		lantern.fit_size = Vector3(0.34, 0.466, 0.34)
+		lantern.fit_size = Vector3(0.44, 0.52, 0.44)
 		lantern.tint = Color("ffb04a") if i % 2 == 0 else Color("ff6326")
 		lantern.position = at - Vector3.UP * 0.19
 		add_child(lantern)
 		if not lantern.model:
 			lamp(at, glow)
-		rod(at + Vector3.UP * 0.13,Vector3(at.x,2.55,at.z),0.014,ROPE)
-	light_at(Vector3(0,2.16,1.12),1.8,4.5).name = "porch_light"
+		rod(at + Vector3.UP * 0.13, Vector3(at.x, 2.5, at.z), 0.014, ROPE)
+	light_at(Vector3(0, 1.7, 0.7), 1.7, 5.0).name = "porch_light"
 
 
 func _prop(file: String, at: Vector3, size: Vector3, yaw: float = 0) -> ThirdPartyModel:
@@ -187,8 +155,7 @@ func _prop(file: String, at: Vector3, size: Vector3, yaw: float = 0) -> ThirdPar
 func _furnish(shelter: Node3D) -> void:
 	var flag: Node3D = shelter.get_node("OurFlag").duplicate() as Node3D
 	add_child(flag)
-	flag.position = Vector3(3.17,1.92,1.38)
-	rod(Vector3(2.65,2.27,1.38),Vector3(3.85,2.27,1.38),0.038,oak)
+	flag.position = Vector3(0.5, 1.75, -1.5)
 	# A shared hideout before the twins have brought anything home.
 	_prop("res://assets/third_party/tripo/blanket_stack/blanket_stack_light.fbx",
 			Vector3(-1.87, 0.02, -0.88), Vector3(0.78, 0.29, 0.54), -0.16)
