@@ -13,6 +13,7 @@ const PAINT := Color(0.11, 0.56, 1.0)
 const HEMP := Color(0.71, 0.46, 0.225)
 const TAR := Color(0.22, 0.16, 0.12)
 
+var observer: Node3D
 var _boards := SurfaceTool.new()
 var _cord := SurfaceTool.new()
 var _cut: int = 0
@@ -140,23 +141,10 @@ func _bollard(p: Vector3, index: int) -> void:
 		high = 1.23
 		lean *= 2.8
 	var top: Vector3 = p + Vector3.UP * high + lean
-	_timber(foot, top, 0.216, 0.225, HONEY if index % 2 else GOLD)
+	_timber(foot, top - Vector3.UP * 0.04, 0.216, 0.225, HONEY if index % 2 else GOLD)
 	_timber(top - Vector3.UP * 0.07, top, 0.224, 0.232, HONEY)
 	var knot: Vector3 = p + Vector3.UP * 0.81 + lean * 0.85
-	_lay = 0.0
-	for i: int in 28:
-		var start: float = TAU * i / 10
-		var end: float = TAU * (i + 1) / 10
-		var a: Vector3 = knot + Vector3(0.135 * cos(start), (i - 14) * 0.0062, 0.135 * sin(start))
-		var b: Vector3 = knot + Vector3(0.135 * cos(end), (i - 13) * 0.0062, 0.135 * sin(end))
-		_tube(a, b, 0.035, HEMP)
-	# A last diagonal turn secures the stacked wraps. Leave the end tucked in.
-	for i: int in 12:
-		var a: float = TAU * i / 12
-		var b: float = TAU * (i + 1) / 12
-		var first := Vector3(0.175 * cos(a), sin(a - 1.0) * 0.11, 0.175 * sin(a))
-		var last := Vector3(0.175 * cos(b), sin(b - 1.0) * 0.11, 0.175 * sin(b))
-		_tube(knot + first, knot + last, 0.03, HEMP)
+	Rail.bind(self, knot, top - foot, 0.14, 0.034, 3)
 	if index == 2 or index == 8:
 		var outer: Vector3 = Vector3.LEFT if index == 2 else Vector3.RIGHT
 		var chain: StandardMaterial3D = colour("574437")
@@ -168,13 +156,13 @@ func _bollard(p: Vector3, index: int) -> void:
 func _line(a: Vector3, b: Vector3) -> void:
 	a += a.normalized() * 0.05
 	b += b.normalized() * 0.05
-	_lay = 0.0
-	var previous: Vector3 = a + Vector3.UP * 0.81
-	for i: int in range(1, 13):
-		var t: float = i / 12.0
-		var next: Vector3 = a.lerp(b, t) + Vector3.UP * (0.81 - 0.45 * t * (1.0 - t))
-		_tube(previous, next, 0.044, HEMP)
-		previous = next
+	_span(a + Vector3.UP * 0.81, b + Vector3.UP * 0.81)
+
+
+func _span(a: Vector3, b: Vector3) -> void:
+	var rope := Rail.new()
+	add_child(rope)
+	rope.hang(a, b, observer)
 
 
 func _braces() -> void:

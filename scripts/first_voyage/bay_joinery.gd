@@ -1,5 +1,6 @@
 extends Node3D
 ## Small timber structures on the twins' side of the island.
+const Rail = preload("res://scripts/first_voyage/rail_rope.gd")
 const WOOD: StandardMaterial3D = preload("res://assets/placeholder/materials/weathered_wood.tres")
 const STONE: Material = preload("res://assets/placeholder/materials/path_stone.tres")
 const ROPE: Material = preload("res://assets/placeholder/materials/rope.tres")

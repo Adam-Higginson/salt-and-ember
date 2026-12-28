@@ -50,6 +50,7 @@ func setup(world: HomeWaters) -> void:
 	_outside()
 	nest = Nest.new()
 	add_child(nest)
+	nest.observer = world.walk.player
 	nest.build()
 
 

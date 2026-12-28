@@ -206,21 +206,10 @@ func _landing(foot: Vector3) -> void:
 	solid(centre - Vector3.UP * 0.09, Vector3(LAND * 2, 0.18, LAND * 2))
 
 
-func _rope(a: Vector3, b: Vector3) -> void:
-	var last: Vector3 = a - DECK + Vector3.UP * 0.85
-	for i: int in range(1, 9):
-		var t: float = i / 8.0
-		var p: Vector3 = a.lerp(b, t) - DECK + Vector3.UP * (0.85 - t * (1.0 - t) * 0.44)
-		_tube(last, p, 0.041, HEMP)
-		last = p
-
-
 func _post(p: Vector3) -> void:
 	var at: Vector3 = p - DECK
 	_timber(at - Vector3.UP * 0.31, at + Vector3.UP * 1.0, 0.142, 0.15, HONEY)
-	for i: int in 3:
-		var start: Vector3 = at + Vector3.UP * (0.78 + 0.042 * i)
-		_tube(start, start + Vector3.UP * 0.041, 0.111, HEMP)
+	Rail.bind(self, at + Vector3.UP * 0.85, Vector3.UP, 0.098, 0.028, 3)
 
 
 # Each pair of marks spans four treads. The rise eases at the hairpin,
@@ -298,7 +287,8 @@ func _along(marks: Array[Vector2], tick: int) -> Vector3:
 
 
 func _stringer(a: Vector3, b: Vector3) -> void:
-	_rope(a, b)
+	var lift: Vector3 = Vector3.UP * 0.85 - DECK
+	_span(a + lift, b + lift)
 	var offset: Vector3 = DECK + Vector3.UP * 0.23
 	_timber(a - offset, b - offset, 0.16, 0.27, DARK)
 	var dir: Vector3 = b - a

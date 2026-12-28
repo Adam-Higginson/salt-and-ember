@@ -25,3 +25,30 @@ func test_pinned_rope_yields_and_settles_after_contact() -> void:
 	assert_vector(rope._points[-1]).is_equal(end)
 	rope.free()
 	person.free()
+
+
+func test_sloping_span_keeps_both_ends_pinned_when_brushed_then_revisited() -> void:
+	var child := Node3D.new()
+	add_child(child)
+	var rope := RailRope.new()
+	add_child(rope)
+	rope.set_physics_process(false)
+	var end := Vector3(0, 0.74, 1.4)
+	rope.hang(Vector3.UP, Vector3.UP + end, child)
+	child.position = Vector3(-0.52, 0.37, 0.7)
+	var middle: int = RailRope.LINKS >> 1
+	for tick: int in 30:
+		rope._physics_process(1.0 / 60.0)
+	var contact: Vector3 = rope._points[middle]
+	assert_float(contact.x).is_greater(0.09)
+	child.position = Vector3(30, 0, 0)
+	rope._physics_process(1.0 / 60.0)
+	assert_vector(rope._points[middle]).is_equal(contact)
+	child.position.x = 3.0
+	for tick: int in 180:
+		rope._physics_process(1.0 / 60.0)
+	assert_float(absf(rope._points[middle].x)).is_less(contact.x * 0.5)
+	assert_vector(rope._points[0]).is_equal(Vector3.ZERO)
+	assert_vector(rope._points[-1]).is_equal_approx(end, Vector3.ONE * 0.001)
+	rope.free()
+	child.free()

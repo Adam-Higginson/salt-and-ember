@@ -29,10 +29,7 @@ func build() -> void:
 func _spar(base: Vector3, top: Vector3) -> void:
 	var along: Vector3 = (top - base).normalized()
 	rod(base, top + along * 0.16, 0.062, oak)
-	for i: int in range(-2, 3):
-		var at: Vector3 = top + along * (0.035 * i)
-		var knot: MeshInstance3D = ring(at, 0.076, 0.022, ROPE)
-		knot.quaternion = Quaternion(Vector3.UP, along)
+	Rail.bind(self, top, along, 0.076, 0.019, 5)
 	rod(top + along * 0.142, top + along * 0.16, 0.064, bark)
 
 
