@@ -7,7 +7,7 @@ const CREST: Texture2D = preload("res://assets/placeholder/bay_flag.svg")
 const FOOT: Vector3 = Vector3(2.52, 2.28, -1.79)
 const PEAK: Vector3 = Vector3(0.83, 3.44, -0.43)
 const TIP: Vector3 = Vector3(2.0, 2.31, 1.45)
-const POLE: Vector3 = Vector3(-1.88, 3.13, 1.25)
+const POLE: Vector3 = Vector3(-2.48, 3.13, 0.76)
 
 
 func build() -> void:
@@ -18,7 +18,7 @@ func build() -> void:
 	_spar(Vector3(2.47, 1.52, -1.71), PEAK)
 	rod(PEAK, TIP, 0.029, ROPE)
 	rod(FOOT, PEAK, 0.029, ROPE)
-	_spar(Vector3(-1.78, -0.12, 1.18), POLE)
+	_spar(Vector3(-2.4, -0.12, 0.72), POLE)
 	ring(POLE + Vector3.UP * 0.07, 0.073, 0.018, brass)
 	for panel: int in 3:
 		_cloth(panel)
@@ -82,7 +82,13 @@ func _lantern() -> void:
 	var at: Vector3 = hook - Vector3.UP * 0.94
 	var lamp_paper: ShaderMaterial = ShaderMaterial.new()
 	lamp_paper.shader = preload("res://shaders/den_paper.gdshader")
-	rod(hook, at, 0.017, ROPE)
+	var bronze: StandardMaterial3D = colour("663812")
+	bronze.metallic = 0.52
+	bronze.roughness = 0.46
+	var eye: Vector3 = at + Vector3.UP * 0.36
+	rod(hook, eye + Vector3.UP * 0.042, 0.017, ROPE)
+	rod(eye + Vector3.UP * 0.039, eye + Vector3.UP * 0.069, 0.025, bronze)
+	ring(eye, 0.052, 0.009, bronze).rotation.x = PI * 0.5
 	var shade: ThirdPartyModel = ThirdPartyModel.new()
 	shade.path = "res://assets/third_party/tripo/bay_lamp/model.glb"
 	shade.surface = lamp_paper
@@ -92,6 +98,18 @@ func _lantern() -> void:
 	add_child(shade)
 	if shade.model == null:
 		lamp(at, glow)
+	else:
+		# The paper is slightly wider than it is tall. Fit four bent wires
+		# to the measured shade, disappearing into the end caps.
+		var middle: Vector3 = at + Vector3.UP * 0.014
+		for i: int in 4:
+			var rib: MeshInstance3D = ring(middle, 0.216, 0.006, bronze)
+			rib.rotation = Vector3(PI * 0.5, PI * i * 0.25, 0.0)
+			rib.scale.z = 0.92
+		for j: int in range(-3, 4):
+			var y: float = 0.052 * j
+			var radius: float = 0.216 * sqrt(1.0 - pow(y / 0.199, 2.0))
+			ring(middle + Vector3.UP * y, radius, 0.0045, bronze)
 	light_at(at, 1.22, 2.75)
 
 
