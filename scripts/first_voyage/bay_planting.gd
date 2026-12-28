@@ -96,7 +96,7 @@ const BANK: Array[Vector4] = [
 	Vector4(1.6, 40.6, 3.0, 60), Vector4(-7.0, 38.6, 2.2, 20)]
 ## Flowers: right, ahead, height, how far a clump spreads.
 const FOXGLOVES: Array[Vector4] = [
-	Vector4(-10.7, 19.4, 2.3, 0.5), Vector4(-11.2, 21, 2.2, 0.6), Vector4(-10.0, 18.2, 1.8, 0.4),
+	Vector4(-10.9, 19.4, 2.8, 0.5), Vector4(-11.4, 21, 2.6, 0.6), Vector4(-10.0, 18.2, 2.0, 0.4),
 	Vector4(-12.4, 31, 1.8, 0.8), Vector4(-13.6, 35.4, 1.7, 0.8), Vector4(1.6, 45.4, 1.6, 0.8),
 	Vector4(5.0, 42.4, 1.7, 0.7), Vector4(-14.4, 40.5, 1.5, 0.6), Vector4(9.6, 53.4, 1.4, 0.8)]
 const PARSLEY: Array[Vector4] = [
@@ -182,7 +182,8 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	_random.seed = 1154
 	# Its trunk leans in from the left of its own box, so the box stands to the right of its roots.
 	var giant: ThirdPartyModel = _tree(OAK_GIANT, -9.5, 27.8, 19.8, 0.0, 0.45,
-			Color(0.6, 0.55, 0.13), 0.95, 0.9)
+			Color(0.66, 0.56, 0.09), 1.25, 1.0)
+	_let_the_sun_through(giant)
 	_trunk(-15.1, 27.8, 1.6)
 	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.7, 60.9, 16.4, 0.0, 3.0)
 	_trunk(11.5, 60.6, 1.6)
@@ -391,10 +392,22 @@ func _leaf(made: ThirdPartyModel, glow: Color, size: float, gold: float) -> void
 	paint_leaf.set_shader_parameter(&"gold", gold)
 	paint_leaf.set_shader_parameter(&"shine", gold)
 	var sprays: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	sprays.name = "Sprays"
 	sprays.multimesh = leaves
 	sprays.material_override = paint_leaf
 	sprays.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	made.add_child(sprays)
+
+
+# The painter looks up into the giant oak with the sun behind it, so even its shaded leaves glow.
+func _let_the_sun_through(oak: ThirdPartyModel) -> void:
+	var sprays: MultiMeshInstance3D = oak.get_node_or_null("Sprays") as MultiMeshInstance3D
+	if sprays == null:
+		return
+	var paint: ShaderMaterial = sprays.material_override as ShaderMaterial
+	paint.set_shader_parameter(&"shade_color", Color(0.3, 0.36, 0.09))
+	paint.set_shader_parameter(&"leaf_color", Color(0.44, 0.46, 0.07))
+	paint.set_shader_parameter(&"gold_color", Color(0.74, 0.58, 0.05))
 
 
 # How big a model came out once fitted.
@@ -487,7 +500,7 @@ func _make_solid(made: ThirdPartyModel) -> void:
 func _flowers() -> void:
 	var plants: Array[Dictionary] = []
 	for clump: Vector4 in FOXGLOVES:
-		_clump(plants, FOXGLOVE, clump, 4)
+		_clump(plants, FOXGLOVE, clump, 2)
 	for clump: Vector4 in PARSLEY:
 		_clump(plants, COW_PARSLEY, clump, 4)
 	# Ferns and long grass fill the banks, thickest beside the path, the stair and the brook.
