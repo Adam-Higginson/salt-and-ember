@@ -5,6 +5,7 @@ extends RefCounted
 const HomeShelf = preload("res://scripts/first_voyage/home_shelf/home_shelf.gd")
 const FIRST_TURN: Vector3 = Vector3(-12.8, 39.2, 67)
 const MILL: Vector3 = Vector3(-10.8, 26.4, 42.3)
+const CROSSING: Vector3 = Vector3(-14.3, 26.5, 47.9)
 const GATE: Vector3 = Vector3(-21.8, 26.4, 59.5)
 const WOOD: Vector3 = Vector3(-37.9, 21.5, 73)
 const FORK: Vector3 = Vector3(-49, 13.6, 105.2)
@@ -21,6 +22,7 @@ var _quiet: float = 0.0
 var _waiting: float = 0.0
 var _parted: bool = false
 var _behind: bool = false
+var _steers: bool = false
 
 
 func setup(player: Player3D, clem: Crewmate, walker: GroundWalker, home: HomeShelf) -> void:
@@ -35,6 +37,13 @@ func tick(delta: float) -> void:
 	var here: Vector3 = _clem.global_position
 	var gap: Vector3 = _player.global_position - here
 	var distance: float = gap.length()
+	# As on the original walk to Nell's, the first manual orbit takes over.
+	# No steering back towards Clem if the player turns off the path.
+	var rig: CameraRig = _player.camera_rig
+	_steers = _steers or rig.is_steered()
+	if not _steers and distance > 2.2 and distance < GIVE_ROOM \
+			and _player.travel.normalized().dot(-gap.normalized()) > 0.28:
+		rig.follow_heading(-gap, delta)
 	# Give the player time to turn the camera before the first blind corner.
 	if here.distance_to(FIRST_TURN) < 1.8 and not _seen.has("turn"):
 		_seen["turn"] = true
@@ -42,6 +51,12 @@ func tick(delta: float) -> void:
 			_waiting = LINGER
 
 	var ahead: bool = _took_shortcut(here, distance)
+	# At the narrow bridge, taking the diagonal catches the player on the
+	# near post. Pause on the bank so the turn is visible before crossing.
+	if not _parted and not ahead and here.distance_to(CROSSING) < 0.5 \
+			and distance > 2.0 and not _seen.has("crossing"):
+		_seen["crossing"] = true
+		_walker.pause_for(1.15, GATE)
 	if _parted and distance < LEAD:
 		_parted = false
 	if ahead or distance < 4.5:
@@ -92,7 +107,7 @@ func _landmarks(here: Vector3, distance: float) -> void:
 	if here.distance_to(MILL) < 2.1:
 		_notice("mill", "There’s the mill. Our gate’s across the water.", GATE)
 	elif here.distance_to(stone.at) < 2.2 and _home.finds.is_there(stone):
-		_notice("amber", "Hang on. What’s shining in the stream?", stone.at)
+		_notice("amber", "Hang on. What’s that shining by the gate?", stone.at)
 	elif here.distance_to(GATE) < 2.0:
 		_notice("gate", "Through here, past the garden.", WOOD)
 	elif here.distance_to(WOOD) < 2.2:
@@ -117,7 +132,9 @@ func _overtake(here: Vector3, gap: Vector3) -> void:
 	var heading: Vector3 = (_walker.remaining()[0] - here).slide(Vector3.UP).normalized()
 	var along: float = heading.dot(gap)
 	if along < -0.75:
-		_behind = true
+		_behind = gap.length() < 2.4
+	elif along > 0.0 and gap.length() > 3.0:
+		_behind = false
 	elif _behind and along > 1.2:
 		_seen["pass"] = true
 		if _quiet <= 0.0 and not _clem.head.is_busy():
@@ -131,7 +148,7 @@ func finish() -> void:
 
 func snapshot() -> Dictionary:
 	return {"seen": _seen.duplicate(), "quiet": _quiet, "waiting": _waiting,
-			"parted": _parted, "behind": _behind}
+			"parted": _parted, "behind": _behind, "steers": _steers}
 
 
 func restore(data: Dictionary) -> void:
@@ -140,3 +157,4 @@ func restore(data: Dictionary) -> void:
 	_waiting = data.get("waiting", 0.0)
 	_parted = data.get("parted", false)
 	_behind = data.get("behind", false)
+	_steers = data.get("steers", false)

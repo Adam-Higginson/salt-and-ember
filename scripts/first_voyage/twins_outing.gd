@@ -1,13 +1,16 @@
 extends Node
-## Clem's own errand between the glass and the boat. The village still owns the day.
-## Resting or finding the leak ends the errand, even if Clem hasn't reached the hut.
+## Share the walk home, then let each twin choose the way down to the boat.
+## The village still owns the day. Resting or finding the leak ends the outing.
 
+signal guidance_ended
+
+const Guide = preload("res://scripts/first_voyage/hideout_guide.gd")
 const HomeShelf = preload("res://scripts/first_voyage/home_shelf/home_shelf.gd")
 const Planting = preload("res://scripts/first_voyage/bay_planting.gd")
 const Den = preload("res://scripts/first_voyage/twins_den.gd")
 const CAN = preload("res://scenes/prototype/people/watering_can.tscn")
 const STOOL = preload("res://scenes/prototype/dressing/nells_stool.tscn")
-const HUT_TIME: float = 14.0
+const HUT_TIME: float = 32.0
 
 enum Leg { FREE, UP_TO_HUT, AT_HUT, DOWN_TO_WATER, AT_WATER }
 
@@ -15,6 +18,14 @@ var active: bool:
 	get:
 		return _leg != Leg.FREE
 
+var visited_hut: bool = false
+var guiding: bool:
+	get:
+		return active and not visited_hut and not _skipped_hut
+
+var _guide: Guide = Guide.new()
+var _skipped_hut: bool = false
+var _welcomed: bool = false
 var _leg: Leg = Leg.FREE
 var _days: VoyageDays
 var _clem: Crewmate
@@ -27,8 +38,6 @@ var _usual_speed: float
 var _usual_space: float
 var _rounding: bool
 var _left: float
-var _passed: bool
-var _behind: bool
 
 
 func setup(days: VoyageDays, twin: Crewmate, player: Player3D, home: HomeShelf) -> void:
@@ -38,6 +47,7 @@ func setup(days: VoyageDays, twin: Crewmate, player: Player3D, home: HomeShelf) 
 	_player = player
 	_home = home
 	_den = home.shelf.points
+	_guide.setup(player, twin, _walker, home)
 	_days.clock.skipped.connect(_on_skipped)
 	# Seat is a placement mark on the otherwise bare deck.
 	var stool: Node3D = STOOL.instantiate() as Node3D
@@ -67,8 +77,10 @@ func _borrow() -> void:
 	_walker.personal_space = 0.0
 	_rounding = false
 	_walker.speed = _walker.lead_run_speed
-	_passed = false
-	_behind = false
+	visited_hut = false
+	_skipped_hut = false
+	_welcomed = false
+	_guide.restore({})
 	# A small second bucket. The one catching the roof leak stays where it is.
 	_bailer = CAN.instantiate() as HeldProp
 	_bailer.name = "Bailer"
@@ -122,22 +134,38 @@ func _physics_process(delta: float) -> void:
 	if absf(local.x) < 3.0 and local.z >= -1.5 and local.z < 4.3:
 		var stairs: float = clampf((local.z - 2.28) * 0.776, 0.0, 1.5)
 		_clem.global_position.y = maxf(_clem.global_position.y, Den.CENTRE.y - stairs)
+	if guiding:
+		_check_destination()
 	if _walker.is_walking and _leg in [Leg.UP_TO_HUT, Leg.DOWN_TO_WATER]:
 		_step_around_player()
 	match _leg:
 		Leg.UP_TO_HUT:
 			if _walker.is_walking:
-				_notice_pass()
+				if guiding:
+					_guide.tick(delta)
 			else:
+				_guide.finish()
 				_leg = Leg.AT_HUT
 				_home.clem.at_home = true
 				_left = HUT_TIME
-				if nearby():
-					_clem.head.say("Where did we put it?")
 		Leg.AT_HUT:
+			if guiding:
+				# A detour shouldn't cost the player the moment of coming home together.
+				return
+			if not _welcomed and visited_hut and nearby():
+				_welcomed = true
+				_clem.head.say("In here! Where did we put that bailer?")
+			if _skipped_hut or _player.global_position.distance_to(Den.CENTRE) > 11.0:
+				_left = minf(_left, 4.0)
 			_left -= delta
+			if _left <= HUT_TIME - 7.0 and _left + delta > HUT_TIME - 7.0 \
+					and _left > 5.0 and nearby() and visited_hut:
+				_clem.face_towards(DayRowing.WEST)
+				_clem.head.say("Look down past the bridge. Our boat’s still there!")
 			if _left < 4.0 and _home.clem.at_home:
 				_home.clem.leave()
+				if nearby() and visited_hut:
+					_clem.head.say("I’ll take the steps. Bet you know a quicker way down!")
 				_walker.walk_to_point(_den.to_global(Vector3(0.88, 0, 0.1)),
 						_den.global_basis.z)
 			if _left < 2.0 and _left + delta >= 2.0:
@@ -185,19 +213,18 @@ func _step_around_player() -> void:
 			return
 
 
-func _notice_pass() -> void:
-	if _passed or not nearby():
+func _check_destination() -> void:
+	var here: Vector3 = _player.global_position
+	# A player at the foot of the crag can be directly below the deck.
+	if here.distance_to(Den.CENTRE) < 4.2 and here.y >= Den.ENTRY.y:
+		visited_hut = true
+	elif here.distance_to(DayRowing.WEST) < 13.0 and here.y < 4.0:
+		_skipped_hut = true
+	else:
 		return
-	var ahead: Vector3 = _walker.remaining()[0] - _clem.global_position
-	var gap: Vector3 = _player.global_position - _clem.global_position
-	if absf(gap.y) > 1.8 or gap.length() > 5.0:
-		return
-	var along: float = ahead.slide(Vector3.UP).normalized().dot(gap)
-	if along < -0.75:
-		_behind = true
-	elif _behind and along > 1.2:
-		_clem.head.say("Oh, that’s cheating!")
-		_passed = true
+	if _leg == Leg.UP_TO_HUT:
+		_guide.finish()
+	guidance_ended.emit()
 
 
 func _on_skipped(_from: float, _to: float) -> void:
@@ -207,6 +234,7 @@ func _on_skipped(_from: float, _to: float) -> void:
 func discovered() -> void:
 	if not active:
 		return
+	_guide.finish()
 	_leg = Leg.FREE
 	if _home.clem.at_home:
 		_home.clem.leave()
@@ -228,11 +256,14 @@ func snapshot() -> Dictionary:
 	for point: Vector3 in _walker.remaining():
 		route.append([point.x, point.y, point.z])
 	return {"leg": _leg, "feet": [feet.x, feet.y, feet.z], "yaw": _clem.rotation.y,
-			"route": route, "passed": _passed, "left": _left}
+			"route": route, "guide": _guide.snapshot(), "left": _left, "visited": visited_hut,
+			"bypassed": _skipped_hut, "welcomed": _welcomed}
 
 
 func restore(data: Dictionary) -> void:
 	discovered()
+	visited_hut = false
+	_skipped_hut = false
 	var stage: int = data.get("leg", 0)
 	var feet: Array = data.get("feet", [])
 	if stage < Leg.UP_TO_HUT or stage > Leg.AT_WATER or feet.size() != 3:
@@ -240,7 +271,9 @@ func restore(data: Dictionary) -> void:
 	_borrow()
 	_leg = stage as Leg
 	_left = data.get("left", HUT_TIME)
-	_passed = data.get("passed", false)
+	visited_hut = data.get("visited", false)
+	_skipped_hut = data.get("bypassed", _leg >= Leg.DOWN_TO_WATER)
+	_welcomed = data.get("welcomed", false)
 	_clem.global_position = _vector(feet)
 	_clem.rotation.y = data.get("yaw", 0.0)
 	_clem.reset_physics_interpolation()
@@ -252,6 +285,9 @@ func restore(data: Dictionary) -> void:
 		path.append(_vector(point))
 	if not path.is_empty():
 		_walker.walk_via(path)
+	if guiding and _leg == Leg.UP_TO_HUT:
+		var progress: Dictionary = data.get("guide", {})
+		_guide.restore(progress)
 
 
 func _vector(point: Array) -> Vector3:

@@ -20,9 +20,14 @@ func test_errand_can_resume_ahead_of_you_and_releases_the_day() -> void:
 	run.begin_walk()
 	assert_bool(run.days.clock.is_paused()).is_true()
 	assert_bool(run.days.rest.can_rest.call()).is_true()
-	assert_bool(walker.is_leading).is_false()
+	assert_bool(run.outing.guiding).is_true()
 	var start: Vector3 = run.clem.global_position
 	await physics_ticks(runner, 20)
+	# The walker settles vertically onto the path on its first tick.
+	assert_float((run.clem.global_position - start).slide(Vector3.UP).length()).is_less(0.5)
+	start = run.clem.global_position
+	run._place(start + Vector3.RIGHT * 2.0)
+	await physics_ticks(runner, 15)
 	assert_float(run.clem.global_position.distance_to(start)).is_greater(0.1)
 	# A child stopping in the middle of the path cannot hold up the errand.
 	var from: Vector3 = run.clem.global_position
@@ -42,11 +47,25 @@ func test_errand_can_resume_ahead_of_you_and_releases_the_day() -> void:
 	assert_float(run.clem.global_position.distance_to(saved)).is_less(0.01)
 	assert_bool(walker.is_walking).is_true()
 	assert_bool(run.days.clock.is_paused()).is_true()
-	# Finish both walks with the player still at the top of the hill.
+	# A detour cannot make you miss the reunion at home.
+	run.outing._physics_process(30.0)
+	walker._physics_process(1.0)
 	walker._physics_process(100.0)
 	await physics_ticks(runner, 2)
 	assert_bool(run.home.clem.at_home).is_true()
 	assert_float(run.home.shelf.points.to_local(run.clem.global_position).y).is_greater(-0.1)
+	run.outing._physics_process(100.0)
+	assert_bool(run.outing.guiding).is_true()
+	assert_bool(run.home.clem.at_home).is_true()
+	run._place(IslandRun.Hut.Den.CENTRE + Vector3.UP * 0.1)
+	await physics_ticks(runner, 3)
+	assert_bool(run.outing.visited_hut).is_true()
+	assert_bool(run.outing.guiding).is_false()
+	assert_bool(run.days.pages.written.has(DayPages.HIDEOUT)).is_true()
+	run._save()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.outing.visited_hut).is_true()
+	assert_bool(run.home.clem.at_home).is_true()
 	# Reading freezes the bailer pickup as well as Clem's movement.
 	var journal: InputEventAction = InputEventAction.new()
 	journal.action = &"journal"

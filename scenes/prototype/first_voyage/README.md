@@ -6,11 +6,13 @@
    `scenes/prototype/first_voyage/seventh_ship.tscn` and choose Run Current Scene.
 2. Watch the cards dissolve into the glass, or skip them. Look past the beacon for
    the small ship. Lower the glass whenever you like. Try a second run without finding it.
-3. Pick replies. After Clem leaves, check the journal and take the path or a shortcut.
-   Try the launcher controls. Your hands should be empty. Let a minute pass. The hour
-   stays at 5 pm until you investigate the boat or choose to pass time.
-4. Look for amber by the stream. Hang it at the hut in the afternoon light or skip
-   the hut entirely. Clem has her own errand and won't wait on the path.
+3. Pick replies. After the camera settles, pause at the first turn. Clem looks back.
+   Walk and sprint past the mill with empty hands. Try overtaking, taking the rock
+   shortcut or stopping to look at the stream. Look for the golden stone.
+4. Go through the gate and up to the hideout. Walk onto the deck. Check the journal
+   for the way down, try the amber in the window and take your own route to the boat.
+   You can skip the hut and investigate the boat without waiting for Clem. The hour
+   stays at 5 pm until you investigate the hull or choose to pass time.
 5. Quick-save and load halfway down. At the west pier bail once, load and bail again.
    Watch the seam, check the boat spread and try the launchers. A sealant picked up
    early should still work. On another run dive under the hull and inspect it alone.

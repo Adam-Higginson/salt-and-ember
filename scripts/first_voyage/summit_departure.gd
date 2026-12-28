@@ -47,10 +47,14 @@ func reveal(found: bool) -> void:
 	player.controls_enabled = false
 	clem.rest()
 	var walker: GroundWalker = clem.get_node(^"Walker") as GroundWalker
-	walker.walk_to_point(_origin + Vector3(-6.2, 0, -0.5))
+	var bend: Vector3 = _origin + Vector3(-6.2, 0, -0.5)
+	walker.walk_to_point(bend)
+	player.turn_towards(bend, 0.7)
 	await get_tree().create_timer(0.3).timeout
 	var rig: CameraRig = player.camera_rig
-	rig.look_along(Vector3(-1, 0, -0.05))
+	# Leave the two silhouettes separate on the falling path.
+	rig.look_along(Vector3(-1.0, 0.0, -0.06))
+	rig.pitch = deg_to_rad(-29.0)
 	rig.hold_shot(_camera, true)
 	rig.reframe()
 	rig.camera.make_current()
