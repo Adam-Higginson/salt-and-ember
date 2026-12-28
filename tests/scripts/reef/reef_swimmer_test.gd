@@ -1,0 +1,155 @@
+extends GameTestSuite
+## The reef gives back what it borrows (#1143): a swim, or a dive that comes to nothing, leaves
+## the player as they were, and nothing it does reaches the island's own files.
+
+const REEF: String = "res://scenes/prototype/intro/home_waters_reef.tscn"
+const HOME: String = "res://scenes/prototype/intro/home_waters.tscn"
+
+
+# The reef opens on an evening of its own: the next suite's player starts with nothing in hand.
+func after_test() -> void:
+	Game.dialogue.reset()
+
+
+func test_the_reef_gives_back_what_it_borrows() -> void:
+	# The island, held for as long as the reef runs, as it is when you go from one to the other.
+	var home: PackedScene = load(HOME) as PackedScene
+	var island_air: Environment = _written(home, "WorldEnvironment", "environment") as Environment
+	var island_sea: Material = _written(home, "SeaSurface", "material_override") as Material
+	var island_waves: WaveSettings = _written(home, "SeaSurface", "settings") as WaveSettings
+	var swell: float = island_waves.layers[0].amplitude
+	var sky: Dictionary[String, Variant] = _kept(island_air.sky.sky_material)
+	var paint: Dictionary[String, Variant] = _kept(island_sea)
+	var grade: Gradient = (island_air.adjustment_color_correction as GradientTexture1D).gradient
+	var tones: PackedColorArray = grade.colors.duplicate()
+	erase_test_save()
+
+	var runner: GdUnitSceneRunner = scene_runner(REEF)
+	var reef: ReefWaters = runner.scene() as ReefWaters
+	hold_islanders_still(reef)
+	await physics_ticks(runner, 150)
+	var hero: Player3D = reef.walk.player
+	var swimmer: ReefSwimmer = reef.swimmer
+
+	# The hour's own swell stays: the opening's gentle sea would have come and gone by now.
+	assert_float(reef.optics.look.swell).is_not_equal(1.0)
+	assert_float(reef.sea.settings.layers[0].amplitude) \
+			.is_equal_approx(swell * reef.optics.look.swell, 0.001)
+
+	await _comes_back_from_a_swim(runner, hero, swimmer)
+	await _swims_on_once_a_book_is_shut(runner, reef, hero, swimmer)
+	await _lands_a_jump_on_the_jetty(runner, reef, hero, swimmer)
+
+	assert_dict(_kept(island_air.sky.sky_material)).is_equal(sky)
+	assert_dict(_kept(island_sea)).is_equal(paint)
+	assert_array(grade.colors).is_equal(tones)
+	assert_float(island_waves.layers[0].amplitude).is_equal(swell)
+	assert_bool(VoyageSlots.being_played).is_false()
+	assert_bool(FileAccess.file_exists(test_save)).is_false()
+
+
+func _comes_back_from_a_swim(runner: GdUnitSceneRunner, hero: Player3D,
+		swimmer: ReefSwimmer) -> void:
+	var shape: CollisionShape3D = hero.get_node(^"Shape") as CollisionShape3D
+	var round_them: Shape3D = shape.shape
+	var held: int = hero.toolbar.selected_index
+	var slides_at: float = hero.wall_min_slide_angle
+	hero.global_position = Vector3(20.0, -4.0, -16.0)
+	swimmer.begin_under(Vector3.FORWARD)
+	assert_bool(swimmer.is_swimming()).is_true()
+	assert_object(shape.shape).is_not_same(round_them)
+	await physics_ticks(runner, 5)
+	(runner.scene() as ReefWaters).go_to(ReefWaters.Start.JETTY)
+	await physics_ticks(runner, 40)
+	assert_bool(swimmer.is_swimming()).is_false()
+	assert_object(shape.shape).is_same(round_them)
+	assert_int(hero.motion_mode).is_equal(CharacterBody3D.MOTION_MODE_GROUNDED)
+	assert_float(hero.wall_min_slide_angle).is_equal_approx(slides_at, 0.0001)
+	assert_bool(hero.controls_enabled).is_true()
+	assert_bool(hero.is_physics_processing()).is_true()
+	assert_int(hero.toolbar.selected_index).is_equal(held)
+
+
+# A book opened on the way down is still open under water, and shut there (Codex, PR 1169).
+func _swims_on_once_a_book_is_shut(runner: GdUnitSceneRunner, reef: ReefWaters, hero: Player3D,
+		swimmer: ReefSwimmer) -> void:
+	hero.controls_enabled = false
+	hero.global_position = Vector3(20.0, -4.0, -16.0)
+	swimmer.begin_under(Vector3.FORWARD)
+	assert_bool(swimmer.is_listening()).is_false()
+	await physics_ticks(runner, 5)
+	assert_bool(swimmer.is_listening()).is_false()
+	hero.controls_enabled = true
+	await physics_ticks(runner, 2)
+	assert_bool(swimmer.is_swimming()).is_true()
+	assert_bool(swimmer.is_listening()).is_true()
+	# And one opened and shut while swimming.
+	hero.controls_enabled = false
+	await physics_ticks(runner, 2)
+	assert_bool(swimmer.is_listening()).is_false()
+	hero.controls_enabled = true
+	await physics_ticks(runner, 2)
+	assert_bool(swimmer.is_listening()).is_true()
+	reef.go_to(ReefWaters.Start.JETTY)
+	await physics_ticks(runner, 40)
+	assert_bool(hero.controls_enabled).is_true()
+
+
+func _lands_a_jump_on_the_jetty(runner: GdUnitSceneRunner, reef: ReefWaters, hero: Player3D,
+		swimmer: ReefSwimmer) -> void:
+	var body: CharacterModel = hero.get_node(^"Model/Character") as CharacterModel
+	var held: int = hero.toolbar.selected_index
+	reef.go_to(ReefWaters.Start.JETTY)
+	await physics_ticks(runner, 20)
+	hold(runner, "move_up")
+	await physics_ticks(runner, 15)
+	press(runner, "jump")
+	var dived: bool = false
+	var jumped: bool = false
+	for tick: int in 90:
+		await physics_ticks(runner, 1)
+		dived = dived or swimmer.is_diving_in()
+		jumped = jumped or not hero.is_on_floor()
+		if tick > 10 and hero.is_on_floor():
+			break
+	release(runner, "move_up")
+	await physics_ticks(runner, 30)
+	assert_bool(hero.is_on_floor()).is_true()
+	assert_bool(jumped).is_true()
+	assert_bool(dived).is_false()
+
+	# And one that had begun, and came down on something dry.
+	hero.global_position += Vector3.UP * 0.6
+	swimmer.set("_header", true)
+	body.shown_clip = &"Reef_Header"
+	swimmer.call("_empty_hands", true)
+	swimmer.call("_empty_hands", true)
+	await physics_ticks(runner, 60)
+	assert_bool(swimmer.is_diving_in()).is_false()
+	assert_str(String(body.shown_clip)).is_empty()
+	assert_int(hero.toolbar.selected_index).is_equal(held)
+
+
+# What the scene's file gives one of its nodes, without building the scene.
+func _written(scene: PackedScene, node: String, property: String) -> Resource:
+	var state: SceneState = scene.get_state()
+	for i: int in state.get_node_count():
+		if state.get_node_name(i) != node:
+			continue
+		for j: int in state.get_node_property_count(i):
+			if state.get_node_property_name(i, j) == property:
+				var written: Resource = state.get_node_property_value(i, j)
+				return written
+	return null
+
+
+# What a material is set to now, to compare with later.
+func _kept(material: Material) -> Dictionary[String, Variant]:
+	var kept: Dictionary[String, Variant] = {}
+	var paint: ShaderMaterial = material as ShaderMaterial
+	for uniform: Dictionary in paint.shader.get_shader_uniform_list():
+		var uniform_name: String = uniform["name"]
+		var value: Variant = paint.get_shader_parameter(uniform_name)
+		if typeof(value) != TYPE_OBJECT:
+			kept[uniform_name] = value
+	return kept

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ReefLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/reef/reef_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Moonlight"
+evening = 4
+night = 0.75
+swell = 0.6
+murk = 0.026
+water_glow = Color(0.07, 0.24, 0.42, 1)
+daylight = 0.42
+sunlight = Color(0.62, 0.78, 1, 1)
+sun_towards = Vector3(-0.4, 0.62, -0.6)
+caustics = 0.9
+shafts = 1.0
+sky_glow = Color(0.2, 0.28, 0.46, 1)
+eyes_open = 1.4
