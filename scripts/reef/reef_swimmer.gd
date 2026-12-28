@@ -44,6 +44,10 @@ const INSTEAD: Dictionary[StringName, StringName] = {
 	&"Reef_Gasp": &"Surface_Gasp",
 }
 
+## The gasp's hand is over the face, eyes shut, between these parts of it, and then it is done:
+## what comes next brings the hand down.
+const WIPES: Vector2 = Vector2(0.40, 0.66)
+const GASPED: float = 0.70
 ## When in a stroke the arms begin to pull, as parts of it.
 const PULL: Array[float] = [0.12]
 const PULLS: Dictionary[StringName, Array] = {&"Reef_Crawl": [0.02, 0.52], &"Reef_Paddle": [0.12],
@@ -92,6 +96,7 @@ var _phase: float = 0.0
 var _clip: StringName = &""
 var _once: StringName = &""
 var _once_at: float = 0.0
+var _eyes_shut: bool = false
 var _once_length: float = 1.0
 var _idle: float = 0.0
 var _under_for: float = 0.0
@@ -364,6 +369,7 @@ func _give_back(speed: Vector3) -> void:
 	# What's left of the tilt dies away on land (see _right_themselves).
 	_tilt = clampf(_tilt, -1.45, 1.45)
 	_bank = 0.0
+	_once = &""
 	_pose_body(player.global_position)
 	_body.shown_fade = 0.18
 	_body.shown_clip = &""
@@ -478,7 +484,7 @@ func _on_surface(delta: float) -> void:
 		if _turned_back > 0.3 and pull.length() > 2.0:
 			_stroke(&"Reef_Tossed", delta, 1.0, 0.4)
 		elif wish.length() <= 0.12:
-			_stroke(&"Reef_Tread", delta, 1.0, 0.45)
+			_stroke(&"Reef_Tread", delta, 1.0, 0.24 if _clip == &"Reef_Gasp" else 0.45)
 		elif fast:
 			_stroke(&"Reef_Crawl", delta, lerpf(0.75, 1.15, pace), 0.35)
 		else:
@@ -979,6 +985,14 @@ func _pose_body(_at: Vector3) -> void:
 	_model.global_basis = turned
 	var hips: Vector3 = Vector3.UP * (HIPS + 0.14 * sin(clampf(_tilt, 0.0, PI)))
 	_model.position = hips - player.global_basis.inverse() * (turned * (Vector3.UP * HIPS))
+	var part: float = _once_at / _once_length if _once == &"Reef_Gasp" else 0.0
+	_shut_eyes(part > WIPES.x and part < WIPES.y)
+
+
+func _shut_eyes(shut: bool) -> void:
+	if shut != _eyes_shut:
+		_eyes_shut = shut
+		_body.eyes_shut = shut
 
 
 static func _tilt_along(way: Vector3) -> float:
@@ -1051,7 +1065,7 @@ func _play_once(delta: float) -> bool:
 	if _once.is_empty():
 		return false
 	_once_at += delta
-	if _once_at >= _once_length:
+	if _once_at >= _once_length * (GASPED if _once == &"Reef_Gasp" else 1.0):
 		_once = &""
 		_phase = 0.0
 		return false
