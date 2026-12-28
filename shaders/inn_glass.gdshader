@@ -6,7 +6,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, specul
 
 // How much of the lamplight is in the glass, 0 by day.
 uniform float glow : hint_range(0.0, 2.0) = 0.0;
-uniform vec3 warm : source_color = vec3(1.0, 0.56, 0.08);
+uniform vec3 warm : source_color = vec3(1.0, 0.61, 0.11);
 uniform vec3 cool : source_color = vec3(0.62, 0.74, 0.86);
 varying vec3 at;
 varying vec3 out_there;
@@ -25,8 +25,8 @@ void fragment() {
 	float edge = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 3.0);
 	float lit = glow * outside * (0.6 + 0.5 * own + 0.12 * wavy);
 	ALBEDO = cool * 0.25 * (1.0 - min(lit, 1.0));
-	EMISSION = warm * lit * 1.25;
-	ALPHA = clamp(0.035 + 0.025 * wavy + edge * 0.3 + lit * 0.2, 0.0, 0.6);
+	EMISSION = warm * lit * 1.7;
+	ALPHA = clamp(0.035 + 0.025 * wavy + edge * 0.3 + lit * 0.3, 0.0, 0.6);
 	ROUGHNESS = 0.08;
 	SPECULAR = 0.6;
 }
