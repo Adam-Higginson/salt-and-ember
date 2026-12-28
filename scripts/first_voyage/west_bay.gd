@@ -13,7 +13,7 @@ const STEP: float = 0.5
 const SAND: int = 8
 const AMBER: Color = Color(0.95, 0.75, 0.58, 0.5)
 const PLAIN: Color = Color(1, 1, 1, 0.5)
-const SUNK_AMBER: Color = Color(0.52, 0.56, 0.42, 0.5)
+const SUNK_AMBER: Color = Color(0.36, 0.48, 0.36, 0.5)
 ## The painting's own evening: a low sun over the headland and a peach sky.
 const LIGHT: ReefLook = preload("res://data/reef/looks/bay_sunset.tres")
 const FLAG: Texture2D = preload("res://assets/placeholder/twins_flag.svg")
@@ -234,6 +234,8 @@ func _shape() -> void:
 			IslandCurve.paint(data, at.x, at.y, roundi(land.g))
 			if roundi(land.g) == SAND:
 				var tint: Color = AMBER.lerp(SUNK_AMBER, smoothstep(0.05, -0.2, land.r))
+				# Further out the water does the darkening.
+				tint = tint.lerp(PLAIN, 0.8 * smoothstep(-0.45, -1.1, land.r))
 				# Up the hill the paths are trodden earth, and keep more of their own colour.
 				data.set_color(here, tint.lerp(PLAIN, 0.75 * smoothstep(1.8, 3.2, land.r)))
 		data.set_height(here, land.r)
