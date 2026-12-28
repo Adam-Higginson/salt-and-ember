@@ -116,6 +116,8 @@ func _on_rested(_spot: RestSpot, _asleep: bool) -> void:
 	mate.come_home_overnight()
 	village.settle()
 	_show_the_hour(0.0, true)
+	if sky.dark < 0.5 and clock.now() < 8 * 60:
+		life.wake_the_gulls(DayRest.IN_THE_DARK)
 	worth_keeping.emit()
 	_write(DayPages.RESTED)
 

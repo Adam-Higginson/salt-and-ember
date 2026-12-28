@@ -13,6 +13,8 @@ const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const TICK: AudioStream = preload("res://assets/audio/ui/click_002.wav")
 const LIE_DOWN: AudioStream = preload("res://assets/audio/ui/linen.wav")
 const SIT: AudioStream = preload("res://assets/audio/ui/leather.wav")
+## The click is a much louder recording than the cloth and the leather.
+const TICK_DB: float = -16.0
 
 ## The hours to choose from: what they're called, and when.
 const HOURS: Array[String] = ["first light", "noon", "dusk", "midnight"]
@@ -56,7 +58,6 @@ func setup(player: Player3D, clock: VoyageClock, notes: Notes, spots: Array[Rest
 	layer.layer = 84
 	add_child(layer)
 	add_child(_sound)
-	_sound.volume_db = -14.0
 	layer.add_child(_shade)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.color = Color(0.035, 0.03, 0.07, 0.0)
@@ -117,7 +118,7 @@ func choose(event: InputEvent) -> void:
 	var step: int = _step.read(event)
 	if step != 0:
 		_choice = posmod(_choice + step, HOURS.size())
-		_play(TICK)
+		_play(TICK, TICK_DB)
 	elif event.is_action_pressed("interact"):
 		_rest()
 	elif event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel"):
@@ -125,7 +126,8 @@ func choose(event: InputEvent) -> void:
 		_player.give_back_controls(_controls)
 
 
-func _play(stream: AudioStream) -> void:
+func _play(stream: AudioStream, volume_db: float) -> void:
+	_sound.volume_db = volume_db
 	_sound.stream = stream
 	_sound.play()
 
@@ -145,7 +147,7 @@ func _wait_for(i: int) -> float:
 func _rest() -> void:
 	_choosing = false
 	_dark = true
-	_play(LIE_DOWN if _spot.bed else SIT)
+	_play(LIE_DOWN if _spot.bed else SIT, 0.0)
 	_notes.tell("", 0.0)
 	_shade.show()
 	var fade: Tween = create_tween()

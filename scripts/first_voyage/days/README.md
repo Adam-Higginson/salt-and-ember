@@ -14,9 +14,9 @@ One clock, a sky for every hour, and a village with a timetable, for First Voyag
 | `day_lamps.gd`, `day_life.gd` | Lamps, sunbeams, smoke, windows; gulls, bees, crickets, lantern fish. |
 | `village_day.gd`, `day_plan.gd`, `day_block.gd`, `day_door.gd`, `day_paths.gd`, `day_bell.gd` | The timetable (`scenes/prototype/first_voyage/days/village_day.tscn`), doors, footpaths, bells. |
 | `rowing_mate.gd` | When Clem belongs to the boat, and when to their own day. |
-| `day_rest.gd`, `rest_spot.gd` | Sleeping and waiting. |
+| `day_rest.gd`, `rest_spot.gd`, `stick_step.gd` | Sleeping and waiting; one push of a stick is one step. |
 | `day_story.gd` | Lending the day to the story and having it back. |
-| `day_pages.gd` | Journal pages. |
+| `day_pages.gd` | The journal: every page, their order and the picture behind each. `tools/first_voyage/pencil_pages.py` draws the pictures from views of the game. |
 
 ## For the economy (`1154-the-shelf`)
 
@@ -26,7 +26,7 @@ One clock, a sky for every hour, and a village with a timetable, for First Voyag
 - The save section is `"clock"`: `total`, `pending`, `clem_along`, `pages`. `logbook.gd` has the same `sections` code as your branch.
 - **Two owners of Clem.** Your `home.clem` and the timetable both place Clem. Call `days.village.lend(&"Clem")` before you stand Clem at the hut, and `give_back(&"Clem")` after. Don't use `_clem_ashore()`: it is gone.
 - Both branches change `_action`, `_use`, `_save`, `_load_checkpoint` in `island.gd`, and `_greet` in `supplies.gd`. Expect to merge those by hand.
-- Journal: ours are separate pages, turned with left and right, after the voyage's own page.
+- Journal: `field_notes.read()` and `_discovery()` are gone. To add a page, add its words (and picture, if it has one) to `day_pages.gd` and call `days.pages.write(&"name")`.
 
 ## For the new hut and landing (`1154-hut`)
 
@@ -50,7 +50,8 @@ island.days.story.finish(21 * 60)                    # or from nine at night, if
 ## Edits to shared files
 
 - `island.gd`: `VoyageSky.prepare(world)` before the world starts, `days` set up after `supplies`; Clem and Tom are no longer switched off or pinned; `_clem_ashore()` and `_ground()` removed; resting, the page turning and the save section added; Clem's lines are only Clem's when Clem is there.
-- `logbook.gd`: `sections`. `field_notes.gd`: `read_pages`, `turn`, the date. `supplies.gd`: Tom isn't pinned to the pot, and it works without Tom.
+- `logbook.gd`: `sections`. `field_notes.gd`: `read_pages`, `turn`, the date. `supplies.gd`: Tom isn't pinned to the pot, it works without Tom, and sleeping bees don't guard the wax.
+- Shared with the campaign, and changing nothing there by default: `ReefSchoolPlan.calm` and `patient`, and three uniforms in `reef_fish.gdshader`.
 
 ## Rules it keeps
 

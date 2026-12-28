@@ -1093,7 +1093,8 @@ In First Voyage everybody follows a timetable, and it is all in one scene.
 3. **Work**, **Company** and **Indoors** say what kind of time it is, **Clip** is what she does standing there, and **Round Path** is the round she goes on (see "An islander's round").
 4. To see it, open `scenes/prototype/first_voyage/island.tscn`, press **F6**, and press **Page Down** to go on an hour at a time.
 5. **Rest** has the places to sleep and wait, and the hut's porch light. Move those with the hut.
-6. **Links** are ways that aren't painted paths. **Links** on each names the next.
+6. **Doors** are where people come and go. **House** is the building the doorway is cut into while the door is open, **Opening** its size, **Steps** the way down from the sill (how far out, how far up; the last is on the ground), and **Proud** how far in front of the wall the room is drawn, to hide what sticks out of the painted door.
+7. **Links** are ways that aren't painted paths. **Links** on each names the next.
 
 A walk across the island takes one to two hours of the clock, so leave room. A yellow triangle on a person says their day is out of order. The scene has no island under it: to see where a marker is, add it to a copy of `home.tscn` for a moment, and don't save that.
 

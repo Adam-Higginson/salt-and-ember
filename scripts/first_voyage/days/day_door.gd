@@ -84,7 +84,7 @@ func _ready() -> void:
 	_spill.light_volumetric_fog_energy = 0.0
 	_spill.hide()
 	add_child(_spill)
-	_spill.position = Vector3(0.0, opening.y * 0.45, 0.45)
+	_spill.position = Vector3(0.0, opening.y + 0.15, 0.45)
 	_leaf = LEAF.instantiate() as Node3D
 	add_child(_leaf)
 	_leaf.position = Vector3(-opening.x * 0.5, 0.0, proud + 0.038)

@@ -404,7 +404,8 @@ func _hint() -> String:
 		if here.x < -31.0 and here.z < 34.0:
 			return "Something shiny in the broken crate…"
 		if here.z > 64.0:
-			return "Follow the bees back to their hive"
+			return "The hive’s up past the summit. They’ll be asleep." if days.life.bees_are_home \
+					else "Follow the bees back to their hive"
 		if here.x > 10.0 and here.z < 21.0:
 			return "Tom keeps a pot by the jetty"
 		if here.z > 28.0 and here.x < 3.0:
@@ -494,7 +495,8 @@ func _use_boat() -> void:
 		var hints: Array[String] = [
 			"Remember that sticky pine above the mill?",
 			"There’s a split crate on the beach past the rocks.",
-			"The bees fly home over the summit. We could use wax.",
+			"The hive’s up over the summit. We could use wax." if days.life.bees_are_home
+					else "The bees fly home over the summit. We could use wax.",
 			"Those boards go to the quay. Tom heats pitch there.",
 		]
 		_clem_says(hints[_suggestion])

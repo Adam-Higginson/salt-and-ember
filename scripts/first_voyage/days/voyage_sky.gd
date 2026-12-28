@@ -35,7 +35,7 @@ var _since: float = INF
 
 ## Gives [param world] the whole day's looks before it reads its own dusk. Must be called
 ## before the island goes into the tree, or it won't know what to put back.
-static func prepare(world: Node3D) -> void:
+static func prepare(world: ReefWaters) -> void:
 	DayLamps.prepare(world)
 	DayLife.prepare(world)
 	var light: EveningLight = world.get_node(^"EveningLight") as EveningLight

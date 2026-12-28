@@ -417,8 +417,10 @@ func _lead(delta: float) -> bool:
 	var calm: bool = with and watcher.velocity.length() < plan.calm
 	match errand:
 		Errand.HOME:
-			_trust = _trust + delta if calm and watcher.velocity.length() > 0.1 \
-					else maxf(_trust - delta, 0.0)
+			if calm and watcher.velocity.length() > 0.1:
+				_trust += delta
+			elif not (calm and plan.patient):
+				_trust = maxf(_trust - delta, 0.0)
 			if _trust >= TRUST_AFTER:
 				errand = Errand.LEADING
 				_stage = centre.move_toward(plan.leads_to, STAGE)

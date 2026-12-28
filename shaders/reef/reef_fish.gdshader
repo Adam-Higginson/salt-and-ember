@@ -18,6 +18,11 @@ uniform float model_scale = 1.0;
 uniform float glow = 0.0;
 // The colour that light is, on top of the fish's own.
 uniform vec3 glow_colour : source_color = vec3(1.0);
+// How much of it the whole body gives, from every side, and more from further off, where the
+// water takes the warmth out of it first.
+uniform float glow_body = 0.0;
+// How bright the silver flash is. It is the daylight on them, so there is less of it at night.
+uniform float flash_light = 1.0;
 // Seconds since each slice of the shoal was last moved by the game: they coast on until then.
 uniform float ages[24];
 uniform int slices = 1;
@@ -40,14 +45,19 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	// One that shines all over has its colour in the scales too, or the moon bleaches that side.
+	float gilt = clamp(glow_body * 2.0, 0.0, 1.0);
+	vec3 tint = mix(vec3(1.0), glow_colour * 0.45, gilt);
+	ALBEDO = COLOR.rgb * tint;
 	ROUGHNESS = 0.38;
-	SPECULAR = 0.55;
+	SPECULAR = 0.55 * (1.0 - 0.8 * gilt);
 	float luma = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
 	// The flank catching the light as they bank.
 	float side = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
-	vec3 shine = vec3(0.75, 0.88, 0.92) * flash * side * side * smoothstep(0.12, 0.55, luma) * 0.55;
+	vec3 shine = vec3(0.75, 0.88, 0.92) * flash * side * side * smoothstep(0.12, 0.55, luma) * 0.55 * flash_light * tint;
 	EMISSION = COLOR.rgb * glow_colour * glow * smoothstep(0.3, 0.65, luma) + shine;
+	vec3 carries = mix(vec3(1.0), vec3(2.6, 1.7, 1.0), smoothstep(3.0, 14.0, length(VERTEX)));
+	EMISSION += glow_colour * glow_body * carries;
 }
 
 void light() {

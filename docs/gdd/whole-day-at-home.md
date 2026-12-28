@@ -14,7 +14,7 @@ The player decides when the story moves on. Time makes the island worth being on
 
 ## Resting
 
-Lie down in the twins' hut, or sit by the cove fire, at the end of the jetty or on the jetty at Gull's Rest, and choose first light, noon, dusk or midnight. Nothing is lost, and it pays no XP: waiting isn't practice.
+Lie down in the twins' hut, or sit by the cove fire, at the end of the jetty or on the jetty at Gull's Rest, and choose first light, noon (just in time for the bell), dusk or midnight. Where a boat is moored beside the spot, standing right on it offers resting, and a step away offers the boat. Nothing is lost, and it pays no XP: waiting isn't practice.
 
 ## The village's day
 
@@ -30,7 +30,11 @@ If Clem isn't by the boat you can still row, alone.
 
 ## After dark
 
-The gulls go out to roost and the bees go home; crickets and the owl take over. When the lamps are lit the lantern fish come up from the deep and glow off the end of the jetty. Swim with them gently and they lead you to the drowned lanterns. Nobody sends you: Clem may notice the light from the jetty at dusk.
+The gulls go out to roost and the bees go home; crickets and the owls take over. While the bees sleep nobody minds the comb, so the wax can be had without berries. When the lamps are lit the lantern fish come up from the deep and glow off the end of the jetty. Swim with them gently and they lead you to the drowned lanterns; they don't mind you stopping to look. They are the only gold fish: the others lose their silver in the dark. Nobody sends you: Clem may notice the light from the jetty at dusk.
+
+## The journal
+
+Each thing learnt is a page of its own, in the order it was learnt: the boat, resting, the lantern fish, where they went. The book opens at the newest, and the boat's page isn't there until you have looked in the boat.
 
 ## The story
 

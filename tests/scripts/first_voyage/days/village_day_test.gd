@@ -132,13 +132,32 @@ func test_the_boat_is_never_shut_and_wakes_nobody() -> void:
 	assert_bool((_run.rowing.get_node(^"Rowboat/Clem") as Node3D).visible).is_false()
 
 
+func test_the_lantern_fish_are_made_for_the_jetty() -> void:
+	var plan: ReefSchoolPlan = null
+	for school: ReefSchool in _run.world.life.schools:
+		if school.plan.name == DayLife.SHOAL:
+			plan = school.plan
+	assert_object(plan).is_not_null()
+	assert_vector(plan.leads_to).is_equal(DayLife.LANDING)
+	assert_bool(plan.patient).is_true()
+	assert_float(plan.calm).is_equal(DayLife.CALM)
+	_run.days.life.show_now()
+	var by_day: Vector3 = plan.home
+	_run.days.go_to(LATE)
+	_run.days.life.show_now()
+	assert_vector(plan.home).is_equal(DayLife.UP)
+	_run.days.go_to(NOON)
+	_run.days.life.show_now()
+	assert_vector(plan.home).is_equal(by_day)
+
+
 func test_the_wax_can_be_had_while_the_bees_sleep() -> void:
 	var swarm: BeeSwarm = (_run.world.get_node("AskTheBees") as AskTheBees).swarm
-	await _ticks(2)
+	_run.days.life.show_now()
 	_run.player.global_position = swarm.global_position
 	assert_str(_run.supplies.prompt()).is_not_equal("Take the wax")
 	_run.days.go_to(LATE)
-	await _ticks(2)
+	_run.days.life.show_now()
 	_run.player.global_position = swarm.global_position
 	assert_str(_run.supplies.prompt()).is_equal("Take the wax")
 
