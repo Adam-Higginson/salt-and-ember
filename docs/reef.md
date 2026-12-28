@@ -105,7 +105,7 @@ pausing while you are near. If the reef joins the game: save the lantern and her
 
 - The Dark Cut has been swum by script only, along one route, and nobody has judged its sound by ear. The Starback is a
   third-party model, so without the art the room is empty, though the lantern and the swell still work.
-- Rising, the Starback goes through a swimmer in her way instead of shoving them.
+- Rising or turning over, the Starback goes through a swimmer in her way instead of shoving or pinning them.
 - No person has played it with a controller or judged the sound: every run so far is scripted input.
 - In overcast and unsettled weather the fog banks far out keep the story's purple.
 - The clawshots don't fire under water.

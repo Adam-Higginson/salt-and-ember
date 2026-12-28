@@ -72,6 +72,25 @@ func test_a_second_kick_puts_the_lantern_out_and_sends_you_away_and_then_you_can
 	assert_int(_sleeper.mood).is_equal(ReefSleeper.Mood.WAKING)
 
 
+# Wherever in the room she is touched from, her tail's end included.
+func test_the_swell_reaches_everywhere_beside_her() -> void:
+	_pass(1.0, true)
+	_pass(ReefSleeper.STIR)
+	_pass(1.0, true)
+	_pass(ReefSleeper.SWELL_AT + 1.0)
+	var swell: ReefStream = _sleeper.get_node(^"Swell") as ReefStream
+	var last: float = ReefCut.ROOM.end.x
+	for along: float in [ReefCut.ROOM.position.x + 1.0, ReefCut.BED.x, last - 4.0, last]:
+		var push: Vector3 = swell.push_at(Vector3(along, -23.5, -60.5))
+		assert_float(-push.x).is_greater(ReefFeel.new().swim_speed)
+
+
+func test_her_sleep_runs_on_when_the_time_alone_is_over() -> void:
+	assert_bool(ReefSleeper.moves_anew(ReefSleeper.Mood.LEFT_ALONE, ReefSleeper.Mood.ASLEEP)).is_false()
+	assert_bool(ReefSleeper.moves_anew(ReefSleeper.Mood.TURNING, ReefSleeper.Mood.LEFT_ALONE)).is_true()
+	assert_bool(ReefSleeper.moves_anew(ReefSleeper.Mood.ASLEEP, ReefSleeper.Mood.STIRRING)).is_true()
+
+
 func test_hanging_still_wakes_the_lantern_and_her_and_she_goes_for_good() -> void:
 	_pass(ReefSleeper.STILL_FOR * 0.7, false, true)
 	assert_bool(_lantern.awake).is_false()

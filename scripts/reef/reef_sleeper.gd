@@ -43,7 +43,7 @@ const STILL_FROM: float = 1.0
 const STILL_FOR: float = 4.5
 ## The water she moves when she turns: when it comes after she starts, how long it runs, how hard.
 const SWELL_AT: float = 2.5
-const SWELL_FOR: float = 5.0
+const SWELL_FOR: float = 6.1
 const SWELL: float = 5.8
 ## Where her eyes are in her resting shape. She isn't quite the same on both sides.
 const EYES: Array[Vector3] = [Vector3(2.08, 1.02, 5.88), Vector3(-2.15, 1.02, 5.88)]
@@ -84,9 +84,10 @@ func _ready() -> void:
 	_swell = ReefStream.new()
 	_swell.name = "Swell"
 	_swell.speed = 0.0
-	_swell.round = 6.5
+	_swell.round = 8.0
 	_swell.curve = Curve3D.new()
-	for spot: Vector3 in [Vector3(27.0, -23.5, -60.5), Vector3(18.0, -22.8, -60.0), ReefCut.DARKEST,
+	# It starts well past her tail: a stream is slack for its first few metres.
+	for spot: Vector3 in [Vector3(41.0, -23.5, -60.5), Vector3(27.0, -23.5, -60.5), Vector3(18.0, -22.8, -60.0), ReefCut.DARKEST,
 			ReefCut.MOUTH, Vector3(-4.0, -16.5, -56.0)]:
 		_swell.curve.add_point(spot)
 	_swell.top_level = true
@@ -178,13 +179,23 @@ static func eye_at(seconds: float) -> float:
 	return opened * (1.0 - blink)
 
 
+## Whether going from one mood to another begins a new movement. Left alone and asleep are the same
+## sleep: begun again, her body would fall out of time with the sound of her breath.
+static func moves_anew(from: Mood, to: Mood) -> bool:
+	return CLIPS.has(to) and CLIPS.get(from, &"") != CLIPS[to]
+
+
 func _be(next: Mood) -> void:
+	var anew: bool = moves_anew(mood, next)
 	mood = next
 	since = 0.0
 	_hard = 0.0
-	if _clip != null and CLIPS.has(next):
+	if _clip != null and anew:
 		_clip.play(CLIPS[next], 0.5)
 		_clip.seek(0.0)
+	if _solid != null:
+		# Nobody is caught by her as she goes, or pinned against her by the swell.
+		_solid.set_deferred(&"disabled", next in [Mood.TURNING, Mood.WAKING, Mood.GONE])
 	match next:
 		Mood.STIRRING:
 			_say("starback_stir.wav", -5.0)
@@ -201,9 +212,6 @@ func _be(next: Mood) -> void:
 			if lantern != null:
 				lantern.wake_up()
 			_say("starback_wake.wav", -3.0)
-			if _solid != null:
-				# Nobody is shoved or caught by her as she goes.
-				_solid.set_deferred(&"disabled", true)
 			woke.emit()
 		Mood.GONE:
 			if _body != null:
