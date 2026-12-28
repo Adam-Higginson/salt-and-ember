@@ -1,0 +1,59 @@
+// The bay's old oaks (#1154): a bought tree's own painting with its cracks inked in, its ridges
+// caught by the light, and moss lying along the top of whatever leans. The tree's painted leaves
+// are left as they are, with the sun coming through them.
+shader_type spatial;
+render_mode diffuse_burley, cull_disabled;
+
+uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform vec3 ink : source_color = vec3(0.13, 0.06, 0.07);
+uniform vec3 lit : source_color = vec3(0.72, 0.45, 0.27);
+uniform vec3 moss_dark : source_color = vec3(0.13, 0.2, 0.05);
+uniform vec3 moss_light : source_color = vec3(0.4, 0.44, 0.1);
+uniform vec3 glow : source_color = vec3(0.4, 0.38, 0.1);
+/// How strongly the cracks are drawn, and how much of the wood is mossy.
+uniform float inking : hint_range(0.0, 1.0) = 0.7;
+uniform float mossy : hint_range(0.0, 1.0) = 0.6;
+
+varying vec3 stands;
+varying vec3 faces;
+
+float hash(vec3 p) {
+	p = fract(p * 0.3183 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x),
+			mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
+			mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+void vertex() {
+	stands = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	faces = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	vec3 art = texture(albedo_texture, UV).rgb;
+	vec3 around = textureLod(albedo_texture, UV, 5.0).rgb;
+	float leaf = max(smoothstep(1.0, 1.12, art.g / max(art.r, 0.01)),
+			smoothstep(2.2, 3.4, art.g / max(art.b, 0.01)));
+	float grain = dot(art - around, vec3(0.333)) / max(dot(around, vec3(0.333)), 0.02);
+	vec3 wood = art * tint;
+	wood = mix(wood, ink, smoothstep(0.08, 0.34, -grain) * inking);
+	wood = mix(wood, lit, smoothstep(0.12, 0.45, grain) * inking * 0.5);
+	float dabs = noise(stands * 2.6) * 0.6 + noise(stands * 7.0) * 0.4;
+	float top = normalize(faces).y;
+	float moss = smoothstep(0.52, 0.66, top * 0.6 + dabs * 0.5 + (mossy - 0.6)) * step(0.01, mossy);
+	wood = mix(wood, mix(moss_dark, moss_light, smoothstep(0.35, 0.7, dabs)), moss * 0.92);
+	ALBEDO = mix(wood, art, leaf);
+	BACKLIGHT = glow * leaf;
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.12;
+}

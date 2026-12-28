@@ -11,6 +11,7 @@ const WIND_TREE: String = "res://assets/third_party/tripo/bay_wind_tree/model.gl
 const CLIFF: String = "res://assets/third_party/tripo/bay_cliff/model.glb"
 ## Sheer broken slabs, where the first cliff is rounder and turfed.
 const CRAG: String = "res://assets/third_party/tripo/bay_crag/model.glb"
+const DOME_ROCK: String = "res://assets/third_party/tripo/bay_dome_boulder/model.glb"
 const SHORE_ROCK: String = "res://assets/third_party/tripo/bay_shore_rock/model.glb"
 const WEED_ROCK: String = "res://assets/third_party/tripo/bay_weed_rock/model.glb"
 const MOSS_BOULDER: String = "res://assets/third_party/tripo/bay_moss_boulder/model.glb"
@@ -142,9 +143,16 @@ const ALIVE: Dictionary[StringName, Variant] = {
 	&"fades": true, &"fades_whole": true, &"fade_near": 2.2, &"fade_clear": 0.6,
 }
 
+## The old oaks' bark, inked and mossy.
+const BARK: Shader = preload("res://shaders/oak_bark.gdshader")
+## The painter's slate, for the round boulders.
+const SLATE: Color = Color(0.8, 0.76, 0.86)
+## Right of this the rocks are the headland's broken ones. Left of it they are worn round.
+const WORN_ROUND: float = 8.0
+
 ## How far each plant spreads from its middle, for every metre it is tall.
 const SPREADS: Dictionary[String, float] = {
-	FERN_BANK: 1.35, GRASS: 0.45, FOXGLOVE: 0.32, COW_PARSLEY: 0.4}
+	FERN_BANK: 1.6, GRASS: 0.45, FOXGLOVE: 0.32, COW_PARSLEY: 0.4}
 ## Steeper than this a plant is not laid along the ground any further: it is sunk instead.
 const STEEPEST: float = 1.3
 const STEEPEST_GRASS: float = 2.4
@@ -185,8 +193,10 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 			Color(0.66, 0.56, 0.09), 1.25, 1.0)
 	_let_the_sun_through(giant)
 	_trunk(-15.1, 27.8, 1.6)
+	_ink(giant, Color.WHITE, 0.62)
 	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.7, 60.9, 16.4, 0.0, 3.0)
 	_trunk(11.5, 60.6, 1.6)
+	_ink(old, Color.WHITE, 0.55)
 	for oak: ThirdPartyModel in [giant, old]:
 		_keep_the_camera_out(oak)
 	_player = world.walk.player
@@ -197,6 +207,10 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 			continue
 		_slender(tree)
 		_trunk(tree.x, tree.y, 0.45)
+	# The upright trunk behind the leaning one, its top lost in the leaves.
+	var second: ThirdPartyModel = _slender(Vector4(-16.8, 31.0, 21.0, 40.0))
+	_trunk(-16.8, 31.0, 1.2)
+	_ink(second, Color.WHITE, 0.5)
 	for tree: Vector4 in BENT:
 		_tree(WIND_TREE, tree.x, tree.y, tree.z, tree.w, 0.3)
 	_make_solid(_stand(HEADLAND, BayFrame.point(16.6, 45.2, -0.5), Vector3(16, 12.9, 19.5), 0))
@@ -210,9 +224,12 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 				ROCK_TINT * (Color(0.5, 0.46, 0.46) if i in SUNLIT else Color.WHITE))
 		_make_solid(face)
 	for rock: Vector4 in ROCKS:
-		_rock(SHORE_ROCK, rock, 0.42, 0.24)
+		if rock.x < WORN_ROUND:
+			_rock(DOME_ROCK, rock, 0.62, 0.32)
+		else:
+			_rock(SHORE_ROCK, rock, 0.42, 0.24)
 	for rock: Vector4 in FALLS:
-		_rock(SHORE_ROCK, rock, 0.72, 0.42)
+		_rock(DOME_ROCK, rock, 0.8, 0.36)
 	for rock: Vector4 in BANK:
 		_rock(MOSS_BOULDER, rock, 0.55, 0.3)
 	for rock: Vector4 in WEEDED:
@@ -313,7 +330,7 @@ func _physics_process(_delta: float) -> void:
 
 
 # The wood's oaks drawn up tall and narrow by their neighbours, no two leaning alike.
-func _slender(tree: Vector4) -> void:
+func _slender(tree: Vector4) -> ThirdPartyModel:
 	var tall: float = tree.z * _random.randf_range(1.1, 1.35)
 	var made: ThirdPartyModel = _stand(OAK_WOOD,
 			BayFrame.point(tree.x, tree.y, _height(tree.x, tree.y) - 0.5),
@@ -328,6 +345,7 @@ func _slender(tree: Vector4) -> void:
 	made.position -= foot.slide(Vector3.UP)
 	_bed(made, 0.03)
 	_leaf(made, LEAF_GLOW, 0.95, 0.2)
+	return made
 	_haze(made, smoothstep(40.0, 62.0, tree.y))
 
 
@@ -410,6 +428,24 @@ func _let_the_sun_through(oak: ThirdPartyModel) -> void:
 	paint.set_shader_parameter(&"gold_color", Color(0.74, 0.58, 0.05))
 
 
+# Draws bark or stone by hand: dark cracks, sunlit ridges and moss.
+func _ink(made: ThirdPartyModel, tint: Color, mossy: float) -> void:
+	if made.model == null:
+		return
+	for part: Node in made.model.find_children("*", "MeshInstance3D", true, false):
+		var part_drawn: MeshInstance3D = part as MeshInstance3D
+		for surface: int in part_drawn.mesh.get_surface_count():
+			var was: BaseMaterial3D = part_drawn.get_active_material(surface) as BaseMaterial3D
+			if was == null:
+				continue
+			var paint: ShaderMaterial = ShaderMaterial.new()
+			paint.shader = BARK
+			paint.set_shader_parameter(&"albedo_texture", was.albedo_texture)
+			paint.set_shader_parameter(&"tint", tint)
+			paint.set_shader_parameter(&"mossy", mossy)
+			part_drawn.set_surface_override_material(surface, paint)
+
+
 # How big a model came out once fitted.
 func _extent(made: ThirdPartyModel) -> Vector3:
 	var whole: AABB = AABB()
@@ -443,6 +479,9 @@ func _rock(path: String, rock: Vector4, tall: float, sink: float) -> void:
 	var made: ThirdPartyModel = _stand(path, BayFrame.point(rock.x, rock.y, foot),
 			Vector3(rock.z * 0.78, rock.z * tall, rock.z), rock.w, ROCK_TINT)
 	_bed(made, 0.12)
+	if path == DOME_ROCK:
+		# The painter's slate, a little mossy up on the bank and bare down on the sand.
+		_ink(made, SLATE, 0.42 if ground > 1.6 else 0.0)
 	if rock.z > 1.4:
 		_make_solid(made)
 
