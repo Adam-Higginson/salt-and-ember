@@ -92,6 +92,19 @@ def shape(ground):
     wall = np.interp(past + ledge, [-1.5, 0.5, 2.0, 4.5, 6.0, 9.0, 11.0, 17.0, 26.0],
                      [0, -4, -17, -22, -44, -52, -90, -112, -150])
     shelf = np.maximum(shelf + wall, ABYSS)
+    # A slot in the reef with a room at the end of it, dug after the drop so that nothing fills it in.
+    for slot in PLACES["cuts"]:
+        wx, wz = x + 0.7 * noise(x.shape, 7, 18), z + 0.7 * noise(x.shape, 7, 19)
+        away, deep = along(slot["line"], wx, wz)
+        half = slot["wide"] * 0.5
+        cut = 1 - smooth(half, half + slot["bank"], away)
+        room = slot["room"]
+        # How far outside the room's rounded box, in metres.
+        side = [np.maximum(np.abs(v - m) - (h - 4), 0) for v, m, h in zip((wx, wz), room["at"], room["half"])]
+        inside = 1 - smooth(4, 4 + slot["bank"], np.hypot(*side))
+        floor = np.where(inside > 0, np.minimum(deep, room["depth"]), deep) + 0.22 * noise(x.shape, 5, 20)
+        cut = np.maximum(cut, inside)
+        shelf = shelf * (1 - cut) + np.minimum(shelf, floor) * cut
     # Meet the ground there was: never lower than it near the shore, never touching the land.
     new = np.maximum(shelf, np.where(out < 22, ground, -999))
     free = smooth(KEEP, KEEP - 0.7, ground)

@@ -1941,7 +1941,7 @@ highest = -0.5
 seen_from = 70
 
 [node name="WallGrowth7" type="Node3D" parent="TheRavine"]
-position = Vector3(-1.4, -14.48, -56.4)
+position = Vector3(-1.4, -14.88, -56.4)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
 count = 40
@@ -2591,35 +2591,6 @@ steepness = 0.2
 highest = -0.9
 seen_from = 55.0
 
-[node name="RockLumpA48" type="Node3D" parent="TheSlope"]
-position = Vector3(8.46, -12.90, -53.95)
-rotation = Vector3(0.000, -1.767, 0.000)
-scale = Vector3(1.75, 1.75, 1.75)
-script = ExtResource("2_piece")
-piece = "rock_lump_a"
-
-[node name="RockLumpC41" type="Node3D" parent="TheSlope"]
-position = Vector3(7.93, -14.47, -57.49)
-rotation = Vector3(0.000, -1.681, 0.000)
-scale = Vector3(1.48, 1.48, 1.48)
-script = ExtResource("2_piece")
-piece = "rock_lump_c"
-
-[node name="Spur22" type="Node3D" parent="TheSlope"]
-position = Vector3(8.1, 0.00, -55.5)
-script = ExtResource("3_patch")
-pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
-count = 52
-across = Vector2(2.8, 5.04)
-sizes = Vector2(0.55, 1.3)
-clumps = 7
-seed_value = 90
-on_rocks = true
-up_walls = 0.0
-steepness = 0.2
-highest = -0.9
-seen_from = 55.0
-
 [node name="RockLumpC42" type="Node3D" parent="TheSlope"]
 position = Vector3(15.76, -8.32, -47.33)
 rotation = Vector3(0.000, 4.071, 0.000)
@@ -2634,7 +2605,7 @@ scale = Vector3(1.26, 1.26, 1.26)
 script = ExtResource("2_piece")
 piece = "rock_lump_a"
 
-[node name="Spur23" type="Node3D" parent="TheSlope"]
+[node name="Spur22" type="Node3D" parent="TheSlope"]
 position = Vector3(16.0, 0.00, -49.0)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
@@ -2649,92 +2620,12 @@ steepness = 0.2
 highest = -0.9
 seen_from = 55.0
 
-[node name="RockLumpB28" type="Node3D" parent="TheSlope"]
-position = Vector3(16.55, -12.05, -54.33)
-rotation = Vector3(0.000, -1.960, 0.000)
-scale = Vector3(1.67, 1.67, 1.67)
-script = ExtResource("2_piece")
-piece = "rock_lump_b"
-
-[node name="RockLumpB29" type="Node3D" parent="TheSlope"]
-position = Vector3(15.76, -14.03, -58.01)
-rotation = Vector3(0.000, -1.779, 0.000)
-scale = Vector3(1.45, 1.45, 1.45)
-script = ExtResource("2_piece")
-piece = "rock_lump_b"
-
-[node name="Spur24" type="Node3D" parent="TheSlope"]
-position = Vector3(16.1, 0.00, -56.0)
-script = ExtResource("3_patch")
-pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
-count = 47
-across = Vector2(2.32, 5.48)
-sizes = Vector2(0.55, 1.3)
-clumps = 6
-seed_value = 92
-on_rocks = true
-up_walls = 0.0
-steepness = 0.2
-highest = -0.9
-seen_from = 55.0
-
 [node name="RockLumpC43" type="Node3D" parent="TheSlope"]
 position = Vector3(23.81, -9.00, -50.36)
 rotation = Vector3(0.000, 4.956, 0.000)
 scale = Vector3(1.6, 1.6, 1.6)
 script = ExtResource("2_piece")
 piece = "rock_lump_c"
-
-[node name="RockLumpA50" type="Node3D" parent="TheSlope"]
-position = Vector3(24.31, -12.10, -53.77)
-rotation = Vector3(0.000, 4.086, 0.000)
-scale = Vector3(1.31, 1.31, 1.31)
-script = ExtResource("2_piece")
-piece = "rock_lump_a"
-
-[node name="Spur25" type="Node3D" parent="TheSlope"]
-position = Vector3(23.9, 0.00, -52.2)
-script = ExtResource("3_patch")
-pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
-count = 57
-across = Vector2(2.53, 4.29)
-sizes = Vector2(0.55, 1.35)
-clumps = 8
-seed_value = 93
-on_rocks = true
-up_walls = 0.0
-steepness = 0.2
-highest = -0.9
-seen_from = 55.0
-
-[node name="RockLumpA51" type="Node3D" parent="TheSlope"]
-position = Vector3(24.02, -13.80, -56.84)
-rotation = Vector3(0.000, -1.603, 0.000)
-scale = Vector3(1.68, 1.68, 1.68)
-script = ExtResource("2_piece")
-piece = "rock_lump_a"
-
-[node name="RockLumpB30" type="Node3D" parent="TheSlope"]
-position = Vector3(23.95, -14.69, -59.11)
-rotation = Vector3(0.000, -1.227, 0.000)
-scale = Vector3(1.29, 1.29, 1.29)
-script = ExtResource("2_piece")
-piece = "rock_lump_b"
-
-[node name="Spur26" type="Node3D" parent="TheSlope"]
-position = Vector3(24.2, 0.00, -58.0)
-script = ExtResource("3_patch")
-pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
-count = 37
-across = Vector2(2.22, 4.49)
-sizes = Vector2(0.55, 1.3)
-clumps = 5
-seed_value = 94
-on_rocks = true
-up_walls = 0.0
-steepness = 0.2
-highest = -0.9
-seen_from = 55.0
 
 [node name="RockLumpA52" type="Node3D" parent="TheSlope"]
 position = Vector3(31.86, -9.57, -43.95)
@@ -2750,7 +2641,7 @@ scale = Vector3(1.33, 1.33, 1.33)
 script = ExtResource("2_piece")
 piece = "rock_lump_c"
 
-[node name="Spur27" type="Node3D" parent="TheSlope"]
+[node name="Spur23" type="Node3D" parent="TheSlope"]
 position = Vector3(32.0, 0.00, -45.0)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
@@ -2772,14 +2663,7 @@ scale = Vector3(1.69, 1.69, 1.69)
 script = ExtResource("2_piece")
 piece = "rock_lump_c"
 
-[node name="RockLumpA53" type="Node3D" parent="TheSlope"]
-position = Vector3(33.26, -12.79, -53.29)
-rotation = Vector3(0.000, 4.759, 0.000)
-scale = Vector3(1.66, 1.66, 1.66)
-script = ExtResource("2_piece")
-piece = "rock_lump_a"
-
-[node name="Spur28" type="Node3D" parent="TheSlope"]
+[node name="Spur24" type="Node3D" parent="TheSlope"]
 position = Vector3(32.8, 0.00, -51.5)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
@@ -2801,7 +2685,7 @@ scale = Vector3(1.6, 1.6, 1.6)
 script = ExtResource("2_piece")
 piece = "rock_lump_b"
 
-[node name="Spur29" type="Node3D" parent="TheSlope"]
+[node name="Spur25" type="Node3D" parent="TheSlope"]
 position = Vector3(40.3, 0.00, -46.5)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
@@ -2830,7 +2714,7 @@ scale = Vector3(1.46, 1.46, 1.46)
 script = ExtResource("2_piece")
 piece = "rock_lump_a"
 
-[node name="Spur30" type="Node3D" parent="TheSlope"]
+[node name="Spur26" type="Node3D" parent="TheSlope"]
 position = Vector3(-41.2, 0.00, -37.5)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
@@ -2859,7 +2743,7 @@ scale = Vector3(1.42, 1.42, 1.42)
 script = ExtResource("2_piece")
 piece = "rock_lump_a"
 
-[node name="Spur31" type="Node3D" parent="TheSlope"]
+[node name="Spur27" type="Node3D" parent="TheSlope"]
 position = Vector3(-43.0, 0.00, -44.0)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
@@ -3477,7 +3361,7 @@ scale = Vector3(1.08, 1.08, 1.08)
 script = ExtResource("2_piece")
 piece = "rock_lump_a"
 
-[node name="Spur32" type="Node3D" parent="TheLip"]
+[node name="Spur28" type="Node3D" parent="TheLip"]
 position = Vector3(3.5, 0.00, -74.0)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_fan", "coral_tubes")
@@ -3506,7 +3390,7 @@ scale = Vector3(1.36, 1.36, 1.36)
 script = ExtResource("2_piece")
 piece = "rock_lump_b"
 
-[node name="Spur33" type="Node3D" parent="TheLip"]
+[node name="Spur29" type="Node3D" parent="TheLip"]
 position = Vector3(9.75, 0.00, -75.0)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_fan", "coral_tubes")
@@ -3535,7 +3419,7 @@ scale = Vector3(0.92, 0.92, 0.92)
 script = ExtResource("2_piece")
 piece = "rock_lump_c"
 
-[node name="Spur34" type="Node3D" parent="TheLip"]
+[node name="Spur30" type="Node3D" parent="TheLip"]
 position = Vector3(16.0, 0.00, -72.5)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_fan", "coral_tubes")
@@ -3564,7 +3448,7 @@ scale = Vector3(1.28, 1.28, 1.28)
 script = ExtResource("2_piece")
 piece = "rock_lump_a"
 
-[node name="Spur35" type="Node3D" parent="TheLip"]
+[node name="Spur31" type="Node3D" parent="TheLip"]
 position = Vector3(34.0, 0.00, -38.5)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
@@ -3593,7 +3477,7 @@ scale = Vector3(0.96, 0.96, 0.96)
 script = ExtResource("2_piece")
 piece = "rock_lump_b"
 
-[node name="Spur36" type="Node3D" parent="TheLip"]
+[node name="Spur32" type="Node3D" parent="TheLip"]
 position = Vector3(39.0, 0.00, -38.0)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
@@ -3629,13 +3513,6 @@ rotation = Vector3(-0.105, 3.491, 0.052)
 scale = Vector3(1.0, 1.0, 1.0)
 script = ExtResource("2_piece")
 piece = "rock_spire"
-
-[node name="RockShelf6" type="Node3D" parent="TheLip"]
-position = Vector3(14.00, -15.90, -63.00)
-rotation = Vector3(0.000, 0.349, 0.000)
-scale = Vector3(1.2, 1.2, 1.2)
-script = ExtResource("2_piece")
-piece = "rock_shelf"
 
 [node name="DropFans" type="Node3D" parent="TheLip"]
 position = Vector3(-6, -27.61, -84)
@@ -3713,7 +3590,7 @@ highest = -0.5
 seen_from = 55.0
 
 [node name="LastWeed" type="Node3D" parent="TheLip"]
-position = Vector3(-2, -18.97, -57)
+position = Vector3(-2, -19.05, -57)
 script = ExtResource("3_patch")
 pieces = PackedStringArray("kelp_low", "coral_tubes")
 count = 18
@@ -3813,6 +3690,66 @@ up_walls = 0.0
 steepness = 0.3
 highest = -0.5
 seen_from = 55.0
+
+[node name="TheDarkCut" type="Node3D" parent="."]
+editor_description = "A slot in the ravine's east wall, eighteen metres down. Bare on purpose: no coral, no fish, boulders wedged over it, and one lantern burning low at the far end. ReefCut says what is in there."
+
+[node name="RockLumpC55" type="Node3D" parent="TheDarkCut"]
+position = Vector3(5.40, -15.60, -56.90)
+rotation = Vector3(0.105, 1.676, 0.000)
+scale = Vector3(2.5, 2.5, 2.5)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+in_the_way = false
+
+[node name="RockLumpB38" type="Node3D" parent="TheDarkCut"]
+position = Vector3(8.80, -16.60, -57.80)
+rotation = Vector3(0.000, 1.466, 0.140)
+scale = Vector3(2.7, 2.7, 2.7)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+in_the_way = false
+
+[node name="RockShelf7" type="Node3D" parent="TheDarkCut"]
+position = Vector3(11.90, -17.40, -58.80)
+rotation = Vector3(-0.087, 1.850, 0.000)
+scale = Vector3(1.25, 1.25, 1.25)
+script = ExtResource("2_piece")
+piece = "rock_shelf"
+in_the_way = false
+
+[node name="RockLumpA62" type="Node3D" parent="TheDarkCut"]
+position = Vector3(3.40, -19.97, -59.00)
+rotation = Vector3(0.000, 0.524, 0.000)
+scale = Vector3(1.3, 1.3, 1.3)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpB39" type="Node3D" parent="TheDarkCut"]
+position = Vector3(3.60, -19.53, -53.40)
+rotation = Vector3(0.000, 3.491, 0.000)
+scale = Vector3(1.4, 1.4, 1.4)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpC56" type="Node3D" parent="TheDarkCut"]
+position = Vector3(15.40, -27.39, -59.60)
+rotation = Vector3(0.000, 0.698, 0.000)
+scale = Vector3(1.15, 1.15, 1.15)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+in_the_way = false
+
+[node name="StoneLantern12" type="Node3D" parent="TheDarkCut"]
+position = Vector3(15.40, -26.27, -59.60)
+rotation = Vector3(0.000, 4.363, 0.087)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.5
+power = 5.0
+wakes_at = 0.0
 
 [node name="TheShyOnes" type="Node3D" parent="."]
 editor_description = "Swim through and they fold like a wave. Keep still among them and they open again, nearest last. Whelks draw down into the sand."

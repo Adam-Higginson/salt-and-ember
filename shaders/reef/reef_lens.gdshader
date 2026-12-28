@@ -65,6 +65,7 @@ void fragment() {
 	float still = surface_at(eye.xz + ray.xz * min(far, 6.0));
 	float below = still - eye.y;
 	bool out_of_it = false;
+	bool by_the_cut = cut_shows > 0.0;
 	if (ray.y > 0.0005) {
 		float up = max(below, 0.0) / ray.y;
 		if (up < far || open) {
@@ -91,11 +92,14 @@ void fragment() {
 		vec3 facing = texture(facings, bent).xyz * 2.0 - 1.0;
 		facing = normalize((INV_VIEW_MATRIX * vec4(facing, 0.0)).xyz + vec3(0.0, 0.0001, 0.0));
 		vec3 lit = light_under(spot, facing, far, t);
+		float dark = by_the_cut ? shut_in(spot) : 0.0;
+		// Never quite nothing: there is always a shape to steer by.
+		lit *= 1.0 - 0.94 * dark;
 		float hero = 1.0 - smoothstep(0.75, 1.35, distance(there, swimmer_at));
 		if (hero > 0.0) {
-			lit = mix(lit, max(lit * 1.15, vec3(1.02, 0.98, 0.90) * mix(0.55, 1.0, min(daylight, 1.0))), hero);
+			lit = mix(lit, max(lit * 1.15, vec3(1.02, 0.98, 0.90) * mix(0.55, 1.0, min(daylight, 1.0)) * (1.0 - 0.72 * dark)), hero);
 			float rim = pow(1.0 - max(dot(facing, -ray), 0.0), 2.5);
-			colour += water_glow * rim * hero * (0.05 + 0.16 * daylight);
+			colour += water_glow * rim * hero * (0.05 + 0.16 * daylight) * (1.0 - 0.5 * dark);
 		}
 		// Lamps carry their own light: only the water between takes from it.
 		float lamp_far = distance(there, lamp_spot);
@@ -109,7 +113,7 @@ void fragment() {
 	} else {
 		colour = vec3(0.0);
 	}
-	vec3 mist = haze(from, ray, far);
+	vec3 mist = by_the_cut ? haze_past_the_cut(from, ray, far) : haze(from, ray, far);
 	// Bright sand a long way off would be a pale slab hanging in the water. It goes into the haze
 	// sooner than dark shapes do, so that rocks and the chain keep their outlines.
 	colour -= max(colour - mist * 0.18, vec3(0.0)) * smoothstep(12.0, 34.0, far);
@@ -137,6 +141,9 @@ void fragment() {
 			beam = smoothstep(0.35, 1.9, beam);
 			if (beam > 0.01) {
 				beam *= sun_reaches(at, 2.0);
+				if (by_the_cut) {
+					beam *= 1.0 - shut_in(at);
+				}
 				beams += beam * sun_at(-at.y) * soaked(-at.y * 1.05 + along) * (1.0 - exp(at.y * 1.4))
 						* exp(-murk * along);
 			}

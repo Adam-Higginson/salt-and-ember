@@ -32,6 +32,26 @@ uniform float roof_known = 0.0;
 // The end of the island's sea: which way it lies (x and z), and how near it is, 0 to 1.
 uniform vec3 edge_dark = vec3(0.0, -1.0, 0.0);
 
+// The Dark Cut (ReefCut): a slot in the reef no daylight gets down. How much of it is there to be seen,
+// 0 to 1; the line it darkens along and how far from it; its room (x, z and half sizes) and roof.
+uniform float cut_shows = 0.0;
+uniform vec3 cut_mouth = vec3(0.0);
+uniform vec3 cut_darkest = vec3(0.0, -1.0, 0.0);
+uniform vec2 cut_hall = vec2(2.6, 5.2);
+uniform vec4 cut_room = vec4(0.0);
+uniform vec2 cut_roof = vec2(-13.0, -19.0);
+
+// How dark the water is at [spot], 0 to 1. ReefCut.dark_at is the same sum: change both together.
+float shut_in(vec3 spot) {
+	vec3 way = cut_darkest - cut_mouth;
+	float along = clamp(dot(spot - cut_mouth, way) / dot(way, way), 0.0, 1.0);
+	float hall = (1.0 - smoothstep(cut_hall.x, cut_hall.y, distance(spot, cut_mouth + way * along)))
+			* smoothstep(0.0, 0.8, along);
+	vec2 out_by = max(abs(spot.xz - cut_room.xy) - cut_room.zw, vec2(0.0));
+	float room = (1.0 - smoothstep(0.0, 1.5, length(out_by))) * (1.0 - smoothstep(cut_roof.y, cut_roof.x, spot.y));
+	return cut_shows * max(hall, room);
+}
+
 // What is left of [seen], [far] metres off along [ray], with the edge that near: cold and nearly
 // black out that way and down, and still the reef's own blue behind you.
 vec3 edge_shade(vec3 seen, vec3 ray, float far) {
@@ -88,6 +108,25 @@ vec3 haze(vec3 eye, vec3 ray, float far) {
 	vec3 lit = exp(falls * min(eye.y, 0.0));
 	float half_way = max(-(eye.y + ray.y * min(far, 24.0) * 0.5), 0.0);
 	return glow_at(half_way) * daylight * lit * (vec3(1.0) - exp(-rate * far)) / rate * (murk * 1.6);
+}
+
+// The same haze with the cut in the way of it: water in the dark has no light to scatter, so from inside,
+// the way out is still blue.
+vec3 haze_past_the_cut(vec3 eye, vec3 ray, float far) {
+	const float LOOKS = 7.0;
+	float near = min(far, 32.0);
+	float stride = near / LOOKS;
+	vec3 seen = vec3(0.0);
+	for (float i = 0.0; i < LOOKS; i += 1.0) {
+		float along = i * stride;
+		vec3 at = eye + ray * along;
+		seen += haze(at, ray, stride) * exp(-(soak + murk) * along)
+				* (1.0 - 0.97 * shut_in(at + ray * stride * 0.5));
+	}
+	if (far > near) {
+		seen += haze(eye + ray * near, ray, far - near) * exp(-(soak + murk) * near);
+	}
+	return seen;
 }
 
 // The sun's colour that deep: whatever the hour, only blue gets far down.

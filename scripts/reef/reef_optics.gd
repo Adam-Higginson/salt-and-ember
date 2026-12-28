@@ -90,6 +90,13 @@ func _ready() -> void:
 		_under.set_shader_parameter(part, _top.get_shader_parameter(part))
 	for paint: ShaderMaterial in _all():
 		paint.set_shader_parameter(&"caustic_net", NET)
+	_lens.set_shader_parameter(&"cut_mouth", ReefCut.MOUTH)
+	_lens.set_shader_parameter(&"cut_darkest", ReefCut.DARKEST)
+	_lens.set_shader_parameter(&"cut_hall", ReefCut.HALL)
+	var room: Vector2 = ReefCut.ROOM.get_center()
+	_lens.set_shader_parameter(&"cut_room", Vector4(room.x, room.y, ReefCut.ROOM.size.x * 0.5,
+			ReefCut.ROOM.size.y * 0.5))
+	_lens.set_shader_parameter(&"cut_roof", ReefCut.ROOF)
 	_sheet = MeshInstance3D.new()
 	_sheet.name = "Lens"
 	var quad: QuadMesh = QuadMesh.new()
@@ -179,6 +186,11 @@ func set_glow_below(at: Vector3, power: float) -> void:
 func set_edge(way: Vector2, much: float) -> void:
 	for paint: ShaderMaterial in [_lens, _under]:
 		paint.set_shader_parameter(&"edge_dark", Vector3(way.x, way.y, much))
+
+
+## How much there is to be seen of [ReefCut], 0 to 1: beyond its reach it costs nothing.
+func set_cut(shows: float) -> void:
+	_lens.set_shader_parameter(&"cut_shows", shows)
 
 
 ## A light under the water, such as a lantern: where, what colour and how strong.

@@ -541,7 +541,24 @@ ONE_SHOTS = (splash_1, splash_2, splash_3, surface_burst, surface_burst_2, surfa
              wood_step_3, shimmer,
              surf_break_1, surf_break_2, surf_break_3, surf_wash_1, surf_wash_2, surf_wash_3,
              surf_drain_1, surf_drain_2, surf_drain_3)
-LOOPS = (reef_crackle, abyss, thin, lapping, current, falls_below)
+def asleep(seconds=11.0):
+    """Something very big breathing in its sleep, felt more than heard: in, held, out, and a rest.
+
+    ReefCut.BREATH and breath_at keep the same time."""
+    own = dice(191)
+    t = times(seconds)
+    share = t / seconds
+    ease = lambda a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((share - a) / (b - a), 0, 1))
+    draws = np.sin(np.pi * np.clip(share / 0.38, 0, 1)) ** 1.5
+    lets_go = ease(0.44, 0.52) * (1 - ease(0.52, 0.92))
+    note = 41 + 5 * ease(0, 0.38) - 9 * ease(0.46, 0.9)
+    hum = tone(note) + 0.5 * tone(note * 2.01) + 0.22 * tone(note * 3.02)
+    hum = level(hum * (0.35 * draws + 1.0 * lets_go) * (1 + 0.25 * np.sin(2 * np.pi * 5.5 * t)), 1)
+    rush = two(lambda: between(noise(own, seconds), 70, 340) * draws * 0.55 + between(noise(own, seconds), 50, 210) * lets_go)
+    return done(mix(seconds, (0, np.stack([hum, hum], 1), 0.8), (0, level(rush, 1), 0.7)), high=900)
+
+
+LOOPS = (reef_crackle, abyss, thin, lapping, current, falls_below, asleep)
 
 
 def save_wav(sound, path):
