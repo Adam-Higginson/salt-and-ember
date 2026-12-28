@@ -38,6 +38,18 @@ The annotated map is drawn from the real heights by `tools/reef/draw_map.py`.
 edges close in and the heart is heard, then the sea brings you up to the top); and *warns* (the same signs, but nothing
 happens if you stay). Nobody drowns in any of them.
 
+## The waves on the shore
+
+Swell comes in from the open sea, bends to face the coast, stands up as it gets shallow, breaks, and runs up the sand.
+They come in sets, one about every six and a half seconds. The place to see them is the beach by the falls: set
+**Start At** to beach. Swim towards the sand as one lifts you and it carries you in.
+
+- **How big:** `surf_height` in `scripts/reef/reef_sea.gd`, in metres, for the biggest of a set. 0 turns them off.
+- **What they do:** `scripts/reef/reef_surf.gd` (what you float on and ride) and `shaders/reef/reef_surf.gdshaderinc`
+  (what you see) are the same sums twice. Change both together, or you will float beside the wave you see.
+- **Where they go:** `data/reef/surf.res`, baked from the shape of the bed. If the bed changes, or how fast they travel,
+  run `tools/terrain/reef/surf_map.py` and then `tools/terrain/lay_reef.gd` with `surf`; both say how at the top.
+
 ## How it is kept apart
 
 - The scene inherits `home_waters.tscn`; its seabed is its own copy (`data/terrain/home_reef`).
@@ -68,7 +80,7 @@ happens if you stay). Nobody drowns in any of them.
 - Measured on one fast PC (RTX 4090) only. On the jetty the usual frame takes about 13 to 14 ms (the original island: 10 to 13), so it fits 60 a second. The slowest frames, 17 to 35 ms, don't, there or on the original. It takes 1 to 3 ms more of the graphics card.
 - For a frame or two, as the eye crosses the surface, the far clouds show through the water.
 - No reviewer has seen the last changes to the look and the movement. The animation reviewer still found the hanging poses (hover, glide, sink) too still.
-- The breathing hole throws you straight back up if you drop into it from above: the way into the cave is from below.
+- The breathing hole only throws somebody who has been down in the passage under the falls since they were last near the top; dropping into it from above, you sink through into the cave and can swim out. Tried by scripted swimming only.
 - Pressed hard into a coral bank, the camera sees through the corals in a jumble of dots.
 - Load and quick load on the pause screen still load your real voyage, as in any scene opened with F6. The reef itself never saves.
 - The story's first deep water is the Grave. A reef before it would change that beat: a decision for the story.
