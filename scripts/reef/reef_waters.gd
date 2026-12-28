@@ -30,6 +30,10 @@ const FACES: Array[Vector3] = [Vector3(36.0, 0.0, -20.0), Vector3(-18.0, 0.0, -2
 	Vector3(-18.0, -34.0, -100.0)]
 
 # Only looks: nothing here is asked whether it can be seen.
+## See-through things ashore, drawn after the water's sheet: the falls and streams, the fire on
+## the cove's beach, and the wood on the hill, whose far trees fade.
+const SHOWS_THROUGH: Array[NodePath] = [^"Island/Lines/Stream", ^"Island/BarleyMill/Race",
+		^"CoveShore/Fire", ^"ShrineWood"]
 const UP_THE_HILL: Array[NodePath] = [^"Island/Grass", ^"Island/FarGrass", ^"Island/Meadow",
 	^"Island/RunnerField", ^"Island/KitchenField", ^"Island/BarleyField", ^"Island/BarleyMill",
 	^"Island/HeadlandHives", ^"Island/VillageDressing", ^"Island/Grime", ^"Island/Lines",
@@ -226,6 +230,10 @@ func _add_swimming() -> void:
 	# Smoke and steam are drawn after the water's sheet, and would show through the sea.
 	for smoke: Node in get_node(^"Island").find_children("*", "GPUParticles3D", true, false):
 		optics.unseen_from_under(smoke as GeometryInstance3D)
+	for shows: NodePath in SHOWS_THROUGH:
+		var place: Node = get_node_or_null(shows)
+		if place != null:
+			optics.places_unseen.append(place)
 	# So are the halos round the village's lamps.
 	for lamp: Node in find_children("*", "MeshInstance3D", true, false):
 		if _is_glow(lamp as MeshInstance3D):
@@ -279,6 +287,11 @@ func _add_swimming() -> void:
 	surf.name = "SurfSound"
 	surf.sea = sea as ReefSea
 	add_child(surf)
+	var thrown_up: ReefSurfSpray = ReefSurfSpray.new()
+	thrown_up.name = "SurfSpray"
+	thrown_up.sea = sea as ReefSea
+	thrown_up.optics = optics
+	add_child(thrown_up)
 	var guide: ReefGuide = ReefGuide.new()
 	guide.name = "Guide"
 	guide.swimmer = swimmer

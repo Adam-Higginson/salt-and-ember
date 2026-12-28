@@ -121,7 +121,7 @@ static func _fall_z(x: float, edge: float) -> float:
 
 func _look_at(place: Place) -> void:
 	var wave: ReefSurf = sea.surf_at(place.spot)
-	if _crest_passed(place.behind, wave) and wave.tall > LEAST_TALL:
+	if wave.passed_since(place.behind) and wave.tall > LEAST_TALL:
 		var size: float = clampf(wave.tall / FULL_TALL, 0.0, 1.0)
 		place.strength = lerpf(-9.0, 0.0, size) + lerpf(-4.0, 1.0, wave.broken)
 		var loud: float = (ROCK_DB if place.rock else BREAK_DB) + place.strength
@@ -131,18 +131,12 @@ func _look_at(place: Place) -> void:
 		return
 	var shore: ReefSurf = sea.surf_at(place.edge)
 	# The crest reaching the water's edge is when the run up the sand begins.
-	if _crest_passed(place.edge_behind, shore):
+	if shore.passed_since(place.edge_behind):
 		var strength: float = place.strength
 		_play("wash", WASHES, place.edge, WASH_DB + strength)
 		get_tree().create_timer(RUN_UP, false).timeout.connect(
 				_play.bind("drain", DRAINS, place.edge, DRAIN_DB + strength))
 	place.edge_behind = shore.behind
-
-
-# Whether the crest has gone by since [param before]. A jump of more than a few metres is
-# the next wave coming into view, not this one passing.
-static func _crest_passed(before: float, wave: ReefSurf) -> bool:
-	return before < 0.0 and wave.behind >= 0.0 and wave.behind - before < 2.0
 
 
 # Any of a few, never the same twice running.

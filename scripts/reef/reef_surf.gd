@@ -91,6 +91,12 @@ func catches(swims: Vector2) -> bool:
 			and behind > -2.6 and behind < 2.0
 
 
+## Whether the crest has gone by here since [param before], which was [member behind] then.
+## A jump of more than a few metres is the next wave coming into view, not this one passing.
+func passed_since(before: float) -> bool:
+	return before < 0.0 and behind >= 0.0 and behind - before < 2.0
+
+
 ## How a swimmer moves on the wave, who would move by [param swims] in still water. It pushes
 ## anyone along; whoever swims its way as it reaches them stays on its face, all the way in.
 func ride(swims: Vector2) -> Vector2:

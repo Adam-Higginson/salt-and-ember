@@ -37,6 +37,9 @@ const UNDER_IT: float = 0.0
 
 var hide_when_under: Array[Node] = []
 # By instance id: something here may be freed while it is held.
+## Places whose every part is hidden from under the water. They are looked through each time the
+## eye goes under, as some (the stream) make their parts late, or again.
+var places_unseen: Array[Node] = []
 var _unseen: Dictionary[int, float] = {}
 var _were_under: bool = false
 
@@ -194,6 +197,13 @@ func _hide_from_under(under: bool) -> void:
 	if under == _were_under:
 		return
 	_were_under = under
+	if under:
+		for place: Node in places_unseen:
+			var parts: Array[Node] = place.find_children("*", "GeometryInstance3D", true, false)
+			parts.append(place)
+			for part: Node in parts:
+				if part is GeometryInstance3D and not _unseen.has(part.get_instance_id()):
+					unseen_from_under(part as GeometryInstance3D)
 	for id: int in _unseen:
 		var drawn: GeometryInstance3D = instance_from_id(id) as GeometryInstance3D
 		if drawn != null:
