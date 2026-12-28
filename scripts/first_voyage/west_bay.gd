@@ -17,6 +17,8 @@ const SUNK_AMBER: Color = Color(0.36, 0.48, 0.36, 0.5)
 ## The painting's own evening: a low sun over the headland and a peach sky.
 const LIGHT: ReefLook = preload("res://data/reef/looks/bay_sunset.tres")
 const FLAG: Texture2D = preload("res://assets/placeholder/twins_flag.svg")
+## The one-sailed flag the painting flies on the beach and at the hut.
+const BAY_FLAG: Texture2D = preload("res://assets/placeholder/bay_flag.svg")
 const BRIDGE: String = "res://assets/third_party/tripo/bay_bridge/model.glb"
 const JETTY_ART: String = "res://assets/third_party/tripo/bay_jetty/model.glb"
 const STONE_STEP: String = "res://assets/third_party/tripo/bay_stone_step/model.glb"
@@ -389,7 +391,7 @@ func _pier() -> void:
 
 
 func _flag(foot: Vector3, high: float, wide: float, lit: bool = true,
-		stout: float = 1.0) -> void:
+		stout: float = 1.0, art: Texture2D = FLAG) -> void:
 	rod(foot - Vector3.UP * 0.46, foot + Vector3.UP * high, 0.08 * stout, oak)
 	var out: Vector3 = Vector3(BayFrame.RIGHT.x, 0, BayFrame.RIGHT.y)
 	var top: Vector3 = foot + Vector3.UP * (high - 0.16)
@@ -402,7 +404,7 @@ func _flag(foot: Vector3, high: float, wide: float, lit: bool = true,
 		for along: float in [0.14, wide]:
 			rod(top + out * (along - 0.03), top + out * (along + 0.03), 0.05 * stout, ROPE)
 	var cloth: StandardMaterial3D = StandardMaterial3D.new()
-	cloth.albedo_texture = FLAG
+	cloth.albedo_texture = art
 	cloth.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var flag: QuadMesh = QuadMesh.new()
@@ -420,8 +422,8 @@ func _flags() -> void:
 	_flag(_ground(Vector2(-31, 70.8)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-20.2, 53.4)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-3.4, 63.7)), 2.2, 1.0)
-	_flag(_ground(BayFrame.spot(-4.15, 19.95)), 4.1, 1.35, false, 1.5)
-	_flag(_ground(BayFrame.spot(20.8, 57.4)), 2.6, 1.25, false)
+	_flag(_ground(BayFrame.spot(-4.15, 19.95)), 4.1, 1.35, false, 1.5, BAY_FLAG)
+	_flag(_ground(BayFrame.spot(20.8, 57.4)), 2.6, 1.25, false, 1.0, BAY_FLAG)
 
 
 func _ground(at: Vector2) -> Vector3:

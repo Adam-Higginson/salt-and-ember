@@ -110,6 +110,8 @@ const ROOTS_REACH: float = 5.0
 const LEAF_GLOW: Color = Color(0.4, 0.42, 0.13)
 ## The painting's rock is a warm grey.
 const ROCK_TINT: Color = Color(0.92, 0.97, 0.97)
+## The rocks at the painter's feet are a browner grey.
+const WET_TINT: Color = Color(0.88, 0.86, 0.74)
 const SPRAY: Shader = preload("res://shaders/oak_spray.gdshader")
 const SPRAY_ART: Texture2D = preload("res://assets/placeholder/shrine_wood/oak_spray.png")
 ## Where each tree's leaves grow (tools/terrain/bay/leaf_spots.py).
@@ -481,7 +483,8 @@ func _rock(path: String, rock: Vector4, tall: float, sink: float) -> void:
 		ground = minf(ground, _height(rock.x + way.x * rock.z * 0.4, rock.y + way.y * rock.z * 0.4))
 	var foot: float = maxf(ground, -0.7) - rock.z * tall * sink
 	var made: ThirdPartyModel = _stand(path, BayFrame.point(rock.x, rock.y, foot),
-			Vector3(rock.z * 0.78, rock.z * tall, rock.z), rock.w, ROCK_TINT)
+			Vector3(rock.z * 0.78, rock.z * tall, rock.z), rock.w,
+			WET_TINT if path == WEED_ROCK else ROCK_TINT)
 	_bed(made, 0.12)
 	if path == DOME_ROCK:
 		# The painter's slate, a little mossy up on the bank and bare down on the sand.
