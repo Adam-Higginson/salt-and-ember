@@ -251,6 +251,34 @@ func test_you_come_down_on_a_narrow_top_and_not_past_it() -> void:
 	assert_float(_player.global_position.y).is_equal_approx(top, 0.3)
 
 
+# The stick is rarely dead straight at the wall as you go over.
+func test_pushing_along_the_wall_still_gets_you_on_to_a_wide_top() -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	await _block_of("wood", here + Vector3(0, 3, -8.0), Vector3(16, 6, 8))
+	var from: Vector3 = here + Vector3(0, 1.3, 0)
+	var aim: ClawAim = ClawAim.new(_player)
+	aim.climb_reach = 0.1
+	var caught: HookCatch = aim.find(Transform3D(
+			Basis.looking_at(here + Vector3(0, 5.7, -4.0) - from), from))
+	assert_bool(caught.has_top).is_true()
+	_player.camera_rig.yaw = 0.0
+	Input.action_press(&"use_tool")
+	Input.action_press(&"move_up")
+	assert_bool(_claw.fire_at(caught)).is_true()
+	await _until(func() -> bool: return _claw._over_left > 0.0)
+	Input.action_release(&"use_tool")
+	Input.action_release(&"move_up")
+	# A little away from the wall, but not enough to mean no.
+	_player.camera_rig.yaw = -0.25
+	Input.action_press(&"move_right")
+	await physics_ticks(_runner, 2)
+	assert_float(_player.stick_direction().z).is_between(0.1, 0.29)
+	await _until(func() -> bool: return _player.is_on_floor())
+	Input.action_release(&"move_right")
+	assert_float(_player.global_position.y).is_equal_approx(caught.top.y, 0.3)
+
+
 # Letting go of the button at once mustn't waste the shot: it takes you off the ground.
 func test_a_quick_press_from_the_ground_leaves_you_on_the_chain() -> void:
 	await _start_claws()

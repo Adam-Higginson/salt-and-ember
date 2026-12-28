@@ -79,7 +79,9 @@ var _lifts: bool = false
 var _over: Vector3 = Vector3.ZERO
 var _over_top: float = 0.0
 var _over_left: float = 0.0
-## Where you come down on a top too narrow to run on over, or INF.
+# Whether there's ground past the spot, so you may keep your speed over it.
+var _runs_on: bool = false
+## The spot on top you're being carried in over, or INF.
 var _over_stop: Vector3 = Vector3.INF
 # How long the winch has been going since you last swung free.
 var _wound: float = 0.0
@@ -702,7 +704,8 @@ func _vault(spot: Vector3) -> void:
 	_over = flat.normalized() * pace
 	_over_top = crest
 	_over_left = up / fall + OVER_LONGEST
-	_over_stop = Vector3.INF if _goes_on(spot, flat.normalized()) else spot
+	_over_stop = spot
+	_runs_on = _goes_on(spot, flat.normalized())
 
 
 # How high you must go to get in to [param spot]: rock often has a lip in front of its top.
@@ -752,6 +755,13 @@ func _carry_over(delta: float) -> void:
 	elif _over_stop != Vector3.INF and player.global_position.y > _over_top - 0.4:
 		# No further than you can get in this tick, so you stop over it and drop.
 		var left: Vector3 = (_over_stop - player.global_position).slide(Vector3.UP)
+		if _runs_on:
+			# Once you're over the edge, where you go is up to you.
+			if left.dot(_over) <= 0.0:
+				_over_left = 0.0
+			else:
+				player.fly_along(left.normalized() * _over.length())
+			return
 		player.fly_along((left / delta).limit_length(_over.length()))
 		# Nor any further by running on once you land.
 		_flat_speed = Vector3.ZERO
