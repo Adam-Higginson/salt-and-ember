@@ -17,11 +17,14 @@ const GLASS: Shader = preload("res://shaders/inn_glass.gdshader")
 const FIRE_BY_DAY: float = 0.55
 ## The light in the rooms that comes from nowhere in particular, by day and by night.
 const DAY: Color = Color(0.86, 0.8, 0.78)
-const NIGHT: Color = Color(0.5, 0.4, 0.62)
+const NIGHT: Color = Color(0.45, 0.41, 0.66)
 const DAY_FILL: float = 0.62
 const NIGHT_FILL: float = 0.85
 ## The layer for [member past], which the lights over the quay leave out: the 11th.
 const PAST_LAYER: int = 1 << 10
+## The layer for [member shell], the 12th. The lamps indoors leave it out of their shadows: the
+## inner walls and floors already stop their light, and a roof of tiles is dear to draw again.
+const SHELL_LAYER: int = 1 << 11
 ## How strongly the wood's brushwork shows outside, 1 being a small prop's.
 const GRAIN: float = 0.5
 ## When the evening sun is low enough to come in across the floor, when it is all the way in,
@@ -48,6 +51,8 @@ const SWAY: float = 0.05
 @export var panes: Node3D
 ## Walls the light on its way out to the quay passes by without whitening them.
 @export var past: Array[Node3D]
+## The outer walls and the roof.
+@export var shell: Node3D
 ## How lit the lamps are and how dark the sky is, to look at it in the editor.
 @export_range(0.0, 1.0) var lit: float = 0.0:
 	set(value):
@@ -80,6 +85,8 @@ func _ready() -> void:
 	for node: Node in panes.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).material_override = _glass
 		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for node: Node in shell.find_children("*", "MeshInstance3D", true, false):
+		(node as MeshInstance3D).layers = SHELL_LAYER
 	for part: Node3D in past:
 		for node: Node in part.find_children("*", "MeshInstance3D", true, false):
 			(node as MeshInstance3D).layers = PAST_LAYER

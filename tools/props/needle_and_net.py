@@ -720,29 +720,46 @@ def clipped(poly, p, q):
     return kept
 
 
-def flags(region, wide=.66, deep=.52):
-    """Old flagstones over [region] (a convex outline): no two alike, their corners walked round."""
+def flags(region, wide=.66, deep=.45):
+    """Old flagstones over [region] (a convex outline): rough courses, every stone its own size,
+    the joints a little askew and the corners walked round."""
     region = [Vector(p) for p in region]
+    middle = sum(region, Vector((0, 0))) / len(region)
     x0, x1 = min(p.x for p in region) - wide, max(p.x for p in region) + wide
-    z0, z1 = min(p.y for p in region) - deep, max(p.y for p in region) + deep
-    seeds, row, z = [], 0, z0
+    z, z1 = min(p.y for p in region) - .1, max(p.y for p in region) + deep
+    cells = []
+
+    def lean(x, course):
+        return .045 * noise.noise(Vector((x * .8, course * 3.7, 5)))
+
+    course = 0
     while z < z1:
-        x = x0 + R.uniform(.1, .75) * wide
+        tall = deep * R.uniform(.74, 1.24)
+        x, skew = x0 + R.uniform(0, .6) * wide, R.uniform(-.03, .03)
         while x < x1:
-            # Now and then one big slab, or two small ones where one broke.
-            luck = R.random()
-            if luck > .13:
-                seeds.append(Vector((x + R.uniform(-.17, .17) * wide, z + R.uniform(-.2, .2) * deep)))
-            if luck > .84:
-                seeds.append(seeds[-1] + Vector((R.uniform(-.1, .1), R.choice((-1, 1)) * .5)) * deep)
-            x += wide * R.uniform(.7, 1.3)
-        z, row = z + deep, row + 1
+            step, turn = wide * R.uniform(.62, 1.5), R.uniform(-.045, .045)
+            def side(at, tilt, down):
+                y = z + tall if down else z
+                return Vector((at + (tilt if down else -tilt), y + lean(at, course + down)))
+            a, b = (x, skew), (x + step, turn)
+            # Now and then a slab has cracked across, or a small pair fills the place of one.
+            if tall > .42 and R.random() > .84:
+                k = R.uniform(.4, .6)
+                l0, l1 = side(*a, 0), side(*a, 1)
+                r0, r1 = side(*b, 0), side(*b, 1)
+                ml, mr = l0.lerp(l1, k), r0.lerp(r1, k + R.uniform(-.06, .06))
+                cells += [[l0, r0, mr, ml], [ml, mr, r1, l1]]
+            else:
+                cells.append([side(*a, 0), side(*b, 0), side(*b, 1), side(*a, 1)])
+            x, skew = x + step, turn
+        z, course = z + tall, course + 1
     obs, warm = [], Vector(H("a8917c"))
-    for p in seeds:
-        cell = region[:]
-        for q in seeds:
-            if q is not p and (q - p).length < 2.4 * wide and len(cell) > 2:
-                cell = clipped(cell, p, q)
+    for cell in cells:
+        for a, b in zip(region, region[1:] + region[:1]):
+            # The far side of each edge is where the middle would be seen in a mirror.
+            out = Vector((b.y - a.y, a.x - b.x)).normalized()
+            if len(cell) > 2:
+                cell = clipped(cell, middle, middle + out * (2 * (a - middle).dot(out)))
         if len(cell) < 3:
             continue
         mid = sum(cell, Vector((0, 0))) / len(cell)
@@ -751,8 +768,8 @@ def flags(region, wide=.66, deep=.52):
         # In from the joint, then the corners cut and cut again.
         n = len(cell)
         cell = [c + (mid - c).normalized() * min(.013, (mid - c).length * .3) for c in cell]
-        for _ in range(3):
-            cell = [a + (b - a) * k for a, b in zip(cell, cell[1:] + cell[:1]) for k in (.08, .92)]
+        for cut in (R.uniform(.09, .15), .2, .25):
+            cell = [a + (b - a) * k for a, b in zip(cell, cell[1:] + cell[:1]) for k in (cut, 1 - cut)]
         n, top = len(cell), R.uniform(.004, .011)
         v, f = [], []
         for inset, y in ((0, -.05), (0, top - .011), (.006, top - .003), (.018, top)):
@@ -772,7 +789,7 @@ def flags(region, wide=.66, deep=.52):
         outward(ob)
         if ob.data.polygons[-1].normal.z < 0:
             ob.data.flip_normals()
-        c = Vector(H(R.choice(FLAGS))) * R.uniform(.9, 1.06)
+        c = Vector(H(R.choice(FLAGS))) * R.uniform(.74, 1.1)
         obs.append(kit.paint(ob, .26, 4.5, lambda p, n, c=c: tuple(c.lerp(warm,
                 max(0, min(1, .35 + noise.noise(p * 1.1))) * .36)), R.uniform(0, 99)))
     return obs

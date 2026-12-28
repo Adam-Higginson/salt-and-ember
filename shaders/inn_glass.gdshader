@@ -25,8 +25,10 @@ void fragment() {
 	float edge = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 3.0);
 	float lit = glow * outside * (0.75 + 0.3 * own);
 	ALBEDO = cool * 0.25 * (1.0 - min(lit, 1.0));
-	EMISSION = warm * lit * 1.7;
-	ALPHA = clamp(0.035 + 0.025 * wavy + edge * 0.3 + lit * 0.17, 0.0, 0.5);
+	// From the water it is a lit window. Up close it is one you look in at.
+	float far_off = smoothstep(5.0, 13.0, length(VERTEX));
+	EMISSION = warm * lit * mix(1.7, 2.8, far_off);
+	ALPHA = clamp(0.035 + 0.025 * wavy + edge * 0.3 + lit * mix(0.17, 0.34, far_off), 0.0, 0.6);
 	ROUGHNESS = 0.08;
 	SPECULAR = 0.6;
 }

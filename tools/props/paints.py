@@ -109,11 +109,19 @@ def marks():
             worn = np.asarray(Image.fromarray(luck.astype("uint8")).resize((w, h), Image.BICUBIC)) / 255.
             see = np.clip((see - .3) * 3, 0, 1) * np.clip(worn * 1.7 - .15, 0, 1)
             a[..., :3] = np.array([.80, .70, .55])
+        if name == "fallen_plaster":
+            # Its rim goes into the wall it broke from, or it looks stuck on.
+            inner = np.asarray(cell.getchannel("A").filter(ImageFilter.MinFilter(15)).filter(
+                    ImageFilter.GaussianBlur(9))) / 255.
+            see = see * np.clip(inner * 1.25, 0, 1)
         # Colour spreads under the clear part, or the edges go dark where they blur.
         solid = a[..., :3][see > .5].mean(0)
         a[..., :3] = np.where(see[..., None] > .02, a[..., :3], solid)
         a[..., 3] = np.where(see < .02, 0, see)
         Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8")).save(f"{OUT}/{name}.webp", quality=90, exact=True)
+        if name == "fallen_plaster":
+            Image.fromarray((np.clip(a[:, ::-1], 0, 1) * 255).astype("uint8")).save(
+                    f"{OUT}/{name}_other.webp", quality=90, exact=True)
 
 
 if KIND == "png":

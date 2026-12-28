@@ -36,6 +36,8 @@ A small inn on the quay, one frontage towards the cove from the bakery, where th
 - **Nell** minds the bar from 9 am to 5 pm. She walks over from her cottage, fetches things from the pantry, and sets out the supper bowls in the afternoon. You can talk to her across the counter. She hears you out before she goes home.
 - **Supper:** Kit and Fern come from their talk on the quay at about 6 pm and Bea after her walk. They sit at the table by the fire and go home at 7.10 (Fern), 7.15 (Kit) and 8.20 pm (Bea). You can see them through the window from the quay.
 - The sea and wind are hushed indoors, and the fire, crockery and voices are fainter upstairs.
+- **It looks used:** oilskins on the hooks, boots drying on the hearth, a net half mended, tallies on the slate, plaster fallen by the door, sand trodden in, and a guest's things about the room upstairs. The kettle steams over a log fire.
+- **Late in the day** the low sun comes in through the bay and the door and lies across the flags, from about 5.30 pm until dusk.
 - Saving works on both floors. Who is in comes from the clock, so nothing else about it is kept.
 
 ## After dark

@@ -21,7 +21,7 @@ const int STEPS = 26;
 const int TONGUES = 8;
 // Where each stands (back to front, along the grate), how tall and how thick, in metres.
 const vec4 STANDING[TONGUES] = vec4[](
-		vec4(-0.08, 0.00, 0.90, 0.150), vec4(0.02, -0.15, 0.66, 0.118),
+		vec4(-0.08, 0.00, 0.74, 0.150), vec4(0.02, -0.15, 0.66, 0.118),
 		vec4(-0.02, 0.16, 0.74, 0.122), vec4(0.10, 0.04, 0.46, 0.100),
 		vec4(-0.10, -0.25, 0.50, 0.090), vec4(-0.06, 0.28, 0.46, 0.088),
 		vec4(0.13, -0.10, 0.30, 0.058), vec4(0.12, 0.20, 0.32, 0.060));
@@ -101,15 +101,15 @@ void fragment() {
 		if (here <= 0.0) {
 			continue;
 		}
-		float heat = clamp(inside / 0.052, 0.0, 1.0) * (1.0 - smoothstep(0.18, 0.74, y))
+		float heat = clamp(inside / 0.076, 0.0, 1.0) * (1.0 - smoothstep(0.18, 0.74, y))
 				+ 0.1 * (m - 0.5);
-		vec3 colour = mix(edge.rgb * 1.2, body.rgb * 1.55, smoothstep(0.05, 0.42, heat));
-		colour = mix(colour, core.rgb * 2.1, smoothstep(0.58, 0.92, heat));
+		vec3 colour = mix(edge.rgb * 1.2, body.rgb * 1.35, smoothstep(0.05, 0.42, heat));
+		colour = mix(colour, core.rgb * 1.6, smoothstep(0.58, 0.92, heat));
 		float some = 1.0 - exp(-here * stride * mix(15.0, 34.0, clamp(heat, 0.0, 1.0)));
 		fire += (1.0 - cover) * some * colour;
 		cover += (1.0 - cover) * some;
 	}
 	float side = min(half_extents.y - abs(v_local.y), 1.0);
 	ALBEDO = fire * mix(0.75, 1.0, burning) * step(-1.0, side);
-	ALPHA = cover * 0.86;
+	ALPHA = cover * 0.8;
 }
