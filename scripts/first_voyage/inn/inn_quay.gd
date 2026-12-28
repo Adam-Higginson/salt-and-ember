@@ -14,6 +14,7 @@ const SHAPES: int = 4
 
 func _ready() -> void:
 	var outline: PackedVector2Array = deck.polygon
+	_bed(outline)
 	var bounds: Rect2 = Rect2(outline[0], Vector2.ZERO)
 	for point: Vector2 in outline:
 		bounds = bounds.expand(point)
@@ -46,6 +47,27 @@ func _ready() -> void:
 	material.set_shader_parameter("moss_amount", 0.85)
 	for shape: int in SHAPES:
 		_lay(shape, flags, tints, material)
+
+
+# The earth the setts are bedded in, or the sea shows between them. It runs on a little under
+# the sea wall and the first of the bakehouse's stones.
+func _bed(outline: PackedVector2Array) -> void:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for wider: PackedVector2Array in Geometry2D.offset_polygon(outline, 0.2):
+		var corners: PackedInt32Array = Geometry2D.triangulate_polygon(wider)
+		corners.reverse()
+		for corner: int in corners:
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(Vector3(wider[corner].x, -0.012, -wider[corner].y))
+	var earth: StandardMaterial3D = StandardMaterial3D.new()
+	earth.albedo_color = Color("4d4437")
+	earth.roughness = 1.0
+	var bed: MeshInstance3D = MeshInstance3D.new()
+	bed.mesh = tool.commit()
+	bed.material_override = earth
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bed)
 
 
 func _lay(shape: int, flags: Array[Transform3D], tints: Array[Color],

@@ -1084,7 +1084,7 @@ cast_shadow = 0
 
 [node name="Look" type="Node3D" parent="." node_paths=PackedStringArray("lamps", "fire", "flames", "lamp_flames", "rooms", "panes")]
 script = ExtResource("x0")
-lamps = [NodePath("BayGlow"), NodePath("MantelGlow"), NodePath("CandleGlow"), NodePath("LoftGlow"), NodePath("DoorSpill"), NodePath("BaySpill")]
+lamps = [NodePath("BayGlow"), NodePath("MantelGlow"), NodePath("CandleGlow"), NodePath("LoftGlow"), NodePath("DoorSpill"), NodePath("BaySpill"), NodePath("SillSpill")]
 fire = NodePath("FireGlow")
 flames = [NodePath("Flame0"), NodePath("Flame1"), NodePath("Flame2"), NodePath("Flame3"), NodePath("Flame4"), NodePath("Flame5"), NodePath("Flame6")]
 lamp_flames = [NodePath("BayFlame"), NodePath("MantelFlame"), NodePath("CandleFlame"), NodePath("BedsideFlame")]
@@ -1108,6 +1108,7 @@ rotation = Vector3(0, 1.6232, 0)
 [node name="Sign" parent="Look" instance=ExtResource("x8")]
 script = ExtResource("x7")
 position = Vector3(4.86, 2.88, -0.16)
+scale = Vector3(1.25, 1.25, 1.25)
 
 [node name="BayTable" parent="Look" instance=ExtResource("x9")]
 position = Vector3(-0.5, 0, 0.42)
@@ -1191,7 +1192,7 @@ rotation = Vector3(0, 3.1416, 0)
 scale = Vector3(0.62, 0.62, 0.62)
 
 [node name="HangingLantern" parent="." instance=ExtResource("x18")]
-light_energy = 1.6
+light_energy = 2.6
 light_range = 6.5
 still_light = true
 position = Vector3(1.45, 2.43, 2.3)
@@ -1366,11 +1367,11 @@ amount = 0.07
 speed = 2
 
 [node name="DoorSpill" type="SpotLight3D" parent="Look"]
-transform = Transform3D(0.9923, 0.0621, -0.1073, 0, 0.8655, 0.501, 0.124, -0.4971, 0.8588, 2.3, 2.1, 2)
+transform = Transform3D(0.9864, 0.082, -0.1425, 0, 0.8668, 0.4987, 0.1644, -0.4919, 0.855, 2.3, 2.1, 2)
 light_color = Color(1, 0.6, 0.24, 1)
-light_energy = 9
+light_energy = 20
 spot_range = 9
-spot_angle = 42
+spot_angle = 44
 spot_attenuation = 0.7
 shadow_enabled = true
 shadow_bias = 0.04
@@ -1379,11 +1380,22 @@ light_specular = 0.6
 [node name="BaySpill" type="SpotLight3D" parent="Look"]
 transform = Transform3D(1, 0, 0, 0, 0.9082, 0.4185, 0, -0.4185, 0.9082, -0.5, 2.35, 2.1)
 light_color = Color(1, 0.6, 0.24, 1)
-light_energy = 7
+light_energy = 13
 spot_range = 9
 spot_angle = 52
 spot_attenuation = 0.7
 shadow_enabled = true
+shadow_bias = 0.04
+light_specular = 0.6
+
+[node name="SillSpill" type="SpotLight3D" parent="Look"]
+transform = Transform3D(1, 0, 0, 0, 0.31, 0.9507, 0, -0.9507, 0.31, -0.5, 2.3, -1)
+light_color = Color(1, 0.6, 0.24, 1)
+light_energy = 5
+spot_range = 4.5
+spot_angle = 58
+spot_attenuation = 0.7
+shadow_enabled = false
 shadow_bias = 0.04
 light_specular = 0.6
 

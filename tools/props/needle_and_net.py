@@ -30,8 +30,8 @@ R = kit.rng(1154)
 CREAM = ["f1e3c8", "ead9bb", "f5e9d2", "e4d2b6"]
 BARE = ["c9b79f", "b9a9a0", "d3bf9c", "b0a09d", "c6b098"]
 TILES = ["bf5534", "ad4a2e", "cc6a40", "9c4233", "b84f3b", "d47b4d"]
-OAK = ["7a4526", "864d2a", "6c3b21", "905730"]
-DARK_OAK = ["5b3320", "653a24", "4f2b1b"]
+OAK = ["85603a", "91683f", "785433", "9c7346"]
+DARK_OAK = ["6a4c30", "745436", "5e4229"]
 TEAL = ["1c4859", "205163", "184052"]
 FLAGS = ["8a7f8c", "7b7282", "968a8c", "706a7c", "9b8d86", "85788a"]
 QUOIN = ["ded0b8", "cfc0ab", "e8dcc4", "c3b3a4"]
@@ -234,7 +234,7 @@ def bay_hole(u, v, grow=0.0):
 
 def sag(x, z):
     """An old roof: its ridge dips between the gables, and it lifts a little at the ends."""
-    return .04 + .13 * abs(x / 4.45) ** 2 * step(-.4, 3, z) + .06 * (noise.noise(Vector((x * .55, z * .7, 3))) + .5)
+    return .04 + .26 * abs(x / 4.45) ** 2 * step(-1.2, 2.6, z) + .07 * (noise.noise(Vector((x * .55, z * .7, 3))) + .5)
 
 
 def tile(put, x, s, wide, long, seed):
@@ -590,7 +590,7 @@ def bracket():
         curl.append((5.5 + math.cos(a) * r, y + .25 + math.sin(a) * r, z))
     obs.append(cord([(5.42, y + .15, z)] + curl, .042, "Wood", TEAL, 10, 3))
     for s in (-1, 1):
-        obs.append(cord([(x + s * .27, y + .07, z - .03), (x + s * .27, y + .035, z), (x + s * .27, y + .07, z + .03)],
+        obs.append(cord([(x + s * .3375, y + .07, z - .03), (x + s * .3375, y + .035, z), (x + s * .3375, y + .07, z + .03)],
                 .009, "Iron", IRON, 6))
     return obs
 
@@ -954,6 +954,8 @@ def bay_seat():
             obs.append(tint(ob, TEAL, .2))
     obs += [spar((ax, .87, az), (bx, .87, bz), .2, .05, "Wood", TEAL, .012) for (ax, az), (bx, bz) in
             zip([(-1.93, .06), (-1.45, -.72), (.45, -.72)], [(-1.45, -.72), (.45, -.72), (.93, .06)])]
+    # Its cheeks, from the glass back to the frame, or the quay shows past the bench ends.
+    obs += [box(x0, x1, 0, 2.52, .0, .3, "Wood", TEAL, .008) for x0, x1 in ((-2.1, -1.93), (.93, 1.1))]
     # The teal frame it opens into the room through.
     obs += [box(-2.08, -1.96, 0, 2.62, .24, .36, "Wood", TEAL, .016), box(.96, 1.08, 0, 2.62, .24, .36, "Wood", TEAL, .016),
             box(-2.14, 1.14, 2.42, 2.66, .22, .39, "Wood", TEAL, .02), box(-2.18, 1.18, 2.6, 2.68, .2, .43, "Wood", TEAL, .014)]
@@ -1017,7 +1019,7 @@ def bar():
 
 def mug(x, y, z, turn=0.0, colours=("ece3d3", "3f5f80")):
     r, h = .044, .1
-    ob = turned([(0, .001), (r * .93, .001), (r, .012), (r * 1.03, h * .5), (r, h), (r * .88, h), (r * .86, .015), (0, .012)], (x, y, z), "Glaze", colours[0], 22, .01)
+    ob = turned([(0, .001), (r * .93, .001), (r, .0115), (r, .0125), (r, .0215), (r, .0225), (r * 1.03, h * .5), (r, h - .0125), (r, h - .0115), (r, h), (r * .88, h), (r * .86, .015), (0, .012)], (x, y, z), "Glaze", colours[0], 22, .01)
     blue, white = Vector(H(colours[1])), Vector(H(colours[0]))
     kit.paint(ob, .1, 30, lambda p, n: tuple(blue if p.z - y > h - .012 or .012 < p.z - y < .022 else white), 3)
     c, s = math.cos(turn), math.sin(turn)
