@@ -20,8 +20,9 @@ const ROCK: Rect2 = Rect2(3.5, -6.0, 13.0, 14.4)
 const ROCK_LEFT: float = 0.62
 ## How deep what grows and lies on it is set in, as its sides are now less steep.
 const BEDDED: float = 0.12
-## What stood here before.
-const IN_THE_WAY: Array[NodePath] = [^"CoveShore/Boards", ^"Promenade/Wall7", ^"Promenade/Wall8"]
+## What stood here before, and a sapling up the hill that seemed to grow out of the roof.
+const IN_THE_WAY: Array[NodePath] = [^"CoveShore/Boards", ^"Promenade/Wall7", ^"Promenade/Wall8",
+		^"Island/Objects/Trees/CommonTree5_04"]
 const OLD_CLIFFS: Array[NodePath] = [^"Island/Objects/Cliffs/Formation02",
 		^"Island/Objects/Cliffs/Formation25"]
 ## The quay's last lamp hid the sign from the water.

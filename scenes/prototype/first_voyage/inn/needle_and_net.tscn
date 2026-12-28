@@ -1253,7 +1253,7 @@ rotation = Vector3(0, 3.1416, 0)
 scale = Vector3(0.62, 0.62, 0.62)
 
 [node name="HangingLantern" parent="." instance=ExtResource("x20")]
-light_energy = 2.6
+light_energy = 1.6
 light_range = 6.5
 still_light = true
 position = Vector3(1.45, 2.43, 2.3)
