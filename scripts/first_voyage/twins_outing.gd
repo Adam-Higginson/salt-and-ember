@@ -3,6 +3,8 @@ extends Node
 ## The village still owns the day. Resting or finding the leak ends the outing.
 
 signal guidance_ended
+## The twins are together on the deck and Clem has the bailer.
+signal veranda_reached
 
 const Guide = preload("res://scripts/first_voyage/hideout_guide.gd")
 const HomeShelf = preload("res://scripts/first_voyage/home_shelf/home_shelf.gd")
@@ -11,6 +13,10 @@ const Den = preload("res://scripts/first_voyage/twins_den.gd")
 const CAN = preload("res://scenes/prototype/people/watering_can.tscn")
 const STOOL = preload("res://scenes/prototype/dressing/nells_stool.tscn")
 const HUT_TIME: float = 32.0
+const SEARCH: float = HUT_TIME - 4.0
+const PICK_UP: float = SEARCH - 2.0
+const WALK_OUT: float = PICK_UP - 2.0
+const LOOK_OUT: float = WALK_OUT - 2.0
 
 enum Leg { FREE, UP_TO_HUT, AT_HUT, DOWN_TO_WATER, AT_WATER }
 
@@ -26,6 +32,8 @@ var guiding: bool:
 var _guide: Guide = Guide.new()
 var _skipped_hut: bool = false
 var _welcomed: bool = false
+var _first_home: bool = false
+var _showed_boat: bool = false
 var _leg: Leg = Leg.FREE
 var _days: VoyageDays
 var _clem: Crewmate
@@ -66,6 +74,7 @@ func begin(opening: Object) -> void:
 	first.append_array(_days.village.paths.route_in_world(start, _fork()))
 	first.append_array(_hut_path())
 	_walker.walk_via(first)
+	_guide.wait_at_summit()
 
 
 func _borrow() -> void:
@@ -80,6 +89,8 @@ func _borrow() -> void:
 	visited_hut = false
 	_skipped_hut = false
 	_welcomed = false
+	_first_home = false
+	_showed_boat = false
 	_guide.restore({})
 	# A small second bucket. The one catching the roof leak stays where it is.
 	_bailer = CAN.instantiate() as HeldProp
@@ -154,25 +165,39 @@ func _physics_process(delta: float) -> void:
 				return
 			if not _welcomed and visited_hut and nearby():
 				_welcomed = true
-				_clem.head.say("In here! Where did we put that bailer?")
+				if _first_home:
+					_clem.head.say("How did you beat me here? I’ll find the bailer.")
+				else:
+					_clem.head.say("I’ll find the bailer. I left it by the stool.")
+			# Carry out the same search on a shorter visit if the player left.
+			var before: float = _left
 			if _skipped_hut or _player.global_position.distance_to(Den.CENTRE) > 11.0:
-				_left = minf(_left, 4.0)
+				_left = minf(_left, SEARCH)
+				if _left <= WALK_OUT:
+					_left = minf(_left, 4.0)
 			_left -= delta
-			if _left <= HUT_TIME - 7.0 and _left + delta > HUT_TIME - 7.0 \
-					and _left > 5.0 and nearby() and visited_hut:
-				_clem.face_towards(DayRowing.WEST)
-				_clem.head.say("Look down past the bridge. Our boat’s still there!")
-			if _left < 4.0 and _home.clem.at_home:
+			if _left <= SEARCH and before > SEARCH:
 				_home.clem.leave()
-				if nearby() and visited_hut:
-					_clem.head.say("I’ll take the steps. Bet you know a quicker way down!")
-				_walker.walk_to_point(_den.to_global(Vector3(0.88, 0, 0.1)),
-						_den.global_basis.z)
-			if _left < 2.0 and _left + delta >= 2.0:
+				_walker.speed = _usual_speed
+				var stool: Vector3 = _den.to_global(Vector3(0.88, 0, 0.1))
+				_walker.walk_to_point(stool, _bailer.global_position - stool)
+			if _left <= PICK_UP and before > PICK_UP:
 				_clem.face_towards(_bailer.global_position)
 				_bailer.take(_clem.get_node(^"Model/Character") as CharacterModel)
+			if _left <= WALK_OUT and before > WALK_OUT:
+				var rail: Vector3 = _den.to_global(Vector3(0.38, 0, 1.45))
+				_walker.walk_to_point(rail, DayRowing.WEST - rail)
+			if _left <= LOOK_OUT and _left > 5.0 and not _showed_boat \
+					and visited_hut and nearby() and not _walker.is_walking:
+				_showed_boat = true
+				_clem.face_towards(DayRowing.WEST)
+				_clem.head.say("Got it! Look down past the bridge. See our boat?")
+				veranda_reached.emit()
+			if _left <= 4.0 and before > 4.0 and nearby() and visited_hut:
+				_clem.head.say("I’ll take the steps. Bet you know a quicker way down!")
 			if _left <= 0.0:
 				_leg = Leg.DOWN_TO_WATER
+				_guide.finish()
 				var path: PackedVector3Array = _hut_path()
 				path.remove_at(path.size() - 1)
 				path.reverse()
@@ -218,6 +243,7 @@ func _check_destination() -> void:
 	# A player at the foot of the crag can be directly below the deck.
 	if here.distance_to(Den.CENTRE) < 4.2 and here.y >= Den.ENTRY.y:
 		visited_hut = true
+		_first_home = _leg == Leg.UP_TO_HUT and not nearby()
 	elif here.distance_to(DayRowing.WEST) < 13.0 and here.y < 4.0:
 		_skipped_hut = true
 	else:
@@ -240,6 +266,7 @@ func discovered() -> void:
 		_home.clem.leave()
 	_walker.stop()
 	_walker.speed = _usual_speed
+	(_clem.get_node(^"Model/Character") as CharacterModel).walking_speed = _usual_speed
 	_walker.personal_space = _usual_space
 	_bailer.drop()
 	_bailer.queue_free()
@@ -257,7 +284,8 @@ func snapshot() -> Dictionary:
 		route.append([point.x, point.y, point.z])
 	return {"leg": _leg, "feet": [feet.x, feet.y, feet.z], "yaw": _clem.rotation.y,
 			"route": route, "guide": _guide.snapshot(), "left": _left, "visited": visited_hut,
-			"bypassed": _skipped_hut, "welcomed": _welcomed}
+			"bypassed": _skipped_hut, "welcomed": _welcomed,
+			"first_home": _first_home, "showed_boat": _showed_boat}
 
 
 func restore(data: Dictionary) -> void:
@@ -274,11 +302,15 @@ func restore(data: Dictionary) -> void:
 	visited_hut = data.get("visited", false)
 	_skipped_hut = data.get("bypassed", _leg >= Leg.DOWN_TO_WATER)
 	_welcomed = data.get("welcomed", false)
+	_first_home = data.get("first_home", false)
+	_showed_boat = data.get("showed_boat", false)
 	_clem.global_position = _vector(feet)
 	_clem.rotation.y = data.get("yaw", 0.0)
 	_clem.reset_physics_interpolation()
-	_home.clem.at_home = _leg == Leg.AT_HUT and _left >= 4.0
-	if _leg >= Leg.DOWN_TO_WATER or (_leg == Leg.AT_HUT and _left < 2.0):
+	_home.clem.at_home = _leg == Leg.AT_HUT and _left > SEARCH
+	if _leg == Leg.AT_HUT and _left <= SEARCH:
+		_walker.speed = _usual_speed
+	if _leg >= Leg.DOWN_TO_WATER or (_leg == Leg.AT_HUT and _left <= PICK_UP):
 		_bailer.hold_now(_clem.get_node(^"Model/Character") as CharacterModel)
 	var path: PackedVector3Array = PackedVector3Array()
 	for point: Array in data.get("route", []):

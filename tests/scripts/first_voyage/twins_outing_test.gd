@@ -25,6 +25,11 @@ func test_errand_can_resume_ahead_of_you_and_releases_the_day() -> void:
 	await physics_ticks(runner, 20)
 	# The walker settles vertically onto the path on its first tick.
 	assert_float((run.clem.global_position - start).slide(Vector3.UP).length()).is_less(0.5)
+	# Turning at the glass doesn't count as leaving. A reload keeps the invitation open.
+	assert_bool(walker.is_waiting).is_true()
+	run.outing.restore(run.outing.snapshot())
+	await physics_ticks(runner, 4)
+	assert_bool(walker.is_waiting).is_true()
 	start = run.clem.global_position
 	run._place(start + Vector3.RIGHT * 2.0)
 	await physics_ticks(runner, 15)
@@ -35,6 +40,14 @@ func test_errand_can_resume_ahead_of_you_and_releases_the_day() -> void:
 	run._place(from + ahead * 0.9)
 	await physics_ticks(runner, 28)
 	assert_float((run.clem.global_position - from).dot(ahead)).is_greater(0.9)
+	# Walk, sprint, slow down again without changing the walker's moving state.
+	var model: CharacterModel = run.clem.get_node(^"Model/Character") as CharacterModel
+	run._place(run.clem.global_position + Vector3.RIGHT * 5.0)
+	for speed: float in [0.0, walker.lead_run_speed, 0.0]:
+		run.player.velocity = Vector3.LEFT * speed
+		run.outing._guide.tick(1.0)
+		assert_float(model.walking_speed).is_equal(walker.speed)
+		assert_bool(walker.speed >= model.run_from).is_equal(speed > 0.0)
 	run._place(IslandRun.LOOKOUT)
 	var saved: Vector3 = run.clem.global_position
 	run._save()
@@ -62,6 +75,8 @@ func test_errand_can_resume_ahead_of_you_and_releases_the_day() -> void:
 	assert_bool(run.outing.visited_hut).is_true()
 	assert_bool(run.outing.guiding).is_false()
 	assert_bool(run.days.pages.written.has(DayPages.HIDEOUT)).is_true()
+	# The staged arrival skipped the walk which normally updates the last safe ground.
+	run.safe = run.player.global_position
 	run._save()
 	assert_bool(run._load_checkpoint()).is_true()
 	assert_bool(run.outing.visited_hut).is_true()
@@ -79,6 +94,19 @@ func test_errand_can_resume_ahead_of_you_and_releases_the_day() -> void:
 	assert_bool(run.notes.page.visible).is_false()
 	await physics_ticks(runner, 2)
 	assert_bool(run.outing.snapshot() == at_hut).is_false()
+	# The veranda invitation survives loading with the bailer already picked up.
+	var calls: Array[int] = []
+	run.outing.veranda_reached.connect(func() -> void: calls.append(1))
+	run.outing._physics_process(7.0)
+	run._save()
+	assert_bool(run._load_checkpoint()).is_true()
+	run.outing._physics_process(2.0)
+	walker._physics_process(3.0)
+	run.outing._physics_process(2.0)
+	assert_int(calls.size()).is_equal(1)
+	run.outing.restore(run.outing.snapshot())
+	run.outing._physics_process(2.0)
+	assert_int(calls.size()).is_equal(1)
 	run.outing._physics_process(100.0)
 	walker._physics_process(100.0)
 	await physics_ticks(runner, 2)
