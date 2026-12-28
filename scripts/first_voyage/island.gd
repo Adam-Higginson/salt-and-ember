@@ -540,6 +540,9 @@ func _load_checkpoint() -> bool:
 	days.unpack(book, course)
 	_restore_boat(data)
 	home.unpack()
+	# The story's own schedules put people where they start as its flags come back (Fern, in the
+	# garden): the hour has them after that.
+	days.village.settle()
 	if not _aboard():
 		_place(safe)
 	supplies.refresh()

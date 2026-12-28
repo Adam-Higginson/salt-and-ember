@@ -134,7 +134,7 @@ puts_at = NodePath("../../../InnThings/OnTheBar")
 [node name="Bar" type="Marker3D" parent="Nell"]
 transform = Transform3D(-0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0000, 13.050, 1.620, 15.950)
 script = ExtResource("2")
-from = "09:45"
+from = "10:15"
 what = "minds the bar at the Needle & Net"
 work = true
 

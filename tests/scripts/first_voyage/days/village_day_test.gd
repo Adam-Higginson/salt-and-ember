@@ -465,6 +465,25 @@ func test_a_voyage_kept_on_either_floor_of_the_inn_comes_back_there() -> void:
 	await _check_tool_cleanup()
 
 
+func test_loading_finds_everybody_where_the_hour_has_them() -> void:
+	_run.rowing.restore({"aboard": false})
+	var village: VillageDay = _run.days.village
+	for minute: int in [NOON, 18 * 60 + 45, LATE] as Array[int]:
+		_run.days.go_to(minute)
+		var were: Dictionary[StringName, Vector3] = {}
+		for who: VillageDay.Resident in village.residents.values():
+			if village.is_about(who.name):
+				were[who.name] = who.body.global_position
+		_run._save()
+		_run.days.go_to(9 * 60)
+		assert_bool(_run._load_checkpoint()).is_true()
+		for who: VillageDay.Resident in village.residents.values():
+			assert_bool(village.is_about(who.name)).is_equal(were.has(who.name))
+			if were.has(who.name):
+				assert_float(who.body.global_position.distance_to(were[who.name])).is_less(0.5)
+	await _check_tool_cleanup()
+
+
 func _at_the_inn(who: Node3D) -> bool:
 	return _run.inn.public_floor.covers(who.global_position)
 
