@@ -211,6 +211,8 @@ func _check_dry_crossing(world: ReefWaters) -> void:
 func _check_everything_is_rooted(world: HomeWaters) -> void:
 	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	var bay: Node = world.get_node("WestBay")
+	var den: Node3D = world.get_node("TwinsDen") as Node3D
+	var under_the_hut: int = 0
 	var floating: int = 0
 	var seen: int = 0
 	for node: Node in bay.get_node("BayPlanting").get_children():
@@ -232,8 +234,12 @@ func _check_everything_is_rooted(world: HomeWaters) -> void:
 						+ GroundSnap.height_at(terrain, at.x + way.x, at.z + way.y):
 					floating += 1
 					break
+			var indoors: Vector3 = den.to_local(Vector3(at.x, den.global_position.y, at.z))
+			if absf(indoors.x) < TwinsDen.SIZE.z * 0.5 and absf(indoors.z) < TwinsDen.SIZE.x * 0.5:
+				under_the_hut += 1
 	assert_int(seen).is_greater(0)
 	assert_int(floating).is_zero()
+	assert_int(under_the_hut).is_zero()
 	var brooks: Array[Node] = bay.find_children("*", "StreamWater", true, false)
 	assert_int(brooks.size()).is_equal(1)
 	assert_float((brooks[0] as StreamWater).bottom).is_less(0.1)

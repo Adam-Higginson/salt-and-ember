@@ -44,18 +44,25 @@ const CLIFFS: Array[Vector4] = [
 	Vector4(15, 48.8, 12.5, 0), Vector4(19.2, 51.6, 9, 24), Vector4(9.4, 48, 7, -18),
 	Vector4(22.4, 58.5, 13, 66), Vector4(23.2, 68, 14, 95), Vector4(12.6, 40.6, 12, -6),
 	Vector4(17.2, 42.4, 10.5, 18), Vector4(22, 45.6, 8, 40), Vector4(7.4, 41.2, 7.5, -16),
-	Vector4(43.7, 95, 7, 0), Vector4(49.6, 97, 2.6, 40)]
-const CLIFF_FOOT: Array[float] = [4.6, 4.2, 5.2, 0.6, 0.1, -0.2, -0.6, -1.0, 0.2, -2.4, -2.4]
-const CLIFF_TALL: Array[float] = [7.6, 8.4, 3.6, 12.9, 13.4, 6.9, 6.7, 3.6, 5.4, 5.8, 3.2]
+	Vector4(92, 200, 13, 0), Vector4(101, 203, 5, 40),
+	Vector4(21.6, 51.2, 7.5, 38)]
+const CLIFF_FOOT: Array[float] = [4.6, 4.2, 5.2, 0.6, 0.1, -0.2, -0.6, -1.0, 0.2, -1.6, -1.4, 0.4]
+const CLIFF_TALL: Array[float] = [7.6, 8.4, 3.6, 12.9, 13.4, 6.9, 6.7, 3.6, 5.4, 8.6, 3.4, 9.2]
 ## The headland itself, shaped from the painting.
 const HEADLAND: String = "res://assets/third_party/tripo/bay_headland/model.glb"
 ## Which of the cliffs are the sheer kind.
-const SHEER: Array[int] = [9]
+const SHEER: Array[int] = []
+## Which stand full in the low sun, and would go white in it.
+const SUNLIT: Array[int] = [3, 4, 11]
 ## Rocks along the tide and up the brook: right, ahead, width, turn.
 const ROCKS: Array[Vector4] = [
 	Vector4(8.4, 36.6, 3.0, 0), Vector4(11.6, 35.2, 3.4, 172), Vector4(16.2, 36.2, 3.8, 14),
 	Vector4(20.4, 37.8, 4.0, 190), Vector4(24.8, 41, 4.4, 30), Vector4(28.2, 45.2, 3.6, 215),
-	Vector4(12.9, 31.8, 3.2, 0), Vector4(30, 51, 3.4, 60), Vector4(6.4, 37.4, 3.2, -10),
+	Vector4(12.9, 31.8, 3.2, 0), Vector4(30, 51, 3.4, 60),
+	Vector4(-10.0, 17.6, 2.2, 40), Vector4(-9.6, 25.6, 2.2, 100),
+	Vector4(9.6, 35.4, 4.4, 20), Vector4(12.9, 36.0, 5.0, 190), Vector4(15.4, 38.4, 5.4, 8),
+	Vector4(18.8, 40.2, 5.4, 205), Vector4(22.4, 42.4, 5.4, 26), Vector4(25.8, 45.6, 4.6, 200),
+	Vector4(11.2, 37.6, 4.0, 100), Vector4(13.4, 34.4, 2.0, 60), Vector4(6.4, 37.4, 3.2, -10),
 	Vector4(2.6, 35.8, 2.2, 160), Vector4(-2.4, 34.6, 2.0, 30), Vector4(3.4, 38.6, 2.6, 200),
 	Vector4(-5.2, 39.2, 2.2, 0), Vector4(-0.4, 39.4, 2.4, 180), Vector4(-6.4, 42.9, 2.2, 20),
 	Vector4(-0.4, 44.6, 2.0, 200), Vector4(-11.5, 24.6, 2.6, 0), Vector4(-6.4, 27.2, 1.5, 90),
@@ -83,6 +90,10 @@ const DOMES: Array[Vector4] = [
 	Vector4(6.4, 18.4, 2.0, -0.2), Vector4(5.9, 9.2, 1.7, -0.12), Vector4(0.9, 15.6, 0.7, -0.08),
 	# The frog's.
 	Vector4(2.9, 29.6, 1.25, 0.74)]
+## The mossy boulders on the bank beside the brook: right, ahead, width, turn.
+const BANK: Array[Vector4] = [
+	Vector4(0.8, 36.6, 3.4, 10), Vector4(3.0, 38.4, 3.6, 120), Vector4(5.2, 39.6, 3.2, 230),
+	Vector4(1.6, 40.6, 3.0, 60), Vector4(-7.0, 38.6, 2.2, 20)]
 ## Flowers: right, ahead, height, how far a clump spreads.
 const FOXGLOVES: Array[Vector4] = [
 	Vector4(-10.7, 19.4, 2.3, 0.5), Vector4(-11.2, 21, 2.2, 0.6), Vector4(-10.0, 18.2, 1.8, 0.4),
@@ -96,8 +107,8 @@ const PARSLEY: Array[Vector4] = [
 const ROOTS_REACH: float = 5.0
 ## The light that comes through leaves with the sun behind them.
 const LEAF_GLOW: Color = Color(0.4, 0.42, 0.13)
-## The painting's rock is greyer than the models came.
-const ROCK_TINT: Color = Color(0.84, 0.95, 1.04)
+## The painting's rock is a warm grey.
+const ROCK_TINT: Color = Color(0.92, 0.97, 0.97)
 const SPRAY: Shader = preload("res://shaders/oak_spray.gdshader")
 const SPRAY_ART: Texture2D = preload("res://assets/placeholder/shrine_wood/oak_spray.png")
 ## Where each tree's leaves grow (tools/terrain/bay/leaf_spots.py).
@@ -133,9 +144,16 @@ const SPREADS: Dictionary[String, float] = {
 ## Steeper than this a plant is not laid along the ground any further: it is sunk instead.
 const STEEPEST: float = 1.3
 const STEEPEST_GRASS: float = 2.4
+const STEEPEST_FLOWER: float = 0.45
+## The bay's green is a deep one, with the light only on its tips.
+const DEEP_GREEN: Color = Color(0.7, 0.83, 0.62)
 ## The most a plant is sunk to meet uneven ground, as a share of its height. Past that it is
 ## left out, or grass grows there and not a fern.
 const DEEPEST: float = 0.3
+## How many plants side by side cross the bay, from the giant oak to beyond the hut.
+const ACROSS: int = 74
+## Where the hut stands, in metres right and ahead: nothing grows up through its floor.
+const HUT: Rect2 = Rect2(14.7, 57.2, 7.6, 5.6)
 
 ## The most a tree or rock is let down to reach the ground on its downhill side.
 const LET_DOWN: float = 4.0
@@ -183,12 +201,15 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 		var cliff: Vector4 = CLIFFS[i]
 		var face: ThirdPartyModel = _stand(CRAG if i in SHEER else CLIFF,
 				BayFrame.point(cliff.x, cliff.y, CLIFF_FOOT[i]),
-				Vector3(cliff.z * 0.62, CLIFF_TALL[i], cliff.z), cliff.w, ROCK_TINT)
+				Vector3(cliff.z * 0.62, CLIFF_TALL[i], cliff.z), cliff.w,
+				ROCK_TINT * (Color(0.5, 0.46, 0.46) if i in SUNLIT else Color.WHITE))
 		_make_solid(face)
 	for rock: Vector4 in ROCKS:
 		_rock(SHORE_ROCK, rock, 0.42, 0.24)
 	for rock: Vector4 in FALLS:
 		_rock(SHORE_ROCK, rock, 0.72, 0.42)
+	for rock: Vector4 in BANK:
+		_rock(MOSS_BOULDER, rock, 0.55, 0.3)
 	for rock: Vector4 in WEEDED:
 		_rock(WEED_ROCK, rock, 0.8, 0.2)
 	for dome: Vector4 in DOMES:
@@ -467,20 +488,21 @@ func _flowers() -> void:
 		_clump(plants, COW_PARSLEY, clump, 4)
 	# Ferns and long grass fill the banks, thickest beside the path, the stair and the brook.
 	# One to a square, somewhere in it, so no bare patch is left by chance.
-	for i: int in 56 * 124:
-		var right: float = -17.0 + (i % 56 + _random.randf()) * 0.54
-		var ahead: float = 9.5 + (floori(i / 56.0) + _random.randf()) * 0.54
+	for i: int in ACROSS * 124:
+		var right: float = -17.0 + (i % ACROSS + _random.randf()) * 0.54
+		var ahead: float = 9.5 + (floori(i / float(ACROSS)) + _random.randf()) * 0.54
 		var at: Vector2 = BayFrame.spot(right, ahead)
 		var height: float = _height(right, ahead)
 		if height < 0.25 or not _grows_at(at, height) or _by_the_path(right, ahead) \
-				or Wildlife.keeps_clear(right, ahead):
+				or Wildlife.keeps_clear(right, ahead) \
+				or HUT.has_point(Vector2(right, ahead)):
 			continue
 		var steep: float = absf(_height(right, ahead + 0.6) - height) \
 				+ absf(_height(right + 0.6, ahead) - height)
 		# Low beside a path, so nothing stands up into the camera that follows.
 		var from_path: float = off_paths(Vector2(right, ahead))
 		var kind: String = FERN_BANK if from_path > 2.4 \
-				and _random.randf() < 0.07 + steep * 0.2 else GRASS
+				and _random.randf() < 0.07 + steep * 0.2 + _shade_of(right, ahead) else GRASS
 		var lush: float = 1.0 if ahead < 49.0 else lerpf(1.0, 1.9, smoothstep(3.0, 6.0, from_path))
 		var tall: float = _random.randf_range(0.4, 0.75 if kind == FERN_BANK else 0.8) * lush
 		var turn: float = _random.randf() * 360.0
@@ -509,6 +531,12 @@ func _flowers() -> void:
 		_leafy.append(sound)
 	# The planters draw what they grow once this frame is done.
 	_bring_to_life.call_deferred(growth)
+
+
+# The damp bank beside the falls is ferns more than grass.
+func _shade_of(right: float, ahead: float) -> float:
+	return 0.5 * smoothstep(-1.0, 1.0, right) * smoothstep(33.0, 35.0, ahead) \
+			* (1.0 - smoothstep(43.0, 45.0, ahead))
 
 
 # Leaves against your legs, louder the faster you go.
@@ -547,6 +575,15 @@ func _bring_to_life(growth: UnderstoryPlanter) -> void:
 					_parting.tend(paint, 0.9)
 
 
+# Petals keep their own colours.
+static func _in_flower(paint: ShaderMaterial) -> bool:
+	var art: Texture2D = paint.get_shader_parameter(&"albedo_texture")
+	if art == null:
+		return false
+	return art.resource_path.begins_with(FOXGLOVE.get_base_dir()) \
+			or art.resource_path.begins_with(COW_PARSLEY.get_base_dir())
+
+
 func _alive(source: Mesh, paints: Dictionary[Material, ShaderMaterial]) -> Mesh:
 	var mesh: Mesh = source.duplicate() as Mesh
 	for surface: int in mesh.get_surface_count():
@@ -558,6 +595,9 @@ func _alive(source: Mesh, paints: Dictionary[Material, ShaderMaterial]) -> Mesh:
 			for setting: StringName in ALIVE:
 				paint.set_shader_parameter(setting, ALIVE[setting])
 			paint.set_shader_parameter(&"model_base", mesh.get_aabb().position.y)
+			if not _in_flower(was):
+				var tint: Color = was.get_shader_parameter(&"tint")
+				paint.set_shader_parameter(&"tint", tint * DEEP_GREEN)
 			paints[was] = paint
 			_growth.append(paint)
 			_parting.tend(paint, 1.15)
@@ -577,7 +617,10 @@ func _clump(plants: Array[Dictionary], model: String, clump: Vector4, count: int
 func _plant(plants: Array[Dictionary], model: String, at: Vector2, tall: float,
 		turn: float) -> bool:
 	var reach: float = SPREADS[model] * tall
-	var lie: Vector3 = _lie(at, reach, STEEPEST_GRASS if model == GRASS else STEEPEST)
+	var most: float = STEEPEST_GRASS if model == GRASS else STEEPEST
+	if model in [FOXGLOVE, COW_PARSLEY]:
+		most = STEEPEST_FLOWER
+	var lie: Vector3 = _lie(at, reach, most)
 	if lie.z > tall * DEEPEST:
 		return false
 	plants.append({"model": model, "pos": Vector3(at.x, 0, at.y), "height": tall, "yaw": turn,
@@ -613,7 +656,7 @@ func _by_the_path(right: float, ahead: float) -> bool:
 	if _off(WOOD_PATH, Vector2(right, ahead)) < 1.4:
 		return true
 	return _off(HUT_PATH, Vector2(right, ahead)) < 1.5 \
-			or (_off(HUT_PATH, Vector2(right, ahead + 1.0)) < 1.9 \
+			or (right < 13.0 and _off(HUT_PATH, Vector2(right, ahead + 1.0)) < 1.9 \
 			and _height(right, ahead) > _height(right, ahead + 1.0) - 0.7)
 
 

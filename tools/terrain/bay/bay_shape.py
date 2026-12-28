@@ -21,9 +21,10 @@ EYE, FOCAL, HORIZON = 4.2, 1330.0, 430.0
 GRASS, ROCK, WET_ROCK, EARTH, STREAM_BED, SAND, AUTO = 0, 1, 2, 5, 6, 8, 255
 
 # The waterline, land on the left, from beside the painter round the headland and behind it.
-SHORE = [(-5, -22), (-3, -12), (-1.4, -4), (-1.6, 3), (-3.3, 9.8), (-4.5, 11.9), (-5.0, 13),
-         (-4.9, 16), (-4.0, 20.5), (-2.7, 23.5), (0.8, 27), (5.3, 30.4), (11.4, 32.9), (15, 35),
-         (19, 37.2), (24, 40), (27, 45), (28.5, 53), (30, 61), (28.5, 70), (23, 79), (14, 86),
+SHORE = [(-5, -22), (-3, -12), (-1.0, -4), (-0.2, 3), (-0.4, 8.0), (-1.0, 9.6), (-2.0, 10.6),
+         (-3.0, 11.7), (-3.7, 13), (-4.2, 15), (-4.0, 17), (-3.3, 19), (-2.7, 21.5), (-1.7, 24),
+         (0.6, 27), (4.8, 30.4), (11, 32.9), (13.6, 36.2),
+         (17.6, 39), (23.4, 42.2), (26.6, 46), (28.5, 53), (30, 61), (28.5, 70), (23, 79), (14, 86),
          (4, 92), (-10, 96), (-60, 96), (-60, -22)]
 # The grass and sand between the sea and the cliffs: right, ahead, height.
 GROUND = [
@@ -124,6 +125,8 @@ def shape(base):
                       + 60 * smooth(0, 3, r - 12))
     # Behind the cove by the jetty the bank rolls down to the sand.
     roll = smooth(5, 7.5, -r) * (1 - smooth(18, 23, d))
+    # All but the painter's flower bank, which stands up beside the giant oak.
+    roll *= 1 - 0.85 * smooth(5.4, 11.8, -r) * smooth(9.5, 20, d)
     easy = 0.02 + 0.085 * np.maximum(shore, 0) + 3.2 * smooth(3.5, 14, shore) + 60 * smooth(14, 22, shore)
     land = land + (np.minimum(land, easy) - land) * roll
     out = np.maximum(-shore, 0)
@@ -157,17 +160,19 @@ def shape(base):
     ground = np.where(height < ground, ground + (height - ground) * dug, ground)
     ground = np.where((gap < wide * 0.8) & (d > 33), np.minimum(ground, height), ground)
 
-    sandy = (ground < 1.42 + 0.22 * ripple) & (shore < 9.5 + ripple) & (d < 37.5) & (r < 14)
+    sandy = (ground < 1.42 + 0.22 * ripple) & (shore < 9.5 + ripple) & (d < 37.5) & (r < 11)
     # Turf comes down between the path and the beach, and along the painter's left.
     sandy &= ~((d > 25 + 0.6 * ripple) & (r < -3.4 + 0.5 * ripple - 0.25 * (32 - d)))
     sandy &= ~((r < -7.0 - 0.45 * np.maximum(16 - d, 0) + 0.4 * ripple) & (d > 9.5) & (ground > 0.75))
+    sandy &= ~((r < -7.4) & (d > 13.5 + 0.5 * ripple))
     where = np.where(sandy | (shore <= 0), SAND, where)
     where = np.where((off_high > 0.1) & (off_high < 1.7) & (shore > 0) & (r > 10), ROCK, where)
     where = np.where((off_shelf > 0.0) & (shore > 0) & (r > 7.5), ROCK, where)
+    where = np.where((r >= 11) & (shore > 0) & (ground < 1.6) & (d < 60), ROCK, where)
     where = np.where((off_high <= 0.1) & (d > 44) & (r > 6), GRASS, where)
     where = np.where((on_path < 0.95 + 0.12 * ripple) & (ground > 0.9), np.where(d < 58, SAND, EARTH), where)
     where = np.where((gap < wide * 0.95) & (d > 33), STREAM_BED, where)
-    where = np.where((where == AUTO) & (d < 78) & (r > -17) & (r < 14), GRASS, where)
+    where = np.where((where == AUTO) & (d < 78) & (r > -27) & (r < 14), GRASS, where)
     where = np.where(touched, where, -1)
     return ground, where, touched
 

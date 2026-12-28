@@ -78,9 +78,9 @@ func _part_the_fog(banks: GeometryInstance3D) -> void:
 func _green(world: HomeWaters) -> void:
 	for path: String in ["Island/Grass", "Island/FarGrass"]:
 		var grass: IslandGrass = world.get_node(path) as IslandGrass
-		grass.tip_lush = Color(0.42, 0.56, 0.17)
-		grass.tip_dry = Color(0.62, 0.6, 0.2)
-		grass.body_color = Color(0.26, 0.4, 0.13)
+		grass.tip_lush = Color(0.36, 0.5, 0.14)
+		grass.tip_dry = Color(0.56, 0.54, 0.16)
+		grass.body_color = Color(0.17, 0.3, 0.1)
 		grass.sheen_color = Color(0.52, 0.56, 0.24)
 		grass.backlight = 0.3
 		grass.rooted = 1.0
