@@ -36,6 +36,8 @@ const CLIPS: Dictionary[StringName, String] = {
 	&"Hook_Fly": "res://assets/placeholder/anims/hook/Hook_Fly.glb",
 	&"Hook_Stop": "res://assets/placeholder/anims/hook/Hook_Stop.glb",
 	&"Hook_Hang": "res://assets/placeholder/anims/hook/Hook_Hang.glb",
+	&"Hook_Shimmy": "res://assets/placeholder/anims/hook/Hook_Shimmy.glb",
+	&"Hook_Shimmy_L": "res://assets/placeholder/anims/hook/Hook_Shimmy_L.glb",
 	&"Hook_Climb": "res://assets/placeholder/anims/hook/Hook_Climb.glb",
 	&"Hook_Kick": "res://assets/placeholder/anims/hook/Hook_Kick.glb",
 	&"Hook_Kick_L": "res://assets/placeholder/anims/hook/Hook_Kick_L.glb",

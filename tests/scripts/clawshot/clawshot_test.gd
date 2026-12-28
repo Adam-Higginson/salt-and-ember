@@ -251,6 +251,91 @@ func test_you_come_down_on_a_narrow_top_and_not_past_it() -> void:
 	assert_float(_player.global_position.y).is_equal_approx(top, 0.3)
 
 
+# A wall you hang against, with no edge to go over: here you'd once hung with nowhere to go.
+func _hang_at_a_wall() -> Vector3:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	await _block_of("wood", here + Vector3(0, 10, -5.5), Vector3(24, 20, 1))
+	var caught: HookCatch = _hold(here + Vector3(0, 9, -5))
+	caught.out = Vector3.BACK
+	_player.camera_rig.yaw = 0.0
+	Input.action_press(&"use_tool")
+	assert_bool(_claw.fire_at(caught)).is_true()
+	await _until(func() -> bool: return _claw.state == Grapple.State.HANGING)
+	Input.action_release(&"use_tool")
+	await physics_ticks(_runner, 40)
+	return _player.global_position
+
+
+func test_pulling_back_at_a_wall_lets_you_down_the_chain_and_pushing_climbs_it() -> void:
+	var hung: Vector3 = await _hang_at_a_wall()
+	Input.action_press(&"move_down")
+	await physics_ticks(_runner, 60)
+	Input.action_release(&"move_down")
+	var low: float = _player.global_position.y
+	assert_float(low).is_less(hung.y - 1.5)
+	# It stays as long as you made it.
+	await physics_ticks(_runner, 60)
+	assert_float(_player.global_position.y).is_equal_approx(low, 0.3)
+	Input.action_press(&"move_up")
+	await physics_ticks(_runner, 60)
+	Input.action_release(&"move_up")
+	assert_float(_player.global_position.y).is_greater(low + 0.8)
+	assert_bool(_claw._held).is_true()
+
+
+# You fetch up under a bulge in the rock, before the winch has you clear of what's below the claw.
+func test_you_can_push_off_from_a_hang_under_a_bulge_in_the_rock() -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	await _block_of("wood", here + Vector3(0, 10, -5.5), Vector3(24, 20, 1))
+	await _block_of("wood", here + Vector3(0, 7.5, -4.4), Vector3(3, 0.3, 1.2))
+	var caught: HookCatch = _hold(here + Vector3(0, 9, -5))
+	caught.out = Vector3.BACK
+	_player.camera_rig.yaw = 0.0
+	Input.action_press(&"use_tool")
+	assert_bool(_claw.fire_at(caught)).is_true()
+	await _until(func() -> bool: return _claw.state == Grapple.State.HANGING)
+	Input.action_release(&"use_tool")
+	await physics_ticks(_runner, 40)
+	assert_int(_claw.state).is_equal(Grapple.State.HANGING)
+	var hung: Vector3 = _player.global_position
+	Input.action_press(&"move_down")
+	await physics_ticks(_runner, 60)
+	Input.action_release(&"move_down")
+	assert_float(_player.global_position.y).is_less(hung.y - 1.5)
+
+
+func test_pushing_sideways_at_a_wall_runs_you_along_it() -> void:
+	var hung: Vector3 = await _hang_at_a_wall()
+	Input.action_press(&"move_down")
+	await physics_ticks(_runner, 60)
+	Input.action_release(&"move_down")
+	Input.action_press(&"move_right")
+	var furthest: Array[float] = [0.0]
+	for tick: int in 90:
+		await physics_ticks(_runner, 1)
+		furthest[0] = maxf(furthest[0], _player.global_position.x - hung.x)
+	Input.action_release(&"move_right")
+	assert_float(furthest[0]).is_greater(2.0)
+	assert_bool(_claw._held).is_true()
+
+
+func test_holding_sprint_climbs_a_chain_that_hangs_free() -> void:
+	await _swing_free(0.0)
+	var was: float = _player.global_position.y
+	Input.action_press(&"sprint")
+	Input.action_press(&"move_up")
+	await physics_ticks(_runner, 60)
+	assert_float(_player.global_position.y).is_between(was + 0.9, was + 2.0)
+	# Hand over hand as far as the claw, and no further.
+	await physics_ticks(_runner, 900)
+	Input.action_release(&"move_up")
+	Input.action_release(&"sprint")
+	assert_bool(_claw._held).is_true()
+	assert_float(_claw.length).is_greater_equal(_claw.feel.shimmy_least - 0.01)
+
+
 # The stick is rarely dead straight at the wall as you go over.
 func test_pushing_along_the_wall_still_gets_you_on_to_a_wide_top() -> void:
 	await _start_claws()

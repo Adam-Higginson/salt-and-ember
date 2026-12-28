@@ -90,6 +90,17 @@ enum Model {
 ## Looking up from the ground, how near the camera the grass parts, in metres.
 @export_range(0.0, 5.0, 0.1) var grass_parts: float = 2.4
 
+@export_group("On the chain")
+## How fast you go up a chain by hand, and slide down it, in metres per second.
+@export_range(0.0, 5.0, 0.1) var shimmy_up: float = 1.4
+@export_range(0.0, 8.0, 0.1) var shimmy_down: float = 3.0
+## How near the claw your hands can take you, in metres from it to your chest.
+@export_range(0.8, 3.0, 0.1) var shimmy_least: float = 1.2
+## How hard your feet push you along a wall you hang against, in metres a second each second.
+@export_range(0.0, 30.0, 0.5) var wall_push: float = 15.0
+## How quickly your feet steady you there once you stop pushing. 0 lets you swing on.
+@export_range(0.0, 6.0, 0.1) var wall_steady: float = 1.5
+
 @export_group("Climbing")
 ## Looking up a face, how far above you the claw goes for a hold, in metres. 0 takes only
 ## what the middle of the view is on.

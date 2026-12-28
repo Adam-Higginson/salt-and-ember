@@ -55,6 +55,14 @@ const STRAIGHTEN_UP: float = 0.3
 ## How wide the leaves thin out between the camera and you, and how near to it, in metres.
 const LEAF_TUBE: float = 2.4
 const LEAF_NEAR: float = 4.5
+## Nearer than this your feet reach the wall you hang against, in metres from your chest, and
+## going slower than this they can use it, in metres a second.
+const FEET_REACH: float = 0.95
+## The same for a wall you mean to climb beside, which may lean back from under the claw.
+const BESIDE_WALL: float = 1.8
+const FEET_KEEP_UP: float = 4.0
+## How far the stick must be pushed at the wall, or away from it, to go up or down the chain.
+const MEANS_UP: float = 0.6
 ## How far down to look for ground under a swing, in metres.
 const DEPTH: float = 30.0
 
@@ -109,6 +117,13 @@ var _other_length: float = 0.0
 var _joins: bool = false
 ## Whether fire has been let go since both claws bit: the next press throws you between them.
 var _drawn: bool = false
+# How fast you're going up the chain by hand (or down it, below 0).
+var _shimmy: float = 0.0
+# You let the chain out yourself, so it doesn't take itself back in.
+var _let_out: bool = false
+# Which way the wall you hang beside faces, or ZERO, and whether your feet are on it.
+var _wall: Vector3 = Vector3.ZERO
+var _feet_on: bool = false
 # How fast you're really going at the end of the tick, apart from the straight move made for it.
 var _going: Vector3 = Vector3.ZERO
 
@@ -440,6 +455,8 @@ func _take_player() -> void:
 	_wound = 1.0
 	_reeled = false
 	_stalled = false
+	_let_out = false
+	_shimmy = 0.0
 	# The hook has just stopped you being thrown about: carry on from the same speed.
 	_time = TAUT_SECONDS - SNAP
 	_grounded = 0.0
@@ -493,6 +510,12 @@ func _pull(delta: float) -> void:
 	var before: Vector3 = player.global_position
 	if _winds and _has_arrived():
 		return
+	_look_for_a_wall()
+	_let_out = _let_out and not _winds
+	_shimmy = _asked_to_shimmy()
+	if _shimmy > 0.0 and _at_the_top():
+		return
+	_climb_chain(delta)
 	var was: Vector3 = player.velocity
 	_step_chain(delta)
 	player.move_and_slide()
@@ -506,7 +529,8 @@ func _pull(delta: float) -> void:
 	_lie_along(delta)
 	sneaker.burst(FLY_NOISE)
 	# Head first while the winch has you, hanging by the hand while you swing.
-	var clip: StringName = &"Hook_Fly" if _winds else &"Hook_Hang"
+	var clip: StringName = &"Hook_Fly" if _winds else \
+			&"Hook_Shimmy" if _shimmy > 0.0 else &"Hook_Hang"
 	if _clip != clip and _time > 0.085:
 		_play(clip, &"loop")
 	var moved: float = before.distance_to(player.global_position)
@@ -514,17 +538,124 @@ func _pull(delta: float) -> void:
 	_mind_the_ground(moved, delta)
 
 
+# Arrived, you hang still until you push: then it's up to the chain and your feet again.
+func _hang(delta: float) -> void:
+	super._hang(delta)
+	if state != State.HANGING or _weight != null or is_aiming() or _time <= SETTLE:
+		return
+	if player.stick_direction().length() < 0.3:
+		return
+	_hanging = false
+	_anchor = null
+	_winds = false
+	# Or the winch takes you straight back up, and you hang there whatever you press.
+	_lifts = false
+	_wound = 0.0
+	_blocked = 0.0
+	_grounded = 0.0
+	length = _chest().distance_to(_caught.point)
+	player.velocity = Vector3.ZERO
+	_enter(State.PULLING)
+
+
+# At a wall the stick is enough: at it to go up, away from it to go down. Hanging free the
+# stick swings you, so there you hold sprint and push up or down.
+func _asked_to_shimmy() -> float:
+	if _winds or _lifts or _second != null or is_aiming() or player.is_on_floor():
+		return 0.0
+	var way: float = 0.0
+	if Input.is_action_pressed(&"sprint"):
+		way = Input.get_axis(&"move_down", &"move_up")
+	elif not _wall.is_zero_approx() and absf(player.velocity.dot(_wall)) < FEET_KEEP_UP:
+		way = player.stick_direction().dot(-_wall)
+	if absf(way) < MEANS_UP:
+		return 0.0
+	return feel.shimmy_up if way > 0.0 else -feel.shimmy_down
+
+
+# Up as far as the claw, with an edge there: over it.
+func _at_the_top() -> bool:
+	if not _caught.has_top or _chest().distance_to(_caught.point) > feel.arrive_at \
+			or player.stick_direction().dot(-_caught.out) < MEANS_UP:
+		return false
+	player.velocity = Vector3.ZERO
+	_start_climb()
+	return true
+
+
+func _climb_chain(delta: float) -> void:
+	if _shimmy > 0.0:
+		var from: float = minf(length, _chest().distance_to(_caught.point))
+		length = maxf(minf(from, feel.shimmy_least), from - _shimmy * delta)
+	elif _shimmy < 0.0:
+		_let_out = true
+		length = minf(length - _shimmy * delta, maxf(length, _finder.reach))
+
+
+# The wall in reach, as you hang: the one the claw is in, or else whatever is right in front of
+# the way you push, or behind it.
+func _look_for_a_wall() -> void:
+	_wall = Vector3.ZERO
+	_feet_on = false
+	if _winds:
+		return
+	var stick: Vector3 = player.stick_direction()
+	var out: Vector3 = _caught.out.slide(Vector3.UP)
+	var clear: bool = stick.length() >= MEANS_UP
+	if out.length() >= 0.5 and _is_wall_towards(-out.normalized()):
+		# With your feet on it, sideways is for running along it, whatever is in the way.
+		clear = clear and not _feet_on and absf(stick.normalized().dot(_wall)) < MEANS_UP
+	if not clear:
+		return
+	var known: Vector3 = _wall
+	var on: bool = _feet_on
+	if not _is_wall_towards(stick.normalized()) and not _is_wall_towards(-stick.normalized()):
+		_wall = known
+		_feet_on = on
+
+
+func _is_wall_towards(way: Vector3) -> bool:
+	var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(_chest(),
+			_chest() + way * BESIDE_WALL, HookAim.SOLID, [player.get_rid()])
+	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(look)
+	if hit.is_empty():
+		return false
+	var face: Vector3 = hit["normal"]
+	face = face.slide(Vector3.UP)
+	# Glancing past something isn't being up against it.
+	if face.length() < 0.5 or face.normalized().dot(-way) < MEANS_UP:
+		return false
+	_wall = face.normalized()
+	var at: Vector3 = hit["position"]
+	_feet_on = at.distance_to(_chest()) <= FEET_REACH
+	return true
+
+
 func _step_chain(delta: float) -> void:
 	var tick: float = delta / STEPS
 	var at: Vector3 = _chest()
 	var going: Vector3 = player.velocity
 	var stick: Vector3 = Vector3.ZERO if is_aiming() else player.stick_direction()
+	var push: Vector3 = stick * feel.steer
+	var steady: float = 0.0
+	if Input.is_action_pressed(&"sprint") and not _winds:
+		push = Vector3.ZERO
+	elif not is_zero_approx(_shimmy):
+		push = push.slide(_wall)
+	elif _feet_on:
+		# Running along it. Away from it and at it are for going down and up the chain.
+		var along_wall: Vector3 = stick.slide(_wall)
+		if going.length() < FEET_KEEP_UP:
+			push = along_wall * feel.wall_push
+			steady = feel.wall_steady if along_wall.length() < 0.3 else 0.0
+		else:
+			push += along_wall * (feel.wall_push - feel.steer)
 	# Lifting you clear is gentle, and leaves you the speed you ran in with.
 	var slow: bool = feel.model == ClawFeel.Model.PHYSICAL \
 			or _lifts and not Input.is_action_pressed(&"use_tool")
 	var most: float = feel.slow_winch_speed if slow else feel.winch_speed
 	var hauling: float = feel.slow_haul if slow else feel.haul
-	var wanted: float = length if slow else minf(length, _clear_length())
+	var wanted: float = length if slow or _let_out else minf(length, _clear_length())
 	var across: Vector3 = going.slide(at.direction_to(_caught.point))
 	_reeled = _winds and not _lifts and feel.model == ClawFeel.Model.HYBRID \
 			and _wound < feel.reel_for and (_reeled or across.length() > feel.reel_from)
@@ -537,7 +668,8 @@ func _step_chain(delta: float) -> void:
 			length = maxf(minf(now, 2.5), now - feel.reel_speed * tick)
 			going = going.slide(way) * (now / length)
 		going += Vector3.DOWN * feel.gravity * tick
-		going += (stick - way * stick.dot(way)) * feel.steer * tick
+		going += (push - way * push.dot(way)) * tick
+		going *= exp(-steady * tick)
 		going -= going * going.length() * feel.air_drag * tick
 		if _winds and not _reeled:
 			var along: float = going.dot(way)
