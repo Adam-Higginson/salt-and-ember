@@ -23,6 +23,9 @@ var _news: JournalNews
 var _dirty: bool = true
 ## The next look at the quests is a voyage just loaded, not something done.
 var _loaded: bool = true
+## Off in a playground, where there is nothing you should be doing.
+var show_objective: bool = true
+
 var _objective: QuestNote = null
 
 @onready var _fern: Crewmate = $"../Neighbours/Fern"
@@ -277,7 +280,7 @@ func _teach_walking() -> void:
 
 
 func _write_objective() -> void:
-	var quest: Quest = next_quest(Game.quests)
+	var quest: Quest = next_quest(Game.quests) if show_objective else null
 	var next: QuestNote = null
 	if quest != null:
 		next = HomeObjective.note(quest, Game.quests.current_stage(quest.id), Game.dialogue)

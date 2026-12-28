@@ -1,0 +1,7 @@
+Sounds for the Living Reef (#1143).
+
+Every sound in this folder is our own: made from noise and sums by
+tools/reef/make_sounds.py. No recordings.
+
+The reef also plays some of our own sounds from assets/audio/grave/ (being under water,
+going in, your own heart) under that folder's licence file.

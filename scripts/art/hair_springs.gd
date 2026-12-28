@@ -119,6 +119,18 @@ func configure(chains: Array[HairChain], bones: Array[PackedInt32Array], head_bo
 		skull.radius = head_radius
 
 
+## Adds a ball the hair rests on, round [param bone]: [param offset] from it, in its own
+## space, and [param radius] metres big.
+func rest_on(bone: int, offset: Vector3, radius: float) -> void:
+	if bone < 0 or radius <= 0.0:
+		return
+	var ball: SpringBoneCollisionSphere3D = SpringBoneCollisionSphere3D.new()
+	add_child(ball)
+	ball.bone = bone
+	ball.position_offset = offset
+	ball.radius = radius
+
+
 ## Puts the hair back at rest as the body now stands, as if it had always
 ## been there: after a jump to a pose or a place.
 func settle() -> void:

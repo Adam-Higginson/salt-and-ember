@@ -28,6 +28,8 @@ const FULLNESS: float = 0.9
 ## A finger's last bone has nothing after it to say how long it is: its share of
 ## the one before (tools/meshy/add_fingers.py puts the joints at 45, 30 and 25).
 const TIP_SHARE: float = 0.83
+## How late a thing being put down leaves a hand that is behind it: higher is later.
+const HOLDS_ON: float = 12.0
 const THUMB: String = "thumb"
 
 ## The handle, a mark in [member thing], and its radius in metres.
@@ -217,7 +219,7 @@ func _close(rig: Skeleton3D) -> void:
 		# It stays in a hand that falls behind, until it's all but where it lies: only
 		# what the arm can't reach even then parts the two.
 		if gathered < 1.0:
-			held = held.interpolate_with(_on_the_way, pow(1.0 - gathered, 4.0))
+			held = held.interpolate_with(_on_the_way, pow(1.0 - gathered, HOLDS_ON))
 		thing.global_transform = held * from_handle.orthonormalized().affine_inverse()
 
 

@@ -45,10 +45,13 @@ const ELBOW_ROOM: float = 0.8
 ## when the hand has to (tools/anim/react/reach_clips.py, tools/anim/island_clips.py).
 const LEAN: StringName = &"Take_Up"
 const STOOP: StringName = &"Stoop"
+const STOOP_LOW: StringName = &"Stoop_Low"
 const REACH: StringName = &"Reach"
+const LOWEST: float = 0.34
 const LOW: float = 0.85
 const HIGH: float = 1.05
-const GETS_THERE: Dictionary[StringName, float] = {LEAN: 0.45, STOOP: 0.76, REACH: 0.62}
+const GETS_THERE: Dictionary[StringName, float] = {LEAN: 0.45, STOOP: 0.76, STOOP_LOW: 0.76,
+		REACH: 0.62}
 ## They face a thing before they reach for it, to within this, in radians.
 const FACED: float = 0.05
 ## How long they take to straighten up once a thing is back, in seconds.
@@ -478,7 +481,9 @@ func _turn_to_it() -> void:
 
 ## What the body does for a handle [param high] up, a share of the hips' height.
 static func way_down_to(high: float) -> StringName:
-	return STOOP if high < LOW else (REACH if high > HIGH else LEAN)
+	if high < LOW:
+		return STOOP_LOW if high < LOWEST else STOOP
+	return REACH if high > HIGH else LEAN
 
 
 # Goes down, or leans in, to a handle at [param point] (world). Returns the seconds until
@@ -489,6 +494,8 @@ func _go_down_to(point: Vector3) -> float:
 		return -1.0
 	var hips: float = body.skeleton.motion_scale * body.skeleton.global_basis.get_scale().y
 	var way: StringName = way_down_to((point.y - crewmate.global_position.y) / maxf(hips, 0.1))
+	if way == STOOP_LOW and body.clip_length(way) <= 0.0:
+		way = STOOP
 	if body.clip_length(way) <= 0.0:
 		way = LEAN
 	animator.play_once(way)

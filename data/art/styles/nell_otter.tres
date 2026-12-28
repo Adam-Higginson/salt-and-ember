@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FurredStyle" format=3 uid="uid://p2mp3kh244gn"]
+
+[ext_resource type="Script" uid="uid://ci53m55jmcely" path="res://scripts/art/furred_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+maps = Dictionary[StringName, String]({
+&"body_coat": "res://assets/third_party/characters/nell_otter/body_coat.png",
+&"body_form": "res://assets/third_party/characters/nell_otter/body_form.png",
+&"ears_coat": "res://assets/third_party/characters/nell_otter/ears_coat.png",
+&"ears_form": "res://assets/third_party/characters/nell_otter/ears_form.png",
+&"head_coat": "res://assets/third_party/characters/nell_otter/head_coat.png",
+&"head_form": "res://assets/third_party/characters/nell_otter/head_form.png",
+&"scarf_form": "res://assets/third_party/characters/nell_otter/scarf_form.png"
+})
+brush_strength = 0.22
+brush_scale = 22.0
+outline = false

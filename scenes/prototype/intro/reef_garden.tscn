@@ -1,0 +1,5015 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/reef/reef_garden.gd" id="1_garden"]
+[ext_resource type="Script" path="res://scripts/reef/reef_piece.gd" id="2_piece"]
+[ext_resource type="Script" path="res://scripts/reef/reef_patch.gd" id="3_patch"]
+[ext_resource type="Script" path="res://scripts/reef/reef_lantern.gd" id="4_lantern"]
+[ext_resource type="Script" path="res://scripts/reef/reef_stream.gd" id="5_stream"]
+[ext_resource type="Script" path="res://scripts/reef/reef_vent.gd" id="6_vent"]
+[ext_resource type="Script" path="res://scripts/reef/reef_chain.gd" id="7_chain"]
+[ext_resource type="Script" path="res://scripts/intro/hanging_chain.gd" id="8_hanging"]
+[ext_resource type="Script" path="res://scripts/reef/reef_shy.gd" id="9_shy"]
+
+[sub_resource type="Curve3D" id="Curve0"]
+_data = {
+"points": PackedVector3Array(1.33, 0.42, 1.00, -1.33, -0.42, -1.00, 26.00, -7.50, -20.00, 2.17, 0.75, 2.67, -2.17, -0.75, -2.67, 18.00, -10.00, -26.00, 2.50, 0.57, 2.75, -2.50, -0.57, -2.75, 13.00, -12.00, -36.00, 2.33, 0.58, 3.00, -2.33, -0.58, -3.00, 3.00, -13.40, -42.50, 1.92, 0.60, 3.42, -1.92, -0.60, -3.42, -1.00, -15.50, -54.00, 1.83, 0.50, 3.33, -1.83, -0.50, -3.33, -8.50, -17.00, -63.00, 0.58, 0.25, 1.83, -0.58, -0.25, -1.83, -12.00, -18.50, -74.00),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
+[sub_resource type="Curve3D" id="Curve1"]
+_data = {
+"points": PackedVector3Array(-3.00, -0.33, -1.67, 3.00, 0.33, 1.67, 10.00, -11.00, -68.00, -5.33, -0.58, -4.00, 5.33, 0.58, 4.00, 28.00, -9.00, -58.00, -3.17, -0.57, -5.33, 3.17, 0.57, 5.33, 42.00, -7.50, -44.00, -0.33, -0.68, -5.67, 0.33, 0.68, 5.67, 47.00, -5.60, -26.00, 1.50, -0.60, -4.33, -1.50, 0.60, 4.33, 44.00, -3.40, -10.00, 1.00, -0.23, -1.67, -1.00, 0.23, 1.67, 38.00, -2.00, 0.00),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="Curve2"]
+_data = {
+"points": PackedVector3Array(3.00, -0.30, -0.92, -3.00, 0.30, 0.92, -8.00, -5.00, -18.00, 6.00, -0.13, -2.00, -6.00, 0.13, 2.00, -26.00, -3.20, -12.50, 5.00, 0.30, -3.42, -5.00, -0.30, 3.42, -44.00, -4.20, -6.00, 3.33, 0.20, -5.00, -3.33, -0.20, 5.00, -56.00, -5.00, 8.00, 0.67, -0.00, -4.83, -0.67, 0.00, 4.83, -64.00, -5.40, 24.00, -0.67, -0.07, -2.17, 0.67, 0.07, 2.17, -60.00, -5.00, 37.00),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[node name="ReefGarden" type="Node3D"]
+script = ExtResource("1_garden")
+
+[node name="Shallows" type="Node3D" parent="."]
+editor_description = "Off the beach and round the jetty: sand left bare on purpose, with grass at its edges and small things to find."
+
+[node name="Meadow" type="Node3D" parent="Shallows"]
+position = Vector3(26, -2.89, -4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("eelgrass")
+count = 420
+across = Vector2(6, 3.4)
+sizes = Vector2(0.7, 1.35)
+clumps = 7
+seed_value = 1
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.9
+seen_from = 55.0
+
+[node name="Meadow2" type="Node3D" parent="Shallows"]
+position = Vector3(17.5, -1.78, -6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("eelgrass")
+count = 260
+across = Vector2(3.5, 2.4)
+sizes = Vector2(0.6, 1.2)
+clumps = 5
+seed_value = 2
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.9
+seen_from = 55.0
+
+[node name="Meadow3" type="Node3D" parent="Shallows"]
+position = Vector3(-16, -2.65, -7)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("eelgrass")
+count = 420
+across = Vector2(8, 3.5)
+sizes = Vector2(0.7, 1.3)
+clumps = 8
+seed_value = 3
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.9
+seen_from = 55.0
+
+[node name="Meadow4" type="Node3D" parent="Shallows"]
+position = Vector3(48, -5.20, 0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("eelgrass")
+count = 380
+across = Vector2(5, 6)
+sizes = Vector2(0.8, 1.5)
+clumps = 6
+seed_value = 4
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="Barnacles" type="Node3D" parent="Shallows"]
+position = Vector3(36.23, -1.25, 4.60)
+rotation = Vector3(1.571, 5.248, 0.000)
+scale = Vector3(0.65, 0.65, 0.65)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles2" type="Node3D" parent="Shallows"]
+position = Vector3(36.48, -1.25, 4.69)
+rotation = Vector3(1.571, 0.400, 0.000)
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles3" type="Node3D" parent="Shallows"]
+position = Vector3(36.47, -1.25, 4.30)
+rotation = Vector3(1.571, 2.800, 0.000)
+scale = Vector3(0.53, 0.53, 0.53)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles4" type="Node3D" parent="Shallows"]
+position = Vector3(36.61, -1.44, 4.47)
+rotation = Vector3(1.571, 1.712, 0.000)
+scale = Vector3(0.68, 0.68, 0.68)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles5" type="Node3D" parent="Shallows"]
+position = Vector3(36.50, -1.77, 4.31)
+rotation = Vector3(1.571, 2.665, 0.000)
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles6" type="Node3D" parent="Shallows"]
+position = Vector3(36.42, -1.25, 8.20)
+rotation = Vector3(1.571, 0.099, 0.000)
+scale = Vector3(0.95, 0.95, 0.95)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles7" type="Node3D" parent="Shallows"]
+position = Vector3(36.33, -1.25, 8.20)
+rotation = Vector3(1.571, 5.967, 0.000)
+scale = Vector3(0.84, 0.84, 0.84)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles8" type="Node3D" parent="Shallows"]
+position = Vector3(36.25, -1.25, 7.86)
+rotation = Vector3(1.571, 3.966, 0.000)
+scale = Vector3(0.55, 0.55, 0.55)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles9" type="Node3D" parent="Shallows"]
+position = Vector3(36.41, -1.44, 8.21)
+rotation = Vector3(1.571, 0.029, 0.000)
+scale = Vector3(0.56, 0.56, 0.56)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles10" type="Node3D" parent="Shallows"]
+position = Vector3(36.24, -1.77, 7.87)
+rotation = Vector3(1.571, 4.016, 0.000)
+scale = Vector3(0.65, 0.65, 0.65)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles11" type="Node3D" parent="Shallows"]
+position = Vector3(36.59, -1.25, 11.43)
+rotation = Vector3(1.571, 1.922, 0.000)
+scale = Vector3(0.77, 0.77, 0.77)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles12" type="Node3D" parent="Shallows"]
+position = Vector3(36.35, -1.25, 11.70)
+rotation = Vector3(1.571, 6.058, 0.000)
+scale = Vector3(0.67, 0.67, 0.67)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles13" type="Node3D" parent="Shallows"]
+position = Vector3(36.56, -1.25, 11.36)
+rotation = Vector3(1.571, 2.274, 0.000)
+scale = Vector3(0.63, 0.63, 0.63)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles14" type="Node3D" parent="Shallows"]
+position = Vector3(36.59, -1.44, 11.40)
+rotation = Vector3(1.571, 2.062, 0.000)
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles15" type="Node3D" parent="Shallows"]
+position = Vector3(36.21, -1.77, 11.59)
+rotation = Vector3(1.571, 5.154, 0.000)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles16" type="Node3D" parent="Shallows"]
+position = Vector3(39.01, -1.25, 4.56)
+rotation = Vector3(1.571, 5.000, 0.000)
+scale = Vector3(0.73, 0.73, 0.73)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles17" type="Node3D" parent="Shallows"]
+position = Vector3(39.36, -1.25, 4.64)
+rotation = Vector3(1.571, 0.836, 0.000)
+scale = Vector3(0.56, 0.56, 0.56)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles18" type="Node3D" parent="Shallows"]
+position = Vector3(39.07, -1.25, 4.66)
+rotation = Vector3(1.571, 5.599, 0.000)
+scale = Vector3(0.74, 0.74, 0.74)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles19" type="Node3D" parent="Shallows"]
+position = Vector3(39.41, -1.44, 4.47)
+rotation = Vector3(1.571, 1.721, 0.000)
+scale = Vector3(0.85, 0.85, 0.85)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles20" type="Node3D" parent="Shallows"]
+position = Vector3(38.99, -1.77, 4.45)
+rotation = Vector3(1.571, 4.495, 0.000)
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles21" type="Node3D" parent="Shallows"]
+position = Vector3(39.19, -1.25, 7.80)
+rotation = Vector3(1.571, 3.179, 0.000)
+scale = Vector3(0.67, 0.67, 0.67)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles22" type="Node3D" parent="Shallows"]
+position = Vector3(39.06, -1.25, 8.16)
+rotation = Vector3(1.571, 5.559, 0.000)
+scale = Vector3(0.64, 0.64, 0.64)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles23" type="Node3D" parent="Shallows"]
+position = Vector3(39.00, -1.25, 8.05)
+rotation = Vector3(1.571, 4.967, 0.000)
+scale = Vector3(0.73, 0.73, 0.73)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles24" type="Node3D" parent="Shallows"]
+position = Vector3(39.09, -1.44, 8.18)
+rotation = Vector3(1.571, 5.741, 0.000)
+scale = Vector3(0.65, 0.65, 0.65)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles25" type="Node3D" parent="Shallows"]
+position = Vector3(39.40, -1.77, 7.94)
+rotation = Vector3(1.571, 1.865, 0.000)
+scale = Vector3(0.65, 0.65, 0.65)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles26" type="Node3D" parent="Shallows"]
+position = Vector3(39.14, -1.25, 11.69)
+rotation = Vector3(1.571, 5.980, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles27" type="Node3D" parent="Shallows"]
+position = Vector3(39.31, -1.25, 11.32)
+rotation = Vector3(1.571, 2.612, 0.000)
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles28" type="Node3D" parent="Shallows"]
+position = Vector3(39.00, -1.25, 11.43)
+rotation = Vector3(1.571, 4.377, 0.000)
+scale = Vector3(0.88, 0.88, 0.88)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles29" type="Node3D" parent="Shallows"]
+position = Vector3(39.09, -1.44, 11.68)
+rotation = Vector3(1.571, 5.754, 0.000)
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Barnacles30" type="Node3D" parent="Shallows"]
+position = Vector3(39.10, -1.77, 11.32)
+rotation = Vector3(1.571, 3.652, 0.000)
+scale = Vector3(0.51, 0.51, 0.51)
+script = ExtResource("2_piece")
+piece = "barnacles"
+solid = false
+in_the_way = false
+
+[node name="Shells" type="Node3D" parent="Shallows"]
+position = Vector3(24, -2.37, -1)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("scallop", "whelk", "starfish", "scallop")
+count = 34
+across = Vector2(9, 4)
+sizes = Vector2(0.8, 1.5)
+clumps = 0
+seed_value = 5
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.6
+seen_from = 55.0
+
+[node name="Shells2" type="Node3D" parent="Shallows"]
+position = Vector3(38, -3.99, 1)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("whelk", "starfish", "scallop")
+count = 22
+across = Vector2(5, 5)
+sizes = Vector2(0.8, 1.4)
+clumps = 0
+seed_value = 6
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="Shells3" type="Node3D" parent="Shallows"]
+position = Vector3(-14, -2.09, -5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("starfish", "whelk")
+count = 22
+across = Vector2(9, 3)
+sizes = Vector2(0.8, 1.5)
+clumps = 0
+seed_value = 7
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="RockLumpA" type="Node3D" parent="Shallows"]
+position = Vector3(31.00, -4.98, -5.00)
+rotation = Vector3(0.000, 0.698, 0.000)
+scale = Vector3(0.5, 0.5, 0.5)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC" type="Node3D" parent="Shallows"]
+position = Vector3(32.40, -5.63, -5.90)
+rotation = Vector3(0.000, 3.491, 0.000)
+scale = Vector3(0.34, 0.34, 0.34)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpC2" type="Node3D" parent="Shallows"]
+position = Vector3(20.60, -2.87, -8.60)
+rotation = Vector3(0.000, 1.745, 0.000)
+scale = Vector3(0.62, 0.62, 0.62)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB" type="Node3D" parent="Shallows"]
+position = Vector3(45.00, -6.45, -4.50)
+rotation = Vector3(0.000, 0.349, 0.000)
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpA2" type="Node3D" parent="Shallows"]
+position = Vector3(46.60, -7.73, -5.60)
+rotation = Vector3(0.000, 2.443, 0.000)
+scale = Vector3(0.5, 0.5, 0.5)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA3" type="Node3D" parent="Shallows"]
+position = Vector3(-20.00, -2.55, -8.00)
+rotation = Vector3(0.000, 1.047, 0.000)
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC3" type="Node3D" parent="Shallows"]
+position = Vector3(-10.00, -3.16, -9.50)
+rotation = Vector3(0.000, 0.175, 0.000)
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="CoralHeads" type="Node3D" parent="."]
+editor_description = "Coral heads standing by themselves on the sand between the beach and the crest, each in its ring of bare sand. Fish live in them."
+
+[node name="RockLumpA4" type="Node3D" parent="CoralHeads"]
+position = Vector3(32.00, -5.46, -5.40)
+rotation = Vector3(0.000, 5.343, 0.000)
+scale = Vector3(0.55, 0.55, 0.55)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA5" type="Node3D" parent="CoralHeads"]
+position = Vector3(32.39, -5.26, -4.94)
+rotation = Vector3(0.000, 1.792, 0.000)
+scale = Vector3(0.31, 0.31, 0.31)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Head" type="Node3D" parent="CoralHeads"]
+position = Vector3(32, 0.00, -5.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 6
+across = Vector2(0.94, 0.88)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 8
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC4" type="Node3D" parent="CoralHeads"]
+position = Vector3(45.50, -7.01, -5.00)
+rotation = Vector3(0.000, 3.452, 0.000)
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpC5" type="Node3D" parent="CoralHeads"]
+position = Vector3(45.67, -7.37, -5.75)
+rotation = Vector3(0.000, 2.385, 0.000)
+scale = Vector3(0.51, 0.51, 0.51)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head2" type="Node3D" parent="CoralHeads"]
+position = Vector3(45.5, 0.00, -5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 9
+across = Vector2(1.19, 1.12)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 9
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC6" type="Node3D" parent="CoralHeads"]
+position = Vector3(21.00, -2.99, -9.40)
+rotation = Vector3(0.000, 3.821, 0.000)
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpC7" type="Node3D" parent="CoralHeads"]
+position = Vector3(20.49, -2.97, -8.98)
+rotation = Vector3(0.000, 0.388, 0.000)
+scale = Vector3(0.43, 0.43, 0.43)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head3" type="Node3D" parent="CoralHeads"]
+position = Vector3(21, 0.00, -9.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 7
+across = Vector2(1.02, 0.96)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 10
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC8" type="Node3D" parent="CoralHeads"]
+position = Vector3(36.50, -6.79, -9.00)
+rotation = Vector3(0.000, 1.118, 0.000)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpA6" type="Node3D" parent="CoralHeads"]
+position = Vector3(37.07, -6.73, -8.33)
+rotation = Vector3(0.000, 6.279, 0.000)
+scale = Vector3(0.4, 0.4, 0.4)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Head4" type="Node3D" parent="CoralHeads"]
+position = Vector3(36.5, 0.00, -9)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 12
+across = Vector2(1.36, 1.28)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 11
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC9" type="Node3D" parent="CoralHeads"]
+position = Vector3(-18.00, -3.17, -10.60)
+rotation = Vector3(0.000, 4.306, 0.000)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpC10" type="Node3D" parent="CoralHeads"]
+position = Vector3(-17.15, -3.30, -10.81)
+rotation = Vector3(0.000, 5.292, 0.000)
+scale = Vector3(0.43, 0.43, 0.43)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head5" type="Node3D" parent="CoralHeads"]
+position = Vector3(-18, 0.00, -10.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 14
+across = Vector2(1.36, 1.28)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 12
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB2" type="Node3D" parent="CoralHeads"]
+position = Vector3(-3.00, -3.12, -9.60)
+rotation = Vector3(0.000, 3.548, 0.000)
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpC11" type="Node3D" parent="CoralHeads"]
+position = Vector3(-2.52, -3.18, -10.05)
+rotation = Vector3(0.000, 0.923, 0.000)
+scale = Vector3(0.4, 0.4, 0.4)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head6" type="Node3D" parent="CoralHeads"]
+position = Vector3(-3, 0.00, -9.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 7
+across = Vector2(1.02, 0.96)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 13
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC12" type="Node3D" parent="CoralHeads"]
+position = Vector3(-24.00, -3.20, -12.00)
+rotation = Vector3(0.000, 5.666, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB3" type="Node3D" parent="CoralHeads"]
+position = Vector3(-23.75, -3.14, -10.93)
+rotation = Vector3(0.000, 1.819, 0.000)
+scale = Vector3(0.75, 0.75, 0.75)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head7" type="Node3D" parent="CoralHeads"]
+position = Vector3(-24, 0.00, -12)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 22
+across = Vector2(1.7, 1.6)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 14
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC13" type="Node3D" parent="CoralHeads"]
+position = Vector3(-1.50, -2.89, -15.40)
+rotation = Vector3(0.000, 4.216, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB4" type="Node3D" parent="CoralHeads"]
+position = Vector3(-0.57, -3.07, -15.75)
+rotation = Vector3(0.000, 4.356, 0.000)
+scale = Vector3(0.65, 0.65, 0.65)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head8" type="Node3D" parent="CoralHeads"]
+position = Vector3(-1.5, 0.00, -15.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 17
+across = Vector2(1.53, 1.44)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 15
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA7" type="Node3D" parent="CoralHeads"]
+position = Vector3(-12.50, -5.20, -19.60)
+rotation = Vector3(0.000, 0.704, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpB5" type="Node3D" parent="CoralHeads"]
+position = Vector3(-11.90, -5.54, -20.52)
+rotation = Vector3(0.000, 1.736, 0.000)
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head9" type="Node3D" parent="CoralHeads"]
+position = Vector3(-12.5, 0.00, -19.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 22
+across = Vector2(1.7, 1.6)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 16
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA8" type="Node3D" parent="CoralHeads"]
+position = Vector3(-4.00, -4.98, -21.60)
+rotation = Vector3(0.000, 1.164, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC14" type="Node3D" parent="CoralHeads"]
+position = Vector3(-2.88, -3.54, -20.90)
+rotation = Vector3(0.000, 3.675, 0.000)
+scale = Vector3(0.64, 0.64, 0.64)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpC15" type="Node3D" parent="CoralHeads"]
+position = Vector3(-4.91, -6.24, -22.55)
+rotation = Vector3(0.000, 5.447, 0.000)
+scale = Vector3(0.81, 0.81, 0.81)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head10" type="Node3D" parent="CoralHeads"]
+position = Vector3(-4, 0.00, -21.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 31
+across = Vector2(2.04, 1.92)
+sizes = Vector2(0.55, 1.35)
+clumps = 4
+seed_value = 17
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB6" type="Node3D" parent="CoralHeads"]
+position = Vector3(2.60, -2.96, -22.80)
+rotation = Vector3(0.000, 5.014, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpC16" type="Node3D" parent="CoralHeads"]
+position = Vector3(2.26, -2.67, -23.73)
+rotation = Vector3(0.000, 4.253, 0.000)
+scale = Vector3(0.57, 0.57, 0.57)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head11" type="Node3D" parent="CoralHeads"]
+position = Vector3(2.6, 0.00, -22.8)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 17
+across = Vector2(1.53, 1.44)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 18
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA9" type="Node3D" parent="CoralHeads"]
+position = Vector3(-21.00, -7.17, -21.60)
+rotation = Vector3(0.000, 4.900, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpB7" type="Node3D" parent="CoralHeads"]
+position = Vector3(-21.97, -7.03, -22.50)
+rotation = Vector3(0.000, 5.683, 0.000)
+scale = Vector3(0.61, 0.61, 0.61)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpC17" type="Node3D" parent="CoralHeads"]
+position = Vector3(-21.89, -6.86, -20.62)
+rotation = Vector3(0.000, 2.683, 0.000)
+scale = Vector3(0.68, 0.68, 0.68)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head12" type="Node3D" parent="CoralHeads"]
+position = Vector3(-21, 0.00, -21.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 27
+across = Vector2(2.04, 1.92)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 19
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC18" type="Node3D" parent="CoralHeads"]
+position = Vector3(38.40, -3.17, -14.40)
+rotation = Vector3(0.000, 5.797, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB8" type="Node3D" parent="CoralHeads"]
+position = Vector3(37.62, -2.90, -15.32)
+rotation = Vector3(0.000, 3.798, 0.000)
+scale = Vector3(0.87, 0.87, 0.87)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head13" type="Node3D" parent="CoralHeads"]
+position = Vector3(38.4, 0.00, -14.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 26
+across = Vector2(1.87, 1.76)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 20
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB9" type="Node3D" parent="CoralHeads"]
+position = Vector3(34.80, -5.51, -19.80)
+rotation = Vector3(0.000, 1.264, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpB10" type="Node3D" parent="CoralHeads"]
+position = Vector3(33.93, -5.53, -19.33)
+rotation = Vector3(0.000, 3.798, 0.000)
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head14" type="Node3D" parent="CoralHeads"]
+position = Vector3(34.8, 0.00, -19.8)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 17
+across = Vector2(1.53, 1.44)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 21
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA10" type="Node3D" parent="CoralHeads"]
+position = Vector3(-9.60, -8.65, -26.00)
+rotation = Vector3(0.000, 1.708, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC19" type="Node3D" parent="CoralHeads"]
+position = Vector3(-10.92, -8.41, -25.97)
+rotation = Vector3(0.000, 4.708, 0.000)
+scale = Vector3(0.95, 0.95, 0.95)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB11" type="Node3D" parent="CoralHeads"]
+position = Vector3(-9.51, -8.85, -27.32)
+rotation = Vector3(0.000, 0.876, 0.000)
+scale = Vector3(0.91, 0.91, 0.91)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head15" type="Node3D" parent="CoralHeads"]
+position = Vector3(-9.6, 0.00, -26)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 27
+across = Vector2(2.04, 1.92)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 22
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA11" type="Node3D" parent="CoralHeads"]
+position = Vector3(4.20, -5.02, -27.20)
+rotation = Vector3(0.000, 3.179, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpB12" type="Node3D" parent="CoralHeads"]
+position = Vector3(3.26, -6.44, -27.96)
+rotation = Vector3(0.000, 0.472, 0.000)
+scale = Vector3(0.72, 0.72, 0.72)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head16" type="Node3D" parent="CoralHeads"]
+position = Vector3(4.2, 0.00, -27.2)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 26
+across = Vector2(1.87, 1.76)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 23
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC20" type="Node3D" parent="CoralHeads"]
+position = Vector3(-1.80, -8.17, -30.00)
+rotation = Vector3(0.000, 2.539, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpC21" type="Node3D" parent="CoralHeads"]
+position = Vector3(-2.59, -8.20, -29.24)
+rotation = Vector3(0.000, 4.740, 0.000)
+scale = Vector3(0.56, 0.56, 0.56)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head17" type="Node3D" parent="CoralHeads"]
+position = Vector3(-1.8, 0.00, -30)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 18
+across = Vector2(1.7, 1.6)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 24
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB13" type="Node3D" parent="CoralHeads"]
+position = Vector3(30.00, -6.70, -22.60)
+rotation = Vector3(0.000, 1.527, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpC22" type="Node3D" parent="CoralHeads"]
+position = Vector3(29.27, -6.55, -23.57)
+rotation = Vector3(0.000, 1.006, 0.000)
+scale = Vector3(0.56, 0.56, 0.56)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head18" type="Node3D" parent="CoralHeads"]
+position = Vector3(30, 0.00, -22.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 22
+across = Vector2(1.87, 1.76)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 25
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA12" type="Node3D" parent="CoralHeads"]
+position = Vector3(-24.80, -4.76, -27.40)
+rotation = Vector3(0.000, 1.196, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA13" type="Node3D" parent="CoralHeads"]
+position = Vector3(-23.60, -4.80, -27.52)
+rotation = Vector3(0.000, 2.345, 0.000)
+scale = Vector3(0.64, 0.64, 0.64)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Head19" type="Node3D" parent="CoralHeads"]
+position = Vector3(-24.8, 0.00, -27.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 26
+across = Vector2(1.87, 1.76)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 26
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC23" type="Node3D" parent="CoralHeads"]
+position = Vector3(-43.40, -5.72, -13.60)
+rotation = Vector3(0.000, 4.389, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB14" type="Node3D" parent="CoralHeads"]
+position = Vector3(-43.81, -4.85, -14.74)
+rotation = Vector3(0.000, 6.189, 0.000)
+scale = Vector3(0.56, 0.56, 0.56)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head20" type="Node3D" parent="CoralHeads"]
+position = Vector3(-43.4, 0.00, -13.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 26
+across = Vector2(1.87, 1.76)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 27
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA14" type="Node3D" parent="CoralHeads"]
+position = Vector3(-49.60, -6.56, -19.00)
+rotation = Vector3(0.000, 2.244, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA15" type="Node3D" parent="CoralHeads"]
+position = Vector3(-48.28, -5.64, -19.08)
+rotation = Vector3(0.000, 0.814, 0.000)
+scale = Vector3(0.63, 0.63, 0.63)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpB15" type="Node3D" parent="CoralHeads"]
+position = Vector3(-50.06, -6.56, -20.24)
+rotation = Vector3(0.000, 1.115, 0.000)
+scale = Vector3(0.71, 0.71, 0.71)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head21" type="Node3D" parent="CoralHeads"]
+position = Vector3(-49.6, 0.00, -19)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 31
+across = Vector2(2.04, 1.92)
+sizes = Vector2(0.55, 1.35)
+clumps = 4
+seed_value = 28
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA16" type="Node3D" parent="CoralHeads"]
+position = Vector3(-42.00, -5.60, -28.00)
+rotation = Vector3(0.000, 4.360, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA17" type="Node3D" parent="CoralHeads"]
+position = Vector3(-43.18, -6.26, -27.75)
+rotation = Vector3(0.000, 5.439, 0.000)
+scale = Vector3(0.85, 0.85, 0.85)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Head22" type="Node3D" parent="CoralHeads"]
+position = Vector3(-42, 0.00, -28)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 26
+across = Vector2(1.87, 1.76)
+sizes = Vector2(0.55, 1.35)
+clumps = 3
+seed_value = 29
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC24" type="Node3D" parent="CoralHeads"]
+position = Vector3(42.60, -10.23, -29.60)
+rotation = Vector3(0.000, 2.574, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpA18" type="Node3D" parent="CoralHeads"]
+position = Vector3(43.22, -10.38, -30.51)
+rotation = Vector3(0.000, 2.898, 0.000)
+scale = Vector3(0.77, 0.77, 0.77)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Head23" type="Node3D" parent="CoralHeads"]
+position = Vector3(42.6, 0.00, -29.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 18
+across = Vector2(1.7, 1.6)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 30
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA19" type="Node3D" parent="CoralHeads"]
+position = Vector3(56.60, -7.57, -14.00)
+rotation = Vector3(0.000, 3.391, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA20" type="Node3D" parent="CoralHeads"]
+position = Vector3(57.16, -7.84, -14.82)
+rotation = Vector3(0.000, 0.926, 0.000)
+scale = Vector3(0.64, 0.64, 0.64)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Head24" type="Node3D" parent="CoralHeads"]
+position = Vector3(56.6, 0.00, -14)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 15
+across = Vector2(1.53, 1.44)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 31
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB16" type="Node3D" parent="CoralHeads"]
+position = Vector3(57.00, -5.21, -4.00)
+rotation = Vector3(0.000, 6.057, 0.000)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpC25" type="Node3D" parent="CoralHeads"]
+position = Vector3(56.13, -5.27, -4.15)
+rotation = Vector3(0.000, 4.111, 0.000)
+scale = Vector3(0.58, 0.58, 0.58)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head25" type="Node3D" parent="CoralHeads"]
+position = Vector3(57, 0.00, -4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 14
+across = Vector2(1.36, 1.28)
+sizes = Vector2(0.55, 1.35)
+clumps = 2
+seed_value = 32
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="TheGate" type="Node3D" parent="."]
+editor_description = "The first arch, straight out from the jetty's end. Its back almost breaks the water, so it is what you see from the deck and what you swim through first."
+
+[node name="RockArch" type="Node3D" parent="TheGate"]
+position = Vector3(28.60, -8.30, -13.50)
+rotation = Vector3(0.000, 0.244, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_arch"
+in_the_way = false
+
+[node name="RockLumpB17" type="Node3D" parent="TheGate"]
+position = Vector3(34.20, -4.26, -12.40)
+rotation = Vector3(0.000, 0.524, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpA21" type="Node3D" parent="TheGate"]
+position = Vector3(23.00, -3.01, -13.20)
+rotation = Vector3(0.000, 2.793, 0.000)
+scale = Vector3(1.15, 1.15, 1.15)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="OnTheArch" type="Node3D" parent="TheGate"]
+position = Vector3(28.6, 0.00, -13.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_ruffle", "coral_brain", "coral_antler", "anemone")
+count = 46
+across = Vector2(6, 2.4)
+sizes = Vector2(0.45, 0.95)
+clumps = 0
+seed_value = 33
+on_rocks = true
+up_walls = 0.0
+steepness = 0.25
+highest = -0.5
+seen_from = 55.0
+
+[node name="StoneLantern" type="Node3D" parent="TheGate"]
+position = Vector3(28.20, -1.25, -13.40)
+rotation = Vector3(0.070, 0.349, 0.000)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.7
+power = 2.4
+
+[node name="StoneLantern2" type="Node3D" parent="TheGate"]
+position = Vector3(40.20, -6.09, -20.60)
+rotation = Vector3(0.000, 1.047, 0.105)
+scale = Vector3(0.95, 0.95, 0.95)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.35
+power = 5.0
+
+[node name="StoneLantern3" type="Node3D" parent="TheGate"]
+position = Vector3(-26.40, -4.63, -20.20)
+rotation = Vector3(0.087, 0.524, 0.000)
+scale = Vector3(0.95, 0.95, 0.95)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.35
+power = 5.0
+
+[node name="GateSkirt" type="Node3D" parent="TheGate"]
+position = Vector3(33.5, 0.00, -14)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_tubes", "coral_brain", "coral_antler", "anemone", "urchin")
+count = 20
+across = Vector2(2.6, 3)
+sizes = Vector2(0.6, 1.2)
+clumps = 3
+seed_value = 34
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="GateSkirt2" type="Node3D" parent="TheGate"]
+position = Vector3(22.8, 0.00, -15)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_shelf", "coral_antler", "coral_ruffle")
+count = 16
+across = Vector2(2.4, 2.6)
+sizes = Vector2(0.6, 1.1)
+clumps = 2
+seed_value = 35
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="TheGarden" type="Node3D" parent="."]
+editor_description = "The heart of the reef: a mound of coral four metres down. Big shapes first (the tables on the crown), thickets round them, fans on the ravine's edge facing the current."
+
+[node name="RockShelf" type="Node3D" parent="TheGarden"]
+position = Vector3(13.20, -8.20, -13.50)
+rotation = Vector3(0.000, 3.578, 0.000)
+scale = Vector3(0.75, 0.75, 0.75)
+script = ExtResource("2_piece")
+piece = "rock_shelf"
+
+[node name="RockLumpC26" type="Node3D" parent="TheGarden"]
+position = Vector3(19.60, -9.00, -18.60)
+rotation = Vector3(0.000, 1.222, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB18" type="Node3D" parent="TheGarden"]
+position = Vector3(11.20, -4.03, -19.20)
+rotation = Vector3(0.000, 0.349, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpB19" type="Node3D" parent="TheGarden"]
+position = Vector3(16.60, -8.64, -16.40)
+rotation = Vector3(0.000, 2.879, 0.000)
+scale = Vector3(1.5, 1.5, 1.5)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpA22" type="Node3D" parent="TheGarden"]
+position = Vector3(18.25, -8.85, -16.38)
+rotation = Vector3(0.000, 4.507, 0.000)
+scale = Vector3(0.76, 0.76, 0.76)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC27" type="Node3D" parent="TheGarden"]
+position = Vector3(16.09, -8.66, -17.97)
+rotation = Vector3(0.000, 0.189, 0.000)
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head26" type="Node3D" parent="TheGarden"]
+position = Vector3(16.6, 0.00, -16.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 63
+across = Vector2(2.55, 2.4)
+sizes = Vector2(0.55, 1.35)
+clumps = 9
+seed_value = 36
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA23" type="Node3D" parent="TheGarden"]
+position = Vector3(13.60, -7.27, -18.00)
+rotation = Vector3(0.000, 3.539, 0.000)
+scale = Vector3(1.3, 1.3, 1.3)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA24" type="Node3D" parent="TheGarden"]
+position = Vector3(14.59, -7.15, -19.04)
+rotation = Vector3(0.000, 5.281, 0.000)
+scale = Vector3(0.95, 0.95, 0.95)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA25" type="Node3D" parent="TheGarden"]
+position = Vector3(12.45, -6.58, -17.15)
+rotation = Vector3(0.000, 6.186, 0.000)
+scale = Vector3(0.99, 0.99, 0.99)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Head27" type="Node3D" parent="TheGarden"]
+position = Vector3(13.6, 0.00, -18)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 47
+across = Vector2(2.21, 2.08)
+sizes = Vector2(0.55, 1.35)
+clumps = 6
+seed_value = 37
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB20" type="Node3D" parent="TheGarden"]
+position = Vector3(18.60, -5.00, -14.40)
+rotation = Vector3(0.000, 3.240, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpA26" type="Node3D" parent="TheGarden"]
+position = Vector3(19.92, -4.18, -14.46)
+rotation = Vector3(0.000, 4.782, 0.000)
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA27" type="Node3D" parent="TheGarden"]
+position = Vector3(19.73, -3.40, -13.72)
+rotation = Vector3(0.000, 0.257, 0.000)
+scale = Vector3(0.78, 0.78, 0.78)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Head28" type="Node3D" parent="TheGarden"]
+position = Vector3(18.6, 0.00, -14.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 47
+across = Vector2(2.04, 1.92)
+sizes = Vector2(0.55, 1.35)
+clumps = 6
+seed_value = 38
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA28" type="Node3D" parent="TheGarden"]
+position = Vector3(15.60, -6.07, -20.60)
+rotation = Vector3(0.000, 3.887, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA29" type="Node3D" parent="TheGarden"]
+position = Vector3(14.58, -4.16, -21.44)
+rotation = Vector3(0.000, 0.055, 0.000)
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC28" type="Node3D" parent="TheGarden"]
+position = Vector3(14.94, -6.95, -19.46)
+rotation = Vector3(0.000, 0.616, 0.000)
+scale = Vector3(0.88, 0.88, 0.88)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Head29" type="Node3D" parent="TheGarden"]
+position = Vector3(15.6, 0.00, -20.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 47
+across = Vector2(2.04, 1.92)
+sizes = Vector2(0.55, 1.35)
+clumps = 6
+seed_value = 39
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC29" type="Node3D" parent="TheGarden"]
+position = Vector3(20.40, -9.07, -20.20)
+rotation = Vector3(0.000, 2.190, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB21" type="Node3D" parent="TheGarden"]
+position = Vector3(20.13, -9.04, -19.02)
+rotation = Vector3(0.000, 0.854, 0.000)
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Head30" type="Node3D" parent="TheGarden"]
+position = Vector3(20.4, 0.00, -20.2)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 34
+across = Vector2(1.87, 1.76)
+sizes = Vector2(0.55, 1.35)
+clumps = 4
+seed_value = 40
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC30" type="Node3D" parent="TheGarden"]
+position = Vector3(12.49, -8.25, -15.02)
+rotation = Vector3(0.000, 2.880, 0.000)
+scale = Vector3(1.54, 1.54, 1.54)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur" type="Node3D" parent="TheGarden"]
+position = Vector3(12.6, 0.00, -14.8)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 51
+across = Vector2(3.88, 1.58)
+sizes = Vector2(0.55, 1.35)
+clumps = 7
+seed_value = 41
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC31" type="Node3D" parent="TheGarden"]
+position = Vector3(16.78, -8.53, -15.42)
+rotation = Vector3(0.000, 3.753, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur2" type="Node3D" parent="TheGarden"]
+position = Vector3(17.0, 0.00, -15.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 84
+across = Vector2(4.27, 2.38)
+sizes = Vector2(0.55, 1.35)
+clumps = 12
+seed_value = 42
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA30" type="Node3D" parent="TheGarden"]
+position = Vector3(13.28, -4.02, -20.12)
+rotation = Vector3(0.000, 2.692, 0.000)
+scale = Vector3(1.37, 1.37, 1.37)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC32" type="Node3D" parent="TheGarden"]
+position = Vector3(15.04, -6.59, -19.77)
+rotation = Vector3(0.000, 3.135, 0.000)
+scale = Vector3(1.07, 1.07, 1.07)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur3" type="Node3D" parent="TheGarden"]
+position = Vector3(14.3, 0.00, -19.9)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 97
+across = Vector2(4.1, 2.42)
+sizes = Vector2(0.55, 1.35)
+clumps = 13
+seed_value = 43
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA31" type="Node3D" parent="TheGarden"]
+position = Vector3(17.49, -8.79, -18.51)
+rotation = Vector3(0.000, 3.097, 0.000)
+scale = Vector3(1.29, 1.29, 1.29)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC33" type="Node3D" parent="TheGarden"]
+position = Vector3(20.57, -9.18, -17.88)
+rotation = Vector3(0.000, 2.950, 0.000)
+scale = Vector3(1.18, 1.18, 1.18)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur4" type="Node3D" parent="TheGarden"]
+position = Vector3(19.1, 0.00, -18.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 61
+across = Vector2(4.3, 1.72)
+sizes = Vector2(0.55, 1.35)
+clumps = 8
+seed_value = 44
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="Tables" type="Node3D" parent="TheGarden"]
+position = Vector3(16.4, 0.00, -16.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table")
+count = 9
+across = Vector2(3.6, 3)
+sizes = Vector2(1.1, 2.0)
+clumps = 3
+seed_value = 45
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 80
+
+[node name="Brains" type="Node3D" parent="TheGarden"]
+position = Vector3(14.4, 0.00, -17.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain")
+count = 16
+across = Vector2(5, 4)
+sizes = Vector2(0.7, 1.9)
+clumps = 4
+seed_value = 46
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 70
+
+[node name="Thicket" type="Node3D" parent="TheGarden"]
+position = Vector3(18.4, 0.00, -14.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_antler")
+count = 30
+across = Vector2(3.6, 3.2)
+sizes = Vector2(0.7, 1.5)
+clumps = 3
+seed_value = 47
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="Thicket2" type="Node3D" parent="TheGarden"]
+position = Vector3(11.6, 0.00, -16.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_antler", "coral_tubes")
+count = 24
+across = Vector2(3, 3.4)
+sizes = Vector2(0.7, 1.4)
+clumps = 3
+seed_value = 48
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="Ruffles" type="Node3D" parent="TheGarden"]
+position = Vector3(15.8, 0.00, -20.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_ruffle", "coral_ruffle", "anemone")
+count = 26
+across = Vector2(5, 2.4)
+sizes = Vector2(0.6, 1.3)
+clumps = 4
+seed_value = 49
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="Fans" type="Node3D" parent="TheGarden"]
+position = Vector3(20.6, 0.00, -20.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan")
+count = 14
+across = Vector2(2.2, 2.8)
+sizes = Vector2(0.8, 1.5)
+clumps = 2
+seed_value = 50
+on_rocks = true
+up_walls = 0.0
+steepness = 0.3
+highest = -0.5
+seen_from = 55.0
+
+[node name="Anemones" type="Node3D" parent="TheGarden"]
+position = Vector3(16, 0.00, -16)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("anemone")
+count = 16
+across = Vector2(6, 5)
+sizes = Vector2(0.6, 1.2)
+clumps = 5
+seed_value = 51
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="Small" type="Node3D" parent="TheGarden"]
+position = Vector3(16, 0.00, -17)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("urchin", "starfish", "coral_brain")
+count = 30
+across = Vector2(7, 6)
+sizes = Vector2(0.4, 0.9)
+clumps = 0
+seed_value = 52
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="OnShelf" type="Node3D" parent="TheGarden"]
+position = Vector3(13.2, 0.00, -13.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_ruffle", "coral_tubes", "coral_brain", "anemone")
+count = 18
+across = Vector2(2.6, 1.8)
+sizes = Vector2(0.4, 0.9)
+clumps = 0
+seed_value = 53
+on_rocks = true
+up_walls = 0.0
+steepness = 0.3
+highest = -0.5
+seen_from = 55.0
+
+[node name="TheRavine" type="Node3D" parent="."]
+editor_description = "The road from the garden to the drop. Its second arch is lower and darker than the first. A current runs down it: ride it, or swim along the wall out of it."
+
+[node name="RockShelf2" type="Node3D" parent="TheRavine"]
+position = Vector3(21.60, -4.55, -28.60)
+rotation = Vector3(0.000, 4.363, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_shelf"
+
+[node name="RockShelf3" type="Node3D" parent="TheRavine"]
+position = Vector3(10.20, -11.08, -33.20)
+rotation = Vector3(0.000, 1.047, 0.000)
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "rock_shelf"
+
+[node name="RockArch2" type="Node3D" parent="TheRavine"]
+position = Vector3(8.60, -15.93, -39.20)
+rotation = Vector3(0.000, 1.012, 0.000)
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "rock_arch"
+in_the_way = false
+
+[node name="RockLumpA32" type="Node3D" parent="TheRavine"]
+position = Vector3(14.60, -13.72, -33.00)
+rotation = Vector3(0.000, 0.000, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC34" type="Node3D" parent="TheRavine"]
+position = Vector3(4.80, -10.93, -47.60)
+rotation = Vector3(0.000, 1.396, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RavineFans" type="Node3D" parent="TheRavine"]
+position = Vector3(21.2, 0.00, -28.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes")
+count = 20
+across = Vector2(3, 3)
+sizes = Vector2(0.8, 1.7)
+clumps = 0
+seed_value = 54
+on_rocks = true
+up_walls = 0.0
+steepness = 0.15
+highest = -0.5
+seen_from = 55.0
+
+[node name="RavineFans2" type="Node3D" parent="TheRavine"]
+position = Vector3(9.6, 0.00, -33.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_ruffle")
+count = 18
+across = Vector2(3, 2.4)
+sizes = Vector2(0.7, 1.5)
+clumps = 0
+seed_value = 55
+on_rocks = true
+up_walls = 0.0
+steepness = 0.15
+highest = -0.5
+seen_from = 55.0
+
+[node name="OnSecondArch" type="Node3D" parent="TheRavine"]
+position = Vector3(8.6, 0.00, -39.2)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_ruffle")
+count = 34
+across = Vector2(4.6, 4.6)
+sizes = Vector2(0.6, 1.3)
+clumps = 0
+seed_value = 56
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.5
+seen_from = 55.0
+
+[node name="RavineFloor" type="Node3D" parent="TheRavine"]
+position = Vector3(13, -14.14, -36.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_tubes", "urchin")
+count = 18
+across = Vector2(4, 3)
+sizes = Vector2(0.5, 1.2)
+clumps = 3
+seed_value = 57
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="WallGrowth" type="Node3D" parent="TheRavine"]
+position = Vector3(26.4, -5.74, -19)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
+count = 34
+across = Vector2(2.4, 2.8)
+sizes = Vector2(0.6, 1.6)
+clumps = 0
+seed_value = 58
+on_rocks = false
+up_walls = 2.2
+steepness = -1
+highest = -0.5
+seen_from = 70
+
+[node name="WallGrowth2" type="Node3D" parent="TheRavine"]
+position = Vector3(18.5, -8.02, -25.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
+count = 46
+across = Vector2(2.4, 2.8)
+sizes = Vector2(0.6, 1.6)
+clumps = 0
+seed_value = 59
+on_rocks = false
+up_walls = 3.4
+steepness = -1
+highest = -0.5
+seen_from = 70
+
+[node name="WallGrowth3" type="Node3D" parent="TheRavine"]
+position = Vector3(13.4, -8.68, -33.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
+count = 54
+across = Vector2(2.4, 2.8)
+sizes = Vector2(0.6, 1.6)
+clumps = 0
+seed_value = 60
+on_rocks = false
+up_walls = 4.2
+steepness = -1
+highest = -0.5
+seen_from = 70
+
+[node name="WallGrowth4" type="Node3D" parent="TheRavine"]
+position = Vector3(10, -9.62, -37.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
+count = 44
+across = Vector2(2.4, 2.8)
+sizes = Vector2(0.6, 1.6)
+clumps = 0
+seed_value = 61
+on_rocks = false
+up_walls = 4.4
+steepness = -1
+highest = -0.5
+seen_from = 70
+
+[node name="WallGrowth5" type="Node3D" parent="TheRavine"]
+position = Vector3(3.2, -10.34, -42.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
+count = 54
+across = Vector2(2.4, 2.8)
+sizes = Vector2(0.6, 1.6)
+clumps = 0
+seed_value = 62
+on_rocks = false
+up_walls = 5.0
+steepness = -1
+highest = -0.5
+seen_from = 70
+
+[node name="WallGrowth6" type="Node3D" parent="TheRavine"]
+position = Vector3(1.6, -12.43, -49)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
+count = 54
+across = Vector2(2.4, 2.8)
+sizes = Vector2(0.6, 1.6)
+clumps = 0
+seed_value = 63
+on_rocks = false
+up_walls = 4.6
+steepness = -1
+highest = -0.5
+seen_from = 70
+
+[node name="WallGrowth7" type="Node3D" parent="TheRavine"]
+position = Vector3(-1.4, -14.48, -56.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
+count = 40
+across = Vector2(2.4, 2.8)
+sizes = Vector2(0.6, 1.6)
+clumps = 0
+seed_value = 64
+on_rocks = false
+up_walls = 3.6
+steepness = -1
+highest = -0.5
+seen_from = 70
+
+[node name="WallGrowth8" type="Node3D" parent="TheRavine"]
+position = Vector3(-9, -17.89, -66)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
+count = 40
+across = Vector2(2.4, 2.8)
+sizes = Vector2(0.6, 1.6)
+clumps = 0
+seed_value = 65
+on_rocks = false
+up_walls = 3.4
+steepness = -1
+highest = -0.5
+seen_from = 70
+
+[node name="WallGrowth9" type="Node3D" parent="TheRavine"]
+position = Vector3(-12.8, -19.18, -71)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_fan", "coral_tubes", "coral_ruffle")
+count = 36
+across = Vector2(2.4, 2.8)
+sizes = Vector2(0.6, 1.6)
+clumps = 0
+seed_value = 66
+on_rocks = false
+up_walls = 4.0
+steepness = -1
+highest = -0.5
+seen_from = 70
+
+[node name="TheTable" type="Node3D" parent="."]
+editor_description = "A broad flat top, five metres down, ringed with spires: the open country of the reef, where the silver shoal goes over."
+
+[node name="RockSpire" type="Node3D" parent="TheTable"]
+position = Vector3(-17.50, -8.60, -30.50)
+rotation = Vector3(0.052, 0.175, 0.000)
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockSpire2" type="Node3D" parent="TheTable"]
+position = Vector3(-20.40, -6.85, -32.20)
+rotation = Vector3(0.000, 2.269, 0.087)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockSpire3" type="Node3D" parent="TheTable"]
+position = Vector3(-24.50, -9.65, -45.00)
+rotation = Vector3(0.000, 3.840, -0.070)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockSpire4" type="Node3D" parent="TheTable"]
+position = Vector3(-13.60, -10.80, -48.40)
+rotation = Vector3(0.070, 1.222, 0.000)
+scale = Vector3(1.15, 1.15, 1.15)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockSpire5" type="Node3D" parent="TheTable"]
+position = Vector3(19.80, -8.25, -40.20)
+rotation = Vector3(0.000, 5.236, 0.070)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockSpire6" type="Node3D" parent="TheTable"]
+position = Vector3(22.60, -10.00, -47.40)
+rotation = Vector3(-0.052, 0.524, 0.000)
+scale = Vector3(1.25, 1.25, 1.25)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockSpire7" type="Node3D" parent="TheTable"]
+position = Vector3(34.50, -8.25, -33.00)
+rotation = Vector3(0.000, 1.571, 0.052)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockSpire8" type="Node3D" parent="TheTable"]
+position = Vector3(37.40, -12.49, -35.20)
+rotation = Vector3(0.000, 3.665, -0.087)
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockShelf4" type="Node3D" parent="TheTable"]
+position = Vector3(-15.80, -7.73, -35.40)
+rotation = Vector3(0.000, 1.745, 0.000)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "rock_shelf"
+
+[node name="RockLumpB22" type="Node3D" parent="TheTable"]
+position = Vector3(-5.80, -7.35, -33.40)
+rotation = Vector3(0.000, 0.698, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpA33" type="Node3D" parent="TheTable"]
+position = Vector3(24.80, -5.26, -44.00)
+rotation = Vector3(0.000, 2.094, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="TableTop" type="Node3D" parent="TheTable"]
+position = Vector3(-10.5, 0.00, -36.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_brain", "coral_shelf")
+count = 16
+across = Vector2(5, 3)
+sizes = Vector2(0.8, 1.8)
+clumps = 4
+seed_value = 67
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 80
+
+[node name="TableTop2" type="Node3D" parent="TheTable"]
+position = Vector3(-8.5, 0.00, -34.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_antler", "coral_ruffle", "coral_tubes")
+count = 32
+across = Vector2(6, 3)
+sizes = Vector2(0.6, 1.3)
+clumps = 5
+seed_value = 68
+on_rocks = true
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="TableGrass" type="Node3D" parent="TheTable"]
+position = Vector3(-13, -5.92, -40.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("eelgrass", "kelp_low")
+count = 90
+across = Vector2(5, 2.6)
+sizes = Vector2(0.7, 1.2)
+clumps = 5
+seed_value = 69
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="SpireCoral" type="Node3D" parent="TheTable"]
+position = Vector3(-18.5, 0.00, -31)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_ruffle", "coral_fan", "coral_tubes")
+count = 26
+across = Vector2(3.4, 3)
+sizes = Vector2(0.5, 1.1)
+clumps = 0
+seed_value = 70
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.5
+seen_from = 55.0
+
+[node name="SpireCoral2" type="Node3D" parent="TheTable"]
+position = Vector3(21.4, 0.00, -43.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_ruffle", "coral_brain", "coral_fan")
+count = 28
+across = Vector2(4, 5.4)
+sizes = Vector2(0.5, 1.2)
+clumps = 0
+seed_value = 71
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.5
+seen_from = 55.0
+
+[node name="SpireCoral3" type="Node3D" parent="TheTable"]
+position = Vector3(35.6, 0.00, -34)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_ruffle", "coral_tubes", "coral_fan")
+count = 20
+across = Vector2(3, 3)
+sizes = Vector2(0.5, 1.1)
+clumps = 0
+seed_value = 72
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.5
+seen_from = 55.0
+
+[node name="TheCrest" type="Node3D" parent="."]
+editor_description = "The top edge of the reef, two to five metres down: coral shoulder to shoulder, tables over antlers, no sand showing. From here it goes down."
+
+[node name="RockLumpA34" type="Node3D" parent="TheCrest"]
+position = Vector3(30.86, -7.10, -29.06)
+rotation = Vector3(0.000, -0.091, 0.000)
+scale = Vector3(1.77, 1.77, 1.77)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur5" type="Node3D" parent="TheCrest"]
+position = Vector3(30.5, 0.00, -28.95)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 75
+across = Vector2(4.68, 2.15)
+sizes = Vector2(0.55, 1.35)
+clumps = 10
+seed_value = 73
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC35" type="Node3D" parent="TheCrest"]
+position = Vector3(26.18, -3.22, -29.97)
+rotation = Vector3(0.000, -0.203, 0.000)
+scale = Vector3(1.73, 1.73, 1.73)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur6" type="Node3D" parent="TheCrest"]
+position = Vector3(26.3, 0.00, -29.9)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 105
+across = Vector2(3.87, 3.1)
+sizes = Vector2(0.55, 1.35)
+clumps = 15
+seed_value = 74
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA35" type="Node3D" parent="TheCrest"]
+position = Vector3(23.69, -4.25, -33.31)
+rotation = Vector3(0.000, -0.809, 0.000)
+scale = Vector3(1.3, 1.3, 1.3)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur7" type="Node3D" parent="TheCrest"]
+position = Vector3(24.0, 0.00, -33.7)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 95
+across = Vector2(2.78, 3.9)
+sizes = Vector2(0.55, 1.35)
+clumps = 13
+seed_value = 75
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB23" type="Node3D" parent="TheCrest"]
+position = Vector3(30.05, -4.07, -34.67)
+rotation = Vector3(0.000, -1.013, 0.000)
+scale = Vector3(1.09, 1.09, 1.09)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpB24" type="Node3D" parent="TheCrest"]
+position = Vector3(28.74, -4.21, -36.81)
+rotation = Vector3(0.000, -1.251, 0.000)
+scale = Vector3(1.56, 1.56, 1.56)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Spur8" type="Node3D" parent="TheCrest"]
+position = Vector3(29.2, 0.00, -35.8)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 103
+across = Vector2(2.83, 4.29)
+sizes = Vector2(0.55, 1.35)
+clumps = 14
+seed_value = 76
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC36" type="Node3D" parent="TheCrest"]
+position = Vector3(26.29, -4.06, -39.83)
+rotation = Vector3(0.000, -0.969, 0.000)
+scale = Vector3(1.66, 1.66, 1.66)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur9" type="Node3D" parent="TheCrest"]
+position = Vector3(26.5, 0.00, -39.8)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 89
+across = Vector2(3.92, 2.68)
+sizes = Vector2(0.55, 1.35)
+clumps = 12
+seed_value = 77
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB25" type="Node3D" parent="TheCrest"]
+position = Vector3(-25.67, -5.10, -33.05)
+rotation = Vector3(0.000, 4.621, 0.000)
+scale = Vector3(1.43, 1.43, 1.43)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpA36" type="Node3D" parent="TheCrest"]
+position = Vector3(-24.30, -5.50, -35.49)
+rotation = Vector3(0.000, 4.603, 0.000)
+scale = Vector3(1.42, 1.42, 1.42)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur10" type="Node3D" parent="TheCrest"]
+position = Vector3(-24.9, 0.00, -34.3)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 98
+across = Vector2(3.05, 4.13)
+sizes = Vector2(0.55, 1.35)
+clumps = 14
+seed_value = 78
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA37" type="Node3D" parent="TheCrest"]
+position = Vector3(-25.06, -6.07, -39.23)
+rotation = Vector3(0.000, -0.777, 0.000)
+scale = Vector3(1.11, 1.11, 1.11)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur11" type="Node3D" parent="TheCrest"]
+position = Vector3(-25.4, 0.00, -39.2)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 101
+across = Vector2(3.55, 3.63)
+sizes = Vector2(0.55, 1.35)
+clumps = 14
+seed_value = 79
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC37" type="Node3D" parent="TheCrest"]
+position = Vector3(-4.75, -7.77, -33.17)
+rotation = Vector3(0.000, -0.033, 0.000)
+scale = Vector3(1.24, 1.24, 1.24)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpA38" type="Node3D" parent="TheCrest"]
+position = Vector3(-6.90, -8.09, -31.84)
+rotation = Vector3(0.000, 0.073, 0.000)
+scale = Vector3(0.98, 0.98, 0.98)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur12" type="Node3D" parent="TheCrest"]
+position = Vector3(-6.0, 0.00, -32.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 70
+across = Vector2(4.4, 2.42)
+sizes = Vector2(0.55, 1.35)
+clumps = 10
+seed_value = 80
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA39" type="Node3D" parent="TheCrest"]
+position = Vector3(-10.34, -6.29, -32.19)
+rotation = Vector3(0.000, -0.466, 0.000)
+scale = Vector3(1.02, 1.02, 1.02)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC38" type="Node3D" parent="TheCrest"]
+position = Vector3(-12.51, -5.98, -33.13)
+rotation = Vector3(0.000, -0.395, 0.000)
+scale = Vector3(1.41, 1.41, 1.41)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur13" type="Node3D" parent="TheCrest"]
+position = Vector3(-11.2, 0.00, -32.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 80
+across = Vector2(4.4, 2.32)
+sizes = Vector2(0.55, 1.35)
+clumps = 11
+seed_value = 81
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="TheSlope" type="Node3D" parent="."]
+editor_description = "Ridges of reef running straight down to the drop with channels of clean sand between them: swim along a channel with coral either side. They get lower and barer as the light goes."
+
+[node name="RockLumpB26" type="Node3D" parent="TheSlope"]
+position = Vector3(-31.45, -6.44, -40.33)
+rotation = Vector3(0.000, -1.784, 0.000)
+scale = Vector3(1.42, 1.42, 1.42)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpA40" type="Node3D" parent="TheSlope"]
+position = Vector3(-32.44, -8.12, -44.59)
+rotation = Vector3(0.000, -1.150, 0.000)
+scale = Vector3(1.59, 1.59, 1.59)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur14" type="Node3D" parent="TheSlope"]
+position = Vector3(-31.8, 0.00, -42.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 71
+across = Vector2(2.75, 4.93)
+sizes = Vector2(0.55, 1.35)
+clumps = 10
+seed_value = 82
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA41" type="Node3D" parent="TheSlope"]
+position = Vector3(-32.46, -8.68, -47.34)
+rotation = Vector3(0.000, -0.999, 0.000)
+scale = Vector3(1.42, 1.42, 1.42)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA42" type="Node3D" parent="TheSlope"]
+position = Vector3(-32.68, -9.32, -50.51)
+rotation = Vector3(0.000, -1.718, 0.000)
+scale = Vector3(1.08, 1.08, 1.08)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur15" type="Node3D" parent="TheSlope"]
+position = Vector3(-32.8, 0.00, -49.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 50
+across = Vector2(2.15, 4.43)
+sizes = Vector2(0.55, 1.35)
+clumps = 7
+seed_value = 83
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA43" type="Node3D" parent="TheSlope"]
+position = Vector3(-33.66, -9.90, -54.15)
+rotation = Vector3(0.000, -0.933, 0.000)
+scale = Vector3(1.08, 1.08, 1.08)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur16" type="Node3D" parent="TheSlope"]
+position = Vector3(-34.0, 0.00, -54.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 61
+across = Vector2(2.95, 3.93)
+sizes = Vector2(0.55, 1.35)
+clumps = 8
+seed_value = 84
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC39" type="Node3D" parent="TheSlope"]
+position = Vector3(-39.69, -5.57, -46.52)
+rotation = Vector3(0.000, -1.734, 0.000)
+scale = Vector3(1.37, 1.37, 1.37)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpC40" type="Node3D" parent="TheSlope"]
+position = Vector3(-39.70, -6.15, -49.83)
+rotation = Vector3(0.000, -1.790, 0.000)
+scale = Vector3(1.25, 1.25, 1.25)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur17" type="Node3D" parent="TheSlope"]
+position = Vector3(-39.5, 0.00, -48.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 64
+across = Vector2(2.38, 4.38)
+sizes = Vector2(0.55, 1.35)
+clumps = 9
+seed_value = 85
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA44" type="Node3D" parent="TheSlope"]
+position = Vector3(-40.81, -7.27, -52.53)
+rotation = Vector3(0.000, -1.231, 0.000)
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpA45" type="Node3D" parent="TheSlope"]
+position = Vector3(-41.29, -8.74, -55.03)
+rotation = Vector3(0.000, -0.872, 0.000)
+scale = Vector3(1.47, 1.47, 1.47)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur18" type="Node3D" parent="TheSlope"]
+position = Vector3(-41.0, 0.00, -53.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 58
+across = Vector2(2.88, 3.88)
+sizes = Vector2(0.55, 1.35)
+clumps = 8
+seed_value = 86
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB27" type="Node3D" parent="TheSlope"]
+position = Vector3(-15.93, -12.09, -52.55)
+rotation = Vector3(0.000, 4.861, 0.000)
+scale = Vector3(1.01, 1.01, 1.01)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Spur19" type="Node3D" parent="TheSlope"]
+position = Vector3(-15.5, 0.00, -52.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
+count = 27
+across = Vector2(1.9, 3.82)
+sizes = Vector2(0.55, 1.3)
+clumps = 3
+seed_value = 87
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA46" type="Node3D" parent="TheSlope"]
+position = Vector3(-15.68, -13.71, -57.62)
+rotation = Vector3(0.000, -1.651, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur20" type="Node3D" parent="TheSlope"]
+position = Vector3(-16.0, 0.00, -57.2)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
+count = 31
+across = Vector2(2.4, 3.52)
+sizes = Vector2(0.55, 1.3)
+clumps = 4
+seed_value = 88
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA47" type="Node3D" parent="TheSlope"]
+position = Vector3(9.00, -10.40, -48.86)
+rotation = Vector3(0.000, 4.415, 0.000)
+scale = Vector3(1.71, 1.71, 1.71)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur21" type="Node3D" parent="TheSlope"]
+position = Vector3(8.6, 0.00, -49.2)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 52
+across = Vector2(2.3, 4.34)
+sizes = Vector2(0.55, 1.35)
+clumps = 7
+seed_value = 89
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA48" type="Node3D" parent="TheSlope"]
+position = Vector3(8.46, -12.90, -53.95)
+rotation = Vector3(0.000, -1.767, 0.000)
+scale = Vector3(1.75, 1.75, 1.75)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC41" type="Node3D" parent="TheSlope"]
+position = Vector3(7.93, -14.47, -57.49)
+rotation = Vector3(0.000, -1.681, 0.000)
+scale = Vector3(1.48, 1.48, 1.48)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur22" type="Node3D" parent="TheSlope"]
+position = Vector3(8.1, 0.00, -55.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
+count = 52
+across = Vector2(2.8, 5.04)
+sizes = Vector2(0.55, 1.3)
+clumps = 7
+seed_value = 90
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC42" type="Node3D" parent="TheSlope"]
+position = Vector3(15.76, -8.32, -47.33)
+rotation = Vector3(0.000, 4.071, 0.000)
+scale = Vector3(1.15, 1.15, 1.15)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpA49" type="Node3D" parent="TheSlope"]
+position = Vector3(15.89, -9.86, -50.49)
+rotation = Vector3(0.000, 4.101, 0.000)
+scale = Vector3(1.26, 1.26, 1.26)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur23" type="Node3D" parent="TheSlope"]
+position = Vector3(16.0, 0.00, -49.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 57
+across = Vector2(2.42, 4.49)
+sizes = Vector2(0.55, 1.35)
+clumps = 8
+seed_value = 91
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB28" type="Node3D" parent="TheSlope"]
+position = Vector3(16.55, -12.05, -54.33)
+rotation = Vector3(0.000, -1.960, 0.000)
+scale = Vector3(1.67, 1.67, 1.67)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpB29" type="Node3D" parent="TheSlope"]
+position = Vector3(15.76, -14.03, -58.01)
+rotation = Vector3(0.000, -1.779, 0.000)
+scale = Vector3(1.45, 1.45, 1.45)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Spur24" type="Node3D" parent="TheSlope"]
+position = Vector3(16.1, 0.00, -56.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
+count = 47
+across = Vector2(2.32, 5.48)
+sizes = Vector2(0.55, 1.3)
+clumps = 6
+seed_value = 92
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC43" type="Node3D" parent="TheSlope"]
+position = Vector3(23.81, -9.00, -50.36)
+rotation = Vector3(0.000, 4.956, 0.000)
+scale = Vector3(1.6, 1.6, 1.6)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpA50" type="Node3D" parent="TheSlope"]
+position = Vector3(24.31, -12.10, -53.77)
+rotation = Vector3(0.000, 4.086, 0.000)
+scale = Vector3(1.31, 1.31, 1.31)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur25" type="Node3D" parent="TheSlope"]
+position = Vector3(23.9, 0.00, -52.2)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 57
+across = Vector2(2.53, 4.29)
+sizes = Vector2(0.55, 1.35)
+clumps = 8
+seed_value = 93
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA51" type="Node3D" parent="TheSlope"]
+position = Vector3(24.02, -13.80, -56.84)
+rotation = Vector3(0.000, -1.603, 0.000)
+scale = Vector3(1.68, 1.68, 1.68)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpB30" type="Node3D" parent="TheSlope"]
+position = Vector3(23.95, -14.69, -59.11)
+rotation = Vector3(0.000, -1.227, 0.000)
+scale = Vector3(1.29, 1.29, 1.29)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Spur26" type="Node3D" parent="TheSlope"]
+position = Vector3(24.2, 0.00, -58.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
+count = 37
+across = Vector2(2.22, 4.49)
+sizes = Vector2(0.55, 1.3)
+clumps = 5
+seed_value = 94
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA52" type="Node3D" parent="TheSlope"]
+position = Vector3(31.86, -9.57, -43.95)
+rotation = Vector3(0.000, 4.065, 0.000)
+scale = Vector3(1.67, 1.67, 1.67)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpC44" type="Node3D" parent="TheSlope"]
+position = Vector3(32.24, -10.63, -46.87)
+rotation = Vector3(0.000, 4.507, 0.000)
+scale = Vector3(1.33, 1.33, 1.33)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur27" type="Node3D" parent="TheSlope"]
+position = Vector3(32.0, 0.00, -45.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 64
+across = Vector2(2.7, 4.54)
+sizes = Vector2(0.55, 1.35)
+clumps = 9
+seed_value = 95
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC45" type="Node3D" parent="TheSlope"]
+position = Vector3(33.01, -12.26, -49.62)
+rotation = Vector3(0.000, 4.995, 0.000)
+scale = Vector3(1.69, 1.69, 1.69)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpA53" type="Node3D" parent="TheSlope"]
+position = Vector3(33.26, -12.79, -53.29)
+rotation = Vector3(0.000, 4.759, 0.000)
+scale = Vector3(1.66, 1.66, 1.66)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur28" type="Node3D" parent="TheSlope"]
+position = Vector3(32.8, 0.00, -51.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
+count = 43
+across = Vector2(2.3, 5.04)
+sizes = Vector2(0.55, 1.3)
+clumps = 6
+seed_value = 96
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB31" type="Node3D" parent="TheSlope"]
+position = Vector3(40.47, -7.95, -46.89)
+rotation = Vector3(0.000, 4.915, 0.000)
+scale = Vector3(1.6, 1.6, 1.6)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Spur29" type="Node3D" parent="TheSlope"]
+position = Vector3(40.3, 0.00, -46.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 54
+across = Vector2(2.65, 3.93)
+sizes = Vector2(0.55, 1.35)
+clumps = 7
+seed_value = 97
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpB32" type="Node3D" parent="TheSlope"]
+position = Vector3(-40.49, -3.89, -35.79)
+rotation = Vector3(0.000, -1.239, 0.000)
+scale = Vector3(1.39, 1.39, 1.39)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpA54" type="Node3D" parent="TheSlope"]
+position = Vector3(-41.94, -3.99, -39.43)
+rotation = Vector3(0.000, -0.837, 0.000)
+scale = Vector3(1.46, 1.46, 1.46)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur30" type="Node3D" parent="TheSlope"]
+position = Vector3(-41.2, 0.00, -37.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 81
+across = Vector2(2.68, 4.88)
+sizes = Vector2(0.55, 1.35)
+clumps = 11
+seed_value = 98
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC46" type="Node3D" parent="TheSlope"]
+position = Vector3(-42.52, -4.11, -42.90)
+rotation = Vector3(0.000, -0.919, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpA55" type="Node3D" parent="TheSlope"]
+position = Vector3(-43.56, -5.96, -45.83)
+rotation = Vector3(0.000, -0.753, 0.000)
+scale = Vector3(1.42, 1.42, 1.42)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur31" type="Node3D" parent="TheSlope"]
+position = Vector3(-43.0, 0.00, -44.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_table", "coral_antler", "coral_antler", "coral_ruffle", "coral_brain", "coral_shelf", "anemone")
+count = 78
+across = Vector2(2.88, 4.38)
+sizes = Vector2(0.55, 1.35)
+clumps = 11
+seed_value = 99
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="TheLanding" type="Node3D" parent="."]
+editor_description = "A stair somebody built, going down into the sea and stopping in the open water over the ravine. Four pillars lead to it. Its lanterns wake as you come near. Nobody in the game says whose it was: it only asks."
+
+[node name="StairFlight" type="Node3D" parent="TheLanding"]
+position = Vector3(-1.60, -8.71, -42.80)
+rotation = Vector3(0.000, 1.309, 0.000)
+scale = Vector3(1.15, 1.15, 1.15)
+script = ExtResource("2_piece")
+piece = "stair_flight"
+
+[node name="WallBlock" type="Node3D" parent="TheLanding"]
+position = Vector3(-5.00, -6.36, -40.30)
+rotation = Vector3(0.000, 1.309, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "wall_block"
+
+[node name="WallBlock2" type="Node3D" parent="TheLanding"]
+position = Vector3(-5.60, -9.17, -44.60)
+rotation = Vector3(0.000, 1.396, 0.070)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "wall_block"
+
+[node name="PillarBroken" type="Node3D" parent="TheLanding"]
+position = Vector3(-6.00, -5.75, -39.60)
+rotation = Vector3(0.000, 0.000, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "pillar_broken"
+
+[node name="PillarBroken2" type="Node3D" parent="TheLanding"]
+position = Vector3(-10.40, -5.75, -40.20)
+rotation = Vector3(0.000, 1.396, 0.052)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "pillar_broken"
+
+[node name="PillarBroken3" type="Node3D" parent="TheLanding"]
+position = Vector3(-7.00, -9.12, -45.20)
+rotation = Vector3(0.070, 3.491, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "pillar_broken"
+
+[node name="PillarBroken4" type="Node3D" parent="TheLanding"]
+position = Vector3(-11.60, -8.79, -45.40)
+rotation = Vector3(0.000, 5.236, -0.122)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "pillar_broken"
+
+[node name="PillarBroken5" type="Node3D" parent="TheLanding"]
+position = Vector3(3.60, -16.07, -43.60)
+rotation = Vector3(1.501, 0.698, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "pillar_broken"
+
+[node name="WallBlock3" type="Node3D" parent="TheLanding"]
+position = Vector3(2.60, -17.62, -46.40)
+rotation = Vector3(0.000, 0.349, 0.244)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "wall_block"
+
+[node name="StoneLantern4" type="Node3D" parent="TheLanding"]
+position = Vector3(-2.60, -6.29, -40.00)
+rotation = Vector3(0.000, 1.309, 0.000)
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.16
+power = 5.0
+
+[node name="StoneLantern5" type="Node3D" parent="TheLanding"]
+position = Vector3(-3.40, -9.11, -45.40)
+rotation = Vector3(0.000, 1.309, 0.000)
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.16
+power = 5.0
+
+[node name="StoneLantern6" type="Node3D" parent="TheLanding"]
+position = Vector3(3.20, -17.71, -48.80)
+rotation = Vector3(0.000, 0.175, 0.122)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.16
+power = 5.0
+
+[node name="LandingGrowth" type="Node3D" parent="TheLanding"]
+position = Vector3(-7, -5.72, -42.6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_ruffle", "coral_brain", "starfish", "kelp_low")
+count = 24
+across = Vector2(6, 4)
+sizes = Vector2(0.4, 0.9)
+clumps = 4
+seed_value = 100
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="TheQuietPool" type="Node3D" parent="."]
+editor_description = "A hole in the reef thirteen metres down, ringed with kelp. Hardly any light and hardly any sound: a place to stop."
+
+[node name="PoolKelp" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-24.1, -4.60, -18.9)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 4
+across = Vector2(1.9, 1.9)
+sizes = Vector2(0.6, 1.0)
+clumps = 1
+seed_value = 101
+on_rocks = false
+up_walls = 0.0
+steepness = 0.1
+highest = -0.5
+seen_from = 75
+
+[node name="PoolKelp2" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-28.4, -2.94, -13.3)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 4
+across = Vector2(1.9, 1.9)
+sizes = Vector2(0.6, 1.0)
+clumps = 1
+seed_value = 102
+on_rocks = false
+up_walls = 0.0
+steepness = 0.1
+highest = -0.5
+seen_from = 75
+
+[node name="PoolKelp3" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-44.4, -4.97, -21.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 4
+across = Vector2(1.9, 1.9)
+sizes = Vector2(0.6, 1.0)
+clumps = 1
+seed_value = 103
+on_rocks = false
+up_walls = 0.0
+steepness = 0.1
+highest = -0.5
+seen_from = 75
+
+[node name="PoolKelp4" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-42.3, -5.36, -28.3)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 4
+across = Vector2(1.9, 1.9)
+sizes = Vector2(0.6, 1.0)
+clumps = 1
+seed_value = 104
+on_rocks = false
+up_walls = 0.0
+steepness = 0.1
+highest = -0.5
+seen_from = 75
+
+[node name="PoolKelp5" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-36.3, -2.71, -32.1)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 4
+across = Vector2(1.9, 1.9)
+sizes = Vector2(0.6, 1.0)
+clumps = 1
+seed_value = 105
+on_rocks = false
+up_walls = 0.0
+steepness = 0.1
+highest = -0.5
+seen_from = 75
+
+[node name="PoolKelp6" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-29.2, -4.05, -31.3)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 4
+across = Vector2(1.9, 1.9)
+sizes = Vector2(0.6, 1.0)
+clumps = 1
+seed_value = 106
+on_rocks = false
+up_walls = 0.0
+steepness = 0.1
+highest = -0.5
+seen_from = 75
+
+[node name="PoolKelp7" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-24.4, -4.26, -26.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 4
+across = Vector2(1.9, 1.9)
+sizes = Vector2(0.6, 1.0)
+clumps = 1
+seed_value = 107
+on_rocks = false
+up_walls = 0.0
+steepness = 0.1
+highest = -0.5
+seen_from = 75
+
+[node name="SeaPearlShell" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-34.40, -13.70, -23.60)
+rotation = Vector3(0.000, 1.047, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "sea_pearl_shell"
+
+[node name="StoneLantern7" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-37.40, -13.65, -20.40)
+rotation = Vector3(0.000, 2.094, -0.157)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.16
+power = 5.0
+
+[node name="RockLumpC47" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-38.00, -13.27, -24.40)
+rotation = Vector3(0.000, 1.047, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB33" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-30.80, -14.02, -19.60)
+rotation = Vector3(0.000, 3.491, 0.000)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="PoolFloor" type="Node3D" parent="TheQuietPool"]
+position = Vector3(-34, -13.72, -22)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_tubes", "anemone", "urchin")
+count = 20
+across = Vector2(5, 5)
+sizes = Vector2(0.4, 0.9)
+clumps = 4
+seed_value = 108
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="TheSandRoad" type="Node3D" parent="."]
+editor_description = "East of the jetty: a road of sand between two stands of kelp, down to a small boat lying on its side."
+
+[node name="KelpForest" type="Node3D" parent="TheSandRoad"]
+position = Vector3(51.5, -7.20, -11)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 15
+across = Vector2(4, 6)
+sizes = Vector2(0.75, 1.1)
+clumps = 4
+seed_value = 109
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 80
+
+[node name="KelpForest2" type="Node3D" parent="TheSandRoad"]
+position = Vector3(40.2, -6.02, -21)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 14
+across = Vector2(3, 6)
+sizes = Vector2(0.75, 1.1)
+clumps = 4
+seed_value = 110
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 80
+
+[node name="KelpForest3" type="Node3D" parent="TheSandRoad"]
+position = Vector3(58, -7.74, -20)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 12
+across = Vector2(4, 5)
+sizes = Vector2(0.8, 1.15)
+clumps = 3
+seed_value = 111
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 80
+
+[node name="KelpFoot" type="Node3D" parent="TheSandRoad"]
+position = Vector3(46, -6.88, -15)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_low", "eelgrass", "kelp_low")
+count = 80
+across = Vector2(9, 9)
+sizes = Vector2(0.7, 1.3)
+clumps = 8
+seed_value = 112
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="DrownedBoat" type="Node3D" parent="TheSandRoad"]
+position = Vector3(53.00, -10.63, -28.40)
+rotation = Vector3(0.000, 1.920, 0.105)
+scale = Vector3(1.35, 1.35, 1.35)
+script = ExtResource("2_piece")
+piece = "drowned_boat"
+
+[node name="NetFloat" type="Node3D" parent="TheSandRoad"]
+position = Vector3(50.80, -10.44, -26.60)
+rotation = Vector3(0.000, 0.000, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "net_float"
+
+[node name="NetFloat2" type="Node3D" parent="TheSandRoad"]
+position = Vector3(55.40, -10.67, -30.40)
+rotation = Vector3(0.209, 1.047, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "net_float"
+
+[node name="RockLumpA56" type="Node3D" parent="TheSandRoad"]
+position = Vector3(57.40, -10.77, -26.00)
+rotation = Vector3(0.000, 1.047, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockSpire9" type="Node3D" parent="TheSandRoad"]
+position = Vector3(47.40, -11.11, -35.60)
+rotation = Vector3(0.000, 0.698, 0.000)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="BoatGrowth" type="Node3D" parent="TheSandRoad"]
+position = Vector3(53, 0.00, -28.4)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_ruffle", "barnacles", "anemone", "starfish")
+count = 30
+across = Vector2(3, 2.4)
+sizes = Vector2(0.4, 0.8)
+clumps = 0
+seed_value = 113
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.5
+seen_from = 55.0
+
+[node name="UnderTheFalls" type="Node3D" parent="."]
+editor_description = "A passage under the foot of the waterfall, bent so you can't see through it, with a breathing hole at its end that throws you back up on to the hill."
+
+[node name="CaveRoof" type="Node3D" parent="UnderTheFalls"]
+position = Vector3(5.90, -7.70, -5.60)
+rotation = Vector3(0.000, -0.430, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "cave_roof"
+in_the_way = false
+
+[node name="VentRocks" type="Node3D" parent="UnderTheFalls"]
+position = Vector3(2.90, -6.47, 3.80)
+rotation = Vector3(0.000, 3.142, 0.000)
+scale = Vector3(0.82, 0.82, 0.82)
+script = ExtResource("2_piece")
+piece = "vent_rocks"
+in_the_way = false
+
+[node name="StoneLantern8" type="Node3D" parent="UnderTheFalls"]
+position = Vector3(4.50, -6.98, -3.20)
+rotation = Vector3(0.000, 1.571, 0.000)
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.16
+power = 5.0
+
+[node name="CaveMouth" type="Node3D" parent="UnderTheFalls"]
+position = Vector3(9.6, -7.68, -13.2)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes", "anemone", "coral_ruffle")
+count = 22
+across = Vector2(3.4, 2.4)
+sizes = Vector2(0.5, 1.1)
+clumps = 3
+seed_value = 114
+on_rocks = false
+up_walls = 0.0
+steepness = 0.2
+highest = -0.5
+seen_from = 55.0
+
+[node name="CaveFloor" type="Node3D" parent="UnderTheFalls"]
+position = Vector3(5.5, -7.16, -5.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("anemone", "urchin", "starfish")
+count = 14
+across = Vector2(3, 6)
+sizes = Vector2(0.5, 0.9)
+clumps = 5
+seed_value = 115
+on_rocks = false
+up_walls = 0.0
+steepness = 0.4
+highest = -0.5
+seen_from = 55.0
+
+[node name="OnTheCave" type="Node3D" parent="UnderTheFalls"]
+position = Vector3(6.2, 0.00, -6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "kelp_low")
+count = 30
+across = Vector2(4.4, 5.6)
+sizes = Vector2(0.4, 0.9)
+clumps = 0
+seed_value = 116
+on_rocks = true
+up_walls = 0.0
+steepness = 0.5
+highest = -1.0
+seen_from = 55.0
+
+[node name="Vent" type="Node3D" parent="UnderTheFalls"]
+position = Vector3(2.9, -6.27, 3.8)
+script = ExtResource("6_vent")
+
+[node name="TheWest" type="Node3D" parent="."]
+editor_description = "Round the west side: bare rock, urchins and grass, and the channel through to the back of the beach."
+
+[node name="RockArch3" type="Node3D" parent="TheWest"]
+position = Vector3(-62.20, -7.58, 37.20)
+rotation = Vector3(0.000, 1.745, 0.000)
+scale = Vector3(0.85, 0.85, 0.85)
+script = ExtResource("2_piece")
+piece = "rock_arch"
+in_the_way = false
+
+[node name="RockLumpA57" type="Node3D" parent="TheWest"]
+position = Vector3(-52.00, -7.95, -8.00)
+rotation = Vector3(0.000, 0.349, 0.000)
+scale = Vector3(1.3, 1.3, 1.3)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpB34" type="Node3D" parent="TheWest"]
+position = Vector3(-54.50, -7.51, -10.00)
+rotation = Vector3(0.000, 1.745, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpC48" type="Node3D" parent="TheWest"]
+position = Vector3(-60.00, -7.06, 6.00)
+rotation = Vector3(0.000, 0.698, 0.000)
+scale = Vector3(1.4, 1.4, 1.4)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB35" type="Node3D" parent="TheWest"]
+position = Vector3(-46.00, -5.81, -16.00)
+rotation = Vector3(0.000, 3.491, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="RockLumpA58" type="Node3D" parent="TheWest"]
+position = Vector3(-65.00, -6.94, 20.00)
+rotation = Vector3(0.000, 0.175, 0.000)
+scale = Vector3(1.3, 1.3, 1.3)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockSpire10" type="Node3D" parent="TheWest"]
+position = Vector3(-48.50, -8.95, -29.50)
+rotation = Vector3(0.000, 3.491, 0.070)
+scale = Vector3(1.1, 1.1, 1.1)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockShelf5" type="Node3D" parent="TheWest"]
+position = Vector3(-57.50, -6.22, -4.50)
+rotation = Vector3(0.000, 0.524, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+script = ExtResource("2_piece")
+piece = "rock_shelf"
+
+[node name="Urchins" type="Node3D" parent="TheWest"]
+position = Vector3(-54, -7.56, -6)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("urchin", "urchin", "starfish", "coral_brain")
+count = 44
+across = Vector2(7, 9)
+sizes = Vector2(0.7, 1.5)
+clumps = 7
+seed_value = 117
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="WestGrass" type="Node3D" parent="TheWest"]
+position = Vector3(-46, -6.36, -3)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("eelgrass", "kelp_low", "eelgrass")
+count = 220
+across = Vector2(6, 8)
+sizes = Vector2(0.7, 1.3)
+clumps = 7
+seed_value = 118
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="WestCoral" type="Node3D" parent="TheWest"]
+position = Vector3(-48, -6.95, -14)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_shelf", "coral_ruffle")
+count = 20
+across = Vector2(5, 6)
+sizes = Vector2(0.6, 1.5)
+clumps = 4
+seed_value = 119
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="WestKelp" type="Node3D" parent="TheWest"]
+position = Vector3(-66, -8.38, 30)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_tall")
+count = 14
+across = Vector2(3, 8)
+sizes = Vector2(0.7, 1.0)
+clumps = 4
+seed_value = 120
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 75
+
+[node name="TheLip" type="Node3D" parent="."]
+editor_description = "The end of the reef: the last arch frames the dark. Life thins to nothing on purpose."
+
+[node name="RockLumpC49" type="Node3D" parent="TheLip"]
+position = Vector3(2.40, -16.57, -73.47)
+rotation = Vector3(0.000, 3.836, 0.000)
+scale = Vector3(1.39, 1.39, 1.39)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpA59" type="Node3D" parent="TheLip"]
+position = Vector3(4.77, -16.53, -74.77)
+rotation = Vector3(0.000, 3.844, 0.000)
+scale = Vector3(1.08, 1.08, 1.08)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur32" type="Node3D" parent="TheLip"]
+position = Vector3(3.5, 0.00, -74.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes")
+count = 17
+across = Vector2(4.72, 2.76)
+sizes = Vector2(0.6, 1.4)
+clumps = 2
+seed_value = 121
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpA60" type="Node3D" parent="TheLip"]
+position = Vector3(7.93, -19.85, -75.67)
+rotation = Vector3(0.000, 3.190, 0.000)
+scale = Vector3(1.34, 1.34, 1.34)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="RockLumpB36" type="Node3D" parent="TheLip"]
+position = Vector3(11.26, -21.89, -74.81)
+rotation = Vector3(0.000, 3.342, 0.000)
+scale = Vector3(1.36, 1.36, 1.36)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Spur33" type="Node3D" parent="TheLip"]
+position = Vector3(9.75, 0.00, -75.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes")
+count = 12
+across = Vector2(4.97, 1.76)
+sizes = Vector2(0.6, 1.4)
+clumps = 2
+seed_value = 122
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC50" type="Node3D" parent="TheLip"]
+position = Vector3(14.32, -20.49, -73.34)
+rotation = Vector3(0.000, 2.704, 0.000)
+scale = Vector3(1.27, 1.27, 1.27)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpC51" type="Node3D" parent="TheLip"]
+position = Vector3(17.40, -18.22, -71.85)
+rotation = Vector3(0.000, 2.074, 0.000)
+scale = Vector3(0.92, 0.92, 0.92)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="Spur34" type="Node3D" parent="TheLip"]
+position = Vector3(16.0, 0.00, -72.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes")
+count = 21
+across = Vector2(4.72, 3.26)
+sizes = Vector2(0.6, 1.4)
+clumps = 3
+seed_value = 123
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC52" type="Node3D" parent="TheLip"]
+position = Vector3(33.12, -9.05, -39.16)
+rotation = Vector3(0.000, 2.939, 0.000)
+scale = Vector3(0.91, 0.91, 0.91)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpA61" type="Node3D" parent="TheLip"]
+position = Vector3(35.25, -11.48, -38.27)
+rotation = Vector3(0.000, 3.059, 0.000)
+scale = Vector3(1.28, 1.28, 1.28)
+script = ExtResource("2_piece")
+piece = "rock_lump_a"
+
+[node name="Spur35" type="Node3D" parent="TheLip"]
+position = Vector3(34.0, 0.00, -38.5)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_brain", "coral_ruffle", "coral_tubes", "coral_antler", "coral_shelf", "coral_fan")
+count = 39
+across = Vector2(4.08, 2.16)
+sizes = Vector2(0.55, 1.35)
+clumps = 5
+seed_value = 124
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockLumpC53" type="Node3D" parent="TheLip"]
+position = Vector3(37.68, -12.45, -37.89)
+rotation = Vector3(0.000, 2.922, 0.000)
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "rock_lump_c"
+
+[node name="RockLumpB37" type="Node3D" parent="TheLip"]
+position = Vector3(40.69, -12.49, -38.09)
+rotation = Vector3(0.000, 3.126, 0.000)
+scale = Vector3(0.96, 0.96, 0.96)
+script = ExtResource("2_piece")
+piece = "rock_lump_b"
+
+[node name="Spur36" type="Node3D" parent="TheLip"]
+position = Vector3(39.0, 0.00, -38.0)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes", "coral_brain", "coral_ruffle")
+count = 21
+across = Vector2(4.08, 1.66)
+sizes = Vector2(0.55, 1.3)
+clumps = 3
+seed_value = 125
+on_rocks = true
+up_walls = 0.0
+steepness = 0.2
+highest = -0.9
+seen_from = 55.0
+
+[node name="RockArch4" type="Node3D" parent="TheLip"]
+position = Vector3(-9.00, -22.05, -63.00)
+rotation = Vector3(0.000, 0.384, 0.000)
+scale = Vector3(1.45, 1.45, 1.45)
+script = ExtResource("2_piece")
+piece = "rock_arch"
+in_the_way = false
+
+[node name="RockSpire11" type="Node3D" parent="TheLip"]
+position = Vector3(-32.60, -13.68, -66.00)
+rotation = Vector3(-0.087, 1.396, 0.000)
+scale = Vector3(1.3, 1.3, 1.3)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockSpire12" type="Node3D" parent="TheLip"]
+position = Vector3(3.60, -16.61, -66.50)
+rotation = Vector3(-0.105, 3.491, 0.052)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "rock_spire"
+
+[node name="RockShelf6" type="Node3D" parent="TheLip"]
+position = Vector3(14.00, -15.90, -63.00)
+rotation = Vector3(0.000, 0.349, 0.000)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("2_piece")
+piece = "rock_shelf"
+
+[node name="DropFans" type="Node3D" parent="TheLip"]
+position = Vector3(-6, -27.61, -84)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes")
+count = 26
+across = Vector2(6, 3)
+sizes = Vector2(0.9, 2.2)
+clumps = 0
+seed_value = 126
+on_rocks = false
+up_walls = 9.0
+steepness = -1
+highest = -0.5
+seen_from = 80
+
+[node name="DropFans2" type="Node3D" parent="TheLip"]
+position = Vector3(-24, -98.07, -83)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes")
+count = 26
+across = Vector2(6, 3)
+sizes = Vector2(0.9, 2.2)
+clumps = 0
+seed_value = 127
+on_rocks = false
+up_walls = 9.0
+steepness = -1
+highest = -0.5
+seen_from = 80
+
+[node name="DropFans3" type="Node3D" parent="TheLip"]
+position = Vector3(6, -98.38, -88)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes")
+count = 20
+across = Vector2(6, 3)
+sizes = Vector2(0.9, 2.2)
+clumps = 0
+seed_value = 128
+on_rocks = false
+up_walls = 9.0
+steepness = -1
+highest = -0.5
+seen_from = 80
+
+[node name="DropFans4" type="Node3D" parent="TheLip"]
+position = Vector3(22, -54.94, -84)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan", "coral_tubes")
+count = 20
+across = Vector2(6, 3)
+sizes = Vector2(0.9, 2.2)
+clumps = 0
+seed_value = 129
+on_rocks = false
+up_walls = 9.0
+steepness = -1
+highest = -0.5
+seen_from = 80
+
+[node name="LastFans" type="Node3D" parent="TheLip"]
+position = Vector3(-9, 0.00, -63)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_fan")
+count = 12
+across = Vector2(7, 3)
+sizes = Vector2(0.8, 1.6)
+clumps = 0
+seed_value = 130
+on_rocks = true
+up_walls = 0.0
+steepness = 0.15
+highest = -0.5
+seen_from = 55.0
+
+[node name="LastWeed" type="Node3D" parent="TheLip"]
+position = Vector3(-2, -18.97, -57)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("kelp_low", "coral_tubes")
+count = 18
+across = Vector2(12, 5)
+sizes = Vector2(0.5, 1.0)
+clumps = 5
+seed_value = 131
+on_rocks = false
+up_walls = 0.0
+steepness = 0.6
+highest = -0.5
+seen_from = 55.0
+
+[node name="StoneLantern9" type="Node3D" parent="TheLip"]
+position = Vector3(-17.40, -13.98, -60.60)
+rotation = Vector3(-0.070, 0.349, 0.087)
+scale = Vector3(1.15, 1.15, 1.15)
+script = ExtResource("4_lantern")
+piece = "stone_lantern"
+in_the_way = false
+ember = 0.16
+power = 5.0
+
+[node name="DownTheRavine" type="Path3D" parent="TheLip"]
+curve = SubResource("Curve0")
+script = ExtResource("5_stream")
+speed = 2.6
+round = 3.4
+
+[node name="AlongTheLip" type="Path3D" parent="TheLip"]
+curve = SubResource("Curve1")
+script = ExtResource("5_stream")
+speed = 2.2
+round = 4.5
+
+[node name="RoundTheWest" type="Path3D" parent="TheLip"]
+curve = SubResource("Curve2")
+script = ExtResource("5_stream")
+speed = 1.8
+round = 4.0
+
+[node name="TheChain" type="Node3D" parent="."]
+editor_description = "Three links of an iron chain lie half buried across the sand by the last gate, each longer than a cottage. The rest goes over the edge and down. Never explained."
+
+[node name="ChainGiant" type="Node3D" parent="TheChain"]
+position = Vector3(-25.40, -10.60, -52.60)
+rotation = Vector3(1.466, 0.105, 0.000)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "chain_giant"
+in_the_way = false
+
+[node name="ChainGiant2" type="Node3D" parent="TheChain"]
+position = Vector3(-23.80, -13.15, -63.20)
+rotation = Vector3(0.157, 1.431, 1.606)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "chain_giant"
+in_the_way = false
+
+[node name="ChainGiant3" type="Node3D" parent="TheChain"]
+position = Vector3(-22.20, -16.09, -73.40)
+rotation = Vector3(1.693, 0.140, 0.087)
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "chain_giant"
+in_the_way = false
+
+[node name="ChainGrowth" type="Node3D" parent="TheChain"]
+position = Vector3(-24, 0.00, -62)
+script = ExtResource("3_patch")
+pieces = PackedStringArray("coral_ruffle", "coral_fan", "coral_tubes")
+count = 26
+across = Vector2(4.4, 13)
+sizes = Vector2(0.4, 1.0)
+clumps = 0
+seed_value = 132
+on_rocks = true
+up_walls = 0.0
+steepness = 0.3
+highest = -0.5
+seen_from = 55.0
+
+[node name="TheShyOnes" type="Node3D" parent="."]
+editor_description = "Swim through and they fold like a wave. Keep still among them and they open again, nearest last. Whelks draw down into the sand."
+
+[node name="ShyAnemone" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.78, -5.94, -7.43)
+rotation = Vector3(0, 0.12, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.7
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone"]
+scale = Vector3(0.67, 0.67, 0.67)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone2" type="Node3D" parent="TheShyOnes"]
+position = Vector3(32.95, -5.42, -5.85)
+rotation = Vector3(0, 3.39, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.7
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone2"]
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone3" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.35, -5.41, -6.10)
+rotation = Vector3(0, 0.87, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.7
+patience = 2.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone3"]
+scale = Vector3(0.75, 0.75, 0.75)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone4" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.36, -6.29, -8.44)
+rotation = Vector3(0, 4.40, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.7
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone4"]
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone5" type="Node3D" parent="TheShyOnes"]
+position = Vector3(32.13, -5.61, -6.80)
+rotation = Vector3(0, 2.05, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.7
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone5"]
+scale = Vector3(1.13, 1.13, 1.13)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone6" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.55, -5.37, -5.96)
+rotation = Vector3(0, 3.10, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone6"]
+scale = Vector3(1.22, 1.22, 1.22)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone7" type="Node3D" parent="TheShyOnes"]
+position = Vector3(32.79, -5.77, -7.31)
+rotation = Vector3(0, 4.86, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone7"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone8" type="Node3D" parent="TheShyOnes"]
+position = Vector3(32.63, -5.80, -7.71)
+rotation = Vector3(0, 1.12, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.0
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone8"]
+scale = Vector3(0.84, 0.84, 0.84)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone9" type="Node3D" parent="TheShyOnes"]
+position = Vector3(33.39, -6.08, -8.13)
+rotation = Vector3(0, 0.49, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.8
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone9"]
+scale = Vector3(1.19, 1.19, 1.19)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk" type="Node3D" parent="TheShyOnes"]
+position = Vector3(31.53, -5.35, -6.03)
+rotation = Vector3(0, 5.52, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.25, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.1
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk"]
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk2" type="Node3D" parent="TheShyOnes"]
+position = Vector3(35.94, -5.80, -6.75)
+rotation = Vector3(0, 1.54, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.30, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk2"]
+scale = Vector3(1.08, 1.08, 1.08)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk3" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.56, -6.50, -9.38)
+rotation = Vector3(0, 0.43, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.22, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk3"]
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone10" type="Node3D" parent="TheShyOnes"]
+position = Vector3(23.90, -2.80, -9.75)
+rotation = Vector3(0, 1.86, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone10"]
+scale = Vector3(0.72, 0.72, 0.72)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone11" type="Node3D" parent="TheShyOnes"]
+position = Vector3(23.45, -2.82, -10.09)
+rotation = Vector3(0, 4.37, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.4
+patience = 2.1
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone11"]
+scale = Vector3(0.77, 0.77, 0.77)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone12" type="Node3D" parent="TheShyOnes"]
+position = Vector3(25.87, -5.64, -11.31)
+rotation = Vector3(0, 2.42, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone12"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone13" type="Node3D" parent="TheShyOnes"]
+position = Vector3(23.79, -2.71, -10.79)
+rotation = Vector3(0, 2.06, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone13"]
+scale = Vector3(1.13, 1.13, 1.13)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone14" type="Node3D" parent="TheShyOnes"]
+position = Vector3(25.86, -5.57, -11.17)
+rotation = Vector3(0, 4.85, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 2.1
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone14"]
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone15" type="Node3D" parent="TheShyOnes"]
+position = Vector3(25.76, -5.52, -11.39)
+rotation = Vector3(0, 4.61, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.1
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone15"]
+scale = Vector3(0.92, 0.92, 0.92)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone16" type="Node3D" parent="TheShyOnes"]
+position = Vector3(24.87, -4.37, -11.97)
+rotation = Vector3(0, 3.96, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone16"]
+scale = Vector3(0.63, 0.63, 0.63)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone17" type="Node3D" parent="TheShyOnes"]
+position = Vector3(24.40, -3.33, -11.62)
+rotation = Vector3(0, 0.90, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.5
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone17"]
+scale = Vector3(1.12, 1.12, 1.12)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk4" type="Node3D" parent="TheShyOnes"]
+position = Vector3(23.01, -2.68, -12.58)
+rotation = Vector3(0, 5.01, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.29, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk4"]
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk5" type="Node3D" parent="TheShyOnes"]
+position = Vector3(22.69, -2.89, -9.84)
+rotation = Vector3(0, 6.26, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.32, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk5"]
+scale = Vector3(1.16, 1.16, 1.16)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk6" type="Node3D" parent="TheShyOnes"]
+position = Vector3(26.77, -5.99, -10.43)
+rotation = Vector3(0, 5.62, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.33, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk6"]
+scale = Vector3(1.18, 1.18, 1.18)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone18" type="Node3D" parent="TheShyOnes"]
+position = Vector3(16.11, -2.72, -11.65)
+rotation = Vector3(0, 4.35, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.5
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone18"]
+scale = Vector3(0.71, 0.71, 0.71)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone19" type="Node3D" parent="TheShyOnes"]
+position = Vector3(17.97, -2.67, -10.32)
+rotation = Vector3(0, 2.68, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 2.3
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone19"]
+scale = Vector3(0.96, 0.96, 0.96)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone20" type="Node3D" parent="TheShyOnes"]
+position = Vector3(17.20, -2.90, -12.11)
+rotation = Vector3(0, 1.50, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.2
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone20"]
+scale = Vector3(1.24, 1.24, 1.24)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone21" type="Node3D" parent="TheShyOnes"]
+position = Vector3(16.50, -2.90, -12.42)
+rotation = Vector3(0, 3.60, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone21"]
+scale = Vector3(0.68, 0.68, 0.68)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone22" type="Node3D" parent="TheShyOnes"]
+position = Vector3(18.84, -2.77, -10.33)
+rotation = Vector3(0, 0.69, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone22"]
+scale = Vector3(0.88, 0.88, 0.88)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone23" type="Node3D" parent="TheShyOnes"]
+position = Vector3(16.93, -2.45, -9.75)
+rotation = Vector3(0, 3.50, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.1
+patience = 2.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone23"]
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone24" type="Node3D" parent="TheShyOnes"]
+position = Vector3(19.10, -2.89, -10.85)
+rotation = Vector3(0, 2.82, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.2
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone24"]
+scale = Vector3(1.14, 1.14, 1.14)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone25" type="Node3D" parent="TheShyOnes"]
+position = Vector3(16.50, -2.55, -10.61)
+rotation = Vector3(0, 2.13, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.5
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone25"]
+scale = Vector3(1.19, 1.19, 1.19)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone26" type="Node3D" parent="TheShyOnes"]
+position = Vector3(19.25, -2.93, -11.60)
+rotation = Vector3(0, 2.77, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.0
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone26"]
+scale = Vector3(1.09, 1.09, 1.09)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk7" type="Node3D" parent="TheShyOnes"]
+position = Vector3(19.62, -3.02, -12.95)
+rotation = Vector3(0, 5.54, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.22, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk7"]
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk8" type="Node3D" parent="TheShyOnes"]
+position = Vector3(19.35, -3.07, -13.19)
+rotation = Vector3(0, 0.52, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.30, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk8"]
+scale = Vector3(1.08, 1.08, 1.08)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk9" type="Node3D" parent="TheShyOnes"]
+position = Vector3(20.32, -2.98, -11.06)
+rotation = Vector3(0, 1.09, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.23, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk9"]
+scale = Vector3(0.82, 0.82, 0.82)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone27" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-35.57, -13.40, -18.22)
+rotation = Vector3(0, 4.13, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.4
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone27"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone28" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.97, -13.64, -19.93)
+rotation = Vector3(0, 3.89, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone28"]
+scale = Vector3(1.12, 1.12, 1.12)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone29" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-33.30, -13.64, -18.75)
+rotation = Vector3(0, 3.02, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.0
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone29"]
+scale = Vector3(0.81, 0.81, 0.81)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone30" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.49, -13.49, -18.18)
+rotation = Vector3(0, 5.60, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.6
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone30"]
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone31" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-36.31, -13.37, -18.39)
+rotation = Vector3(0, 1.41, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone31"]
+scale = Vector3(1.13, 1.13, 1.13)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone32" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-36.79, -13.34, -18.57)
+rotation = Vector3(0, 4.35, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone32"]
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone33" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.16, -13.58, -18.72)
+rotation = Vector3(0, 3.24, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.7
+patience = 2.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone33"]
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone34" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.87, -13.26, -17.74)
+rotation = Vector3(0, 4.93, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.0
+patience = 2.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone34"]
+scale = Vector3(1.01, 1.01, 1.01)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone35" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-36.68, -13.60, -19.76)
+rotation = Vector3(0, 1.29, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.0
+patience = 2.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone35"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone36" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-32.85, -13.76, -20.34)
+rotation = Vector3(0, 5.11, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.3
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone36"]
+scale = Vector3(0.61, 0.61, 0.61)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone37" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-35.49, -13.37, -18.04)
+rotation = Vector3(0, 3.19, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.1
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone37"]
+scale = Vector3(1.03, 1.03, 1.03)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone38" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-36.11, -13.51, -18.85)
+rotation = Vector3(0, 0.14, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.1
+patience = 2.3
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone38"]
+scale = Vector3(0.95, 0.95, 0.95)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk10" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-37.53, -13.59, -21.05)
+rotation = Vector3(0, 3.50, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.31, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk10"]
+scale = Vector3(1.11, 1.11, 1.11)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk11" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-31.31, -13.77, -20.10)
+rotation = Vector3(0, 1.21, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.23, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk11"]
+scale = Vector3(0.81, 0.81, 0.81)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk12" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.06, -13.71, -22.72)
+rotation = Vector3(0, 3.00, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.27, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk12"]
+scale = Vector3(0.98, 0.98, 0.98)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone39" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-5.95, -1.92, -13.32)
+rotation = Vector3(0, 5.25, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.6
+patience = 1.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone39"]
+scale = Vector3(0.67, 0.67, 0.67)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone40" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-7.25, -2.21, -12.70)
+rotation = Vector3(0, 1.12, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.8
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone40"]
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone41" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-6.49, -2.21, -12.27)
+rotation = Vector3(0, 5.51, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.3
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone41"]
+scale = Vector3(1.03, 1.03, 1.03)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone42" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-7.96, -2.27, -14.34)
+rotation = Vector3(0, 1.07, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.6
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone42"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone43" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-6.30, -1.96, -13.28)
+rotation = Vector3(0, 3.74, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.8
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone43"]
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone44" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-7.12, -2.14, -12.87)
+rotation = Vector3(0, 4.19, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.2
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone44"]
+scale = Vector3(0.64, 0.64, 0.64)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone45" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-6.20, -2.15, -12.54)
+rotation = Vector3(0, 5.49, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.6
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone45"]
+scale = Vector3(1.04, 1.04, 1.04)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone46" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-5.71, -1.86, -13.47)
+rotation = Vector3(0, 3.79, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.2
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone46"]
+scale = Vector3(0.83, 0.83, 0.83)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk13" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-7.42, -2.56, -11.06)
+rotation = Vector3(0, 3.40, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.30, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk13"]
+scale = Vector3(1.06, 1.06, 1.06)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk14" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-5.68, -2.37, -11.42)
+rotation = Vector3(0, 2.09, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.26, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk14"]
+scale = Vector3(0.93, 0.93, 0.93)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk15" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-4.72, -2.26, -12.71)
+rotation = Vector3(0, 0.88, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.30, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk15"]
+scale = Vector3(1.06, 1.06, 1.06)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone47" type="Node3D" parent="TheShyOnes"]
+position = Vector3(4.15, -15.72, -47.13)
+rotation = Vector3(0, 2.16, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.8
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone47"]
+scale = Vector3(1.01, 1.01, 1.01)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone48" type="Node3D" parent="TheShyOnes"]
+position = Vector3(4.39, -16.04, -46.05)
+rotation = Vector3(0, 2.97, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.8
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone48"]
+scale = Vector3(0.79, 0.79, 0.79)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone49" type="Node3D" parent="TheShyOnes"]
+position = Vector3(3.93, -17.17, -46.76)
+rotation = Vector3(0, 3.17, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.8
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone49"]
+scale = Vector3(0.77, 0.77, 0.77)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone50" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.68, -17.54, -47.23)
+rotation = Vector3(0, 3.49, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.6
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone50"]
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone51" type="Node3D" parent="TheShyOnes"]
+position = Vector3(3.97, -16.02, -47.72)
+rotation = Vector3(0, 4.76, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.3
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone51"]
+scale = Vector3(0.75, 0.75, 0.75)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone52" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.71, -17.27, -46.21)
+rotation = Vector3(0, 5.14, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone52"]
+scale = Vector3(1.03, 1.03, 1.03)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone53" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.15, -17.44, -46.64)
+rotation = Vector3(0, 2.93, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.6
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone53"]
+scale = Vector3(1.02, 1.02, 1.02)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk16" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.13, -17.78, -48.27)
+rotation = Vector3(0, 5.46, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.26, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk16"]
+scale = Vector3(0.92, 0.92, 0.92)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk17" type="Node3D" parent="TheShyOnes"]
+position = Vector3(4.98, -12.25, -44.82)
+rotation = Vector3(0, 2.82, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.24, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk17"]
+scale = Vector3(0.86, 0.86, 0.86)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk18" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.41, -17.80, -48.46)
+rotation = Vector3(0, 3.96, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.33, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk18"]
+scale = Vector3(1.18, 1.18, 1.18)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="TheGreatChain" type="MultiMeshInstance3D" parent="TheChain"]
+cast_shadow = 0
+script = ExtResource("7_chain")
+top = Vector3(-21.4, -17.5, -80.5)
+bottom = Vector3(-38, -165, -140)
+sag = 7.0
+link_length = 14.0
+
+[node name="TheKnownChain" type="MultiMeshInstance3D" parent="TheChain"]
+cast_shadow = 0
+script = ExtResource("8_hanging")
+top = Vector3(-20, -5, -114)
+bottom = Vector3(-23, -92, -110)
+sag = 2.0
+link_length = 7.0
+link_model = "res://assets/third_party/meshy/chain_link/model/model.glb"
