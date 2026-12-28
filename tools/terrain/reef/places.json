@@ -1,0 +1,182 @@
+{
+	"_": "Where the reef's places are: x and z in the world, depth in metres. reef_shape.py shapes the bed from it.",
+	"channels": [
+		{
+			"name": "The ravine",
+			"wide": 5.0,
+			"bank": 2.6,
+			"line": [
+				[
+					30,
+					-8,
+					-5.5
+				],
+				[
+					27,
+					-18,
+					-8.5
+				],
+				[
+					18,
+					-26,
+					-12
+				],
+				[
+					13,
+					-36,
+					-14.5
+				],
+				[
+					3,
+					-42,
+					-16
+				],
+				[
+					-1,
+					-54,
+					-18.5
+				],
+				[
+					-10,
+					-64,
+					-21
+				],
+				[
+					-12,
+					-76,
+					-25
+				],
+				[
+					-16,
+					-92,
+					-38
+				]
+			]
+		},
+		{
+			"name": "The sand road",
+			"wide": 7.0,
+			"bank": 4.0,
+			"line": [
+				[
+					36,
+					2,
+					-3.6
+				],
+				[
+					44,
+					-10,
+					-5.4
+				],
+				[
+					47,
+					-24,
+					-8.6
+				],
+				[
+					40,
+					-38,
+					-12
+				]
+			]
+		},
+		{
+			"name": "Under the falls",
+			"wide": 6.0,
+			"bank": 3.0,
+			"line": [
+				[
+					2,
+					4,
+					-6.4
+				],
+				[
+					3,
+					-6,
+					-7.2
+				],
+				[
+					12,
+					-14,
+					-8
+				],
+				[
+					22,
+					-20,
+					-9
+				]
+			]
+		},
+		{
+			"name": "The west gate",
+			"wide": 6.0,
+			"bank": 3.0,
+			"line": [
+				[
+					-57,
+					40,
+					-6.4
+				],
+				[
+					-64,
+					38,
+					-7.5
+				],
+				[
+					-70,
+					26,
+					-9
+				]
+			]
+		}
+	],
+	"hollows": [
+		{
+			"name": "The quiet pool",
+			"at": [
+				-34,
+				-22
+			],
+			"round": 9,
+			"depth": -13.5
+		},
+		{
+			"name": "The wreck's bed",
+			"at": [
+				53,
+				-28
+			],
+			"round": 10,
+			"depth": -10.5
+		}
+	],
+	"mounds": [
+		{
+			"name": "The garden",
+			"at": [
+				16,
+				-16
+			],
+			"round": 9,
+			"depth": -3.6
+		},
+		{
+			"name": "The table",
+			"at": [
+				-10,
+				-38
+			],
+			"round": 10,
+			"depth": -5.5
+		},
+		{
+			"name": "The jetty",
+			"at": [
+				38,
+				9
+			],
+			"round": 13,
+			"depth": -2.7
+		}
+	]
+}
