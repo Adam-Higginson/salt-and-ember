@@ -1,0 +1,41 @@
+~ start
+twin: That little one. Where d’you think she’s going?
+-> guess
+
+~ horizon
+twin: Where d’you think they go, all those ships?
+-> guess
+
+~ guess
+- I’d follow one and find out. -> follow
+- Maybe Gran’s aboard. -> gran
+- Somewhere we’ve never been. -> away
+
+~ follow
+twin: You’d have to take me. You row in circles on your own.
+-> ours
+
+~ gran
+twin: She’d be right up at the front, wouldn’t she? Getting soaked.
+-> ours
+
+~ away
+twin: Imagine waking up and having a different island outside your window.
+-> ours
+
+~ ours
+twin: I went down to our boat this morning. There were two little fish in it.
+- In the boat? -> fish
+- How big’s the hole now? -> hole
+
+~ fish
+twin: They swam out again. That’s the trouble.
+-> beach
+
+~ hole
+twin: Big enough for them to get out again.
+-> beach
+
+~ beach
+twin: I reckon we could mend her. I’ll be down on the beach, past our hut.
+-> END

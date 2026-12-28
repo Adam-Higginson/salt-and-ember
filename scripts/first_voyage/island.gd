@@ -1,5 +1,7 @@
 extends Node3D
 ## A separate entry point. Nothing in the main game loads this scene.
+signal island_ready
+
 const WestBay = preload("res://scripts/first_voyage/west_bay.gd")
 const GullIsland = preload("res://scripts/first_voyage/gulls_rest.gd")
 const Hut = preload("res://scripts/first_voyage/hut.gd")
@@ -45,6 +47,7 @@ var _suggestion: int = 0
 var _wide_zoom: float = -1.0
 var _glass: Camera3D = Camera3D.new()
 var _ready_to_play: bool = false
+var _from_glass: bool = false
 var _near_clem: bool = false
 var _has_turned: bool = false
 var _page_step: StickStep = StickStep.new()
@@ -55,28 +58,10 @@ var _settling: int = 0
 
 
 func _ready() -> void:
-	world = (load(HOME) as PackedScene).instantiate() as ReefWaters
-	world.hosted = true
-	world.title.enabled = false
-	world.sibling = null
-	player = world.walk.player
-	player.start_items.clear()
-	player.start_tools = [Grapple.TOOL]
-	# Leave the physical island, traversal and ambient life running.
-	for path: String in ["Walk", "Title", "Story", "Rowboat", "Screen", "Hud3D", "Meter",
-			"Errand", "ClemComesAlong", "NellsDoor", "CottageDoor", "TwinsPromise",
-			"Kitchen", "IslandStorm", "Stew", "BuoyTending", "LanternFlight",
-			"Player/InteractionDetector", "Player/LanternSpirit", "Toys", "NetFishing"]:
-		var part: Node = world.get_node_or_null(path)
-		if part == null:
-			continue
-		part.process_mode = Node.PROCESS_MODE_DISABLED
-		if part is CanvasLayer:
-			(part as CanvasLayer).hide()
-		elif part is Node3D and path in ["Rowboat", "Player/LanternSpirit"]:
-			(part as Node3D).hide()
-	VoyageSky.prepare(world)
-	add_child(world)
+	var opening: bool = world != null
+	if not opening:
+		prepare((load(HOME) as PackedScene).instantiate() as ReefWaters)
+		add_child(world)
 	world.set_physics_process(false)
 	world.set_process(false)
 	world.boat.controls_enabled = false
@@ -136,12 +121,61 @@ func _ready() -> void:
 	home.days.follow(days)
 	days.worth_keeping.connect(_save)
 	days.worth_writing.connect(_record_discovery)
-	if not continue_voyage:
+	if not continue_voyage and not opening:
 		home.start_fresh()
-	if not continue_voyage or not _load_checkpoint():
+	if not opening and (not continue_voyage or not _load_checkpoint()):
 		notes.tell("Clem’s at our beach. Follow our flags down from the hut.", 5.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_ready_to_play = not opening
+	if opening:
+		days.go_to(17 * 60)
+		days.clock.pause(self)
+		days.village.lend(RowingMate.WHO, self)
+		player.controls_enabled = false
+		notes.hide()
+	island_ready.emit()
+
+
+func begin_walk() -> void:
+	_from_glass = true
+	var walker: GroundWalker = clem.get_node(^"Walker") as GroundWalker
+	if walker.is_walking:
+		walker.walk_ended.connect(_release_clem, CONNECT_ONE_SHOT)
+	else:
+		_release_clem()
+	days.clock.resume(self)
+	player.controls_enabled = true
+	notes.show()
 	_ready_to_play = true
+
+
+func _release_clem() -> void:
+	days.village.give_back(RowingMate.WHO, self)
+
+
+## Configure the same world for the opening and the standalone island.
+func prepare(scene: ReefWaters) -> void:
+	world = scene
+	world.hosted = true
+	world.title.enabled = false
+	world.sibling = null
+	player = world.walk.player
+	player.start_items.clear()
+	player.start_tools = [Grapple.TOOL]
+	# Leave the physical island, traversal and ambient life running.
+	for path: String in ["Walk", "Title", "Story", "Rowboat", "Screen", "Hud3D", "Meter",
+			"Errand", "ClemComesAlong", "NellsDoor", "CottageDoor", "TwinsPromise",
+			"Kitchen", "IslandStorm", "Stew", "BuoyTending", "LanternFlight",
+			"Player/InteractionDetector", "Player/LanternSpirit", "Toys", "NetFishing"]:
+		var part: Node = world.get_node_or_null(path)
+		if part == null:
+			continue
+		part.process_mode = Node.PROCESS_MODE_DISABLED
+		if part is CanvasLayer:
+			(part as CanvasLayer).hide()
+		elif part is Node3D and path in ["Rowboat", "Player/LanternSpirit"]:
+			(part as Node3D).hide()
+	VoyageSky.prepare(world)
 
 
 func _place(point: Vector3) -> void:
@@ -164,6 +198,8 @@ func _physics_process(delta: float) -> void:
 		_place(safe)
 	# Ease the camera inside the spray as the player cuts across the foot of the falls.
 	var feet: Vector3 = player.global_position
+	if feet.distance_to(LOOKOUT) > 4.0:
+		_from_glass = false
 	var near_falls: bool = not _aboard() and feet.z > 9.0 and feet.z < 24.0 \
 			and feet.x > -24.0 and feet.x < -9.0
 	if near_falls and _wide_zoom < 0.0:
@@ -172,7 +208,7 @@ func _physics_process(delta: float) -> void:
 	elif not near_falls and _wide_zoom >= 0.0:
 		player.camera_rig.zoom = _wide_zoom
 		_wide_zoom = -1.0
-	if not _aboard() and days.mate.is_standing_by(6.0):
+	if not _aboard() and _by_boat() and days.mate.is_standing_by(6.0):
 		if not _near_clem and not book.rowed:
 			clem.head.say_now("You found something sticky!" if not book.stores.is_empty() else "Look at the water in the boat.")
 			_near_clem = true
@@ -210,6 +246,10 @@ func _process(delta: float) -> void:
 	_swimming_for = _swimming_for + delta if world.swimmer.is_swimming() else 0.0
 	notes.objective.text = _goal()
 	if not _aboard() and player.global_position.distance_to(LOOKOUT) < 4.0:
+		if _from_glass and not notes.page.visible and notes.lens == null:
+			notes.prompt.text = ""
+			notes.objective.text = ""
+			return
 		if not _discovered() and not book.lens_found:
 			notes.objective.text = "Find our hut through the wood gate"
 	notes.badge.visible = book.unread and not notes.page.visible and notes.lens == null
@@ -288,7 +328,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if supplies.mixing:
 		supplies.stir(event)
-	elif event.is_action_pressed("interact") and not _action().is_empty():
+	elif event.is_action_pressed("interact") and not _from_glass and not _action().is_empty():
 		_use()
 	elif event.is_action_pressed("quick_save"):
 		_save()
@@ -362,6 +402,8 @@ func _record_discovery() -> void:
 
 
 func _save() -> void:
+	if not _ready_to_play:
+		return
 	_last_save = 0.0
 	days.catch_up(book, _discovered())
 	days.pack(book)
@@ -511,6 +553,10 @@ func _discovered() -> bool:
 	return hull.is_discovered()
 
 
+func _by_boat() -> bool:
+	return player.global_position.distance_to(rowing.boat.global_position) < 10.0
+
+
 func _boat_action() -> String:
 	if _aboard():
 		if rowing.near_island():
@@ -520,7 +566,8 @@ func _boat_action() -> String:
 		return "Land at the cove    •    Move to row" if rowing.can_land() else ""
 	if hull.is_repaired() and rowing.can_recall():
 		return "Call the boat over"
-	if not hull.is_discovered() and player.global_position.distance_to(clem.global_position) < 2.5:
+	if not hull.is_discovered() and _by_boat() and days.mate.is_here() \
+			and player.global_position.distance_to(clem.global_position) < 2.5:
 		return "Ask Clem what’s wrong"
 	if not rowing.can_board() and player.global_position.distance_to(hull.leak_position()) > 2.6:
 		return ""

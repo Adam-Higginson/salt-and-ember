@@ -10,7 +10,8 @@ const HALO: Shader = preload("res://shaders/beacon_halo.gdshader")
 const HOME: String = "res://scenes/prototype/first_voyage/home.tscn"
 const BeaconMatch = preload("res://scripts/first_voyage/beacon_match.gd")
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
-const GullIsland = preload("res://scripts/first_voyage/gulls_rest.gd")
+const VoyageRun = preload("res://scripts/first_voyage/island.gd")
+const Departure = preload("res://scripts/first_voyage/summit_departure.gd")
 const BOX: PackedScene = preload("res://ui/dialogue_box.tscn")
 const OPEN: String = "res://assets/third_party/elevenlabs/quay/spyglass_open.ogg"
 const CLICK: AudioStream = preload("res://assets/audio/combat/beltHandle1.ogg")
@@ -26,7 +27,8 @@ var _cutter: FarShip
 var _flagship: FarShip
 var _beacon: Node3D
 var _hills: Node3D
-var _lowered: bool = false
+var voyage: VoyageRun = VoyageRun.new()
+var departure: Departure = Departure.new()
 var _fade: Tween
 var _last_click: float = 1.0
 var _view: CanvasLayer
@@ -72,12 +74,11 @@ func _ready() -> void:
 	watch.watch(world)
 	add_child(world)
 	watch.built()
-	world.set_process(false)
-	world.set_physics_process(false)
-	var gull: GullIsland = GullIsland.new()
-	world.add_child(gull)
-	gull.setup(world)
+	add_child(voyage)
+	await voyage.island_ready
 	_frame()
+	add_child(departure)
+	departure.stage(voyage, glass, _words)
 	var match_cut: BeaconMatch = BeaconMatch.new()
 	add_child(match_cut)
 	match_cut.set_up(cards, glass, world)
@@ -109,22 +110,11 @@ func _exit_tree() -> void:
 
 
 func _prepare(world: ReefWaters) -> void:
-	world.hosted = true
-	world.title.enabled = false
-	world.sibling = null
+	voyage.prepare(world)
+	voyage.continue_voyage = false
+	voyage.book.prefix = "user://first_voyage_summit"
 	(world.get_node("SoundBed") as SoundBed).hush = 1.0
-	(world.get_node("EveningLight") as EveningLight).start_step = EveningLight.SUNSET
-	for path: String in ["Walk", "Title", "Story", "Rowboat", "Screen", "Hud3D", "Meter",
-			"Errand", "ClemComesAlong", "NellsDoor", "CottageDoor", "TwinsPromise",
-			"Kitchen", "IslandStorm", "Stew", "BuoyTending", "LanternFlight", "Player",
-			"Islanders/Twin/Routine", "Toys", "NetFishing"]:
-		var part: Node = world.get_node_or_null(path)
-		if part != null:
-			part.process_mode = Node.PROCESS_MODE_DISABLED
-			if part is CanvasLayer:
-				(part as CanvasLayer).hide()
-	world.walk.player.hide()
-	world.boat.hide()
+	world.walk.player.controls_enabled = false
 
 
 func _frame() -> void:
@@ -224,8 +214,8 @@ func _make_prompt() -> void:
 
 
 func refresh_glyphs() -> void:
-	if _lowered:
-		_prompt.text = "%s  Look again" % InputGlyphs.name_of(&"interact", true)
+	if not looking:
+		_prompt.text = ""
 	elif watch_state.can_prompt():
 		_prompt.text = "%s  Lower the glass" % InputGlyphs.name_of(&"back")
 	elif watch_state.elapsed >= 7.3 and watch_state.line.is_empty():
@@ -245,27 +235,31 @@ func _fade_to(alpha: float, seconds: float) -> void:
 	_fade.tween_property(_cover, "modulate:a", alpha, seconds)
 
 
-func _lower(value: bool) -> void:
-	# The rehearsal ends in the dark. Looking again keeps everything already seen.
-	_lowered = value
-	looking = not value
-	_target = _angle
-	_fade_to(1.0 if value else 0.0, 0.36)
-	var sound: String = SHUT if value else OPEN
-	if ResourceLoader.exists(sound):
-		_play(load(sound) as AudioStream, -8.0)
+func _lower() -> void:
+	looking = false
+	_words.close()
 	refresh_glyphs()
+	if ResourceLoader.exists(SHUT):
+		_play(load(SHUT) as AudioStream, -8.0)
+	var iris: Tween = create_tween()
+	var optics: ShaderMaterial = _lens.material as ShaderMaterial
+	iris.tween_method(func(size: float) -> void:
+		optics.set_shader_parameter(&"opening", size), 1.0, 0.025, 0.42) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await get_tree().create_timer(0.29).timeout
+	_fade_to(1.0, 0.14)
+	await _fade.finished
+	_lens.hide()
+	_fade_to(0.0, 0.42)
+	await departure.reveal(watch_state.found)
+	_view.hide()
 
 
 func _input(event: InputEvent) -> void:
-	if _lowered and event.is_action_pressed(&"interact"):
-		_lower(false)
-		get_viewport().set_input_as_handled()
-		return
 	if not looking:
 		return
 	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"menu_back"):
-		_lower(true)
+		_lower()
 	elif event is InputEventMouseMotion:
 		_pan((event as InputEventMouseMotion).screen_relative * 0.022)
 	elif event.is_action_pressed(&"zoom_in"):

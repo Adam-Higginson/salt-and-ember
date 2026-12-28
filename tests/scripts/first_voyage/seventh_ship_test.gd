@@ -29,5 +29,32 @@ func test_skipping_the_cards_leaves_the_glass_free_without_starting_the_errand()
 	await physics_ticks(runner, 6)
 	Input.action_release(&"camera_right")
 	assert_float(run.glass.rotation.y).is_less(before)
+	# Lowering early must work without a sighting, and the clock belongs to the player.
+	assert_bool(run.watch_state.found).is_false()
+	assert_bool(run.voyage.days.clock.is_paused()).is_true()
+	assert_bool(run.voyage.player.controls_enabled).is_false()
+	run._lower()
+	var talk: Conversation = run.departure.talk
+	var started: bool = await wait_for_signal(talk.started, 6.0)
+	assert_bool(started).is_true()
+	if not started:
+		return
+	var chose: bool = false
+	for step: int in 32:
+		if not talk.is_active():
+			break
+		chose = chose or talk.choices_waiting() > 0
+		talk.press()
+		await physics_ticks(runner, 2)
+	assert_bool(chose).is_true()
+	assert_bool(talk.is_active()).is_false()
+	for tick: int in 240:
+		if run.voyage.player.controls_enabled:
+			break
+		await physics_ticks(runner, 1)
+	assert_bool(run.voyage.player.controls_enabled).is_true()
+	assert_bool(run.voyage.player.camera_rig.camera.is_current()).is_true()
+	assert_bool(run.voyage.days.clock.is_paused()).is_false()
+	assert_bool(run.voyage.hull.is_discovered()).is_false()
 	assert_bool(Game.quests.is_started(&"home_errand")).is_false()
 	assert_bool(Game.dialogue.is_set(&"find_twins_flag")).is_false()

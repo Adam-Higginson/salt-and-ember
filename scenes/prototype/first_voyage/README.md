@@ -1,9 +1,25 @@
 # First Voyage · Woodland Bay · local preview
 
+## From the opening to the first step
+
+1. Open this worktree in Godot 4.7. In FileSystem, open
+   `scenes/prototype/first_voyage/seventh_ship.tscn` and choose Run Current Scene.
+2. Watch the cards dissolve into the glass, or skip them. Look past the beacon for
+   the small ship. Lower the glass whenever you like. Try a second run without finding it.
+3. Pick replies. The hands, camera and clock should stay out of your control until Clem
+   sets off and the view settles behind you. Wait before walking. The village day should
+   now advance from 5 pm even if you stay on the hill.
+4. Walk through the wood gate. The boat stays available when Clem leaves for the evening.
+   Quick-save and load partway down. The clock, discoveries and boat should come back.
+   This opening starts fresh and uses its own `first_voyage_summit` checkpoint after
+   the handoff. Replaying it can replace that checkpoint. The campaign slots are separate.
+
+## Standalone island
+
 Open this worktree’s project in Godot 4.7. Open `scenes/prototype/first_voyage/island.tscn` and run the current scene. Running the project opens the regular game.
 
-1. At the summit use the spyglass or head straight downhill. Go through the wood gate and follow the twins’ flags through the trees to their upturned boat roof. Take the path down from the hut, cross the bridge and go down the stone stair to the beach. There is no timer.
-2. Walk onto the west jetty beside Clem and inspect it. The book icon should flash. Read the new spread using the journal action.
+1. At the summit use the spyglass or head straight downhill. Go through the wood gate and follow the twins’ flags through the trees to the hut above the waterfall. Take the path down from the hut, cross the bridge and go down the stone stair to the beach. There is no timer.
+2. Walk onto the west jetty and inspect the boat, with or without Clem. The book icon should flash. Read the new spread using the journal action.
 3. Try any one source. They work before inspecting the boat too.
    - Find the sticky stump above the mill. Touch the sap and walk away to stretch it until it snaps. Stop and let go to leave it behind.
    - Look in the broken crate on the west beach. Creep behind the rocks or scatter bait and slip past the crab while it eats.
@@ -18,14 +34,14 @@ Open this worktree’s project in Godot 4.7. Open `scenes/prototype/first_voyage
 
 The scene keeps a separate local checkpoint on each milestone and periodically during play. To start over, untick **Continue Voyage** on the scene root before playing. This replaces the prototype checkpoint as you play. Restore the tick for subsequent runs. The original game slots stay separate.
 
-This local prototype uses the reef, clawshot and mill crossing in one copy of the island. The journal has one spread. The island, its sail and the chart table are draft scenery. Distant ships are visible through the glass. They have no landing yet. Campaign interactions remain inactive.
+This local prototype uses the reef, clawshot and mill crossing in one copy of the island. The book adds spreads as you make discoveries. The island, its sail and the chart table are draft scenery. Distant ships are visible through the glass. They have no landing yet. Campaign interactions remain inactive.
 
 
 ## Handoff for the parallel prototypes
 
-The runtime island adds TwinsDen and WestBay under the world in island.gd. The terrain cut stays in memory. Keep the campaign terrain and old rowing lab untouched. Use the local first_voyage_woodland checkpoint for this layout.
+The runtime island adds TwinsDen and WestBay under the world in island.gd. The terrain cut stays in memory. Keep the campaign terrain and old rowing lab untouched. The standalone island uses the first_voyage_bay_shelf checkpoint.
 
-TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arrival, plot, stove and water_butt markers. The porch_light is a light. These mark possible homes for discoveries, weather, sleep and future cooking. The lens and spyglass work now. Trading, a garden, placing finds, the clock and schedules are separate work. Before adding trade, save the purse, carried goods, stall stock and placed objects together to avoid duplicating them on reload.
+TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arrival, plot, stove and water_butt markers. The porch_light is a light. These mark possible homes for discoveries, weather, sleep and future cooking. The lens and spyglass work now. The Shelf uses the village clock for mornings, light and Jo’s hours. The logbook keeps the clock, purse, carried goods and placed objects together.
 
 
 ## Woodland Bay checks

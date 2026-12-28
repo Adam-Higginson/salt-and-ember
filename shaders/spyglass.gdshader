@@ -5,6 +5,7 @@ uniform sampler2D scene : hint_screen_texture, repeat_disable, filter_linear_mip
 uniform vec2 eye;
 uniform float focus;
 uniform float settling;
+uniform float opening = 1.0;
 
 float glow(float x) {
 	return exp(-x * x);
@@ -40,7 +41,7 @@ vec3 barrel(vec2 p, vec2 light) {
 
 void fragment() {
 	// One unit is one radius in pixels, including on narrow windows.
-	vec2 scale = SCREEN_PIXEL_SIZE * (0.484 / max(SCREEN_PIXEL_SIZE.x, SCREEN_PIXEL_SIZE.y));
+	vec2 scale = SCREEN_PIXEL_SIZE * (opening * 0.484 / max(SCREEN_PIXEL_SIZE.x, SCREEN_PIXEL_SIZE.y));
 	vec2 p = (SCREEN_UV - 0.5) / scale;
 	float r = length(p);
 	vec2 light = normalize(vec2(-0.86, -0.51) + eye * 3.0);
