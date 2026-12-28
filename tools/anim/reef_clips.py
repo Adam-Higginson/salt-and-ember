@@ -349,15 +349,15 @@ CLIPS = {
         ankle=wave((.0, -.905, -.075), (0, .045, .17), .10), knee=(.10, 0, 1), point=wave(66, 17, .80), splay=2),
     "Reef_Glide": dict(
         length=2.6, loops=True, apart=dict(wrist=.18, curl=.18, fingers=.18, ankle=.5, point=.5),
-        hips=wave((0, 0, 0), (0, 0, .008)), pitch=wave(0, 3, .2), bend=wave(-11, 4, .1), twist=wave(0, 6, .4), sway=wave(0, 4, .25), spin=wave(0, 9, .15),
-        nod=wave(-20, 3, .5), look=wave(0, 4, .1), tilt=wave(0, 3, .6),
-        wrist=wave((.46, -.80, -.06), (.10, .035, .12)), elbow=(.75, .1, -.7),
+        hips=wave((0, 0, 0), (.004, .010, .016)), pitch=wave(0, 5, .2), bend=wave(-11, 7, .1), twist=wave(0, 9, .4), sway=wave(0, 6, .25), spin=wave(0, 11, .15),
+        nod=wave(-20, 5, .5), look=wave(0, 7, .1), tilt=wave(0, 4, .6),
+        wrist=wave((.48, -.77, -.05), (.15, .06, .17)), elbow=(.75, .1, -.7),
         fingers=wave((.20, -1, .06), (.14, 0, .34), -.12), palm=wave((-.35, .12, -.95), (.18, 0, 0), .2), curl=wave(.72, .32, -.15), part=wave(.7, .3),
-        ankle=wave((.05, -.925, -.05), (.012, .035, .10)), knee=(.14, 0, 1), point=wave(74, 7, -.12), splay=3),
+        ankle=wave((.05, -.90, -.06), (.02, .055, .20)), knee=(.14, 0, 1), point=wave(58, 10, -.12), splay=3),
     "Reef_Hover": dict(
         length=3.6, loops=True, apart=dict(wrist=.09, fingers=.09, palm=.09, curl=.09, ankle=.5, point=.5),
-        hips=circle((0, 0, 0), (.008, 0, .010), (0, .016, 0)), pitch=wave(5, 2.5, .1), spin=wave(0, 4), sway=wave(0, 3, .3),
-        bend=wave(11, 3, .05, 2, 6), twist=wave(0, 4, .4), nod=wave(2, 4, .15), look=wave(0, 9, .3), tilt=wave(0, 4, .55),
+        hips=circle((0, 0, 0), (.016, 0, .016), (0, .030, 0)), pitch=wave(5, 5, .1), spin=wave(0, 8), sway=wave(0, 5, .3),
+        bend=wave(11, 5, .05, 2, 6), twist=wave(0, 8, .4), nod=wave(2, 6, .15), look=wave(0, 14, .3), tilt=wave(0, 4, .55),
         wrist=[(0, (.55, -.42, .48)), (.12, (.78, -.44, .30)), (.25, (.84, -.32, .20)), (.38, (.62, -.26, .42)),
                (.5, (.52, -.40, .50)), (.62, (.74, -.46, .34)), (.75, (.82, -.34, .22)), (.88, (.64, -.27, .40))],
         elbow=(.6, -.7, -.5),
@@ -366,7 +366,7 @@ CLIPS = {
         palm=[(0, (.35, -.92, 0)), (.12, (.35, -.92, 0)), (.25, (-.30, -.95, .1)), (.38, (-.38, -.92, .1)),
               (.5, (.35, -.92, 0)), (.62, (.35, -.92, 0)), (.75, (-.30, -.95, .1)), (.88, (-.38, -.92, .1))],
         curl=wave(.95, .30, 0, 2, 6), part=wave(.8, .25, .3, 2, 6),
-        ankle=wave((.11, -.74, -.10), (.01, .10, .24), 0), knee=(.32, 0, 1), point=wave(52, 14, -.12), splay=12),
+        ankle=circle((.13, -.72, -.06), (.05, .05, .30), (.02, .12, -.03), 0), knee=(.32, 0, 1), point=wave(42, 16, -.12), splay=12),
     # Hand over hand, as up a rope that isn't there: one arm reaches while the other presses down to the hip.
     "Reef_Rise": dict(
         length=1.45, loops=True, drag=.7,
@@ -382,11 +382,11 @@ CLIPS = {
         ankle=circle((.06, -.80, -.05), (0, .03, .30), (0, .10, .05), .05, 1), knee=(.18, 0, 1), point=wave(60, 18, -.10), splay=0),
     "Reef_Sink": dict(
         length=2.4, loops=True, apart=dict(wrist=.14, fingers=.14, curl=.14, ankle=.4, point=.4),
-        hips=wave((0, 0, 0), (.006, .008, 0)), pitch=wave(-3, 2), bend=wave(9, 2.5, .2), sway=wave(0, 2.5, .1), twist=wave(0, 3, .5),
-        nod=wave(16, 3, .3), look=wave(0, 6), tilt=wave(0, 3, .4),
-        wrist=wave((.70, .38, .24), (.08, .12, .10)), elbow=(.35, -.95, -.2), fingers=wave((.45, .95, .05), (.12, 0, .22), -.12),
+        hips=wave((0, 0, 0), (.014, .016, .008)), pitch=wave(-3, 5), bend=wave(10, 6, .2), sway=wave(0, 6, .1), twist=wave(0, 8, .5),
+        nod=wave(16, 5, .3), look=wave(0, 11), tilt=wave(0, 5, .4),
+        wrist=wave((.68, .34, .26), (.12, .22, .15)), elbow=(.35, -.95, -.2), fingers=wave((.45, .95, .05), (.12, 0, .22), -.12),
         palm=wave((.35, -.55, .75), (.15, .1, 0), .1), curl=wave(.55, .20, -.1), part=.6,
-        ankle=wave((.09, -.84, -.06), (.02, .06, .14)), knee=(.3, 0, 1), point=wave(56, 14, -.12), splay=8),
+        ankle=wave((.10, -.80, -.05), (.03, .10, .25)), knee=(.3, 0, 1), point=wave(46, 14, -.12), splay=8),
     "Reef_Duck": dict(
         length=.72, loops=False, drag=.35,
         hips=[(0, (0, 0, 0)), (.3, (0, .05, -.05)), (.6, (0, .02, -.02)), (1, (0, 0, 0))],
@@ -464,9 +464,9 @@ def turning(way):
     spec = dict(CLIPS["Reef_Glide"], length=1.5, apart=dict(ankle=.5, point=.5))
     spec.update({
         "lean": wave(24 * way, 3), "twist": wave(16 * way, 3, .3), "look": wave(20 * way, 3, .2), "tilt": 10 * way, "bend": wave(-9, 3),
-        "wrist_" + inside: wave((.74, .34, .36), (.03, .05, .04)), "elbow_" + inside: (.55, -.75, -.4),
+        "wrist_" + inside: wave((.72, .34, .36), (.06, .11, .09)), "elbow_" + inside: (.55, -.75, -.4),
         "fingers_" + inside: wave((.72, .62, .30), (.05, .08, .1), -.1), "palm_" + inside: (.25, -.62, .72), "curl_" + inside: wave(.5, .12),
-        "wrist_" + outside: wave((.24, .88, .24), (.03, .02, .05), .3), "elbow_" + outside: (.9, -.2, -.3),
+        "wrist_" + outside: wave((.26, .85, .26), (.07, .05, .12), .3), "elbow_" + outside: (.9, -.2, -.3),
         "fingers_" + outside: wave((-.05, 1, .12), (.05, 0, .12), .2), "palm_" + outside: (.3, -.25, .9), "curl_" + outside: wave(.55, .12, .3)})
     return spec
 

@@ -6,6 +6,11 @@ const REEF: String = "res://scenes/prototype/intro/home_waters_reef.tscn"
 const HOME: String = "res://scenes/prototype/intro/home_waters.tscn"
 
 
+# The reef opens on an evening of its own: the next suite's player starts with nothing in hand.
+func after_test() -> void:
+	Game.dialogue.reset()
+
+
 func test_the_reef_gives_back_what_it_borrows() -> void:
 	# The island, held for as long as the reef runs, as it is when you go from one to the other.
 	var home: PackedScene = load(HOME) as PackedScene

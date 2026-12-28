@@ -52,6 +52,8 @@ var _under: ShaderMaterial = ShaderMaterial.new()
 var _top: ShaderMaterial
 var _sun_path: float = 0.0
 var _glitter: float = 0.0
+var _foam_sun: float = 0.0
+var _foam: Color = Color.WHITE
 var _streaks: float = 0.0
 var _sheet: MeshInstance3D
 var _rings: PackedVector4Array = []
@@ -73,6 +75,10 @@ func _ready() -> void:
 	_sun_path = str(_top.get_shader_parameter(&"sun_path")).to_float()
 	_streaks = str(_top.get_shader_parameter(&"lamp_streaks")).to_float()
 	_glitter = str(_top.get_shader_parameter(&"glitter")).to_float()
+	_foam_sun = str(_top.get_shader_parameter(&"edge_foam_sun")).to_float()
+	var foam: Variant = _top.get_shader_parameter(&"foam_color")
+	if foam is Color:
+		_foam = foam
 	_lens.shader = LENS
 	_lens.render_priority = FIRST
 	_under.shader = UNDER
@@ -270,6 +276,10 @@ func _apply_look() -> void:
 	var low: float = 1.0 - smoothstep(0.4, 0.75, look.sun_towards.normalized().y)
 	_top.set_shader_parameter(&"sun_path", _sun_path * low)
 	_top.set_shader_parameter(&"glitter", _glitter * lerpf(0.35, 1.0, low))
+	# The foam was painted for a low sun: under a high one it burns out to plain white.
+	_top.set_shader_parameter(&"edge_foam_sun", _foam_sun * low)
+	var dim: float = lerpf(0.42, 1.0, low)
+	_top.set_shader_parameter(&"foam_color", Color(_foam.r * dim, _foam.g * dim, _foam.b * dim))
 	# By day the lamps are lit and nobody would know it from the water.
 	_top.set_shader_parameter(&"lamp_streaks",
 			_streaks * look.lamp_streaks)

@@ -7,7 +7,9 @@ extends Node
 enum Lesson { NONE, DIVE, RISE, KICK }
 
 const FLOATS_FIRST: float = 2.0
-const SHOWN_SECONDS: float = 6.0
+const SHOWN_SECONDS: float = 4.5
+## How long under water before the way up is worth a word, when the breath has not said so first.
+const UNDER_FIRST: float = 25.0
 ## Holding the button this long under water is knowing it.
 const HELD: float = 0.6
 ## How soon after one lesson the next may come, in seconds.
@@ -25,6 +27,7 @@ var _waited: float = 0.0
 var _rest: float = 0.0
 var _clear: float = 1.0
 var _rising: float = 0.0
+var _under: float = 0.0
 
 
 func _ready() -> void:
@@ -47,6 +50,7 @@ func _process(delta: float) -> void:
 ## Moves [param delta] seconds on: which lesson, if any, is wanted now.
 func step(delta: float) -> void:
 	_rest = maxf(_rest - delta, 0.0)
+	_under = _under + delta if swimmer.is_under() else 0.0
 	var now: Lesson = _wanted()
 	_waited = _waited + delta if now != Lesson.NONE else 0.0
 	if _lesson != Lesson.NONE:
@@ -94,7 +98,7 @@ func _wanted() -> Lesson:
 		return Lesson.DIVE
 	if swimmer.is_under():
 		# How to come up matters more as the breath goes.
-		if not _learnt.has(Lesson.RISE) and (swimmer.breath < 0.8 or _learnt.has(Lesson.KICK)):
+		if not _learnt.has(Lesson.RISE) and (swimmer.breath < 0.55 or _under > UNDER_FIRST):
 			return Lesson.RISE
 		if not _learnt.has(Lesson.KICK):
 			return Lesson.KICK
