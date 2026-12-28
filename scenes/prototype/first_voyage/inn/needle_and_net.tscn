@@ -74,9 +74,11 @@
 [ext_resource type="Shader" path="res://shaders/hearth_flame.gdshader" id="x66"]
 [ext_resource type="Shader" path="res://shaders/inn_fire.gdshader" id="x67"]
 [ext_resource type="Shader" path="res://shaders/spark.gdshader" id="x68"]
-[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="x69"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/light_window.png" id="x70"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/light_door.png" id="x71"]
+[ext_resource type="Shader" path="res://shaders/candle_flame.gdshader" id="x69"]
+[ext_resource type="Shader" path="res://shaders/inn_lamp_glass.gdshader" id="x70"]
+[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="x71"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/light_window.png" id="x72"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/light_door.png" id="x73"]
 [ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_sound.gd" id="snd"]
 [ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="zone"]
 
@@ -236,14 +238,14 @@ material = SubResource("SteamPaint")
 
 [sub_resource type="Gradient" id="SteamFadeG"]
 offsets = PackedFloat32Array(0, 0.18, 0.55, 1)
-colors = PackedColorArray(1, 0.86, 0.72, 0, 1, 0.86, 0.72, 0.17, 0.92, 0.84, 0.84, 0.08, 0.85, 0.8, 0.86, 0)
+colors = PackedColorArray(1, 0.86, 0.72, 0, 1, 0.88, 0.76, 0.03, 0.95, 0.88, 0.86, 0.025, 0.85, 0.8, 0.86, 0)
 
 [sub_resource type="GradientTexture1D" id="SteamFade"]
 gradient = SubResource("SteamFadeG")
 use_hdr = true
 
 [sub_resource type="Curve" id="SteamGrowC"]
-_data = [Vector2(0, 0.3), 0.0, 0.8, 0, 0, Vector2(1, 1), 0.5, 0.0, 0, 0]
+_data = [Vector2(0, 0.6), 0.0, 0.4, 0, 0, Vector2(1, 1), 0.5, 0.0, 0, 0]
 point_count = 2
 
 [sub_resource type="CurveTexture" id="SteamGrow"]
@@ -251,11 +253,26 @@ curve = SubResource("SteamGrowC")
 
 [sub_resource type="ParticleProcessMaterial" id="KettleSteamRise"]
 emission_shape = 1
-emission_sphere_radius = 0.024
+emission_sphere_radius = 0.0288
 direction = Vector3(0.25, 1, -0.5)
 spread = 9.0
-initial_velocity_min = 0.21
-initial_velocity_max = 0.36
+initial_velocity_min = 0.182
+initial_velocity_max = 0.312
+gravity = Vector3(0, 0.06, 0)
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.168
+scale_max = 0.288
+scale_curve = SubResource("SteamGrow")
+color_ramp = SubResource("SteamFade")
+
+[sub_resource type="ParticleProcessMaterial" id="SoupSteamRise"]
+emission_shape = 1
+emission_sphere_radius = 0.024
+direction = Vector3(0, 1, 0)
+spread = 9.0
+initial_velocity_min = 0.084
+initial_velocity_max = 0.144
 gravity = Vector3(0, 0.06, 0)
 angle_min = -180.0
 angle_max = 180.0
@@ -264,96 +281,64 @@ scale_max = 0.24
 scale_curve = SubResource("SteamGrow")
 color_ramp = SubResource("SteamFade")
 
-[sub_resource type="ParticleProcessMaterial" id="SoupSteamRise"]
-emission_shape = 1
-emission_sphere_radius = 0.0204
-direction = Vector3(0, 1, 0)
-spread = 9.0
-initial_velocity_min = 0.084
-initial_velocity_max = 0.144
-gravity = Vector3(0, 0.06, 0)
-angle_min = -180.0
-angle_max = 180.0
-scale_min = 0.119
-scale_max = 0.204
-scale_curve = SubResource("SteamGrow")
-color_ramp = SubResource("SteamFade")
-
 [sub_resource type="ShaderMaterial" id="MBayFlame"]
-shader = ExtResource("x66")
+shader = ExtResource("x69")
 shader_parameter/seed = 0.7
-shader_parameter/intensity = 1.1
-shader_parameter/speed = 0.5
 
 [sub_resource type="QuadMesh" id="QBayFlame"]
 material = SubResource("MBayFlame")
-size = Vector2(0.0625, 0.125)
+size = Vector2(0.255, 0.255)
 
 [sub_resource type="ShaderMaterial" id="MMantelFlame"]
-shader = ExtResource("x66")
+shader = ExtResource("x69")
 shader_parameter/seed = 2.8
-shader_parameter/intensity = 1.1
-shader_parameter/speed = 0.5
 
 [sub_resource type="QuadMesh" id="QMantelFlame"]
 material = SubResource("MMantelFlame")
-size = Vector2(0.05, 0.1)
+size = Vector2(0.15, 0.15)
 
 [sub_resource type="ShaderMaterial" id="MCandleFlame"]
-shader = ExtResource("x66")
+shader = ExtResource("x69")
 shader_parameter/seed = 4.9
-shader_parameter/intensity = 1.1
-shader_parameter/speed = 0.5
 
 [sub_resource type="QuadMesh" id="QCandleFlame"]
 material = SubResource("MCandleFlame")
-size = Vector2(0.04000000000000001, 0.08000000000000002)
+size = Vector2(0.12, 0.12)
 
 [sub_resource type="ShaderMaterial" id="MBedsideFlame"]
-shader = ExtResource("x66")
-shader_parameter/seed = 7.000000000000001
-shader_parameter/intensity = 1.1
-shader_parameter/speed = 0.5
+shader = ExtResource("x69")
+shader_parameter/seed = 7
 
 [sub_resource type="QuadMesh" id="QBedsideFlame"]
 material = SubResource("MBedsideFlame")
-size = Vector2(0.04000000000000001, 0.08000000000000002)
+size = Vector2(0.12, 0.12)
 
 [sub_resource type="ShaderMaterial" id="MPressFlame"]
-shader = ExtResource("x66")
+shader = ExtResource("x69")
 shader_parameter/seed = 9.1
-shader_parameter/intensity = 1.1
-shader_parameter/speed = 0.5
 
 [sub_resource type="QuadMesh" id="QPressFlame"]
 material = SubResource("MPressFlame")
-size = Vector2(0.05, 0.1)
+size = Vector2(0.15, 0.15)
 
 [sub_resource type="ShaderMaterial" id="MDeskFlame"]
-shader = ExtResource("x66")
+shader = ExtResource("x69")
 shader_parameter/seed = 11.2
-shader_parameter/intensity = 1.1
-shader_parameter/speed = 0.5
 
 [sub_resource type="QuadMesh" id="QDeskFlame"]
 material = SubResource("MDeskFlame")
-size = Vector2(0.04000000000000001, 0.08000000000000002)
+size = Vector2(0.12, 0.12)
 
-[sub_resource type="StandardMaterial3D" id="LampGlass"]
-transparency = 1
-albedo_color = Color(1, 0.9, 0.74, 0.1)
-emission_enabled = true
-emission = Color(1, 0.55, 0.2, 1)
-emission_energy_multiplier = 0.02
-roughness = 0.08
-cull_mode = 2
+[sub_resource type="ShaderMaterial" id="LampGlass"]
+shader = ExtResource("x70")
 
 [sub_resource type="CylinderMesh" id="LampChimney"]
 material = SubResource("LampGlass")
 top_radius = 0.024
 bottom_radius = 0.036
 height = 0.2
-radial_segments = 20
+radial_segments = 24
+rings = 20
 cap_top = false
 cap_bottom = false
 
@@ -814,7 +799,7 @@ layers = 0
 cast_shadow = 0
 
 [node name="CrockBox" type="CSGBox3D" parent="Fittings"]
-position = Vector3(1.24, 0.3, 0.52)
+position = Vector3(1.46, 0.3, 6.02)
 size = Vector3(0.24, 0.6, 0.24)
 material = SubResource("wood")
 use_collision = true
@@ -1317,7 +1302,7 @@ cast_shadow = 0
 script = ExtResource("x0")
 shell = NodePath("Outside")
 low_sun = [NodePath("SunThroughBay"), NodePath("SunThroughDoor")]
-lamps = [NodePath("SignGlow"), NodePath("BayGlow"), NodePath("MantelGlow"), NodePath("CandleGlow"), NodePath("HallGlow"), NodePath("BayLight/WindowLight"), NodePath("DoorLight/WindowLight"), NodePath("LoftGlow"), NodePath("DeskGlow"), NodePath("LandingGlow"), NodePath("DoorSpill"), NodePath("BaySpill"), NodePath("SillSpill")]
+lamps = [NodePath("SignGlow"), NodePath("BayGlow"), NodePath("MantelGlow"), NodePath("CandleGlow"), NodePath("DoorPool"), NodePath("HallGlow"), NodePath("BayLight/WindowLight"), NodePath("DoorLight/WindowLight"), NodePath("LoftGlow"), NodePath("BedGlow"), NodePath("DeskGlow"), NodePath("LandingGlow"), NodePath("DoorSpill"), NodePath("BaySpill"), NodePath("SillSpill")]
 fire = NodePath("FireGlow")
 in_the_grate = NodePath("GrateGlow")
 flames = NodePath("Flames")
@@ -2068,7 +2053,7 @@ position = Vector3(2.85, 4.823, 5.92)
 light_energy = 1.6
 light_range = 6.5
 still_light = true
-position = Vector3(1.45, 2.43, 2.3)
+position = Vector3(1.45, 2.75, 2.3)
 scale = Vector3(1.3, 1.3, 1.3)
 
 [node name="Smoke" parent="." instance=ExtResource("x63")]
@@ -2129,7 +2114,7 @@ draw_pass_1 = SubResource("SparkQuad")
 [node name="KettleSteam" type="GPUParticles3D" parent="Look"]
 position = Vector3(-3.34, 0.95, 1.77)
 cast_shadow = 0
-amount = 12
+amount = 48
 lifetime = 2.4
 preprocess = 2.4
 visibility_aabb = AABB(-0.4, -0.2, -0.4, 0.8, 1.2, 0.8)
@@ -2139,7 +2124,7 @@ draw_pass_1 = SubResource("SteamQuad")
 [node name="SoupSteam" type="GPUParticles3D" parent="Look"]
 position = Vector3(-0.5, 0.83, 0.55)
 cast_shadow = 0
-amount = 8
+amount = 9
 lifetime = 2.4
 preprocess = 2.4
 visibility_aabb = AABB(-0.4, -0.2, -0.4, 0.8, 1.2, 0.8)
@@ -2147,32 +2132,32 @@ process_material = SubResource("SoupSteamRise")
 draw_pass_1 = SubResource("SteamQuad")
 
 [node name="BayFlame" type="MeshInstance3D" parent="Look"]
-position = Vector3(-0.5, 0.9875, 0.38)
+position = Vector3(-0.5, 0.9915, 0.38)
 mesh = SubResource("QBayFlame")
 cast_shadow = 0
 
 [node name="MantelFlame" type="MeshInstance3D" parent="Look"]
-position = Vector3(-3.02, 1.935, 1.5)
+position = Vector3(-3.02, 1.93, 1.5)
 mesh = SubResource("QMantelFlame")
 cast_shadow = 0
 
 [node name="CandleFlame" type="MeshInstance3D" parent="Look"]
-position = Vector3(-1.8714, 0.884, 4.2015)
+position = Vector3(-1.8714, 0.88, 4.2015)
 mesh = SubResource("QCandleFlame")
 cast_shadow = 0
 
 [node name="BedsideFlame" type="MeshInstance3D" parent="Look"]
-position = Vector3(1.55, 3.691, 3.76)
+position = Vector3(1.55, 3.687, 3.76)
 mesh = SubResource("QBedsideFlame")
 cast_shadow = 0
 
 [node name="PressFlame" type="MeshInstance3D" parent="Look"]
-position = Vector3(2.85, 5.058, 5.92)
+position = Vector3(2.85, 5.053, 5.92)
 mesh = SubResource("QPressFlame")
 cast_shadow = 0
 
 [node name="DeskFlame" type="MeshInstance3D" parent="Look"]
-position = Vector3(-1.18, 3.881, 0.84)
+position = Vector3(-1.18, 3.877, 0.84)
 mesh = SubResource("QDeskFlame")
 cast_shadow = 0
 
@@ -2205,7 +2190,7 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
+script = ExtResource("x71")
 base_energy = 1.4
 amount = 0.24
 speed = 5
@@ -2224,10 +2209,29 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
+script = ExtResource("x71")
 base_energy = 0.75
 amount = 0.3
 speed = 8
+
+[node name="DoorPool" type="OmniLight3D" parent="Look"]
+position = Vector3(2.45, 0.4, -1.35)
+light_color = Color(1, 0.56, 0.2, 1)
+omni_range = 2.4
+omni_attenuation = 1.1
+shadow_enabled = false
+omni_shadow_mode = 0
+shadow_caster_mask = 4294965247
+distance_fade_enabled = true
+distance_fade_begin = 26.0
+distance_fade_shadow = 14.0
+distance_fade_length = 6.0
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x71")
+base_energy = 0.8
+amount = 0.06
+speed = 2
 
 [node name="SignGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(5.05, 2.35, -1)
@@ -2243,8 +2247,27 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
-base_energy = 1.5
+script = ExtResource("x71")
+base_energy = 1.1
+amount = 0.08
+speed = 2
+
+[node name="BedGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(1.45, 4.05, 3.35)
+light_color = Color(1, 0.62, 0.28, 1)
+omni_range = 2.8
+omni_attenuation = 1.1
+shadow_enabled = false
+omni_shadow_mode = 0
+shadow_caster_mask = 4294965247
+distance_fade_enabled = true
+distance_fade_begin = 26.0
+distance_fade_shadow = 14.0
+distance_fade_length = 6.0
+shadow_bias = 0.04
+light_specular = 0.4
+script = ExtResource("x71")
+base_energy = 0.38
 amount = 0.08
 speed = 2
 
@@ -2262,8 +2285,8 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
-base_energy = 1
+script = ExtResource("x71")
+base_energy = 0.75
 amount = 0.08
 speed = 2
 
@@ -2281,7 +2304,7 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
+script = ExtResource("x71")
 base_energy = 0.8
 amount = 0.05
 speed = 2
@@ -2293,8 +2316,8 @@ position = Vector3(-0.5, 1.5, -1)
 light_color = Color(1, 0.62, 0.26, 1)
 omni_range = 2.6
 light_energy = 0.9
-light_specular = 0.2
-light_cull_mask = 4294966271
+light_specular = 0.0
+light_cull_mask = 0
 
 [node name="DoorLight" type="Node3D" parent="Look"]
 position = Vector3(2.45, 1.4, -1)
@@ -2303,11 +2326,11 @@ position = Vector3(2.45, 1.4, -1)
 light_color = Color(1, 0.62, 0.26, 1)
 omni_range = 2.6
 light_energy = 0.9
-light_specular = 0.2
-light_cull_mask = 4294966271
+light_specular = 0.0
+light_cull_mask = 0
 
 [node name="BayGlow" type="OmniLight3D" parent="Look"]
-position = Vector3(-0.5, 1.3, 0.42)
+position = Vector3(-0.5, 1.32, 0.42)
 light_color = Color(1, 0.62, 0.26, 1)
 omni_range = 4.5
 omni_attenuation = 1.1
@@ -2320,13 +2343,13 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
-base_energy = 0.44
+script = ExtResource("x71")
+base_energy = 1.35
 amount = 0.07
 speed = 2
 
 [node name="CandleGlow" type="OmniLight3D" parent="Look"]
-position = Vector3(-1.8714, 1.02, 4.2015)
+position = Vector3(-1.8714, 1.1, 4.2015)
 light_color = Color(1, 0.62, 0.26, 1)
 omni_range = 2.8
 omni_attenuation = 1.1
@@ -2339,8 +2362,8 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
-base_energy = 0.85
+script = ExtResource("x71")
+base_energy = 0.55
 amount = 0.1
 speed = 2.5
 
@@ -2358,7 +2381,7 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
+script = ExtResource("x71")
 base_energy = 0.5
 amount = 0.08
 speed = 2
@@ -2377,7 +2400,7 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
+script = ExtResource("x71")
 base_energy = 0.8
 amount = 0.08
 speed = 2
@@ -2396,8 +2419,8 @@ distance_fade_shadow = 14.0
 distance_fade_length = 6.0
 shadow_bias = 0.04
 light_specular = 0.4
-script = ExtResource("x69")
-base_energy = 2.3
+script = ExtResource("x71")
+base_energy = 1.45
 amount = 0.07
 speed = 2
 
@@ -2414,11 +2437,11 @@ light_specular = 0.6
 light_cull_mask = 4294966271
 
 [node name="BaySpill" type="SpotLight3D" parent="Look"]
-transform = Transform3D(1, 0, 0, 0, 0.9082, 0.4185, 0, -0.4185, 0.9082, -0.5, 2.35, 2.1)
+transform = Transform3D(1, 0, 0, 0, 0.7857, 0.6186, 0, -0.6186, 0.7857, -0.5, 2, -0.36)
 light_color = Color(1, 0.6, 0.24, 1)
-light_energy = 13
+light_energy = 6.5
 spot_range = 9
-spot_angle = 52
+spot_angle = 56
 spot_attenuation = 0.7
 shadow_enabled = true
 shadow_bias = 0.04
@@ -2448,7 +2471,7 @@ shadow_enabled = true
 shadow_bias = 0.04
 light_specular = 0.25
 light_cull_mask = 1024
-light_projector = ExtResource("x70")
+light_projector = ExtResource("x72")
 shadow_caster_mask = 524288
 
 [node name="SunThroughDoor" type="SpotLight3D" parent="Look"]
@@ -2462,7 +2485,7 @@ shadow_enabled = true
 shadow_bias = 0.04
 light_specular = 0.25
 light_cull_mask = 1024
-light_projector = ExtResource("x71")
+light_projector = ExtResource("x73")
 shadow_caster_mask = 524288
 
 [node name="RoomDown" type="ReflectionProbe" parent="Look"]

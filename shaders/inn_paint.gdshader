@@ -134,14 +134,17 @@ void fragment() {
 		colour *= mix(vec3(1.0), vec3(0.2, 0.15, 0.14), mouth * 0.88 * step(0.0, -at.x));
 		colour *= mix(vec3(0.86, 0.8, 0.77), vec3(1.05), soft);
 	} else if (stuff == 5) {
-		// Coals: white hot where the draught reaches them, crusting over between breaths.
-		float breath = blotch(at.xz * 2.1 + vec2(TIME * 0.031, -TIME * 0.023));
-		float heat = smoothstep(0.3, 0.72, breath + (light - 1.0) * 0.45);
-		glow = mix(vec3(0.42, 0.03, 0.004), vec3(1.75, 0.5, 0.07), heat * heat) * burning;
-		// Grey crust on their tops, the glow showing round it.
-		float crust = smoothstep(0.35, 0.95, out_from.y) * smoothstep(0.62, 0.4, breath);
-		glow *= 1.0 - 0.85 * crust;
-		colour = mix(colour * 0.35, vec3(0.3, 0.27, 0.26), crust);
+		// Coals: black crust, cracked, and the heat in the cracks swelling as the draught breathes.
+		float breath = blotch(at.xz * 2.1 + vec2(TIME * 0.075, -TIME * 0.055));
+		float heat = smoothstep(0.28, 0.7, breath + 0.13 * sin(TIME * 1.1 + at.z * 9.0));
+		float seam = abs(blotch(at.zy * 3.1 + at.x * vec2(2.4, 1.6)) - 0.5);
+		float crack = 1.0 - smoothstep(0.004, 0.022 + 0.05 * heat, seam);
+		glow = mix(vec3(0.3, 0.018, 0.002), vec3(1.6, 0.27, 0.022), heat) * crack;
+		// What is under it, in the heart of the fire, glows dully all over.
+		glow += vec3(0.42, 0.05, 0.004) * heat * smoothstep(0.5, -0.6, out_from.y);
+		glow *= burning;
+		colour = mix(vec3(0.045, 0.036, 0.036), vec3(0.2, 0.18, 0.175),
+				smoothstep(0.5, 0.95, out_from.y) * smoothstep(0.42, 0.6, fine));
 	} else if (stuff == 6) {
 		// Logs: ash on top, fire in the cracks underneath.
 		float breath = blotch(at.zy * 1.7 + vec2(TIME * 0.027, TIME * 0.041));

@@ -11,7 +11,7 @@ uniform float burning : hint_range(0.0, 1.0) = 1.0;
 uniform float speed = 1.0;
 uniform vec4 core : source_color = vec4(1.0, 0.86, 0.46, 1.0);
 uniform vec4 body : source_color = vec4(1.0, 0.47, 0.07, 1.0);
-uniform vec4 edge : source_color = vec4(0.86, 0.13, 0.015, 1.0);
+uniform vec4 edge : source_color = vec4(0.96, 0.27, 0.03, 1.0);
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 
 varying vec3 v_local;
@@ -21,10 +21,10 @@ const int STEPS = 26;
 const int TONGUES = 8;
 // Where each stands (back to front, along the grate), how tall and how thick, in metres.
 const vec4 STANDING[TONGUES] = vec4[](
-		vec4(-0.08, 0.00, 0.74, 0.150), vec4(0.02, -0.15, 0.66, 0.118),
-		vec4(-0.02, 0.16, 0.74, 0.122), vec4(0.10, 0.04, 0.46, 0.100),
-		vec4(-0.10, -0.25, 0.50, 0.090), vec4(-0.06, 0.28, 0.46, 0.088),
-		vec4(0.13, -0.10, 0.30, 0.058), vec4(0.12, 0.20, 0.32, 0.060));
+		vec4(-0.09, 0.02, 0.66, 0.122), vec4(0.01, -0.165, 0.80, 0.106),
+		vec4(-0.03, 0.17, 0.76, 0.104), vec4(0.10, 0.05, 0.42, 0.080),
+		vec4(-0.08, -0.29, 0.50, 0.076), vec4(-0.05, 0.30, 0.54, 0.076),
+		vec4(0.13, -0.08, 0.28, 0.050), vec4(0.12, 0.22, 0.30, 0.050));
 
 float hash(vec3 p) {
 	uvec3 v = uvec3(ivec3(p) + 32768) * 1664525u + 1013904223u;
@@ -74,18 +74,18 @@ void fragment() {
 	float cover = 0.0;
 	float heights[TONGUES];
 	for (int i = 0; i < TONGUES; i++) {
-		float beat = noise(vec3(float(i) * 7.3, t * 2.1, 3.0));
-		heights[i] = STANDING[i].z * (0.62 + 0.62 * beat) * mix(0.55, 1.0, burning);
+		float beat = noise(vec3(float(i) * 7.3, t * 3.1, 3.0));
+		heights[i] = STANDING[i].z * (0.86 + 0.34 * beat) * mix(0.55, 1.0, burning);
 	}
 	for (int s = 0; s < STEPS; s++) {
 		vec3 p = v_camera + way * (near_t + (float(s) + start) * stride);
 		float y = p.y + half_extents.y;
 		// The draught climbs, slower where it is wide, and carries the flame's edge with it.
-		vec3 flow = vec3(p.x * 7.0, y * 4.6 - t * 3.3, p.z * 7.0);
+		vec3 flow = vec3(p.x * 7.0, y * 4.6 - t * 4.2, p.z * 7.0);
 		float n = noise(flow);
 		float m = noise(flow * 2.1 + vec3(5.2, -t * 1.6, 1.7));
 		vec2 bent = p.xz;
-		bent += (vec2(noise(flow * 0.55 + 11.0), noise(flow * 0.55 + 47.0)) - 0.5) * 0.36 * y;
+		bent += (vec2(noise(flow * 0.55 + 11.0), noise(flow * 0.55 + 47.0)) - 0.5) * 0.44 * y;
 		float inside = -1.0;
 		for (int i = 0; i < TONGUES; i++) {
 			float up = y / heights[i];
@@ -93,23 +93,26 @@ void fragment() {
 				continue;
 			}
 			float wide = STANDING[i].w * (1.0 - pow(up, 1.7)) * (0.72 + 0.9 * up * (1.0 - up) * 2.0);
+			// A waist climbs each tongue and pinches it: what is above lets go as a lick of its own.
+			float waist = noise(vec3(float(i) * 3.7, y * 9.5 - t * 8.0, t * 0.6));
+			wide -= smoothstep(0.34, 0.78, up) * smoothstep(0.46, 0.72, waist) * STANDING[i].w * 0.85;
 			inside = max(inside, wide - distance(bent, STANDING[i].xy));
 		}
 		// Torn: more of it goes the higher it gets.
-		inside -= (0.62 * n + 0.38 * m - 0.36) * (0.035 + 0.16 * y);
+		inside -= (0.62 * n + 0.38 * m - 0.36) * (0.045 + 0.24 * y);
 		float here = smoothstep(0.0, 0.016, inside);
 		if (here <= 0.0) {
 			continue;
 		}
-		float heat = clamp(inside / 0.076, 0.0, 1.0) * (1.0 - smoothstep(0.18, 0.74, y))
+		float heat = clamp(inside / 0.076, 0.0, 1.0) * (1.0 - smoothstep(0.32, 0.85, y))
 				+ 0.1 * (m - 0.5);
 		vec3 colour = mix(edge.rgb * 1.2, body.rgb * 1.35, smoothstep(0.05, 0.42, heat));
-		colour = mix(colour, core.rgb * 1.6, smoothstep(0.58, 0.92, heat));
+		colour = mix(colour, core.rgb * 1.6, smoothstep(0.46, 0.82, heat));
 		float some = 1.0 - exp(-here * stride * mix(15.0, 34.0, clamp(heat, 0.0, 1.0)));
 		fire += (1.0 - cover) * some * colour;
 		cover += (1.0 - cover) * some;
 	}
 	float side = min(half_extents.y - abs(v_local.y), 1.0);
 	ALBEDO = fire * mix(0.75, 1.0, burning) * step(-1.0, side);
-	ALPHA = cover * 0.8;
+	ALPHA = cover * 0.88;
 }

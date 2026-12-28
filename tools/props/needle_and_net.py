@@ -28,14 +28,14 @@ WINDOW = (-3.4, -2.6, 1.1, 1.95)
 BAY = [(-2, .05), (-1.5, -.8), (.5, -.8), (1, .05)]
 R = kit.rng(1154)
 
-CREAM = ["f1e3c8", "ead9bb", "f5e9d2", "e4d2b6"]
+CREAM = ["dccaa9", "d3bf9c", "e2d2b4", "cab795"]
 BARE = ["c9b79f", "b9a9a0", "d3bf9c", "b0a09d", "c6b098"]
 TILES = ["bf5534", "ad4a2e", "cc6a40", "9c4233", "b84f3b", "d47b4d"]
 OAK = ["85603a", "91683f", "785433", "9c7346"]
 DARK_OAK = ["6a4c30", "745436", "5e4229"]
 TEAL = ["1c4859", "205163", "184052"]
 FLAGS = ["786f80", "6a6377", "82787e", "605c70", "877a78", "72687d"]
-QUOIN = ["ded0b8", "cfc0ab", "e8dcc4", "c3b3a4"]
+QUOIN = ["c9b89d", "b9a78f", "d3c2a8", "ad9b8a"]
 IRON, BRASS = "2c2a30", "c98f35"
 
 
@@ -808,7 +808,9 @@ def downstairs():
     obs.append(skin("Room", lambda u, v, o: (u, v, WALL + .008 + o), -3.86, 3.86, 0, low, holes, .05, "Plaster", .025, 61, .3, warm))
     obs.append(skin("Room", lambda u, v, o: (u, v, 6.2 - .008 - o), -3.86, 3.86, 0, lambda u: 3.02, lambda u, v: True, .07, "Plaster", .025, 63, .34, warm))
     for s, seed in ((1, 67), (-1, 71)):
-        obs.append(skin("Room", lambda u, v, o, s=s: (s * (3.85 - .008 - o), v, u), .3, 6.2, 0, low, lambda u, v: True, .06, "Plaster", .025, seed, .36, warm))
+        # The cliff leans on the bakery side: the old plaster bellies in over it, by the dresser.
+        belly = lambda u, s=s: bellied(u) if s > 0 else 0  # noqa: E731
+        obs.append(skin("Room", lambda u, v, o, s=s, belly=belly: (s * (3.85 - .008 - o - belly(u)), v, u), .3, 6.2, 0, low, lambda u, v: True, .06, "Plaster", .025, seed, .36, warm))
     obs += ceiling()
     obs += hearth()
     obs += bay_seat()
@@ -1058,6 +1060,8 @@ def bay_seat():
             zip([(-1.93, .06), (-1.45, -.72), (.45, -.72)], [(-1.45, -.72), (.45, -.72), (.93, .06)])]
     # Its cheeks, from the glass back to the frame, or the quay shows past the bench ends.
     obs += [box(x0, x1, 0, 2.52, .0, .3, "Wood", TEAL, .008) for x0, x1 in ((-2.1, -1.93), (.93, 1.1))]
+    # And a fillet behind the frame, where the two meet: a line of daylight showed.
+    obs += [box(x0, x1, 0, 2.5, .18, .35, "Wood", TEAL, .004) for x0, x1 in ((-2.0, -1.922), (.922, 1.0))]
     # The teal frame it opens into the room through.
     obs += [box(-2.08, -1.96, 0, 2.62, .24, .36, "Wood", TEAL, .016), box(.96, 1.08, 0, 2.62, .24, .36, "Wood", TEAL, .016),
             box(-2.14, 1.14, 2.42, 2.66, .22, .39, "Wood", TEAL, .02), box(-2.18, 1.18, 2.6, 2.68, .2, .43, "Wood", TEAL, .014)]
@@ -1138,7 +1142,7 @@ def bowl(x, y, z, r=.095, full=True, colour="e6dcc8", stew="9a4a22"):
         obs.append(turned([(0, .058), (r * .9, .057), (r * .9, .05)], (x, y, z), "Glaze", stew, 22, .0, .3))
         for i in range(7):
             a, q = R.uniform(0, 6.28), R.uniform(0, r * .62)
-            obs.append(turned([(0, -.006), (.011, -.002), (.009, .006), (0, .008)], (x + math.cos(a) * q, y + .058, z + math.sin(a) * q), "Glaze", ["e08a35", "e8d29a", "7a9440"], 8))
+            obs.append(turned([(0, -.006), (.011, -.002), (.009, .006), (0, .008)], (x + math.cos(a) * q, y + .0555, z + math.sin(a) * q), "Glaze", ["b8602a", "cfa765", "667f38"], 8))
     return obs
 
 
@@ -1300,10 +1304,10 @@ def back_shelf():
             if abs(z - (z0 + z1) / 2) < .07:
                 z += .1
                 continue
-            x = R.uniform(3.68, 3.74)
+            x = R.uniform(3.68, 3.74) - bellied(z) * .75
             if kinds == "plates":
                 lean = kit.lathe("Glaze", [(0, .004), (.06, .004), (.075, .012), (.108, .022), (.112, .026), (.105, .028), (.07, .018), (0, .012)], M["Glaze"], 26)
-                lean.data.transform(Matrix.Translation(g(3.77, y + .108, z)) @ Matrix.Rotation(math.radians(-80), 4, "Y"))
+                lean.data.transform(Matrix.Translation(g(3.77 - bellied(z), y + .108, z)) @ Matrix.Rotation(math.radians(-80), 4, "Y"))
                 low = min(q.co.z for q in lean.data.vertices)
                 lean.data.transform(Matrix.Translation((0, 0, y - low)))
                 obs.append(tint(lean, glaze, .12, 22))
@@ -1765,6 +1769,18 @@ def stool():
     return obs
 
 
+def spoon(x, z, a):
+    """An old pewter spoon lying along [a]: a slim neck, a flat end and an oval bowl."""
+    c, s, grey = math.cos(a), math.sin(a), "6f6a66"
+    stem = [(x + c * t, y, z + s * t) for t, y in ((-.085, .004), (-.03, .008), (.03, .009), (.05, .005))]
+    obs = [cord(stem, .0032, "Brass", grey, 6, 5)]
+    for t, r, long, wall in ((.068, .0155, 1.55, .006), (-.082, .0055, 1.7, .003)):
+        ob = turned([(0, .001), (r * .7, .0015), (r, wall), (r * .86, wall + .0008), (r * .5, .0032), (0, .0026)], (0, 0, 0), "Brass", grey, 16)
+        ob.matrix_world = Matrix.Translation(g(x + c * t, .001, z + s * t)) @ Matrix.Rotation(-a, 4, "Z") @ Matrix.Diagonal((long, 1, 1, 1))
+        obs.append(ob)
+    return obs
+
+
 def supper():
     """What is laid on the bay's table: two bowls eaten from, and one more."""
     obs = []
@@ -1772,8 +1788,7 @@ def supper():
         obs += bowl(x, 0, z)
         c, s = math.cos(a), math.sin(a)
         sx, sz = x - s * .14, z + c * .14
-        obs.append(cord([(sx - c * .08, .004, sz - s * .08), (sx + c * .05, .006, sz + s * .05)], .0045, "Brass", "b9a27a", 6, 0))
-        obs.append(turned([(0, .001), (.014, .002), (.019, .007), (.016, .008), (0, .005)], (sx + c * .066, 0, sz + s * .066), "Brass", "b9a27a", 12))
+        obs += spoon(sx, sz, a)
     obs.append(turned([(0, 0), (.08, 0), (.115, .012), (.118, .016), (.08, .01), (0, .008)], (-.24, 0, -.3), "Wood", "a8703d", 24))
     obs += [move_up(o, .009) for o in small_loaf(-.24, -.3)]
     return obs
@@ -1799,8 +1814,7 @@ def places():
         obs += bowl(x, 0, z, full=False)
         c, s = math.cos(a), math.sin(a)
         sx, sz = x - s * .13, z + c * .13
-        obs.append(cord([(sx - c * .08, .004, sz - s * .08), (sx + c * .05, .006, sz + s * .05)], .0045, "Brass", "b9a27a", 6, 0))
-        obs.append(turned([(0, .001), (.014, .002), (.019, .007), (.016, .008), (0, .005)], (sx + c * .066, 0, sz + s * .066), "Brass", "b9a27a", 12))
+        obs += spoon(sx, sz, a)
     return obs
 
 
@@ -2112,9 +2126,19 @@ def pans():
     return obs
 
 
+def smooth(a, b, x):
+    t = min(max((x - a) / (b - a), 0), 1)
+    return t * t * (3 - 2 * t)
+
+
+def bellied(z):
+    """How far the bakery side's plaster stands in from true, [z] along it."""
+    return .115 * smooth(3.3, 3.9, z) * smooth(5.2, 4.75, z)
+
+
 def crock_of_sticks():
-    """By the door: two sticks, a boathook and a rolled chart in an old crock."""
-    x, z = 1.24, .52
+    """By the foot of the stairs: two sticks, a boathook and a rolled chart in an old crock."""
+    x, z = 1.46, 6.02
     obs = [turned(rounded([(0, .0), (.095, 0), (.11, .02), (.12, .18), (.108, .34), (.115, .37), (.118, .39), (.1, .39), (.098, .34), (.1, .03), (0, .025)], 4), (x, .008, z), "Glaze", "9c6a45", 28, .012)]
     for a, tall, r, c in ((.4, 1.02, .013, "7a5230"), (2.3, .94, .012, "94663c"), (4.0, 1.28, .014, "b98a54")):
         foot = (x - .05 * math.cos(a), .03, z - .04 * math.sin(a))
