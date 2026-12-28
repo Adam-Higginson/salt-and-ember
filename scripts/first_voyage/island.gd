@@ -135,7 +135,7 @@ func _ready() -> void:
 	supplies.acquired.connect(_save)
 	add_child(days)
 	days.setup(world, notes, supplies, rowing)
-	inn.follow(days.sky)
+	inn.follow(days.sky, days.village)
 	world.add_child(inn_talk)
 	inn_talk.setup(world, days, inn.public_floor)
 	home.days.follow(days)

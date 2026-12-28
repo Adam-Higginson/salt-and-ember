@@ -4,6 +4,7 @@ extends Node3D
 ## runs, and nothing is saved.
 
 const Look = preload("res://scripts/first_voyage/inn/inn_look.gd")
+const Sound = preload("res://scripts/first_voyage/inn/inn_sound.gd")
 ## The outside of the house on the ground, in its own space: x is along the quay, z into the hill.
 const HOUSE: Rect2 = Rect2(-4.15, 0.0, 8.3, 6.5)
 const EAVE: float = 3.3
@@ -37,6 +38,8 @@ var _terrain: Terrain3D
 
 @onready var _look: Look = $Look
 @onready var public_floor: RoomFloor = $PublicHouseFloor
+@onready var guest_floor: RoomFloor = $GuestRoomFloor
+@onready var sound: Sound = $Sound
 
 
 func setup(world: Node3D) -> void:
@@ -54,9 +57,10 @@ func setup(world: Node3D) -> void:
 	_clear_the_plants(world)
 
 
-## Keeps its fire and lamps with the hour.
-func follow(sky: VoyageSky) -> void:
+## Keeps its fire and lamps with the hour, and its sounds with who is in.
+func follow(sky: VoyageSky, village: VillageDay) -> void:
 	_look.follow(sky)
+	sound.follow(village, public_floor, guest_floor)
 
 
 ## How high the roof is over [param z], from the front wall back.
