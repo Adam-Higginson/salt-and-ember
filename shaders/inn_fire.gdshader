@@ -1,7 +1,7 @@
 // The fire in the Needle & Net (#1154), walked through rather than painted on cards: a box with
 // flames standing in it, so they wrap the logs, part round the kettle and look right from
 // anywhere in the room. Each tongue has its own height, wavering; noise climbing through them
-// bends them, tears their tips off and lets the pieces go.
+// bends them and frays their tips.
 shader_type spatial;
 render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, blend_premul_alpha,
 		fog_disabled, shadows_disabled;
@@ -11,7 +11,7 @@ uniform float burning : hint_range(0.0, 1.0) = 1.0;
 uniform float speed = 1.0;
 uniform vec4 core : source_color = vec4(1.0, 0.86, 0.46, 1.0);
 uniform vec4 body : source_color = vec4(1.0, 0.47, 0.07, 1.0);
-uniform vec4 edge : source_color = vec4(0.96, 0.27, 0.03, 1.0);
+uniform vec4 edge : source_color = vec4(0.94, 0.2, 0.02, 1.0);
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 
 varying vec3 v_local;
@@ -19,12 +19,14 @@ varying vec3 v_camera;
 
 const int STEPS = 26;
 const int TONGUES = 8;
+const float TALLER = 1.22;
+const float BROADER = 1.12;
 // Where each stands (back to front, along the grate), how tall and how thick, in metres.
 const vec4 STANDING[TONGUES] = vec4[](
 		vec4(-0.09, 0.02, 0.66, 0.122), vec4(0.01, -0.165, 0.80, 0.106),
-		vec4(-0.03, 0.17, 0.76, 0.104), vec4(0.10, 0.05, 0.42, 0.080),
+		vec4(-0.03, 0.17, 0.76, 0.104), vec4(0.08, 0.05, 0.42, 0.062),
 		vec4(-0.08, -0.29, 0.50, 0.076), vec4(-0.05, 0.30, 0.54, 0.076),
-		vec4(0.13, -0.08, 0.28, 0.050), vec4(0.12, 0.22, 0.30, 0.050));
+		vec4(0.12, -0.12, 0.26, 0.034), vec4(0.11, 0.24, 0.28, 0.036));
 
 float hash(vec3 p) {
 	uvec3 v = uvec3(ivec3(p) + 32768) * 1664525u + 1013904223u;
@@ -75,7 +77,7 @@ void fragment() {
 	float heights[TONGUES];
 	for (int i = 0; i < TONGUES; i++) {
 		float beat = noise(vec3(float(i) * 7.3, t * 3.1, 3.0));
-		heights[i] = STANDING[i].z * (0.86 + 0.34 * beat) * mix(0.55, 1.0, burning);
+		heights[i] = TALLER * STANDING[i].z * (0.86 + 0.34 * beat) * mix(0.55, 1.0, burning);
 	}
 	for (int s = 0; s < STEPS; s++) {
 		vec3 p = v_camera + way * (near_t + (float(s) + start) * stride);
@@ -92,12 +94,11 @@ void fragment() {
 			if (up >= 1.0) {
 				continue;
 			}
-			float wide = STANDING[i].w * (1.0 - pow(up, 1.7)) * (0.72 + 0.9 * up * (1.0 - up) * 2.0);
-			// A waist climbs each tongue and pinches it: what is above lets go as a lick of its own.
+			float wide = BROADER * STANDING[i].w * (1.0 - pow(up, 1.7)) * (0.72 + 0.9 * up * (1.0 - up) * 2.0);
+			// A waist climbs each tongue and pinches it, without letting go of what is above.
 			float waist = noise(vec3(float(i) * 3.7, y * 9.5 - t * 8.0, t * 0.6));
-			wide -= smoothstep(0.34, 0.78, up) * smoothstep(0.46, 0.72, waist) * STANDING[i].w * 0.85;
-			// And a lick on its own soon burns away.
-			wide *= 1.0 - 0.55 * smoothstep(0.55, 0.95, up);
+			wide -= smoothstep(0.34, 0.78, up) * smoothstep(0.46, 0.72, waist) * STANDING[i].w * 0.5;
+			wide *= 1.0 - 0.3 * smoothstep(0.6, 0.95, up);
 			inside = max(inside, wide - distance(bent, STANDING[i].xy));
 		}
 		// Torn: more of it goes the higher it gets.
@@ -106,12 +107,15 @@ void fragment() {
 		if (here <= 0.0) {
 			continue;
 		}
-		float heat = clamp(inside / 0.076, 0.0, 1.0) * (1.0 - smoothstep(0.32, 0.85, y))
+		float heat = clamp(inside / 0.076, 0.0, 1.0) * (1.0 - smoothstep(0.42, 1.0, y))
 				+ 0.1 * (m - 0.5);
 		vec3 colour = mix(edge.rgb * 1.2, body.rgb * 1.35, smoothstep(0.05, 0.42, heat));
 		colour = mix(colour, core.rgb * 1.6, smoothstep(0.46, 0.82, heat));
 		float some = 1.0 - exp(-here * stride * mix(15.0, 34.0, clamp(heat, 0.0, 1.0))
-				* (1.0 - 0.7 * smoothstep(0.42, 0.8, y)));
+				* (1.0 - smoothstep(0.42, 0.9, y))
+				* (1.0 - 0.6 * smoothstep(0.03, 0.11, p.x)));
+		// Torn-off tips burn out before they part: a red scrap on its own reads as a petal.
+		some *= smoothstep(0.0, mix(0.012, 0.055, smoothstep(0.38, 0.75, y)), inside);
 		fire += (1.0 - cover) * some * colour;
 		cover += (1.0 - cover) * some;
 	}

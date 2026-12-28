@@ -32,6 +32,9 @@ const GRAIN: float = 0.5
 const SUN_IN: Vector4 = Vector4(1035.0, 1110.0, 1196.0, 1232.0)
 ## How far the firelight sways with the flames, in metres.
 const SWAY: float = 0.05
+## What the outer walls and roof are tinted once the sun is off them and the lamps are lit: the
+## cliff's violet shade, for the windows to be warm against. By full dark the sky does it.
+const IN_THE_SHADE: Color = Color(0.74, 0.7, 0.85)
 
 ## Lights that burn only when the lamps are lit, each with its brightness.
 ## The last of the sun, through the bay and the door: the shape of each across the flags.
@@ -73,6 +76,7 @@ var _grate_full: float = 1.0
 var _fire_at: Vector3
 var _swaying: float = 0.0
 var _paints: Dictionary[String, ShaderMaterial] = {}
+var _shell_paints: Array[ShaderMaterial] = []
 var _glass: ShaderMaterial = ShaderMaterial.new()
 
 
@@ -87,6 +91,7 @@ func _ready() -> void:
 		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for node: Node in shell.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).layers = SHELL_LAYER
+		_own_paint(node as MeshInstance3D)
 	for part: Node3D in past:
 		for node: Node in part.find_children("*", "MeshInstance3D", true, false):
 			(node as MeshInstance3D).layers = PAST_LAYER
@@ -112,6 +117,9 @@ func _process(delta: float) -> void:
 	fire.position = _fire_at + SWAY * Vector3(sin(_swaying * 3.1) * 0.4,
 			sin(_swaying * 5.3) + 0.6 * sin(_swaying * 8.9),
 			sin(_swaying * 2.3) + 0.7 * sin(_swaying * 6.1))
+	for i: int in lamp_flames.size():
+		var at: float = _swaying + float(i) * 2.7
+		lamp_flames[i].scale.y = 1.0 + 0.07 * sin(at * 4.3) + 0.05 * sin(at * 11.7)
 	if _sky == null:
 		return
 	_let_the_sun_in(_sky.minute_shown)
@@ -130,6 +138,16 @@ func _calm_the_grain() -> void:
 			var paint: ShaderMaterial = part.get_surface_override_material(i) as ShaderMaterial
 			if paint != null and made_of != null and made_of.resource_name.begins_with("Wood"):
 				paint.set_shader_parameter(&"strength", GRAIN)
+
+
+# The shell cools at dusk, so it can't share its paint with what stands on the quay.
+func _own_paint(part: MeshInstance3D) -> void:
+	for i: int in part.mesh.get_surface_count():
+		var paint: ShaderMaterial = part.get_surface_override_material(i) as ShaderMaterial
+		if paint != null:
+			var own: ShaderMaterial = paint.duplicate() as ShaderMaterial
+			part.set_surface_override_material(i, own)
+			_shell_paints.append(own)
 
 
 func _paint_the_inside(root: Node3D) -> void:
@@ -214,6 +232,9 @@ func _show_hour() -> void:
 			_paints[made_of].set_shader_parameter(&"burning", burning)
 	sparks.amount_ratio = burning
 	_glass.set_shader_parameter(&"glow", lit)
+	var shade: Color = Color.WHITE.lerp(IN_THE_SHADE, lit * (1.0 - 0.6 * dark))
+	for paint: ShaderMaterial in _shell_paints:
+		paint.set_shader_parameter(&"tint", shade)
 	var night: float = maxf(lit * 0.75, dark)
 	for room: ReflectionProbe in rooms:
 		room.ambient_color = DAY.lerp(NIGHT, night)

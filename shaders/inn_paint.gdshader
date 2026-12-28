@@ -104,6 +104,8 @@ void fragment() {
 				+ step(0.94, at.y) * step(at.y, 0.96));
 		colour *= 1.0 - 0.4 * ring(at.xz) * bar_or_table;
 		rough = mix(rough, 0.5, bar_or_table * (0.4 + 0.6 * soft));
+		// The boards and beams overhead keep the smoke, and the dusk.
+		colour *= mix(1.0, 0.74, smoothstep(2.1, 2.4, at.y) * (below ? 1.0 : 0.0));
 		// Boots have kicked the feet of everything dark.
 		colour *= mix(0.62 + 0.2 * fine, 1.0, smoothstep(0.0, 0.22, at.y));
 	} else if (stuff == 2) {
@@ -121,7 +123,7 @@ void fragment() {
 		}
 	} else if (stuff == 3) {
 		float walked = trodden(at.xz) * (0.55 + 0.45 * fine);
-		colour *= mix(vec3(0.8, 0.78, 0.84), vec3(1.22, 1.17, 1.1), walked);
+		colour *= mix(vec3(0.72, 0.74, 0.88), vec3(1.08, 1.07, 1.1), walked);
 		rough = mix(rough, 0.42, walked * 0.8);
 		// Ash and cinders tread out from the hearth.
 		float ash = (1.0 - smoothstep(0.2, 1.1, distance(at.xz, vec2(-2.7, 2.02))))

@@ -619,7 +619,7 @@ def sign():
     bmesh.ops.subdivide_edges(b_, edges=[e for e in b_.edges if e.calc_length() > .12], cuts=5)
     b_.to_mesh(board.data)
     b_.free()
-    dark, rim = Vector(H("184852")), Vector(H("23636d"))
+    dark, rim = Vector(H("0e2c35")), Vector(H("1a4c57"))
 
     def shade(p, nrm):
         r = math.hypot(p.x / a, (p.z + drop) / b)
@@ -632,7 +632,7 @@ def sign():
         top, tip = Vector((.14 * s, .27)), Vector((-.36 * s, -.12))
         run = tip - top
         pts = [(top.x + run.x * t, top.y + run.y * t - drop, d) for t in (0, .12, .3, .6, .85, 1)]
-        obs.append(tint(kit.sweep("Brass", [g(*p) for p in pts], [.018, .034, .036, .031, .019, .003], M["Brass"], 10, .45), "e0a53c"))
+        obs.append(tint(kit.sweep("Brass", [g(*p) for p in pts], [.018, .034, .036, .031, .019, .003], M["Brass"], 10, .45), "f2bb4c"))
         eye = [(top.x + run.x * t, top.y + run.y * t - drop, d + s * .014) for t in (.07, .24)]
         obs.append(tint(kit.sweep("Wood", [g(*p) for p in eye], .012, M["Wood"], 8, .5), "143a43"))
         cols, rows = 6, 4
@@ -645,10 +645,10 @@ def sign():
             x = x + (.17 - x) * h * .34
             return x * s, y - drop, d
         for i in range(cols + 1):
-            obs.append(cord([knot(i, j) for j in range(rows + 1)], .0062, "Brass", "e0a53c", 5, 3))
+            obs.append(cord([knot(i, j) for j in range(rows + 1)], .0062, "Brass", "f2bb4c", 5, 3))
         for j in range(rows + 1):
-            obs.append(cord([knot(i, j) for i in range(cols + 1)], .0085 if j in (0, rows) else .0062, "Brass", "e0a53c", 5, 3))
-        obs.append(cord([(.12 * s, .24 - drop, d), (.03 * s, .1 - drop, d), knot(0, 0)], .0065, "Brass", "e0a53c", 5, 5))
+            obs.append(cord([knot(i, j) for i in range(cols + 1)], .0085 if j in (0, rows) else .0062, "Brass", "f2bb4c", 5, 3))
+        obs.append(cord([(.12 * s, .24 - drop, d), (.03 * s, .1 - drop, d), knot(0, 0)], .0065, "Brass", "f2bb4c", 5, 5))
     for s in (-1, 1):
         x = s * .27
         rise = -drop + b * math.sqrt(1 - (x / a) ** 2)
@@ -1306,15 +1306,17 @@ def back_shelf():
                 continue
             x = R.uniform(3.68, 3.74) - bellied(z) * .75
             if kinds == "plates":
-                lean = kit.lathe("Glaze", [(0, .004), (.06, .004), (.075, .012), (.108, .022), (.112, .026), (.105, .028), (.07, .018), (0, .012)], M["Glaze"], 26)
+                lean = kit.lathe("Glaze", [(0, .004), (.06, .004), (.075, .012), (.108, .022), (.112, .026), (.105, .028), (.097, .0258), (.082, .0214), (.07, .018), (.062, .0135), (0, .012)], M["Glaze"], 26)
+                base, band = Vector(H(R.choice(glaze))), Vector(H(R.choice(["35597a", "8a4a2c"])))
+                kit.paint(lean, .12, 22, lambda p, n, a=base, b=band: tuple(b if .078 < math.hypot(p.x, p.y) < .1 and n.z > 0 else a), 5)
                 lean.data.transform(Matrix.Translation(g(3.77 - bellied(z), y + .108, z)) @ Matrix.Rotation(math.radians(-80), 4, "Y"))
                 low = min(q.co.z for q in lean.data.vertices)
                 lean.data.transform(Matrix.Translation((0, 0, y - low)))
-                obs.append(tint(lean, glaze, .12, 22))
+                obs.append(lean)
                 z += .236
             elif kinds == "mugs":
                 obs += mug(x, y, z, R.uniform(2.6, 3.7), (R.choice(glaze), "3f5f80"))
-                z += .15
+                z += R.uniform(.125, .2)
             elif kinds == "bottles":
                 h = R.uniform(.15, .2)
                 obs.append(turned([(0, 0), (.036, 0), (.038, .01), (.038, h * .55), (.014, h * .75), (.013, h), (.017, h), (.017, h + .012), (0, h + .012)], (x, y, z), "Glass", ["3f6f4a", "7a4a22", "3a6570", "8a6a2a"], 16))
@@ -2119,10 +2121,14 @@ def pans():
         obs.append(cord([(x, 2.5, z), (x, 2.5, z + .04)], .008, "Iron", IRON, 6, 0))
     for x, r, long in ((2.78, .085, .16), (3.0, .105, .17), (3.23, .07, .15)):
         obs.append(cord([(x, 2.51, z), (x, 2.485, z - .012), (x, 2.46, z), (x, 2.45, z + .004)], .004, "Iron", IRON, 6, 3))
-        obs.append(cord([(x, 2.462, z), (x, 2.455 - long, z + .004)], .0075, "Iron", IRON, 8, 0, .6))
-        pan = kit.lathe("Brass", [(0, 0), (r * .9, 0), (r, .012), (r * 1.04, .06), (r * 1.08, .062), (r * 1.0, .06), (r * .95, .014), (0, .006)], M["Brass"], 30)
-        pan.data.transform(Matrix.Translation(g(x, 2.455 - long - r * .96, z + .002)) @ Matrix.Rotation(math.radians(90), 4, "X"))
-        obs.append(tint(pan, ["c4713c", "b8622f"], .22, 14))
+        obs.append(cord([(x, 2.462, z), (x, 2.455 - long, z + .004)], .0105, "Iron", IRON, 8, 0, .6))
+        # Its tinned inside to the room, in a copper rim.
+        pan = kit.lathe("Brass", [(0, 0), (r * .86, 0), (r * .97, .012), (r * 1.02, .058), (r * 1.09, .062), (r * 1.09, .067), (r * .97, .066),
+                                  (r * .9, .016), (r * .8, .007), (0, .006)], M["Brass"], 30)
+        copper, tin = Vector(H("c4713c")), Vector(H("66503f"))
+        kit.paint(pan, .3, 14, lambda p, n, r=r: tuple(tin if n.z > -.2 and math.hypot(p.x, p.y) < r * .965 and p.z > .003 else copper), 5)
+        pan.data.transform(Matrix.Translation(g(x, 2.455 - long - r * .96, z + .069)) @ Matrix.Rotation(math.radians(-90), 4, "X"))
+        obs.append(pan)
     return obs
 
 
@@ -2200,7 +2206,7 @@ def small_table_things():
     for i in range(6):
         r, x = .026 - .003 * i, -1.22 + .1 * i
         fan = [(0, 0), (r, .001), (r * .9, r * .5), (r * .5, r * .85), (0, r)]
-        obs.append(turned(fan, (x, y, -.7), "Glaze", ["f0d9c4", "e8b8a0", "d9c6b0", "f3e6d2"], 16, .12))
+        obs.append(turned(fan, (x, y, -.7), "Glaze", ["7d6353", "80574a", "6d5f54", "857260"], 16, .12))
     # A brass spyglass left lying.
     for a, b, r in ((.0, .13, .024), (.12, .22, .02), (.21, .3, .0165)):
         obs.append(cord([(-.1 + a, y + .025, -.705 + a * .06), (-.1 + b, y + .025, -.705 + b * .06)], r, "Brass", BRASS, 16, 0))
