@@ -12,7 +12,7 @@ const ISLAND: Vector3 = Vector3(-48.0, 0.0, -52.0)
 const ISLAND_BERTH: Vector3 = Vector3(-48.0, 0.0, -39.0)
 const JETTY: Vector3 = Vector3(-48.0, 1.15, -42.0)
 const WEST: Vector3 = Vector3(-72.1,0,72.15)
-const WEST_PIER: Vector3 = Vector3(-69.5,1.35,69.6)
+const WEST_PIER: Vector3 = Vector3(-68.43, 1.39, 70.16)
 const RANGE: float = 215.0
 
 ## Standalone rowing practice still starts in the fishing cove.
@@ -103,7 +103,7 @@ func can_board() -> bool:
 
 func _in_reach(island: bool, west: bool = false) -> bool:
 	if west:
-		return _player.global_position.distance_to(WEST) <= 4.25
+		return _player.global_position.distance_to(WEST) <= 4.8
 	if island:
 		return _player.global_position.distance_to(ISLAND_BERTH) <= 4.2
 	return _player.global_position.distance_to(BERTH) <= 3.1

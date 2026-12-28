@@ -14,7 +14,7 @@ const NEAR: float = 12.0
 ## Left on Gull's Rest, Clem rows home once you're ashore and this far from the way there.
 const LEFT_BEHIND: float = 45.0
 const OUT_OF_THE_WAY: float = 25.0
-const AT_WEST: Vector3 = Vector3(-66.2, 1.5, 72.6)
+const AT_WEST: Vector3 = Vector3(-65.5, 0.7, 72.0)
 const AT_THE_COVE: Vector3 = DayRowing.BEACH + Vector3(1.23, 0.0, -3.1)
 const ON_THE_JETTY: Vector3 = DayRowing.JETTY + Vector3(1.1, 0.0, -0.8)
 

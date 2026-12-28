@@ -390,7 +390,7 @@ func _pier() -> void:
 		var across: Vector3 = Vector3(cos(yaw), 0, -sin(yaw)) * (i - 1) * 0.44
 		box(ramp + across, Vector3(0.4, 0.09, up.length() + 0.2), oak if i % 2 else faded) \
 				.rotation = lean
-	spot("float_hook", sea_end + Vector3.UP * 0.2)
+	spot("float_hook", middle + Vector3(-0.45, 0.2, -0.88)).rotation.y = yaw
 
 
 func _flag(foot: Vector3, high: float, wide: float, lit: bool = true,

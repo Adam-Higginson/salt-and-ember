@@ -8,6 +8,7 @@ extends RefCounted
 
 ## Metres between one waypoint and the next along a painted path.
 const STRIDE: float = 1.6
+const Bay = preload("res://scripts/first_voyage/west_bay.gd")
 ## Two ways this near each other meet, if nothing solid is between.
 const MEETS: float = 2.7
 ## Steeper than this is a drop, not a way, whatever is painted on it.
@@ -37,6 +38,8 @@ static func lay(world: Node3D, links: Node3D, doors: Array[DayDoor]) -> Walkways
 			strands.append(_take_in(ways, node as Node3D))
 			node.remove_from_group(Walkways.FOOTPATHS)
 	strands.append(_take_in(ways, links))
+	if world.has_node("WestBay"):
+		strands.append(_through_the_wood(ways, world, terrain))
 	# A waypoint on each doorstep, so nobody sets out by going back the wrong way to the first.
 	for door: DayDoor in doors:
 		strands.append([_put(ways, "%sDoorstep" % door.name, door.outside())] as Array[Waypoint])
@@ -83,6 +86,44 @@ static func _walk_the_line(ways: Walkways, path: Path3D, terrain: Terrain3D) -> 
 		if before != null and _is_walkable(before.position, at):
 			point.links.append(before.name)
 		before = point
+	return strand
+
+
+# Follow the same bends, bridge and steps as the player, in walking order.
+static func _through_the_wood(ways: Walkways, world: Node3D, terrain: Terrain3D) -> Array:
+	var bridge: Node3D = world.get_node("WestBay/BridgeDeck") as Node3D
+	bridge.add_to_group(GroundWalker.WALKABLE)
+	var path: Array[Vector2] = [
+		Vector2(-23, 61), Vector2(-25, 63), Vector2(-26.5, 66), Vector2(-29, 69)]
+	var spur: GrassPath = world.get_node("ShrineWood/HideoutSpur") as GrassPath
+	for local: Vector3 in spur.points:
+		var foot: Vector3 = spur.to_global(local)
+		path.append(Vector2(foot.x, foot.z))
+	for j: int in range(Bay.Planting.WOOD_PATH.size() - 1, -1, -1):
+		var wood: Vector2 = Bay.Planting.WOOD_PATH[j]
+		path.append(BayFrame.spot(wood.x, wood.y))
+	var fork: int = Bay.Planting.HUT_PATH.find(Bay.Planting.WOOD_PATH[0])
+	for j: int in range(fork - 1, -1, -1):
+		var hut: Vector2 = Bay.Planting.HUT_PATH[j]
+		path.append(BayFrame.spot(hut.x, hut.y))
+	var line: Array[Vector3] = []
+	for xy: Vector2 in path:
+		line.append(Vector3(xy.x, GroundSnap.height_at(terrain, xy.x, xy.y), xy.y))
+	for end: Vector3 in [Bay.FAR_END, Bay.NEAR_END]:
+		line.append(BayFrame.point(end.x, end.y, end.z))
+	for j: int in range(Bay.STAIR.size() - 1, -1, -1):
+		var step: Vector3 = Bay.STAIR[j]
+		line.append(BayFrame.point(step.x, step.y, step.z))
+	for mark: Vector2 in [Vector2(-8.8, 28), Vector2(-8.3, 25), Vector2(-7.2, 22.6)]:
+		var shore: Vector2 = BayFrame.spot(mark.x, mark.y)
+		line.append(Vector3(shore.x, GroundSnap.height_at(terrain, shore.x, shore.y), shore.y))
+	line.append(RowingMate.AT_WEST)
+	var strand: Array[Waypoint] = []
+	for foot: Vector3 in line:
+		var point: Waypoint = _put(ways, "BayWalk%d" % strand.size(), foot)
+		if not strand.is_empty():
+			point.links.append(strand[-1].name)
+		strand.append(point)
 	return strand
 
 

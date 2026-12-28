@@ -133,6 +133,7 @@ func test_a_story_put_away_in_the_middle_is_offered_again() -> void:
 	assert_array(stopped).is_equal([&"stand_in"])
 	assert_bool(_run.days.village.is_lent(&"Bea")).is_false()
 	assert_bool(_run.days.clock.is_paused()).is_false()
+	await _check_tool_cleanup()
 
 
 func test_somebody_lent_twice_is_kept_till_both_are_done() -> void:
@@ -155,6 +156,14 @@ func test_somebody_woken_and_not_moved_goes_back_to_bed() -> void:
 	village.give_back(&"Tom", self)
 	assert_bool(village.is_indoors(&"Tom")).is_true()
 	assert_bool(tom.body.is_present()).is_false()
+
+
+func test_the_walk_to_the_west_boat_has_no_cross_country_gap() -> void:
+	var route: PackedVector3Array = _run.days.village.paths.route_in_world(
+			IslandRun.LOOKOUT, RowingMate.AT_WEST)
+	assert_bool(route.is_empty()).is_false()
+	for i: int in range(1, route.size()):
+		assert_float(route[i].distance_to(route[i - 1])).is_less(10.0)
 
 
 func test_clem_is_there_again_after_rowing_to_either_shore() -> void:
@@ -215,6 +224,7 @@ func test_loading_at_sea_leaves_one_clem() -> void:
 	assert_bool(days.village.is_indoors(&"Clem")).is_true()
 	assert_bool(_run.clem.is_present()).is_false()
 	_run.rowing.recover()
+	await _check_tool_cleanup()
 
 
 func test_resting_again_at_once_is_still_in_the_dark() -> void:
@@ -331,6 +341,7 @@ func test_kept_at_midnight_and_had_back() -> void:
 	assert_array(days.story.waiting).contains([&"stand_in"])
 	assert_float(days.sky.dark).is_greater(0.9)
 	assert_bool(days.village.is_indoors(&"Bea")).is_true()
+	await _check_tool_cleanup()
 
 
 func test_a_section_nobody_knows_is_kept() -> void:
@@ -358,6 +369,19 @@ func _row_out_with_clem() -> void:
 	_run.days.mate.ask_along()
 	assert_bool(_run.days.mate.along).is_true()
 	assert_bool(_run.rowing.board()).is_true()
+
+
+# Toolbar restoration queues the old model for deletion. Its children are still
+# detached until the end of the frame. Check that the whole subtree actually goes.
+func _check_tool_cleanup() -> void:
+	var queued: Array[int] = []
+	for id: int in get_tree().root.get_orphan_node_ids():
+		var node: Node = instance_from_id(id) as Node
+		if node != null and node.is_queued_for_deletion():
+			queued.append(id)
+	await _ticks(2)
+	for id: int in queued:
+		assert_bool(is_instance_id_valid(id)).is_false()
 
 
 func _ticks(count: int) -> void:

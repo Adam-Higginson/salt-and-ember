@@ -61,6 +61,8 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	run.player.global_position = DayRowing.WEST_PIER
 	run.player.reset_motion()
 	await physics_ticks(runner, 20)
+	assert_bool(run.player.is_on_floor()).is_true()
+	assert_bool(run.world.swimmer.is_swimming()).is_false()
 	assert_bool(run.rowing.can_board()).is_true()
 	run._use()
 	assert_bool(run.hull.is_discovered()).is_true()
