@@ -113,6 +113,55 @@ func test_a_leading_shoal_waits_for_a_straggler() -> void:
 		assert_float(school.centre.distance_to(home)).is_less(ReefSchool.FOLLOWS_WITHIN + 0.5)
 
 
+func test_a_patient_shoal_keeps_ahead_of_a_quick_swimmer_and_stays_with_them() -> void:
+	var home: Vector3 = Vector3(24.0, -3.0, -20.0)
+	var plan: ReefSchoolPlan = _plan(home)
+	plan.leads = true
+	plan.patient = true
+	plan.calm = 4.2
+	plan.leads_to = Vector3(6.0, -4.0, -38.0)
+	var school: ReefSchool = _school(plan)
+	var here: Vector3 = home + Vector3(3.0, 0.0, 3.0)
+	school.watcher.see(STEP, here, Vector3(0.3, 0.0, 0.0), true, true)
+	_run(school, ReefSchool.TRUST_AFTER + 0.5)
+	assert_int(school.errand).is_equal(ReefSchool.Errand.LEADING)
+	# Faster than they go of their own accord.
+	var speed: float = 3.0
+	for i: int in int(12.0 / STEP):
+		var to: Vector3 = school.centre - here
+		var moving: Vector3 = to.normalized() * speed if to.length() > 2.0 else Vector3.ZERO
+		here += moving * STEP
+		school.watcher.see(STEP, here, moving, true, true)
+		school.tick(STEP, here)
+		if school.errand == ReefSchool.Errand.LEADING:
+			# The fish themselves, not only the point they gather about.
+			assert_float(school.middle().distance_to(school.centre)).is_less(3.0)
+	assert_int(school.errand).is_equal(ReefSchool.Errand.THERE)
+	# However long they look.
+	school.watcher.see(STEP, here, Vector3.ZERO, true, true)
+	_run(school, 30.0)
+	assert_int(school.errand).is_equal(ReefSchool.Errand.THERE)
+	school.watcher.see(STEP, here + Vector3(30.0, 0.0, 0.0), Vector3.ZERO, true, true)
+	_run(school, 22.0)
+	assert_int(school.errand).is_not_equal(ReefSchool.Errand.THERE)
+
+
+func test_a_patient_shoal_leads_at_the_height_of_whoever_follows() -> void:
+	var home: Vector3 = Vector3(24.0, -4.0, -20.0)
+	var plan: ReefSchoolPlan = _plan(home)
+	plan.leads = true
+	plan.patient = true
+	plan.calm = 4.2
+	plan.leads_to = Vector3(0.0, -4.5, -44.0)
+	var school: ReefSchool = _school(plan)
+	var here: Vector3 = home + Vector3(2.0, 3.0, 2.0)
+	school.watcher.see(STEP, here, Vector3(0.3, 0.0, 0.0), true, false)
+	_run(school, ReefSchool.TRUST_AFTER + 6.0)
+	assert_int(school.errand).is_equal(ReefSchool.Errand.LEADING)
+	# Up from where they live, to somebody swimming along the top.
+	assert_float(school.middle().y).is_greater(home.y + 1.0)
+
+
 func test_swimming_gently_among_friends_brings_them_along() -> void:
 	var plan: ReefSchoolPlan = _plan(Vector3(12.0, -3.0, -28.0))
 	plan.befriends = true

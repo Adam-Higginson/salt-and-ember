@@ -50,6 +50,8 @@ const UP_THE_HILL: Array[NodePath] = [^"Island/Grass", ^"Island/FarGrass", ^"Isl
 
 ## A host adventure supplies its own save, controls, spawn and objectives.
 var hosted: bool = false
+## The shoals to stock it with, if not the reef's own. Set before it goes into the tree.
+var shoals: Array[ReefSchoolPlan] = []
 var swimmer: ReefSwimmer
 var optics: ReefOptics
 var spray: ReefSpray
@@ -247,7 +249,7 @@ func _add_swimming() -> void:
 	life.optics = optics
 	var garden: ReefGarden = get_node(^"Garden") as ReefGarden
 	garden.wake(swimmer, optics, spray)
-	life.shoals.assign(ReefLife.plans())
+	life.shoals.assign(ReefLife.plans() if shoals.is_empty() else shoals)
 	var rocks: Array[Vector4] = garden.rocks()
 	for shoal: Resource in life.shoals:
 		(shoal as ReefSchoolPlan).know_rocks(rocks)

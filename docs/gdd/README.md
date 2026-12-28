@@ -113,6 +113,17 @@ The new opening: rowing out to the chain, it breaks, the Grave of the Lanterns, 
 - The opening as intended (partly built)
   - The Unmooring (planned, #227 to #232; #227, #228, #230 and #231 built as greyboxes)
 
+## [A whole day at home (First Voyage)](whole-day-at-home.md)
+
+Day and night on the First Voyage island: the clock, resting, everybody's timetable and where they sleep, what comes out after dark, and how the story borrows an hour. Built there only.
+
+- What the day is for
+- Time
+- Resting
+- The village's day
+- After dark
+- The story
+
 ## [The day the ships came](day-of-the-fleet.md)
 
 Planned opening. The twins spot the Returners and help the village prepare before the Fleet lands.

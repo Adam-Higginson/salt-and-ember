@@ -104,7 +104,6 @@ func show_carried() -> void:
 
 func pack() -> void:
 	Belongings.pack(_book, _player, _world)
-	_book.sections["shelf_days"] = days.to_dict()
 	_book.sections["finds"] = finds.to_dict()
 	_book.sections["hut"] = shelf.to_dict()
 	_book.sections["clem_at_hut"] = clem.to_dict()
@@ -113,7 +112,7 @@ func pack() -> void:
 
 func unpack() -> void:
 	Belongings.unpack(_book, _player, _world)
-	days.restore(_book.section("shelf_days"))
+	days.changed.emit()
 	finds.restore(_book.section("finds"))
 	shelf.restore(_book.section("hut"))
 	clem.restore(_book.section("clem_at_hut"))

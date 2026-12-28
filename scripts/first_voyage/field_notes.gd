@@ -1,7 +1,9 @@
 extends CanvasLayer
 ## One spread in the prototype, with a second pencil entry on the right leaf.
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
-const PAPER: String = "res://assets/first_voyage/boat.png"
+## Where the words go on the right leaf: under what is on the boat's, or on a clean one.
+const BY_THE_BOAT: Vector2 = Vector2(820, 525)
+const ON_ITS_OWN: Vector2 = Vector2(835, 290)
 
 var page: TextureRect = TextureRect.new()
 var lens: Lens
@@ -10,6 +12,12 @@ var objective: Label
 var prompt: Label
 var note: Label
 var _addition: Label
+var _turning: Label
+var _written: DayPages
+var _pages: Array[StringName] = []
+var _open: int = 0
+var _shelf: String = ""
+var _when: String = ""
 var _timer: float = 0.0
 
 
@@ -23,15 +31,21 @@ func _ready() -> void:
 	add_child(page)
 	page.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	page.stretch_mode = TextureRect.STRETCH_SCALE
-	page.texture = load(PAPER) as Texture2D
 	page.hide()
 	_addition = Label.new()
 	page.add_child(_addition)
 	_addition.add_theme_font_override("font", load("res://assets/fonts/Kalam-Regular.ttf") as Font)
 	_addition.add_theme_font_size_override("font_size", 39)
 	_addition.add_theme_color_override("font_color", Color("443735"))
-	_addition.position = Vector2(820, 525)
 	page.size = Vector2(1536, 1024)
+	_turning = Label.new()
+	page.add_child(_turning)
+	_turning.add_theme_font_override("font", _addition.get_theme_font("font"))
+	_turning.add_theme_font_size_override("font_size", 30)
+	_turning.add_theme_color_override("font_color", Color("6b5a55"))
+	_turning.position = Vector2(820, 8)
+	_turning.size = Vector2(680, 40)
+	_turning.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -42,16 +56,27 @@ func _fit() -> void:
 	page.position = (extent - page.size * page.scale) / 2.0
 
 
-func read(rowed: bool, visited: bool = false, discovery: String = "") -> void:
-	page.show()
-	_addition.visible = rowed or not discovery.is_empty()
-	if not discovery.is_empty():
-		_addition.text = discovery
-	elif visited:
-		_addition.text = "We found the golden shoal!\n\nThey dance in our wake when\nwe turn. There’s a high rock\nbeyond them. Gull’s Rest!"
-	else:
-		_addition.text = "We’re afloat! Clem’s on watch.\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. Look for our teal\nflag on the west beach."
+## Opens the book at the newest of what's been written, to turn through with [method turn].
+## [param when] is the day and time, along the head of the page.
+func read_pages(written: DayPages, when: String, shelf: String = "") -> void:
+	_when = when
+	_written = written
+	_pages = written.to_read()
+	_shelf = shelf
+	if not shelf.is_empty():
+		_pages.append(&"shelf")
+	_open = _pages.size() - 1
+	turn(0)
 	badge.hide()
+
+
+func turn(by: int) -> void:
+	_open = clampi(_open + by, 0, _pages.size() - 1)
+	var spread: String = _written.spread(_pages[_open])
+	page.texture = load(spread) as Texture2D
+	_addition.position = BY_THE_BOAT if spread == DayPages.BOAT_SPREAD else ON_ITS_OWN
+	_addition.text = _shelf if _pages[_open] == &"shelf" else DayPages.WORDS[_pages[_open]]
+	page.show()
 
 
 func glass(on: bool) -> void:
@@ -76,6 +101,8 @@ func _process(delta: float) -> void:
 	note.visible = _timer > 0.0 and not page.visible
 	objective.visible = not page.visible and lens == null
 	prompt.visible = not page.visible
+	_turning.text = "%s%s%s" % ["◂   " if _open > 0 else "", _when,
+			"   ▸" if _open < _pages.size() - 1 else ""]
 
 
 func _line(y: int, font_size: int) -> Label:

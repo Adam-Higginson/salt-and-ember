@@ -1,0 +1,82 @@
+class_name DayPages
+extends RefCounted
+## The voyage journal's pages, in the order things happened, in the player's own words. Each goes in
+## once it has been done or seen. The boat's own spread can't be turned to before the boat has been
+## looked into.
+
+const BOAT: StringName = &"boat"
+const AFLOAT: StringName = &"afloat"
+const SHOAL: StringName = &"shoal"
+const LENS: StringName = &"lens"
+const SPYGLASS: StringName = &"spyglass"
+const RESTED: StringName = &"rested"
+const FISH: StringName = &"fish"
+const FOLLOWED: StringName = &"followed"
+const WORDS: Dictionary[StringName, String] = {
+	BOAT: "",
+	AFLOAT: "We’re afloat!\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. We’ll land where we\nput out.",
+	SHOAL: "We found the golden shoal!\n\nThey dance in our wake when\nwe turn. There’s a high rock\nbeyond them. Gull’s Rest!",
+	LENS: "Gull’s Rest\n\nA lens under the sail!\nOur spyglass is up in\nthe woods, on the deck\nof the hut.",
+	SPYGLASS: "Our old spyglass\n\nWith the lens in place\nwe can see beyond\nGull’s Rest. I wonder\nwho’s out there.",
+	RESTED: "Good places to sit\n\nThe fire at the cove. The\nend of the jetty. My bed\nup at the hut, for a whole\nnight. I like it when the\nlamps come on.",
+	FISH: "Lantern fish!\n\nThey come up by the jetty\nonce the lamps are lit. They\ndon’t mind me if I swim\ngently. I think they want\nto show me something.",
+	FOLLOWED: "Where they went\n\nI swam after the lantern\nfish, right out and down,\nto stone lanterns on the\nsea bed. Who would light\na lantern down there?",
+}
+const BOAT_SPREAD: String = "res://assets/first_voyage/boat.png"
+const PLAIN_SPREAD: String = "res://assets/first_voyage/plain.png"
+## Spreads with a drawing of their own.
+const SPREADS: Dictionary[StringName, String] = {
+	RESTED: "res://assets/first_voyage/rested.png",
+	FISH: "res://assets/first_voyage/lantern_fish.png",
+	FOLLOWED: "res://assets/first_voyage/drowned_lanterns.png",
+}
+## Pages about the boat's voyage, written on the leaf beside her.
+const BY_THE_BOAT: Array[StringName] = [AFLOAT, SHOAL, LENS, SPYGLASS]
+
+## The pages written so far, oldest first.
+var written: Array[StringName] = []
+
+
+## Whether it is new.
+func write(page: StringName) -> bool:
+	if written.has(page) or not WORDS.has(page):
+		return false
+	written.append(page)
+	return true
+
+
+## What there is to turn through, oldest first. Once there's something written beside the boat,
+## her empty page isn't a page of its own.
+func to_read() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for page: StringName in written:
+		if page != BOAT or not _is_begun():
+			found.append(page)
+	return found
+
+
+func spread(page: StringName) -> String:
+	if SPREADS.has(page):
+		return SPREADS[page]
+	return BOAT_SPREAD if written.has(BOAT) else PLAIN_SPREAD
+
+
+func to_array() -> Array[String]:
+	var kept: Array[String] = []
+	for page: StringName in written:
+		kept.append(String(page))
+	return kept
+
+
+func restore(kept: Variant) -> void:
+	written.clear()
+	if kept is Array:
+		for page: Variant in kept:
+			write(StringName(str(page)))
+
+
+func _is_begun() -> bool:
+	for page: StringName in BY_THE_BOAT:
+		if written.has(page):
+			return true
+	return false

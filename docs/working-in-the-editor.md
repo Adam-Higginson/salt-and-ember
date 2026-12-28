@@ -1084,6 +1084,20 @@ Most islanders go round a list of places, doing something at each, then home, th
 - **Hellos** come from the `Greetings` node beside it: **Near** is how close, **Pair Cooldown** how long before the same two greet again. The lines are in `data/dialogue/home_greetings.dlg`.
 - They won't walk off while you stand beside them, and a place somebody else is standing at, or within 0.8 m of, is passed over. So keep two people's places further apart than that if both should be there at once.
 
+### Somebody's whole day (First Voyage)
+
+In First Voyage everybody follows a timetable, and it is all in one scene.
+
+1. Open `scenes/prototype/first_voyage/days/village_day.tscn` and expand **Bea**. Under her are the parts of her day, in order.
+2. Click **QuayWalk**. **From** is when she sets off (`17:30`), and the marker is where she goes: its -Z is the way she faces. Change **From** to `17:00`.
+3. **Work**, **Company** and **Indoors** say what kind of time it is, **Clip** is what she does standing there, and **Round Path** is the round she goes on (see "An islander's round").
+4. To see it, open `scenes/prototype/first_voyage/island.tscn`, press **F6**, and press **Page Down** to go on an hour at a time.
+5. **Rest** has the places to sleep and wait, and the hut's porch light. Move those with the hut.
+6. **Doors** are where people come and go. **House** is the building the doorway is cut into while the door is open, **Opening** its size, **Steps** the way down from the sill (how far out, how far up; the last is on the ground), and **Proud** how far in front of the wall the room is drawn, to hide what sticks out of the painted door.
+7. **Links** are ways that aren't painted paths. **Links** on each names the next.
+
+A walk across the island takes one to two hours of the clock, so leave room. A yellow triangle on a person says their day is out of order. The scene has no island under it: to see where a marker is, add it to a copy of `home.tscn` for a moment, and don't save that.
+
 ## Shops
 
 A shop is a file, like a quest: it lists what is for sale. A **counter** in a scene is where the player buys it. **Every shop shows its real goods in 3D (#843):** the view moves to the counter, and the player picks a thing up, reads about it, and buys it or puts it back. There is no list window. Nothing here needs code.
