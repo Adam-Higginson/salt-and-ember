@@ -16,6 +16,7 @@ const BOX: PackedScene = preload("res://ui/dialogue_box.tscn")
 const OPEN: String = "res://assets/third_party/elevenlabs/quay/spyglass_open.ogg"
 const CLICK: AudioStream = preload("res://assets/audio/combat/beltHandle1.ogg")
 
+var at_nest: bool = false
 var cards: Overture = Overture.new()
 var glass: Camera3D
 var looking: bool = false
@@ -27,8 +28,8 @@ var _cutter: FarShip
 var _flagship: FarShip
 var _beacon: Node3D
 var _hills: Node3D
-var voyage: VoyageRun = VoyageRun.new()
-var departure: Departure = Departure.new()
+var voyage: VoyageRun
+var departure: Departure
 var _fade: Tween
 var _last_click: float = 1.0
 var _view: CanvasLayer
@@ -42,6 +43,9 @@ var _previous_mouse: Input.MouseMode
 
 
 func _ready() -> void:
+	if voyage == null:
+		voyage = VoyageRun.new()
+		departure = Departure.new()
 	_previous_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var loading: CanvasLayer = CanvasLayer.new()
@@ -81,7 +85,8 @@ func _ready() -> void:
 	departure.stage(voyage, glass, _words)
 	var match_cut: BeaconMatch = BeaconMatch.new()
 	add_child(match_cut)
-	match_cut.set_up(cards, glass, world)
+	var eye: Vector3 = voyage.hut.lookout_eye() if at_nest else BeaconMatch.EYE
+	match_cut.set_up(cards, glass, world, eye)
 	match_cut.brass_heard.connect(_brass)
 	watch.settle()
 	cards.go_on()
@@ -91,7 +96,7 @@ func _ready() -> void:
 	var matched: bool = match_cut.matched
 	if not matched:
 		_cover.show()
-	await match_cut.follow_brig()
+	await match_cut.follow_brig(at_nest)
 	match_cut.queue_free()
 	await FrameSettle.wait(get_tree())
 	loading.queue_free()
@@ -157,7 +162,10 @@ func _open(world: ReefWaters, matched: bool) -> void:
 		_play(load(OPEN) as AudioStream, -4.0)
 	looking = true
 	telescope_opened.emit()
-	_fade_to(0.0, 0.75)
+	if matched and at_nest:
+		_cover.modulate.a = 0.0
+	else:
+		_fade_to(0.0, 0.75)
 
 
 func _bow_light() -> void:

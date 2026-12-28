@@ -1,5 +1,21 @@
 # First Voyage · Woodland Bay · local preview
 
+## Supper at the oak
+
+1. In this worktree, open `scenes/prototype/first_voyage/supper_watch.tscn` in
+   Godot 4.7 and choose Run Current Scene. Let the last illustration dissolve.
+   The glass should stay on the beacon until you move it.
+2. Let Clem count. Pan left and a little up to the single mast with a bow
+   light. Try another run skipping the cards and lowering the glass immediately.
+   Both routes should offer a reply, with different questions from Clem.
+3. Pick a reply. After Nell calls and the conversation ends, walk down the oak.
+   Open the journal to see the supper entry. Save, walk farther, then load.
+   Check the entry remains, Clem stays at the rail and the boat outing stays off.
+
+This rehearsal ends in free movement. The evening clock stays still, and the
+garden, kitchen and next morning are outside this scene. Running the scene
+starts the opening again. Its checkpoints use a separate supper slot.
+
 ## From the opening to the first step
 
 1. Open this worktree in Godot 4.7. In FileSystem, open

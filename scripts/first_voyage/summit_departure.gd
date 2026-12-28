@@ -3,6 +3,7 @@ extends Node
 
 const VoyageRun = preload("res://scripts/first_voyage/island.gd")
 
+var dialogue: StringName = &"summit_boat"
 var talk: Conversation = Conversation.new()
 var _run: VoyageRun
 var _camera: Camera3D
@@ -41,11 +42,17 @@ func reveal(found: bool) -> void:
 	player.turn_towards(clem.global_position, 0.65)
 	await move.finished
 	var section: StringName = &"start" if found else &"horizon"
-	if talk.preview(DialogueLibrary.find(&"summit_boat"), player, clem, section,
+	if talk.preview(DialogueLibrary.find(dialogue), player, clem, section,
 			DialogueState.new()):
 		await talk.set_aside
 	player.controls_enabled = false
 	clem.rest()
+	await _hand_back()
+
+
+func _hand_back() -> void:
+	var player: Player3D = _run.player
+	var clem: Crewmate = _run.clem
 	var walker: GroundWalker = clem.get_node(^"Walker") as GroundWalker
 	var bend: Vector3 = _origin + Vector3(-6.2, 0, -0.5)
 	walker.walk_to_point(bend)

@@ -1,0 +1,30 @@
+~ start
+twin: That little one. Where d’you think she’s going?
+-> guess
+
+~ horizon
+twin: Where d’you think they go, all those ships?
+-> guess
+
+~ guess
+- I’d follow one and find out. -> follow
+- Maybe Gran’s aboard. -> gran
+- Somewhere we’ve never been. -> away
+
+~ follow
+twin: You’d have to take me. You row in circles on your own.
+-> call
+
+~ gran
+twin: She’d be right up at the front, wouldn’t she? Getting soaked.
+-> call
+
+~ away
+twin: Imagine waking up and having a different island outside your window.
+-> call
+
+~ call
+nell: You two! Supper!
+twin: …That’s the second time she’s called.
+twin: We’d better go.
+-> END

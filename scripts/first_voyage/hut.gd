@@ -69,6 +69,10 @@ func station() -> Vector3:
 	return _table.to_global(Vector3(-0.68, 0, -0.75))
 
 
+func lookout_eye() -> Vector3:
+	return _nest.to_global(TRIPOD + Vector3.UP * Den.Nest.EYE_HEIGHT + BARREL * 0.95)
+
+
 ## Standing room behind the eyepiece on the upper deck.
 func lookout_station() -> Vector3:
 	return _nest.to_global(TRIPOD - BARREL)
@@ -136,7 +140,7 @@ func _open_view() -> void:
 	_notes.glass(true)
 	if _at_lookout():
 		# Just clear the far end of the tube. Only the bearing changes as we pan.
-		_camera.global_position = _nest.to_global(TRIPOD + Vector3.UP * Den.Nest.EYE_HEIGHT + BARREL * 0.95)
+		_camera.global_position = lookout_eye()
 		_camera.look_at(_buoy.global_position + Vector3.UP * 5.0)
 		_bearing = _camera.global_basis
 		_chain_foam(_chain)

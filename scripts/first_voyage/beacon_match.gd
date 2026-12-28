@@ -33,7 +33,8 @@ static func extend_last_card(cards: Overture) -> void:
 	clips.add_animation_library(&"", library)
 
 
-func set_up(cards: Overture, glass: Camera3D, world: ReefWaters) -> void:
+func set_up(cards: Overture, glass: Camera3D, world: ReefWaters,
+		eye: Vector3 = EYE) -> void:
 	layer = Overture.LAYER + 2
 	process_priority = 1
 	_world = world
@@ -53,10 +54,18 @@ func set_up(cards: Overture, glass: Camera3D, world: ReefWaters) -> void:
 	hide()
 	var lamp: BuoyLamp = world.get_node("Buoy/Lamp") as BuoyLamp
 	lamp.light_up()
-	glass.global_position = EYE
-	glass.look_at(Vector3(world.buoy.global_position.x, EYE.y, world.buoy.global_position.z))
+	glass.global_position = eye
+	if eye == EYE:
+		glass.look_at(Vector3(world.buoy.global_position.x, EYE.y, world.buoy.global_position.z))
+	else:
+		glass.look_at(world.buoy.global_position + Vector3.UP * 4.6)
 	_start_yaw = glass.rotation.y
 	glass.fov = FIELD
+	if eye != EYE:
+		# Match the flame's angular size in the original illustration from farther away.
+		var flame: Vector3 = world.buoy.global_position + Vector3.UP * 4.6
+		var ratio: float = EYE.distance_to(flame) / eye.distance_to(flame)
+		glass.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(FIELD * 0.5)) * ratio))
 
 
 func _process(_delta: float) -> void:
@@ -89,9 +98,19 @@ func _process(_delta: float) -> void:
 	matched = t >= 54.55
 
 
-func follow_brig() -> void:
+func follow_brig(stay_on_beacon: bool = false) -> void:
 	set_process(false)
 	hide()
+	if stay_on_beacon:
+		if matched:
+			var widen: Tween = create_tween()
+			widen.tween_interval(1.8)
+			widen.tween_property(_glass, "fov", FIELD, 4.2).set_trans(Tween.TRANS_SINE) \
+					.set_ease(Tween.EASE_IN_OUT)
+			await widen.finished
+		else:
+			_glass.fov = FIELD
+		return
 	if matched:
 		var move: Tween = create_tween()
 		move.tween_interval(3.65)

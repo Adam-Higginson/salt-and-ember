@@ -10,6 +10,7 @@ const LINES: Dictionary[StringName, String] = {
 	&"flagship": "Look at all that canvas! How many hands d’you reckon it takes to bring it down?",
 }
 
+var at_nest: bool = false
 var elapsed: float = 0.0
 var found: bool = false
 var line: String = ""
@@ -36,18 +37,24 @@ func advance(delta: float, sight: StringName, direction: Vector2) -> void:
 	if elapsed < 0.75:
 		return
 	if not _spoken.has(&"six"):
-		_say(&"six", "Six.", 1.65)
+		_say(&"six", "Five… six." if at_nest else "Six.", 1.65)
 		return
 	# Someone who already spotted the cutter never gets asked to find it again.
 	if not found and sight == &"cutter" and _held >= 0.52:
 		found = true
+	if at_nest and elapsed < _until + 0.85:
+		return
 	if found and not _spoken.has(&"seven"):
 		if elapsed >= 2.4:
 			_say(&"seven", "Seven! See that little light on her bow? Even in daylight.", 4.6)
 		return
+	if at_nest and sight == &"beacon" and _held >= 1.0 and not _spoken.has(sight):
+		_say(sight, LINES[sight], 5.2)
+		return
 	if not found and not _asked and elapsed >= 3.0:
 		_asked = true
-		_say(&"ask", "Hang on… Can you see the little one? Just the one mast.", 4.1)
+		_say(&"ask", "Hang on. There’s another one. Just the one mast." if at_nest else
+				"Hang on… Can you see the little one? Just the one mast.", 4.1)
 		return
 	if elapsed < _until + 0.85 or elapsed < 3.0:
 		return
