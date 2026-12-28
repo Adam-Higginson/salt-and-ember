@@ -4,9 +4,18 @@ extends Node3D
 ## facing them.
 
 const Wildlife = preload("res://scripts/first_voyage/bay_wildlife.gd")
-## The giant oak, our own (tools/props/bay_oak.py), and where its root stands.
+## Our own oaks (tools/props/bay_oak.py) and where their roots stand: the giant one, the
+## leaning pair at the head of the stair and the row behind the bridge.
 const OAK_GIANT: PackedScene = preload("res://assets/placeholder/bay/oak.glb")
 const OAK_ROOT: Vector2 = Vector2(-13.4, 27.2)
+const OAK_PAIR: PackedScene = preload("res://assets/placeholder/bay/leaning_oaks.glb")
+const PAIR_ROOT: Vector2 = Vector2(-12.2, 44.0)
+const OAK_ROW: PackedScene = preload("res://assets/placeholder/bay/bridge_oaks.glb")
+const ROW_ROOT: Vector2 = Vector2(-6.0, 50.0)
+## Where the row's trunks meet the ground.
+const ROW_FEET: Array[Vector2] = [
+	Vector2(-15.0, 49), Vector2(-9.5, 48), Vector2(-8.2, 50), Vector2(-4.0, 50), Vector2(-2.7, 50.5),
+	Vector2(-0.3, 50.5)]
 const OAK_HEADLAND: String = "res://assets/third_party/tripo/bay_oak_headland/model.glb"
 const OAK_WOOD: String = "res://assets/third_party/tripo/bay_oak_wood/model.glb"
 const WIND_TREE: String = "res://assets/third_party/tripo/bay_wind_tree/model.glb"
@@ -25,9 +34,7 @@ const GRASS: String = \
 
 ## The wood behind the bridge: right, ahead, height, turn.
 const WOOD: Array[Vector4] = [
-	Vector4(-14.2, 43.4, 11, 20), Vector4(-10.8, 44.6, 10.5, 200), Vector4(-9.3, 47.8, 11, 70),
-	Vector4(-7.7, 50.4, 11, 160), Vector4(-4.2, 48.6, 10.5, 330), Vector4(-0.9, 49.4, 11, 90),
-	Vector4(0.9, 51.4, 10.5, 270), Vector4(4, 51.8, 11, 40), Vector4(5.6, 53.4, 10, 190),
+	Vector4(4, 51.8, 11, 40), Vector4(5.6, 53.4, 10, 190),
 	Vector4(8.2, 56, 10, 120), Vector4(-15.2, 37.6, 11.5, 250), Vector4(-2.4, 54.2, 12, 60),
 	Vector4(-6.2, 55, 12, 220), Vector4(1.8, 57.4, 12, 330), Vector4(-11.8, 51.2, 12, 10),
 	Vector4(-5.6, 59.5, 13, 45),
@@ -36,7 +43,7 @@ const WOOD: Array[Vector4] = [
 	Vector4(-21, 55, 12, 30), Vector4(-24, 43, 12, 170), Vector4(-0.6, 63, 12, 290), Vector4(-17, 53, 11, 330),
 	Vector4(-12.5, 57.5, 12, 80), Vector4(-20.5, 41.5, 11, 220), Vector4(-20, 35, 12, 0), Vector4(-19, 28, 11, 130),
 	Vector4(-17.6, 40, 12, 60), Vector4(-19.6, 44.6, 13, 200), Vector4(-16.4, 34.4, 11, 310),
-	Vector4(-8.2, 53.5, 11, 75), Vector4(-3.2, 51.6, 11, 140), Vector4(2.6, 54.6, 11, 200), Vector4(-14.2, 47.4, 11, 35),
+	Vector4(-8.2, 53.5, 11, 75), Vector4(2.6, 54.6, 11, 200),
 	Vector4(-10.2, 54.8, 12, 300), Vector4(6.4, 58.6, 11, 15), Vector4(-0.6, 56.4, 12, 250), Vector4(-16.2, 43.2, 11, 120),
 	Vector4(-4.4, 57.2, 12, 350), Vector4(4.6, 64.4, 12, 95)]
 ## Trees the sea wind has bent, out along the cliff.
@@ -101,7 +108,7 @@ const BANK: Array[Vector4] = [
 const FOXGLOVES: Array[Vector4] = [
 	Vector4(-10.9, 19.4, 2.8, 0.5), Vector4(-11.4, 21, 2.6, 0.6), Vector4(-10.0, 18.2, 2.0, 0.4),
 	Vector4(-12.4, 31, 1.8, 0.8), Vector4(-13.6, 35.4, 1.7, 0.8), Vector4(1.6, 45.4, 1.6, 0.8),
-	Vector4(5.0, 42.4, 1.7, 0.7), Vector4(-14.4, 40.5, 1.5, 0.6), Vector4(9.6, 53.4, 1.4, 0.8)]
+	Vector4(5.0, 42.4, 1.7, 0.7), Vector4(-14.4, 40.5, 1.5, 0.6), Vector4(11.2, 56.4, 1.4, 0.5)]
 const PARSLEY: Array[Vector4] = [
 	Vector4(-9.5, 20.2, 1.3, 0.7), Vector4(-9.2, 21.6, 1.1, 0.6), Vector4(-10.2, 22.8, 1.2, 0.6),
 	Vector4(-11.8, 25.6, 1.0, 0.8), Vector4(-7.6, 33.8, 0.8, 0.6), Vector4(-13.6, 36.6, 0.8, 0.6)]
@@ -191,7 +198,16 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	_terrain = terrain
 	_world = world
 	_random.seed = 1154
-	var giant: Node3D = _giant_oak()
+	var giant: Node3D = _traced(OAK_GIANT, OAK_ROOT, 1.05, 0.55, _bark(Color.WHITE, 0.92, 0.6))
+	_let_the_sun_through(giant)
+	_trunk(-13.0, 27.0, 1.5)
+	_trunk(-15.2, 28.6, 1.5)
+	_traced(OAK_PAIR, PAIR_ROOT, 1.0, 0.3, _bark(Color(0.86, 0.88, 0.88), 0.78, 0.5))
+	_trunk(-12.7, 44.0, 0.8)
+	_trunk(-11.3, 43.8, 0.5)
+	_traced(OAK_ROW, ROW_ROOT, 1.0, 0.2, _bark(Color(0.95, 1.08, 1.1), 0.62, 0.45))
+	for foot: Vector2 in ROW_FEET:
+		_trunk(foot.x, foot.y, 0.45)
 	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.7, 60.9, 16.4, 0.0, 3.0)
 	_trunk(11.5, 60.6, 1.6)
 	_ink(old, Color.WHITE, 0.55, 0.6)
@@ -277,10 +293,11 @@ func _tree(path: String, right: float, ahead: float, tall: float, turn: float, s
 	return made
 
 
-# Two trunks from one root, and leaves with the sun behind them.
-func _giant_oak() -> Node3D:
-	var oak: Node3D = OAK_GIANT.instantiate() as Node3D
-	oak.position = BayFrame.point(OAK_ROOT.x, OAK_ROOT.y, 0.0)
+# An oak traced from the painting, its bark and leaves drawn here. Its heights are above the sea.
+func _traced(model: PackedScene, root: Vector2, size: float, gold: float,
+		paint: ShaderMaterial) -> Node3D:
+	var oak: Node3D = model.instantiate() as Node3D
+	oak.position = BayFrame.point(root.x, root.y, 0.0)
 	oak.rotation.y = BayFrame.FACING
 	add_child(oak)
 	var marks: MeshInstance3D = oak.get_node("Leaves") as MeshInstance3D
@@ -293,13 +310,9 @@ func _giant_oak() -> Node3D:
 		ways.append(Plane(corners[i], corners[i + 1], corners[i + 2]).normal)
 	var box: Vector3 = marks.get_aabb().size + middle
 	marks.free()
-	_spray(oak, places, ways, box, 1.05, 0.55)
-	_let_the_sun_through(oak)
-	var paint: ShaderMaterial = _bark(Color.WHITE, 0.92, 0.6)
+	_spray(oak, places, ways, box, size, gold)
 	paint.set_shader_parameter(&"drawn", true)
 	(oak.get_node("Wood") as MeshInstance3D).material_override = paint
-	_trunk(-13.0, 27.0, 1.5)
-	_trunk(-15.2, 28.6, 1.5)
 	return oak
 
 
