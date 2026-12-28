@@ -558,6 +558,55 @@ def asleep(seconds=11.0):
     return done(mix(seconds, (0, np.stack([hum, hum], 1), 0.8), (0, level(rush, 1), 0.7)), high=900)
 
 
+def big_voice(note, loud, own, seconds):
+    """A great throat: a slow note and its overtones, rough at the edges, with the room round it."""
+    t = times(seconds)
+    wander = 1 + 0.012 * between(noise(own, seconds), 0.2, 4) * 40
+    body = sum(k * tone(note * n * np.clip(wander, .96, 1.04)) for n, k in ((1, 1.0), (2, .55), (3, .30), (4.02, .14), (5.03, .07)))
+    body = body * loud * (1 + 0.18 * np.sin(2 * np.pi * 6.1 * t))
+    return sea.room(level(body, 1), 3.2, 1500, 0.5)[:len(t)]
+
+
+def rise_fall(t, a, top, b):
+    k = np.interp(t, [a, top, b], [0, 1, 0], left=0, right=0)
+    return k * k * (3 - 2 * k)
+
+
+def starback_stir():
+    """Her breath catches, and a groan goes down the length of her."""
+    own, seconds = dice(201), 5.5
+    t = times(seconds)
+    groan = big_voice(np.interp(t, [0, .5, 1.6, 3.6, 5.5], [58, 62, 79, 52, 44]), rise_fall(t, .3, 1.5, 4.4), own, seconds)
+    water = two(lambda: between(noise(own, seconds), 40, 260) * rise_fall(t, .4, 1.9, 4.6))
+    return done(mix(seconds, (0, groan, .8), (0, level(water, 1), .6)), high=1600)
+
+
+def starback_turn():
+    """She rolls over: a low complaint, then all the water in the room on the move."""
+    own, seconds = dice(202), 8.0
+    t = times(seconds)
+    groan = big_voice(np.interp(t, [0, .8, 2.4, 5], [66, 88, 47, 38]), rise_fall(t, .1, 1.1, 3.6), own, seconds)
+    swell = two(lambda: between(noise(own, seconds), 45, 620) * rise_fall(t, 1.9, 3.4, 7.6))
+    thump = tone(30 + 44 * np.exp(-np.maximum(t - 2.6, 0) * 5)) * np.where(t > 2.6, np.exp(-(t - 2.6) * 2.2) * np.minimum((t - 2.6) * 30, 1), 0)
+    return done(mix(seconds, (0, groan, .7), (0, level(swell, 1), .9), (0, np.stack([thump, thump], 1), .7)), high=2400)
+
+
+def starback_wake():
+    """She wakes and sings on the way up: the lantern's own A, C and B, five notes long and very low."""
+    own, seconds = dice(203), 24.0
+    t = times(seconds)
+    parts = []
+    for at, lasts, begins, ends in ((1.0, 4.6, 55.0, 65.4), (5.2, 4.2, 65.4, 123.5), (9.8, 5.0, 110.0, 130.8),
+                                    (15.0, 4.0, 123.5, 110.0), (18.6, 5.2, 110.0, 55.0)):
+        u = times(lasts)
+        k = np.clip(u / lasts, 0, 1)
+        note = begins * (ends / begins) ** (np.clip((k - .3) / .45, 0, 1) ** 2 * (3 - 2 * np.clip((k - .3) / .45, 0, 1)))
+        parts.append((at, big_voice(note, np.sin(np.pi * k) ** 1.2, own, lasts), .55 if at < 5 else .8))
+    water = two(lambda: between(noise(own, seconds), 50, 480) * (rise_fall(t, 6.5, 9.5, 15) + .5 * rise_fall(t, 13, 17, 23)))
+    return done(mix(seconds, *parts, (0, level(water, 1), .45)), high=2600)
+
+
+ONE_SHOTS += (starback_stir, starback_turn, starback_wake)
 LOOPS = (reef_crackle, abyss, thin, lapping, current, falls_below, asleep)
 
 

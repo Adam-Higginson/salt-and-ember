@@ -53,7 +53,7 @@ func test_the_sea_does_not_push_anybody_about_in_there() -> void:
 
 
 func test_her_specks_keep_time_with_her_breath() -> void:
-	var heard: AudioStream = load(ReefCut.ASLEEP) as AudioStream
+	var heard: AudioStream = load(ReefSleeper.SOUNDS + "asleep.ogg") as AudioStream
 	assert_float(heard.get_length()).is_equal_approx(ReefCut.BREATH, 0.1)
 	# In and out once, and the same at both ends, so that it never jumps.
 	assert_float(ReefCut.breath_at(0.0)).is_equal_approx(ReefCut.breath_at(ReefCut.BREATH - 0.001), 0.01)

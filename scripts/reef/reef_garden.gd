@@ -34,6 +34,14 @@ func wake(with: ReefSwimmer, light: ReefOptics, spray: ReefSpray) -> void:
 			vent.thrown.connect(func(_speed: Vector3) -> void: vent_threw.emit())
 
 
+## The lantern in the part of the garden called [param part].
+func lantern_in(part: NodePath) -> ReefLantern:
+	for node: Node in get_node(part).get_children():
+		if node is ReefLantern:
+			return node as ReefLantern
+	return null
+
+
 ## Everything fish must go round, as a middle and a radius.
 func rocks() -> Array[Vector4]:
 	var all: Array[Vector4] = []
