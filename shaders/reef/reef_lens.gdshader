@@ -144,6 +144,7 @@ void fragment() {
 		seen += beams * step_far * daylight * shaft_strength
 				* (0.030 + 0.20 * pow(toward, 5.0)) * (1.0 - 0.7 * smoothstep(9.0, 24.0, -from.y));
 	}
+	seen = edge_shade(seen, ray, far);
 	seen *= eye_opens;
 	float corner = length((uv - 0.5) * vec2(1.0, VIEWPORT_SIZE.y / VIEWPORT_SIZE.x) * 1.6);
 	seen *= 1.0 - (0.16 + 0.75 * need * (0.75 + 0.25 * sin(t * 5.2))) * smoothstep(0.35 - need * 0.2, 0.95, corner);

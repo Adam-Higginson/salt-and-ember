@@ -11,9 +11,13 @@ signal beckoned(at: Vector3)
 const FISH: String = "res://assets/placeholder/reef/fish_%s.glb"
 ## Food stays worth coming to this long after it was last seen on the water, in seconds.
 const CRUMBS: float = 20.0
+## How near the edge of the sea somebody is when the fish turn back without them, 0 to 1.
+const LEAVES_THEM: float = 0.3
 
 @export var swimmer: ReefSwimmer
 @export var optics: ReefOptics
+## Nothing that lives on the reef goes out there with anybody.
+@export var edge: ReefEdge
 ## Left empty, [method plans].
 @export var shoals: Array[Resource] = []
 
@@ -52,8 +56,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if swimmer != null and swimmer.player != null:
 		var swims: bool = swimmer.is_swimming()
+		var with_them: bool = swims and (edge == null or edge.close < LEAVES_THEM)
 		watcher.see(delta, swimmer.middle(), swimmer.flow if swims else swimmer.player.velocity,
-				swims, swimmer.is_under())
+				with_them, swimmer.is_under())
 	_follow_food(delta)
 	_kiss_the_surface(delta)
 	for node: Node in get_tree().get_nodes_in_group(ReefShy.GROUP):

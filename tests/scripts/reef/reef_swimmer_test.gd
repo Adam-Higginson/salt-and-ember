@@ -39,6 +39,7 @@ func test_the_reef_gives_back_what_it_borrows() -> void:
 	await _comes_back_from_a_swim(runner, hero, swimmer)
 	await _swims_on_once_a_book_is_shut(runner, reef, hero, swimmer)
 	await _lands_a_jump_on_the_jetty(runner, reef, hero, swimmer)
+	await _is_sent_home_from_the_edge(runner, reef, hero, swimmer)
 
 	assert_dict(_kept(island_air.sky.sky_material)).is_equal(sky)
 	assert_dict(_kept(island_sea)).is_equal(paint)
@@ -184,3 +185,28 @@ func _kept(material: Material) -> Dictionary[String, Variant]:
 		if typeof(value) != TYPE_OBJECT:
 			kept[uniform_name] = value
 	return kept
+
+
+# Holding on out to sea brings you back towards the island, and doesn't send you along the edge.
+func _is_sent_home_from_the_edge(runner: GdUnitSceneRunner, reef: ReefWaters, hero: Player3D,
+		swimmer: ReefSwimmer) -> void:
+	swimmer.let_go()
+	hero.global_position = Vector3(-13.0, -0.8, -102.0)
+	hero.velocity = Vector3.ZERO
+	hero.camera_rig.look_along(Vector3.FORWARD)
+	await physics_ticks(runner, 30)
+	assert_bool(swimmer.is_swimming()).is_true()
+	Input.action_press(&"move_up")
+	var furthest: float = 0.0
+	for i: int in 16:
+		await physics_ticks(runner, 60)
+		furthest = maxf(furthest, ReefCurrents.past_the_lip(hero.global_position))
+	Input.action_release(&"move_up")
+	assert_float(ReefCurrents.past_the_lip(hero.global_position)).is_less(furthest - 8.0)
+	var ahead: Vector3 = -hero.camera_rig.camera.global_basis.z
+	var home: Vector2 = ReefCurrents.way_home(hero.global_position)
+	assert_float(Vector2(ahead.x, ahead.z).normalized().dot(home)).is_greater(0.5)
+	# Safe again, so what the edge did to the sea is gone with it.
+	hero.global_position = ReefWaters.STANDS[ReefWaters.Start.SURFACE]
+	await physics_ticks(runner, 420)
+	assert_float(reef.edge.close).is_less(0.01)

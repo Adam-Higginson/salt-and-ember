@@ -45,12 +45,24 @@ func flow_at(spot: Vector3) -> Vector3:
 ## The part of it that keeps you by the island.
 static func boundary_at(spot: Vector3) -> Vector3:
 	var push: Vector3 = Vector3.UP * smoothstep(DOWN_FROM, DOWN_TO, -spot.y) * DOWN_PUSH
-	var home: Vector3 = Vector3(clampf(spot.x, -20.0, 20.0), 0.0, clampf(spot.z, -20.0, 40.0))
-	var way: Vector3 = (home - spot).slide(Vector3.UP).normalized()
+	var way: Vector2 = way_home(spot)
+	return push + Vector3(way.x, 0.0, way.y) \
+			* smoothstep(OUT_FROM, OUT_TO, past_the_lip(spot)) * OUT_PUSH
+
+
+## The way back to the island from [param spot], x and z.
+static func way_home(spot: Vector3) -> Vector2:
+	var home: Vector2 = Vector2(clampf(spot.x, -20.0, 20.0), clampf(spot.z, -20.0, 40.0))
+	return (home - Vector2(spot.x, spot.z)).normalized()
+
+
+## How far out past the lip of the reef [param spot] is, in metres: 0 over the reef, and no more
+## than [constant OUT_TO].
+static func past_the_lip(spot: Vector3) -> float:
+	var way: Vector2 = way_home(spot)
 	var out_by: float = 0.0
 	while out_by < OUT_TO:
-		var under: Vector3 = spot + way * out_by
-		if ReefBed.at(Vector2(under.x, under.z)).x > SHELF:
+		if ReefBed.at(Vector2(spot.x, spot.z) + way * out_by).x > SHELF:
 			break
 		out_by += 2.0
-	return push + way * smoothstep(OUT_FROM, OUT_TO, out_by) * OUT_PUSH
+	return out_by

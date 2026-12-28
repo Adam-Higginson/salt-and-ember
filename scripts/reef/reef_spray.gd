@@ -80,6 +80,7 @@ func _process(delta: float) -> void:
 		_cloud_paint.set_shader_parameter(&"middle", camera.global_position)
 		_cloud_paint.set_shader_parameter(&"drift", _drift)
 		_cloud_paint.set_shader_parameter(&"deep", deep)
+		_cloud_paint.set_shader_parameter(&"pull", swimmer.current)
 	_run_off(delta, deep)
 	_age_crowns(delta)
 	_make_wake(delta)

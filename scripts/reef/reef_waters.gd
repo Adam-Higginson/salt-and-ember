@@ -59,6 +59,7 @@ var swimmer: ReefSwimmer
 var optics: ReefOptics
 var spray: ReefSpray
 var life: ReefLife
+var edge: ReefEdge
 var _own_waves: WaveSettings
 var _own_looks: Array[EveningLook] = []
 # Where voyages were kept before the reef, to be put back on the way out.
@@ -166,8 +167,9 @@ func show_hour(which: Hour) -> void:
 ## Raises or lowers the waves to what the look says.
 func show_swell() -> void:
 	var waves: WaveSettings = sea.settings
+	var rough: float = edge.roughness() if edge != null else 1.0
 	for i: int in waves.layers.size():
-		waves.layers[i].amplitude = _own_waves.layers[i].amplitude * optics.look.swell
+		waves.layers[i].amplitude = _own_waves.layers[i].amplitude * optics.look.swell * rough
 
 
 # Everything the reef changes, copied before anything can write to the island's own.
@@ -261,7 +263,12 @@ func _add_swimming() -> void:
 	# Close to the lens, the drops the rocks throw would be as big as eggs.
 	spray.splashes.drop_sizes = Vector2(0.008, 0.02)
 	spray.splashes.drops_per_splash = 8
+	edge = ReefEdge.new()
+	edge.name = "Edge"
+	edge.reef = self
+	add_child(edge)
 	life = ReefLife.new()
+	life.edge = edge
 	life.name = "Life"
 	life.swimmer = swimmer
 	life.optics = optics
@@ -282,6 +289,7 @@ func _add_swimming() -> void:
 	sound.optics = optics
 	sound.life = life
 	sound.garden = garden
+	sound.edge = edge
 	add_child(sound)
 	var surf: ReefSurfSound = ReefSurfSound.new()
 	surf.name = "SurfSound"

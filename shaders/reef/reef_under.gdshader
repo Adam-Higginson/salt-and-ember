@@ -134,6 +134,7 @@ void fragment() {
 	}
 	vec3 from = vec3(eye.x, min(eye.y - v_spot.y, -0.001), eye.z);
 	colour *= exp(-(soak + murk) * far);
+	colour = edge_shade(colour, sight, far);
 	// The haze between and the shafts in it are the lens's, already there: this only adds to them.
 	ALBEDO = colour * eye_opens * wet;
 }

@@ -29,6 +29,18 @@ uniform sampler2D roof_map : repeat_disable, filter_linear;
 uniform vec4 roof_area = vec4(-128.0, -128.0, 256.0, 256.0);
 uniform float roof_known = 0.0;
 
+// The end of the island's sea: which way it lies (x and z), and how near it is, 0 to 1.
+uniform vec3 edge_dark = vec3(0.0, -1.0, 0.0);
+
+// What is left of [seen], [far] metres off along [ray], with the edge that near: cold and nearly
+// black out that way and down, and still the reef's own blue behind you.
+vec3 edge_shade(vec3 seen, vec3 ray, float far) {
+	float that_way = smoothstep(-0.75, 0.55, dot(ray.xz, edge_dark.xy) - ray.y * 0.45);
+	float dark = edge_dark.z * that_way * (1.0 - exp(-far * 0.14));
+	float grey = dot(seen, vec3(0.2, 0.5, 0.3));
+	return mix(seen, grey * vec3(0.38, 0.62, 1.0), dark * 0.75) * (1.0 - 0.9 * dark);
+}
+
 // How much of each colour is left after [metres] of water.
 vec3 soaked(float metres) {
 	return exp(-soak * max(metres, 0.0));
