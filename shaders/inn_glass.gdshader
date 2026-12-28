@@ -23,10 +23,10 @@ void fragment() {
 	float own = fract(sin(dot(cell, vec2(12.98, 78.23))) * 43758.5);
 	float wavy = sin(at.x * 31.0 + sin(at.y * 23.0 + own * 6.0) * 1.4) * 0.5 + 0.5;
 	float edge = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 3.0);
-	float lit = glow * outside * (0.6 + 0.5 * own + 0.12 * wavy);
+	float lit = glow * outside * (0.75 + 0.3 * own);
 	ALBEDO = cool * 0.25 * (1.0 - min(lit, 1.0));
 	EMISSION = warm * lit * 1.7;
-	ALPHA = clamp(0.035 + 0.025 * wavy + edge * 0.3 + lit * 0.3, 0.0, 0.6);
+	ALPHA = clamp(0.035 + 0.025 * wavy + edge * 0.3 + lit * 0.17, 0.0, 0.5);
 	ROUGHNESS = 0.08;
 	SPECULAR = 0.6;
 }

@@ -13,6 +13,8 @@ const DAY: Color = Color(0.86, 0.8, 0.78)
 const NIGHT: Color = Color(0.5, 0.4, 0.62)
 const DAY_FILL: float = 0.62
 const NIGHT_FILL: float = 0.85
+## The layer for [member past], which the lights over the quay leave out: the 11th.
+const PAST_LAYER: int = 1 << 10
 ## How strongly the wood's brushwork shows, 1 being a small prop's.
 const GRAIN: float = 0.5
 
@@ -23,6 +25,8 @@ const GRAIN: float = 0.5
 @export var lamp_flames: Array[MeshInstance3D]
 @export var rooms: Array[ReflectionProbe]
 @export var panes: Node3D
+## Walls the light on its way out to the quay passes by without whitening them.
+@export var past: Array[Node3D]
 ## How lit the lamps are and how dark the sky is, to look at it in the editor.
 @export_range(0.0, 1.0) var lit: float = 0.0:
 	set(value):
@@ -48,6 +52,9 @@ func _ready() -> void:
 	for node: Node in panes.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).material_override = _glass
 		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for part: Node3D in past:
+		for node: Node in part.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).layers = PAST_LAYER
 	for light: Light3D in lamps:
 		var flicker: Flicker = light as Flicker
 		_full.append(flicker.base_energy if flicker != null else light.light_energy)

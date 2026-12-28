@@ -36,6 +36,13 @@ Everything that depends on where they are is a marker in `village_day.tscn`:
 - `Clem/Boat`, `Clem/Lunch`, `Clem/BoatAgain`: where Clem works. `Links`: the way down to the cove, and along the shore from there to the quay. Waypoints in `Links` meet painted paths by themselves, but not each other: link those by name.
 - `rowing_mate.gd` has `AT_THE_COVE` and `ON_THE_JETTY`, worked out from `DayRowing`'s own points.
 
+## The inn (`scripts/first_voyage/inn`)
+
+- `needle_and_net.tscn` is the building. Its models come from `tools/props/needle_and_net.py`. `setup(world)` opens the hill for it, cuts the gully and lowers the rock off the quay, on the loaded island only: nothing is saved into the terrain, and the campaign never has it.
+- `RoomFloor` tells walkers which floor they're on, as the terrain under the house can't.
+- **Sitting down:** give a block a `Sitting_Idle` or `Sitting_Talking` clip and put its marker on the stool, facing the table. They sit when they arrive, stay seated through a talk, and stand up to leave; after a time jump or a load they are already seated. Only Kit, Fern and Bea have the clips. `tools/anim/seat_clips.py` makes them for somebody else.
+- `_load_checkpoint` settles the village again after the flags are back, because story schedules move people as their flags return.
+
 ## For the story
 
 ```gdscript

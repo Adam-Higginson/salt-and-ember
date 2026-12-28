@@ -20,9 +20,8 @@ const ROCK: Rect2 = Rect2(3.5, -6.0, 13.0, 14.4)
 const ROCK_LEFT: float = 0.62
 ## How deep what grows and lies on it is set in, as its sides are now less steep.
 const BEDDED: float = 0.12
-## What stood here before, and a sapling up the hill that seemed to grow out of the roof.
-const IN_THE_WAY: Array[NodePath] = [^"CoveShore/Boards", ^"Promenade/Wall7", ^"Promenade/Wall8",
-		^"Island/Objects/Trees/CommonTree5_04"]
+## What stood here before.
+const IN_THE_WAY: Array[NodePath] = [^"CoveShore/Boards", ^"Promenade/Wall7", ^"Promenade/Wall8"]
 const OLD_CLIFFS: Array[NodePath] = [^"Island/Objects/Cliffs/Formation02",
 		^"Island/Objects/Cliffs/Formation25"]
 ## The quay's last lamp hid the sign from the water.
@@ -31,6 +30,10 @@ const LAMP_NUDGE: Vector3 = Vector3(1.0, 0.0, 0.0)
 ## The rocks behind the nets reached into the bar. They stand this much nearer the bakehouse.
 const NET_ROCKS: NodePath = ^"Island/Objects/Cliffs/Formation04"
 const NUDGE: Vector3 = Vector3(2.3, 0.0, 0.0)
+## From the water a sapling up the hill seemed to grow out of the roof. It stands this much
+## nearer the wood.
+const SAPLING: NodePath = ^"Island/Objects/Trees/CommonTree5_04"
+const SAPLING_NUDGE: Vector3 = Vector3(-7.5, 0.0, 0.0)
 
 ## Grass rooted this near the tiles hangs through them.
 const DROOP: float = 0.5
@@ -53,6 +56,9 @@ func setup(world: Node3D) -> void:
 	(world.get_node(NET_ROCKS) as Node3D).position += NUDGE
 	for path: NodePath in LAMP:
 		(world.get_node(path) as Node3D).position += LAMP_NUDGE
+	var sapling: Node3D = world.get_node(SAPLING) as Node3D
+	sapling.position += SAPLING_NUDGE
+	GroundSnap.drop(sapling, _terrain, BEDDED)
 	_lower_the_rock(world)
 	_open_the_ground()
 	_clear_the_plants(world)

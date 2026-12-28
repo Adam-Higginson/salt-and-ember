@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/people/waypoint.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/people/islander_stop.gd" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/first_voyage/inn/supper_basket.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/places.glb" id="9"]
 
 [node name="VillageDay" type="Node3D"]
 editor_description = "Everybody's timetable in First Voyage. Each resident is a node with a part of the day under it for each thing they do: drag one to move where they stand, change From to move when they set off. See docs/working-in-the-editor.md."
@@ -892,9 +893,13 @@ transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 12.380, 
 [node name="OnTheTable" type="Marker3D" parent="InnThings"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 8.280, 2.361, 16.420)
 
-[node name="SupperBasket" parent="InnThings" node_paths=PackedStringArray("on_the_table") instance=ExtResource("8")]
+[node name="Places" parent="InnThings" instance=ExtResource("9")]
+position = Vector3(8.050, 2.361, 16.700)
+
+[node name="SupperBasket" parent="InnThings" node_paths=PackedStringArray("on_the_table", "places") instance=ExtResource("8")]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 12.380, 2.571, 15.540)
 on_the_table = NodePath("../OnTheTable")
+places = NodePath("../Places")
 
 [node name="Links" type="Node3D" parent="."]
 editor_description = "Ways between the painted paths that have no path of their own. Straight lines from one to the next, so keep them clear."

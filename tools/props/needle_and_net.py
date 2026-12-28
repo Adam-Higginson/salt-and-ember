@@ -33,7 +33,7 @@ TILES = ["bf5534", "ad4a2e", "cc6a40", "9c4233", "b84f3b", "d47b4d"]
 OAK = ["85603a", "91683f", "785433", "9c7346"]
 DARK_OAK = ["6a4c30", "745436", "5e4229"]
 TEAL = ["1c4859", "205163", "184052"]
-FLAGS = ["8a7f8c", "7b7282", "968a8c", "706a7c", "9b8d86", "85788a"]
+FLAGS = ["786f80", "6a6377", "82787e", "605c70", "877a78", "72687d"]
 QUOIN = ["ded0b8", "cfc0ab", "e8dcc4", "c3b3a4"]
 IRON, BRASS = "2c2a30", "c98f35"
 
@@ -726,10 +726,15 @@ def flags(region, wide=.66, deep=.52):
     z0, z1 = min(p.y for p in region) - deep, max(p.y for p in region) + deep
     seeds, row, z = [], 0, z0
     while z < z1:
-        x = x0 + (row % 2) * wide * .5
+        x = x0 + R.uniform(.1, .75) * wide
         while x < x1:
-            seeds.append(Vector((x + R.uniform(-.17, .17) * wide, z + R.uniform(-.15, .15) * deep)))
-            x += wide * R.uniform(.82, 1.2)
+            # Now and then one big slab, or two small ones where one broke.
+            luck = R.random()
+            if luck > .13:
+                seeds.append(Vector((x + R.uniform(-.17, .17) * wide, z + R.uniform(-.2, .2) * deep)))
+            if luck > .84:
+                seeds.append(seeds[-1] + Vector((R.uniform(-.1, .1), R.choice((-1, 1)) * .5)) * deep)
+            x += wide * R.uniform(.7, 1.3)
         z, row = z + deep, row + 1
     obs, warm = [], Vector(H("a8917c"))
     for p in seeds:
@@ -746,7 +751,7 @@ def flags(region, wide=.66, deep=.52):
         n = len(cell)
         cell = [c + (mid - c).normalized() * min(.013, (mid - c).length * .3) for c in cell]
         for _ in range(3):
-            cell = [a + (b - a) * k for a, b in zip(cell, cell[1:] + cell[:1]) for k in (.13, .87)]
+            cell = [a + (b - a) * k for a, b in zip(cell, cell[1:] + cell[:1]) for k in (.08, .92)]
         n, top = len(cell), R.uniform(.004, .011)
         v, f = [], []
         for inset, y in ((0, -.05), (0, top - .011), (.006, top - .003), (.018, top)):
@@ -768,7 +773,7 @@ def flags(region, wide=.66, deep=.52):
             ob.data.flip_normals()
         c = Vector(H(R.choice(FLAGS))) * R.uniform(.9, 1.06)
         obs.append(kit.paint(ob, .26, 4.5, lambda p, n, c=c: tuple(c.lerp(warm,
-                max(0, min(1, .35 + noise.noise(p * 1.1))) * .5)), R.uniform(0, 99)))
+                max(0, min(1, .35 + noise.noise(p * 1.1))) * .36)), R.uniform(0, 99)))
     return obs
 
 
@@ -1708,6 +1713,18 @@ def bowls():
     return obs
 
 
+def places():
+    """The evening's three places at the table by the fire, from its middle, from Nell's basket."""
+    obs = []
+    for x, z, a in ((-.41, -.02, 1.57), (.43, .08, -1.4), (-.09, -.38, 3.0)):
+        obs += bowl(x, 0, z, full=False)
+        c, s = math.cos(a), math.sin(a)
+        sx, sz = x - s * .13, z + c * .13
+        obs.append(cord([(sx - c * .08, .004, sz - s * .08), (sx + c * .05, .006, sz + s * .05)], .0045, "Brass", "b9a27a", 6, 0))
+        obs.append(turned([(0, .001), (.014, .002), (.019, .007), (.016, .008), (0, .005)], (sx + c * .066, 0, sz + s * .066), "Brass", "b9a27a", 12))
+    return obs
+
+
 def small_loaf(x, z):
     v = kit.balls("Cloth", [((-.03, 0, .028), .036), ((.03, 0, .028), .036)], M["Cloth"], .009, 3)
     for q in v.data.vertices:
@@ -1824,7 +1841,7 @@ def glass():
 
 
 PARTS = {"outside": (outside, .5), "down": (downstairs, .55), "up": (upstairs, .5), "sign": (sign, 0), "door": (door, 0),
-        "table": (table, .4), "stool": (stool, .2), "supper": (supper, .1), "bowls": (bowls, .1), "lamp": (lamp, 0), "flowers": (lambda: jug_of_flowers(0, 0, 0, .13), 0), "jar": (lambda: jug_of_flowers(0, 0, 0, .15, ["8a4a2c", "7a3e24"], 5, 1.25), 0),
+        "table": (table, .4), "stool": (stool, .2), "supper": (supper, .1), "bowls": (bowls, .1), "places": (places, .1), "lamp": (lamp, 0), "flowers": (lambda: jug_of_flowers(0, 0, 0, .13), 0), "jar": (lambda: jug_of_flowers(0, 0, 0, .15, ["8a4a2c", "7a3e24"], 5, 1.25), 0),
         "mat": (lambda: [turned([(0, 0), (.118, 0), (.122, .003), (.118, .006), (.09, .005), (.085, .0065), (.05, .005), (.045, .0065), (0, .006)], (0, 0, 0), "Cloth", ["b8935a", "a37d48"], 36, .02)], 0), "bridge": (bridge, .4), "glass": (glass, 0)}
 os.makedirs(OUT, exist_ok=True)
 for part, (build, corners) in PARTS.items():

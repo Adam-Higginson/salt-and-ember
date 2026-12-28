@@ -400,11 +400,17 @@ func test_supper_has_a_place_each_and_ends() -> void:
 func test_the_bowls_are_where_the_hour_has_them() -> void:
 	var basket: HeldProp = _run.days.village.get_node(^"InnThings/SupperBasket") as HeldProp
 	var table: Node3D = _run.days.village.get_node(^"InnThings/OnTheTable") as Node3D
+	var places: Node3D = _run.days.village.get_node(^"InnThings/Places") as Node3D
+	var packed: Node3D = basket.get_node(^"Bowls") as Node3D
 	_run.days.go_to(18 * 60 + 45)
 	assert_float(basket.global_position.distance_to(table.global_position)).is_less(0.05)
+	assert_bool(places.visible).is_true()
+	assert_bool(packed.visible).is_false()
 	_run._save()
 	_run.days.go_to(NOON)
 	assert_float(basket.global_position.distance_to(table.global_position)).is_greater(1.0)
+	assert_bool(places.visible).is_false()
+	assert_bool(packed.visible).is_true()
 	assert_bool(_run._load_checkpoint()).is_true()
 	assert_float(basket.global_position.distance_to(table.global_position)).is_less(0.05)
 	await _check_tool_cleanup()
