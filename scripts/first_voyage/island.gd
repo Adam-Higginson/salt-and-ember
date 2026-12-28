@@ -9,6 +9,7 @@ const WestBay = preload("res://scripts/first_voyage/west_bay.gd")
 const GullIsland = preload("res://scripts/first_voyage/gulls_rest.gd")
 const Hut = preload("res://scripts/first_voyage/hut.gd")
 const Inn = preload("res://scripts/first_voyage/inn/needle_and_net.gd")
+const InnTalk = preload("res://scripts/first_voyage/inn/inn_talk.gd")
 const INN: PackedScene = preload(
 		"res://scenes/prototype/first_voyage/inn/needle_and_net.tscn")
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
@@ -36,6 +37,7 @@ var discovery: Discovery = Discovery.new()
 var gull: GullIsland = GullIsland.new()
 var hut: Hut = Hut.new()
 var inn: Inn
+var inn_talk: InnTalk = InnTalk.new()
 var rowing: DayRowing
 var hull: VoyageHullRepair
 var _rings: Rings
@@ -134,6 +136,8 @@ func _ready() -> void:
 	add_child(days)
 	days.setup(world, notes, supplies, rowing)
 	inn.follow(days.sky)
+	world.add_child(inn_talk)
+	inn_talk.setup(world, days, inn.public_floor)
 	home.days.follow(days)
 	var trail: Trail = Trail.new()
 	world.add_child(trail)
@@ -332,6 +336,7 @@ func _process(delta: float) -> void:
 	if not _ready_to_play:
 		return
 	home.show_carried()
+	notes.talking = inn_talk.is_talking()
 	if home.jo.is_open():
 		notes.prompt.text = ""
 		notes.objective.text = ""
@@ -382,6 +387,8 @@ func _action() -> String:
 		return "Lift the lens from the brass frame"
 	if days.rest.is_on_the_spot():
 		return days.rest.prompt()
+	if not inn_talk.prompt().is_empty():
+		return inn_talk.prompt()
 	if not hut.prompt().is_empty():
 		return hut.prompt()
 	if not _home_action().is_empty():
@@ -405,7 +412,7 @@ func _home_action() -> String:
 
 
 func _input(event: InputEvent) -> void:
-	if not _ready_to_play or home.jo.is_open():
+	if not _ready_to_play or home.jo.is_open() or inn_talk.is_talking():
 		return
 	if hut.viewing():
 		if event.is_action_pressed("interact") or event.is_action_pressed("menu_back"):
@@ -465,6 +472,8 @@ func _use() -> void:
 		_record_discovery()
 	elif days.rest.is_on_the_spot():
 		days.rest.use()
+	elif not inn_talk.prompt().is_empty():
+		inn_talk.use()
 	elif not hut.prompt().is_empty():
 		hut.use()
 	elif not _home_action().is_empty():

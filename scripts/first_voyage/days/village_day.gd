@@ -17,6 +17,8 @@ extends Node3D
 
 ## Somebody has begun a new part of their day.
 signal moved_on(who: StringName, block: DayBlock)
+## Everybody has been put where the clock says, all at once: a loaded voyage, or a sleep.
+signal settled
 
 enum Where { ABOUT, GOING_IN, INSIDE, COMING_OUT, LENT }
 
@@ -109,6 +111,7 @@ func settle() -> void:
 		if who.where != Where.LENT:
 			_stand(who, who.plan.at(clock.now()))
 	_last_minute = clock.now()
+	settled.emit()
 
 
 ## Gives [param who] to [param source]: the boat, a story, somebody's quest. The timetable leaves
@@ -249,14 +252,18 @@ func _enrol(plan: DayPlan) -> void:
 	residents[who.name] = who
 
 
-# A post drawn a little off the ground stands on it all the same.
+# A post drawn a little off the ground stands on it all the same. In a room built into the hill
+# the ground is the room's floor, whatever the hill does over it.
 func _set_on_the_ground(block: DayBlock) -> void:
 	var terrain: Terrain3D = _world.get_node(^"Island/Terrain") as Terrain3D
 	var spots: Array[Node] = block.get_children()
 	spots.append(block)
 	for node: Node in spots:
 		var spot: Node3D = node as Node3D
-		var ground: float = GroundSnap.height_at(terrain, spot.global_position.x, spot.global_position.z)
+		var ground: float = RoomFloor.height_at(get_tree(), spot.global_position)
+		if is_nan(ground):
+			ground = GroundSnap.height_at(terrain, spot.global_position.x,
+					spot.global_position.z)
 		if is_finite(ground) and absf(ground - spot.global_position.y) < 1.2:
 			spot.global_position.y = ground
 

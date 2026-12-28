@@ -59,6 +59,21 @@ func test_a_line_blows_along_the_wind_direction() -> void:
 	assert_float(streak.velocity.normalized().dot(wind_direction)).is_greater(0.999)
 
 
+func test_no_line_blows_through_a_room() -> void:
+	var lines: WindStreaks = _streaks()
+	add_child(lines)
+	lines.set_process(false)
+	var room: RoomFloor = RoomFloor.new()
+	auto_free(room)
+	room.size = Vector3(90.0, 60.0, 90.0)
+	add_child(room)
+	room.position.y = -30.0
+	lines.spawn(Vector3.ZERO)
+	assert_int(lines.count()).is_equal(0)
+	lines.spawn(Vector3(300.0, 0.0, 0.0))
+	assert_int(lines.count()).is_equal(1)
+
+
 func test_a_stronger_wind_drifts_the_lines_faster() -> void:
 	var lines: WindStreaks = _streaks()
 	lines.spawn(Vector3.ZERO)

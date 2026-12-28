@@ -16,10 +16,24 @@ func _enter_tree() -> void:
 	add_to_group(GROUP)
 
 
-func covers(point: Vector3) -> bool:
+## Whether [param point] (world) is in the room, or within [param margin] metres of it.
+func covers(point: Vector3, margin: float = 0.0) -> bool:
 	var here: Vector3 = to_local(point)
-	return absf(here.x) <= size.x * 0.5 and absf(here.z) <= size.z * 0.5 \
-			and here.y >= -BELOW and here.y <= size.y
+	return absf(here.x) <= size.x * 0.5 + margin and absf(here.z) <= size.z * 0.5 + margin \
+			and here.y >= -BELOW - margin and here.y <= size.y + margin
+
+
+## Whether a straight line in the world comes within [param margin] metres of any such room.
+static func is_crossed(tree: SceneTree, from: Vector3, to: Vector3, margin: float) -> bool:
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var room: RoomFloor = node as RoomFloor
+		if room == null:
+			continue
+		var steps: int = ceili(from.distance_to(to))
+		for i: int in steps + 1:
+			if room.covers(from.lerp(to, float(i) / maxf(steps, 1.0)), margin):
+				return true
+	return false
 
 
 ## The height of the room's floor at [param point] (world), or NAN if it is in no such room.

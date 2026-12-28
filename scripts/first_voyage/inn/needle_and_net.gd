@@ -36,6 +36,7 @@ const DROOP: float = 0.5
 var _terrain: Terrain3D
 
 @onready var _look: Look = $Look
+@onready var public_floor: RoomFloor = $PublicHouseFloor
 
 
 func setup(world: Node3D) -> void:

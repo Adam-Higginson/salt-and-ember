@@ -357,6 +357,111 @@ func test_a_section_nobody_knows_is_kept() -> void:
 	_forget(book.prefix)
 
 
+func test_there_is_one_nell_and_the_inn_has_them_in_the_day() -> void:
+	var village: VillageDay = _run.days.village
+	var nell: Crewmate = _run.inn_talk.nell
+	for hour: int in 24:
+		_run.days.go_to(hour * 60 + 30)
+		var about: int = 0
+		for node: Node in _run.world.find_children("Nell*", "Crewmate", true, false):
+			about += 1 if (node as Crewmate).is_present() else 0
+		assert_int(about).override_failure_message("%d Nells at %d:30." % [about, hour]) \
+				.is_less_equal(1)
+	_run.days.go_to(NOON)
+	assert_bool(_at_the_inn(nell)).is_true()
+	_run.days.go_to(LATE)
+	assert_bool(village.is_indoors(&"Nell")).is_true()
+	assert_bool(nell.is_present()).is_false()
+
+
+func test_supper_has_a_place_each_and_ends() -> void:
+	var village: VillageDay = _run.days.village
+	_run.days.go_to(18 * 60 + 45)
+	var guests: Array[Crewmate] = []
+	for who: VillageDay.Resident in village.residents.values():
+		if who.body.is_present() and _at_the_inn(who.body):
+			for other: Crewmate in guests:
+				assert_float(other.global_position.distance_to(who.body.global_position)) \
+						.is_greater(0.7)
+			guests.append(who.body)
+	assert_int(guests.size()).is_greater(1)
+	_run.days.go_to(LATE)
+	for guest: Crewmate in guests:
+		assert_bool(guest.is_present() and _at_the_inn(guest)).is_false()
+
+
+func test_the_bowls_are_where_the_hour_has_them() -> void:
+	var basket: HeldProp = _run.days.village.get_node(^"InnThings/SupperBasket") as HeldProp
+	var table: Node3D = _run.days.village.get_node(^"InnThings/OnTheTable") as Node3D
+	_run.days.go_to(18 * 60 + 45)
+	assert_float(basket.global_position.distance_to(table.global_position)).is_less(0.05)
+	_run._save()
+	_run.days.go_to(NOON)
+	assert_float(basket.global_position.distance_to(table.global_position)).is_greater(1.0)
+	assert_bool(_run._load_checkpoint()).is_true()
+	assert_float(basket.global_position.distance_to(table.global_position)).is_less(0.05)
+	await _check_tool_cleanup()
+
+
+func test_nell_hears_you_out_before_going_home() -> void:
+	var days: VoyageDays = _run.days
+	var home: DayBlock = days.village.residents[&"Nell"].plan.blocks()[-1]
+	days.go_to(home.minute() - 1)
+	var nell: Crewmate = _run.inn_talk.nell
+	_run.player.global_position = nell.global_position + Vector3(0.0, 0.05, 0.9)
+	_run.player.reset_motion()
+	await _ticks(5)
+	assert_str(_run.inn_talk.prompt()).is_not_empty()
+	_run.inn_talk.use()
+	assert_bool(_run.inn_talk.is_talking()).is_true()
+	assert_str(_run.inn_talk.prompt()).is_empty()
+	days.clock.wait_until(home.minute())
+	await _ticks(20)
+	assert_object(days.village.doing(&"Nell")).is_not_same(home)
+	Conversation.find(_run.world).stop()
+	await _ticks(20)
+	assert_bool(_run.inn_talk.is_talking()).is_false()
+	assert_object(days.village.doing(&"Nell")).is_same(home)
+
+
+func test_a_story_borrows_nell_from_behind_the_bar() -> void:
+	var days: VoyageDays = _run.days
+	var nell: Crewmate = _run.inn_talk.nell
+	days.story.begin(&"stand_in", LATE, [&"Nell"])
+	assert_bool(days.village.is_lent(&"Nell")).is_true()
+	_run.player.global_position = nell.global_position + Vector3(0.0, 0.05, 0.9)
+	assert_str(_run.inn_talk.prompt()).is_empty()
+	days.story.finish()
+	days.village.settle()
+	assert_bool(_at_the_inn(nell) and nell.is_present()).is_true()
+	# One that ends after closing leaves them at home, not at the bar.
+	days.story.begin(&"stand_in", NOON, [&"Nell"])
+	days.story.finish(LATE)
+	days.village.settle()
+	assert_bool(days.village.is_indoors(&"Nell")).is_true()
+	assert_bool(nell.is_present()).is_false()
+
+
+func test_a_voyage_kept_on_either_floor_of_the_inn_comes_back_there() -> void:
+	_run.rowing.restore({"aboard": false})
+	for spot: Vector3 in [Vector3(0.0, 0.1, 2.6), Vector3(0.0, 3.1, 2.6)] as Array[Vector3]:
+		var there: Vector3 = _run.inn.to_global(spot)
+		_run._place(there)
+		await _ticks(30)
+		assert_float(_run.player.global_position.distance_to(there)).is_less(0.4)
+		_run._save()
+		_run._place(IslandRun.LOOKOUT)
+		await _ticks(5)
+		assert_bool(_run._load_checkpoint()).is_true()
+		await _ticks(30)
+		assert_float(_run.player.global_position.distance_to(there)).is_less(0.4)
+	await _check_tool_cleanup()
+
+
+func _at_the_inn(who: Node3D) -> bool:
+	return _run.inn.public_floor.covers(who.global_position)
+
+
 func _row_out_with_clem() -> void:
 	_run.hull.restore({"patch": "wax"})
 	_run.rowing.restore({"aboard": false})

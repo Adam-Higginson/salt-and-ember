@@ -1695,6 +1695,19 @@ def supper():
     return obs
 
 
+def bowls():
+    """Four for the evening, nested, and their spoons, to stand in the supper basket."""
+    obs = []
+    for i in range(4):
+        obs += [move_up(o, .02 + i * .022) for o in bowl(.004 * (i % 2), 0, -.004 * (i // 2), full=False)]
+    for i, (x, z) in enumerate(((-.115, .03), (-.12, -.01), (-.112, -.05))):
+        obs.append(cord([(x, .02, z), (x - .012, .13, z + .008), (x - .02, .2, z + .012)], .0045, "Brass", "b9a27a", 6, 0))
+        obs.append(kit.balls("Brass", [((0, 0, 0), .014)], M["Brass"], .006, 2))
+        obs[-1].matrix_world = Matrix.Translation(g(x - .021, .21, z + .013))
+        kit.paint(obs[-1], .2, 22, lambda p, n: tuple(Vector(H("b9a27a"))), 1)
+    return obs
+
+
 def small_loaf(x, z):
     v = kit.balls("Cloth", [((-.03, 0, .028), .036), ((.03, 0, .028), .036)], M["Cloth"], .009, 3)
     for q in v.data.vertices:
@@ -1811,7 +1824,7 @@ def glass():
 
 
 PARTS = {"outside": (outside, .5), "down": (downstairs, .55), "up": (upstairs, .5), "sign": (sign, 0), "door": (door, 0),
-        "table": (table, .4), "stool": (stool, .2), "supper": (supper, .1), "lamp": (lamp, 0), "flowers": (lambda: jug_of_flowers(0, 0, 0, .13), 0), "jar": (lambda: jug_of_flowers(0, 0, 0, .15, ["8a4a2c", "7a3e24"], 5, 1.25), 0),
+        "table": (table, .4), "stool": (stool, .2), "supper": (supper, .1), "bowls": (bowls, .1), "lamp": (lamp, 0), "flowers": (lambda: jug_of_flowers(0, 0, 0, .13), 0), "jar": (lambda: jug_of_flowers(0, 0, 0, .15, ["8a4a2c", "7a3e24"], 5, 1.25), 0),
         "mat": (lambda: [turned([(0, 0), (.118, 0), (.122, .003), (.118, .006), (.09, .005), (.085, .0065), (.05, .005), (.045, .0065), (0, .006)], (0, 0, 0), "Cloth", ["b8935a", "a37d48"], 36, .02)], 0), "bridge": (bridge, .4), "glass": (glass, 0)}
 os.makedirs(OUT, exist_ok=True)
 for part, (build, corners) in PARTS.items():

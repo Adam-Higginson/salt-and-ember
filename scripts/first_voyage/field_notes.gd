@@ -10,6 +10,8 @@ var lens: Lens
 var badge: UnreadBadge = UnreadBadge.make("BoatNews", JournalNews.BADGE)
 var objective: Label
 var prompt: Label
+## Somebody is speaking: the hints keep out of the way and come back afterwards.
+var talking: bool = false
 var note: Label
 var _addition: Label
 var _turning: Label
@@ -97,10 +99,11 @@ func tell(words: String, seconds: float = 4.0) -> void:
 
 
 func _process(delta: float) -> void:
-	_timer = maxf(_timer - delta, 0.0)
-	note.visible = _timer > 0.0 and not page.visible
-	objective.visible = not page.visible and lens == null
-	prompt.visible = not page.visible
+	if not talking:
+		_timer = maxf(_timer - delta, 0.0)
+	note.visible = _timer > 0.0 and not page.visible and not talking
+	objective.visible = not page.visible and lens == null and not talking
+	prompt.visible = not page.visible and not talking
 	_turning.text = "%s%s%s" % ["◂   " if _open > 0 else "", _when,
 			"   ▸" if _open < _pages.size() - 1 else ""]
 
