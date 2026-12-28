@@ -52,13 +52,13 @@ func _eelgrass(terrain: Terrain3D) -> void:
 			if bed > -0.12 or bed < -3.5:
 				continue
 			count += 1
-			var kind: String = "eelgrass" if count % 23 else "starfish"
+			var kind: String = "ribbon_weed" if count % 23 else "starfish"
 			var tuft: MeshInstance3D = MeshInstance3D.new()
 			tuft.mesh = ReefKit.mesh(kind)
 			tuft.material_override = ReefKit.paint(kind)
 			tuft.position = Vector3(at.x, bed, at.y)
 			tuft.rotation.y = i * 1.4
-			tuft.scale = Vector3(3.6, clampf(-bed * 1.2, 0.5, 1.5), 3.6)
+			tuft.scale = Vector3(1.6, clampf(-bed * 1.5, 0.7, 1.9), 1.6)
 			add_child(tuft)
 
 

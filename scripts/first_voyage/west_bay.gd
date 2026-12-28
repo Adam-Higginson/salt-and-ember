@@ -9,6 +9,11 @@ const LAND: Image = preload("res://data/terrain/bay/bay_land.res")
 ## Where the land's first corner is, and how far apart its heights are.
 const CORNER: Vector2 = Vector2(-124.0, 20.0)
 const STEP: float = 0.5
+## The sand in [constant LAND], and the painting's amber laid over it, dry and under the sea.
+const SAND: int = 8
+const AMBER: Color = Color(0.95, 0.75, 0.58, 0.5)
+const PLAIN: Color = Color(1, 1, 1, 0.5)
+const SUNK_AMBER: Color = Color(0.52, 0.56, 0.42, 0.5)
 ## The painting's own evening: a low sun over the headland and a peach sky.
 const LIGHT: ReefLook = preload("res://data/reef/looks/bay_sunset.tres")
 const FLAG: Texture2D = preload("res://assets/placeholder/twins_flag.svg")
@@ -26,8 +31,9 @@ const BROOK: Array[Vector2] = [
 	Vector2(0.3, 29.6), Vector2(0.4, 28.4), Vector2(0.9, 27.2), Vector2(1.2, 25.6)]
 ## The stone stair, bottom to top (right, ahead, height).
 const STAIR: Array[Vector3] = [
-	Vector3(-9.8, 31.5, 2.8), Vector3(-10.1, 33.5, 3.6), Vector3(-11.7, 38.5, 6.4),
-	Vector3(-11.6, 40.6, 7.25), Vector3(-10.4, 41.9, 7.5), Vector3(-8.9, 42, 7.65)]
+	Vector3(-9.0, 31.5, 2.8), Vector3(-9.6, 33.5, 3.7), Vector3(-11.1, 36, 5.0),
+	Vector3(-12.1, 38.5, 6.4), Vector3(-12.1, 40.6, 7.25), Vector3(-10.8, 41.9, 7.5),
+	Vector3(-8.9, 42, 7.65)]
 ## Round about here (metres right, metres ahead) and this far, the hill is not as it was.
 const MIDDLE: Vector2 = Vector2(0, 42)
 const REACH: float = 48.0
@@ -226,9 +232,14 @@ func _shape() -> void:
 			data.set_control_auto(here, true)
 		else:
 			IslandCurve.paint(data, at.x, at.y, roundi(land.g))
+			if roundi(land.g) == SAND:
+				var tint: Color = AMBER.lerp(SUNK_AMBER, smoothstep(0.05, -0.2, land.r))
+				# Up the hill the paths are trodden earth, and keep more of their own colour.
+				data.set_color(here, tint.lerp(PLAIN, 0.75 * smoothstep(1.8, 3.2, land.r)))
 		data.set_height(here, land.r)
 	data.update_maps(Terrain3DRegion.TYPE_HEIGHT, true, false)
 	data.update_maps(Terrain3DRegion.TYPE_CONTROL, true, false)
+	data.update_maps(Terrain3DRegion.TYPE_COLOR, true, false)
 	_terrain.collision.build()
 
 
@@ -270,8 +281,9 @@ func _stair() -> void:
 		var count: int = maxi(1, roundi((high.y - low.y) / 0.4))
 		for j: int in count:
 			var at: Vector3 = low.lerp(high, (j + 0.5) / count) + Vector3.UP * 0.05
-			var turn: float = yaw + 0.09 * sin(j * 3.4 + i)
-			var wide: float = 4.1 + 0.6 * sin(j * 7.4 + i)
+			var turn: float = yaw + 0.17 * sin(j * 3.4 + i * 2.3)
+			var wide: float = 3.5 + 0.75 * sin(j * 7.4 + i * 1.9)
+			at += run.normalized().cross(Vector3.UP) * 0.24 * sin(j * 5.1 + i * 2.7)
 			# Deep enough to reach the ground at both ends, where the hill falls away.
 			var deep: float = 0.46
 			var tread: float = run.length() / count * 1.5

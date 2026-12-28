@@ -60,8 +60,9 @@ BROOK = [(-6.4, 50, 8.0), (-5.6, 47.6, 7.3), (-4.6, 44.5, 6.5),
          (0.9, 27.2, -0.24), (1.2, 25.6, -0.48), (1.4, 24, -0.75)]
 # What feet follow: the beach to the bridge, the bridge to the hut, the hut to the wood.
 PATHS = {
-    "beach": [(-5.6, 19.6, 0.75), (-7.8, 22.9, 1.3), (-8.5, 25, 1.9), (-9.0, 28, 2.3), (-9.8, 31.5, 2.8),
-              (-10.1, 33.5, 3.6), (-11.7, 38.5, 6.4), (-11.6, 40.6, 7.25), (-10.4, 41.9, 7.5),
+    "beach": [(-5.6, 19.6, 0.75), (-7.8, 22.9, 1.3), (-8.5, 25, 1.9), (-9.2, 28, 2.3), (-9.0, 31.5, 2.8),
+              (-9.6, 33.5, 3.7), (-11.1, 36, 5.0), (-12.1, 38.5, 6.4), (-12.1, 40.6, 7.25),
+              (-10.8, 41.9, 7.5),
               (-8.9, 42.0, 7.65)],
     "headland": [(-0.6, 42.0, 7.65), (3.1, 45.2, 7.9), (6.6, 50.2, 9.6), (8.6, 53.6, 11.6),
                  (12.2, 54.2, 13.0), (15.2, 54.8, 14.0), (17.2, 55.8, 14.4)],
@@ -172,6 +173,8 @@ def shape(base):
     where = np.where((r >= 11) & (shore > 0) & (ground < 1.6) & (d < 60), ROCK, where)
     where = np.where((off_high <= 0.1) & (d > 44) & (r > 6), GRASS, where)
     where = np.where((on_path < 0.95 + 0.12 * ripple) & (ground > 0.9), np.where(d < 58, SAND, EARTH), where)
+    # The stair's stones are broader than a path, and no turf grows up through them.
+    where = np.where((on_path < 1.75) & (d > 31) & (d < 44) & (r < -7.6), SAND, where)
     where = np.where((gap < wide * 0.95) & (d > 33), STREAM_BED, where)
     where = np.where((where == AUTO) & (d < 78) & (r > -27) & (r < 14), GRASS, where)
     where = np.where(touched, where, -1)

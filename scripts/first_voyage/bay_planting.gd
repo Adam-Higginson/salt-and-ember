@@ -123,8 +123,8 @@ const HUT_PATH: Array[Vector2] = [
 	Vector2(15.2, 54.8), Vector2(17.2, 55.8)]
 ## The stone stair and its landing, up to the bridge.
 const STAIR_PATH: Array[Vector2] = [
-	Vector2(-9.8, 31.5), Vector2(-10.1, 33.5), Vector2(-11.7, 38.5), Vector2(-11.6, 40.6),
-	Vector2(-10.4, 41.9), Vector2(-8.9, 42)]
+	Vector2(-9.0, 31.5), Vector2(-9.6, 33.5), Vector2(-11.1, 36), Vector2(-12.1, 38.5),
+	Vector2(-12.1, 40.6), Vector2(-10.8, 41.9), Vector2(-8.9, 42)]
 ## Up from there through the trees to the shrine wood.
 const WOOD_PATH: Array[Vector2] = [
 	Vector2(8.6, 53.6), Vector2(5.4, 58.6), Vector2(0.4, 61.4), Vector2(-6, 62), Vector2(-12.6, 60.9),
