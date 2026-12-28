@@ -26,6 +26,8 @@ var prefix: String = PREFIX
 var sections: Dictionary[String, Dictionary] = {}
 ## Whether the boat still wants sealing: what's gathered is for her until she's mended.
 var boat_leaks: Callable = func() -> bool: return true
+## Until the twins find the leak, a find is just a find. The hull remembers on load.
+var leak_seen: Callable = func() -> bool: return false
 
 
 func collect(item: String) -> bool:
@@ -35,9 +37,10 @@ func collect(item: String) -> bool:
 	return true
 
 
-## What to say when some [param item] comes to hand: for the boat while she leaks, and only what
-## it is once she's sound.
+## The twins can gather [param item] before they know what it might be good for.
 func kept_words(item: String) -> String:
+	if not leak_seen.call():
+		return LEFT_OVER[item]
 	if boat_leaks.call():
 		return "Kept a little %s for the boat." % item
 	return "%s There’s always something that wants sealing." % LEFT_OVER[item]

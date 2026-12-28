@@ -14,6 +14,15 @@ const SIDES: Array[Vector3] = [Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT]
 const ARROWS: Array[String] = ["←", "↑", "→"]
 const SURFACE: Vector3 = POT + Vector3.UP * 0.55
 
+## No errands or claims about Clem's whereabouts before the twins see the leak.
+const BEFORE_LEAK: Dictionary[StringName, String] = {
+	&"Fisherman": "Mind your sleeves. This stuff never comes out.",
+	&"Kit": "I like those two lanterns you hung up past the garden gate.",
+	&"Otis": "I saw bees carrying yellow dust over the ridge.",
+	&"Vale": "You can hear the mill wheel all the way down here.",
+	&"Orrin": "That wood path of yours goes uphill from the mill, doesn’t it?",
+}
+
 ## What people say once the boat is sound. There's nothing left to send you for.
 const AFLOAT: Dictionary[StringName, String] = {
 	&"Fisherman": "She sits level now. That was good pitch.",
@@ -87,7 +96,10 @@ func _nearest(here: Vector3, reach: float) -> Crewmate:
 
 func _greet(who: Crewmate) -> void:
 	VillageDay.stop_for_a_word(who, _player.global_position)
-	if not _book.boat_leaks.call():
+	if not _book.leak_seen.call():
+		var greeting: String = BEFORE_LEAK.get(who.name, "Taking the long way round?")
+		who.head.say_now(greeting)
+	elif not _book.boat_leaks.call():
 		var words: String = AFLOAT.get(who.name, "I saw the two of you out on the water.")
 		who.head.say_now(words)
 	elif who == _tom and who.global_position.distance_to(POT) > 4.0:

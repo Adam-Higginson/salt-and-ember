@@ -539,11 +539,7 @@ func _goal() -> String:
 	if book.lens_fitted:
 		return ""
 	if not hull.is_discovered():
-		if outing.guiding:
-			return "Go to the hideout with Clem"
-		if outing.active:
-			return "Find our red boat on the beach"
-		return "Take our boat out"
+		return "See if our little boat still floats"
 	if hull.is_repaired():
 		return "Take the oars" if not book.rowed else ""
 	if book.stores.is_empty():
@@ -601,6 +597,7 @@ func _build_boat() -> void:
 	hull = (load("res://scenes/prototype/first_voyage/repair/hull_repair.tscn")
 			as PackedScene).instantiate() as VoyageHullRepair
 	book.boat_leaks = func() -> bool: return not hull.is_repaired()
+	book.leak_seen = hull.is_discovered
 	rowing.boat.add_child(hull)
 	hull.add_child(discovery)
 	add_child(_view_at_boat)

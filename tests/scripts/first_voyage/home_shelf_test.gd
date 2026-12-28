@@ -47,6 +47,9 @@ func test_what_is_gathered_after_the_repair_is_not_offered_to_the_boat() -> void
 	var book: Logbook = Logbook.new()
 	for material: String in Logbook.MATERIALS:
 		book.boat_leaks = func() -> bool: return true
+		book.leak_seen = func() -> bool: return false
+		assert_str(book.kept_words(material)).not_contains("boat")
+		book.leak_seen = func() -> bool: return true
 		assert_str(book.kept_words(material)).contains("boat")
 		book.boat_leaks = func() -> bool: return false
 		assert_str(book.kept_words(material)).not_contains("boat")

@@ -38,5 +38,6 @@ twin: Only one way to find out.
 -> beach
 
 ~ beach
-twin: Come on, let’s get the bailer from the hut.
+twin: I left the bailer at the hideout. Let’s go down by the mill.
+twin: Then up through the garden gate. Think both our lanterns are still there?
 -> END
