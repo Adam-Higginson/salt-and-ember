@@ -4,12 +4,12 @@ extends "res://scripts/first_voyage/summit_departure.gd"
 const Nest = preload("res://scripts/first_voyage/crows_nest.gd")
 const NELL: CharacterParts = preload("res://data/characters/cast/nell.tres")
 
-const CALL := "res://assets/third_party/characters/nell/clips/candidates/009/clip.glb"
+const CALL := "res://assets/third_party/characters/nell/clips/candidates/011/clip.glb"
 const EYE := Vector3(0.5, 1.22, -2.04)
 
 var _near: float
 var _at_rail: bool = false
-var _performing: bool = false
+var _call_timer: SceneTreeTimer
 var _walkers: Dictionary[Node3D, CharacterModel] = {}
 var _moves: Array[Tween] = []
 var _nest: Node3D
@@ -147,38 +147,19 @@ func _join(ticket: int) -> void:
 	_camera.near = 8.3
 	_camera.fov = 11.0
 	if _nell.direct(&"Oak_Call", &"hold", 0.0, 0.16):
-		_perform()
+		# The last pose looks up at the twins for as long as the player reads.
+		_call_timer = get_tree().create_timer(_nell.clip_length(&"Oak_Call"))
 		await get_tree().create_timer(0.91).timeout
 	else:
 		_nell.turn_head(1.0, 0.32)
 
 
-func _perform() -> void:
-	_performing = true
-	await get_tree().create_timer(_nell.clip_length(&"Oak_Call") - 0.78).timeout
-	if _calling:
-		_nell.turn_head(1.0, 0.74)
-	await get_tree().create_timer(0.78).timeout
-	if _calling:
-		_nell.direct(&"Idle", &"loop", 0.0, 0.3)
-	_performing = false
-
-
 func _leave(ticket: int) -> void:
-	while _performing and talk.is_holding(ticket):
-		await get_tree().process_frame
+	if _call_timer != null and _call_timer.time_left > 0.0:
+		await _call_timer.timeout
 	if not talk.is_holding(ticket):
 		return
 	if _calling:
-		# Her eyes lead the turn home. Cut to the children before she steps off.
-		var path := Marker3D.new()
-		_nest.add_child(path)
-		path.position = _nell.position + Vector3(3.0, 0.8, -1.4)
-		_nell.watch = path
-		_nell.turn_head(1.0, 0.56)
-		await get_tree().create_timer(0.65).timeout
-		if not talk.is_holding(ticket):
-			return
 		_finish()
 	_camera.global_position = _nest.to_global(Vector3(-0.08, 1.36, 0.7))
 	_camera.look_at(_nest.to_global(Vector3(0.53, 0.92, -1.48)))

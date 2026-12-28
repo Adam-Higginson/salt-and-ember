@@ -27,7 +27,7 @@ twin: Imagine waking up and having a different island outside your window.
 nell: You two!
 @wait 2.93
 nell: Supper!
-@wait 1.24
+@wait 0.57
 twin: …That’s the second time she’s called.
 twin: We’d better go.
 -> END

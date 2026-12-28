@@ -21,10 +21,20 @@ def ease(t):
 
 def solve(body, spec, t):
     turns = body.locals_of("Idle", 0)
-    pose = O.Pose(body, turns, body.clips["Idle"][0]["Hips"][0], turns["Hips"])
-    # She draws breath before the hand reaches her cheek, then holds their gaze.
-    look = ease(t / .78) * ease((LENGTH - t) / .86)
-    breath = ease(t / .85) * ease((1.6 - t) / .65)
+    idle = body.clips["Idle"][0]
+    # Load the left boot first. Settle the hips under the ribcage as the arm drops.
+    weight = O.curve([(0, 0), (.43, 1), (1.55, .9), (2.62, .73), (LENGTH, .78)], t)
+    hips = idle["Hips"][0] + Vector((.052, -.014, .018)) * weight
+    pose = O.Pose(body, turns, hips, turns["Hips"])
+    for side, outward in (("Left", .32), ("Right", -.36)):
+        foot = side + "Foot"
+        at, rotation = idle[foot]
+        pose.limb(side + "UpperLeg", side + "LowerLeg", foot, at, Vector((outward, 0, 1)))
+        pose.set_turn(foot, rotation)
+    # Her arm comes down but the children still have her attention.
+    look = ease((t - .08) / .75)
+    breath = ease((t - .12) / .73) * ease((1.6 - t) / .65)
+    pose.turn("Chest", O.turned((0, 0, 1), 4 * weight))
     pose.turn("Chest", O.turned((1, 0, 0), -8 * look - 4 * breath))
     pose.turn("Neck", O.turned((1, 0, 0), -15 * look))
     pose.turn("Head", O.turned((1, 0, 0), -26 * look - 3 * breath))
@@ -35,8 +45,8 @@ def solve(body, spec, t):
              head + q @ Vector((-.12, -.095, .12)), q @ Vector((.06, .93, .3)),
              q @ Vector((1, -.05, .05)), Vector((-1, -.75, .15))),
             ("Left", ease(t / .76) * ease((3.32 - t) / .9),
-             pose.at["Hips"][0] + Vector((.205, .09, .06)),
-             Vector((-.35, -.9, .35)), Vector((-1, .4, .2)), Vector((1, -.25, -.6)))):
+             pose.at["Hips"][0] + Vector((.293, .094, .071)),
+             Vector((-.07, -.92, .36)), Vector((-1, .15, .06)), Vector((1, -.25, -.6)))):
         hand = side + "Hand"
         upper, lower = side + "UpperArm", side + "LowerArm"
         pose.limb(upper, lower, hand, wrist, pole)
@@ -48,7 +58,7 @@ def solve(body, spec, t):
             local = parent.inverted() @ pose.at[bone][1]
             pose.set_turn(bone, parent @ turns[bone].slerp(local, amount))
         if amount > 0:
-            O.close(body, pose, side, .13, amount)
+            O.close(body, pose, side, .13 if side == "Right" else .07, amount)
     return pose, {}
 
 
