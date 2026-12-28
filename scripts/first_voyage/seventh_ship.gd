@@ -4,6 +4,7 @@ extends Node3D
 signal telescope_opened
 
 const HOME: String = "res://scenes/prototype/first_voyage/home.tscn"
+const BeaconMatch = preload("res://scripts/first_voyage/beacon_match.gd")
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
 const GullIsland = preload("res://scripts/first_voyage/gulls_rest.gd")
 const BOX: PackedScene = preload("res://ui/dialogue_box.tscn")
@@ -61,15 +62,30 @@ func _ready() -> void:
 	world.add_child(gull)
 	gull.setup(world)
 	_frame(world)
+	var match_cut: BeaconMatch = BeaconMatch.new()
+	add_child(match_cut)
+	match_cut.set_up(cards, glass, world)
+	match_cut.brass_heard.connect(_brass)
+	watch.settle()
 	cards.go_on()
 	if not cards.is_over:
 		loading.hide()
 		await cards.finished
-	watch.settle()
+	var matched: bool = match_cut.matched
+	if not matched:
+		_cover.show()
+	await match_cut.follow_brig()
+	match_cut.queue_free()
 	await FrameSettle.wait(get_tree())
 	loading.queue_free()
 	cards.queue_free()
-	_open(world)
+	_open(world, matched)
+
+
+func _brass() -> void:
+	_cover.hide()
+	if ResourceLoader.exists(OPEN):
+		_play(load(OPEN) as AudioStream, -4.0)
 
 
 func _exit_tree() -> void:
@@ -120,7 +136,7 @@ func _frame(world: ReefWaters) -> void:
 	_view.add_child(_cover)
 
 
-func _open(world: ReefWaters) -> void:
+func _open(world: ReefWaters, matched: bool) -> void:
 	# Aim at the live brig, even when slow loading or a skip changed its position.
 	var ship: FarShip = world.get_node("FarWorld/Ships/ShipLeft") as FarShip
 	glass.look_at(ship.global_position + Vector3.UP * 9.0)
@@ -130,7 +146,7 @@ func _open(world: ReefWaters) -> void:
 	var clem: Person = (world.get_node("Islanders/Twin") as Crewmate).person
 	var bed: SoundBed = world.get_node("SoundBed") as SoundBed
 	create_tween().tween_property(bed, "hush", 0.0, 1.1)
-	if ResourceLoader.exists(OPEN):
+	if not matched and ResourceLoader.exists(OPEN):
 		_play(load(OPEN) as AudioStream, -4.0)
 	looking = true
 	telescope_opened.emit()
