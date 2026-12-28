@@ -36,6 +36,8 @@ const CLIPS: Dictionary[StringName, String] = {
 	&"Hook_Fly": "res://assets/placeholder/anims/hook/Hook_Fly.glb",
 	&"Hook_Stop": "res://assets/placeholder/anims/hook/Hook_Stop.glb",
 	&"Hook_Hang": "res://assets/placeholder/anims/hook/Hook_Hang.glb",
+	&"Hook_Shimmy": "res://assets/placeholder/anims/hook/Hook_Shimmy.glb",
+	&"Hook_Shimmy_L": "res://assets/placeholder/anims/hook/Hook_Shimmy_L.glb",
 	&"Hook_Climb": "res://assets/placeholder/anims/hook/Hook_Climb.glb",
 	&"Hook_Kick": "res://assets/placeholder/anims/hook/Hook_Kick.glb",
 	&"Hook_Kick_L": "res://assets/placeholder/anims/hook/Hook_Kick_L.glb",
@@ -284,7 +286,7 @@ func _physics_process(delta: float) -> void:
 			if _time >= TAUT_SECONDS:
 				_weight = null
 				# Only now does the other hand let go.
-				_guns[1 - _firing].reel(YANK_PULSE)
+				_drop_first()
 				_enter(State.PULLING)
 				# The ring rang out at contact. Feel the winch pull at this end now.
 				_sound(STOP_SOUND, _hand(), 0.62, -3.0)
@@ -713,8 +715,7 @@ func _arrive() -> void:
 	HookLauncher.rumble(0.5, 0.9 * weight, LAND_PULSE)
 	_sound(STOP_SOUND, player.global_position + Vector3.UP, 0.75)
 	sneaker.burst(LAND_NOISE)
-	if _caught.kind == HookCatch.Kind.LAND \
-			or player.test_move(player.global_transform, Vector3.DOWN * STANDS):
+	if _caught.kind == HookCatch.Kind.LAND or _has_ground_below():
 		if _caught.kind == HookCatch.Kind.LAND:
 			_look_to_the_next()
 		release(0.0, 0.0, LAND_PULSE)
@@ -733,6 +734,11 @@ func _arrive() -> void:
 	_anchor = _caught
 	_play(&"Hook_Stop", &"hold")
 	_enter(State.HANGING)
+
+
+# Whether there's something right under your feet to stand on, rather than hang.
+func _has_ground_below() -> bool:
+	return player.test_move(player.global_transform, Vector3.DOWN * STANDS)
 
 
 func _hang(delta: float) -> void:
@@ -838,6 +844,11 @@ func _carry_second(delta: float) -> void:
 	_firing = _second_gun
 	_hauling = true
 	_take_player()
+
+
+# The hand that was holding you lets go, now the other one has you.
+func _drop_first() -> void:
+	_guns[1 - _firing].reel(YANK_PULSE)
 
 
 func _drop_second() -> void:
@@ -1244,6 +1255,19 @@ func _hand_shape(side: int, raised: bool) -> HookPose.Shape:
 	return HookPose.Shape.READY
 
 
+func _is_arm_up() -> bool:
+	return is_aiming() or state == State.OUT or _second != null
+
+
+# Where the arm that's up points.
+func _sight_line() -> Vector3:
+	if state == State.OUT:
+		return _caught.point - _hand()
+	if _second != null:
+		return _second.point - _hand()
+	return -player.camera_rig.camera.global_basis.z
+
+
 # The arm up while aiming, and the body along the line in flight.
 func _strike_pose(delta: float) -> void:
 	if _character == null or _character.skeleton == null:
@@ -1260,7 +1284,7 @@ func _strike_pose(delta: float) -> void:
 			return
 		if not _character.hands_placed.is_connected(_place_guns):
 			_character.hands_placed.connect(_place_guns)
-	var raised: bool = is_aiming() or state == State.OUT or _second != null
+	var raised: bool = _is_arm_up()
 	_pose.amount = move_toward(_pose.amount, 1.0 if raised else 0.0, delta * 9.0)
 	var still: bool = player.travel.length() < 0.2 and not _hanging and player.is_on_floor()
 	_pose.braced = move_toward(_pose.braced, 1.0 if still else 0.0, delta * 6.0)
@@ -1271,12 +1295,7 @@ func _strike_pose(delta: float) -> void:
 	var shapes: Array[HookPose.Shape] = [_hand_shape(0, raised), _hand_shape(1, raised)]
 	_pose.advance(delta, shapes)
 	if raised:
-		var sight: Vector3 = -player.camera_rig.camera.global_basis.z
-		if state == State.OUT:
-			sight = _caught.point - _hand()
-		elif _second != null:
-			sight = _second.point - _hand()
-		_pose.up = rad_to_deg(sight.angle_to(Vector3.DOWN)) - 90.0
+		_pose.up = rad_to_deg(_sight_line().angle_to(Vector3.DOWN)) - 90.0
 	var lean: float = 0.0
 	if state in [State.TAUT, State.PULLING]:
 		var line: Vector3 = _caught.point - _hand()

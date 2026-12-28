@@ -25,6 +25,29 @@ enum Model {
 @export_range(5.0, 80.0) var slow_haul: float = 30.0
 @export_range(1.0, 14.0) var slow_winch_speed: float = 6.0
 
+@export_group("Reeling in a swing")
+## A short press while you swing takes in some chain, and you go round faster for it. For
+## how long before the winch hauls you straight in instead, in seconds.
+@export_range(0.0, 1.0, 0.05) var reel_for: float = 0.3
+## How fast it takes chain in, in metres per second.
+@export_range(1.0, 15.0, 0.5) var reel_speed: float = 6.0
+## Swinging slower than this, the winch just hauls, in metres per second.
+@export_range(0.0, 15.0, 0.5) var reel_from: float = 5.0
+
+@export_group("Both claws")
+## Whether the winch goes on hauling you while the other claw is on its way out.
+@export var haul_on: bool = true
+## Pressed too soon for a claw, the shot waits this long for one to be free, in seconds.
+@export_range(0.0, 1.0, 0.05) var remember_press: float = 0.35
+## Aiming, and with the holds at least this far apart as you see them, the second claw
+## doesn't let go of the first: you hang between them, in degrees.
+@export_range(30.0, 150.0, 5.0) var between_from: float = 60.0
+## How hard both winches throw you through the gap, and the fastest you come out of it.
+@export_range(10.0, 100.0, 1.0) var sling_haul: float = 26.0
+@export_range(8.0, 21.0, 0.5) var sling_speed: float = 18.0
+## How fast pulling back lets the chains out, in metres per second.
+@export_range(0.0, 12.0, 0.5) var draw_back: float = 5.0
+
 @export_group("In the air")
 ## How much speed the air takes: speed squared times this, in metres per second per second.
 @export_range(0.0, 0.05) var air_drag: float = 0.006
@@ -59,6 +82,24 @@ enum Model {
 @export_group("Camera")
 ## How much further up you can look with the launchers in your hands, in degrees.
 @export_range(0.0, 60.0, 1.0) var look_up: float = 50.0
+## How much of that the lens does by itself, in degrees. Less puts the camera lower down
+## behind you; more puts you lower in the picture.
+@export_range(0.0, 45.0, 1.0) var head_tilt: float = 22.0
+## How much further back the camera goes while you're off the ground, in metres.
+@export_range(0.0, 4.0, 0.1) var stand_back: float = 1.0
+## Looking up from the ground, how near the camera the grass parts, in metres.
+@export_range(0.0, 5.0, 0.1) var grass_parts: float = 2.4
+
+@export_group("On the chain")
+## How fast you go up a chain by hand, and slide down it, in metres per second.
+@export_range(0.0, 5.0, 0.1) var shimmy_up: float = 1.4
+@export_range(0.0, 8.0, 0.1) var shimmy_down: float = 3.0
+## How near the claw your hands can take you, in metres from it to your chest.
+@export_range(0.8, 3.0, 0.1) var shimmy_least: float = 1.2
+## How hard your feet push you along a wall you hang against, in metres a second each second.
+@export_range(0.0, 30.0, 0.5) var wall_push: float = 15.0
+## How quickly your feet steady you there once you stop pushing. 0 lets you swing on.
+@export_range(0.0, 6.0, 0.1) var wall_steady: float = 1.5
 
 @export_group("Climbing")
 ## Looking up a face, how far above you the claw goes for a hold, in metres. 0 takes only

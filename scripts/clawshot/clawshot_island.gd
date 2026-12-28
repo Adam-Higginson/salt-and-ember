@@ -47,6 +47,21 @@ func _ready() -> void:
 	get_node(^"ClemComesAlong").set_physics_process(false)
 	LentTool.take_up(walk.player, Grapple.TOOL)
 	begin_at(StringName(start_at))
+	_let_claws_pull.call_deferred()
+
+
+# The island's own things, given to a claw to pull about. Only here: the island in the
+# story keeps its barrels where they are.
+func _let_claws_pull() -> void:
+	for node: Node in find_children("Barrel_*", "StaticBody3D", true, false):
+		LooseThing.from(node as StaticBody3D, 0.4)
+	var tower: BellTower = get_tree().get_first_node_in_group(BellTower.GROUP) as BellTower
+	if tower != null:
+		ClawBells.on(tower)
+	for mill: Node in get_tree().get_nodes_in_group(&"watermill"):
+		var wheel: Node3D = mill.get_node_or_null(^"Wheel") as Node3D
+		if wheel != null:
+			ClawWheel.on(wheel, Vector3.RIGHT, 1.5)
 
 
 # Nobody is sending you anywhere, so no note says where to go next. The note is made
