@@ -247,6 +247,8 @@ func _add_swimming() -> void:
 	spray.splashes.drop_sizes = Vector2(0.014, 0.028)
 	spray.splashes.drops_per_splash = 8
 	optics.take_splashes(spray.splashes)
+	for thrown: Node in spray.splashes.find_children("*", "MultiMeshInstance3D", true, false):
+		optics.unseen_from_under(thrown as GeometryInstance3D)
 	add_child(spray)
 	# Close to the lens, the drops the rocks throw would be as big as eggs.
 	spray.splashes.drop_sizes = Vector2(0.008, 0.02)

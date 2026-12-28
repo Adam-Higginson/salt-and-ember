@@ -17,12 +17,23 @@ uniform float shade = 0.90;
 uniform float lets_light_through = 0.0;
 // A solid rock: crusted on top, and seen through from inside, where only the camera ever is.
 uniform float rock = 0.0;
+// Growth that ducks out of the lens's way, and the box the model fills.
+uniform float tuck = 0.0;
+uniform vec3 bulk_middle = vec3(0.0);
+uniform vec3 bulk_half = vec3(0.5);
 
 varying vec3 v_world;
 varying vec3 v_tint;
 varying vec3 v_facing;
 
 void vertex() {
+	// Dots through layers of coral are a mess to look at. Each piece instead draws back into its
+	// own foot, smoothly, as the lens nears it. The main camera, so that its shadow agrees.
+	if (tuck > 0.5) {
+		vec3 eye = (inverse(MODEL_MATRIX) * vec4(MAIN_CAM_INV_VIEW_MATRIX[3].xyz, 1.0)).xyz;
+		float gap = length(max(abs(eye - bulk_middle) - bulk_half, vec3(0.0))) * length(MODEL_MATRIX[0].xyz);
+		VERTEX *= smoothstep(0.15, 1.7, gap);
+	}
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float free = COLOR.a * step(0.0001, sway);
 	if (free > 0.0) {
@@ -57,15 +68,15 @@ void fragment() {
 	vec3 paint = COLOR.rgb * v_tint * shade;
 	paint *= 1.0 + (stroke - 0.5) * 2.0 * brush_depth;
 	// Anything right up against the lens steps out of the picture, a dot at a time.
-	float close_to = smoothstep(0.6, 2.2, length(VERTEX));
+	float close_to = tuck > 0.5 ? 1.0 : smoothstep(0.6, 2.2, length(VERTEX));
 	// And so does whatever comes between the lens and the swimmer.
 	vec3 to_them = (VIEW_MATRIX * vec4(swimmer_at, 1.0)).xyz;
 	float how_far = length(to_them);
 	if (how_far < 8.0) {
 		float along = dot(VERTEX, to_them) / (how_far * how_far);
 		float aside = length(VERTEX - to_them * along);
-		float between = smoothstep(0.0, 0.1, along) * (1.0 - smoothstep(0.72, 0.92, along));
-		close_to = min(close_to, 1.0 - between * (1.0 - smoothstep(0.45, 1.0, aside)));
+		float between = smoothstep(0.0, 0.1, along) * (1.0 - smoothstep(0.90, 0.97, along));
+		close_to = min(close_to, 1.0 - between * (1.0 - smoothstep(0.66, 0.9, aside)));
 	}
 	if (close_to < 0.999 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))))
 			> close_to) {

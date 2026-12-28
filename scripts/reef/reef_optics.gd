@@ -33,7 +33,7 @@ const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
 ## front of. Well under, there's nothing to be seen of them.
 ## How far under the eye is, in metres, when what stands above the sea stops being drawn: it would
 ## show through the surface, which is only a window straight up.
-const UNDER_IT: float = 0.04
+const UNDER_IT: float = 0.0
 
 var hide_when_under: Array[Node] = []
 # By instance id: something here may be freed while it is held.
@@ -138,6 +138,8 @@ func _process(delta: float) -> void:
 		# Down past the lip nothing stirs the water, and you can see a long way into the dark.
 		var clear: float = lerpf(1.0, clear_deep, smoothstep(9.0, 24.0, camera_depth))
 		_lens.set_shader_parameter(&"murk", look.murk * clear)
+		_lens.set_shader_parameter(&"eye_below", camera_depth)
+		_under.set_shader_parameter(&"eye_below", camera_depth)
 		_lens.set_shader_parameter(&"swimmer_at", swimmer.player.get_global_transform_interpolated()
 				* (Vector3.UP * ReefSwimmer.MIDDLE) if swimmer != null else Vector3.UP * 1000.0)
 		_lens.set_shader_parameter(&"need", swimmer.need() if swimmer != null else 0.0)

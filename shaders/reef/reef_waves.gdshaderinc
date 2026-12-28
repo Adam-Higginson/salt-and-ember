@@ -50,3 +50,10 @@ vec3 surface_shape(vec2 spot) {
 float surface_at(vec2 spot) {
 	return surface_shape(spot).x;
 }
+
+// How far under the water this pixel's own bit of the lens is, in metres. [ahead] is how squarely
+// the look goes forward, 1 in the middle of the picture. A hand's width out, so the line has depth.
+float lens_under(vec3 eye, vec3 ray, float ahead) {
+	vec3 glass = eye + ray * 0.11 / max(ahead, 0.2);
+	return surface_at(glass.xz) - glass.y;
+}

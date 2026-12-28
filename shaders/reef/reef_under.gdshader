@@ -12,6 +12,8 @@ uniform sampler2D distances : hint_depth_texture, filter_nearest, repeat_disable
 uniform sampler2D detail_a : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail_b : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float eye_opens = 1.0;
+// How far the eye is under the water, in metres: less than 0 above it.
+uniform float eye_below = 1.0;
 uniform float ripple = 0.34;
 uniform vec3 sky_glow : source_color = vec3(0.7, 0.6, 0.7);
 // The sky's own colours, for where the bent look goes off the edge of the picture.
@@ -61,6 +63,14 @@ void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 sight = normalize(v_spot - eye);
 	float far = distance(v_spot, eye);
+	// With the eye at the line, the lens says which pixels are under: only they see this.
+	float wet = 1.0;
+	if (abs(eye_below) < 0.2) {
+		wet = smoothstep(-0.002, 0.002, lens_under(eye, sight, VIEW.z));
+		if (wet <= 0.0) {
+			discard;
+		}
+	}
 	vec3 shape = surface_shape(v_spot.xz);
 	vec2 uv = v_spot.xz * 0.16;
 	vec2 small = (texture(detail_a, uv + vec2(0.026, 0.017) * TIME).xy
@@ -125,5 +135,5 @@ void fragment() {
 	vec3 from = vec3(eye.x, min(eye.y - v_spot.y, -0.001), eye.z);
 	colour *= exp(-(soak + murk) * far);
 	// The haze between and the shafts in it are the lens's, already there: this only adds to them.
-	ALBEDO = colour * eye_opens;
+	ALBEDO = colour * eye_opens * wet;
 }
