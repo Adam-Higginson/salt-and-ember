@@ -163,7 +163,7 @@ const WORN_ROUND: float = 8.0
 
 ## How far each plant spreads from its middle, for every metre it is tall.
 const SPREADS: Dictionary[String, float] = {
-	FERN_BANK: 1.6, GRASS: 0.45, FOXGLOVE: 0.32, COW_PARSLEY: 0.4}
+	FERN_BANK: 1.9, GRASS: 0.45, FOXGLOVE: 0.32, COW_PARSLEY: 0.4}
 ## Steeper than this a plant is not laid along the ground any further: it is sunk instead.
 const STEEPEST: float = 1.3
 const STEEPEST_GRASS: float = 2.4
