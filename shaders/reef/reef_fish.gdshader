@@ -56,7 +56,7 @@ void fragment() {
 	float side = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	vec3 shine = vec3(0.75, 0.88, 0.92) * flash * side * side * smoothstep(0.12, 0.55, luma) * 0.55 * flash_light * tint;
 	EMISSION = COLOR.rgb * glow_colour * glow * smoothstep(0.3, 0.65, luma) + shine;
-	vec3 carries = mix(vec3(1.0), vec3(2.6, 1.7, 1.0), smoothstep(3.0, 14.0, length(VERTEX)));
+	vec3 carries = mix(vec3(0.7), vec3(3.0, 1.6, 0.8), smoothstep(2.0, 14.0, length(VERTEX)));
 	EMISSION += glow_colour * glow_body * carries;
 }
 

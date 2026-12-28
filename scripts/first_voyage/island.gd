@@ -13,6 +13,10 @@ const HOME: String = "res://scenes/prototype/first_voyage/home.tscn"
 const LOOKOUT: Vector3 = Vector3(-6.7, 40, 67.5)
 const BEACH: Vector3 = Vector3(-16.7, 0, 8.3)
 const RETURN_SECONDS: float = 1.6
+## How long into a swim it says how to dive and rise, and how much breath is left when it says so
+## again.
+const HINT_SECONDS: float = 7.0
+const SHORT_OF_BREATH: float = 0.34
 const RINGS: Vector3 = Vector3(-16.7, 0, -13)
 
 @export var continue_voyage: bool = true
@@ -42,6 +46,7 @@ var _has_turned: bool = false
 var _page_step: StickStep = StickStep.new()
 var _last_save: float = 0.0
 var _return_time: float = 0.0
+var _swimming_for: float = 0.0
 var _settling: int = 0
 
 
@@ -166,12 +171,14 @@ func _physics_process(delta: float) -> void:
 		_save()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _ready_to_play:
 		return
 	if hut.viewing():
 		notes.prompt.text = "%s   Lower the glass" % InputGlyphs.name_of(&"interact")
 		return
+	notes.prompt.modulate.a = 1.0
+	_swimming_for = _swimming_for + delta if world.swimmer.is_swimming() else 0.0
 	notes.objective.text = _goal()
 	if not _aboard() and not book.lens_found and not hull.is_repaired() and (not _discovered() \
 			or not book.stores.is_empty()):
@@ -193,6 +200,8 @@ func _process(_delta: float) -> void:
 		notes.prompt.text = days.rest.choosing_prompt()
 		return
 	var action: String = _action()
+	if action.is_empty() and _swimming_for > 0.0 and not _aboard():
+		notes.prompt.modulate.a = _swimming_hint()
 	notes.prompt.text = _hint() if action.is_empty() else "%s   %s" % [
 			InputGlyphs.name_of(&"interact"), action]
 
@@ -346,6 +355,7 @@ func _load_checkpoint() -> bool:
 	gull.set_taken(book.lens_found)
 	# One voyage at sea loaded over another doesn't take the oars again, so nothing has said.
 	days.mate.place()
+	days.story.all_back()
 	return true
 
 
@@ -385,6 +395,13 @@ func _goal() -> String:
 	if book.stores.is_empty():
 		return "Find a way to seal the leak"
 	return "Patch the boat at the cove"
+
+
+# How plainly to say how to swim: at first, then out of the way of the view, and again once
+# breath is short.
+func _swimming_hint() -> float:
+	return maxf(1.0 - smoothstep(HINT_SECONDS, HINT_SECONDS + 1.0, _swimming_for),
+			1.0 - smoothstep(SHORT_OF_BREATH, SHORT_OF_BREATH + 0.06, world.swimmer.breath))
 
 
 func _hint() -> String:

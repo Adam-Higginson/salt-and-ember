@@ -39,6 +39,8 @@ const FRIEND_REST: float = 12.0
 const TRUST_AFTER: float = 3.0
 const STAGE: float = 6.0
 const FOLLOWS_WITHIN: float = 7.0
+## A patient shoal stays this far in front of whoever follows, in metres.
+const KEEPS_AHEAD: float = 5.0
 ## How far they'll come to food on the water, in metres.
 const SMELLS: float = 11.0
 
@@ -83,6 +85,8 @@ var _swirl: float = 0.0
 var _spin: float = 0.7
 var _last_heading: Vector3 = Vector3.FORWARD
 var _trust: float = 0.0
+# What each fish adds to its own pace to keep up while they lead a quick swimmer.
+var _hurry: float = 0.0
 var _left_behind: float = 0.0
 var _stage: Vector3 = Vector3.ZERO
 var _meal: Vector3 = Vector3.INF
@@ -316,11 +320,17 @@ func _decide(delta: float) -> void:
 	_look_for_food(delta)
 	var goal: Vector3 = _wandering()
 	var pace: float = plan.cruise * 0.8
+	_hurry = 0.0
 	if plan.leads:
 		var led: bool = _lead(delta)
 		if led:
 			goal = _stage
 			pace = plan.cruise * 2.2
+			if plan.patient and errand == Errand.LEADING and _follower_gap() < KEEPS_AHEAD:
+				# A quick swimmer never overtakes them, or loses them behind.
+				pace = clampf(watcher.velocity.length() * 1.2, pace, maxf(plan.dart, plan.calm))
+				# The fish go at the shoal's own pace too, or they string out behind it.
+				_hurry = pace - plan.cruise * 0.55
 	if _meal.is_finite():
 		goal = _meal + Vector3.DOWN * 0.35
 		pace = plan.cruise * 1.8
@@ -436,7 +446,7 @@ func _lead(delta: float) -> bool:
 				_stage = _stage.move_toward(plan.leads_to, STAGE)
 		Errand.THERE:
 			_stage = plan.leads_to
-			_left_behind += delta
+			_left_behind = 0.0 if with and plan.patient else _left_behind + delta
 			if _left_behind > 20.0:
 				errand = Errand.BACK
 		Errand.BACK:
@@ -445,6 +455,12 @@ func _lead(delta: float) -> bool:
 			if centre.distance_to(plan.home) < 1.0:
 				errand = Errand.HOME
 	return errand != Errand.HOME
+
+
+func _follower_gap() -> float:
+	if watcher == null or not watcher.in_water:
+		return INF
+	return watcher.position.distance_to(centre)
 
 
 # --- The fish -----------------------------------------------------------------------------
@@ -515,7 +531,7 @@ func _move_slice(first: int, delta: float) -> void:
 		# A little of its own mind.
 		wish += Vector3(sin(_clock * 0.9 + i * 1.3), sin(_clock * 0.7 + i * 2.1) * 0.4,
 				cos(_clock * 0.8 + i * 1.7)) * 0.16
-		pace *= clampf(0.55 + gap * 0.5, 0.55, 2.4)
+		pace = pace * clampf(0.55 + gap * 0.5, 0.55, 2.4) + _hurry
 		if is_friends:
 			pace = minf(speed + gap * 1.8, plan.dart)
 		if there:

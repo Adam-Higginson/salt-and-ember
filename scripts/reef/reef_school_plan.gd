@@ -30,7 +30,8 @@ extends Resource
 @export var shelters: PackedVector3Array = PackedVector3Array()
 ## A swimmer slower than this is a calm one to them, in metres a second.
 @export var calm: float = 2.6
-## Whether they go on trusting somebody who has stopped to look at them.
+## Whether they go on trusting somebody who has stopped to look at them, keep ahead of a quick
+## one, and stay for as long as they have company where they led to.
 @export var patient: bool = false
 ## Whether swimming gently among them makes friends: they come along.
 @export var befriends: bool = false

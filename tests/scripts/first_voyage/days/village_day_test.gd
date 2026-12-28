@@ -269,6 +269,19 @@ func test_bees_stirred_up_at_dusk_go_home_quiet() -> void:
 	_run.days.life.show_now()
 	assert_bool(swarm.angry.playing).is_false()
 	assert_float(swarm.alarm).is_equal(0.0)
+	assert_float(swarm.angry.volume_db).is_equal(BeeSwarm.ANGRY_DB.x)
+
+
+func test_the_cove_and_the_quay_are_joined_along_the_shore() -> void:
+	var cove: Vector3 = DayRowing.BEACH
+	var quay: Vector3 = Vector3(25.0, 1.62, 9.5)
+	var length: float = 0.0
+	var from: Vector3 = cove
+	for point: Vector3 in _run.days.village.paths.route_in_world(cove, quay):
+		length += from.distance_to(point)
+		from = point
+	assert_float(length).is_greater(0.0)
+	assert_float(length).is_less(cove.distance_to(quay) * 1.6)
 
 
 func test_the_lantern_fish_are_made_for_the_jetty() -> void:

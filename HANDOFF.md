@@ -15,6 +15,4 @@ Clem in and out of the boat, lantern fish after dark, a journal section, saves, 
 
 - Join it with the new hut and landing, and with the economy branch (both in the README).
 - Nobody has played it or listened to it by hand.
-- Reviewers' ideas not taken up: hold the shoal a little higher in view while it leads; fade "Dive / Rise"
-  after a few seconds; Bea stands about 40 cm into the lavender; Clem crosses a little bare rock on the way
-  to the bridge.
+- Boarding and landing are instant for the player and so for Clem: that belongs to the boat, which wasn't part of this.

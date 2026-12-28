@@ -20,7 +20,7 @@ Lie down in the twins' hut, or sit by the cove fire, at the end of the jetty or 
 
 Everybody has work, a midday meal in company, an evening and a door to go in at. Leaving work is staggered from 4 pm to 9.45 pm. Windows dim about half an hour after the last person in a house is home.
 
-- **Clem** is at the boat from the morning, eats by the cove fire, walks round to the jetty to watch the lamps come on, then home to Nell's.
+- **Clem** is at the boat from the morning, eats by the cove fire, walks along the shore and over the bridge to the jetty to watch the lamps come on, then home to Nell's.
 - **Tom** mends nets, minds the pitch pot, and looks at the weather from the jetty at dusk.
 - **Bea** tends her beds, and walks down to the quay when the work is done.
 - **Tom, Kit and Otis** sleep in the jetty cottage; **Bea, Sol and Fern** at the garden cottage; **Ada, Len and May** at the porch; **Jo, Tess and Dot** in the field cottage; **Mara, Ash and Ivo** on the ridge.
@@ -30,7 +30,7 @@ If Clem isn't by the boat you can still row, alone.
 
 ## After dark
 
-The gulls go out to roost and the bees go home; crickets and the owls take over. While the bees sleep nobody minds the comb, so the wax can be had without berries. When the lamps are lit the lantern fish come up from the deep and glow off the end of the jetty. Swim with them gently and they lead you to the drowned lanterns; they don't mind you stopping to look. They are the only gold fish: the others lose their silver in the dark. Nobody sends you: Clem may notice the light from the jetty at dusk.
+The gulls go out to roost and the bees go home; crickets and the owls take over. While the bees sleep nobody minds the comb, so the wax can be had without berries. When the lamps are lit the lantern fish come up from the deep and glow off the end of the jetty. Swim with them gently and they lead you to the drowned lanterns; they keep just ahead of a quick swimmer, don't mind you stopping to look, and stay as long as you do. They are the only gold fish: the others lose their silver in the dark. Nobody sends you: Clem may notice the light from the jetty at dusk.
 
 ## The journal
 

@@ -118,6 +118,8 @@ func _on_rested(_spot: RestSpot, _asleep: bool) -> void:
 	_show_the_hour(0.0, true)
 	if sky.dark < 0.5 and clock.now() < 8 * 60:
 		life.wake_the_gulls(DayRest.IN_THE_DARK)
+	else:
+		life.hush_the_gulls()
 	worth_keeping.emit()
 	_write(DayPages.RESTED)
 

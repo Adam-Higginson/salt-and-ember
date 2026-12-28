@@ -10,8 +10,8 @@ extends RefCounted
 
 signal began(id: StringName)
 signal finished(id: StringName)
-## Another voyage was loaded in the middle of it. Whatever is directing it must stop,
-## and do no more than that: the rest of the voyage is still being put back.
+## Another voyage was loaded in the middle of it. Told once that
+## voyage is all back, so whatever was directing the story can stop and put itself away.
 signal cancelled(id: StringName)
 signal waiting_changed
 
@@ -25,6 +25,7 @@ var minute: float = 0.0
 var _clock: VoyageClock
 var _village: VillageDay
 var _cast: Array[StringName] = []
+var _cut_short: StringName = &""
 
 
 func setup(clock: VoyageClock, village: VillageDay) -> void:
@@ -95,6 +96,14 @@ func restore(data: Dictionary) -> void:
 			if not story.is_empty() and not waiting.has(story):
 				waiting.append(story)
 	waiting_changed.emit()
+	if not id.is_empty():
+		_cut_short = id
+
+
+## The rest of the voyage is back too: says which story that cut short, if any.
+func all_back() -> void:
+	var id: StringName = _cut_short
+	_cut_short = &""
 	if not id.is_empty():
 		cancelled.emit(id)
 

@@ -33,7 +33,7 @@ One clock, a sky for every hour, and a village with a timetable, for First Voyag
 Everything that depends on where they are is a marker in `village_day.tscn`:
 
 - `Rest/HutBed` (where you wake; its -Z is the way you look), `Rest/HutPorchLight`, `Rest/Cove`, `Rest/JettyEnd`, `Rest/GullsRest`.
-- `Clem/Boat`, `Clem/Lunch`, `Clem/BoatAgain`: where Clem works. `Links`: the way down to the cove.
+- `Clem/Boat`, `Clem/Lunch`, `Clem/BoatAgain`: where Clem works. `Links`: the way down to the cove, and along the shore from there to the quay. Waypoints in `Links` meet painted paths by themselves, but not each other: link those by name.
 - `rowing_mate.gd` has `AT_THE_COVE` and `ON_THE_JETTY`, worked out from `DayRowing`'s own points.
 
 ## For the story
@@ -45,7 +45,7 @@ island.days.story.finish()                           # the day goes on from wher
 island.days.story.finish(21 * 60)                    # or from nine at night, if hours went by
 ```
 
-`finish(minute)` puts the village where it should be at once, so call it behind a cut or a fade. Do the same with `begin` and `finish()` if anybody in the cast is indoors at that hour: they appear on their own step, and go back in at once if nobody moved them. A voyage put away in the middle offers the story again when it is loaded, first in `waiting`. Loading over a running story sends `cancelled(id)`: whatever is directing it must stop there. It has only been tested with a stand-in: nothing in the story uses it yet.
+`finish(minute)` puts the village where it should be at once, so call it behind a cut or a fade. Do the same with `begin` and `finish()` if anybody in the cast is indoors at that hour: they appear on their own step, and go back in at once if nobody moved them. A voyage put away in the middle offers the story again when it is loaded, first in `waiting`. Loading over a running story sends `cancelled(id)`, once the loaded voyage is all in place: whatever was directing it must stop there. It has only been tested with a stand-in: nothing in the story uses it yet.
 
 ## Edits to shared files
 

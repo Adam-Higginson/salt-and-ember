@@ -205,6 +205,11 @@ func wake_the_gulls(after: float) -> void:
 	_dawn = -after
 
 
+## Night has come round again before they had finished.
+func hush_the_gulls() -> void:
+	_dawn = INF
+
+
 func _wake_the_gulls(delta: float) -> void:
 	if _was_dark >= 0.5 and _sky.dark < 0.5 and _was_dark - _sky.dark < 0.1:
 		_dawn = 0.0
@@ -323,6 +328,7 @@ func _send_home(bees: Node3D, home: bool) -> void:
 		swarm.settle()
 		if swarm.angry != null:
 			swarm.angry.stop()
+			swarm.angry.volume_db = BeeSwarm.ANGRY_DB.x
 
 
 # Overhead wherever you are, indoors or out: these are for waking up to.
