@@ -6,6 +6,7 @@ uniform vec4 wave_b[4];
 uniform float wave_time = 0.0;
 uniform vec4 calm_pools[2];
 uniform sampler2D bed_map : repeat_disable, filter_linear;
+#include "res://shaders/reef/reef_surf.gdshaderinc"
 
 float waves_left(vec2 spot) {
 	float still = 0.0;
@@ -40,6 +41,9 @@ vec3 surface_shape(vec2 spot) {
 		got.x += tall * sin(phase);
 		got.yz += wave_a[i].xy * tall * wave_a[i].z * cos(phase);
 	}
+	float rolling = surf_at(spot).level;
+	got.x += rolling;
+	got.yz += surf_slope(spot, rolling);
 	return got;
 }
 

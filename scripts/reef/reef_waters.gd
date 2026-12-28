@@ -12,6 +12,9 @@ enum Hour { MIDDAY, LATE_AFTERNOON, SUNSET, OVERCAST, MOONLIGHT, UNSETTLED }
 
 const GROUND: String = "res://data/terrain/home_reef"
 const BED_PAINT: String = "res://shaders/reef/reef_ground.gdshaderinc"
+## What that paint needs to know the waves by, put in before it.
+const BED_READS: String = "uniform sampler2D bed_map : repeat_disable, filter_linear;\n" \
+		+ "#include \"res://shaders/reef/reef_surf.gdshaderinc\"\n"
 const LOOKS: Array[String] = [
 	"res://data/reef/looks/midday.tres", "res://data/reef/looks/late_afternoon.tres",
 	"res://data/reef/looks/sunset.tres", "res://data/reef/looks/overcast.tres",
@@ -54,12 +57,16 @@ var spray: ReefSpray
 var life: ReefLife
 var _own_waves: WaveSettings
 var _own_looks: Array[EveningLook] = []
+# Where voyages were kept before the reef, to be put back on the way out.
+var _voyages: String = ""
+var _played: float = 0.0
 
 @onready var _evening: EveningLight = $EveningLight
 @onready var _storm: IslandStorm = $IslandStorm
 
 
 func _enter_tree() -> void:
+	_put_the_voyages_away()
 	var preset: BeatPreset = BeatPreset.new()
 	preset.home_entry = BeatPreset.HomeEntry.ASHORE
 	preset.flags = {
@@ -97,6 +104,21 @@ func _ready() -> void:
 	go_to(start_at)
 	# The walk stands them on the jetty itself, and gives them their feet a moment later.
 	walk.came_ashore.connect(_begin, CONNECT_ONE_SHOT)
+
+
+func _exit_tree() -> void:
+	VoyageSlots.prefix = _voyages
+	VoyageSlots.use(VoyageSlots.current, _played)
+
+
+# Nothing is saved here, but the pause screen would still load the player's own voyage over
+# the one they have. So the reef looks for voyages where there are none: no save to pick, no quick
+# save, and nothing of theirs within reach.
+func _put_the_voyages_away() -> void:
+	_voyages = VoyageSlots.prefix
+	_played = VoyageSlots.seconds_played()
+	VoyageSlots.prefix = _voyages + "_reef_none"
+	VoyageSlots.use(VoyageSlots.current)
 
 
 func _begin() -> void:
@@ -174,8 +196,10 @@ func _paint_the_bed(ground: Terrain3D) -> void:
 		return
 	var joined: Shader = Shader.new()
 	joined.code = shader.code.strip_edges().trim_suffix("}") + '#include "%s"\n}\n' % BED_PAINT
+	joined.code = joined.code.replace("void fragment()", BED_READS + "void fragment()")
 	own.shader_override = joined
 	ground.material = own
+	(sea as ReefSea).wet_the_sand(own)
 
 
 func _add_swimming() -> void:
@@ -253,6 +277,7 @@ func _add_swimming() -> void:
 	guide.name = "Guide"
 	guide.swimmer = swimmer
 	guide.hud = walk.hud as Hud3D
+	guide.words = get_node(^"Meter/KeyHint") as KeyHint
 	add_child(guide)
 
 

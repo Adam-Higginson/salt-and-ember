@@ -48,6 +48,37 @@ func test_the_reef_gives_back_what_it_borrows() -> void:
 	assert_bool(FileAccess.file_exists(test_save)).is_false()
 
 
+# The pause screen loads over the player's voyage once they say yes, so the reef keeps theirs out
+# of its reach, and gives it back.
+func test_the_reef_keeps_real_voyages_out_of_reach() -> void:
+	use_test_saves()
+	erase_test_save()
+	var theirs: Dictionary = SaveGame.capture(null, 1.0)
+	assert_bool(VoyageSlots.keep(VoyageSlots.Kind.QUICK, theirs, SaveGame.SHIP)).is_true()
+	var quick: String = VoyageKeeper.quick_file()
+	var main: String = SaveGame.path
+	VoyageSlots.use(VoyageSlots.current, 500.0)
+	var before: String = FileAccess.get_file_as_string(main)
+
+	var reef: ReefWaters = (load(REEF) as PackedScene).instantiate() as ReefWaters
+	add_child(reef)
+	# What it puts off to the next frame has to happen, or it is left behind.
+	hold_islanders_still(reef)
+	for i: int in 5:
+		await get_tree().physics_frame
+	assert_bool(VoyageKeeper.has_quick_save()).is_false()
+	assert_bool(VoyageSlots.summary(VoyageSlots.current).is_empty()).is_true()
+	assert_str(SaveGame.path).is_not_equal(main)
+
+	remove_child(reef)
+	reef.free()
+	assert_str(SaveGame.path).is_equal(main)
+	assert_float(VoyageSlots.seconds_played()).is_greater_equal(500.0)
+	assert_str(VoyageKeeper.quick_file()).is_equal(quick)
+	assert_str(FileAccess.get_file_as_string(main)).is_equal(before)
+	erase_test_save()
+
+
 func _comes_back_from_a_swim(runner: GdUnitSceneRunner, hero: Player3D,
 		swimmer: ReefSwimmer) -> void:
 	var shape: CollisionShape3D = hero.get_node(^"Shape") as CollisionShape3D

@@ -35,6 +35,8 @@ void vertex() {
 		moved += vec3(wave_a[i].x * wave_b[i].y * tall * cos(phase), tall * sin(phase),
 				wave_a[i].y * wave_b[i].y * tall * cos(phase));
 	}
+	Surf rolling = surf_at(world.xz);
+	moved += vec3(rolling.way.x * rolling.lean, rolling.level, rolling.way.y * rolling.lean);
 	VERTEX += moved;
 	v_spot = world + moved;
 }
