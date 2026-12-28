@@ -87,7 +87,8 @@ func _process(delta: float) -> void:
 		_time = _breathing.get_playback_position()
 	if _coat != null:
 		_coat.set_shader_parameter(&"shine", lerpf(SPECKS.x, SPECKS.y, breath_at(_time)))
-	if passing != null:
+	# Without her model she never goes by, and mustn't be set going.
+	if passing != null and ResourceLoader.exists(WHALE):
 		# A passage already begun is let finish: she is out of sight of anybody in here.
 		passing.set_physics_process(away > SEEN_FROM or passing.get_child_count() > _routes())
 
