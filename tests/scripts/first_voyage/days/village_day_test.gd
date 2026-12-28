@@ -167,9 +167,28 @@ func test_clem_is_there_again_after_rowing_to_either_shore() -> void:
 		assert_bool(_run.rowing.land()).is_true()
 		assert_bool(_run.clem.is_present()).is_true()
 		assert_bool(bow.visible).is_false()
+		# Long enough to have dropped through whatever they were stood on.
+		await _ticks(30)
 		assert_float(_run.clem.global_position.distance_to(_run.player.global_position)).is_less(6.0)
+		assert_float(absf(_run.clem.global_position.y - _run.player.global_position.y)).is_less(1.0)
 	assert_bool(_run.days.village.is_lent(&"Clem")).is_true()
 	_run.days.mate.bring_home()
+	assert_bool(_run.days.village.is_lent(&"Clem")).is_false()
+
+
+func test_the_boat_going_home_leaves_a_story_its_clem() -> void:
+	await _row_out_with_clem()
+	_run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
+	assert_bool(_run.rowing.land()).is_true()
+	_run.days.story.begin(&"stand_in", NOON, [&"Clem"])
+	var mark: Vector3 = _run.player.global_position
+	_run.clem.global_position = mark
+	_run.days.mate.bring_home()
+	assert_vector(_run.clem.global_position).is_equal(mark)
+	assert_bool(_run.days.mate.along).is_false()
+	assert_bool(_run.rowing.at_island()).is_false()
+	assert_bool(_run.days.village.is_lent(&"Clem")).is_true()
+	_run.days.story.finish()
 	assert_bool(_run.days.village.is_lent(&"Clem")).is_false()
 
 

@@ -45,11 +45,12 @@ island.days.story.finish()                           # the day goes on from wher
 island.days.story.finish(21 * 60)                    # or from nine at night, if hours went by
 ```
 
-`finish(minute)` puts the village where it should be at once, so call it behind a cut or a fade. A voyage put away in the middle offers the story again when it is loaded, first in `waiting`. Loading over a running story sends `cancelled(id)`: whatever is directing it must stop there. It has only been tested with a stand-in: nothing in the story uses it yet.
+`finish(minute)` puts the village where it should be at once, so call it behind a cut or a fade. Do the same with `begin` and `finish()` if anybody in the cast is indoors at that hour: they appear on their own step, and go back in at once if nobody moved them. A voyage put away in the middle offers the story again when it is loaded, first in `waiting`. Loading over a running story sends `cancelled(id)`: whatever is directing it must stop there. It has only been tested with a stand-in: nothing in the story uses it yet.
 
 ## Edits to shared files
 
 - `island.gd`: `VoyageSky.prepare(world)` before the world starts, `days` set up after `supplies`; Clem and Tom are no longer switched off or pinned; `_clem_ashore()` and `_ground()` removed; resting, the page turning and the save section added; Clem's lines are only Clem's when Clem is there.
+- `gulls_rest.gd`: the jetty's deck is in the `walkable` group, so Clem can stand on it. **If the landing moves, keep that**.
 - `logbook.gd`: `sections`. `field_notes.gd`: `read_pages`, `turn`, the date. `supplies.gd`: Tom isn't pinned to the pot, it works without Tom, and sleeping bees don't guard the wax.
 - Shared with the campaign, and changing nothing there by default: `ReefSchoolPlan.calm` and `patient`, three uniforms in `reef_fish.gdshader`, and `ReefWaters.shoals` (empty means the reef's own).
 

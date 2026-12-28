@@ -70,11 +70,13 @@ func place() -> void:
 		_clem.set_present(false)
 		return
 	var there: bool = _rowing.at_island()
-	_clem.set_present(true)
-	_clem.global_position = ON_THE_JETTY if there else _on_the_ground(AT_THE_COVE)
-	_clem.face_towards(DayRowing.ISLAND if there else DayRowing.BEACH)
-	_clem.snap_turn()
-	_clem.reset_physics_interpolation()
+	# A story that has Clem too has stood them where it wants them.
+	if not _village.is_lent_to_others(WHO, self):
+		_clem.set_present(true)
+		_clem.global_position = ON_THE_JETTY if there else _on_the_ground(AT_THE_COVE)
+		_clem.face_towards(DayRowing.ISLAND if there else DayRowing.BEACH)
+		_clem.snap_turn()
+		_clem.reset_physics_interpolation()
 	if not there:
 		along = false
 		_village.give_back(WHO, self)

@@ -169,6 +169,14 @@ func is_lent(who: StringName) -> bool:
 	return residents.has(who) and residents[who].where == Where.LENT
 
 
+## Whether anything besides [param source] has [param who], and so may have stood them somewhere.
+func is_lent_to_others(who: StringName, source: Object) -> bool:
+	if not residents.has(who):
+		return false
+	var others: Array[Object] = residents[who].lent_to
+	return others.size() > (1 if others.has(source) else 0)
+
+
 ## Whether [param who] is at their work now: got there, and not on the way.
 func is_at_work(who: StringName) -> bool:
 	var one: Resident = residents.get(who)

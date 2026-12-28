@@ -40,7 +40,8 @@ func set_taken(taken: bool) -> void:
 
 func _jetty() -> void:
 	var deck: Vector3 = Vector3(0, LANDING.y, 9)
-	_solid(deck, Vector3(5, 0.28, 4), &"wood")
+	# Clem stands here too, not on the sea bed under it.
+	_solid(deck, Vector3(5, 0.28, 4), &"wood").add_to_group(GroundWalker.WALKABLE)
 	for index: int in 12:
 		var plank: Vector3 = deck + Vector3(0, -0.1, (index - 5.5) / 3.0)
 		_box(plank, Vector3(5.0 + 0.06 * sin(index * 3.7), 0.2, 0.325), WOOD)

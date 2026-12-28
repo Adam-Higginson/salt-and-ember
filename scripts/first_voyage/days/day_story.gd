@@ -10,7 +10,8 @@ extends RefCounted
 
 signal began(id: StringName)
 signal finished(id: StringName)
-## Another voyage was loaded in the middle of it. Whatever is directing it must stop.
+## Another voyage was loaded in the middle of it. Whatever is directing it must stop,
+## and do no more than that: the rest of the voyage is still being put back.
 signal cancelled(id: StringName)
 signal waiting_changed
 
