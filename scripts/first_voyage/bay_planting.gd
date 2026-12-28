@@ -231,7 +231,7 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	_traced(OAK_ROW, ROW_ROOT, 1.0, 0.4, _bark(Color(0.95, 1.08, 1.1), 0.62, 0.45))
 	for foot: Vector2 in ROW_FEET:
 		_trunk(foot.x, foot.y, 0.45)
-	var old: Node3D = _traced(OAK_HUT, HUT_ROOT, 1.1, 0.45, _bark(Color.WHITE, 0.74, 0.5))
+	var old: Node3D = _traced(OAK_HUT, HUT_ROOT, 0.63, 0.45, _bark(Color.WHITE, 0.74, 0.5))
 	# Lean the crown inland about the roots to frame the lookout against open water.
 	var roots: Vector3 = old.position + Vector3.UP * 13.6
 	old.basis = old.basis * Basis(Vector3.BACK, 0.18) * Basis(Vector3.UP, 1.24)

@@ -5,6 +5,7 @@ signal island_ready
 const Outing = preload("res://scripts/first_voyage/twins_outing.gd")
 const Discovery = preload("res://scripts/first_voyage/boat_discovery.gd")
 const Trail = preload("res://scripts/first_voyage/twins_trail.gd")
+const LookoutLight = preload("res://scripts/first_voyage/lookout_light.gd")
 const WestBay = preload("res://scripts/first_voyage/west_bay.gd")
 const GullIsland = preload("res://scripts/first_voyage/gulls_rest.gd")
 const Hut = preload("res://scripts/first_voyage/hut.gd")
@@ -126,6 +127,10 @@ func _ready() -> void:
 	supplies.acquired.connect(_save)
 	add_child(days)
 	days.setup(world, notes, supplies, rowing)
+	var den: Hut.Den = world.get_node(^"TwinsDen") as Hut.Den
+	var sunlight := LookoutLight.new()
+	den.add_child(sunlight)
+	sunlight.setup(bay.get_node(^"BayPlanting/hut_oak") as Node3D, den.nest, days.sky)
 	home.days.follow(days)
 	var trail: Trail = Trail.new()
 	world.add_child(trail)

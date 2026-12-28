@@ -12,6 +12,9 @@ const LAND := 0.83
 const START := Vector3(-3.1, -1.04, 3.65)
 const ARRIVE := Vector3(-1.05, 9.5, 7.0)
 
+var bend_light: OmniLight3D
+var bend_paper: StandardMaterial3D = colour("ffaf50", 0.12)
+
 
 func build() -> void:
 	name = "CrowsNest"
@@ -104,6 +107,7 @@ func _grow_fork() -> void:
 	paint.set_shader_parameter(&"plate_light", Color("805d43"))
 	skin.set_material(paint)
 	var fork := MeshInstance3D.new()
+	fork.name = "Fork"
 	fork.mesh = skin.commit()
 	add_child(fork)
 	_crown()
@@ -113,7 +117,7 @@ func _crown() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1154
 	var card := QuadMesh.new()
-	card.size = Vector2(0.73, 0.73)
+	card.size = Vector2(0.39, 0.39)
 	var spray := MultiMesh.new()
 	spray.transform_format = MultiMesh.TRANSFORM_3D
 	spray.use_custom_data = true
@@ -126,12 +130,14 @@ func _crown() -> void:
 		Vector3(-10.86, 15.16, 2.65), Vector3(-11.02, 14.32, 4.88),
 		Vector3(-8.99, 13.65, 4.27), Vector3(-5.12, 13.39, 2.86),
 		Vector3(-1.66, 15.63, 6.38)]
-	spray.instance_count = tips.size() * 85
+	spray.instance_count = tips.size() * 164
 	for i: int in spray.instance_count:
 		var dir := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
 		var p: Vector3 = tips[i % tips.size()] - DECK
-		p += dir * Vector3(1.35, 0.74, 1.23) * rng.randf_range(0.46, 1.0)
+		p += dir * Vector3(1.51, 0.68, 1.21) * rng.randf_range(0.46, 1.0)
 		var basis_leaf := Basis(Quaternion(Vector3.BACK, dir))
+		basis_leaf = basis_leaf.rotated(dir, rng.randf() * TAU)
+		basis_leaf = basis_leaf.scaled(Vector3.ONE * rng.randf_range(0.7, 1.3))
 		spray.set_instance_transform(i, Transform3D(basis_leaf, p))
 		spray.set_instance_custom_data(i, Color(dir.x * 0.5 + 0.5, dir.y * 0.4 + 0.6,
 				dir.z * 0.5 + 0.5))
@@ -141,6 +147,7 @@ func _crown() -> void:
 	paint.set_shader_parameter(&"gold", 0.64)
 	paint.set_shader_parameter(&"shine", 0.65)
 	var leaves := MultiMeshInstance3D.new()
+	leaves.name = "Crown"
 	leaves.multimesh = spray
 	leaves.material_override = paint
 	leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -264,6 +271,12 @@ func _wind() -> void:
 					_stringer(posts[j], post)
 				if i < last:
 					_post(post)
+				# The outer post of the bend is visible from both flights.
+				if i == 28 and j == 1:
+					var lamp_at: Vector3 = post - DECK + Vector3.UP * 1.17
+					lamp(lamp_at, bend_paper)
+					bend_light = light_at(lamp_at, 0, 4.8)
+					bend_light.light_volumetric_fog_energy = 0.0
 				posts[j] = post
 	# One continuous walking surface avoids ridges between sloping boxes.
 	var floor_shape := ConcavePolygonShape3D.new()

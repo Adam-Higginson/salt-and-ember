@@ -12,16 +12,22 @@ uniform vec4 gold_color : source_color = vec4(0.6, 0.6, 0.1, 1.0);
 uniform float gold : hint_range(0.0, 1.0) = 0.6;
 // How strongly the low sun shines through the gold ones.
 uniform float shine : hint_range(0.0, 1.0) = 0.3;
+// A sunlit opening in one crown. Other trees keep their normal autumn colours.
+uniform vec3 light_gap;
+uniform float light_through = 0.0;
 global uniform float wind_strength;
 global uniform vec2 wind_direction;
 
 varying vec3 crown;
 varying float own;
+varying float caught;
 
 void vertex() {
 	own = fract(float(INSTANCE_ID) * 0.6180339);
 	crown = normalize(INSTANCE_CUSTOM.xyz * 2.0 - 1.0);
 	vec3 at = MODEL_MATRIX[3].xyz;
+	vec3 offset = (at - light_gap) * vec3(0.32, 0.38, 0.27);
+	caught = light_through * max(0.0, 1.0 - dot(offset, offset));
 	float sway = sin(TIME * (1.3 + own) + at.x * 0.7 + at.z * 0.5) * (0.25 + wind_strength * 0.5);
 	VERTEX.xy += VERTEX.yx * vec2(-1.0, 1.0) * sway * 0.12;
 	// A gust crosses the crown and the boughs ride it.
@@ -46,5 +52,7 @@ void fragment() {
 	ALBEDO = colour * (0.72 + leaf.g * 0.5);
 	BACKLIGHT = mix(leaf_color.rgb, gold_color.rgb, 0.4 + 0.6 * turned) * 0.55 * (0.4 + leaf.g * 0.6);
 	EMISSION = vec3(1.0, 0.5, 0.0) * turned * shine * shine * (0.1 + leaf.g * 0.5);
+	// Only the leaf blades facing the opening pick up the bright rim.
+	EMISSION += vec3(1.0, 0.41, 0.065) * caught * caught * (0.08 + leaf.g * 1.6) * (0.3 + own);
 	ROUGHNESS = 1.0;
 }
