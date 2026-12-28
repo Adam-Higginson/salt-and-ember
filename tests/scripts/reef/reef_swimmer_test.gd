@@ -15,6 +15,8 @@ func test_the_reef_gives_back_what_it_borrows() -> void:
 	var swell: float = island_waves.layers[0].amplitude
 	var sky: Dictionary[String, Variant] = _kept(island_air.sky.sky_material)
 	var paint: Dictionary[String, Variant] = _kept(island_sea)
+	var grade: Gradient = (island_air.adjustment_color_correction as GradientTexture1D).gradient
+	var tones: PackedColorArray = grade.colors.duplicate()
 	erase_test_save()
 
 	var runner: GdUnitSceneRunner = scene_runner(REEF)
@@ -34,6 +36,7 @@ func test_the_reef_gives_back_what_it_borrows() -> void:
 
 	assert_dict(_kept(island_air.sky.sky_material)).is_equal(sky)
 	assert_dict(_kept(island_sea)).is_equal(paint)
+	assert_array(grade.colors).is_equal(tones)
 	assert_float(island_waves.layers[0].amplitude).is_equal(swell)
 	assert_bool(VoyageSlots.being_played).is_false()
 	assert_bool(FileAccess.file_exists(test_save)).is_false()
@@ -71,14 +74,17 @@ func _lands_a_jump_on_the_jetty(runner: GdUnitSceneRunner, reef: ReefWaters, her
 	await physics_ticks(runner, 15)
 	press(runner, "jump")
 	var dived: bool = false
+	var jumped: bool = false
 	for tick: int in 90:
 		await physics_ticks(runner, 1)
 		dived = dived or swimmer.is_diving_in()
+		jumped = jumped or not hero.is_on_floor()
 		if tick > 10 and hero.is_on_floor():
 			break
 	release(runner, "move_up")
 	await physics_ticks(runner, 30)
 	assert_bool(hero.is_on_floor()).is_true()
+	assert_bool(jumped).is_true()
 	assert_bool(dived).is_false()
 
 	# And one that had begun, and came down on something dry.
