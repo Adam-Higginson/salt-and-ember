@@ -92,7 +92,7 @@ func follow_brig() -> void:
 	hide()
 	if matched:
 		var move: Tween = create_tween()
-		move.tween_interval(2.45)
+		move.tween_interval(3.65)
 		move.tween_method(_pan, 0.0, 1.0, 4.65)
 		await move.finished
 	_glass.global_position = _summit
