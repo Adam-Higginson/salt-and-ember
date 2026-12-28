@@ -23,8 +23,8 @@ One clock, a sky for every hour, and a village with a timetable, for First Voyag
 - `island.days.clock` is the `VoyageClock`: `day()`, `morning_day()`, `minutes()`, `part()`, `says()`, `wait_until(minute)`.
 - `morning_came(day)` is told once for every morning crossed, however far a wait goes. `day_rolled(day)` is the same for midnight. Loading tells nobody.
 - Jo is in: `island.days.village.is_at_work(&"Jo")`. Jo gets to the counter about 08:00 and leaves at 19:15.
-- The save section is `"clock"`: `total`, `pending`, `clem_along`, `pages`. `logbook.gd` has the same `sections` code as your branch.
-- **Two owners of Clem.** Your `home.clem` and the timetable both place Clem. Call `days.village.lend(&"Clem")` before you stand Clem at the hut, and `give_back(&"Clem")` after. Don't use `_clem_ashore()`: it is gone.
+- The save section is `"clock"`: `total`, `stories`, `clem_along`, `pages`. `logbook.gd` has the same `sections` code as your branch.
+- **Two owners of Clem.** Your `home.clem` and the timetable both place Clem. Call `days.village.lend(&"Clem", self)` before you stand Clem at the hut, and `give_back(&"Clem", self)` after. Each lender gives back only its own loan, so Clem stays lent while the boat or a story still has them. Don't use `_clem_ashore()`: it is gone.
 - Both branches change `_action`, `_use`, `_save`, `_load_checkpoint` in `island.gd`, and `_greet` in `supplies.gd`. Expect to merge those by hand.
 - Journal: `field_notes.read()` and `_discovery()` are gone. To add a page, add its words (and picture, if it has one) to `day_pages.gd` and call `days.pages.write(&"name")`.
 
@@ -45,7 +45,7 @@ island.days.story.finish()                           # the day goes on from wher
 island.days.story.finish(21 * 60)                    # or from nine at night, if hours went by
 ```
 
-`finish(minute)` puts the village where it should be at once, so call it behind a cut or a fade. It has only been tested with a stand-in: nothing in the story uses it yet.
+`finish(minute)` puts the village where it should be at once, so call it behind a cut or a fade. A voyage put away in the middle offers the story again when it is loaded, first in `waiting`. Loading over a running story sends `cancelled(id)`: whatever is directing it must stop there. It has only been tested with a stand-in: nothing in the story uses it yet.
 
 ## Edits to shared files
 

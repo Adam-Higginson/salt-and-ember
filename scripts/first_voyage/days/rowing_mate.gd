@@ -57,31 +57,27 @@ func would_come() -> bool:
 			and _clem.global_position.distance_to(_player.global_position) < IN_CALL)
 
 
-## The oars were taken, or laid down.
-func crew(aboard: bool) -> void:
-	if not aboard:
-		ashore()
+## Puts Clem where [member along] and the boat say, whatever was so before: in the bow, on Gull's
+## Rest, or back in their own day at home. Call it whenever either may have changed.
+func place() -> void:
+	_in_the_bow.visible = along and _rowing.aboard
+	if not along:
+		_village.give_back(WHO, self)
 		return
-	_in_the_bow.visible = along
-	if along:
-		_village.lend(WHO)
+	_village.lend(WHO, self)
+	if _rowing.aboard:
 		_clem.head.hush(true)
 		_clem.set_present(false)
-
-
-## Stands Clem on whichever shore the boat came to. At home their day has them back.
-func ashore() -> void:
-	if not along:
 		return
-	_village.lend(WHO)
 	var there: bool = _rowing.at_island()
+	_clem.set_present(true)
 	_clem.global_position = ON_THE_JETTY if there else _on_the_ground(AT_THE_COVE)
 	_clem.face_towards(DayRowing.ISLAND if there else DayRowing.BEACH)
 	_clem.snap_turn()
 	_clem.reset_physics_interpolation()
 	if not there:
 		along = false
-		_village.give_back(WHO)
+		_village.give_back(WHO, self)
 
 
 ## Clem rows the boat back to the cove by themselves, out of your sight.
@@ -89,7 +85,7 @@ func bring_home() -> void:
 	if not along or _rowing.aboard:
 		return
 	_rowing.restore({"aboard": false, "island_mooring": false})
-	ashore()
+	place()
 
 
 ## Hours went by with you at home and Clem on Gull's Rest: they rowed back in that time.

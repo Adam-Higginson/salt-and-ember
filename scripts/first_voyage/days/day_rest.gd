@@ -46,6 +46,7 @@ var _controls: int = 0
 var _step: StickStep = StickStep.new()
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _shade: ColorRect = ColorRect.new()
+var _fade: Tween
 
 
 func setup(player: Player3D, clock: VoyageClock, notes: Notes, spots: Array[RestSpot]) -> void:
@@ -149,10 +150,13 @@ func _rest() -> void:
 	_dark = true
 	_play(LIE_DOWN if _spot.bed else SIT, 0.0)
 	_notes.tell("", 0.0)
+	# The last rest may still be coming to light.
+	if _fade != null:
+		_fade.kill()
 	_shade.show()
-	var fade: Tween = create_tween()
-	fade.tween_property(_shade, ^"color:a", 1.0, TO_DARK)
-	await fade.finished
+	_fade = create_tween()
+	_fade.tween_property(_shade, ^"color:a", 1.0, TO_DARK)
+	await _fade.finished
 	if _clock.until(MINUTES[_choice]) <= NOW:
 		_clock.wait_until(MINUTES[_choice])
 	_clock.wait_until(MINUTES[_choice])
@@ -163,9 +167,8 @@ func _rest() -> void:
 	rested.emit(_spot, _spot.bed)
 	_notes.tell(_clock.says(), IN_THE_DARK + TO_LIGHT + 2.0)
 	await get_tree().create_timer(IN_THE_DARK).timeout
-	fade = create_tween()
-	fade.tween_property(_shade, ^"color:a", 0.0, TO_LIGHT)
+	_fade = create_tween()
+	_fade.tween_property(_shade, ^"color:a", 0.0, TO_LIGHT)
+	_fade.tween_callback(_shade.hide)
 	_player.give_back_controls(_controls)
 	_dark = false
-	await fade.finished
-	_shade.hide()

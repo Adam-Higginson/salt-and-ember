@@ -55,6 +55,10 @@ class Resident:
 	var pause: float = 0.0
 	var held_up: float = 0.0
 	var was_at: Vector3
+	## Everything that has them at the moment. Theirs is the timetable's again when it's empty.
+	var lent_to: Array[Object] = []
+	var lent_at: Vector3
+	var was_asleep: bool = false
 
 
 var clock: VoyageClock
@@ -107,35 +111,50 @@ func settle() -> void:
 	_last_minute = clock.now()
 
 
-## Gives [param who] to the story or the boat. The timetable leaves them be until they're given
-## back. They're present and standing still, wherever they were.
-func lend(who: StringName) -> void:
+## Gives [param who] to [param source]: the boat, a story, somebody's quest. The timetable leaves
+## them be until everything they were lent to has given them back. They're present and standing
+## still where they were, or on their own step if they were indoors or in the doorway.
+func lend(who: StringName, source: Object) -> void:
 	var one: Resident = residents.get(who)
-	if one == null or one.where == Where.LENT:
+	if one == null or one.lent_to.has(source):
 		return
+	one.lent_to.append(source)
+	if one.where == Where.LENT:
+		return
+	one.was_asleep = one.where == Where.INSIDE
+	var in_the_doorway: bool = one.where != Where.ABOUT
 	_come_away_from_the_door(one)
 	one.where = Where.LENT
 	one.routine.walker.stop()
 	one.routine.start_over(false)
+	if in_the_doorway:
+		one.body.global_position = one.door.outside()
+		one.body.face_towards(one.door.to_global(Vector3(0.0, 0.0, -DayDoor.IN)))
+		one.body.snap_turn()
+		one.body.reset_physics_interpolation()
+	one.lent_at = one.body.global_position
 	one.body.set_present(true)
 	one.body.directed = true
 
 
-## Has [param who] again, from wherever they've been left: they walk on to whatever they'd be
-## doing by now.
-func give_back(who: StringName) -> void:
+## [param source] is done with [param who]. Once nobody else has them they walk on, from wherever
+## they've been left, to whatever they'd be doing by now. Somebody got up and never moved goes
+## straight back to bed.
+func give_back(who: StringName, source: Object) -> void:
 	var one: Resident = residents.get(who)
-	if one == null or one.where != Where.LENT:
+	if one == null or not one.lent_to.has(source):
 		return
-	one.where = Where.ABOUT
-	one.body.directed = false
-	one.block = null
+	one.lent_to.erase(source)
+	if one.lent_to.is_empty():
+		_take_back(one)
 
 
-## Everybody lent is the timetable's again, without being moved: a loaded voyage lends anew.
+## Everybody lent is the timetable's again, whoever had them: a loaded voyage lends anew.
 func recall_everybody() -> void:
 	for who: Resident in residents.values():
-		give_back(who.name)
+		if who.where == Where.LENT:
+			who.lent_to.clear()
+			_take_back(who)
 
 
 func rest_spots() -> Array[RestSpot]:
@@ -249,6 +268,7 @@ func _give_company(block: DayBlock) -> void:
 func _mind(who: Resident, delta: float) -> void:
 	match who.where:
 		Where.LENT:
+			_mind_the_loan(who)
 			return
 		Where.GOING_IN, Where.COMING_OUT:
 			_mind_the_door(who, delta)
@@ -265,6 +285,26 @@ func _mind(who: Resident, delta: float) -> void:
 			and not _is_there(who) and not _is_talking(who):
 		# Something stopped them short of it. They set off again.
 		who.routine.send_home()
+
+
+func _take_back(who: Resident) -> void:
+	who.body.directed = false
+	if who.was_asleep and who.body.global_position.distance_to(who.lent_at) < THERE:
+		who.where = Where.INSIDE
+		who.body.set_present(false)
+		return
+	who.where = Where.ABOUT
+	who.body.set_present(true)
+	who.block = null
+
+
+# Something freed without saying so has nobody any more.
+func _mind_the_loan(who: Resident) -> void:
+	for i: int in range(who.lent_to.size() - 1, -1, -1):
+		if not is_instance_valid(who.lent_to[i]):
+			who.lent_to.remove_at(i)
+	if who.lent_to.is_empty():
+		_take_back(who)
 
 
 # Off to [param next], once their hands are free.

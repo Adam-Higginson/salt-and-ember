@@ -344,8 +344,8 @@ func _load_checkpoint() -> bool:
 	shore.refresh()
 	hut.refresh()
 	gull.set_taken(book.lens_found)
-	if not _aboard():
-		days.mate.ashore()
+	# One voyage at sea loaded over another doesn't take the oars again, so nothing has said.
+	days.mate.place()
 	return true
 
 
@@ -431,7 +431,7 @@ func _build_boat() -> void:
 func _crew(aboard: bool) -> void:
 	world.swimmer.set_physics_process(not aboard)
 	grapple.visible = not aboard
-	days.mate.crew(aboard)
+	days.mate.place()
 	_return_time = 0.0
 
 
@@ -473,7 +473,7 @@ func _use_boat() -> void:
 			_arrive()
 	elif hull.is_repaired() and rowing.can_recall():
 		rowing.recall()
-		days.mate.ashore()
+		days.mate.place()
 	elif hull.discover():
 		book.unread = true
 		notes.tell("The seam’s open.   %s   Read the journal" % InputGlyphs.name_of(&"journal"))

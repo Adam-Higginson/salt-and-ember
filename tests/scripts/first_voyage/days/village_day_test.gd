@@ -25,6 +25,7 @@ func after() -> void:
 
 
 func before_test() -> void:
+	_run.days.story.restore({})
 	_run.days.village.recall_everybody()
 	_run.days.go_to(NOON)
 
@@ -92,7 +93,7 @@ func test_the_story_borrows_an_hour_and_gives_it_back() -> void:
 	days.clock.wait_until(NOON)
 	# Two days on, nothing has started by itself.
 	assert_str(String(days.story.running)).is_empty()
-	assert_str(String(days.story.pending)).is_equal("stand_in")
+	assert_array(days.story.waiting).contains([&"stand_in"])
 	days.village.settle()
 	var before_it: float = days.clock.total
 	assert_float(before_it).is_greater(began)
@@ -115,6 +116,108 @@ func test_a_story_that_ends_at_dusk_leaves_it_dusk() -> void:
 	days.story.begin(&"stand_in", 15 * 60, [&"Clem"])
 	days.story.finish(19 * 60)
 	assert_int(days.clock.minutes()).is_equal(19 * 60)
+
+
+func test_a_story_put_away_in_the_middle_is_offered_again() -> void:
+	var story: DayStory = _run.days.story
+	var stopped: Array[StringName] = []
+	var hear: Callable = func(id: StringName) -> void: stopped.append(id)
+	story.cancelled.connect(hear)
+	story.offer(&"stand_in")
+	story.offer(&"another")
+	story.begin(&"stand_in", LATE, [&"Bea"])
+	_run._save()
+	assert_bool(_run._load_checkpoint()).is_true()
+	story.cancelled.disconnect(hear)
+	assert_array(story.waiting).is_equal([&"stand_in", &"another"])
+	assert_array(stopped).is_equal([&"stand_in"])
+	assert_bool(_run.days.village.is_lent(&"Bea")).is_false()
+	assert_bool(_run.days.clock.is_paused()).is_false()
+
+
+func test_somebody_lent_twice_is_kept_till_both_are_done() -> void:
+	var village: VillageDay = _run.days.village
+	village.lend(&"Bea", self)
+	_run.days.story.begin(&"stand_in", NOON, [&"Bea"])
+	village.give_back(&"Bea", self)
+	assert_bool(village.is_lent(&"Bea")).is_true()
+	_run.days.story.finish()
+	assert_bool(village.is_lent(&"Bea")).is_false()
+
+
+func test_somebody_woken_and_not_moved_goes_back_to_bed() -> void:
+	var village: VillageDay = _run.days.village
+	_run.days.go_to(LATE)
+	village.lend(&"Tom", self)
+	var tom: VillageDay.Resident = village.residents[&"Tom"]
+	assert_bool(tom.body.is_present()).is_true()
+	assert_float(tom.body.global_position.distance_to(tom.door.outside())).is_less(0.5)
+	village.give_back(&"Tom", self)
+	assert_bool(village.is_indoors(&"Tom")).is_true()
+	assert_bool(tom.body.is_present()).is_false()
+
+
+func test_clem_is_there_again_after_rowing_to_either_shore() -> void:
+	var bow: Node3D = _run.rowing.get_node(^"Rowboat/Clem") as Node3D
+	for berth: Vector3 in [DayRowing.BERTH, DayRowing.ISLAND_BERTH]:
+		await _row_out_with_clem()
+		assert_bool(_run.clem.is_present()).is_false()
+		assert_bool(bow.visible).is_true()
+		_run.rowing.boat.global_position = berth
+		assert_bool(_run.rowing.land()).is_true()
+		assert_bool(_run.clem.is_present()).is_true()
+		assert_bool(bow.visible).is_false()
+		assert_float(_run.clem.global_position.distance_to(_run.player.global_position)).is_less(6.0)
+	assert_bool(_run.days.village.is_lent(&"Clem")).is_true()
+	_run.days.mate.bring_home()
+	assert_bool(_run.days.village.is_lent(&"Clem")).is_false()
+
+
+func test_loading_at_sea_leaves_one_clem() -> void:
+	var days: VoyageDays = _run.days
+	var bow: Node3D = _run.rowing.get_node(^"Rowboat/Clem") as Node3D
+	await _row_out_with_clem()
+	_run._save()
+	assert_bool(_run._load_checkpoint()).is_true()
+	assert_bool(_run.rowing.aboard and bow.visible).is_true()
+	assert_bool(_run.clem.is_present()).is_false()
+	assert_bool(days.village.is_lent(&"Clem")).is_true()
+	# Now a voyage kept while rowing alone at night, had back while out with Clem.
+	_run.rowing.recover()
+	days.go_to(LATE)
+	_run.player.global_position = DayRowing.BERTH + Vector3.BACK * 2.4
+	assert_bool(_run.rowing.board()).is_true()
+	_run._save()
+	_run.rowing.recover()
+	await _row_out_with_clem()
+	assert_bool(_run._load_checkpoint()).is_true()
+	assert_bool(_run.rowing.aboard).is_true()
+	assert_bool(bow.visible).is_false()
+	assert_bool(days.village.is_indoors(&"Clem")).is_true()
+	assert_bool(_run.clem.is_present()).is_false()
+	_run.rowing.recover()
+
+
+func test_resting_again_at_once_is_still_in_the_dark() -> void:
+	var rest: DayRest = _run.days.rest
+	var spot: RestSpot = _run.days.village.rest_spots()[0]
+	_run.player.global_position = spot.stands_at()
+	_run.player.reset_motion()
+	await _ticks(20)
+	var press: InputEventAction = InputEventAction.new()
+	press.action = "interact"
+	press.pressed = true
+	for i: int in 2:
+		rest.use()
+		rest.choose(press)
+		while rest.is_busy and i == 0:
+			await get_tree().process_frame
+	await _run.days.rest.rested
+	var seen: bool = false
+	while rest.is_busy:
+		seen = seen or not rest._shade.visible or rest._shade.color.a < 0.99
+		await get_tree().process_frame
+	assert_bool(seen).is_false()
 
 
 func test_the_boat_is_never_shut_and_wakes_nobody() -> void:
@@ -193,7 +296,7 @@ func test_kept_at_midnight_and_had_back() -> void:
 	assert_bool(_run._load_checkpoint()).is_true()
 	assert_float(days.clock.total).is_equal_approx(kept, 0.5)
 	assert_bool(days.pages.written.has(DayPages.FISH)).is_true()
-	assert_str(String(days.story.pending)).is_equal("stand_in")
+	assert_array(days.story.waiting).contains([&"stand_in"])
 	assert_float(days.sky.dark).is_greater(0.9)
 	assert_bool(days.village.is_indoors(&"Bea")).is_true()
 
@@ -209,6 +312,20 @@ func test_a_section_nobody_knows_is_kept() -> void:
 	assert_dict(again.section("clock")).is_empty()
 	assert_int(int(str(again.section("somebody_elses").get("shells")))).is_equal(3)
 	_forget(book.prefix)
+
+
+func _row_out_with_clem() -> void:
+	_run.hull.restore({"patch": "wax"})
+	_run.rowing.restore({"aboard": false})
+	_run.days.mate.place()
+	_run.days.go_to(NOON)
+	_run.player.global_position = DayRowing.BERTH + Vector3.BACK * 2.4
+	_run.player.reset_motion()
+	await _ticks(20)
+	_run.clem.global_position = _run.player.global_position + Vector3.RIGHT
+	_run.days.mate.ask_along()
+	assert_bool(_run.days.mate.along).is_true()
+	assert_bool(_run.rowing.board()).is_true()
 
 
 func _ticks(count: int) -> void:

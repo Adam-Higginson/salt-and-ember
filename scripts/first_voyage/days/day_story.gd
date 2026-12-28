@@ -5,15 +5,17 @@ extends RefCounted
 ## they are, the clock stands still, and the sky shows the story's hour. [method finish] puts
 ## the day back as it was, or moves it on to the hour the story ended at.
 ##
-## [b]Time never begins one.[/b] Something the player could start is kept as [member pending], and
+## [b]Time never begins one.[/b] Something the player could start is kept in [member waiting], and
 ## stays there, night after night, until they choose it.
 
 signal began(id: StringName)
 signal finished(id: StringName)
-signal pending_changed
+## Another voyage was loaded in the middle of it. Whatever is directing it must stop.
+signal cancelled(id: StringName)
+signal waiting_changed
 
-## A story waiting for the player to choose it, or empty.
-var pending: StringName = &""
+## The stories waiting for the player to choose them, in the order they were offered.
+var waiting: Array[StringName] = []
 ## The one that has the day now, or empty.
 var running: StringName = &""
 ## The hour it shows, in minutes since midnight.
@@ -31,8 +33,9 @@ func setup(clock: VoyageClock, village: VillageDay) -> void:
 
 ## Something could begin now, if the player likes.
 func offer(id: StringName) -> void:
-	pending = id
-	pending_changed.emit()
+	if not waiting.has(id) and running != id:
+		waiting.append(id)
+		waiting_changed.emit()
 
 
 ## The player has chosen. Shows [param at] (minutes since midnight) until [method finish], and lends
@@ -43,16 +46,14 @@ func begin(id: StringName, at: int, cast: Array[StringName] = []) -> bool:
 		return false
 	running = id
 	minute = float(at)
-	if pending == id:
-		pending = &""
-		pending_changed.emit()
+	if waiting.has(id):
+		waiting.erase(id)
+		waiting_changed.emit()
 	_clock.pause(self)
 	_cast.clear()
 	for who: StringName in cast:
-		# Somebody already lent, to the boat, is that lender's to give back.
-		if not _village.is_lent(who):
-			_cast.append(who)
-			_village.lend(who)
+		_cast.append(who)
+		_village.lend(who, self)
 	began.emit(id)
 	return true
 
@@ -63,25 +64,43 @@ func finish(until: int = -1) -> void:
 	if running.is_empty():
 		return
 	var id: StringName = running
-	running = &""
-	_clock.resume(self)
-	for who: StringName in _cast:
-		_village.give_back(who)
-	_cast.clear()
+	_let_go()
 	if until >= 0:
 		_clock.wait_until(until)
 		_village.settle()
 	finished.emit(id)
 
 
+## One in the middle is kept as waiting, first in line, so putting the voyage away never loses it.
 func to_dict() -> Dictionary:
-	return {"pending": String(pending)}
-
-
-## A story in the middle when the voyage was put away starts again from being offered.
-func restore(data: Dictionary) -> void:
+	var kept: Array[String] = []
 	if not running.is_empty():
-		running = &""
-		_clock.resume(self)
-		_cast.clear()
-	pending = StringName(str(data.get("pending", "")))
+		kept.append(String(running))
+	for id: StringName in waiting:
+		kept.append(String(id))
+	return {"stories": kept}
+
+
+func restore(data: Dictionary) -> void:
+	var id: StringName = running
+	if not id.is_empty():
+		_let_go()
+	waiting.clear()
+	var kept: Variant = data.get("stories")
+	if kept is Array:
+		var stories: Array = kept
+		for entry: Variant in stories:
+			var story: StringName = StringName(str(entry))
+			if not story.is_empty() and not waiting.has(story):
+				waiting.append(story)
+	waiting_changed.emit()
+	if not id.is_empty():
+		cancelled.emit(id)
+
+
+func _let_go() -> void:
+	running = &""
+	_clock.resume(self)
+	for who: StringName in _cast:
+		_village.give_back(who, self)
+	_cast.clear()
