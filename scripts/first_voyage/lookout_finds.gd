@@ -21,8 +21,8 @@ func setup(stone: Node3D) -> void:
 	glints.lifetime = 1.3
 	glints.position = Vector3.UP * 0.07
 	glints.emission_box_extents = Vector3(0.1, 0.01, 0.1)
-	glints.emitting = true
 	stone.add_child(glints)
+	glints.emitting = true
 
 
 func _make_box() -> void:
