@@ -132,6 +132,23 @@ func test_the_boat_is_never_shut_and_wakes_nobody() -> void:
 	assert_bool((_run.rowing.get_node(^"Rowboat/Clem") as Node3D).visible).is_false()
 
 
+func test_bees_stirred_up_at_dusk_go_home_quiet() -> void:
+	var swarm: BeeSwarm = null
+	for node: Node in _run.world.find_children("*", "Node3D", true, false):
+		if node is BeeSwarm:
+			swarm = node as BeeSwarm
+	assert_object(swarm).is_not_null()
+	_run.days.go_to(NOON)
+	_run.days.life.show_now()
+	swarm.alarm = 1.0
+	swarm.mood = BeeSwarm.Mood.STINGING
+	swarm.angry.play()
+	_run.days.go_to(LATE)
+	_run.days.life.show_now()
+	assert_bool(swarm.angry.playing).is_false()
+	assert_float(swarm.alarm).is_equal(0.0)
+
+
 func test_the_lantern_fish_are_made_for_the_jetty() -> void:
 	var plan: ReefSchoolPlan = null
 	for school: ReefSchool in _run.world.life.schools:

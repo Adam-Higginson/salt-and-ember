@@ -51,7 +51,7 @@ island.days.story.finish(21 * 60)                    # or from nine at night, if
 
 - `island.gd`: `VoyageSky.prepare(world)` before the world starts, `days` set up after `supplies`; Clem and Tom are no longer switched off or pinned; `_clem_ashore()` and `_ground()` removed; resting, the page turning and the save section added; Clem's lines are only Clem's when Clem is there.
 - `logbook.gd`: `sections`. `field_notes.gd`: `read_pages`, `turn`, the date. `supplies.gd`: Tom isn't pinned to the pot, it works without Tom, and sleeping bees don't guard the wax.
-- Shared with the campaign, and changing nothing there by default: `ReefSchoolPlan.calm` and `patient`, and three uniforms in `reef_fish.gdshader`.
+- Shared with the campaign, and changing nothing there by default: `ReefSchoolPlan.calm` and `patient`, three uniforms in `reef_fish.gdshader`, and `ReefWaters.shoals` (empty means the reef's own).
 
 ## Rules it keeps
 

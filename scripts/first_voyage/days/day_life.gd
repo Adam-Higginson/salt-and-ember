@@ -317,6 +317,12 @@ func _send_home(bees: Node3D, home: bool) -> void:
 		return
 	bees.visible = not home
 	bees.process_mode = Node.PROCESS_MODE_DISABLED if home else Node.PROCESS_MODE_INHERIT
+	var swarm: BeeSwarm = bees as BeeSwarm
+	if home and swarm != null:
+		# Asleep, they can't quieten themselves, or forget whoever stirred them up.
+		swarm.settle()
+		if swarm.angry != null:
+			swarm.angry.stop()
 
 
 # Overhead wherever you are, indoors or out: these are for waking up to.
