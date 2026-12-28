@@ -15,6 +15,11 @@ uniform vec3 glow : source_color = vec3(0.4, 0.38, 0.1);
 uniform float inking : hint_range(0.0, 1.0) = 0.7;
 uniform float mossy : hint_range(0.0, 1.0) = 0.6;
 
+/// Evening sun painted on the side that faces [sunward], so it reaches wood the leaves shade.
+uniform vec3 sunward = vec3(0.0, 0.0, 1.0);
+uniform vec3 sun_color : source_color = vec3(1.0, 0.8, 0.5);
+uniform float sunlit : hint_range(0.0, 2.0) = 0.0;
+
 varying vec3 stands;
 varying vec3 faces;
 
@@ -53,6 +58,8 @@ void fragment() {
 	float moss = smoothstep(0.52, 0.66, top * 0.6 + dabs * 0.5 + (mossy - 0.6)) * step(0.01, mossy);
 	wood = mix(wood, mix(moss_dark, moss_light, smoothstep(0.35, 0.7, dabs)), moss * 0.92);
 	ALBEDO = mix(wood, art, leaf);
+	float caught = smoothstep(0.05, 0.6, dot(normalize(faces), normalize(sunward)) + (dabs - 0.5) * 0.7);
+	EMISSION = wood * sun_color * caught * sunlit * (1.0 - leaf);
 	BACKLIGHT = glow * leaf;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.12;

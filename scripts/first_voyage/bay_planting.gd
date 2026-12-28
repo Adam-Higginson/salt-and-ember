@@ -193,10 +193,10 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 			Color(0.66, 0.56, 0.09), 1.25, 1.0)
 	_let_the_sun_through(giant)
 	_trunk(-15.1, 27.8, 1.6)
-	_ink(giant, Color.WHITE, 0.62)
+	_ink(giant, Color.WHITE, 0.62, 0.9)
 	var old: ThirdPartyModel = _tree(OAK_HEADLAND, 15.7, 60.9, 16.4, 0.0, 3.0)
 	_trunk(11.5, 60.6, 1.6)
-	_ink(old, Color.WHITE, 0.55)
+	_ink(old, Color.WHITE, 0.55, 0.6)
 	for oak: ThirdPartyModel in [giant, old]:
 		_keep_the_camera_out(oak)
 	_player = world.walk.player
@@ -210,7 +210,7 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	# The upright trunk behind the leaning one, its top lost in the leaves.
 	var second: ThirdPartyModel = _slender(Vector4(-16.8, 31.0, 21.0, 40.0))
 	_trunk(-16.8, 31.0, 1.2)
-	_ink(second, Color.WHITE, 0.5)
+	_ink(second, Color.WHITE, 0.5, 0.9)
 	for tree: Vector4 in BENT:
 		_tree(WIND_TREE, tree.x, tree.y, tree.z, tree.w, 0.3)
 	_make_solid(_stand(HEADLAND, BayFrame.point(16.6, 45.2, -0.5), Vector3(16, 12.9, 19.5), 0))
@@ -429,9 +429,11 @@ func _let_the_sun_through(oak: ThirdPartyModel) -> void:
 
 
 # Draws bark or stone by hand: dark cracks, sunlit ridges and moss.
-func _ink(made: ThirdPartyModel, tint: Color, mossy: float) -> void:
+func _ink(made: ThirdPartyModel, tint: Color, mossy: float, sunlit: float = 0.0) -> void:
 	if made.model == null:
 		return
+	# The low sun comes in from the sea, to the painter's right.
+	var sunward: Vector3 = BayFrame.point(1.0, -0.7, 0.35) - BayFrame.point(0.0, 0.0, 0.0)
 	for part: Node in made.model.find_children("*", "MeshInstance3D", true, false):
 		var part_drawn: MeshInstance3D = part as MeshInstance3D
 		for surface: int in part_drawn.mesh.get_surface_count():
@@ -443,6 +445,8 @@ func _ink(made: ThirdPartyModel, tint: Color, mossy: float) -> void:
 			paint.set_shader_parameter(&"albedo_texture", was.albedo_texture)
 			paint.set_shader_parameter(&"tint", tint)
 			paint.set_shader_parameter(&"mossy", mossy)
+			paint.set_shader_parameter(&"sunward", sunward)
+			paint.set_shader_parameter(&"sunlit", sunlit)
 			part_drawn.set_surface_override_material(surface, paint)
 
 
