@@ -23,6 +23,7 @@ var _ship: FarShip
 var _table: Node3D = Node3D.new()
 var _fitting: Node3D = Node3D.new()
 var _nest: Den.Nest
+var _chain: HangingChain
 var _buoy: Node3D
 var _bearing: Basis
 var _previous: Camera3D
@@ -43,6 +44,7 @@ func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:
 	world.add_child(hut)
 	hut.setup(world)
 	_nest = hut.nest
+	_chain = world.get_node(^"Chain") as HangingChain
 	_buoy = world.buoy
 	add_child(_table)
 	_table.global_transform = hut.global_transform.translated_local(Den.TABLE)
@@ -137,6 +139,7 @@ func _open_view() -> void:
 		_camera.global_position = _nest.to_global(TRIPOD + Vector3.UP * Den.Nest.EYE_HEIGHT + BARREL * 0.95)
 		_camera.look_at(_buoy.global_position + Vector3.UP * 5.0)
 		_bearing = _camera.global_basis
+		_chain_foam(_chain)
 		_offset = Vector2.ZERO
 	else:
 		_fleet = Fleet.new()
@@ -185,6 +188,32 @@ func _pan(amount: Vector2) -> void:
 		_offset = _offset.clamp(Vector2(-1.2, -0.55), Vector2(1.2, 0.8))
 	else:
 		_offset = _offset.limit_length(0.44)
+
+
+## Break the waterline around the submerged link, visible from the upper glass.
+func _chain_foam(chain: HangingChain) -> void:
+	var high: float = 0.0
+	var low: float = 1.0
+	for i: int in 12:
+		var mid: float = (high + low) * 0.5
+		if chain.to_global(chain.point_at(mid)).y > 0.0:
+			high = mid
+		else:
+			low = mid
+	var foam := MeshInstance3D.new()
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(25.0, 40.0)
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/splash_ring.gdshader")
+	paint.set_shader_parameter(&"spread", 0.37)
+	paint.set_shader_parameter(&"strength", 1.35)
+	paint.render_priority = 10
+	sheet.material = paint
+	foam.mesh = sheet
+	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_camera.add_child(foam)
+	foam.top_level = true
+	foam.global_position = chain.to_global(chain.point_at(low)) + Vector3(0, 0.25, 4)
 
 
 func _build_table() -> void:
