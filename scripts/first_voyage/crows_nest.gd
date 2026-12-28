@@ -52,25 +52,56 @@ func _braces() -> void:
 func _grow_fork() -> void:
 	var skin := SurfaceTool.new()
 	skin.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Centres in den space, thickness falls away towards each tip.
-	var start: int = _limb(skin, 0, [Vector3(-6, -1, -1.5), Vector3(-5.5, 2, 0.36), Vector3(-4.4, 3.9, 1.84),
-			Vector3(-1.6, 5.45, 4.9), Vector3(0.6, 6.4, 7.1), Vector3(1.5, 7.45, 8.6),
-			Vector3(1.5, 7.85, 9.9)], [1.6, 1.38, 1.03, 0.96, 0.84, 0.6, 0.16])
-	start = _limb(skin, start, [Vector3(-6, -0.8, -1.45), Vector3(-7.7, -0.03, 1.34),
-			Vector3(-9.46, 0.45, 3.2), Vector3(-10.18, 2.22, 5.63),
-			Vector3(-9.45, 3.81, 7.05)], [1.23, 0.91, 0.78, 0.60, 0.14])
-	start = _limb(skin, start, [Vector3(-4.4, 3.9, 1.84), Vector3(-1.5, 5.1, 4.7),
-			Vector3(1.9, 6.8, 5.2), Vector3(3.7, 8.1, 6.2),
-			Vector3(4.2, 9.14, 7.6)], [0.81, 0.67, 0.53, 0.37, 0.08])
-	_limb(skin, start, [Vector3(-6.85, 3.3, -1.42), Vector3(-5.7, 6.7, 1.93),
-			Vector3(-5.67, 10.45, 3.4),
-			Vector3(-4.08, 14.44, 4.62), Vector3(-0.6, 14.92, 6), Vector3(1.8, 13.13, 7.6),
-			Vector3(1.5, 13.5, 9.6), Vector3(0, 13.4, 11.3), Vector3(-2, 13.65, 11.9)],
-			[1.22, 1.06, 0.83, 0.64, 0.48, 0.34, 0.26, 0.16, 0.02])
+	# Each knot gives the centre in den space and the radius in metres.
+	# The bow and the stair bend rest on separate limbs.
+	var start: int = _limb(skin, 0, [
+			Vector4(-6, -1, -1.5, 1.64), Vector4(-5.6, 1.8, 0.12, 1.33),
+			Vector4(-4.65, 3.8, 1.66, 1.33), Vector4(-3.08, 5.12, 3.2, 1.31),
+			Vector4(-1.74, 5.29, 4.9, 1.2), Vector4(-0.43, 6.05, 6.15, 1.19),
+			Vector4(0.44, 7, 7.26, 0.97), Vector4(1.55, 7.48, 8.72, 0.64),
+			Vector4(1.5, 7.85, 9.9, 0.13)])
+	start = _limb(skin, start, [
+			Vector4(-6, -0.8, -1.45, 1.23), Vector4(-7.7, -0.03, 1.34, 0.91),
+			Vector4(-9.46, 0.45, 3.2, 0.78), Vector4(-10.18, 2.22, 5.63, 0.6),
+			Vector4(-9.45, 3.81, 7.05, 0.14)])
+	start = _limb(skin, start, [
+			Vector4(-3.08, 5.13, 3.2, 0.88), Vector4(-1.5, 5.15, 4.7, 0.75),
+			Vector4(1.9, 6.8, 5.2, 0.53), Vector4(3.7, 8.1, 6.2, 0.37),
+			Vector4(4.2, 9.14, 7.6, 0.08)])
+	start = _limb(skin, start, [
+			Vector4(-6.85, 3.3, -1.42, 1.27), Vector4(-5.8, 4.38, 0.21, 1.44),
+			Vector4(-4.65, 5.7, 1.8, 1.32), Vector4(-4.37, 7.66, 3.1, 1.18),
+			Vector4(-5.36, 9.05, 3.95, 1.22), Vector4(-7.21, 10.25, 4.12, 1.18),
+			Vector4(-7.47, 11.47, 4.46, 1.1), Vector4(-6.83, 12.35, 4.85, 0.89),
+			Vector4(-5.37, 13.99, 5, 0.76), Vector4(-3.54, 14.91, 5.28, 0.7),
+			Vector4(-1.17, 14.74, 6.11, 0.49), Vector4(0.46, 15.1, 6.72, 0.4),
+			Vector4(1.46, 14.69, 7.14, 0.33), Vector4(1.8, 13.31, 7.85, 0.34),
+			Vector4(1.5, 13.5, 9.6, 0.26), Vector4(0, 13.4, 11.3, 0.16),
+			Vector4(-2, 13.65, 11.9, 0.02)])
+	start = _limb(skin, start, [
+			Vector4(-6.82, 10.12, 4.12, 0.78), Vector4(-8.48, 11.16, 4.35, 0.73),
+			Vector4(-9.53, 11.59, 4.9, 0.56), Vector4(-10.45, 12.68, 5.12, 0.46),
+			Vector4(-10.32, 13.61, 5.01, 0.32), Vector4(-11.08, 14.23, 4.36, 0.29),
+			Vector4(-10.77, 15.4, 2.62, 0.01)])
+	start = _limb(skin, start, [
+			Vector4(-4.6, 8.1, 3.38, 0.78), Vector4(-4.85, 9.76, 2.66, 0.72),
+			Vector4(-3.45, 10.98, 2.47, 0.52), Vector4(-3.58, 11.79, 2.75, 0.45),
+			Vector4(-4.36, 12.4, 3.21, 0.34), Vector4(-4.95, 12.51, 2.76, 0.25),
+			Vector4(-5.44, 13.22, 2.3, 0.16), Vector4(-5.3, 14, 1.7, 0.01)])
+	start = _limb(skin, start, [
+			Vector4(-7.71, 11.19, 4.4, 0.53), Vector4(-8.81, 12.02, 4.5, 0.4),
+			Vector4(-9.17, 12.79, 4, 0.24), Vector4(-8.76, 13.51, 3.84, 0.04)])
+	_limb(skin, start, [
+			Vector4(-5.65, 2.42, 0.21, 0.77), Vector4(-5.15, 1.12, 1.41, 0.64),
+			Vector4(-4.52, 0.12, 1.88, 0.45), Vector4(-3.53, -0.93, 2.34, 0.22),
+			Vector4(-3.44, -1.32, 2.55, 0.03)])
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/oak_bark.gdshader")
 	paint.set_shader_parameter(&"drawn", true)
-	paint.set_shader_parameter(&"sunlit", 0.48)
+	paint.set_shader_parameter(&"sunlit", 0.43)
+	paint.set_shader_parameter(&"mossy", 0.71)
+	paint.set_shader_parameter(&"plate_dark", Color("392726"))
+	paint.set_shader_parameter(&"plate_light", Color("805d43"))
 	skin.set_material(paint)
 	var fork := MeshInstance3D.new()
 	fork.mesh = skin.commit()
@@ -90,7 +121,11 @@ func _crown() -> void:
 	var tips: Array[Vector3] = [
 		Vector3(-2, 13.73, 11.9), Vector3(-1, 13.88, 11.5), Vector3(0.25, 14.1, 11.45),
 		Vector3(1.7, 14.0, 10.35), Vector3(1.9, 14.14, 9.45), Vector3(2, 13.84, 7.4),
-		Vector3(0, 15.14, 6.0), Vector3(-4.3, 15.22, 4.6)]
+		Vector3(0, 15.64, 6.0), Vector3(-3.8, 15.62, 4.6),
+		Vector3(-5.45, 14.61, 1.72), Vector3(-8.1, 15.58, 3.14),
+		Vector3(-10.86, 15.16, 2.65), Vector3(-11.02, 14.32, 4.88),
+		Vector3(-8.99, 13.65, 4.27), Vector3(-5.12, 13.39, 2.86),
+		Vector3(-1.66, 15.63, 6.38)]
 	spray.instance_count = tips.size() * 85
 	for i: int in spray.instance_count:
 		var dir := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
@@ -112,10 +147,12 @@ func _crown() -> void:
 	add_child(leaves)
 
 
-func _limb(skin: SurfaceTool, base: int, line: Array[Vector3],
-		radii: Array[float]) -> int:
-	const SIDES := 24
+func _limb(skin: SurfaceTool, base: int, knots: Array[Vector4]) -> int:
+	const SIDES := 32
 	const CUTS := 6
+	var line: Array[Vector3] = []
+	for knot: Vector4 in knots:
+		line.append(Vector3(knot.x, knot.y, knot.z))
 	var axis := Vector3.RIGHT
 	var last: Vector3 = line[0]
 	var distance: float = 0.0
@@ -129,14 +166,22 @@ func _limb(skin: SurfaceTool, base: int, line: Array[Vector3],
 		axis = axis.slide(tangent).normalized()
 		distance += last.distance_to(p)
 		last = p
+		# Twist the ridges and the painted grain together along each limb.
+		var turn: float = distance * 0.29 + 0.21 * sin(distance * 0.93)
+		var girth: float = lerpf(knots[i].w, knots[i + 1].w, f)
 		for j: int in SIDES + 1:
 			var a: float = TAU * j / SIDES
 			var normal: Vector3 = axis.rotated(tangent, a)
-			var warp: float = 0.08 * sin(5 * a + distance * 0.5) + 0.04 * cos(9 * a)
-			var radius: float = lerpf(radii[i], radii[i + 1], f) * (1.0 + warp)
-			skin.set_normal(normal)
-			skin.set_color(Color(0.75 + 2 * warp, normal.y, 0))
-			skin.set_uv(Vector2(a, distance))
+			var theta: float = a + turn
+			var warp: float = 0.105 * sin(3 * theta) + 0.062 * cos(5 * theta + distance * 0.43)
+			warp += 0.039 * sin(9 * theta - distance * 0.55) + 0.032 * sin(distance * 3 + a)
+			var slope: float = 0.315 * cos(3 * theta) - 0.31 * sin(5 * theta + distance * 0.43)
+			slope += 0.351 * cos(9 * theta - distance * 0.55) + 0.032 * cos(distance * 3 + a)
+			var surface: Vector3 = (normal - tangent.cross(normal) * (slope / (1.0 + warp))).normalized()
+			var radius: float = girth * (1.0 + warp)
+			skin.set_normal(surface)
+			skin.set_color(Color(0.74 + 1.5 * warp, surface.y, 0))
+			skin.set_uv(Vector2(theta * 1.55, distance * 0.94))
 			skin.add_vertex(p - DECK + radius * normal)
 			if k and j:
 				var v: int = base + k * (SIDES + 1) + j
