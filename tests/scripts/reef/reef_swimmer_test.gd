@@ -36,6 +36,10 @@ func test_the_reef_gives_back_what_it_borrows() -> void:
 	assert_float(reef.sea.settings.layers[0].amplitude) \
 			.is_equal_approx(swell * reef.optics.look.swell, 0.001)
 
+	# The whale who goes by is left alone out here, and never set going without her model.
+	assert_bool(reef.cut.passing.is_physics_processing()) \
+			.is_equal(ResourceLoader.exists(Starback.MODEL))
+
 	await _comes_back_from_a_swim(runner, hero, swimmer)
 	await _swims_on_once_a_book_is_shut(runner, reef, hero, swimmer)
 	await _lands_a_jump_on_the_jetty(runner, reef, hero, swimmer)

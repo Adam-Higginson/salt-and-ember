@@ -48,6 +48,8 @@ const FALLS_CARRY: float = 30.0
 @export var garden: ReefGarden
 ## Out by the end of the sea the island goes quiet, and the great chain groans.
 @export var edge: ReefEdge
+## The reef falls quiet going into it.
+@export var cut: ReefCut
 
 ## How far under the water the ears are, 0 in the air to 1.
 var wet: float = 0.0
@@ -172,11 +174,13 @@ func update(delta: float, depth: float, swims: bool, need: float) -> void:
 	var going: float = swimmer.current.length() if alone and swims else 0.0
 	_set_layer(_rush, wet * smoothstep(0.8, 5.5, going), -11.0)
 	# The deep empties out: its groan is all that's left in it.
-	deep = maxf(deep, out)
+	var shut: float = cut.hush if cut != null else 0.0
+	deep = maxf(deep, maxf(out, shut))
 	_groan(out)
 	_set_layer(_hum, wet * (1.0 - 0.5 * short) * (1.0 - 0.8 * deep), -20.0)
 	_set_layer(_crackle, wet * (1.0 - deep) * (1.0 - 0.7 * short), -6.0)
-	_set_layer(_abyss, wet * deep, -13.0)
+	# In the cut even that holds its breath, for what is breathing in there.
+	_set_layer(_abyss, wet * deep * (1.0 - 0.7 * shut), -13.0)
 	_set_layer(_thin, short * short, -36.0)
 	_heart(delta, short)
 	_breathe(delta)

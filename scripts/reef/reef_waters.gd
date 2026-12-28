@@ -7,7 +7,7 @@ extends HomeWaters
 
 const FirstWatch = preload("res://scripts/intro/first_watch.gd")
 
-enum Start { JETTY, BEACH, CLIFF, SURFACE, IN_THE_REEF, THE_EDGE }
+enum Start { JETTY, BEACH, CLIFF, SURFACE, IN_THE_REEF, THE_EDGE, THE_DARK_CUT }
 enum Hour { MIDDAY, LATE_AFTERNOON, SUNSET, OVERCAST, MOONLIGHT, UNSETTLED }
 
 const GROUND: String = "res://data/terrain/home_reef"
@@ -20,14 +20,16 @@ const LOOKS: Array[String] = [
 	"res://data/reef/looks/sunset.tres", "res://data/reef/looks/overcast.tres",
 	"res://data/reef/looks/moonlight.tres", "res://data/reef/looks/unsettled.tres",
 ]
+## How long the day takes to go while somebody is in the Dark Cut, in seconds.
+const DUSK_SECONDS: float = 9.0
 const LANTERN_FLAME: Shader = preload("res://shaders/lantern_flame.gdshader")
 ## Where each start stands you, and what you look towards.
 const STANDS: Array[Vector3] = [Vector3(38.2, 1.4, 6.5), Vector3(-19.5, 1.4, 7.6),
 	Vector3(4.2, 9.6, 16.8), Vector3(20.0, -1.0, -14.0), Vector3(22.0, -7.2, -23.0),
-	Vector3(-13.0, -20.0, -72.0)]
+	Vector3(-13.0, -20.0, -72.0), Vector3(-2.5, -16.8, -55.0)]
 const FACES: Array[Vector3] = [Vector3(36.0, 0.0, -20.0), Vector3(-18.0, 0.0, -20.0),
 	Vector3(3.2, 0.0, -20.0), Vector3(12.0, -4.0, -34.0), Vector3(10.0, -11.0, -38.0),
-	Vector3(-18.0, -34.0, -100.0)]
+	Vector3(-18.0, -34.0, -100.0), Vector3(12.0, -21.0, -59.0)]
 
 # Only looks: nothing here is asked whether it can be seen.
 ## See-through things ashore, drawn after the water's sheet: the falls and streams, the fire on
@@ -60,6 +62,8 @@ var optics: ReefOptics
 var spray: ReefSpray
 var life: ReefLife
 var edge: ReefEdge
+var cut: ReefCut
+var _nightfall: Tween
 var _own_waves: WaveSettings
 var _own_looks: Array[EveningLook] = []
 # Where voyages were kept before the reef, to be put back on the way out.
@@ -151,7 +155,29 @@ func go_to(start: Start) -> void:
 
 ## Puts the light, the weather and the water of [param which] on at once.
 func show_hour(which: Hour) -> void:
+	if _nightfall != null:
+		_nightfall.kill()
 	var look: ReefLook = load(LOOKS[which]) as ReefLook
+	_light_the_land(look)
+	optics.look = look
+	show_swell()
+
+
+# The sun goes down while you are in there with her: you come up after dark, to the lamp on the
+# jetty. The sky changes at once, as nobody can see it from the bottom of the cut; the water, slowly.
+func _let_night_fall() -> void:
+	if hour != Hour.SUNSET and hour != Hour.LATE_AFTERNOON:
+		return
+	var before: ReefLook = optics.look
+	var after: ReefLook = load(LOOKS[Hour.MOONLIGHT]) as ReefLook
+	_light_the_land(after)
+	_nightfall = create_tween()
+	_nightfall.tween_method(func(share: float) -> void:
+		optics.look = before.towards(after, share)
+		show_swell(), 0.0, 1.0, DUSK_SECONDS)
+
+
+func _light_the_land(look: ReefLook) -> void:
 	var looks: Array[EveningLook] = _own_looks.duplicate()
 	if look.land != null:
 		looks[0] = look.land
@@ -160,8 +186,6 @@ func show_hour(which: Hour) -> void:
 	_storm.ease_dial(&"night", look.night, 0.0)
 	_storm.ease_dial(&"rain", look.rain, 0.0)
 	_evening.snap_to(look.evening)
-	optics.look = look
-	show_swell()
 
 
 ## Raises or lowers the waves to what the look says.
@@ -283,6 +307,13 @@ func _add_swimming() -> void:
 	currents.name = "Currents"
 	currents.swimmer = swimmer
 	add_child(currents)
+	cut = ReefCut.new()
+	cut.name = "DarkCut"
+	cut.swimmer = swimmer
+	cut.optics = optics
+	cut.passing = get_node_or_null(^"Starback") as Starback
+	cut.reached.connect(_let_night_fall)
+	add_child(cut)
 	var sound: ReefSound = ReefSound.new()
 	sound.name = "Sound"
 	sound.swimmer = swimmer
@@ -290,6 +321,7 @@ func _add_swimming() -> void:
 	sound.life = life
 	sound.garden = garden
 	sound.edge = edge
+	sound.cut = cut
 	add_child(sound)
 	var surf: ReefSurfSound = ReefSurfSound.new()
 	surf.name = "SurfSound"

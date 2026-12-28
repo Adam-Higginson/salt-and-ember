@@ -53,6 +53,8 @@ def piece(model, x, z, turn=0.0, size=1.0, sink=0.0, y=None, lean=(0, 0), script
     # Nothing new breaks the water: the island must look from the shore as it always did.
     y = min(y, -1.25 - TALL.get(model, 0.0) * size)
     name = named("".join(w.title() for w in model.split("_")))
+    if dug(x, z):
+        return
     nodes.append(f'[node name="{name}" type="Node3D" parent="{group.now}"]\n'
                  f'position = Vector3({x:.2f}, {y:.2f}, {z:.2f})\n'
                  f'rotation = Vector3({math.radians(lean[0]):.3f}, {math.radians(turn):.3f}, '
@@ -61,8 +63,13 @@ def piece(model, x, z, turn=0.0, size=1.0, sink=0.0, y=None, lean=(0, 0), script
                  f'script = ExtResource("{script}")\npiece = "{model}"\n{more}')
 
 
-def lantern(x, z, turn=0.0, size=1.0, y=None, lean=(0, 0), ember=.16, power=5.0):
-    piece("stone_lantern", x, z, turn, size, 0.05, y, lean, "4_lantern", f"in_the_way = false\nember = {ember}\npower = {power}\n")
+def dug(x, z):
+    """Whether the Dark Cut has taken the ground there. Everything else keeps its place."""
+    return group.now != "TheDarkCut" and (-69.5 < z < -51.5 and 11 < x < 38.5 or -60.5 < z < -53.5 and 2.5 < x < 12)
+
+
+def lantern(x, z, turn=0.0, size=1.0, y=None, lean=(0, 0), ember=.16, power=5.0, more=""):
+    piece("stone_lantern", x, z, turn, size, 0.05, y, lean, "4_lantern", f"in_the_way = false\nember = {ember}\npower = {power}\n" + more)
 
 
 count_seed = [0]
@@ -117,6 +124,8 @@ def spur(points, size=1.3, thick=1.0):
 def patch(name, pieces, x, z, count, across, sizes=(0.7, 1.3), clumps=3, rocks=False, steep=0.6,
           highest=-0.5, seen=55.0):
     count_seed[0] += 1
+    if dug(x, z):
+        return
     walls, rocks = (rocks, False) if not isinstance(rocks, bool) else (0, rocks)
     y = 0.0 if rocks else bed(x, z) + walls * 1.1 + .4 * (walls > 0)
     across = across if isinstance(across, tuple) else (across, across)
@@ -392,6 +401,18 @@ piece("chain_giant", -23.8, -63.2, 82, 1.0, y=bed(-23.8, -63.2) + 1.3, lean=(9, 
 piece("chain_giant", -22.2, -73.4, 8, 1.0, y=bed(-22.2, -72.0) + .3, lean=(97, 5), more="in_the_way = false\n")
 patch("ChainGrowth", "coral_ruffle coral_fan coral_tubes", -24, -62, 26, (4.4, 13), (.4, 1.0), 0, rocks=True,
       steep=.3)
+
+
+# --- The Dark Cut: the one place on the reef that is meant to be frightening. --------------------------
+group("TheDarkCut", "A slot in the ravine's east wall, eighteen metres down. Bare on purpose: no coral, no fish, "
+      "boulders wedged over it, and one lantern burning low at the far end. ReefCut says what is in there.")
+piece("rock_lump_c", 5.4, -56.9, 96, 2.5, y=-15.6, lean=(6, 0), more="in_the_way = false\n")
+piece("rock_lump_b", 8.8, -57.8, 84, 2.7, y=-16.6, lean=(0, 8), more="in_the_way = false\n")
+piece("rock_shelf", 11.9, -58.8, 106, 1.25, y=-17.4, lean=(-5, 0), more="in_the_way = false\n")
+piece("rock_lump_a", 3.4, -59.0, 30, 1.3, .3)
+piece("rock_lump_b", 3.6, -53.4, 200, 1.4, .3)
+piece("rock_lump_c", 15.4, -59.6, 40, 1.15, .3, more="in_the_way = false\n")
+lantern(15.4, -59.6, 250, 1.2, y=round(bed(15.4, -59.6) + .82, 2), lean=(0, 5), ember=.5, power=5.0, more="wakes_at = 0.0\n")
 
 
 def shy(model, x, z, size, sink, near, wary, squash):

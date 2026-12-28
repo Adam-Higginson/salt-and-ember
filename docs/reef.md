@@ -17,7 +17,7 @@ copy** of the island. The campaign doesn't load any of it, and it isn't merged i
 | Crawl on top; kick hard below | sprint, or use tool (the right trigger) |
 | Leave the water | swim at a beach, rock, jetty or boat |
 
-In the **Inspector**, on the scene's root: **Start At** (jetty, beach, cliff, surface, in the reef, the edge), **Hour**
+In the **Inspector**, on the scene's root: **Start At** (jetty, beach, cliff, surface, in the reef, the edge, the dark cut), **Hour**
 (midday, late afternoon, sunset, overcast, moonlight, unsettled) and **Feel**.
 
 **F6 while it runs** opens the dials: the hour, where you are, the breath setting, the water, the swimming, and how much
@@ -37,6 +37,10 @@ The annotated map is drawn from the real heights by `tools/reef/draw_map.py`.
   cold and black that way and the chain groans once. Then the current turns you, and the view with you, to face home.
   How far out it starts, how thick it is and how quickly it gathers are the numbers at the top of `scripts/reef/reef_edge.gd`;
   the push itself is in `scripts/reef/reef_currents.gd`. Nothing is lost and nobody is hurt.
+
+- **The Dark Cut** (18 to 27 m): a slot in the ravine's east wall, and something very big asleep at the end of it. The
+  first half of the plan below. It goes quiet, then dark; the numbers are at the top of `scripts/reef/reef_cut.gd`. If you
+  went in by day, night has fallen when you come up, and the lamps on the shore show the way home.
 
 **Breath** has three settings to compare, and its length is a dial: *endless*; *generous* (the default: a minute, the
 edges close in and the heart is heard, then the sea brings you up to the top); and *warns* (the same signs, but nothing
@@ -77,10 +81,10 @@ They come in sets, one about every six and a half seconds. The place to see them
 | A sound | `tools/reef/make_sounds.py` |
 | Swim a route by script, with pictures | `tools/reef/journey.gd` (its header lists the steps) |
 
-## Planned: the Dark Cut
+## The Dark Cut
 
-Not built. The rough version (steps 1 to 3 with a still whale, and the lamp from step 6) waits for Adam's go-ahead, and he
-sees a film of it before anything is animated. The rules are the first two principles in `docs/studio.md`.
+The rough version is built: steps 1 to 3 with a still whale, and the lamp from step 6. **Not built:** steps 4 and 5, and
+somebody waiting in step 6. Adam sees a film of the rough one before anything is animated. The rules are the first two principles in `docs/studio.md`.
 
 A side cut off the deep end of the ravine, so that going in is a choice: the ravine itself is the main road.
 
@@ -93,11 +97,13 @@ A side cut off the deep end of the ravine, so that going in is a choice: the rav
 6. **The homecoming:** you come up cold at dusk and see the lamp on the jetty. Somebody is waiting there with a blanket and
    something hot. The rough version has only the lamp.
 
-To watch: breath (about 40 of the 60 seconds, by estimate), always leaving something to steer by, and her ordinary crossings
+To watch: breath (a scripted swim from the surface to her and back up took about 25 of the 60 seconds, without getting lost), always leaving something to steer by, and her ordinary crossings
 pausing while you are near. If the reef joins the game: save the lantern and her having gone, and add a journal page. No XP.
 
 ## Known limits
 
+- The Dark Cut has been swum by script only, along one route, and nobody has judged its sound by ear. The Starback is a
+  third-party model, so without the art the room is empty.
 - No person has played it with a controller or judged the sound: every run so far is scripted input.
 - In overcast and unsettled weather the fog banks far out keep the story's purple.
 - The clawshots don't fire under water.

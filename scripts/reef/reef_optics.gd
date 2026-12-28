@@ -18,8 +18,10 @@ const RINGS: int = 12
 const NEAR: float = 1.6
 const RING_SECONDS: float = 3.2
 ## The underside's name for each colour of the sky, and the sky's own.
-const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
-	["sky_high", "high_color"], ["sky_mid", "mid_color"], ["sky_low", "horizon_color"]]
+const SKY_SHARES: Dictionary[StringName, StringName] = {
+	&"sky_top": &"zenith_color", &"sky_high": &"high_color",
+	&"sky_mid": &"mid_color", &"sky_low": &"horizon_color",
+}
 
 @export var sea: ReefSea
 @export var world: WorldEnvironment
@@ -90,6 +92,13 @@ func _ready() -> void:
 		_under.set_shader_parameter(part, _top.get_shader_parameter(part))
 	for paint: ShaderMaterial in _all():
 		paint.set_shader_parameter(&"caustic_net", NET)
+	_lens.set_shader_parameter(&"cut_mouth", ReefCut.MOUTH)
+	_lens.set_shader_parameter(&"cut_darkest", ReefCut.DARKEST)
+	_lens.set_shader_parameter(&"cut_hall", ReefCut.HALL)
+	var room: Vector2 = ReefCut.ROOM.get_center()
+	_lens.set_shader_parameter(&"cut_room", Vector4(room.x, room.y, ReefCut.ROOM.size.x * 0.5,
+			ReefCut.ROOM.size.y * 0.5))
+	_lens.set_shader_parameter(&"cut_roof", ReefCut.ROOF)
 	_sheet = MeshInstance3D.new()
 	_sheet.name = "Lens"
 	var quad: QuadMesh = QuadMesh.new()
@@ -179,6 +188,11 @@ func set_glow_below(at: Vector3, power: float) -> void:
 func set_edge(way: Vector2, much: float) -> void:
 	for paint: ShaderMaterial in [_lens, _under]:
 		paint.set_shader_parameter(&"edge_dark", Vector3(way.x, way.y, much))
+
+
+## How much there is to be seen of [ReefCut], 0 to 1: beyond its reach it costs nothing.
+func set_cut(shows: float) -> void:
+	_lens.set_shader_parameter(&"cut_shows", shows)
 
 
 ## A light under the water, such as a lantern: where, what colour and how strong.
@@ -303,8 +317,8 @@ func _apply_look() -> void:
 	_top.set_shader_parameter(&"lamp_streaks",
 			_streaks * look.lamp_streaks)
 	var sky: ShaderMaterial = world.environment.sky.sky_material as ShaderMaterial
-	for pair: PackedStringArray in SKY_SHARES:
-		_under.set_shader_parameter(pair[0], sky.get_shader_parameter(pair[1]))
+	for ours: StringName in SKY_SHARES:
+		_under.set_shader_parameter(ours, sky.get_shader_parameter(SKY_SHARES[ours]))
 
 
 # The island's air has a mist that thickens below head height. Under water it would paint

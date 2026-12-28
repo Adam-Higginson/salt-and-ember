@@ -44,3 +44,14 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var reef_shows: float = 1.0
 ## How much of the lamps' streaks lies on the water: none by day.
 @export_range(0.0, 1.0, 0.05) var lamp_streaks: float = 1.0
+
+
+## This look on its way to [param other], [param share] of the way there. What can't be halfway
+## (the land's own light, the quality settings) is the other's from the start.
+func towards(other: ReefLook, share: float) -> ReefLook:
+	var made: ReefLook = other.duplicate() as ReefLook
+	for named: StringName in [&"swell", &"soak", &"murk", &"water_glow", &"daylight", &"sunlight",
+			&"bed_light", &"from_air", &"caustics", &"shafts", &"sky_glow", &"eyes_open",
+			&"reef_shows", &"lamp_streaks"]:
+		made.set(named, lerp(get(named), other.get(named), share))
+	return made
