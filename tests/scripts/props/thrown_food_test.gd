@@ -65,6 +65,37 @@ func test_it_falls_when_what_it_lies_on_goes() -> void:
 	assert_float(food.global_position.y).is_less(high - 0.5)
 
 
+func test_every_landing_type_first_touches_down_where_the_arc_said() -> void:
+	await _start()
+	# One of each way of landing, and a light one that the air slows.
+	for id: String in ["herring", "onion", "bread", "lettuce", "firewood", "parsley"]:
+		var what: ItemInstance = ItemInstance.new(load("res://data/items/%s.tres" % id) as Item)
+		var speed: Vector3 = Vector3(0, 4, -7)
+		var path: PackedVector3Array = ThrownFood.path(_world.get_world_3d(), FROM, speed, [],
+				ThrownFood.FEEL.drag(what.item), ThrownFood.radius_of(_world, what))
+		var food: ThrownFood = ThrownFood.throw(_world, FROM, speed, what)
+		for i: int in 300:
+			await physics_ticks(_runner, 1)
+			if food.get_contact_count() > 0:
+				break
+		var miss: float = (food.global_position - path[path.size() - 1]).slide(Vector3.UP).length()
+		assert_float(miss).override_failure_message("%s missed by %f" % [id, miss]).is_less(0.4)
+		food.free()
+
+
+func test_a_round_thing_rolls_further_than_a_limp_one() -> void:
+	await _start()
+	var onion: ItemInstance = ItemInstance.new(load("res://data/items/onion.tres") as Item)
+	var round_one: ThrownFood = ThrownFood.throw(_world, FROM, Vector3(0, 3, -5), onion)
+	var limp: ThrownFood = ThrownFood.throw(_world, FROM + Vector3(4, 0, 0), Vector3(0, 3, -5),
+			ItemInstance.new(HERRING))
+
+	await _until_lying(round_one)
+	await _until_lying(limp)
+
+	assert_float(round_one.global_position.z).is_less(limp.global_position.z - 0.8)
+
+
 func _start() -> void:
 	_world = Node3D.new()
 	auto_free(_world)

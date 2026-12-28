@@ -5,17 +5,12 @@ extends RigidBody3D
 ## however it fell. Then it lies there and smells, for anyone to pick up. If it
 ## comes down on a fire, it cooks.
 
-## A herring's weight, in kilograms.
-const WEIGHT: float = 0.3
-## Wet fish on sand: it hardly bounces, and soon stops sliding.
-const BOUNCE: float = 0.15
-const GRIP: float = 0.8
-## How much a limp fish and soft sand soak up while they touch: how fast it
-## stops sliding and turning.
-const SOAK: float = 4.0
-const SOAK_TURN: float = 9.0
-## End over end, in radians a second.
-const TUMBLE: float = 7.0
+## What each weight and landing does (#1142).
+const FEEL: ThrowFeel = preload("res://data/throwing.tres")
+## The longest side of its solid shape, in metres, so a big thing let go beside a wall
+## doesn't start inside it, and the widest its arc is swept.
+const MOST_SIDE: float = 0.7
+const MOST_RADIUS: float = 0.2
 const MASK: int = 1 | IslandPiece.SOLID_LAYER | Coconut.LAYER
 ## How still it must be, for how long, to count as lying there.
 const STILL_SPEED: float = 0.12
@@ -52,7 +47,8 @@ static func throw(parent: Node, from: Vector3, at_speed: Vector3, what: ItemInst
 	var along: Vector3 = at_speed.slide(Vector3.UP)
 	if along.length() > 0.1:
 		food.look_at(from + along)
-		food.angular_velocity = food.global_basis * Vector3(-TUMBLE, 0.6, 0.9)
+		food.angular_velocity = food.global_basis \
+				* (Vector3(-FEEL.tumble, 0.6, 0.9) * FEEL.heft(what.item).spin)
 	food.reset_physics_interpolation()
 	return food
 
@@ -72,26 +68,81 @@ static func speed_to(from: Vector3, to: Vector3, angle: float) -> Vector3:
 
 
 ## Where something thrown will go, a point for each physics tick, until it
-## first touches anything.
+## first touches anything. [param drag] is what the air does to it, and [param radius]
+## how big it is (see [method radius_of]).
 static func path(world: World3D, from: Vector3, at_speed: Vector3,
-		ignore: Array[RID] = []) -> PackedVector3Array:
+		ignore: Array[RID] = [], drag: float = 0.0, radius: float = 0.0) -> PackedVector3Array:
 	var step: float = 1.0 / Engine.physics_ticks_per_second
 	var points: PackedVector3Array = PackedVector3Array([from])
 	var at: Vector3 = from
 	var speed: Vector3 = at_speed
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = maxf(radius, 0.01)
+	var sweep: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	sweep.shape = ball
+	sweep.collision_mask = MASK
+	sweep.exclude = ignore
 	for i: int in int(LOOK_AHEAD / step):
 		speed += Vector3.DOWN * gravity() * step
+		speed *= maxf(0.0, 1.0 - drag * step)
 		var next: Vector3 = at + speed * step
-		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-				at, next, MASK, ignore)
-		var hit: Dictionary = world.direct_space_state.intersect_ray(query)
-		if not hit.is_empty():
-			var touched: Vector3 = hit["position"]
-			points.append(touched)
+		var part: float = 1.0
+		if radius > 0.0:
+			sweep.transform = Transform3D(Basis.IDENTITY, at)
+			sweep.motion = next - at
+			var cast: PackedFloat32Array = world.direct_space_state.cast_motion(sweep)
+			if not cast.is_empty():
+				part = cast[1]
+		else:
+			var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+					at, next, MASK, ignore)
+			var hit: Dictionary = world.direct_space_state.intersect_ray(query)
+			if not hit.is_empty():
+				var touched: Vector3 = hit["position"]
+				part = at.distance_to(touched) / maxf(at.distance_to(next), 0.0001)
+		if part < 1.0:
+			points.append(at.lerp(next, part))
 			break
 		points.append(next)
 		at = next
 	return points
+
+
+## How far along the flat something thrown at [param pace] and [param angle] has gone by
+## the time it has come down [param drop] metres, in open air.
+static func reach_of(pace: float, angle: float, drop: float, drag: float) -> float:
+	var step: float = 1.0 / Engine.physics_ticks_per_second
+	var along: float = 0.0
+	var high: float = 0.0
+	var speed: Vector2 = Vector2(cos(angle), sin(angle)) * pace
+	for i: int in int(LOOK_AHEAD / step):
+		speed.y -= gravity() * step
+		speed *= maxf(0.0, 1.0 - drag * step)
+		along += speed.x * step
+		high += speed.y * step
+		if speed.y < 0.0 and high <= -drop:
+			break
+	return along
+
+
+## The radius [param what] is swept at, in metres. [param parent] has to be in the tree: it
+## keeps a hidden model of each kind of thing to measure, since the renderer complains
+## about one that's freed as soon as it's made.
+static func radius_of(parent: Node3D, what: ItemInstance) -> float:
+	var named: String = "Measured_%s" % what.item.id
+	var model: Node3D = parent.get_node_or_null(named) as Node3D
+	if model == null:
+		model = Smell.show_food(what)
+		model.name = named
+		parent.add_child(model)
+	model.show()
+	var size: Vector3 = _solid_size(_bounds(model))
+	model.hide()
+	return minf((size.x + size.y + size.z) / 6.0, MOST_RADIUS)
+
+
+static func _solid_size(box: AABB) -> Vector3:
+	return box.size.clamp(Vector3.ONE * 0.06, Vector3.ONE * MOST_SIDE)
 
 
 ## Whether it has come to rest.
@@ -100,29 +151,36 @@ func is_lying() -> bool:
 
 
 func _ready() -> void:
-	mass = WEIGHT
+	var how: ThrowLanding = FEEL.landing(item.item)
+	mass = FEEL.heft(item.item).mass
 	collision_layer = Coconut.LAYER
 	collision_mask = MASK
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 2
-	# Nothing slows it but what it hits.
+	# Nothing slows it but the air and what it hits.
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-	linear_damp = 0.0
+	linear_damp = FEEL.drag(item.item)
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp = 0.0
 	var skin: PhysicsMaterial = PhysicsMaterial.new()
-	skin.bounce = BOUNCE
-	skin.friction = GRIP
+	skin.bounce = how.bounce
+	skin.friction = how.grip
 	physics_material_override = skin
 	_model = Smell.show_food(item)
 	add_child(_model)
 	var box: AABB = _bounds(_model)
 	_model.position = -box.get_center()
 	var shape: CollisionShape3D = CollisionShape3D.new()
-	var solid: BoxShape3D = BoxShape3D.new()
-	solid.size = box.size.max(Vector3.ONE * 0.06)
-	shape.shape = solid
+	if how.rolls:
+		var ball: SphereShape3D = SphereShape3D.new()
+		var size: Vector3 = _solid_size(box)
+		ball.radius = (size.x + size.y + size.z) / 6.0
+		shape.shape = ball
+	else:
+		var solid: BoxShape3D = BoxShape3D.new()
+		solid.size = _solid_size(box)
+		shape.shape = solid
 	add_child(shape)
 	var player: PhysicsBody3D = get_tree().get_first_node_in_group(Player3D.GROUP) \
 			as PhysicsBody3D
@@ -132,8 +190,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var touching: bool = get_contact_count() > 0
-	linear_damp = SOAK if touching else 0.0
-	angular_damp = SOAK_TURN if touching else 0.0
+	var how: ThrowLanding = FEEL.landing(item.item)
+	linear_damp = how.soak if touching else FEEL.drag(item.item)
+	angular_damp = how.soak_turn if touching else 0.0
 	if is_lying():
 		return
 	_age += delta
@@ -212,7 +271,7 @@ func _lie() -> void:
 			add_collision_exception_with(node)
 
 
-func _bounds(root: Node3D) -> AABB:
+static func _bounds(root: Node3D) -> AABB:
 	var box: AABB = AABB()
 	var home: Transform3D = root.get_parent_node_3d().global_transform.affine_inverse()
 	for node: Node in root.find_children("*", "VisualInstance3D", true, false):

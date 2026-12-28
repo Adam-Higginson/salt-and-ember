@@ -12,3 +12,5 @@ model_path = "res://assets/third_party/meshy/chilli/model/model.glb"
 model_offset = Vector3(-0.079, -0.04, 0)
 model_roll_degrees = -52.0
 storage = 2
+throw_weight = 1
+landing = 2

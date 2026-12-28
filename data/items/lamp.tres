@@ -13,3 +13,5 @@ model_size = Vector3(0.24, 0.36, 0.24)
 hold_up_path = "res://scenes/prototype/props/held_lamp.tscn"
 hold_up_size = Vector3(0.26, 0.36, 0.26)
 hold_up_turn_degrees = 0.0
+throw_weight = 3
+landing = 5

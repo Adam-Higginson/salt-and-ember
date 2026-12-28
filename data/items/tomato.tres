@@ -10,3 +10,5 @@ lore = "Warm from the vine, or as warm as anything is at sea."
 color = Color(0.9, 0.25, 0.2, 1)
 storage = 1
 model_path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_tomato.gltf"
+throw_weight = 2
+landing = 2

@@ -10,3 +10,5 @@ lore = "For the lamps. Not for the pan."
 color = Color(0.86, 0.66, 0.2, 1)
 model_path = "res://assets/third_party/meshy/oil_can/model/model.glb"
 model_size = Vector3(0.24, 0.22, 0.2)
+throw_weight = 3
+landing = 5
