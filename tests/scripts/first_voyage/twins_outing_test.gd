@@ -1,0 +1,63 @@
+extends GameTestSuite
+
+const IslandRun = preload("res://scripts/first_voyage/island.gd")
+
+
+func test_errand_can_resume_ahead_of_you_and_releases_the_day() -> void:
+	var run: IslandRun = IslandRun.new()
+	run.continue_voyage = false
+	run.book.prefix = "user://twins_errand_%d" % OS.get_process_id()
+	auto_free(run)
+	var runner: GdUnitSceneRunner = scene_runner(run)
+	hold_islanders_still(run.world)
+	await physics_ticks(runner, 5)
+	run.days.go_to(17 * 60)
+	run.days.village.lend(RowingMate.WHO, run)
+	run.days.clock.pause(run)
+	run.clem.global_position = IslandRun.LOOKOUT + Vector3(-6.2, 0, -0.5)
+	var walker: GroundWalker = run.clem.get_node(^"Walker") as GroundWalker
+	var ordinary: float = walker.speed
+	run.begin_walk()
+	assert_bool(run.days.clock.is_paused()).is_true()
+	assert_bool(run.days.rest.can_rest.call()).is_true()
+	assert_bool(walker.is_leading).is_false()
+	var start: Vector3 = run.clem.global_position
+	await physics_ticks(runner, 20)
+	assert_float(run.clem.global_position.distance_to(start)).is_greater(0.1)
+	# A child stopping in the middle of the path cannot hold up the errand.
+	var from: Vector3 = run.clem.global_position
+	var ahead: Vector3 = (walker.remaining()[0] - from).slide(Vector3.UP).normalized()
+	run._place(from + ahead * 0.9)
+	await physics_ticks(runner, 28)
+	assert_float((run.clem.global_position - from).dot(ahead)).is_greater(0.9)
+	run._place(IslandRun.LOOKOUT)
+	var saved: Vector3 = run.clem.global_position
+	run._save()
+	run.outing.discovered()
+	assert_bool(run.days.village.is_lent(RowingMate.WHO)).is_false()
+	assert_bool(run.days.clock.is_paused()).is_false()
+	assert_float(walker.speed).is_equal(ordinary)
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.outing.active).is_true()
+	assert_float(run.clem.global_position.distance_to(saved)).is_less(0.01)
+	assert_bool(walker.is_walking).is_true()
+	assert_bool(run.days.clock.is_paused()).is_true()
+	# Finish both walks with the player still at the top of the hill.
+	walker._physics_process(100.0)
+	await physics_ticks(runner, 2)
+	assert_bool(run.home.clem.at_home).is_true()
+	assert_float(run.home.shelf.points.to_local(run.clem.global_position).y).is_greater(-0.1)
+	run.outing._physics_process(100.0)
+	walker._physics_process(100.0)
+	await physics_ticks(runner, 2)
+	assert_bool(run.home.clem.at_home).is_false()
+	assert_float(run.clem.global_position.distance_to(RowingMate.AT_WEST)).is_less(1.0)
+	run.days.clock.wait_until(VoyageClock.MORNING)
+	assert_bool(run.days.village.is_lent(RowingMate.WHO)).is_false()
+	assert_bool(run.days.clock.is_paused()).is_false()
+	assert_bool(run.outing.active).is_false()
+	assert_float(walker.speed).is_equal(ordinary)
+	for path: String in ["%s_%d.save", "%s_%d_quick_1.save"]:
+		var file: String = path % [run.book.prefix, VoyageSlots.current]
+		SaveGame.erase(file)
+		SaveGame.erase_backup(file)
