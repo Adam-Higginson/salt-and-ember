@@ -30,8 +30,16 @@ const SNAP: float = 0.05
 const LANDED: float = 0.08
 ## The longest you're helped in over an edge after the top of the leap, in seconds.
 const OVER_LONGEST: float = 0.5
+## How high a lip in front of a top can be and still be climbed by hand, in metres.
+const LIP: float = 0.3
+## How much further on there must be ground for you to keep your speed over an edge, and
+## how far down it can be, in metres. Otherwise you come down where you were going to stand.
+const OVER_ROOM: float = 1.6
+const OVER_DROP: float = 1.5
 ## Held for less than this it's a yank and no more, in seconds.
 const YANK_ONLY: float = 0.2
+## Still holding fire this long after the second claw bites, you mean it to haul you.
+const MEANS_HAUL: float = 0.12
 ## How fast the claw keeps up with what it has hold of, in metres per second.
 const CLAW_SLIPS: float = 40.0
 ## How long the heave of a yank takes, even if the claw has already let go, in seconds.
@@ -71,9 +79,13 @@ var _lifts: bool = false
 var _over: Vector3 = Vector3.ZERO
 var _over_top: float = 0.0
 var _over_left: float = 0.0
+## Where you come down on a top too narrow to run on over, or INF.
+var _over_stop: Vector3 = Vector3.INF
 # How long the winch has been going since you last swung free.
 var _wound: float = 0.0
 var _reeled: bool = false
+## Whether the winch has pulled you up against something and given up until you press again.
+var _stalled: bool = false
 # What a claw is pulling, and for how long it has.
 var _tow: ClawPull = null
 # Kept apart from it, as it may be gone while the claw is still out.
@@ -93,6 +105,8 @@ var _wants: float = 0.0
 var _other: HookCatch = null
 var _other_length: float = 0.0
 var _joins: bool = false
+## Whether fire has been let go since both claws bit: the next press throws you between them.
+var _drawn: bool = false
 # How fast you're really going at the end of the tick, apart from the straight move made for it.
 var _going: Vector3 = Vector3.ZERO
 
@@ -417,11 +431,13 @@ func _take_player() -> void:
 	_joins = false
 	super._take_player()
 	_other = first if keeps else null
+	_drawn = false
 	if keeps:
 		_other_length = _chest().distance_to(first.point)
 	_was_caught = _caught
 	_wound = 1.0
 	_reeled = false
+	_stalled = false
 	# The hook has just stopped you being thrown about: carry on from the same speed.
 	_time = TAUT_SECONDS - SNAP
 	_grounded = 0.0
@@ -457,14 +473,20 @@ func _pull(delta: float) -> void:
 		super._pull(delta)
 		return
 	if _other != null:
-		_pull_between(delta)
-		return
+		_drawn = _drawn or not Input.is_action_pressed(&"use_tool")
+		if _drawn or _time < TAUT_SECONDS - SNAP + MEANS_HAUL:
+			_pull_between(delta)
+			return
+		# Climbing hand over hand: on up the new chain, and the old one comes away.
+		_other = null
 	var held: bool = feel.model == ClawFeel.Model.ASSISTED or Input.is_action_pressed(&"use_tool")
 	_lifts = _lifts and not _is_clear_of_ground()
 	# Pressing for the next hold isn't asking this one to haul.
 	if _second != null and not feel.haul_on and feel.model != ClawFeel.Model.ASSISTED:
 		held = false
-	_winds = held or _lifts
+	if not Input.is_action_pressed(&"use_tool"):
+		_stalled = false
+	_winds = (held or _lifts) and not _stalled
 	_wound = _wound + delta if _winds else 0.0
 	var before: Vector3 = player.global_position
 	if _winds and _has_arrived():
@@ -545,7 +567,7 @@ func _step_chain(delta: float) -> void:
 # Held between two holds. Pull back to let the chains out, then press and both winches throw
 # you through the gap, letting go as you pass between them.
 func _pull_between(delta: float) -> void:
-	_winds = Input.is_action_pressed(&"use_tool") and _time > SNAP
+	_winds = _drawn and Input.is_action_pressed(&"use_tool") and _time > SNAP
 	_wound = _wound + delta if _winds else 0.0
 	var tick: float = delta / STEPS
 	var at: Vector3 = _chest()
@@ -669,7 +691,8 @@ func _has_ground_below() -> bool:
 # Over the edge in one go, with what speed you had going into the run.
 func _vault(spot: Vector3) -> void:
 	var fall: float = maxf(feel.gravity, player.get_gravity().length())
-	var rise: float = maxf(0.35, spot.y + 0.35 - player.global_position.y)
+	var crest: float = _crest(spot)
+	var rise: float = maxf(0.35, crest + 0.35 - player.global_position.y)
 	var up: float = sqrt(2.0 * fall * rise)
 	var flat: Vector3 = (spot - player.global_position).slide(Vector3.UP)
 	var along: Vector3 = player.velocity.slide(Vector3.UP)
@@ -677,20 +700,48 @@ func _vault(spot: Vector3) -> void:
 	_look_to_the_next()
 	_throw(flat.normalized() * pace + Vector3.UP * up)
 	_over = flat.normalized() * pace
-	_over_top = spot.y
+	_over_top = crest
 	_over_left = up / fall + OVER_LONGEST
+	_over_stop = Vector3.INF if _goes_on(spot, flat.normalized()) else spot
+
+
+# How high you must go to get in to [param spot]: rock often has a lip in front of its top.
+func _crest(spot: Vector3) -> float:
+	var highest: float = spot.y
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var above: float = maxf(spot.y, _caught.point.y) + HookAim.HEAD
+	for i: int in 5:
+		var at: Vector3 = _caught.point.lerp(spot, i / 5.0)
+		at.y = above
+		var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at,
+				Vector3(at.x, spot.y, at.z), HookAim.SOLID, [player.get_rid()])
+		var hit: Dictionary = space.intersect_ray(look)
+		if not hit.is_empty():
+			var lip: Vector3 = hit["position"]
+			highest = maxf(highest, lip.y)
+	return highest
+
+
+# Whether there's ground to run on over past [param spot].
+func _goes_on(spot: Vector3, way: Vector3) -> bool:
+	var from: Vector3 = spot + way * OVER_ROOM + Vector3.UP * HookAim.HEAD
+	var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
+			from + Vector3.DOWN * (HookAim.HEAD + OVER_DROP), HookAim.SOLID, [player.get_rid()])
+	return not player.get_world_3d().direct_space_state.intersect_ray(look).is_empty()
 
 
 # Climbs by hand if the edge is in arm's reach, and otherwise throws you up over it.
 func _start_climb() -> void:
 	var top: Vector3 = _caught.top
-	if top.y - player.global_position.y <= HookAim.CLIMB + HookAim.HANG:
+	if top.y - player.global_position.y <= HookAim.CLIMB + HookAim.HANG \
+			and _crest(top) - top.y < LIP:
 		super._start_climb()
 	if state != State.CLIMBING:
 		_vault(top)
 
 
-# The face you're rising beside takes the speed you need to get in over the top of it.
+# A narrow top is no place to arrive at speed: you come down on it and go no further, unless
+# you pull back.
 func _carry_over(delta: float) -> void:
 	if _over_left <= 0.0:
 		return
@@ -698,8 +749,12 @@ func _carry_over(delta: float) -> void:
 	if not _flying or _held or not player.controls_enabled or player.is_on_floor() \
 			or player.stick_direction().dot(_over.normalized()) < -0.3:
 		_over_left = 0.0
-	elif player.global_position.y > _over_top - 0.4:
-		player.velocity = Vector3(_over.x, player.velocity.y, _over.z)
+	elif _over_stop != Vector3.INF and player.global_position.y > _over_top - 0.4:
+		# No further than you can get in this tick, so you stop over it and drop.
+		var left: Vector3 = (_over_stop - player.global_position).slide(Vector3.UP)
+		player.fly_along((left / delta).limit_length(_over.length()))
+		# Nor any further by running on once you land.
+		_flat_speed = Vector3.ZERO
 
 
 # On the ground with no winch running you're simply standing, or running, again.
@@ -713,8 +768,13 @@ func _mind_the_ground(moved: float, delta: float) -> void:
 		if _chest().distance_to(_caught.point) < feel.arrive_at * 1.6 \
 				and _caught.kind == HookCatch.Kind.HANG:
 			_arrive()
-		else:
+		elif player.is_on_floor():
 			_throw(Vector3.UP * 2.0)
+		else:
+			# Never dropped for getting caught on a corner: you swing until you say otherwise.
+			_stalled = true
+			_lifts = false
+			_blocked = 0.0
 
 
 func _lie_along(delta: float) -> void:

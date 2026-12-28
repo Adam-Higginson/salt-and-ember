@@ -176,6 +176,81 @@ func test_jumping_from_a_hang_gets_you_over_the_top() -> void:
 	await _climbs_over(&"jump")
 
 
+# Climbing hand over hand, you never let go of fire: that's no slingshot.
+func test_holding_on_after_the_second_claw_hauls_you_to_it() -> void:
+	await _swing_free(0.0)
+	var here: Vector3 = _player.global_position
+	_runner.simulate_action_press("lock_on")
+	await physics_ticks(_runner, 3)
+	Input.action_press(&"use_tool")
+	assert_bool(_claw.fire_at(_hold(here + Vector3(9, 4, -4)))).is_true()
+	await _until(func() -> bool: return _claw.is_between())
+	await _until(func() -> bool: return not _claw.is_between())
+	_runner.simulate_action_release("lock_on")
+	assert_bool(_claw._held).is_true()
+	await physics_ticks(_runner, 60)
+	Input.action_release(&"use_tool")
+	assert_bool(_claw._held or _claw._hanging).is_true()
+	assert_float(_player.global_position.x).is_greater(here.x + 4.0)
+
+
+# Something in the way of the winch isn't a reason to lose your hold.
+func test_a_winch_that_pulls_you_against_something_leaves_you_on_the_chain() -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	_player.global_position = here + Vector3.UP * 4.0
+	await _block_of("wood", here + Vector3(0, 8.2, 0), Vector3(6, 1, 6))
+	Input.action_press(&"use_tool")
+	assert_bool(_claw.fire_at(_hold(here + Vector3(0, 13, 0)))).is_true()
+	await _until(func() -> bool: return _claw.state == Grapple.State.PULLING)
+	await physics_ticks(_runner, 120)
+	assert_bool(_claw._held).is_true()
+	assert_bool(_claw._stalled).is_true()
+	assert_float(_player.global_position.y).is_greater(here.y + 2.0)
+	Input.action_release(&"use_tool")
+	await physics_ticks(_runner, 4)
+	assert_bool(_claw._stalled).is_false()
+
+
+# Hauls up to [param at] still pushing on, and gives back the top it was making for.
+func _hauled_over(at: Vector3) -> float:
+	var from: Vector3 = _player.global_position + Vector3(0, 1.3, 0)
+	var aim: ClawAim = ClawAim.new(_player)
+	aim.climb_reach = 0.1
+	var caught: HookCatch = aim.find(Transform3D(Basis.looking_at(at - from), from))
+	assert_bool(caught.has_top).is_true()
+	_player.camera_rig.yaw = 0.0
+	Input.action_press(&"use_tool")
+	Input.action_press(&"move_up")
+	assert_bool(_claw.fire_at(caught)).is_true()
+	await _until(func() -> bool: return _claw._over_left > 0.0)
+	Input.action_release(&"use_tool")
+	await _until(func() -> bool: return _player.is_on_floor())
+	Input.action_release(&"move_up")
+	await physics_ticks(_runner, 30)
+	return caught.top.y
+
+
+# Rock often stands up in front of the ledge behind it.
+func test_a_lip_in_front_of_a_ledge_does_not_stop_you_getting_over() -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	await _block_of("wood", here + Vector3(0, 3, -4), Vector3(8, 6, 0.3))
+	await _block_of("wood", here + Vector3(0, 2.4, -7.2), Vector3(8, 4.8, 6))
+	var top: float = await _hauled_over(here + Vector3(0, 5.7, -3.85))
+	assert_float(top).is_equal_approx(here.y + 4.8, 0.1)
+	assert_float(_player.global_position.y).is_equal_approx(top, 0.3)
+
+
+func test_you_come_down_on_a_narrow_top_and_not_past_it() -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	await _block_of("wood", here + Vector3(0, 3, -4.6), Vector3(3, 6, 1.5))
+	var top: float = await _hauled_over(here + Vector3(0, 5.7, -3.85))
+	assert_float(top).is_equal_approx(here.y + 6.0, 0.1)
+	assert_float(_player.global_position.y).is_equal_approx(top, 0.3)
+
+
 # Letting go of the button at once mustn't waste the shot: it takes you off the ground.
 func test_a_quick_press_from_the_ground_leaves_you_on_the_chain() -> void:
 	await _start_claws()

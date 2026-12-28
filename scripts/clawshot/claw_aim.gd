@@ -29,6 +29,8 @@ const LEAN: float = 2.0
 ## edge can be and still be got over, in metres.
 const TOPS_IN: Array[float] = [0.45, 0.8, 1.2, 1.7]
 const TOP_ABOVE: float = 2.7
+## How far under the claw a top can be. A claw often bites a crest above where you'd stand.
+const TOP_BELOW: float = 1.5
 ## How far off it still says that something is too far, in metres.
 const SEES: float = 45.0
 
@@ -144,7 +146,8 @@ func _plan(hit: Dictionary) -> HookCatch:
 	var before: Vector3 = caught.point + caught.out * OUT
 	for inset: float in TOPS_IN:
 		var over: Vector3 = caught.point - caught.out * inset
-		var edge: Dictionary = _ray(over + Vector3.UP * TOP_ABOVE, over)
+		var edge: Dictionary = _ray(over + Vector3.UP * TOP_ABOVE,
+				over + Vector3.DOWN * TOP_BELOW)
 		if edge.is_empty():
 			continue
 		var level: Vector3 = edge["normal"]
@@ -152,8 +155,9 @@ func _plan(hit: Dictionary) -> HookCatch:
 		if level.y <= STANDING or not _has_room(top):
 			continue
 		# Nothing in the way going up to it, or in over it.
-		var lip: Vector3 = Vector3(before.x, top.y + HEAD, before.z)
-		if _ray(before, lip).is_empty() and _ray(lip, top + Vector3.UP * HEAD).is_empty():
+		var high: float = maxf(top.y, caught.point.y) + HEAD
+		var lip: Vector3 = Vector3(before.x, high, before.z)
+		if _ray(before, lip).is_empty() and _ray(lip, Vector3(top.x, high, top.z)).is_empty():
 			caught.top = top
 			caught.has_top = true
 			return caught

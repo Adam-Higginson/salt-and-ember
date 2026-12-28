@@ -587,6 +587,13 @@ func launch(speed_now: Vector3) -> void:
 	_launched = true
 
 
+## In the air after [method launch], goes along at [param flat] and no faster, whatever the
+## stick has built up. Call it each tick for as long as it matters.
+func fly_along(flat: Vector3) -> void:
+	_carry = flat.slide(Vector3.UP)
+	_drive = Vector3.ZERO
+
+
 ## Makes [param move] (a sidehop, backflip or roll) along [param direction],
 ## a flat world direction. Returns whether it started: not mid-air, mid-dodge,
 ## stumbling, or while they can't act.
