@@ -300,7 +300,7 @@ func _stair() -> void:
 				deep = maxf(deep, at.y + 0.12 - GroundSnap.height_at(_terrain, end.x, end.z))
 			var stone: ThirdPartyModel = art(STONE_STEP, at + Vector3.UP * (0.04 - deep),
 					Vector3(tread, deep, wide), turn + PI / 2,
-					Color(0.6, 0.72, 0.8) * (1.0 + 0.16 * sin(j * 2.9 + i)))
+					Color(0.48, 0.58, 0.64) * (1.0 + 0.16 * sin(j * 2.9 + i)))
 			if stone.model == null:
 				box(at - Vector3.UP * 0.16, Vector3(wide, 0.34, run.length() / count), STONE) \
 						.rotation.y = turn

@@ -36,8 +36,12 @@ const MOSS_BOULDER: String = "res://assets/third_party/tripo/bay_moss_boulder/mo
 const FOXGLOVE: String = "res://assets/third_party/tripo/bay_foxglove/model.glb"
 const COW_PARSLEY: String = "res://assets/third_party/tripo/bay_cow_parsley/model.glb"
 const FERN_BANK: String = "res://assets/third_party/tripo/bay_fern_bank/model.glb"
-const GRASS: String = \
-		"res://assets/third_party/quaternius_stylized_nature/glTF/Grass_Wispy_Tall.gltf"
+## Our own broad-bladed grass and leafy clumps (tools/props/bay_grass.py).
+const TUFTS: Array[String] = [
+	"res://assets/placeholder/bay/tuft_0.glb", "res://assets/placeholder/bay/tuft_1.glb",
+	"res://assets/placeholder/bay/tuft_2.glb"]
+const CLUMPS: Array[String] = [
+	"res://assets/placeholder/bay/leafy_0.glb", "res://assets/placeholder/bay/leafy_1.glb"]
 
 ## The wood behind the bridge: right, ahead, height, turn.
 const WOOD: Array[Vector4] = [
@@ -178,7 +182,10 @@ const WORN_ROUND: float = 8.0
 
 ## How far each plant spreads from its middle, for every metre it is tall.
 const SPREADS: Dictionary[String, float] = {
-	FERN_BANK: 2.3, GRASS: 0.45, FOXGLOVE: 0.32, COW_PARSLEY: 0.4}
+	FERN_BANK: 2.3, FOXGLOVE: 0.32, COW_PARSLEY: 0.4,
+	"res://assets/placeholder/bay/tuft_0.glb": 0.22, "res://assets/placeholder/bay/tuft_1.glb": 0.22,
+	"res://assets/placeholder/bay/tuft_2.glb": 0.22, "res://assets/placeholder/bay/leafy_0.glb": 0.36,
+	"res://assets/placeholder/bay/leafy_1.glb": 0.36}
 ## Steeper than this a plant is not laid along the ground any further: it is sunk instead.
 const STEEPEST: float = 1.3
 const STEEPEST_GRASS: float = 2.4
@@ -639,22 +646,22 @@ func _flowers() -> void:
 		# In front of the great boulder it is all grass, so the boulder shows.
 		var open: bool = ahead < 24.0
 		var kind: String = FERN_BANK if from_path > 2.4 and not open \
-				and _random.randf() < 0.07 + steep * 0.2 + _shade_of(right, ahead) else GRASS
+				and _random.randf() < 0.07 + steep * 0.12 else _blades(right, ahead)
 		var lush: float = 1.0 if ahead < 49.0 else lerpf(1.0, 1.9, smoothstep(3.0, 6.0, from_path))
 		var tall: float = _random.randf_range(0.4, 0.75 if kind == FERN_BANK else 0.8) * lush
 		if open:
 			tall *= 0.75
 		var turn: float = _random.randf() * 360.0
 		if not _plant(plants, kind, at, tall, turn) and kind == FERN_BANK:
-			kind = GRASS
-			_plant(plants, GRASS, at, tall, turn)
+			kind = _blades(right, ahead)
+			_plant(plants, kind, at, tall, turn)
 		# The meadow's own carpet stops at the lip of a bank. Short tufts take over down its face.
-		if steep > 0.75 and kind == GRASS:
-			for _tuft: int in 5:
+		if (steep > 0.75 or open) and kind != FERN_BANK:
+			for _tuft: int in 3:
 				var beside: Vector2 = at + Vector2(_random.randf() - 0.5, _random.randf() - 0.5) * 0.6
 				var stands: Vector2 = BayFrame.seen(Vector3(beside.x, 0.0, beside.y))
 				if _grows_at(beside, height) and not HUT.has_point(stands):
-					_plant(plants, GRASS, beside, _random.randf_range(0.26, 0.42),
+					_plant(plants, _blades(right, ahead), beside, _random.randf_range(0.3, 0.55),
 							_random.randf() * 360.0)
 	var growth: UnderstoryPlanter = UnderstoryPlanter.new()
 	growth.heroes = plants
@@ -678,9 +685,16 @@ func _under_a_rock(right: float, ahead: float) -> bool:
 		return Vector2(rock.x, rock.y).distance_to(Vector2(right, ahead)) < rock.z * 0.42)
 
 
-# The damp bank beside the falls is ferns more than grass.
+# Grass, but broad dark leaves on the damp bank beside the falls.
+func _blades(right: float, ahead: float) -> String:
+	if _random.randf() < _shade_of(right, ahead):
+		return CLUMPS[_random.randi() % CLUMPS.size()]
+	return TUFTS[_random.randi() % TUFTS.size()]
+
+
+# How far a spot belongs to that bank.
 func _shade_of(right: float, ahead: float) -> float:
-	return 0.75 * smoothstep(-1.0, 1.0, right) * smoothstep(33.0, 35.0, ahead) \
+	return 0.85 * smoothstep(-1.0, 1.0, right) * smoothstep(33.0, 35.0, ahead) \
 			* (1.0 - smoothstep(43.0, 45.0, ahead))
 
 
@@ -762,7 +776,7 @@ func _clump(plants: Array[Dictionary], model: String, clump: Vector4, count: int
 func _plant(plants: Array[Dictionary], model: String, at: Vector2, tall: float,
 		turn: float) -> bool:
 	var reach: float = SPREADS[model] * tall
-	var most: float = STEEPEST_GRASS if model == GRASS else STEEPEST
+	var most: float = STEEPEST_GRASS if model in TUFTS or model in CLUMPS else STEEPEST
 	if model in [FOXGLOVE, COW_PARSLEY]:
 		most = STEEPEST_FLOWER
 	var lie: Vector3 = _lie(at, reach, most)
