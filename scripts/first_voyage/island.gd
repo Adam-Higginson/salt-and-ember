@@ -50,6 +50,7 @@ var home: HomeShelf = HomeShelf.new()
 var days: VoyageDays = VoyageDays.new()
 var _suggestion: int = 0
 var _wide_zoom: float = -1.0
+var _cove_view: Marker3D
 var _glass: Camera3D = Camera3D.new()
 var _ready_to_play: bool = false
 var _from_glass: bool = false
@@ -134,6 +135,7 @@ func _ready() -> void:
 	world.add_child(outing)
 	outing.setup(days, clem, player, home)
 	outing.guidance_ended.connect(_on_guidance_ended)
+	outing.veranda_reached.connect(_show_cove)
 	_sync_tools()
 	days.worth_keeping.connect(_save)
 	days.worth_writing.connect(_record_discovery)
@@ -160,6 +162,33 @@ func begin_walk() -> void:
 	_ready_to_play = true
 	if days.pages.write(DayPages.OUTING):
 		_record_discovery()
+
+
+# Peek out over the rail. Moving or taking the camera back ends the glimpse.
+func _show_cove() -> void:
+	var rig: CameraRig = player.camera_rig
+	if rig.is_fixed or rig.is_locked() or rig.is_steered() or not player.controls_enabled \
+			or player.travel.length() > 0.5 or rig.held_shot() != null:
+		return
+	var view := Marker3D.new()
+	world.add_child(view)
+	view.global_position = Hut.Den.CENTRE + Vector3(-2.65, 2.15, -3.7)
+	view.look_at(DayRowing.WEST.lerp(DayRowing.WEST_PIER, 0.55) + Vector3.UP * 2.4)
+	_cove_view = view
+	rig.hold_shot(view)
+	var left: float = 3.5
+	while left > 0.0 and rig.held_shot() == view:
+		await get_tree().physics_frame
+		if not is_instance_valid(view) or not is_instance_valid(rig):
+			return
+		if player.travel.length() > 0.5 or rig.is_steered() or not player.controls_enabled:
+			break
+		left -= get_physics_process_delta_time()
+	_cove_view = null
+	if rig.held_shot() == view:
+		rig.release_shot()
+	# The rig reads the outgoing transform throughout the blend.
+	get_tree().create_timer(rig.blend_seconds + 0.2).timeout.connect(view.queue_free)
 
 
 func _on_guidance_ended() -> void:
@@ -301,6 +330,9 @@ func _process(delta: float) -> void:
 		return
 	if hut.viewing():
 		notes.prompt.text = "%s   Lower the glass" % InputGlyphs.name_of(&"interact")
+		return
+	if is_instance_valid(_cove_view):
+		notes.prompt.text = ""
 		return
 	notes.prompt.modulate.a = 1.0
 	_swimming_for = _swimming_for + delta if world.swimmer.is_swimming() else 0.0

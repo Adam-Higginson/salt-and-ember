@@ -22,6 +22,9 @@ class ForkWildlife extends "res://scripts/first_voyage/bay_wildlife.gd":
 func setup(world: ReefWaters, home: HomeShelf) -> void:
 	name = "TwinsTrail"
 	var terrain: Terrain3D = world.get_node(^"Island/Terrain") as Terrain3D
+	# Clear the diagonal from the mill corner to the bridge.
+	var pots: Node3D = world.get_node(^"Island/Objects/Props/Pots5R") as Node3D
+	pots.position += Vector3(1.38, 0.0, 0.92)
 	for i: int in SHELVES.size():
 		_shelf(terrain, i)
 	# Keep the existing find, so its glow goes away with it on pickup and on load.
@@ -36,7 +39,10 @@ func setup(world: ReefWaters, home: HomeShelf) -> void:
 	gleam.position.y = 0.16
 	amber.shown.add_child(gleam)
 	_sign(terrain, BayFrame.spot(9.15, 52.9), 1.74)
-	_sign(terrain, Vector2(-22.65, 56.15), -2.72)
+	# Give the garden a clear exit even when the twins arrive from the stream.
+	_gateway(terrain, Vector2(-22.4, 60.3), Vector2(0.78, 0.63))
+	_gateway(terrain, BayFrame.spot(11.6, 54.15), BayFrame.AHEAD)
+	_sign(terrain, Vector2(-25.8, 62.15), -0.7)
 	var fork: ForkWildlife = ForkWildlife.new()
 	add_child(fork)
 	fork.setup(world.walk.player, terrain)
@@ -91,3 +97,35 @@ func _sign(terrain: Terrain3D, xy: Vector2, yaw: float) -> void:
 	for side: int in [-1, 1]:
 		rod(centre + along * 0.41 + front * 0.052 + Vector3.UP * side * 0.17,
 				centre + along * 0.59 + front * 0.052, 0.027, faded)
+
+
+# A bit of the porch seen from either side of the path. The rope sags between
+# the two knots, with the lights just high enough to walk under.
+func _gateway(terrain: Terrain3D, at: Vector2, across: Vector2) -> void:
+	var mid: Vector3 = Vector3(at.x, GroundSnap.height_at(terrain, at.x, at.y), at.y)
+	var axis: Vector3 = Vector3(across.x, 0, across.y).normalized()
+	var top: Vector3 = mid + Vector3.UP * 3.64
+	var paper := ShaderMaterial.new()
+	paper.shader = preload("res://shaders/den_paper.gdshader")
+	for side: int in [-1, 1]:
+		var end: Vector3 = top + axis * side * 1.68
+		var foot: Vector3 = Vector3(end.x, GroundSnap.height_at(terrain, end.x, end.z), end.z)
+		rod(foot - Vector3.UP * 0.25, end + Vector3.UP * 0.22, 0.087, oak)
+		for turn: int in range(-2, 3):
+			var knot: Vector3 = end + Vector3.UP * turn * 0.044
+			rod(knot, knot + Vector3.UP * 0.041, 0.108, ROPE)
+		var tie: Vector3 = top + axis * side * 0.54 - Vector3.UP * 0.35
+		rod(end, tie, 0.028, ROPE)
+		rod(tie, top - Vector3.UP * 0.39, 0.028, ROPE)
+		var hook: Vector3 = tie - Vector3.UP * (0.31 + side * 0.09)
+		rod(tie, hook, 0.019, ROPE)
+		var lantern := ThirdPartyModel.new()
+		lantern.path = "res://assets/third_party/tripo/bay_lamp/model.glb"
+		lantern.surface = paper
+		lantern.fit_size = Vector3(0.57, 0.68, 0.57)
+		lantern.tint = Color("ffb04a") if side < 0 else Color("ff6326")
+		lantern.position = hook - Vector3.UP * 0.34
+		add_child(lantern)
+		if not lantern.model:
+			lamp(lantern.position, glow)
+	light_at(mid + Vector3.UP * 2.15, 1.9, 4.5)

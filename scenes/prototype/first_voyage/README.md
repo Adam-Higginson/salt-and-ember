@@ -6,11 +6,16 @@
    `scenes/prototype/first_voyage/seventh_ship.tscn` and choose Run Current Scene.
 2. Watch the cards dissolve into the glass, or skip them. Look past the beacon for
    the small ship. Lower the glass whenever you like. Try a second run without finding it.
-3. Pick replies. After the camera settles, pause at the first turn. Clem looks back.
-   Walk and sprint past the mill with empty hands. Try overtaking, taking the rock
-   shortcut or stopping to look at the stream. Look for the golden stone.
-4. Go through the gate and up to the hideout. Walk onto the deck. Check the journal
-   for the way down, try the amber in the window and take your own route to the boat.
+3. Pick replies. Look for the garden across the mill stream as the camera rises.
+   Stop at the telescope. Clem should wait until you move off. Walk and sprint down
+   to the mill with empty hands. Try stopping or overtaking. On another run take
+   the ledges by the hive. Check the little chest, the amber and the garden berries.
+4. From the mill bridge take the uphill bank beside the garden. Look for two lights
+   over the path. Wait at the crossing, then walk through the wood, taking the
+   lantern path at the fork. Save partway and resume. The journal gives directions.
+   On the deck, let Clem get the bailer while you explore. Stop by the rail to
+   see the cove. Move to take the camera back. Check the new journal entry and
+   follow the path past the waterfall or make your own way to the boat.
    You can skip the hut and investigate the boat without waiting for Clem. The hour
    stays at 5 pm until you investigate the hull or choose to pass time.
 5. Quick-save and load halfway down. At the west pier bail once, load and bail again.

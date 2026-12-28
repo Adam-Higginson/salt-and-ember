@@ -59,19 +59,23 @@ func _deck() -> void:
 		solid(Vector3(0, 1.3, -1.9), Vector3(5.6, 2.6, 0.16))
 		_fallback_roof()
 	# Broad steps in the gap in the rail, as many as it takes to reach the hill.
+	# Flare the outside edge towards the bend so both twins can step onto
+	# the stair from the diagonal path without meeting the side of the ramp.
+	var centre: float = -1.67
+	var width: float = 2.34
 	var foot: float = SIZE.x * 0.5 + 0.18
 	var count: int = 3
 	while count < 7 and -0.22 - count * 0.24 > _ground(Vector3(-1.15, 0, foot + count * 0.3)) + 0.08:
 		count += 1
 	for i: int in count:
-		box(Vector3(-1.15, -0.22 - i * 0.24, foot + i * 0.3),
-				Vector3(1.3, 0.12, 0.36), faded if i % 2 == 1 else oak)
+		box(Vector3(centre, -0.22 - i * 0.24, foot + i * 0.3),
+				Vector3(width, 0.12, 0.36), faded if i % 2 == 1 else oak)
 	var run: float = 1.62 + (count - 3) * 0.38
 	var down: Vector3 = Vector3(0, -sin(0.66), cos(0.66))
-	solid(Vector3(-1.15, -0.02, foot - 0.2) + down * run * 0.5, Vector3(1.3, 0.14, run),
+	solid(Vector3(centre, -0.02, foot - 0.2) + down * run * 0.5, Vector3(width, 0.14, run),
 			Vector3(0.66, 0, 0))
-	for side: float in [-0.54, 0.54]:
-		box(Vector3(-1.15 + side, -0.2, foot - 0.1) + down * run * 0.5,
+	for side: float in [-1.06, 0.0, 1.06]:
+		box(Vector3(centre + side, -0.2, foot - 0.1) + down * run * 0.5,
 				Vector3(0.09, 0.2, run + 0.1), bark).rotation.x = 0.66
 	# The hill falls away under the front of the deck, so each post stands on a stone.
 	for post: Vector2 in POSTS:

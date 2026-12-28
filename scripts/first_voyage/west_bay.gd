@@ -421,7 +421,6 @@ func _flag(foot: Vector3, high: float, wide: float, lit: bool = true,
 
 # The twins mark the way: through the wood, past the hut, down to the sand.
 func _flags() -> void:
-	_flag(_ground(Vector2(-22.45, 58.65)), 2.4, 1.0)
 	_flag(_ground(Vector2(-31, 70.8)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-20.2, 53.4)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-3.4, 63.7)), 2.2, 1.0)

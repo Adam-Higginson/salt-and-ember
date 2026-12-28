@@ -224,7 +224,10 @@ func restore(data: Dictionary) -> void:
 	_steers = data.get("steers", false)
 	var start: Array = data.get("start", [])
 	if start.size() == 3:
-		_start = Vector3(float(start[0]), float(start[1]), float(start[2]))
+		var x: float = start[0]
+		var y: float = start[1]
+		var z: float = start[2]
+		_start = Vector3(x, y, z)
 		var pace: float = data.get("pace", _walker.lead_run_speed)
 		_set_speed(pace)
 	elif not data.is_empty():
