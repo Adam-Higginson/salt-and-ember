@@ -33,6 +33,7 @@ func _ready() -> void:
 	var painting: VoyageLoading = VoyageLoading.new()
 	loading.add_child(painting)
 	add_child(cards)
+	BeaconMatch.extend_last_card(cards)
 	cards.begin()
 	var error: Error = ResourceLoader.load_threaded_request(HOME)
 	if error != OK:

@@ -5,6 +5,7 @@ signal brass_heard
 
 const IRIS: Shader = preload("res://shaders/beacon_iris.gdshader")
 const EYE := Vector3(8.7, 7.0, -46.0)
+const END: float = 54.0
 const RIM := Vector2(482.0, 220.0)
 
 var matched: bool = false
@@ -15,6 +16,20 @@ var _glass: Camera3D
 var _world: ReefWaters
 var _summit: Vector3
 var _closing: bool = false
+
+
+## Extend the page clock on this instance only. The voice, captions and earlier
+## pictures keep their original timings, and the woodcut flame keeps moving.
+static func extend_last_card(cards: Overture) -> void:
+	var clips: AnimationPlayer = cards.get_node("Legend/Clips") as AnimationPlayer
+	var legend: Animation = clips.get_animation(&"legend").duplicate() as Animation
+	var clock: int = legend.find_track(^"View:time", Animation.TYPE_VALUE)
+	legend.length = END
+	legend.track_insert_key(clock, END, END)
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"legend", legend)
+	clips.remove_animation_library(&"")
+	clips.add_animation_library(&"", library)
 
 
 func set_up(cards: Overture, glass: Camera3D, world: ReefWaters) -> void:
@@ -44,14 +59,14 @@ func set_up(cards: Overture, glass: Camera3D, world: ReefWaters) -> void:
 
 func _process(_delta: float) -> void:
 	var t: float = _legend.time
-	if t < 44.8:
+	if t < 42.0:
 		return
 	# Replace the normal punch-in before it gets going. Keep the caption readable.
-	var close: float = smoothstep(46.9, 48.22, t)
-	var zoom: float = smoothstep(44.8, 48.35, t)
+	var close: float = smoothstep(47.05, 51.4, t)
+	var zoom: float = smoothstep(42.0, 51.65, t)
 	var scale_at: float = lerpf(Legend.UNEDGED * Legend.FIT, 0.93, zoom)
 	_page.scale = Vector2.ONE * scale_at
-	var rim: Vector2 = Vector2(374, 173).lerp(Vector2(640, 204), close)
+	var rim: Vector2 = Vector2(369, 169).lerp(Vector2(640, 204), close)
 	_page.position = rim - RIM * scale_at
 	_page.position.y = minf(_page.position.y, 0.0)
 	if t < 46.72:
@@ -61,10 +76,15 @@ func _process(_delta: float) -> void:
 		_legend.hide()
 		show()
 		brass_heard.emit()
-	_ink.set_shader_parameter(&"closing", smoothstep(46.72, 48.19, t))
-	_ink.set_shader_parameter(&"change", smoothstep(48.35, 48.45, t))
-	_ink.set_shader_parameter(&"flare", smoothstep(48.12, 48.4, t) * (1.0 - smoothstep(48.4, 48.68, t)))
-	matched = t >= 48.49
+	_ink.set_shader_parameter(&"closing", smoothstep(46.72, 51.2, t))
+	_ink.set_shader_parameter(&"change", smoothstep(51.55, 53.7, t))
+	var glow: float = smoothstep(51.05, 52.42, t) * (1.0 - smoothstep(52.42, 53.85, t))
+	_ink.set_shader_parameter(&"flare", glow)
+	# Let the real surf arrive as the gold spreads out over the paper.
+	if t >= 50.2:
+		var bed: SoundBed = _world.get_node("SoundBed") as SoundBed
+		bed.hush = 1.0 - smoothstep(50.2, 53.95, t)
+	matched = t >= 53.7
 
 
 func follow_brig() -> void:
@@ -72,8 +92,8 @@ func follow_brig() -> void:
 	hide()
 	if matched:
 		var move: Tween = create_tween()
-		move.tween_interval(1.35)
-		move.tween_method(_pan, 0.0, 1.0, 3.25)
+		move.tween_interval(2.45)
+		move.tween_method(_pan, 0.0, 1.0, 4.65)
 		await move.finished
 	_glass.global_position = _summit
 	_glass.fov = 10.0

@@ -22,10 +22,14 @@ void fragment() {
 	ink *= 1.0 - closing * 0.34 * smoothstep(0.32, 0.49, r);
 	vec3 brass = vec3(0.66, 0.36, 0.14) * exp(-abs(r - radius) * 390.0);
 	vec3 colour = ink * inside + brass * closing;
-	// Let the light lead the cut by a few frames, with the silhouette still legible.
+	// The live fire breaks through first, then the sky and the waterline.
 	float d = length(p - vec2(0.0, -0.235));
-	float light = flare * (0.76 * exp(-d * 6.0) + 0.24 * exp(-d * 1.9));
-	float opacity = (1.0 - change) * mix(1.0, inside, smoothstep(0.86, 1.0, closing));
+	float front = mix(-0.23, 0.97, change);
+	float reveal = 1.0 - smoothstep(front - 0.21, front + 0.21, d);
+	float bloom = 0.77 * exp(-d * 5.2) + 0.17 * exp(-d * 1.7);
+	float edge = (d - front) * 6.0;
+	float light = flare * (bloom + 0.16 * exp(-edge * edge));
+	float opacity = (1.0 - reveal) * mix(1.0, inside, smoothstep(0.81, 1.0, closing));
 	float alpha = opacity + light * (1.0 - opacity);
 	vec3 lit = mix(colour * opacity, vec3(1.0, 0.86, 0.58), light);
 	COLOR = vec4(lit / max(alpha, 0.0001), alpha);
