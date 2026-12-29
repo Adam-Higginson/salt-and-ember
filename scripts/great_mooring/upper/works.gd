@@ -25,8 +25,10 @@ func timber(a: Vector3, b: Vector3, width: float, depth: float, tint: Color) -> 
 func floorboards(centre: Vector3, width: float, length: float, rows: int) -> bool:
 	var size: Vector3 = Vector3(width / 4.0, 0.12, length / rows)
 	for row: int in rows:
-		for col: int in 4:
-			var x: float = (col - 1.5) * size.x
+		var count: int = 5 if room_id == 3 and row % 2 == 1 else 4
+		size.x = width / count
+		for col: int in count:
+			var x: float = (col + 0.5) * size.x - width * 0.5
 			var z: float = (row + 0.5) * size.z - length * 0.5
 			var turn: Basis = Basis(Vector3.UP, PI if (row + col) % 2 else 0.0)
 			if not fit(MODEL_DECK, centre + Vector3(x, -0.06, z), size, turn):
@@ -91,6 +93,9 @@ func _service_walk() -> void:
 	block(crown + Vector3.DOWN * 1.07, Vector3(3.35, 1.86, 3.6), STONE)
 	if not fit(MODEL_DECK, crown - Vector3.UP * 0.055, Vector3(3.35, 0.16, 3.6)):
 		block(crown, Vector3(3.35, 0.05, 3.6), BOARD)
+	if room_id == 3:
+		fit(MODEL_WALL, crown + Vector3(-1.6, -1.09, 0), Vector3(3.62, 1.87, 0.21),
+				Basis(Vector3.UP, -PI / 2))
 	for end: float in [-1.0, 1.0]:
 		var high: Vector3 = crown + Vector3.BACK * end * 1.8
 		var low: Vector3 = high + Vector3(0, -2.05, end * 5.7)
@@ -110,10 +115,26 @@ func _service_walk() -> void:
 			block(Vector3(tread.x, depth / 2, tread.z), Vector3(3.3, depth, 0.41), STONE)
 		var edge: Vector3 = Vector3.RIGHT * side * 1.5
 		var kerb: Vector3 = -edge + slope.y * 0.08
-		span(high + kerb, low + kerb, 0.27, 0.17, STONE)
+		if room_id == 3:
+			var face: Basis = slope * Basis(Vector3.UP, -PI / 2)
+			var fascia: Vector3 = centre - edge - slope.y * 1.22 - Vector3.RIGHT * 0.13
+			for section: int in 3:
+				var panel: Vector3 = fascia + slope.z * (section - 1) * length / 3.0
+				fit(MODEL_WALL, panel, Vector3(length / 3.0, 2.14, 0.22), face)
+		if room_id != 3 or not fit(MODEL_SPOKE, centre + kerb, Vector3(0.27, length, 0.17),
+				slope * Basis(Vector3.RIGHT, PI / 2)):
+			span(high + kerb, low + kerb, 0.27, 0.17, STONE)
 		var rail_axes: Basis = slope * Basis(Vector3.UP, PI * 0.5)
 		var mid: Vector3 = centre + edge + slope.y * 0.51
-		if not fit(MODEL_RAIL, mid, Vector3(length, 1.1, 0.2), rail_axes):
+		if room_id == 3:
+			# Posts stay plumb while the two rails follow the incline.
+			for fraction: float in [0.0, 0.5, 1.0]:
+				var foot: Vector3 = high.lerp(low, fraction) + edge
+				timber(foot, foot + Vector3.UP * 1.14, 0.17, 0.17, OAK)
+			for h: float in [0.33, 1.01]:
+				var offset: Vector3 = edge + Vector3.UP * h
+				timber(high + offset, low + offset, 0.13, 0.12, OAK)
+		elif not fit(MODEL_RAIL, mid, Vector3(length, 1.1, 0.2), rail_axes):
 			span(high + edge + Vector3.UP, low + edge + Vector3.UP, 0.14, 0.14, END)
 			for fraction: float in [0.0, 0.5, 1.0]:
 				block(high.lerp(low, fraction) + edge + Vector3.UP * 0.5, Vector3(0.2, 1.1, 0.2), END)
@@ -271,12 +292,13 @@ func fix_to(holder: Node3D, at: Vector3, size: Vector3, tint: Color) -> MeshInst
 	return detail
 
 
-func handwheel(hub: Vector3, radius: float) -> MeshInstance3D:
+func handwheel(hub: Vector3, radius: float, pedestal: String = "") -> MeshInstance3D:
 	var foot: Vector3 = hub - Vector3(0, 1, 0.34)
-	drum(foot + Vector3.UP * 0.44, 0.23, 0.88, END)
-	drum(foot + Vector3.UP * 0.08, 0.32, 0.16, IRON)
-	drum(foot + Vector3.UP * 0.18, 0.29, 0.055, GOLD)
-	drum(foot + Vector3.UP * 0.82, 0.26, 0.12, IRON)
+	if pedestal.is_empty() or not fit(pedestal, foot + Vector3.UP * 0.58, Vector3(0.61, 1.16, 0.55)):
+		drum(foot + Vector3.UP * 0.44, 0.23, 0.88, END)
+		drum(foot + Vector3.UP * 0.08, 0.32, 0.16, IRON)
+		drum(foot + Vector3.UP * 0.18, 0.29, 0.055, GOLD)
+		drum(foot + Vector3.UP * 0.82, 0.26, 0.12, IRON)
 	drum(hub - Vector3.BACK * 0.24, 0.155, 0.62, IRON, Vector3.BACK)
 	drum(hub + Vector3.BACK * 0.066, 0.13, 0.1, GOLD, Vector3.BACK)
 	drum(hub + Vector3.BACK * 0.128, 0.082, 0.037, IRON, Vector3.BACK)

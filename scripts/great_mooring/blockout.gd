@@ -18,6 +18,10 @@ const MODEL_SPOKE: String = "res://assets/third_party/tripo/great_mooring/spoke.
 const MODEL_ARCH: String = "res://assets/third_party/tripo/great_mooring/arch.glb"
 const MODEL_DECK: String = "res://assets/third_party/tripo/great_mooring/deck.glb"
 const MODEL_RAIL: String = "res://assets/third_party/tripo/great_mooring/rail.glb"
+const MODEL_SLUICE_LEAF: String = "res://assets/third_party/tripo/great_mooring/sluiceleaf.glb"
+const MODEL_SLUICE_ROLLER: String = "res://assets/third_party/tripo/great_mooring/sluiceroll.glb"
+const MODEL_SLUICE_HEADER: String = "res://assets/third_party/tripo/great_mooring/sluicebeam.glb"
+const MODEL_SLUICE_STAND: String = "res://assets/third_party/tripo/great_mooring/sluicestand.glb"
 const MODEL_GATE: String = "res://assets/third_party/tripo/great_mooring/gate.glb"
 const MODEL_CRATE: String = "res://assets/third_party/tripo/great_mooring/crate.glb"
 const MODEL_PULLEY: String = "res://assets/third_party/tripo/great_mooring/pulley.glb"
@@ -287,13 +291,14 @@ func fit(path: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY,
 	var frame: Basis = Basis.IDENTITY
 	if path in [MODEL_HUB, MODEL_BUCKET, MODEL_ARCH, MODEL_RAIL, MODEL_GATE, MODEL_PULLEY,
 			MODEL_SLAB, MODEL_BENCH, MODEL_LINK, MODEL_JAW, MODEL_ROOT, MODEL_WALL,
-			MODEL_PLATE, MODEL_BASKET, MODEL_FISH, MODEL_GRILLE, MODEL_SHELF]:
+			MODEL_PLATE, MODEL_BASKET, MODEL_FISH, MODEL_GRILLE, MODEL_SHELF,
+			MODEL_SLUICE_LEAF, MODEL_SLUICE_HEADER, MODEL_SLUICE_ROLLER, MODEL_SLUICE_STAND]:
 		frame = Basis(Vector3.UP, -PI / 2.0)
 	var bounds: AABB = AABB()
 	var first: bool = true
 	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = child as MeshInstance3D
-		if path in [MODEL_DECK, MODEL_SLAB]:
+		if path in [MODEL_DECK, MODEL_SLAB, MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF]:
 			_dampen(mesh, path)
 		var pose: Transform3D = mesh.transform
 		var ancestor: Node = mesh.get_parent()
@@ -322,5 +327,8 @@ func _dampen(mesh: MeshInstance3D, path: String) -> void:
 		var wet: StandardMaterial3D = dry.duplicate() as StandardMaterial3D
 		wet.albedo_color = Color("a6b7cf") if path == MODEL_DECK else Color("909fb1")
 		wet.roughness = 0.48 if path == MODEL_DECK else 0.57
+		if path in [MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF]:
+			wet.albedo_color = Color("8595a1")
+			wet.roughness = 0.85
 		_wet_surfaces[path] = wet
 	mesh.material_override = _wet_surfaces[path]
