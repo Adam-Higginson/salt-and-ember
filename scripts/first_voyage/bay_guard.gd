@@ -1,6 +1,7 @@
 extends "res://scripts/combat/rockclaw.gd"
 ## Out by the ribs of the wreck. The first afternoon is safe even at half a heart.
 signal splintered
+signal fish_taken
 var armed_day: bool = false
 var boards: Vector3
 var investigate: float = 0.0
@@ -44,9 +45,20 @@ func _fight(delta: float) -> void:
 		if not is_eating() and not _is_mid_blow():
 			leave_be()
 			_heard = false
-			_watch_post(delta)
+			# A good throw lands while the twins are still safely out of reach.
+			# Let the guard smell it without letting it pursue them out to sea.
+			_full = maxf(0.0, _full - delta)
+			if not _go_to_food(foe.get_parent() as Player3D):
+				_watch_post(delta)
 			return
 	super(delta)
+
+
+func _go_to_food(who: Player3D) -> bool:
+	var tempted: bool = super(who)
+	if is_eating() and _meal.item.item == NetFishing.HERRING:
+		fish_taken.emit()
+	return tempted
 
 
 func _walk_to(goal: Vector3, close: float, pace: float = walk_speed) -> bool:

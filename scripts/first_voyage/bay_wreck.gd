@@ -17,6 +17,7 @@ const CRATE := "res://assets/third_party/meshy/crate/model/model.glb"
 var guard: Guard
 var bow := Joinery.new()
 var defeated: bool = false
+var fed: bool = false
 var broken: bool = false
 var bait: Vector3
 var stones: Vector3
@@ -106,6 +107,7 @@ func _spawn() -> void:
 	guard.sight = 6.1
 	guard.notice_seconds = 1.5
 	guard.splintered.connect(_break)
+	guard.fish_taken.connect(func() -> void: fed = true)
 	guard.died.connect(func() -> void: defeated = true)
 	add_child(guard)
 	(guard._dial.mesh as QuadMesh).size = Vector2.ONE * 0.55
@@ -117,7 +119,8 @@ func _process(delta: float) -> void:
 		if _winding == 0.0:
 			_release()
 	var hand: ItemInstance = _hero.toolbar.top()
-	_thrower.from_flag = &"" if hand != null and hand.item == BAIT else _from
+	var bait_in_hand: bool = hand != null and hand.item in [BAIT, NetFishing.HERRING]
+	_thrower.from_flag = &"" if bait_in_hand else _from
 
 
 func _break() -> void:
@@ -184,10 +187,14 @@ func restore(open: bool, dead: bool, morning: bool) -> void:
 		guard._shape.set_deferred("disabled", true)
 
 
+func _has_bait() -> bool:
+	return _hero.toolbar.has_item(BAIT.id) or _hero.toolbar.has_item(NetFishing.HERRING.id)
+
+
 func action() -> String:
 	if not guard.visible or guard.is_dead():
 		return ""
-	if _hero.global_position.distance_to(bait) < 1.65 and not _hero.toolbar.has_item(BAIT.id):
+	if _hero.global_position.distance_to(bait) < 1.65 and not _has_bait():
 		return "Take fish scraps"
 	if _hero.global_position.distance_to(stones) < 1.6 and not _flying:
 		return "Skim a stone past the crab"
@@ -195,7 +202,7 @@ func action() -> String:
 
 
 func use() -> String:
-	if _hero.global_position.distance_to(bait) < 1.65 and not _hero.toolbar.has_item(BAIT.id):
+	if _hero.global_position.distance_to(bait) < 1.65 and not _has_bait():
 		if _hero.toolbar.add(ItemInstance.new(BAIT)):
 			return "%s  Aim the scraps. Release to throw." % InputGlyphs.name_of(&"use_tool")
 		return "Your hands are full."

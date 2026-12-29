@@ -1,0 +1,61 @@
+extends GameTestSuite
+
+const IslandRun = preload("res://scripts/first_voyage/island.gd")
+const Lunch = preload("res://scripts/first_voyage/bay_lunch.gd")
+const Wreck = preload("res://scripts/first_voyage/bay_wreck.gd")
+
+
+func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void:
+	var run := IslandRun.new()
+	run.continue_voyage = false
+	run.book.prefix = "user://lunch_test_%d" % OS.get_process_id()
+	auto_free(run)
+	var runner: GdUnitSceneRunner = scene_runner(run)
+	hold_islanders_still(run.world)
+	await physics_ticks(runner, 6)
+	var lunch := Lunch.new()
+	run.world.add_child(lunch)
+	lunch.setup(run.world, run.player)
+	var wreck := Wreck.new()
+	run.world.add_child(wreck)
+	wreck.setup(run.world, run.player)
+	var player: Player3D = run.player
+	var gear: Toolbar = player.toolbar
+	run._place(lunch.pot + Vector3.UP)
+	lunch.use()
+	assert_bool(lunch.learned).is_true()
+	assert_bool(lunch.simmering).is_false()
+	run._place(lunch.net + Vector3.UP)
+	lunch.use()
+	assert_bool(gear.has_tool(NetFishing.TOOL.id)).is_true()
+	var net := run.world.get_node(^"NetFishing") as NetFishing
+	run._place(lunch.fishing - Vector3(BayFrame.RIGHT.x, 0, BayFrame.RIGHT.y) * NetFishing.AHEAD)
+	player.face_towards(lunch.fishing)
+	assert_bool(net.is_by_water()).is_true()
+	net.scoop()
+	# Only advance the net's wind-up and handoff, not an entire island day.
+	net._physics_process(NetFishing.SECONDS + NetFishing.ADMIRE)
+	await physics_ticks(runner, 3)
+	assert_bool(lunch.caught).is_true()
+	assert_bool(gear.has_item(NetFishing.HERRING.id)).is_true()
+	var had: int = gear.size()
+	run._place(lunch.pot + Vector3.UP)
+	lunch.use()
+	assert_bool(lunch.simmering).is_true()
+	assert_int(gear.size()).is_equal(had - 1)
+	lunch._process(Lunch.STOCK.amount * 0.5)
+	var simmering: Dictionary = lunch.snapshot()
+	lunch.restore({})
+	lunch.restore(simmering)
+	assert_bool(lunch.net_taken).is_true()
+	assert_bool(lunch.simmering).is_true()
+	lunch._process(Lunch.STOCK.amount * 0.5)
+	lunch.use()
+	assert_bool(lunch.cooked).is_true()
+	assert_str(lunch.action()).is_empty()
+	assert_int(gear.size()).is_equal(had - 1)
+	# A throw from outside the patrol still works if the fish lands by the crab.
+	Smell.lay(run.world, wreck.guard.global_position, ItemInstance.new(NetFishing.HERRING))
+	await physics_ticks(runner, 5)
+	assert_bool(wreck.fed).is_true()
+	assert_bool(wreck.guard.is_eating()).is_true()
