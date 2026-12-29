@@ -8,17 +8,27 @@
 2. Let Clem count. Pan left and a little up to the single mast with a bow
    light. Try another run skipping the cards and lowering the glass immediately.
    Both routes should offer a reply, with different questions from Clem.
-3. Answer Clem at the rail. Listen for tomorrow's plans. After the camera
-   comes back, talk to Clem without moving. Ask to head home on one run.
-   On another, walk down the oak, look under the flag and explore the bay.
-   No find is required to leave.
-4. Check your purse after a find and reload. The brass should stay with you
-   even if you put the find on the shelf. With two in hand, approach opposite
-   ends of the shelf to choose which to leave. Try speaking to Clem while
-   walking, after one find and after the last (including the sunken chest).
-   Walk to the wood gate early or stay out until Nell calls at 18:40.
-   Try leaving together, asking Clem to go ahead or asking for longer.
-   Check the journal, reload, then speak to Clem again and head to Tess.
+3. Lower the telescope and talk to Clem. In one run ask to head home
+   immediately. In another descend together and look at the first green
+   shard in the window. Take the bridge, log or swing to the falls.
+   Turn back halfway and check that Clem changes direction.
+4. Try the following in different orders, saving and reloading along the way.
+   - In the woods, accept the stick, dodge when the eyes flash and move in
+     for a swing. Put it away or walk out to stop. Check the flower box at
+     home after a win. Take the stick the next day if you missed it.
+   - Collect the net by the jetty, wade into the shoal, hold the tool action
+     and release when the fish light up. Save with one fish boiling at the
+     pot. Check the recipe icon waits for its own page. Share lunch on gold.
+   - Select a herring and throw it past the crab. Try a missed throw and
+     a second catch. The stick cannot hurt the crab. Try the stone too.
+   - Find the shell by the jetty, glass by the falls and compass in the wreck.
+     Dive through the arch for the moon shell. Return to the den to fit them.
+     Confirm overhead reveals, one brass payment each and persistent upgrades.
+   - Check the upper deck and lower workshop after the wreck, hammock after
+     a catch, bench after lunch and cushioned drawers with Jo’s clockwork crab.
+   - Ask to go home, go to the gate or keep exploring until sunset. Choose
+     more time during Nell’s call. Check that Clem can still help at the
+     clearing. Talk again, leave together or meet by Tess’s beans.
 5. Inspect a vegetable before and after speaking to Tess. Check the inventory,
    then reload. Vegetables should stay in their beds. Look for the bees: only the
    flowering thyme by the watering can is yours to pick, once, after Tess gives permission.
@@ -50,10 +60,9 @@
     choose to continue. Finish supper, sleep, leave the house and reload again.
 
 The separate supper slot offers a fresh start or a return at handback. The
-afternoon runs for about fourteen and a half active minutes until the supper
-bell. You can also go straight to Tess. Try taking the shell by the jetty,
-glass by the waterfall or compass in the wreck back to the den before supper.
-Check the overhead reveal and reload after placing a find on the shelf.
+outing begins at 11:45. Sunset comes after about eighteen and a half
+minutes of active play. A complete outing can bring supper forward once
+the finds are fitted. No item is required to head home.
 Quitting at the table returns to the last kitchen checkpoint.
 
 ### An afternoon by the spring

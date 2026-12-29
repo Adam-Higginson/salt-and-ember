@@ -1,13 +1,13 @@
 ~ start
-twin: I put my waterfall stone under our flag. I want to remember the last day we were stuck on land.
+twin: See that green bit in our window? We could fill the whole thing if we found some more.
 -> plans
 
 ~ pool
-twin: See where the water spills over the edge? That’s where I got my stone. I went in up to here.
+twin: Follow the water down to the sand. Look for a flash of green.
 -> plans
 
 ~ sand
-twin: That crab comes running every time a stone skips across the water. Watch where it puts its claws.
+twin: That crab could bite an oar in half. Reckon it’d rather have a fish? There’s a net by the water.
 -> plans
 
 ~ plans
@@ -17,8 +17,8 @@ twin: That crab comes running every time a stone skips across the water. Watch w
 - I’ll have a look around. -> END
 
 ~ look
-twin: Try the sand by the foot of the falls. I’ll look by the water.
-twin: Bring back anything you like. Or just come and get me when you’ve had enough.
+twin: Try the sand at the foot of the falls. I’ll come with you.
+twin: When you fancy going home, just say.
 -> END
 
 ~ sail
@@ -31,7 +31,7 @@ twin: Come on, then. Back up past the den.
 -> END
 
 ~ shelf
-twin: I like seeing your things next to mine. Remember when we could fit everything we owned in one pocket?
+twin: This place is starting to look like us. Remember when we could fit everything we owned in one pocket?
 - What can we buy with the brass? -> shop
 - Let’s head home together. -> leave
 - What about tomorrow? -> sail
@@ -47,7 +47,7 @@ twin: Look through it. Even the white tips on the waves go green.
 -> treasure
 
 ~ compass
-twin: Look at the needle. That’s the little island out there. Gull’s Rest.
+twin: That mark on the back! The Returners carve it on their oars. Look where the needle points. Gull’s Rest.
 twin: Think we could row that far tomorrow?
 -> treasure
 
@@ -56,7 +56,7 @@ twin: It’s glowing through your pocket. You went all the way under that arch?
 -> treasure
 
 ~ all
-twin: The two shells, the glass and that compass. You could open a shop.
+twin: We’ve got enough to make the whole den glow. Let’s go up and see.
 twin: Come here. Sight along the needle. See that island? Tomorrow, let’s try for Gull’s Rest.
 -> treasure
 
@@ -67,7 +67,7 @@ twin: Come here. Sight along the needle. See that island? Tomorrow, let’s try 
 - I’m going to stay a bit. -> END
 
 ~ keep
-twin: Put what you like on our shelf under the flag. Keep the rest with you.
+twin: Come up to the den with me. Let’s see where it fits.
 -> shop
 
 ~ shop
@@ -120,3 +120,26 @@ twin: Across the bridge and down the lane. Our door’s just past the waterwheel
 ~ step
 twin: In we go. I’ll do the bread if you do the fish.
 -> END
+
+~ stick
+twin: Hear that knocking? Stumpback. Here, take this stick.
+- Show me how. -> lesson
+- Let’s head home together. -> leave
+- I’ll go round. -> END
+
+~ lesson
+twin: Step back when it lifts its fist. When it gets stuck, swing!
+twin: Don’t try that on the big crab. You’ll only give it a headache.
+-> END
+
+~ fish
+twin: We can cook one in the pot, or throw one past the crab. There’s plenty more out there.
+-> plans
+
+~ supper_later
+twin: I’ll take the long way round that crab. You could throw a fish past it and slip round the other side.
+-> plans
+
+~ dive
+twin: See the striped fish? They go under that arch. Take a breath before you follow them.
+-> plans

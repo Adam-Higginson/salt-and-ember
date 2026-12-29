@@ -1,6 +1,8 @@
 extends "res://scripts/first_voyage/island.gd"
 ## From the oak to supper. The player can take any shortcut or stay in the garden.
 
+const Lunch = preload("res://scripts/first_voyage/bay_lunch.gd")
+const Wood = preload("res://scripts/first_voyage/bay_wood.gd")
 const SupperCall = preload("res://scripts/first_voyage/supper_call.gd")
 const Pool = preload("res://scripts/first_voyage/oak_pool.gd")
 const Reef = preload("res://scripts/first_voyage/ribbon_reef.gd")
@@ -24,7 +26,12 @@ var _wants_home: bool = false
 var _waiting_at_gate: bool = false
 var _shared_all: bool = false
 var _last_find: int = -1
-var _lost_hint: float = 0.0
+var lunch := Lunch.new()
+var wood := Wood.new()
+var _shown_stick: bool = false
+var _return_invited: bool = false
+var _next_step: float = 0.0
+var _last_reward: int = -1
 var spotted: bool = false
 var morning: bool = false
 var _sleeping: bool = false
@@ -69,7 +76,7 @@ func _has_pool() -> bool:
 
 
 func _opening_time() -> int:
-	return 16 * 60 + 30
+	return 11 * 60 + 45
 
 
 func _grapple_available() -> bool:
@@ -112,6 +119,10 @@ func begin_walk() -> void:
 	reef.setup(player, world.get_node(^"Island/Terrain") as Terrain3D)
 	world.add_child(wreck)
 	wreck.setup(world, player)
+	world.add_child(lunch)
+	lunch.setup(world, player)
+	world.add_child(wood)
+	wood.setup(world, player)
 	world.add_child(finds)
 	finds.setup(world.get_node(^"TwinsDen") as Node3D, world.get_node(^"Island/Terrain") as Terrain3D)
 	finds.viewing.connect(_shelf_view)
@@ -174,7 +185,7 @@ func _stairs() -> void:
 
 
 func _afternoon() -> void:
-	days.clock.real_minutes_per_day = 160.0
+	days.clock.real_minutes_per_day = 64.0
 	if _bell or inside:
 		days.clock.pause(self)
 	else:
@@ -201,7 +212,8 @@ func _coast_path() -> PackedVector3Array:
 	for i: int in range(Coast.STAIR.size() - 1, -1, -1):
 		var step: Vector3 = Coast.STAIR[i]
 		path.append(BayFrame.point(step.x, step.y, step.z))
-	for a: Vector2 in [Vector2(-8, 29), Vector2(-6, 27), Vector2(-4, 25), Vector2(-3, 22)]:
+	for a: Vector2 in [Vector2(-8, 29), Vector2(-6, 27), Vector2(-4, 25), Vector2(-4, 22),
+			Vector2(-6.5, 18), Vector2(-6.4, 14.8), Vector2(-6.0, 10.5)]:
 		var p: Vector3 = BayFrame.point(a.x, a.y, 0)
 		p.y = GroundSnap.height_at(terrain, p.x, p.z)
 		path.append(p)
@@ -211,8 +223,7 @@ func _coast_path() -> PackedVector3Array:
 # Reverse the ground actually covered. A conversation halfway down the steps
 # should never send Clem the rest of the way to the sea first.
 func _back_to_den() -> void:
-	var end: int = _bank_end if _stop <= 2 else _outbound.size()
-	var passed: int = maxi(0, end - _walker.remaining().size())
+	var passed: int = _nearest_path(clem.global_position) + 1
 	var back: PackedVector3Array = _outbound.slice(0, passed)
 	back.reverse()
 	_stop = 5
@@ -225,41 +236,115 @@ func _ramble(delta: float) -> void:
 	if _bell and _company == Company.LINGER and _stop == 6:
 		_walker.pause_for(0.14, player.global_position)
 		return
-	var bringing_home: bool = (finds.carried | finds.displayed) != 0 \
-			and player.global_position.distance_to(Hut.Den.ENTRY) < 13.0
-	if _stop in [1, 2, 3, 4] and (bringing_home or (_bell and _company != Company.LINGER)):
+	if _stop in [1, 2, 3, 4] and finds.carried and player.global_position.distance_to(
+			Hut.Den.ENTRY) < 9.0:
 		_back_to_den()
 		return
-	if _walker.is_walking:
+	if not _bell or _company == Company.LINGER:
+		_follow_bay(delta)
 		return
-	if _bell and _company == Company.LINGER:
-		if _stop in [1, 3]:
-			_stop += 1
+	if _stop in [1, 2, 3, 4] and _company != Company.LINGER:
+		_back_to_den()
 		return
-	if not _bell and _stop == 0 and bringing_home:
-		return
-	_idle -= delta
-	if _stop == 0 and pool.to_local(player.global_position).length() < 11.0:
-		_idle = 0.0
-	if _idle > 0.0 and not _bell:
-		return
-	if _stop == 0 and not _bell:
-		_stop = 1
-		_travel(Leg.WOOD, _outbound.slice(0, _bank_end))
-	elif _stop == 1 and not _bell:
-		_stop = 2
-		_idle = 35.0
-		clem.face_towards(pool.to_global(Vector3(0, 8, 0)))
-	elif _stop == 2 and not _bell:
-		_stop = 3
-		_travel(Leg.WOOD, _outbound.slice(_bank_end))
-	elif _stop == 3 and not _bell:
-		_stop = 4
-		clem.face_towards(BayFrame.point(4, 22, 0))
-		clem.head.hush(true)
-	elif _bell and _company != Company.LINGER and _stop != 6:
+	if not _walker.is_walking and _company != Company.LINGER and _stop != 6:
 		_stop = 6
 		_wood()
+
+
+func _nearest_path(at: Vector3) -> int:
+	var nearest: int = 0
+	for i: int in _outbound.size():
+		if _outbound[i].distance_squared_to(at) < _outbound[nearest].distance_squared_to(at):
+			nearest = i
+	return nearest
+
+
+# The bridge and steps are reliable footing even when the player takes a shortcut.
+# Reconsider the destination at bends, never drag the twin straight over a drop.
+func _follow_bay(delta: float) -> void:
+	_next_step -= delta
+	if wood.active():
+		_walker.stop()
+		return
+	if _next_step > 0.0 or pool.active:
+		return
+	_next_step = 0.32
+	var here: Vector3 = player.global_position
+	var feet: Vector3 = clem.global_position
+	var gap: float = feet.distance_to(here)
+	if gap < 2.1:
+		_walker.stop()
+		clem.face_towards(here)
+		return
+	var at: int = _nearest_path(feet)
+	var goal: int = _nearest_path(here)
+	var swimming: bool = world.swimmer.is_swimming()
+	var ashore: bool = here.y < 3.2 and feet.y < 3.2
+	var inland: bool = here.y > 7.0 and feet.y > 7.0 and at < _bank_end and goal < _bank_end
+	if not swimming and (ashore or inland) and gap < 12.0 and absf(feet.y - here.y) < 1.45:
+		var spot: Vector3 = here.move_toward(feet, 1.65)
+		if _walker.is_way_clear(spot) and player.is_on_floor() and (not ashore or
+				spot.distance_to(wreck.guard.global_position) > 6.0):
+			_stop = 4 if ashore else 0
+			_walker.follow_ground = true
+			_walker.speed = 3.7 if gap > 5.0 else 2.2
+			_walker.walk_to_point(spot)
+			return
+	if swimming:
+		goal = _nearest_path(lunch.net)
+	var walking: PackedVector3Array = _walker.remaining()
+	if not walking.is_empty() and _nearest_path(walking[-1]) == goal:
+		return
+	if at == goal or (gap < 2.25 and not swimming):
+		_walker.stop()
+		clem.face_towards(here)
+		return
+	var forward: bool = goal > at
+	var route: PackedVector3Array = _outbound.slice(mini(at, goal), maxi(at, goal) + 1)
+	if not forward:
+		route.reverse()
+	if feet.distance_to(route[0]) < 1.0 or (feet - route[0]).dot(route[1] - route[0]) > 0.0:
+		route.remove_at(0)
+	_stop = 1 if at < _bank_end else 3
+	if absi(at - _bank_end) < 3:
+		_stop = 2
+	if not forward and goal == 0:
+		_stop = 5
+	_travel(Leg.WOOD, route)
+	_walker.speed = 4.2 if gap > 6.0 else 2.6
+
+
+func _outing_done() -> bool:
+	return _complete() and lunch.caught and lunch.cooked and wood.defeated and wreck.fed
+
+
+func _update_outing() -> void:
+	var bought: bool = home.shelf.has_piece(&"clockwork_crab") or player.toolbar.has_item(
+			&"clockwork_crab")
+	var salvage: bool = wreck.broken or ((finds.carried | finds.displayed) & 4) != 0
+	var rewards: int = int(wood.defeated) + 2 * int(lunch.cooked) + 4 * int(salvage) \
+			+ 8 * int(lunch.caught) + 16 * int(bought)
+	if rewards != _last_reward:
+		_last_reward = rewards
+		finds.progress(wood.defeated, lunch.cooked, salvage, lunch.caught, bought)
+		if wood.defeated and not morning and not days.pages.written.has(DayPages.FLOWERS):
+			_write(DayPages.FLOWERS)
+			notes.tell("Clem planted wildflowers at the den.", 4.0)
+	if wreck.fed and not days.pages.written.has(DayPages.BAIT):
+		_write(DayPages.BAIT)
+	if morning or _bell or _leg >= Leg.GARDEN:
+		return
+	if days.clock.minutes() >= BELL:
+		days.clock.pause(self)
+	if wood.nearby() and not wood.given and not _shown_stick and not world.swimmer.is_swimming():
+		if clem.global_position.distance_to(player.global_position) < 4.5:
+			_shown_stick = true
+			clem.head.say_now("Hear that knocking? I’ve got a stick for you.")
+	if _outing_done() and days.clock.minutes() < BELL \
+			and not _return_invited and _can_hear_call():
+		_return_invited = true
+		clem.head.say_now("Come up and see what we’ve made before supper!")
+		_save()
 
 
 func _wood() -> void:
@@ -344,6 +429,7 @@ func _physics_process(delta: float) -> void:
 	if not player.controls_enabled:
 		return
 	if not inside:
+		_update_outing()
 		if not morning:
 			garden.visit(delta, player)
 		_play_by_the_water()
@@ -370,30 +456,16 @@ func _physics_process(delta: float) -> void:
 	var at_gate: bool = _at_gate()
 	if not at_gate:
 		_waiting_at_gate = false
-	var due: bool = _wants_home or at_gate or days.clock.minutes() >= BELL
-	if not _bell and _leg < Leg.GARDEN and due and _can_hear_call():
+	var returned: bool = _return_invited and here.distance_to(Hut.Den.ENTRY) < 7.0 \
+			and finds.carried == 0
+	var sunset: bool = days.clock.minutes() >= BELL and (not lunch.simmering or here.distance_to(lunch.pot) > 3.0)
+	if not _bell and _leg < Leg.GARDEN and (_wants_home or at_gate or returned or sunset) \
+			and _can_hear_call():
 		_wants_home = false
+		if days.clock.minutes() < BELL:
+			days.go_to(BELL)
 		_chat(&"call")
 		return
-	if _leg < Leg.GARDEN and not inside:
-		_lost_hint = maxf(0, _lost_hint - delta)
-		if _lost_hint <= 0.0 and distance > 15.0 and not world.swimmer.is_swimming():
-			_lost_hint = 35.0
-			if _stop == 6 or (_bell and _company == Company.AHEAD):
-				notes.tell("Tess’s beans are just through the wood gate.", 5.0)
-			elif _bell and _company == Company.TOGETHER:
-				notes.tell("Follow the woodland path through the gate to Tess.", 5.0)
-			elif _stop == 5 and not _walker.is_walking:
-				notes.tell("Clem’s back at the den.", 5.0)
-			elif _bell or _complete():
-				if _stop in [3, 4]:
-					notes.tell("Clem’s down by the water.", 5.0)
-				elif _stop in [1, 2]:
-					notes.tell("Clem’s by the waterfall pool.", 5.0)
-				else:
-					notes.tell("Clem’s by the den.", 5.0)
-			elif finds.carried and here.y < 4.0:
-				notes.tell("The steps beside the falls lead back to our shelf.", 5.0)
 	if _leg < Leg.GARDEN and at_gate and _bell and not _waiting_at_gate:
 		# A player who jumps down can reach the farm first.
 		if distance > 12.0:
@@ -405,7 +477,7 @@ func _physics_process(delta: float) -> void:
 		_leg = Leg.WOOD
 		_idle = 48.0
 		if distance < 6.5 and not _bell:
-			clem.head.say_now("There’s my stone, under the flag. Shall we look by the falls?")
+			clem.head.say_now("See the green on the floor? Let’s try the foot of the falls.")
 	elif _leg == Leg.WOOD:
 		_ramble(delta)
 	elif _leg == Leg.GARDEN and garden.invited and player.toolbar.has_item(&"thyme"):
@@ -504,6 +576,7 @@ func _beside_clem() -> bool:
 		return false
 	# When there's something else to use, look at the twin to choose them.
 	if pool.on_bank() or pool.near_coin() or finds.target(player.global_position) >= 0 \
+			or not lunch.action().is_empty() or finds.at_hammock(player.global_position) \
 			or not wreck.action().is_empty() or garden.nearest(player) != null or _can_talk():
 		if _can_talk() and gap.length() >= player.global_position.distance_to(
 				garden.tess.global_position):
@@ -524,8 +597,16 @@ func _topic() -> StringName:
 	var got: int = finds.carried | finds.displayed
 	if _complete() and not _shared_all:
 		return &"full" if _bell else &"all"
+	if wood.nearby() and not wood.given and (not _bell or _company == Company.LINGER):
+		return &"stick"
 	if _bell:
 		return &"ready"
+	if player.toolbar.has_item(&"herring") and not (wreck.fed and lunch.cooked):
+		return &"fish"
+	if player.global_position.distance_to(wreck.guard.global_position) < 9.0 and not wreck.fed:
+		return &"supper_later"
+	if _stop == 4 and lunch.cooked and not reef.chest.is_opened():
+		return &"dive"
 	if finds.displayed and not finds.carried:
 		return &"shelf"
 	if got != 0:
@@ -560,6 +641,19 @@ func _chat(section: StringName) -> void:
 	if _leg >= Leg.GARDEN:
 		return
 	var answer: int = talk.selected_choice()
+	if section == &"stick" and answer == 1 and _bell:
+		_company = Company.TOGETHER
+		_waiting_at_gate = false
+		_save()
+		return
+	if section == &"stick" and answer == 0:
+		if wood.give():
+			_write(DayPages.STICK)
+			_save()
+			await _present(&"bay_stick")
+		else:
+			notes.tell("Make room for the stick, then ask Clem again.")
+		return
 	if section in [&"all", &"full"]:
 		_shared_all = true
 	if calling or section in [&"ready", &"full"]:
@@ -589,7 +683,7 @@ func _chat(section: StringName) -> void:
 
 
 func _can_hear_call() -> bool:
-	return not _presenting and not pool.active and not world.swimmer.is_swimming() \
+	return not wood.active() and not _presenting and not pool.active and not world.swimmer.is_swimming() \
 			and player.is_on_floor() and not finds.close_up.current and not talk.is_active() \
 			and wreck.guard.mood != HungryCrab.Mood.FIGHTING
 
@@ -612,6 +706,8 @@ func _by_bed() -> bool:
 
 
 func _action() -> String:
+	if _ready_to_play and wood.active():
+		return ""
 	if _ready_to_play and not notes.page.visible and not inside and not _aboard():
 		if player.controls_enabled and not _at_step() and _beside_clem():
 			return "Talk to Clem"
@@ -640,6 +736,14 @@ func _action() -> String:
 	var find: int = finds.target(player.global_position)
 	if find >= 0:
 		return finds.action(find, player.global_position)
+	if not lunch.action().is_empty():
+		return lunch.action()
+	if morning and wood.nearby() and not wood.given:
+		return "Take Clem’s stick"
+	if finds.at_workbench(player.global_position):
+		return "Check our repair supplies"
+	if finds.at_hammock(player.global_position):
+		return "Rest in the hammock"
 	if not wreck.action().is_empty():
 		return wreck.action()
 	if morning:
@@ -905,6 +1009,47 @@ func _use() -> void:
 		elif clem.global_position.distance_to(player.global_position) < 6.0:
 			clem.head.say_now(Finds.TALES[find])
 		return
+	if not lunch.action().is_empty():
+		var had_net: bool = lunch.net_taken
+		var knew: bool = lunch.learned
+		var feedback: String = lunch.use()
+		if lunch.learned and not knew:
+			notes.stock_unread = true
+			notes.recipe_badge.flash()
+			_write(DayPages.LUNCH)
+		if lunch.net_taken and not had_net:
+			_write(DayPages.NET)
+			_save()
+			await _present(&"landing_net")
+			feedback = lunch.hint()
+		if not feedback.is_empty():
+			notes.tell(feedback)
+		_save()
+		return
+	if morning and wood.nearby() and not wood.given:
+		if wood.give():
+			_write(DayPages.STICK)
+			_save()
+			await _present(&"bay_stick")
+		else:
+			notes.tell("Make room for the stick first.")
+		return
+	if finds.at_workbench(player.global_position):
+		if hull.is_repaired():
+			notes.tell("The seams are tight. She’s ready to sail.")
+		elif book.stores.is_empty():
+			notes.tell("A sketch of our hull. Wax, resin or pitch will seal the leak.")
+		else:
+			notes.tell("Ready for the boat: %s." % ", ".join(book.stores))
+		return
+	if finds.at_hammock(player.global_position):
+		if morning:
+			home.shelf._rest()
+		else:
+			days.go_to(mini(BELL, days.clock.minutes() + 45))
+			notes.tell("The waves rock you to sleep for a little while.")
+			_save()
+		return
 	if not wreck.action().is_empty():
 		var had_bait: bool = player.toolbar.has_item(Wreck.BAIT.id)
 		var result: String = wreck.use()
@@ -969,6 +1114,10 @@ func _use() -> void:
 func _evening_goal() -> String:
 	if inside or morning or talk.is_active() or _presenting:
 		return ""
+	if wood.active():
+		return wood.hint()
+	if world.swimmer.is_swimming():
+		return "Follow the striped fish under the arch" if not reef.chest.is_opened() else ""
 	if _leg == Leg.STEP:
 		return "Go inside for supper"
 	var here: Vector3 = player.global_position
@@ -995,23 +1144,48 @@ func _evening_goal() -> String:
 				return "Find Clem on the path" + _bearing(clem.global_position)
 			return "Follow the woodland path to the gate"
 		return "Walk with Clem to Tess’s"
-	if _stop == 5 and _walker.is_walking:
+	if here.distance_to(wreck.guard.global_position) < 10.0 and not wreck.fed:
+		var held: ItemInstance = player.toolbar.top()
+		if held != null and held.item in [Wreck.BAIT, NetFishing.HERRING]:
+			return "Hold %s to aim past the crab. Release to throw" % InputGlyphs.name_of(&"use_tool")
+		if player.toolbar.has_item(NetFishing.HERRING.id):
+			return "Select a herring to distract the crab"
+		if player.toolbar.has_item(Wreck.BAIT.id):
+			return "Select the scraps to distract the crab"
+		return "A hungry crab. Try the net by the shallows"
+	if _stop == 5 and _walker.is_walking and not finds.carried:
 		return "Clem’s heading back to the den"
-	if _bell or _complete():
+	if _return_invited and not _bell:
+		return "Back to the den with Clem" if apart or finds.carried == 0 else "Fit your finds in the den"
+	if _bell:
 		if apart:
 			return "Talk to Clem when you’re ready" + _bearing(clem.global_position)
 		return "Talk to Clem when you’re ready"
 	if _leg <= Leg.STAIRS and player.global_position.y > Hut.Den.ENTRY.y + 2.0:
-		return "Down to our den with Clem"
-	if finds.displayed and player.global_position.distance_to(Hut.Den.ENTRY) < 7.0:
-		return "Talk to Clem when you’re ready"
-	return ""
+		return "Take the oak stairs down to the falls"
+	if finds.carried and here.distance_to(Hut.Den.ENTRY) < 7.0:
+		return "Fit your finds in the den"
+	if wood.nearby() and not wood.given:
+		return "Ask Clem about the knocking"
+	if ((finds.carried | finds.displayed) & 2) == 0:
+		return "Sea glass where the falls meet the sand"
+	if not lunch.cooked:
+		if lunch.simmering:
+			return "Share lunch when the ring turns gold"
+		if player.toolbar.has_item(&"herring"):
+			return "Lunch by the fire"
+		return "Net a herring in the shallows" if lunch.net_taken else "Find the net by the shallows"
+	if finds.carried:
+		return "Bring your finds home when you’re ready"
+	return "Explore together or ask Clem to head home"
 
 
 func _process(delta: float) -> void:
 	if not _ready_to_play:
 		return
 	if _free_roam():
+		notes.objective.offset_top = 9
+		notes.objective.offset_bottom = 28
 		super(delta)
 		notes.talking = notes.talking or _presenting
 		home._carried.hide()
@@ -1023,8 +1197,17 @@ func _process(delta: float) -> void:
 	if board != null and board.is_chopping():
 		return
 	var action: String = _action()
+	# Keep the bait lesson visible beside Clem, below the action glyph.
+	notes.objective.offset_top = 9 if action.is_empty() else 30
+	notes.objective.offset_bottom = notes.objective.offset_top + 19
 	# ReefGuide hides the land prompt underwater. Use the voyage swim overlay.
 	notes.prompt.text = ""
+	if world.swimmer.is_swimming() and action.is_empty():
+		notes.prompt.modulate.a = 1.0
+		notes.prompt.text = _hint()
+	elif action.is_empty() and not inside and lunch.net_taken and not wood.active() \
+			and player.global_position.distance_to(lunch.fishing) < 6.0:
+		notes.prompt.text = lunch.hint()
 	if world.swimmer.is_swimming() and not action.is_empty():
 		notes.prompt.modulate.a = 1.0
 		notes.prompt.text = "%s   %s" % [InputGlyphs.name_of(&"interact"), action]
@@ -1037,7 +1220,9 @@ func _process(delta: float) -> void:
 		_detector.clear_busy()
 	else:
 		if _beside_clem() or pool.on_bank() or pool.near_coin() or inside or _at_step() \
-				or finds.target(player.global_position) >= 0 or not wreck.action().is_empty():
+				or finds.target(player.global_position) >= 0 or not wreck.action().is_empty() \
+				or not lunch.action().is_empty() or finds.at_hammock(player.global_position) \
+				or finds.at_workbench(player.global_position):
 			_detector.focused = world.get_node(^"CottageDoor/Reach") as Interactable3D
 			_detector.set_busy(action, "")
 			return
@@ -1057,7 +1242,10 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if InteractionDetector3D.accepts_event(event, Input.mouse_mode):
+		var unseen: bool = notes.stock_unread
 		super(event)
+		if unseen and not notes.stock_unread:
+			_save()
 
 
 func _save() -> void:
@@ -1070,6 +1258,8 @@ func _save() -> void:
 	book.sections[SECTION] = {"hands": player.toolbar.to_dict(), "picked": garden.harvest(),
 			"invited": garden.invited, "leg": _leg, "feet": [pos.x, pos.y, pos.z],
 			"prizes": _prizes.duplicate(), "frog_coins": pool.pocketed,
+			"lunch": lunch.snapshot(), "fed": wreck.fed, "stock_unread": notes.stock_unread,
+			"stick": wood.given, "won": wood.defeated, "returning": _return_invited,
 			"broken": wreck.broken, "defeated": wreck.defeated,
 			"carried": finds.carried, "displayed": finds.displayed,
 			"spotted": spotted, "morning": morning, "upstairs": _upstairs,
@@ -1132,7 +1322,6 @@ func _load_checkpoint() -> bool:
 	_waiting_at_gate = state.get("waiting_at_gate", false)
 	_last_find = state.get("last_find", -1)
 	_wants_home = false
-	_lost_hint = 0.0
 	var bag: int = state.get("carried", 0)
 	var shelf: int = state.get("displayed", 0)
 	finds.restore(bag, shelf)
@@ -1145,6 +1334,17 @@ func _load_checkpoint() -> bool:
 	var broken: bool = state.get("broken", false)
 	var dead: bool = state.get("defeated", false)
 	wreck.restore(broken, dead, morning)
+	wreck.fed = state.get("fed", false)
+	var lunch_state: Dictionary = state.get("lunch", {})
+	var stick: bool = state.get("stick", false)
+	var won: bool = state.get("won", false)
+	lunch.restore(lunch_state)
+	wood.restore(stick, won)
+	notes.stock_unread = state.get("stock_unread", false)
+	_return_invited = state.get("returning", false)
+	_wants_home = false
+	_last_reward = -1
+	_next_step = 0.0
 	if not morning:
 		# Old previews left Clem standing on the bridge with no way past.
 		if stage == Leg.WOOD and _stop == 2 and clem.global_position.distance_to(

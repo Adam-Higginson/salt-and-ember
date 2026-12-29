@@ -54,6 +54,10 @@ func _fight(delta: float) -> void:
 	super(delta)
 
 
+func _reachable_food(food: Smell) -> bool:
+	return food.global_position.distance_to(_post) <= leash and food.global_position.y >= -0.55
+
+
 func _go_to_food(who: Player3D) -> bool:
 	var tempted: bool = super(who)
 	if is_eating() and _meal.item.item == NetFishing.HERRING:

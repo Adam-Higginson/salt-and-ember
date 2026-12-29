@@ -8,6 +8,16 @@ The player decides when the story moves on. Time makes the island worth being on
 
 ## Time
 
+In the Woodland Bay opening rehearsal, the twins start before lunch.
+Clem has begun a sea-glass window. The falls, woods, shoal, wreck and
+reef can be explored in any order. A net serves both the cook and the
+player who wants to distract the armoured crab. A stick works on the young
+Stumpback. Combat and cooking award practice, decorating pays no XP.
+Fitting each find changes the den or the lookout. Salvaging the wreck
+opens a sun deck with a workshop below. Nell calls at sunset or when the
+twins choose to head home. Asking to stay longer keeps the bay open.
+After the night at Nell’s the ordinary day resumes.
+
 - Time stands still for the journal, a conversation, stirring the pitch, choosing how long to rest, and the story.
 - The time is on the journal page, on waking, and when you keep the voyage. There is no clock on the screen: the light, the bells (7, 12 and 7) and what people are doing tell it.
 - Things that come back overnight come back at 6 am, never in the dark.

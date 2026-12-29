@@ -460,7 +460,7 @@ func _flags() -> void:
 	_flag(_ground(BayFrame.spot(-20.2, 53.4)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-3.4, 63.7)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-4.15, 19.95)), 4.1, 1.35, false, 1.5, BAY_FLAG)
-	_flag(_ground(BayFrame.spot(20.8, 57.4)), 2.6, 1.25, false, 1.0, BAY_FLAG)
+	_flag(_ground(BayFrame.spot(20.8, 57.4)), 3.5, 1.25, false, 1.0, BAY_FLAG)
 
 
 func _ground(at: Vector2) -> Vector3:

@@ -8,6 +8,8 @@ const ON_ITS_OWN: Vector2 = Vector2(835, 290)
 var page: TextureRect = TextureRect.new()
 var lens: Lens
 var badge: UnreadBadge = UnreadBadge.make("BoatNews", JournalNews.BADGE)
+var recipe_badge: UnreadBadge = UnreadBadge.make("StockNews", JournalNews.RECIPE_BADGE)
+var stock_unread: bool = false
 var objective: Label
 var prompt: Label
 ## Somebody is speaking: the hints keep out of the way and come back afterwards.
@@ -29,6 +31,7 @@ func _ready() -> void:
 	prompt = _line(-35, 13)
 	note = _line(-61, 12)
 	add_child(badge)
+	add_child(recipe_badge)
 	badge.position = JournalNews.PLACE
 	add_child(page)
 	page.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -78,6 +81,8 @@ func turn(by: int) -> void:
 	page.texture = load(spread) as Texture2D
 	_addition.position = BY_THE_BOAT if spread == DayPages.BOAT_SPREAD else ON_ITS_OWN
 	_addition.text = _shelf if _pages[_open] == &"shelf" else DayPages.WORDS[_pages[_open]]
+	if _pages[_open] == DayPages.LUNCH:
+		stock_unread = false
 	page.show()
 
 
@@ -99,6 +104,8 @@ func tell(words: String, seconds: float = 4.0) -> void:
 
 
 func _process(delta: float) -> void:
+	recipe_badge.visible = stock_unread and not talking and not page.visible
+	recipe_badge.position = JournalNews.PLACE + (JournalNews.STEP if badge.visible else Vector2.ZERO)
 	if not talking:
 		_timer = maxf(_timer - delta, 0.0)
 	note.visible = _timer > 0.0 and not page.visible and not talking

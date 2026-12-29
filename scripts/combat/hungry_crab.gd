@@ -337,11 +337,16 @@ func _watch_post(delta: float) -> void:
 		rotation.y = rotate_toward(rotation.y, _post_yaw + aside, 2.5 * delta)
 
 
+# A guard on a confined patrol may ignore bait it could never reach.
+func _reachable_food(_food: Smell) -> bool:
+	return true
+
+
 # Returns whether there's any it wants.
 func _go_to_food(who: Player3D) -> bool:
 	var food: Smell = null
 	if _full <= 0.0 and appetite != null:
-		food = appetite.best(get_tree(), global_position, who.global_position)
+		food = appetite.best(get_tree(), global_position, who.global_position, _reachable_food)
 	_following = food != null
 	_toy = food if food != null and food.to_follow else null
 	if food == null:

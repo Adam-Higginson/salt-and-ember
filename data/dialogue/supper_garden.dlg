@@ -42,7 +42,7 @@ narrator: You found *Sea Glass* and two brass coins! The glass turns the sunligh
 
 ~ compass
 @hold_up brass_compass close
-narrator: A *Brass Compass* and three coins! The red hand points to Gull’s Rest.
+narrator: A *Brass Compass* and three coins! The Returners’ mark is cut into the back. The needle points to Gull’s Rest.
 @put_away
 -> END
 
@@ -127,5 +127,17 @@ narrator: You got the *Chain Launchers*! Look for a place to hook on.
 ~ moon_shell
 @hold_up moon_shell close
 narrator: A *Moon Shell* and four brass coins! The shell still glows, even out of the water.
+@put_away
+-> END
+
+~ bay_stick
+@hold_up bay_stick close
+narrator: Clem gave you a *Wooden Stick*. Swing with {button:use_tool} after a missed punch.
+@put_away
+-> END
+
+~ landing_net
+@hold_up landing_net close
+narrator: A *Landing Net*! Wade into the shallows and hold {button:use_tool}. Release when the fish light up.
 @put_away
 -> END

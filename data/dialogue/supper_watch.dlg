@@ -51,7 +51,15 @@ twin: I wonder how far out we’ll still be able to see the flag.
 -> den
 
 ~ den
-twin: Come down to our den. I’ve put that stone from the waterfall on the shelf.
-twin: I saved you the spot beside it. Let’s see what’s washed up on the beach.
-twin: When you fancy heading home, come and tell me. We’ll go together.
+twin: I put a bit of green glass in our round window. There’s a little patch of sea on the floor now.
+twin: Help me finish it? I found mine where the falls meet the sand.
+- Let’s go and look. -> together_down
+- What about lunch? -> lunch
+
+~ lunch
+twin: I left the net down by the water. We can put a fish in the pot.
+-> together_down
+
+~ together_down
+twin: You lead. Down the oak stairs, past our den and along the stream. Bet I can keep my socks dry.
 -> END

@@ -61,8 +61,11 @@ func hint() -> String:
 	if not active():
 		return ""
 	if enemy.is_open():
+		if not Duellist.in_reach(_hero.global_position, _hero.facing, enemy.global_position,
+				Duellist.CHOP.reach, Duellist.CHOP.arc_degrees):
+			return "Step in and face the Stumpback"
 		return "%s  Swing while its fist is stuck" % InputGlyphs.name_of(&"use_tool")
-	if enemy.phase in [Stumpback.Phase.WIND, Stumpback.Phase.SWEEP]:
+	if enemy.lock_sign() == LockOn.Sign.DODGE:
 		return "%s  Dodge the punch" % InputGlyphs.name_of(&"interact")
 	if _hero.lock_target != enemy:
 		return "%s  Face the little Stumpback" % InputGlyphs.name_of(&"lock_on")

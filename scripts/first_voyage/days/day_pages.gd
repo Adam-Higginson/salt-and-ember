@@ -24,11 +24,21 @@ const SPYGLASS: StringName = &"spyglass"
 const RESTED: StringName = &"rested"
 const FISH: StringName = &"fish"
 const FOLLOWED: StringName = &"followed"
+const FLOWERS := &"bay_flowers"
+const NET := &"bay_net"
+const STICK := &"bay_stick"
+const LUNCH := &"bay_lunch"
+const BAIT := &"bay_bait"
 const WORDS: Dictionary[StringName, String] = {
-	ARCH: "The hollow rock\n\nThe striped fish slipped\nunder the arch. I found\na moon shell in the chest\non the other side. A spot\nfor it on our shelf.",
+	ARCH: "The hollow rock\n\nThe striped fish slipped\nunder the arch. I found\na moon shell in the chest\non the other side. It’ll light\nour den at night.",
 	MORNING: "My half leaks\n\nClem’s going down to our\nbeach. Through the wood gate,\npast the den and down the\nsteps beside the falls.\nWe’ve got all day.",
-	FINDS: "Our shelf\n\nKeep a find or put it\nunder our flag in the den.\nThe brass is for Jo’s\nshop tomorrow.",
-	SUPPER: "Just us two\n\nTomorrow we fix the boat\nand sail alone! Today, a\nbeach find for our den.\nTalk to Clem when I want\nto head home.",
+	FINDS: "Our den\n\nFit our finds at the den.\nThe shells sing or glow.\nThe glass goes in the\nwindow. Keep the brass\nfor Jo’s tomorrow.",
+	SUPPER: "Our window\n\nClem found green glass\nwhere the falls meet\nthe sand. Let’s finish\nour window. Ask Clem\nwhen it’s time for home.",
+	FLOWERS: "By the rail\n\nWe’ve got wildflowers\nat the den now. I hope\nthe butterflies find us.",
+	NET: "In the shallows\n\nWade up to a shoal and\nsweep the net. Herring\nfor us and one to throw\npast the crab.",
+	BAIT: "A hungry crab\n\nWhile it eats a fish\nwe can slip past it to\nthe wreck. A stick won’t\nscratch that shell.",
+	STICK: "One good swing\n\nBack away when it lifts\nits fist. Swing while\nits knuckles are stuck\nin the ground.",
+	LUNCH: "Fish stock\n\nOne herring in boiling\nwater. Let it bubble for\neight seconds. Take it\noff at the gold ring.",
 	TESS: "The wood gate\n\nNell needs thyme for the\nstew. Past the den, through\nthe wood gate. Ask Tess\nby the beans.",
 	THYME: "Tess’s garden\n\nPurple flowers beside the\nwatering can. Tess says to\ntake one sprig for Nell\nand leave the roots in.",
 	HOMEWARD: "Something familiar\n\nThe thyme smells like Gran’s\nkitchen. Over the bridge,\ndown the lane. Nell’s door\nis just past the waterwheel.",
@@ -80,7 +90,7 @@ func to_read() -> Array[StringName]:
 
 
 func spread(page: StringName) -> String:
-	if page in [ARCH, MORNING, FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
+	if page in [FLOWERS, NET, BAIT, STICK, LUNCH, ARCH, MORNING, FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
 		return PLAIN_SPREAD
 	if SPREADS.has(page):
 		return SPREADS[page]

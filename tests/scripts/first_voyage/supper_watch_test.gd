@@ -53,6 +53,36 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(walk.outing.active).is_false()
 	assert_bool(walk.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
 	var supper: OakOpening.SupperRun = walk as OakOpening.SupperRun
+	# A player following the path must not strand Clem at the first long
+	# segment when the target is recomputed between two waypoints.
+	supper._leg = supper.Leg.WOOD
+	supper._rejoin(supper._outbound[0])
+	var clearing: Vector3 = supper.wood.centre
+	var original_gap: float = clearing.distance_to(supper.clem.global_position)
+	walk._place(clearing)
+	await physics_ticks(runner, 118)
+	assert_float(clearing.distance_to(supper.clem.global_position)).is_less(original_gap * 0.7)
+	assert_bool(supper._load_checkpoint()).is_true()
+	await physics_ticks(runner, 3)
+	# The morning tools and the pot survive a mid-outing reload. Turning to
+	# a different spread must leave the unread recipe waiting for us.
+	assert_bool(supper.wood.give()).is_true()
+	supper.lunch.learned = true
+	supper.lunch.simmering = true
+	supper.notes.stock_unread = true
+	supper._write(DayPages.LUNCH)
+	supper._write(DayPages.STICK)
+	supper.lunch.simmering = false
+	supper.notes.stock_unread = false
+	assert_bool(supper._load_checkpoint()).is_true()
+	assert_bool(supper.wood.given).is_true()
+	assert_bool(supper.player.toolbar.has_tool(supper.wood.STICK.id)).is_true()
+	assert_bool(supper.lunch.simmering).is_true()
+	supper.notes.read_pages(supper.days.pages, supper.days.clock.says())
+	assert_bool(supper.notes.stock_unread).is_true()
+	supper.notes.turn(-1)
+	assert_bool(supper.notes.stock_unread).is_false()
+	supper.notes.page.hide()
 	# Neither a find nor waiting for the clock is required to ask to go home.
 	assert_bool(supper._beside_clem()).is_true()
 	supper._use()
@@ -76,6 +106,29 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(supper._bell).is_true()
 	assert_bool(supper._company == supper.Company.LINGER).is_true()
 	assert_bool(supper._topic() == &"ready").is_true()
+	# After choosing more time, the nearby twin must not hide how to use
+	# bait. The lesson changes when the player puts the fish in hand.
+	var shore: Vector3 = supper.wreck.guard.global_position.move_toward(supper.lunch.net, 8)
+	walk._place(shore)
+	supper._rejoin(shore + Vector3.RIGHT)
+	assert_bool(walk.player.toolbar.add_tool(NetFishing.TOOL)).is_true()
+	assert_bool(walk.player.toolbar.add(ItemInstance.new(NetFishing.HERRING))).is_true()
+	var fish_slot: int = -1
+	for index: int in Toolbar.SLOT_COUNT:
+		if walk.player.toolbar.get_tool(index) == NetFishing.TOOL:
+			walk.player.toolbar.select(index)
+		var item: ItemInstance = walk.player.toolbar.get_item(index)
+		if item != null and item.item == NetFishing.HERRING:
+			fish_slot = index
+	assert_bool(supper._beside_clem()).is_true()
+	supper._process(0.0)
+	var choose: String = walk.notes.objective.text
+	assert_str(choose).is_not_empty()
+	assert_int(fish_slot).is_greater_equal(0)
+	walk.player.toolbar.select(fish_slot)
+	supper._process(0.0)
+	assert_str(walk.notes.objective.text).is_not_equal(choose)
+	assert_bool(supper._load_checkpoint()).is_true()
 	# Pick up a keepsake, reload during the reach, and bring it home exactly once.
 	var before_find: int = Game.pockets.coins
 	var shell: Vector3 = supper.finds._models[0].global_position

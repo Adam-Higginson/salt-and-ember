@@ -54,6 +54,10 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	assert_bool(lunch.cooked).is_true()
 	assert_str(lunch.action()).is_empty()
 	assert_int(gear.size()).is_equal(had - 1)
+	# An unreachable fish must not monopolise the crab’s attention.
+	var far: Smell = Smell.lay(run.world, wreck.guard.global_position + Vector3.RIGHT * (
+			wreck.guard.leash + 0.1), ItemInstance.new(NetFishing.HERRING))
+	assert_bool(wreck.guard._reachable_food(far)).is_false()
 	# A throw from outside the patrol still works if the fish lands by the crab.
 	Smell.lay(run.world, wreck.guard.global_position, ItemInstance.new(NetFishing.HERRING))
 	await physics_ticks(runner, 5)
