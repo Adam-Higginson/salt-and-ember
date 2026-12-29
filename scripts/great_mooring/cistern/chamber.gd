@@ -47,7 +47,7 @@ func vault(half_x: float, half_z: float, height: float = 10.0) -> void:
 			for h: float in [3.34, 3.86]:
 				block(base + Vector3.UP * h, Vector3(1.66, 0.09, 2.08), IRON)
 			var tuft: Vector3 = base + Vector3(-0.56 * side, 0.5, 0.4)
-			if not fit(MODEL_FERN, tuft, Vector3(0.8, 0.78, 0.66)):
+			if room_id != 6 and not fit(MODEL_FERN, tuft, Vector3(0.8, 0.78, 0.66)):
 				moss(tuft, 0.7, 0.65)
 			if side > 0:
 				_rib(Vector3(-half_x, height - 0.72, z),

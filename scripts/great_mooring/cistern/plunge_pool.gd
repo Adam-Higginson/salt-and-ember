@@ -2,12 +2,13 @@ extends "res://scripts/great_mooring/cistern/chamber.gd"
 ## An answer from the other bank, before the long stretch alone.
 
 const Grotto = preload("res://scripts/great_mooring/grotto.gd")
+const MillPool = preload("res://scripts/great_mooring/mill_pool.gd")
 const ARCH: Vector3 = Vector3(4, 0, -10)
 const BRAKE: Vector3 = Vector3(3.5, 4.55, -7.9)
 const WATCH: Vector3 = Vector3(-3, 4.55, -7.9)
 var _gate: Node3D
 var _called: bool = false
-var _view: Marker3D
+var _view: Camera3D
 
 
 func build() -> void:
@@ -21,22 +22,20 @@ func build() -> void:
 	deck(Vector3(-3, 0, 5.5), 8, 10)
 	deck(Vector3(0.5, 0, -1), 10, 3, true)
 	deck(Vector3(4, 0, -6.5), 6, 8)
-	block(Vector3.DOWN * 0.46, Vector3(20, 0.3, 22), DEEP)
+	if _wet_surfaces.has(MODEL_SLAB):
+		_wet_surfaces[MODEL_SLAB].roughness = 0.39
+	MillPool.build(self, true)
 	_falls()
-	for i: int in 3:
-		prop(MODEL_BASALT, Vector3(-2.8 + 1.44 * i, 0.12, -8.1),
-				Vector3(2.85, 3.4, 2.65), i * 1.67)
-		prop(MODEL_FERN, Vector3(-2.76 + i * 1.44, 1.12, -7.65), Vector3.ONE * 0.94, i)
 	_gallery()
-	lamp(Vector3(1.6, 5.9, -5.5), Color("ffd397"), 8, 2.1)
-	lamp(Vector3(4.6, 2.8, -7), Color("ffae62"), 7.5, 1.8)
-	lamp(Vector3(-6.2, 0.75, -6.3), Color("7cd7ed"), 5.6, 2.8)
+	lamp(Vector3(1.6, 5.45, -5.5), Color("ffd397"), 7, 2.35)
+	lamp(Vector3(5.2, 2.4, -8), Color("ffae62"), 8, 2.6)
+	lamp(Vector3(-6.2, 0.75, -6.3), Color("8ddef4"), 5.6, 1.7)
 	door(ARCH)
 	block(ARCH + Vector3(0, 1.74, 0.168), Vector3(2.94, 3.48, 0.04), Color("090d0c"))
 	_gate = Node3D.new()
 	_gate.position = ARCH + Vector3.BACK * 0.35
 	add_child(_gate)
-	if not fit(MODEL_GRILLE, Vector3.UP * 1.75, Vector3(2.96, 3.5, 0.32),
+	if not fit(MODEL_POOL_GATE, Vector3.UP * 1.75, Vector3(2.96, 3.5, 0.32),
 			Basis.IDENTITY, _gate):
 		for i: int in 7:
 			piece(Vector3(0.16, 3.5, 0.22), IRON, Vector3((i - 3) * 0.42, 1.75, 0), _gate)
@@ -50,25 +49,25 @@ func build() -> void:
 
 func _falls() -> void:
 	var cave: Grotto = Grotto.new(240)
-	# The masonry runs out on the up-stream side. Basalt behind the spill
-	# leaves the iron gate and Clem's crossing clear of the rock face.
-	# Vary the exposed rock so the two banks have different silhouettes.
-	if ResourceLoader.exists(MODEL_BASALT):
-		for i: int in 4:
-			var edge: Vector3 = Vector3(-8.2 + i * 2.47, 4.25, -10.46)
-			fit(MODEL_BASALT, edge, Vector3(4.8, 13.0, 3.9), Basis(Vector3.UP, i * 1.72))
-		for i: int in 5:
-			var edge: Vector3 = Vector3(-9.43, 3.6, i * 4.22 - 8.5)
-			fit(MODEL_BASALT, edge, Vector3(4.1, 13.0, 6.8), Basis(Vector3.UP, i * 0.72))
-			if i > 0:
-				fit(MODEL_BASALT, edge + Vector3(1.37, -3.89, 0), Vector3(3.7, 1.92, 5.2))
-				fit(MODEL_FERN, edge + Vector3(2.12, -2.87, 0), Vector3(1.4, 1, 1.42))
-		fit(MODEL_ROOT, Vector3(-3.4, 8.6, -8.99), Vector3(5.35, 2.18, 1.7))
-		fit(MODEL_BASALT, Vector3(-2.4, 3.41, -9.63), Vector3(5.3, 4.5, 2.68))
-		fit(MODEL_BASALT, Vector3(8.4, 3.14, -9.87), Vector3(4.71, 10.24, 3.81))
+	# The gallery splits the rock face. Leave the ledge clear for Clem.
+	if fit(MODEL_POOL_CLIFF, Vector3(-4.25, 1.61, -9.85), Vector3(12.5, 5.2, 2.75)):
+		fit(MODEL_POOL_CLIFF, Vector3(-0.4, 8.13, -10), Vector3(19.6, 7.48, 2.2))
+		for side: float in [-1, 1]:
+			for i: int in 2:
+				var at: Vector3 = Vector3(9.66 * side, 4.8, -5.66 + 11.2 * i)
+				fit(MODEL_POOL_CLIFF, at, Vector3(12, 12, 2.8), Basis(Vector3.UP, -side * PI / 2))
+		fit(MODEL_MOSS, Vector3(-3.2, 3.69, -8.69), Vector3(1.28, 1.3, 0.69))
+		fit(MODEL_MOSS, Vector3(-0.8, 9.25, -8.89), Vector3(2.4, 1.35, 0.65))
+		fit(MODEL_FERN, Vector3(1.72, 0.46, -8.96), Vector3(1.53, 1.52, 1.65))
+		fit(MODEL_FERN, Vector3(6.58, 0.21, -9.46), Vector3(0.89, 0.66, 0.84))
+		fit(MODEL_POOL_CLIFF, Vector3(-6.53, 5.33, -8.39), Vector3(4.0, 3.32, 1.61))
+		fit(MODEL_POOL_CLIFF, Vector3(-4.16, 6.15, -8.44), Vector3(1.38, 2.3, 1.91),
+				Basis(Vector3.BACK, -0.38))
+		fit(MODEL_MOSS, Vector3(-7.11, 6.24, -7.48), Vector3(0.72, 1.12, 0.78))
 	else:
 		_rock_backing(cave)
-	_spillway(cave)
+		cave.bake(self)
+	_spillway()
 
 
 func _rock_backing(cave: Grotto) -> void:
@@ -87,54 +86,55 @@ func _rock_backing(cave: Grotto) -> void:
 			cave.fern(at + Vector3(1.64, -2.73, 0), 0.91)
 
 
-func _spillway(cave: Grotto) -> void:
-	for i: int in 3:
-		var ledge: Vector3 = Vector3(-4.54, 1.3, -8.44) + Vector3(i * 1.32, sin(i * 4.0), 0)
-		if fit(MODEL_BASALT, ledge - Vector3.UP * 0.5, Vector3(2.6, 1.65, 1.6)):
-			fit(MODEL_FERN, ledge + Vector3.UP * 0.43, Vector3(0.91, 0.83, 0.89))
-			continue
-		cave.rock(ledge - Vector3.UP * 0.5, Vector3(2.14, 1.45, 1.25), DARK,
-				Basis(Vector3.RIGHT, 0.16), 0.24)
-		cave.fern(ledge + Vector3.UP * 0.21, 0.64)
-	cave.fern(Vector3(1.46, 0, -9.12), 0.84)
-	cave.fern(Vector3(6.62, 0, -9.32), 0.42)
+func _spillway() -> void:
+	var falls: QuadMesh = QuadMesh.new()
+	falls.size = Vector2(1.97, 6.89)
+	falls.subdivide_width = 54
+	falls.subdivide_depth = 42
+	_water(falls, preload("res://shaders/great_mooring/plunge.gdshader"),
+			Vector3(-5.95, 3.06, -7.72))
+	var wake: PlaneMesh = PlaneMesh.new()
+	wake.size = Vector2(6.6, 5.4)
+	_water(wake, preload("res://shaders/great_mooring/plunge_wake.gdshader"),
+			Vector3(-5.95, -0.117, -7.11))
 	for i: int in 4:
-		var at: Vector3 = Vector3(-7.61 + i * 0.9, 6.28 + cos(i * 2.7) * 0.2, -8.91)
-		if fit(MODEL_BASALT, at, Vector3(2.25, 1.8, 2.65), Basis(Vector3.BACK, -0.26)):
-			continue
-		cave.rock(at, Vector3(1.68, 1.46, 1.83), DARK, Basis(Vector3.BACK, -0.26), 0.21)
-	cave.rock(Vector3(-4.65, 6.41, -8.42), Vector3(1.69, 2.45, 1.84),
-			DARK, Basis(Vector3.BACK, -0.53), 0.26)
-	moss(Vector3(-5.03, 6.91, -7.31), 1.01, 0.74)
-	for i: int in 12:
-		var x: float = -7.54 + i * 0.178
-		var z: float = -7.17 + cos(i * 5.45) * 0.077
-		block(Vector3(x, 3.29, z), Vector3(0.19, 7.58 + sin(i * 4.0) * 0.38, 0.22), COLD)
-		for j: int in 21:
-			var splash: Vector3 = Vector3(x + cave.rng.randf_range(-0.33, 0.33),
-					cave.rng.randf_range(-0.4, 0.14), z + cave.rng.randf_range(-0.7, 0.7))
-			var radius: float = cave.rng.randf_range(0.018, 0.076)
-			cave.rock(splash, Vector3.ONE * radius, Color("daebed"), Basis.IDENTITY, 0.22, 5)
-	for i: int in 52:
-		var angle: float = TAU * i / 52.0
-		var radius: float = 1.0 + 0.21 * sin(i * 18.4)
-		var churn: Vector3 = Vector3(-6.54 + cos(angle) * radius * 1.22,
-				-0.26 + 0.04 * sin(i * 3.2), -7 + sin(angle) * radius * 0.65)
-		cave.rock(churn, Vector3(0.52, 0.17, 0.36), Color("bbdadd"), Basis.IDENTITY, 0.4, 6)
-	cave.bake(self)
+		var mist: QuadMesh = QuadMesh.new()
+		mist.size = Vector2(1.84, 1.94 + sin(i * 3.8) * 0.53)
+		_water(mist, preload("res://shaders/great_mooring/crossing_spray.gdshader"),
+				Vector3(-7.0 + i * 0.72, 0.11, -6.83 + sin(i) * 0.26))
+
+
+func _water(shape: PrimitiveMesh, shader: Shader, at: Vector3) -> void:
+	var surface: ShaderMaterial = ShaderMaterial.new()
+	surface.shader = shader
+	surface.render_priority = 2
+	var paint: ShaderMaterial = Finish.surface(STONE) as ShaderMaterial
+	surface.set_shader_parameter(&"wash", paint.get_shader_parameter(&"brush"))
+	shape.material = surface
+	var jet: MeshInstance3D = MeshInstance3D.new()
+	jet.mesh = shape
+	jet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	jet.position = at
+	jet.extra_cull_margin = 1.0
+	add_child(jet)
 
 
 func _gallery() -> void:
 	# Behind the railing a spillway cuts through the left end of the catwalk.
 	block(Vector3(2.2, 4.21, -8), Vector3(14.6, 0.55, 2.5), END)
-	block(Vector3(0, 4.21, -6.78), Vector3(19, 0.53, 0.24), OAK)
+	for i: int in 4:
+		var centre: Vector3 = Vector3((i - 1.5) * 4.75, 4.24, -6.78)
+		if not fit(MODEL_SLUICE_HEADER, centre, Vector3(4.82, 0.49, 0.36)):
+			block(centre, Vector3(4.75, 0.49, 0.36), OAK)
+	fit(MODEL_WALL, Vector3(7.72, 1.15, -7.36), Vector3(1.03, 4.29, 1.2))
+	fit(MODEL_CROSS_POST, Vector3(7.72, 3.52, -7.36), Vector3(1.12, 1.18, 1.23))
 	if not ResourceLoader.exists(MODEL_DECK):
 		for i: int in range(11, 46):
 			block(Vector3((i - 22.5) * 0.41, 4.49, -8), Vector3(0.4, 0.06, 2.56), OAK)
 	else:
 		for i: int in 4:
 			fit(MODEL_DECK, Vector3(2.2 + (i - 1.5) * 3.65, 4.4, -8), Vector3(3.65, 0.24, 2.56))
-	if not ResourceLoader.exists(MODEL_RAIL):
+	if not ResourceLoader.exists(MODEL_POOL_RAIL):
 		for i: int in 15:
 			# Frame Clem at the start and at the brake.
 			var x: float = (i - 7) * 1.31
@@ -151,15 +151,20 @@ func _gallery() -> void:
 	else:
 		# Keep the joints either side of Clem when the brake catches.
 		for i: int in 6:
-			var at: Vector3 = Vector3((i - 2.5) * 3.1, 4.67, -6.71)
-			fit(MODEL_RAIL, at, Vector3(3.38, 1.01, 0.22))
-	_rib(Vector3(-9.3, 7.5, -8.24), Vector3(9.3, 7.5, -8.24), 0.27, 0.37, END)
+			var at: Vector3 = Vector3((i - 2.5) * 3.1 - 0.36, 4.76, -6.58)
+			fit(MODEL_POOL_RAIL, at, Vector3(3.23, 0.99, 0.19))
+	_rib(Vector3(-9.3, 6.4, -8.24), Vector3(9.3, 6.4, -8.24), 0.27, 0.37, END)
 	for side: float in [-1, 1]:
-		var bracket: Vector3 = Vector3(side * 3, 7.48, -7.9)
+		var bracket: Vector3 = Vector3(side * 3, 6.4, -7.9)
 		block(bracket, Vector3(0.16, 0.16, 1.48), IRON)
-		_lamp(bracket + Vector3(0, -0.37, 0.73), 8)
-	_rib(Vector3(8.62, 2.9, -7.27), Vector3(7.16, 4.0, -7.27), 0.29, 0.3, OAK)
-	if not fit(MODEL_PLATE, BRAKE, Vector3(1.6, 0.17, 1.6)):
+		_lamp(bracket + Vector3(0, 0.38, 0.73), 8)
+		lamp(bracket + Vector3.UP * 0.48, Color("ffab57"), 3.7, 1.85)
+	_rib(Vector3(7.72, 2.93, -6.97), Vector3(6.48, 4.06, -6.97), 0.29, 0.3, OAK)
+	# The raised bronze nose reaches the rail, clear of Clem's footpath.
+	var lip: Vector3 = BRAKE + Vector3(0, 0.12, 1.03)
+	if fit(MODEL_PLATE, lip, Vector3(1.32, 0.38, 0.71)):
+		lamp(lip + Vector3(0, 0.42, 0.65), Color("ffb447"), 1.78, 2.4)
+	if not fit(MODEL_PLATE, BRAKE, Vector3(1.6, 0.12, 1.6)):
 		block(BRAKE + Vector3.DOWN * 0.04, Vector3(1.6, 0.12, 1.6), GOLD)
 		block(BRAKE + Vector3.UP * 0.03, Vector3(1.27, 0.08, 1.27), IRON)
 		block(BRAKE + Vector3.UP * 0.08, Vector3(1.08, 0.08, 1.08), GOLD)
@@ -184,10 +189,11 @@ func tick(delta: float) -> void:
 			go(7)
 	elif not _called and use(ARCH, "Knock on the bars", 3.0):
 		_called = true
-		_view = Marker3D.new()
+		_view = Camera3D.new()
+		_view.fov = 60.0
 		add_child(_view)
-		_view.position = Vector3(1.2, 5, 3)
-		_view.look_at(Vector3(1.2, 3.1, -8))
+		_view.position = Vector3(1.1, 3.45, 2.38)
+		_view.look_at(Vector3(1.61, 2.22, -8))
 		_view.reset_physics_interpolation()
 		player.camera_rig.hold_shot(_view)
 		send_across(BRAKE)

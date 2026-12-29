@@ -4,7 +4,7 @@ extends "res://scripts/great_mooring/blockout.gd"
 ## at the rock roof, leaving the galleries recessed in the wall.
 
 const Portal = preload("res://scripts/great_mooring/route.gd")
-const OCEAN: ShaderMaterial = preload("res://assets/placeholder/materials/water_dusk.tres")
+const MillPool = preload("res://scripts/great_mooring/mill_pool.gd")
 const FLUME: String = "res://assets/third_party/tripo/great_mooring/millflume.glb"
 const ARCADE: String = "res://assets/third_party/tripo/great_mooring/millbay.glb"
 const CLIFF: String = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
@@ -12,7 +12,7 @@ const UPPER_FLOOR: float = 6.55
 
 
 func build() -> void:
-	_pool()
+	MillPool.build(self)
 	for i: int in 32:
 		var axes: Basis = Basis(Vector3.UP, TAU * i / 32.0)
 		if i in [1, 31]:
@@ -43,76 +43,6 @@ func build() -> void:
 	_entrance()
 	_routes()
 	_aqueduct()
-
-
-func _pool() -> void:
-	# The same home-water material, with the sky replaced by the light in the cave.
-	var surface: ShaderMaterial = OCEAN.duplicate() as ShaderMaterial
-	# The shader cuts a hole around the ship. Park that cutout outside the hall.
-	var away: Transform3D = Transform3D(Basis.IDENTITY, Vector3(100, 0, 100))
-	surface.set_shader_parameter(&"hull_inverse", Projection(away))
-	surface.set_shader_parameter(&"reflect_sky", 0.0)
-	surface.set_shader_parameter(&"sky_reflection", Color("6bb0bd"))
-	surface.set_shader_parameter(&"deep_color", Color("094558"))
-	surface.set_shader_parameter(&"crest_color", Color("23958f"))
-	surface.set_shader_parameter(&"clear_tint", Color("44b5ac"))
-	surface.set_shader_parameter(&"foam_color", Color("9ad9d4"))
-	surface.set_shader_parameter(&"edge_foam", 0.78)
-	surface.set_shader_parameter(&"edge_foam_width", 0.38)
-	surface.set_shader_parameter(&"edge_foam_sun", 0.0)
-	surface.set_shader_parameter(&"crest_foam_from", 0.78)
-	surface.set_shader_parameter(&"night_glow", 0.65)
-	surface.set_shader_parameter(&"glimmer", 0.34)
-	surface.set_shader_parameter(&"glitter", 0.0)
-	surface.set_shader_parameter(&"sun_path", 0.0)
-	surface.set_shader_parameter(&"sky_clouds", 0.0)
-	surface.set_shader_parameter(&"lamp_streaks", 0.58)
-	surface.set_shader_parameter(&"lamp_streak_width", 0.043)
-	surface.set_shader_parameter(&"lamp_reach", 18.0)
-	surface.set_shader_parameter(&"paint_wave_length", 2.8)
-	surface.set_shader_parameter(&"detail_scale", 0.13)
-	surface.set_shader_parameter(&"detail_strength", 0.27)
-	var grid: PlaneMesh = PlaneMesh.new()
-	grid.size = Vector2(47, 47)
-	grid.subdivide_width = 223
-	grid.subdivide_depth = 223
-	var pool: Sea = Sea.new()
-	pool.name = "MillPool"
-	pool.mesh = grid
-	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pool.material_override = surface
-	pool.position.y = -2.30
-	pool.settings = WaveSettings.new()
-	pool.settings.time_scale = 0.74
-	pool.settings.layers = [
-		_swell(238, 4.3, 0.076, 0.22),
-		_swell(114, 2.1, 0.038, 0.14),
-		_swell(27, 1.2, 0.021, 0.12),
-	]
-	add_child(pool)
-	if not Engine.is_editor_hint():
-		_reflect_lamps.call_deferred(pool)
-
-
-func _swell(direction: float, length_m: float, height: float, peak: float) -> WaveLayer:
-	var layer: WaveLayer = WaveLayer.new()
-	layer.direction_degrees = direction
-	layer.wavelength = length_m
-	layer.amplitude = height
-	layer.peak = peak
-	return layer
-
-
-func _reflect_lamps(pool: Sea) -> void:
-	var lights: LampReflections = LampReflections.new()
-	lights.sea = pool
-	lights.search = get_parent()
-	pool.add_child(lights)
-	# The workshop lanterns are built directly, outside the island lantern system.
-	for source: Node in get_parent().find_children("*", "OmniLight3D", true, false):
-		var light: OmniLight3D = source as OmniLight3D
-		if light.light_color == Color("ffae56") and not lights.lights.has(light):
-			lights.lights.append(light)
 
 
 func _overhang() -> void:
