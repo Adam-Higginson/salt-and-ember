@@ -12,6 +12,18 @@ const SCALE: Dictionary[StringName, float] = {
 }
 
 
+static func nacre() -> StandardMaterial3D:
+	# Keep the vertex painting, without the reef’s near-camera cutaway.
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.roughness = 0.38
+	paint.emission_enabled = true
+	paint.emission = Color("ffdda4")
+	paint.emission_energy_multiplier = 0.13
+	return paint
+
+
 static func dress(treasure: Node3D, section: StringName, lens: MeshInstance3D) -> void:
 	var turn: Node3D = treasure.get_node(^"Turn") as Node3D
 	var model: Node3D = turn.get_node(^"Model") as Node3D
@@ -29,16 +41,9 @@ static func dress(treasure: Node3D, section: StringName, lens: MeshInstance3D) -
 			sap.metallic_specular = 0.24
 			piece.material_override = sap
 	if section == &"moon_shell":
-		# Keep the vertex painting, without the reef’s near-camera cutaway.
-		var nacre := StandardMaterial3D.new()
-		nacre.vertex_color_use_as_albedo = true
-		nacre.cull_mode = BaseMaterial3D.CULL_DISABLED
-		nacre.roughness = 0.38
-		nacre.emission_enabled = true
-		nacre.emission = Color("ffdda4")
-		nacre.emission_energy_multiplier = 0.13
+		var shell: StandardMaterial3D = nacre()
 		for part: Node in model.find_children("*", "MeshInstance3D", true, false):
-			(part as MeshInstance3D).material_override = nacre
+			(part as MeshInstance3D).material_override = shell
 	if section == &"voyage_lens":
 		for part: Node in turn.get_children():
 			(part as Node3D).hide()

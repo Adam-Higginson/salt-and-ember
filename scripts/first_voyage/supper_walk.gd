@@ -240,7 +240,8 @@ func _travel(leg: Leg, path: PackedVector3Array) -> void:
 	_leg = leg
 	_walker.stop()
 	_walker.follow_ground = leg >= Leg.GARDEN or (leg == Leg.WOOD and _stop == 6)
-	_walker.speed = 1.65 if leg in [Leg.STAIRS, Leg.GARDEN] else 2.4
+	_walker.personal_space = 0.88 if leg == Leg.HOME else 0.0
+	_walker.speed = 1.65 if leg in [Leg.STAIRS, Leg.GARDEN, Leg.HOME] else 2.4
 	if not path.is_empty():
 		_walker.walk_via(path)
 
@@ -296,6 +297,8 @@ func _physics_process(delta: float) -> void:
 	if not player.controls_enabled:
 		return
 	if not inside:
+		if not morning:
+			garden.visit(delta, player)
 		_play_by_the_water()
 		# A swimmer needs both hands. Wait for solid footing, including after a dive.
 		if not _prizes.is_empty() and not _presenting and not talk.is_active() \
@@ -339,20 +342,46 @@ func _physics_process(delta: float) -> void:
 		_ramble(delta, distance)
 	elif _leg == Leg.GARDEN and garden.invited and player.toolbar.has_item(&"thyme"):
 		_linger = maxf(0, _linger - delta)
-		if (_linger <= 0 and here.z < 52.0 and here.x > -21.1) or here.distance_to(_door) < 4.0:
-			_travel(Leg.HOME, days.village.paths.route_in_world(clem.global_position, _door))
+		# Even a player still beside the herb sees which way home begins.
+		if (_linger <= 0 and not _presenting) or here.distance_to(_door) < 4.0:
+			_walk_home()
 	elif _leg == Leg.HOME and here.distance_to(_door) < 3.0:
 		if distance > 10.0:
 			_rejoin((world.get_node(^"NellsStepTwin") as Node3D).global_position)
 		_leg = Leg.STEP
 		clem.head.say_now("I can smell the fish from here.")
 		_save()
-	# Pause on the way out, but never wait for somebody who is already ahead.
-	if _walker.is_walking and distance > 6.5 and _leg == Leg.HOME:
-		var target: Vector3 = _door if _leg == Leg.HOME else GATE
-		var behind: bool = here.distance_to(target) > clem.global_position.distance_to(target)
-		if behind:
+	if _walker.is_walking and _leg == Leg.HOME:
+		# Turn back at the near bridge post. Further on, wait only for a player
+		# behind us on the winding road. Straight-line distance to Nell is
+		# misleading here: the road initially leads away from the cottage.
+		var bend: bool = clem.global_position.z < 51.0 and here.z > 52.0
+		if bend or (distance > 6.5 and _behind_on_road(here)):
 			_walker.pause_for(0.22, here)
+
+
+func _walk_home() -> void:
+	# Leave the picking spot free. The village path alone runs straight
+	# through the child facing the bush, just where the memory ends.
+	var path := PackedVector3Array()
+	var start: Vector3 = clem.global_position
+	if start.distance_to(Garden.BEANS) < 4.5:
+		if start.x < -22.65:
+			path.append(Vector3(-22.65, 25.18, 55.9))
+		path.append_array(PackedVector3Array([Vector3(-20.15, 25.25, 55.46),
+				Vector3(-19.72, 25.35, 54.28), Vector3(-19.68, 25.35, 52.78),
+				Vector3(-20.1, 25.53, 50.83)]))
+		start = path[-1]
+	path.append_array(days.village.paths.route_in_world(start, _door))
+	_travel(Leg.HOME, path)
+
+
+func _behind_on_road(here: Vector3) -> bool:
+	var to_go: PackedVector3Array = _walker.remaining()
+	for point: Vector3 in to_go:
+		if point.distance_squared_to(here) < 3.0 * 3.0:
+			return false
+	return true
 
 
 func _rejoin(at: Vector3) -> void:
@@ -473,6 +502,7 @@ func _keep_cut(_grade: int) -> void:
 func _in_kitchen(active: bool) -> void:
 	clem.head.keeps_out_of_chatter = active
 	_nell.head.keeps_out_of_chatter = active
+	_walker.personal_space = 0.0 if active or _leg != Leg.HOME else 0.88
 	_walker.follow_ground = not active and (_leg >= Leg.GARDEN or _stop == 6)
 
 
@@ -517,7 +547,7 @@ func _present(section: StringName) -> void:
 	var previous: ProcessMode = guard.process_mode
 	var gifts: ChestCues = world.get_node(^"Errand/GiftCues") as ChestCues
 	var height: float = gifts.above_hands
-	gifts.above_hands = 0.14
+	gifts.above_hands = 0.22 if section == &"gran" else 0.14
 	guard.process_mode = Node.PROCESS_MODE_DISABLED
 	notes.tell("", 0.0)
 	clem.head.hush(true)
@@ -578,6 +608,7 @@ func _wake() -> void:
 	_sleeping = true
 	player.controls_enabled = false
 	morning = true
+	garden.end_visit()
 	_in_kitchen(false)
 	days.clock.wait_until(8 * 60)
 	days.clock.real_minutes_per_day = 30.0
@@ -696,8 +727,7 @@ func _use() -> void:
 		_save()
 		if not had_bait and player.toolbar.has_item(Wreck.BAIT.id):
 			await _present(&"bait")
-		else:
-			player.reach_out()
+		elif not result.is_empty():
 			notes.tell(result)
 		return
 	if morning:
@@ -835,6 +865,8 @@ func _load_checkpoint() -> bool:
 		player.camera_rig.look_along(Vector3(sin(BayFrame.FACING), 0, cos(BayFrame.FACING)))
 		player.camera_rig.reframe()
 	morning = state.get("morning", false)
+	if morning:
+		garden.end_visit()
 	spotted = state.get("spotted", false)
 	_upstairs = state.get("upstairs", false)
 	if not morning:

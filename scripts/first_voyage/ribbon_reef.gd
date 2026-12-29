@@ -10,6 +10,9 @@ const WOOD := preload("res://assets/audio/ship/hull_creak_2.ogg")
 
 var chest: TreasureChest
 var _lamp := OmniLight3D.new()
+var _school := ReefSchool.new()
+var _surface_wake: bool = false
+var _splashes: SeaSplashes
 var _watch := ReefWatcher.new()
 var _shoal_plan := ReefSchoolPlan.new()
 var _hero: Player3D
@@ -20,6 +23,7 @@ var _time: float = 0.0
 func setup(hero: Player3D, terrain: Terrain3D) -> void:
 	_hero = hero
 	_ground = terrain
+	_splashes = get_parent().get_node(^"SeaSpray/Splashes") as SeaSplashes
 	var arch: MeshInstance3D = _place("rock_arch", CENTRE, Vector3(0.71, 0.615, 0.86), 0)
 	arch.position.y = -4.17
 	var stone := StaticBody3D.new()
@@ -59,10 +63,12 @@ func setup(hero: Player3D, terrain: Terrain3D) -> void:
 		_place("starfish", p, Vector3.ONE * 1.3, p.x)
 	_place("coral_fan", CACHE + Vector2(0.6, 0.91), Vector3.ONE * 0.83, -0.65)
 	_place("coral_antler", CACHE + Vector2(0.2, -1.87), Vector3.ONE * 0.92, 1.3)
+	_grow_passage()
 	_shoal()
 	add_child(_lamp)
-	_lamp.light_color = Color("ffbe64")
-	_lamp.omni_range = 4.5
+	_lamp.light_color = Color("ffae57")
+	_lamp.omni_range = 3.8
+	_lamp.omni_attenuation = 1.63
 	restore(false)
 
 
@@ -83,23 +89,45 @@ func _place(kind: String, p: Vector2, size: Vector3, turn: float) -> MeshInstanc
 	return reef
 
 
+func _grow_passage() -> void:
+	# Leave the swimmer's line through the arch empty. Fans face the approaching lens.
+	for side: float in [-1.0, 1.0]:
+		for i: int in 8:
+			var rock_at := Vector2(10.4 + i * 1.42, 14.0 + side * (1.92 + 0.27 * sin(i * 3.5)))
+			var frond: String = "eelgrass" if i % 3 else "kelp_low"
+			var fern: MeshInstance3D = _place(frond, rock_at, Vector3.ONE * (0.88 + 0.22 * sin(i)), i * 1.31)
+			fern.position.y -= 0.06
+			if i % 2 == 1:
+				var bank: MeshInstance3D = _place("rock_lump_b", rock_at + Vector2(0.3, side * 0.4),
+						Vector3(0.71, 0.65, 0.64), i * 1.23)
+				bank.position.y -= 0.31
+	for ledge: Vector3 in [Vector3(13.8, 12.32, 0.94), Vector3(15.3, 15.89, 1.02),
+			Vector3(17.34, 12.48, 0.93), Vector3(20.2, 16.3, 1.17)]:
+		var fan: MeshInstance3D = _place("coral_fan", Vector2(ledge.x, ledge.y),
+				Vector3.ONE * ledge.z, 0.43 * sin(ledge.x))
+		fan.position.y -= 0.08
+
+
 func _shoal() -> void:
-	var school := ReefSchool.new()
-	school.watcher = _watch
+	_school.watcher = _watch
 	var plan: ReefSchoolPlan = _shoal_plan
 	plan.species = "res://assets/placeholder/reef/fish_ribbon.glb"
 	plan.home = BayFrame.point(12, 14, -1.6)
-	plan.route = BayFrame.line([Vector3(6.2, 16.2, -0.54), Vector3(10, 14, -1.55),
+	# Pass close enough to see the stripes from the pier, then dive in a line
+	# a swimmer can follow. The shallows under the last two piles are dry at ebb.
+	plan.route = BayFrame.line([Vector3(1.38, 17.68, -0.38), Vector3(3.26, 17.2, -0.32),
+			Vector3(6.2, 16.2, -0.54), Vector3(10, 14, -1.55),
 			Vector3(15.6, 14, -2.51), Vector3(19.2, 14.2, -3.47),
 			Vector3(21, 11.3, -2.26), Vector3(18.5, 10.9, -1.52),
-			Vector3(15.6, 11.65, -1.05), Vector3(10.4, 12.4, -1.32)])
+			Vector3(15.6, 11.65, -1.05), Vector3(10.4, 12.4, -1.32),
+			Vector3(4.15, 14.22, -0.83), Vector3(1.54, 16.3, -0.52)])
 	plan.band = Vector2(-4.0, -0.27)
-	plan.spread = 0.91
-	plan.count = 10
+	plan.spread = 0.75
+	plan.count = 13
 	plan.size = 0.55
 	plan.cruise = 1.28
-	school.plan = plan
-	add_child(school)
+	_school.plan = plan
+	add_child(_school)
 
 
 func _process(delta: float) -> void:
@@ -114,9 +142,17 @@ func _process(delta: float) -> void:
 		for i: int in 5:
 			var point: Vector3 = lens.global_position.lerp(at + Vector3.UP * 0.65, i / 4.0)
 			_shoal_plan.obstacles.append(Vector4(point.x, point.y, point.z, 1.5 - 0.17 * i))
+	# One small surface break per pass, tied to the school rather than a timer.
+	if _school.centre.y < -0.65:
+		_surface_wake = false
+	elif not _surface_wake and _school.centre.y > -0.39 and at.distance_to(_school.centre) < 18:
+		_surface_wake = true
+		var crest: Vector3 = _school.centre
+		crest.y = 0.04
+		_splashes.splash(crest, SeaSplashes.Shape.LIP, BayFrame.RIGHT, 0.17, 0.4)
 	_time += delta
 	if not chest.is_opened():
-		_lamp.light_energy = 2.0 + 0.7 * sin(_time * 2.9)
+		_lamp.light_energy = 1.36 + 0.48 * sin(_time * 2.9)
 
 
 func restore(opened: bool) -> void:
@@ -129,7 +165,8 @@ func restore(opened: bool) -> void:
 	chest.rotation.y = BayFrame.FACING + PI / 2
 	chest.scale *= 1.12
 	add_child(chest)
-	_lamp.position = chest.position + Vector3.UP * 1.05
+	_lamp.position = chest.position + Vector3.UP * 0.92 \
+			- Vector3(BayFrame.RIGHT.x, 0, BayFrame.RIGHT.y) * 0.35
 	_lamp.light_energy = 0.0
 	if opened:
 		chest.swing_open(true)

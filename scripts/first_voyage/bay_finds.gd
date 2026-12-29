@@ -2,6 +2,7 @@ extends "res://scripts/first_voyage/bay_joinery.gd"
 ## A thing can only be in one place. Move the actual model from the shore to the shelf.
 signal viewing(active: bool)
 
+const Prize = preload("res://scripts/first_voyage/voyage_prize.gd")
 const Joinery = preload("res://scripts/first_voyage/bay_joinery.gd")
 const Art = preload("res://scripts/first_voyage/bay_carving.gd")
 const SECTIONS: Array[StringName] = [&"shell", &"glass", &"compass"]
@@ -11,6 +12,7 @@ const TALES: Array[String] = ["It’s still got both halves!", "Hold it up to th
 const SHELF := Vector3(0.12, 1.04, -1.135)
 const PLACES: Array[Vector2] = [Vector2(-1.9, 23.6), Vector2(0.42, 31.5), Vector2(-2.66, -1.05)]
 var _pearl := MeshInstance3D.new()
+var _pearl_shade: MeshInstance3D
 var carried: int = 0
 var displayed: int = 0
 var ledge: Node3D
@@ -20,6 +22,8 @@ var _lights: Array[Node3D] = []
 var _rest: Array[Transform3D] = []
 var close_up := Camera3D.new()
 var _view_time: float = 0.0
+var _focus: float = 0.0
+var _settling: float = 0.0
 var _back: Camera3D
 var _reach: Tween
 var _time: float = 0.0
@@ -35,15 +39,18 @@ func setup(den: Node3D, terrain: Terrain3D) -> void:
 	flag.position = Vector3(0.12, 1.67, -1.06)
 	flag.scale = Vector3.ONE * 0.735
 	stand.solid(Vector3(0, -0.51, 0), Vector3(1.52, 1.02, 0.36))
-	stand.light_at(Vector3(0, 0.43, 0.2), 0.25, 1.45)
+	stand.light_at(Vector3(-0.51, 0.51, 0.17), 0.33, 1.14)
+	stand.light_at(Vector3(0.54, 0.46, 0.21), 0.32, 1.08)
 	Art.place(stand, Art.STONE).position = Vector3(-0.47, 0.0, 0)
 	_shade(stand, -0.47)
 	_pearl.mesh = ReefKit.mesh("sea_pearl_shell")
-	_pearl.material_override = ReefKit.paint("sea_pearl_shell")
+	_pearl.material_override = Prize.nacre()
 	_pearl.scale = Vector3.ONE * 0.18
 	_pearl.position = Vector3(0.57, 0.05, 0.0)
 	_pearl.hide()
 	stand.add_child(_pearl)
+	_pearl_shade = _shade(stand, _pearl.position.x)
+	_pearl_shade.hide()
 	stand.add_child(close_up)
 	close_up.position = Vector3(0.03, 0.55, 1.78)
 	close_up.look_at(stand.to_global(Vector3(0, 0.165, 0)))
@@ -81,7 +88,7 @@ func setup(den: Node3D, terrain: Terrain3D) -> void:
 		_lights.append(glint)
 
 
-func _shade(on: Node3D, x: float) -> void:
+func _shade(on: Node3D, x: float) -> MeshInstance3D:
 	var shadow := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(0.41, 0.31)
@@ -92,6 +99,7 @@ func _shade(on: Node3D, x: float) -> void:
 	shadow.position = Vector3(x, 0.009, -0.002)
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	on.add_child(shadow)
+	return shadow
 
 
 func lower() -> void:
@@ -101,17 +109,42 @@ func lower() -> void:
 	_view_time = 0.0
 
 
-func _reveal() -> void:
+func _reveal(player: Player3D, placed: int) -> void:
+	# Walking away during the reach still deposits the finds, but keeps the camera.
+	if player.is_walking or not player.controls_enabled or player.global_position.distance_to(
+			ledge.global_position) > 1.96:
+		return
+	_focus = 0.0
+	if placed != 0:
+		for i: int in 4:
+			if placed == 1 << i:
+				_focus = _pearl.position.x if i == 3 else _slot(i)
+	_settling = 0.0
+	_frame_shelf(0.0)
 	_back = get_viewport().get_camera_3d()
 	close_up.make_current()
 	viewing.emit(true)
 	_view_time = 3.1
 
 
+# Start on the new arrival, then let the other finds come into the frame.
+func _frame_shelf(age: float) -> void:
+	var detail: float = 1.0 - smoothstep(0.38, 2.48, age)
+	var focus: float = _focus * detail
+	close_up.position = Vector3(0.03 + focus * 0.72, 0.54, 1.68 - detail * 0.36)
+	close_up.look_at(ledge.to_global(Vector3(focus, 0.169, 0)))
+	close_up.fov = 40.0 - detail * 9.0
+
+
+func _slot(index: int) -> float:
+	return -0.19 + 0.25 * index
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	if _view_time > 0:
 		_view_time -= delta
+		_frame_shelf(3.1 - _view_time)
 		if _view_time <= 0:
 			lower()
 	for i: int in _lights.size():
@@ -120,7 +153,12 @@ func _process(delta: float) -> void:
 			star.rotation.y += delta
 			star.scale = Vector3.ONE * (0.08 + pow(maxf(0, cos(_time * 2.8 + i)), 6) * 0.95)
 	if needle != null:
-		needle.rotation.y = -1.57 + 0.08 * sin(_time * 3.0)
+		# Keep the same bearing even when the case is turned to sit on the ledge.
+		_settling += delta
+		var sea := Vector3(BayFrame.RIGHT.x, 0, BayFrame.RIGHT.y)
+		var local: Vector3 = (needle.get_parent() as Node3D).global_basis.inverse() * sea
+		var swing: float = 0.92 * exp(-2.2 * _settling) * sin(10.0 * _settling)
+		needle.rotation.y = atan2(local.x, local.z) + swing + 0.026 * sin(_time * 3.0)
 
 
 func target(feet: Vector3) -> int:
@@ -138,7 +176,9 @@ func action(index: int) -> String:
 		return ""
 	if index < TITLES.size():
 		return "Pick up " + TITLES[index]
-	return "Put finds beside Clem’s stone" if carried else "Look at Clem’s stone"
+	if carried:
+		return "Put finds beside Clem’s stone"
+	return "Look at our finds" if displayed else "Look at Clem’s stone"
 
 
 func take(index: int) -> void:
@@ -149,6 +189,7 @@ func take(index: int) -> void:
 func display(player: Player3D) -> void:
 	if _reach != null:
 		return
+	var placed: int = carried
 	player.turn_towards(ledge.global_position, 0.14)
 	player.reach_out()
 	_reach = create_tween()
@@ -158,7 +199,7 @@ func display(player: Player3D) -> void:
 		carried = 0
 		_reach.tween_callback(_play.bind("res://assets/audio/ui/wood.wav", 0.0))
 	_reach.tween_callback(_settle)
-	_reach.tween_callback(_reveal)
+	_reach.tween_callback(_reveal.bind(player, placed))
 
 
 func _play(file: String, volume: float) -> void:
@@ -188,6 +229,7 @@ func restore(bag: int, shelf: int) -> void:
 
 func _arrange() -> void:
 	_pearl.visible = (displayed & 8) != 0
+	_pearl_shade.visible = _pearl.visible
 	for i: int in _models.size():
 		var model: Node3D = _models[i]
 		model.visible = not (carried & (1 << i))
@@ -195,5 +237,5 @@ func _arrange() -> void:
 		model.transform = _rest[i]
 		if displayed & (1 << i):
 			model.global_transform = ledge.global_transform.translated_local(
-					Vector3(-0.19 + 0.25 * i, 0.004, 0))
+					Vector3(_slot(i), 0.004, 0))
 			model.scale = Vector3.ONE * [0.77, 0.96, 0.82][i]

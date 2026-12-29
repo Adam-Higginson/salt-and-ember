@@ -5,6 +5,10 @@ const Guard = preload("res://scripts/first_voyage/bay_guard.gd")
 const CRAB: PackedScene = preload("res://scenes/prototype/creatures/crab.tscn")
 const BAIT: Item = preload("res://data/items/bait_pinch.tres")
 const Art = preload("res://scripts/first_voyage/bay_carving.gd")
+const SKIP: Array[AudioStream] = [
+	preload("res://assets/audio/reef/splash_1.wav"),
+	preload("res://assets/audio/reef/splash_2.wav"),
+	preload("res://assets/audio/reef/splash_3.wav")]
 const CRACK: Array[AudioStream] = [
 	preload("res://assets/audio/reef/wood_step_1.wav"),
 	preload("res://assets/audio/reef/wood_step_2.wav"),
@@ -22,10 +26,19 @@ var _sneak: Sneaker
 var _from: StringName
 var _lob: MeshInstance3D
 var _flying: bool = false
+var _splashes: SeaSplashes
+var _collapse: Tween
+var _skip: Tween
+var _winding: float = 0.0
+var _body_model: CharacterModel
+var _boards: Array[MeshInstance3D] = []
+var _fixed: Array[Transform3D] = []
 
 
 func setup(world: Node3D, hero: Player3D) -> void:
 	_hero = hero
+	_body_model = hero.get_node(^"Model/Character") as CharacterModel
+	_splashes = world.get_node(^"SeaSpray/Splashes") as SeaSplashes
 	_thrower = world.get_node(^"Thrower") as Thrower
 	_from = _thrower.from_flag
 	_sneak = world.get_node(^"Sneaker") as Sneaker
@@ -47,12 +60,20 @@ func setup(world: Node3D, hero: Player3D) -> void:
 		var board: MeshInstance3D = bow.box(Vector3(0, 0.23 + i * 0.18, 0),
 				Vector3(1.66, 0.135, 0.085), faded if i == 0 else oak)
 		board.rotation.z = -0.12 if i == 0 else 0.19
+		var scar := ShaderMaterial.new()
+		scar.shader = preload("res://shaders/wreck_planks.gdshader")
+		scar.set_shader_parameter(&"timber", Art.GRAIN)
+		scar.set_shader_parameter(&"tier", float(i))
+		board.material_override = scar
+		_boards.append(board)
+		_fixed.append(board.transform)
 		for x: float in [-0.73, 0.73]:
 			var at: Vector3 = board.transform * Vector3(x, 0, 0.04)
-			bow.rod(at, at + Vector3.BACK * 0.016, 0.019, brass)
+			var pin := bow.rod(at, at + Vector3.BACK * 0.016, 0.019, brass)
+			pin.reparent(board)
 	bow.solid(Vector3(0, 0.28, 0), Vector3(1.55, 0.68, 0.17))
 	bait = BayFrame.point(-4.9, 11.8, 0.23)
-	stones = BayFrame.point(-7.78, 10.15, 0)
+	stones = BayFrame.point(-2.4, 10.15, 0)
 	var terrain: Terrain3D = world.get_node(^"Island/Terrain") as Terrain3D
 	stones.y = GroundSnap.height_at(terrain, stones.x, stones.z)
 	art(CRATE, to_local(bait) - Vector3.UP * 0.1, Vector3(0.86, 0.62, 0.64), -0.3)
@@ -90,7 +111,11 @@ func _spawn() -> void:
 	(guard._dial.mesh as QuadMesh).size = Vector2.ONE * 0.55
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _winding > 0.0:
+		_winding = maxf(0.0, _winding - delta)
+		if _winding == 0.0:
+			_release()
 	var hand: ItemInstance = _hero.toolbar.top()
 	_thrower.from_flag = &"" if hand != null and hand.item == BAIT else _from
 
@@ -99,6 +124,19 @@ func _break() -> void:
 	if broken:
 		return
 	_open(true)
+	# Drop collision on impact. Each loose board pivots away from the opening.
+	bow.show()
+	_collapse = create_tween().set_parallel()
+	for i: int in _boards.size():
+		var side: float = -1.0 if i == 0 else 1.0
+		var board: MeshInstance3D = _boards[i]
+		var to: Vector3 = board.position + Vector3(side * 0.77, 0.17, -0.38)
+		_collapse.tween_property(board, "position", to, 0.17) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_collapse.tween_property(board, "rotation", Vector3(0.7, side * 1.38, 0.06), 0.38)
+		_collapse.tween_property(board, "position:y", 0.02, 0.26).set_delay(0.17) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_collapse.chain().tween_callback(bow.hide)
 	_foley(preload("res://assets/audio/ui/wood.wav"), bow.global_position, 0, 0.54)
 	await get_tree().create_timer(0.08, false).timeout
 	_foley(CRACK[randi() % CRACK.size()], bow.global_position, -6, randf_range(0.82, 0.92))
@@ -116,12 +154,22 @@ func _foley(clip: AudioStream, at: Vector3, db: float, pitch: float) -> void:
 
 
 func _open(value: bool) -> void:
+	if _collapse != null:
+		_collapse.kill()
+	for i: int in _boards.size():
+		_boards[i].transform = _fixed[i]
 	broken = value
 	bow.visible = not value
 	bow._body.set_deferred("collision_layer", 0 if broken else IslandPiece.SOLID_LAYER)
 
 
 func restore(open: bool, dead: bool, morning: bool) -> void:
+	if _skip != null:
+		_skip.kill()
+	_flying = false
+	_winding = 0.0
+	_detach()
+	_lob.hide()
 	_open(open)
 	remove_child(guard)
 	guard.queue_free()
@@ -151,16 +199,55 @@ func use() -> String:
 		if _hero.toolbar.add(ItemInstance.new(BAIT)):
 			return "%s  Aim the scraps. Release to throw." % InputGlyphs.name_of(&"use_tool")
 		return "Your hands are full."
-	_foley(preload("res://assets/audio/ui/linen.wav"), _hero.global_position + Vector3.UP, -3, 1.0)
 	_flying = true
 	_lob.show()
-	_lob.global_position = _hero.global_position + Vector3.UP
-	var end: Vector3 = BayFrame.point(-0.7, 4.8, 0.06)
-	var arc: Tween = create_tween()
-	arc.tween_property(_lob, "global_position", (_lob.global_position + end) * 0.5 + Vector3.UP, 0.3)
-	arc.tween_property(_lob, "global_position", end, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	arc.tween_callback(_land.bind(end))
+	_hero.turn_towards(BayFrame.point(0.35, 5.32, 0.04), 0.27)
+	_body_model.act(&"Reach_Use", 0.0, 0.0, 0.96, CharacterModel.Pose.IDLE, 0.23)
+	# Follow the rendered hand through the wind-up. Sampling last frame's
+	# skeleton from _process leaves a gap when the arm accelerates.
+	if _body_model.right_hand != null:
+		_lob.reparent(_body_model.right_hand)
+		_lob.position = _body_model.palm_contact(false)
+	else:
+		_lob.global_position = _hero.global_position + Vector3.UP
+	_winding = 0.34
 	return ""
+
+
+func _detach() -> void:
+	if _lob.get_parent() != self:
+		_lob.reparent(self)
+		_lob.rotation = Vector3.ZERO
+		_lob.scale = Vector3(0.16, 0.1, 0.14)
+
+
+func _release() -> void:
+	_detach()
+	_foley(preload("res://assets/audio/ui/linen.wav"), _lob.global_position, -3, 1.0)
+	# First contact must be beyond the sand, even at low tide. The last
+	# ring stays in wading depth inside the guard's patrol.
+	var skips: Array[Vector3] = BayFrame.line([Vector3(0.35, 5.32, 0.04),
+			Vector3(1.03, 4.91, 0.04), Vector3(1.48, 4.64, 0.04)])
+	_skip = create_tween()
+	var previous: Vector3 = _lob.global_position
+	for i: int in skips.size():
+		var hit: Vector3 = skips[i]
+		var rise: float = [1.26, 0.22, 0.12][i]
+		var apex: Vector3 = (previous + hit) * 0.5 + Vector3.UP * rise
+		previous = hit
+		var half: float = [0.34, 0.12, 0.09][i]
+		_skip.tween_property(_lob, "global_position", apex, half) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_skip.tween_property(_lob, "global_position", hit, half) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_skip.tween_callback(_splash.bind(hit, i))
+	_skip.tween_callback(_land.bind(skips[-1]))
+
+
+func _splash(at: Vector3, hop: int) -> void:
+	_splashes.splash(at, SeaSplashes.Shape.CROWN, BayFrame.RIGHT, 0.35, 0.58 - hop * 0.1)
+	if hop < 2:
+		_foley(SKIP[hop], at, -12, 1.12 + hop * 0.17)
 
 
 func _land(at: Vector3) -> void:
@@ -175,3 +262,5 @@ func _land(at: Vector3) -> void:
 		sound.stream = load(file) as AudioStream
 		sound.finished.connect(sound.queue_free)
 		sound.play(0.04)
+	else:
+		_foley(SKIP[2], at, -9, 1.0)

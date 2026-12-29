@@ -35,6 +35,7 @@ const INSPECTIONS: Dictionary[StringName, String] = {
 var crops: Array[Gatherable3D] = []
 var tess: Crewmate
 var invited: bool = false
+var _visitors: Array[BayFlyer] = []
 
 
 func setup(world: Node3D, village: VillageDay) -> void:
@@ -52,6 +53,31 @@ func setup(world: Node3D, village: VillageDay) -> void:
 	_bed(TOMATO, -23.21, 51.98)
 	_bed(CHILLI, -25.22, 51.98)
 	_bed(PARSLEY, -27.31, 51.98)
+	# The same butterflies as at the oak. Leave the sprig itself clear.
+	for i: int in 2:
+		var fly := BayFlyer.new()
+		add_child(fly)
+		fly.become("butterfly", 1.0, 1154 + i)
+		fly.haunts = [Vector3(-21.58, 25.72, 52.58), Vector3(-22.14, 25.87, 52.24),
+				Vector3(-22.62, 26.11, 51.55), Vector3(-22.24, 26.36, 54.83)]
+		fly.pace = 1.26
+		fly.waver = 0.21
+		fly.nerve = 1.3
+		fly.settle(fly.haunts[i * 2])
+		_visitors.append(fly)
+
+
+func end_visit() -> void:
+	for fly: BayFlyer in _visitors:
+		fly.hide()
+
+
+func visit(delta: float, player: Player3D) -> void:
+	if player.global_position.distance_squared_to(TESS) > 24.0 * 24.0:
+		return
+	for fly: BayFlyer in _visitors:
+		fly.show()
+		fly.step(delta, player.global_position, player.get_real_velocity().length())
 
 
 func tend(village: VillageDay) -> void:

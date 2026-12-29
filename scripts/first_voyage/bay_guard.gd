@@ -62,4 +62,6 @@ func _on_attacked() -> void:
 		super()
 	elif _can_hit():
 		var who: Player3D = _find_duellist().get_parent() as Player3D
-		who.knock_back(_flat(who.global_position).normalized() * 9.0, 0.31)
+		var body := who.get_node(^"Model/Character") as CharacterModel
+		body.act(&"React_Hit", 0.0, 0.0, 1.73, CharacterModel.Pose.HURT, 0.26)
+		who.knock_back(Vector3.ZERO, 0.31)

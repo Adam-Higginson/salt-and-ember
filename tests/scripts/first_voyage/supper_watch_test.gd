@@ -140,6 +140,19 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	await physics_ticks(runner, 4)
 	assert_float(guard.investigate).is_greater(0.0)
 	assert_bool(guard._stone.is_equal_approx(aim)).is_true()
+	# Breaking the boards clears the opening immediately, including after
+	# loading during the fall. A fresh intact wreck must be usable again.
+	supper.wreck._break()
+	await physics_ticks(runner, 2)
+	assert_bool(supper.wreck.broken).is_true()
+	assert_int(supper.wreck.bow._body.collision_layer).is_zero()
+	supper.wreck.restore(true, false, false)
+	await physics_ticks(runner, 2)
+	assert_bool(supper.wreck.bow.visible).is_false()
+	supper.wreck.restore(false, false, false)
+	await physics_ticks(runner, 2)
+	assert_bool(supper.wreck.bow.visible).is_true()
+	assert_int(supper.wreck.bow._body.collision_layer).is_greater(0)
 	var herb: Gatherable3D
 	var other: Gatherable3D
 	for plant: Gatherable3D in supper.garden.crops:
@@ -199,6 +212,17 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(walk.days.pages.written.has(DayPages.HOMEWARD)).is_true()
 	assert_bool(walk.outing.active).is_false()
 	assert_bool(walk.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
+	# The twin shows the exit even when we stay beside the thyme after loading.
+	var first_step: Vector3 = walk.clem.global_position
+	await physics_ticks(runner, 95)
+	assert_bool(supper._leg == OakOpening.SupperRun.Leg.HOME).is_true()
+	assert_float(walk.clem.global_position.distance_to(first_step)).is_greater(0.25)
+	# Standing on the picking side of the path should never move the player.
+	walk._place(herb.global_position + Vector3(0.76, 0.52, 0.82))
+	await physics_ticks(runner, 8)
+	var at_bush: Vector3 = walk.player.global_position
+	await physics_ticks(runner, 260)
+	assert_float(walk.player.global_position.distance_to(at_bush)).is_less(0.18)
 	walk._place(supper._door + Vector3.UP * 0.1)
 	await physics_ticks(runner, 12)
 	assert_str(supper._action()).is_not_empty()
