@@ -52,6 +52,13 @@ void fragment() {
 	if (foliage_fade_drops(v_world, FRAGCOORD.xy)) {
 		discard;
 	}
+	// A rag close to the follow camera is a red slab across the picture, so it thins out sooner.
+	if (cloth > 0.5 && fade_tube > 0.0) {
+		float near_rag = 1.0 - smoothstep(1.75, 2.1, distance(v_world, fade_camera));
+		if (fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) < near_rag) {
+			discard;
+		}
+	}
 	vec4 leaf = texture(leaves, UV);
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = cutoff;

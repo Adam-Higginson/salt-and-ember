@@ -309,7 +309,7 @@ def thyme(seed=4):
                     b = math.tau * k / 6 + whorl * .5 + luck.uniform(-.2, .2)
                     side = Vector((math.cos(b), math.sin(b), luck.uniform(.0, .5))).normalized()
                     tone = [min(1, c * luck.uniform(.90, 1.28)) for c in luck.choice(hues)]
-                    star(bloom, p + side * wide, (side + UP * .45).normalized(), luck.uniform(.0145, .0205), tone, .045, 4, (.95, .80, .92))
+                    star(bloom, p + side * wide, (side + UP * .45).normalized(), luck.uniform(.0174, .0246), tone, .022, 4, (.95, .80, .92))
     green.build("Green")
     bloom.build("Bloom")
     write("thyme")

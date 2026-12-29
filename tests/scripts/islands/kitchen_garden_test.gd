@@ -3,6 +3,8 @@ extends GameTestSuite
 
 const FIELD: PackedScene = preload("res://scenes/props/home/runner_field.tscn")
 const Garden = preload("res://scripts/first_voyage/supper_garden.gd")
+const PLAYER: PackedScene = preload("res://scenes/prototype/player.tscn")
+const Painter = preload("res://scripts/islands/kitchen_garden.gd")
 const THYME: PackedScene = preload("res://assets/placeholder/crops/tess/thyme.glb")
 
 
@@ -45,6 +47,32 @@ func test_the_rows_are_solid_and_the_aisle_is_open() -> void:
 func test_every_crop_to_inspect_has_a_model() -> void:
 	for id: StringName in Garden.INSPECTIONS:
 		assert_bool(Garden.BEDS.has(id)).is_true()
+
+
+## The player's camera sees past the vines and rags it brushes against. A staged shot keeps them.
+func test_the_garden_thins_out_only_for_the_players_own_camera() -> void:
+	add_child(_field())
+	var player: Player3D = PLAYER.instantiate() as Player3D
+	auto_free(player)
+	add_child(player)
+	player.camera_rig.camera.make_current()
+	await _frames(3)
+	for paint: ShaderMaterial in [Painter.GROWING, Painter.BLOOM, Painter.CLOTH]:
+		var way: float = paint.get_shader_parameter(&"fade_tube")
+		assert_float(way).is_greater(0.0)
+	var staged: Camera3D = Camera3D.new()
+	auto_free(staged)
+	add_child(staged)
+	staged.make_current()
+	await _frames(3)
+	for paint: ShaderMaterial in [Painter.GROWING, Painter.BLOOM, Painter.CLOTH]:
+		var way: float = paint.get_shader_parameter(&"fade_tube")
+		assert_float(way).is_equal(0.0)
+
+
+func _frames(count: int) -> void:
+	for i: int in count:
+		await get_tree().process_frame
 
 
 func _field() -> Node3D:
