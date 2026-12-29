@@ -14,6 +14,9 @@ var _sling: ThirdPartyModel
 func build(observer: Node3D = null) -> void:
 	_observer = observer
 	name = "SunDeck"
+	oak = _washed("c6a082")
+	bark = _washed("97775e")
+	faded = _washed("d9bb95")
 	_floor(Vector3(5.45, 0, 0.1), 4.34, 4.24)
 	# Leave the original stair and den doorway open. A second short stair rises
 	# from the grass to meet the outside of the front rail, level with the boards.
@@ -59,11 +62,19 @@ func at_hammock(feet: Vector3) -> bool:
 	return _sling.is_visible_in_tree() and to_local(feet).distance_to(BED) < 1.54
 
 
+func _washed(hex: String) -> StandardMaterial3D:
+	var mat := stain(hex)
+	mat.roughness = 0.95
+	mat.metallic_specular = 0.12
+	mat.uv1_scale = Vector3(0.62, 1.83, 1.83)
+	return mat
+
+
 func _floor(at: Vector3, width: float, length: float) -> void:
 	var size := Vector3(width, 0.2, length)
 	var rows: int = ceili(length / 0.26)
 	var pitch: float = length / rows
-	var timber: Array[Material] = [stain("ad6f3e"), stain("ca844d"), stain("b37042")]
+	var timber: Array[Material] = [_washed("b7967d"), _washed("ceb197"), oak]
 	for index: int in rows:
 		var centre := at + Vector3(0, -0.09, -0.5 * length + pitch * (index + 0.5))
 		var plank: Material = timber[index % 3]
@@ -120,20 +131,22 @@ func _awning() -> void:
 				var v: float = (row + (i >> 1)) / 12.0
 				var pos: Vector3 = a.lerp(b.lerp(c, v), u)
 				pos.y -= 0.27 * sin(PI * u) + 0.14 * u * sin(PI * v)
-				var patch: bool = row >= 5 and row <= 8 and col >= 12 and col <= 15
-				cloth.set_color(Color("fffff5") if patch else Color("ffb568"))
+				var patch: bool = row >= 7 and row <= 10 and col >= 13 and col <= 16
+				var edge: bool = row == 0 or row == 11 or col == 19
+				var dye := Color("ffe4b5") if patch else Color("ffba6a")
+				cloth.set_color(Color("a56233") if edge else dye)
 				cloth.set_uv(Vector2(u, v * u))
 				cloth.add_vertex(pos)
 	cloth.generate_normals()
 	var canvas: StandardMaterial3D = CANVAS.duplicate() as StandardMaterial3D
-	canvas.albedo_color = Color("ffc268")
+	canvas.albedo_color = Color("fff2db")
 	canvas.emission_enabled = true
 	canvas.emission = Color("ff9f39")
-	canvas.emission_energy_multiplier = 0.25
+	canvas.emission_energy_multiplier = 0.13
 	canvas.vertex_color_use_as_albedo = true
 	canvas.cull_mode = BaseMaterial3D.CULL_DISABLED
 	canvas.backlight_enabled = true
-	canvas.backlight = Color("ffad47")
+	canvas.backlight = Color("ffd699")
 	piece(Vector3.ZERO, cloth.commit(), canvas)
 	var start: Vector3 = a + Vector3.UP * 0.1
 	var end: Vector3 = c + Vector3.UP * 0.1
@@ -149,7 +162,7 @@ func _awning() -> void:
 		flag.generate_normals()
 		piece(Vector3.ZERO, flag.commit(), stain("bd4432") if index % 2 == 0 else faded)
 	light_at(Vector3(5.4, 1.85, 1.68), 1.65, 4.1)
-	light_at(Vector3(3.03, 1.43, 3.48), 1.1, 3.14)
+	light_at(Vector3(3.03, 1.43, 3.48), 0.58, 3.14)
 	var hook := Vector3(7.6, 2.74, -0.74)
 	rod(hook, hook + Vector3.LEFT * 0.51, 0.031, oak)
 	rod(hook, hook + Vector3.DOWN * 0.32, 0.014, ROPE)

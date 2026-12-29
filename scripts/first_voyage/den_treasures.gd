@@ -6,7 +6,9 @@ const Shadows = preload("res://scripts/first_voyage/home_shelf/shadow_art.gd")
 const Nest = preload("res://scripts/first_voyage/crows_nest.gd")
 const Pier = preload("res://scripts/first_voyage/sun_deck.gd")
 const PORT := Vector3(-1.34, 1.38, -1.38)
-const CHIME := Vector3(-0.45, 1.93, -0.92)
+# One half stays at the window. The other catches the wind outside.
+const HALF := Vector3(-0.71, 1.38, -1.29)
+const CHIME := Vector3(3.59, 2.13, 1.55)
 const LAMP := Vector3(1.76, 1.4, -1.34)
 const BEARING := Nest.DECK + Vector3(0.92, 1.05, 2.08)
 const STATIONS: Array[Vector3] = [CHIME + Vector3.DOWN * 0.51, PORT, BEARING, LAMP]
@@ -24,6 +26,7 @@ var _sun: MeshInstance3D
 var _glass: StandardMaterial3D
 var _shard: StandardMaterial3D
 var _ripple: MeshInstance3D
+var _tie: MeshInstance3D
 var _deck: Pier
 var _flowers: Joinery
 var _seat: Joinery
@@ -35,17 +38,20 @@ func build() -> void:
 	name = "OurPlace"
 	add_child(chime)
 	chime.position = CHIME
-	chime.rod(Vector3.UP * 0.59, Vector3.ZERO, 0.016, ROPE)
+	chime.rod(Vector3(-0.97, 0.32, -0.15), Vector3(0.14, 0.32, 0), 0.051, oak)
+	for x: float in [-0.27, 0.27]:
+		chime.rod(Vector3(0, 0.32, 0), Vector3(x, 0, 0), 0.018, ROPE)
+	chime.light_at(Vector3(0.1, -0.08, 0.62), 0.36, 1.2)
+	_tie = rod(HALF, HALF + Vector3.UP * 0.76, 0.011, ROPE)
 	chime.rod(Vector3.LEFT * 0.38, Vector3.RIGHT * 0.38, 0.033, oak)
 	for i: int in range(-2, 3):
 		var tip := Vector3(i * 0.165, -0.45 + absf(i) * 0.096, 0)
 		chime.rod(Vector3(tip.x, 0, 0), tip, 0.006, ROPE)
 		Rail.bind(chime, Vector3(tip.x, 0, 0), Vector3.RIGHT, 0.037, 0.008, 3)
-		if i != 0:
-			var shell: Node3D = Art.place(chime, Art.SHELL)
-			shell.position = tip
-			shell.rotation = Vector3(1.25, i * 0.2, 0)
-			shell.scale = Vector3.ONE * 0.38
+		var shell: Node3D = Art.place(chime, Art.SHELL)
+		shell.position = tip
+		shell.rotation = Vector3(1.25, i * 0.2, 0)
+		shell.scale = Vector3.ONE * (0.68 if i == 0 else 0.47)
 	add_child(dials)
 	dials.position = BEARING
 	dials.rod(Vector3.DOWN * 1.1, Vector3.DOWN * 0.04, 0.13, oak)
@@ -60,8 +66,8 @@ func build() -> void:
 	water.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	water.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var wall := QuadMesh.new()
-	wall.size = Vector2(2.15, 1.5)
-	_ripple = pearl.piece(Vector3(-0.16, 0.21, -0.045), wall, water)
+	wall.size = Vector2(1.37, 0.84)
+	_ripple = pearl.piece(Vector3(-0.16, 0.11, -0.045), wall, water)
 	_ripple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_window()
 	decorate(0)
@@ -119,6 +125,7 @@ func _lit(tex: Texture2D) -> StandardMaterial3D:
 
 func decorate(installed: int) -> void:
 	chime.visible = (installed & 1) != 0
+	_tie.visible = chime.visible
 	var light: StandardMaterial3D = _glass if installed & 2 else _shard
 	_pane.material_override = light
 	var pool: StandardMaterial3D = light.duplicate() as StandardMaterial3D
@@ -141,13 +148,18 @@ func progress(flower: bool, planks: bool, sail: bool, net: bool, bought: bool) -
 	if flower and not _flowers:
 		_flowers = Joinery.new()
 		add_child(_flowers)
-		_flowers.position = Vector3(0.82, 0.72, 2.17)
-		_flowers.light_at(Vector3(0, 0.64, 0.81), 1.65, 2.44).light_color = Color("fff0c8")
+		_flowers.position = Vector3(0.82, 0.465, 2.32)
+		_flowers.light_at(Vector3(0, 0.64, 0.81), 0.55, 1.96).light_color = Color("fff0c8")
 		_flowers.box(Vector3.ZERO, Vector3(1.67, 0.27, 0.34), stain("218883"))
 		for y: float in [-0.13, 0.13]:
 			_flowers.box(Vector3.UP * y, Vector3(1.72, 0.043, 0.37), oak)
+		for x: float in [-0.67, 0.67]:
+			var loop: MeshInstance3D = _flowers.ring(Vector3(x, -0.01, -0.04), 0.235, 0.025, ROPE)
+			loop.rotation.z = PI * 0.5
+			loop.scale.x = 0.84
+			Rail.bind(_flowers, Vector3(x, 0.16, -0.21), Vector3.RIGHT, 0.086, 0.016, 3)
 		for i: int in range(-3, 4):
-			var height: float = 0.78 if i % 2 == 0 else 0.56
+			var height: float = 0.57 if i % 2 == 0 else 0.40
 			_flowers.art(FOX if i % 2 == 0 else LACE, Vector3(i * 0.229, 0.1, 0),
 					Vector3(0.4, height, 0.35), i * 1.68)
 	if _flowers:

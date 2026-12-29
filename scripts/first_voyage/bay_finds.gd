@@ -133,7 +133,9 @@ func _frame_work(age: float) -> void:
 	var detail: float = smoothstep(0.38, 2.48, age)
 	var point: Vector3 = Treasures.STATIONS[_focus]
 	var offset := Vector3(-0.23, 0.14, 1.14)
-	if _focus == 2:
+	if _focus == 0:
+		offset = Vector3(0.32, -0.09, 1.34)
+	elif _focus == 2:
 		offset = Vector3(0.1, 0.72, -0.47)
 	elif _focus == 1:
 		offset.x = 0.39
@@ -263,6 +265,7 @@ func _arrange() -> void:
 			model.global_transform = _home.global_transform.translated_local(Treasures.STATIONS[i])
 			match i:
 				0:
+					model.global_position = _home.to_global(Treasures.HALF)
 					model.rotate_object_local(Vector3.RIGHT, 1.16)
 					model.scale = Vector3.ONE * 0.66
 				1:
