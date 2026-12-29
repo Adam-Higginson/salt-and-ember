@@ -124,22 +124,22 @@ func _return_to_bank(side: float, delta: float) -> void:
 
 func _shade() -> void:
 	var paint := ShaderMaterial.new()
-	paint.shader = Plants.BARK
-	paint.set_shader_parameter(&"spring_oak", true)
-	paint.set_shader_parameter(&"drawn", true)
-	paint.set_shader_parameter(&"mossy", 0.215)
-	paint.set_shader_parameter(&"inking", 0.27)
-	paint.set_shader_parameter(&"plate_dark", Color("503937"))
-	paint.set_shader_parameter(&"plate_light", Color("8f6c52"))
-	paint.set_shader_parameter(&"tint", Color("c1a78e"))
-	paint.set_shader_parameter(&"sunlit", 0.55)
-	paint.set_shader_parameter(&"sunward", global_basis * Vector3(0.75, 1.0, 0.0))
+	paint.shader = preload("res://shaders/spring_oak.gdshader")
+	paint.set_shader_parameter(&"grain", preload("res://assets/first_voyage/spring_bark.png"))
+	var moss := paint.duplicate() as ShaderMaterial
+	moss.set_shader_parameter(&"cushion", true)
 	for a: Node in find_children("*", "MeshInstance3D", true, false):
 		var part := a as MeshInstance3D
 		for i: int in part.mesh.get_surface_count():
 			var mat: Material = part.mesh.surface_get_material(i)
-			if mat.resource_name not in ["Ochre", "Gold rim"]:
+			if mat.resource_name.begins_with("Velvet"):
+				part.set_surface_override_material(i, moss)
+			elif mat.resource_name == "Timber":
 				part.set_surface_override_material(i, paint)
+			elif mat.resource_name in ["Ochre", "Gold rim"]:
+				var cap := paint.duplicate() as ShaderMaterial
+				cap.set_shader_parameter(&"fungus", 1 if mat.resource_name == "Ochre" else 2)
+				part.set_surface_override_material(i, cap)
 
 
 # Same curved centreline as the oak carving. Keep footfalls on the walkable crown.
@@ -190,11 +190,21 @@ func _spring() -> void:
 	shade.light_color = Color("ffdebc")
 	shade.light_negative = true
 	_understorey()
-	# The spring spills over a low rock shelf just inside the bridge.
-	var spring := Waterfall.new()
-	add_child(spring)
-	spring.build(PackedVector2Array([Vector2(-2.32, 2.42), Vector2(-2.07, 2.15),
-			Vector2(-1.7, 1.85)]), 7.91, 0.62, 0.64, 1154)
+	_dress_stones()
+
+
+func _dress_stones() -> void:
+	var slate := ShaderMaterial.new()
+	slate.shader = preload("res://shaders/painted_slate.gdshader")
+	slate.set_shader_parameter(&"spring_stone", true)
+	slate.set_shader_parameter(&"waterline", to_global(Vector3(0, 7.375, 0)).y)
+	slate.set_shader_parameter(&"mossy", 0.83)
+	for child: Node in get_children():
+		var prop := child as ThirdPartyModel
+		if prop == null or prop.path != Plants.MOSS_BOULDER:
+			continue
+		for piece: Node in prop.find_children("*", "MeshInstance3D", true, false):
+			(piece as MeshInstance3D).material_override = slate
 
 
 func _understorey() -> void:
@@ -205,7 +215,8 @@ func _understorey() -> void:
 		Vector4(-3.52, 7.43, 1.39, 1.28), Vector4(-4.12, 7.52, -1.4, 1.26),
 		Vector4(3.53, 7.53, -2.11, 1.09), Vector4(2.93, 7.14, -1.76, 0.86),
 		Vector4(-1.84, 7.29, -3.26, 1.42), Vector4(1.79, 7.34, -3.48, 1.76),
-		Vector4(-1.52, 6.74, 2.53, 1.02), Vector4(2.79, 7.08, 2.44, 1.24)]
+		Vector4(-1.52, 6.74, 2.53, 1.02), Vector4(2.79, 7.08, 2.44, 1.24),
+		Vector4(3.13, 7.24, -1.46, 0.92), Vector4(2.18, 6.92, -1.67, 0.78)]
 	for i: int in shelves.size():
 		var ledge: Vector4 = shelves[i]
 		var foot := Vector3(ledge.x, ledge.y, ledge.z)
@@ -217,6 +228,11 @@ func _understorey() -> void:
 			var bloom: Vector3 = soil + Vector3(0.19, 0.07, -0.18)
 			art(Plants.FOXGLOVE, bloom, Vector3(0.45, 1.38, 0.46), i * 1.95)
 			art(Plants.COW_PARSLEY, soil, Vector3(0.61, 0.76, 0.57), i * 2.72)
+	# Low slate flanks the far landing, below the arc of the rider's feet.
+	art(Plants.MOSS_BOULDER, Vector3(-2.74, 7.16, 1.04), Vector3(1.05, 0.88, 0.83), 1.2)
+	art(Plants.MOSS_BOULDER, Vector3(-2.84, 7.12, -0.88), Vector3(1.24, 0.81, 0.74), -0.2)
+	art(Plants.MOSS_BOULDER, Vector3(-2.82, 6.99, 0.38), Vector3(0.96, 0.94, 0.93), 2.07)
+	art(Plants.FERN_BANK, Vector3(-2.81, 7.82, 0.96), Vector3(0.94, 0.43, 0.72), 2.42)
 	var sun: OmniLight3D = light_at(Vector3(-1.15, 10.76, -1.6), 3.6, 5.2)
 	sun.light_color = Color("ffdf98")
 	var roots: Array[Vector4] = [
@@ -229,10 +245,14 @@ func _understorey() -> void:
 		var foot := Vector3(at.x, at.y, at.z)
 		var size: float = at.w
 		art(Plants.MOSS_BOULDER, foot, Vector3(1.1, 0.88, 0.88) * size, 1.7 * i)
-		var lip: Vector3 = foot + Vector3.UP * size * 0.58
-		art(Plants.FERN_BANK, lip, Vector3(1.31, 0.49 + 0.14 * cos(i * 1.9), 0.93) * size, 2.4 * i)
-		if i % 2 == 0:
+		var lip: Vector3 = foot + Vector3.UP * size * 0.44
+		art(Plants.FERN_BANK, lip, Vector3(1.01, 0.47 + 0.14 * cos(i * 1.9), 0.93) * size, 2.4 * i)
+		if i % 2 == 0 or i == 5:
 			art(Plants.FOXGLOVE, lip, Vector3(0.52, 1.38, 0.45), i * 1.4)
+	art(Plants.FOXGLOVE, Vector3(1.94, 8.98, -3.21), Vector3(0.66, 1.76, 0.58), 2.38)
+	art(Plants.FOXGLOVE, Vector3(2.31, 9.04, -3.21), Vector3(0.54, 1.45, 0.48), -0.66)
+	art(Plants.FERN_BANK, Vector3(-2.85, 7.44, 0.86), Vector3(1.28, 0.53, 0.97), 0.46)
+	art(Plants.FERN_BANK, Vector3(2.7, 7.58, 1.64), Vector3(0.83, 0.47, 0.66), 1.33)
 	var terrain: Terrain3D = get_parent().get_node(^"Island/Terrain") as Terrain3D
 	for i: int in 11:
 		var foot := Vector3(-4.98 - 0.24 * sin(i), 0.0, 1.49 - i * 0.35)

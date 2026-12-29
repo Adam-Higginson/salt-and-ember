@@ -230,12 +230,15 @@ func setup(world: HomeWaters, terrain: Terrain3D, spring: bool = false) -> void:
 	_trunk(pair_root.x - 0.5, pair_root.y, 0.8)
 	_trunk(pair_root.x + 0.9, pair_root.y - 0.2, 0.5)
 	var bark: Color = Color("958374") if spring else Color(0.95, 1.08, 1.1)
-	var row: Node3D = _traced(OAK_ROW, ROW_ROOT, 1.0, 0.4, _bark(bark, 0.62, 0.45))
+	# Give the follow camera room to turn behind the log without crossing a trunk.
+	var inland: float = 1.65 if spring else 0.0
+	var root: Vector2 = ROW_ROOT + Vector2(0, inland)
+	var row: Node3D = _traced(OAK_ROW, root, 1.0, 0.4, _bark(bark, 0.62, 0.45))
 	if spring:
 		row.position.y -= 1.7
-		_keep_the_camera_out(row, BayFrame.point(ROW_ROOT.x, ROW_ROOT.y, 8.2))
+		_keep_the_camera_out(row, BayFrame.point(root.x, root.y, 8.2))
 	for foot: Vector2 in ROW_FEET:
-		_trunk(foot.x, foot.y, 0.45)
+		_trunk(foot.x, foot.y + inland, 0.45)
 	var old: Node3D = _traced(OAK_HUT, HUT_ROOT, 0.63, 0.45, _bark(Color.WHITE, 0.74, 0.5))
 	# Lean the crown inland about the roots to frame the lookout against open water.
 	var roots: Vector3 = old.position + Vector3.UP * 13.6

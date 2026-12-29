@@ -195,7 +195,8 @@ func _settle_the_meadow(meadow: Node) -> void:
 				continue
 			var gap: float = at.y - GroundSnap.height_at(_terrain, at.x, at.z)
 			var local: Vector2 = BayFrame.seen(at) - Pool.CENTRE
-			if _pool and absf(local.x) < 5.5 and absf(local.y - 0.5) < 2.65:
+			if _pool and absf(local.x) < 5.5 and absf(local.y - 0.3) < 2.85:
+				stands = stands.scaled_local(Vector3.ONE * 0.001)
 				stands.origin.y -= gap + 2.0
 				drawn.multimesh.set_instance_transform(i, stands)
 				continue
@@ -301,6 +302,7 @@ func _brook() -> void:
 			var paint := ribbon.material_override as ShaderMaterial
 			if paint != null and paint.shader == StreamWater.SHADER:
 				paint.set_shader_parameter(&"woodland_pool", true)
+				paint.set_shader_parameter(&"pool_net", ReefOptics.NET)
 	# These falls are low ones, which get plain slabs. The bay's painted rocks stand there instead.
 	for slabs: Node in water.find_children("WetShale*", "MeshInstance3D", true, false):
 		(slabs as MeshInstance3D).visible = false

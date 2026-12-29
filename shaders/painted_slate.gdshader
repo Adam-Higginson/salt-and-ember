@@ -10,6 +10,10 @@ uniform vec3 moss_dark : source_color = vec3(0.16, 0.2, 0.06);
 uniform vec3 moss_light : source_color = vec3(0.42, 0.42, 0.11);
 uniform float mossy : hint_range(0.0, 1.0) = 0.0;
 
+// Imported spring stones have no painted vertex colours.
+uniform bool spring_stone = false;
+uniform float waterline = 0.0;
+
 varying vec3 stands;
 varying vec3 faces;
 
@@ -42,7 +46,9 @@ void fragment() {
 	float fine = noise(at * vec3(17.0, 7.0, 17.0) + 3.0);
 	float dab = floor((broad * 0.65 + fine * 0.35) * 5.0 + 0.5) / 5.0;
 	float soft = mix(dab, broad, 0.35);
-	vec3 stone = COLOR.rgb * mix(0.5, 1.25, soft);
+	vec3 base = spring_stone ? mix(vec3(0.084, 0.064, 0.060),
+			vec3(0.21, 0.174, 0.128), wander.z) : COLOR.rgb;
+	vec3 stone = base * mix(0.5, 1.25, soft);
 	stone = mix(stone, stone * vec3(0.86, 0.96, 1.12), smoothstep(0.45, 0.7, wander.x));
 
 	float split = abs(noise(at * vec3(2.6, 1.1, 2.6) + 21.0) - 0.5);
@@ -56,7 +62,9 @@ void fragment() {
 	vec3 moss = mix(moss_dark, moss_light, smoothstep(0.35, 0.7, fine));
 	stone = mix(stone, moss, mossy * smoothstep(0.62, 0.72, grown));
 
-	ALBEDO = stone;
-	ROUGHNESS = 0.92;
+	float wet = spring_stone ? 1.0 - smoothstep(0.02, 0.22,
+			stands.y - waterline + (fine - 0.5) * 0.16) : 0.0;
+	ALBEDO = stone * (1.0 - 0.48 * wet);
+	ROUGHNESS = mix(0.92, 0.38, wet);
 	SPECULAR = 0.25;
 }
