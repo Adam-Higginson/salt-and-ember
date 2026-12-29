@@ -51,6 +51,7 @@ func _process(delta: float) -> void:
 	var swims: bool = swimmer.is_swimming() or swimmer.is_hands_free()
 	_clear = move_toward(_clear, 0.0 if swims else 1.0, delta * 4.0)
 	hud.hint_held = swims
+	hud.show_breath_afloat(swimmer.is_swimming() and swimmer.is_listening())
 	_place_the_words(swims)
 	for part: NodePath in [^"%Toolbar", ^"%HeldItem", ^"%ActionPrompt"]:
 		(hud.get_node(part) as CanvasItem).modulate.a = _clear

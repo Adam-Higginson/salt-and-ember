@@ -141,6 +141,8 @@ func go_to(start: Start) -> void:
 	var spot: Vector3 = STANDS[start]
 	var towards: Vector3 = FACES[start]
 	swimmer.let_go()
+	if start == Start.THE_DARK_CUT:
+		swimmer.feel.diving_gear = true  # The sea has nobody down there without it.
 	if start <= Start.CLIFF:
 		spot.y = _ground_under(spot) + 0.05
 	hero.global_position = spot
@@ -237,7 +239,8 @@ func _add_swimming() -> void:
 	swimmer.name = "Swimmer"
 	swimmer.player = walk.player
 	swimmer.sea = sea
-	swimmer.feel = feel
+	# Its own copy, for the dials to turn without changing the file it came from.
+	swimmer.feel = feel.duplicate() as ReefFeel if feel != null else ReefFeel.new()
 	optics = ReefOptics.new()
 	optics.name = "Optics"
 	optics.sea = sea as ReefSea

@@ -1,8 +1,8 @@
 class_name StaminaRing
 extends Control
 ## The ring of breath beside the player as they sprint (#1182), as in Breath of the Wild: a
-## lantern's fuse in a brass rim, an ember at the end that's burning. It runs down clockwise, burns red when it's nearly gone, and breaks into dashes while they are
-## winded, so it never depends on colour alone. Full, it goes away.
+## lantern's fuse in a brass rim, an ember at the end that's burning. It runs down clockwise, burns
+## red when it's nearly gone, and breaks into dashes while they are winded, so it never depends on colour alone. Full, it goes away.
 ##
 ## Display only: the breath is the player's [Stamina].
 ## Measured in the HUD's 480 by 270 design space.
@@ -24,6 +24,8 @@ const LOW: Color = Color("ff3d1c")
 const DASHES: int = 10
 
 var player: Player3D
+## Set while they swim, when something else moves their body (see [ReefSwimmer]).
+var afloat: bool = false
 
 var _time: float = 0.0
 var _full_for: float = LINGERS
@@ -40,9 +42,10 @@ func setup(who: Player3D) -> void:
 	player = who
 
 
-## Whether there's anything to show: some of it spent, and the player on their own feet.
+## Whether there's anything to show: some of it spent, and the player on their own feet or swimming.
 func is_wanted() -> bool:
-	return player != null and player.controls_enabled and player.is_physics_processing() \
+	return player != null \
+			and (afloat or (player.controls_enabled and player.is_physics_processing())) \
 			and (not player.stamina.is_full() or _full_for < LINGERS)
 
 

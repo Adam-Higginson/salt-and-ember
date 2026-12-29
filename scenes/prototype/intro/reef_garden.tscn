@@ -3634,19 +3634,19 @@ power = 5.0
 [node name="DownTheRavine" type="Path3D" parent="TheLip"]
 curve = SubResource("Curve0")
 script = ExtResource("5_stream")
-speed = 2.6
+speed = 1.6
 round = 3.4
 
 [node name="AlongTheLip" type="Path3D" parent="TheLip"]
 curve = SubResource("Curve1")
 script = ExtResource("5_stream")
-speed = 2.2
+speed = 1.3
 round = 4.5
 
 [node name="RoundTheWest" type="Path3D" parent="TheLip"]
 curve = SubResource("Curve2")
 script = ExtResource("5_stream")
-speed = 1.8
+speed = 1.1
 round = 4.0
 
 [node name="TheChain" type="Node3D" parent="."]
