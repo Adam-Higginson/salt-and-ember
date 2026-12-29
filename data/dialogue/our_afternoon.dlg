@@ -30,9 +30,13 @@ twin: I want to see what our tree looks like from out there.
 twin: Come on, then. Back up past the den.
 -> END
 
+~ shelf
+twin: I like seeing your things next to mine. Remember when we could fit everything we owned in one pocket?
+-> treasure
+
 ~ shell
-twin: Both halves! Here, hold it up to my ear.
-twin: I can hear you breathing.
+twin: Both halves! When you hold it to your ear, can you hear the sea?
+twin: I always think it sounds like you snoring.
 -> treasure
 
 ~ glass

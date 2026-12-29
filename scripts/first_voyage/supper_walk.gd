@@ -33,6 +33,7 @@ var reef: Reef
 var _bet: int = 0
 var _bank: float = 0.0
 var _via_log: bool = false
+var _via_bridge: bool = false
 var _hinted: bool = false
 var wreck := Wreck.new()
 var finds := Finds.new()
@@ -42,6 +43,8 @@ var _bell: bool = false
 var _stop: int = 0
 var _idle: float = 0.0
 var _outbound := PackedVector3Array()
+var _bank_end: int
+var _bridge_midpoint: Vector3
 var inside: bool = false
 var board: Counter3D
 var supper: Family
@@ -185,11 +188,15 @@ func _coast_path() -> PackedVector3Array:
 		var p: Vector3 = BayFrame.point(a.x, a.y, 0)
 		p.y = GroundSnap.height_at(terrain, p.x, p.z)
 		path.append(p)
+	# Wait on the bank, off the line between the two bridge posts.
+	_bank_end = path.size()
 	var bay := world.get_node(^"WestBay") as Coast
 	for i: int in 9:
 		var t: float = i / 8.0
 		var p: Vector3 = bay.bridge_far.lerp(bay.bridge_near, t)
 		path.append(BayFrame.point(p.x, p.y, p.z + 0.42 * sin(t * PI)))
+		if i == 4:
+			_bridge_midpoint = path[-1]
 	for i: int in range(Coast.STAIR.size() - 1, -1, -1):
 		var step: Vector3 = Coast.STAIR[i]
 		path.append(BayFrame.point(step.x, step.y, step.z))
@@ -200,11 +207,30 @@ func _coast_path() -> PackedVector3Array:
 	return path
 
 
-func _ramble(delta: float, distance: float) -> void:
-	if _bell and _company == Company.LINGER:
-		_walker.pause_for(0.14, player.global_position)
+# Reverse the ground actually covered. A conversation halfway down the steps
+# should never send Clem the rest of the way to the sea first.
+func _back_to_den() -> void:
+	var end: int = _bank_end if _stop <= 2 else _outbound.size()
+	var passed: int = maxi(0, end - _walker.remaining().size())
+	var back: PackedVector3Array = _outbound.slice(0, passed)
+	back.reverse()
+	_stop = 5
+	_travel(Leg.WOOD, back)
+
+
+func _ramble(delta: float) -> void:
+	var bringing_home: bool = (finds.carried | finds.displayed) != 0 \
+			and player.global_position.distance_to(Hut.Den.ENTRY) < 13.0
+	if _stop in [1, 2, 3, 4] and (bringing_home or (_bell and _company != Company.LINGER)):
+		_back_to_den()
 		return
 	if _walker.is_walking:
+		return
+	if _bell and _company == Company.LINGER:
+		if _stop in [1, 3]:
+			_stop += 1
+		return
+	if not _bell and _stop == 0 and bringing_home:
 		return
 	_idle -= delta
 	if _stop == 0 and pool.to_local(player.global_position).length() < 11.0:
@@ -213,24 +239,19 @@ func _ramble(delta: float, distance: float) -> void:
 		return
 	if _stop == 0 and not _bell:
 		_stop = 1
-		_travel(Leg.WOOD, _outbound.slice(0, 12))
+		_travel(Leg.WOOD, _outbound.slice(0, _bank_end))
 	elif _stop == 1 and not _bell:
 		_stop = 2
 		_idle = 35.0
 		clem.face_towards(pool.to_global(Vector3(0, 8, 0)))
 	elif _stop == 2 and not _bell:
 		_stop = 3
-		_travel(Leg.WOOD, _outbound.slice(12))
+		_travel(Leg.WOOD, _outbound.slice(_bank_end))
 	elif _stop == 3 and not _bell:
 		_stop = 4
 		clem.face_towards(BayFrame.point(4, 22, 0))
 		clem.head.hush(true)
-	elif _bell and _stop in [1, 2, 3, 4]:
-		var back: PackedVector3Array = _outbound.slice(0, 12 if _stop <= 2 else _outbound.size())
-		back.reverse()
-		_stop = 5
-		_travel(Leg.WOOD, back)
-	elif _bell and _stop != 6:
+	elif _bell and _company != Company.LINGER and _stop != 6:
 		_stop = 6
 		_wood()
 
@@ -281,9 +302,9 @@ func _play_by_the_water() -> void:
 			clem.head.say_now("Hold it to your ear. Can you hear the sea?")
 		else:
 			clem.head.say_now("Those striped fish keep vanishing under the rock.")
-	if _stop != 2 or _bet == 2 or not player.is_on_floor():
+	if _bell or _stop != 2 or _bet == 2 or not player.is_on_floor():
 		return
-	if _bet == 0 and absf(p.x) > 2.55 and absf(p.x) < 6.2 and absf(p.z) < 5:
+	if _bet == 0 and p.y >= 7.36 and absf(p.x) > 2.85 and absf(p.x) < 6.2 and absf(p.z) < 5:
 		_bet = 1
 		_bank = signf(p.x)
 		_idle = 65.0
@@ -294,7 +315,9 @@ func _play_by_the_water() -> void:
 			_answer("Wet socks! Did you hear that frog?")
 		elif pool._log:
 			_via_log = true
-		elif p.x * _bank < -2.64 and absf(p.z) < 5.4:
+		elif player.global_position.distance_to(_bridge_midpoint) < 1.15:
+			_via_bridge = true
+		elif (_via_log or _via_bridge) and p.x * _bank < -3.2 and absf(p.z) < 5.4:
 			_answer("On the slippery bit, too!" if _via_log else "The bridge? Oh, fine. You win.")
 
 
@@ -345,12 +368,19 @@ func _physics_process(delta: float) -> void:
 			_lost_hint = 35.0
 			if _stop == 6 or (_bell and _company == Company.AHEAD):
 				notes.tell("Tess’s beans are just through the wood gate.", 5.0)
-			elif _stop >= 3:
-				notes.tell("Clem’s down by the water. Talk to Clem to walk home.", 5.0)
-			elif _stop > 0:
-				notes.tell("Clem’s by the waterfall pool, below the den.", 5.0)
-			else:
-				notes.tell("Meet Clem at the den under the oak.", 5.0)
+			elif _bell and _company == Company.TOGETHER:
+				notes.tell("Follow the woodland path through the gate to Tess.", 5.0)
+			elif _stop == 5 and not _walker.is_walking:
+				notes.tell("Clem’s back at the den.", 5.0)
+			elif _bell or _complete():
+				if _stop in [3, 4]:
+					notes.tell("Clem’s down by the water.", 5.0)
+				elif _stop in [1, 2]:
+					notes.tell("Clem’s by the waterfall pool.", 5.0)
+				else:
+					notes.tell("Clem’s by the den.", 5.0)
+			elif finds.carried and here.y < 4.0:
+				notes.tell("The steps beside the falls lead back to our shelf.", 5.0)
 	if _leg < Leg.GARDEN and at_gate and _bell:
 		# A player who jumps down can reach the farm first.
 		if distance > 12.0:
@@ -364,7 +394,7 @@ func _physics_process(delta: float) -> void:
 		if distance < 6.5 and not _bell:
 			clem.head.say_now("There’s my stone, under the flag. Shall we look by the falls?")
 	elif _leg == Leg.WOOD:
-		_ramble(delta, distance)
+		_ramble(delta)
 	elif _leg == Leg.GARDEN and garden.invited and player.toolbar.has_item(&"thyme"):
 		_linger = maxf(0, _linger - delta)
 		# Even a player still beside the herb sees which way home begins.
@@ -377,7 +407,11 @@ func _physics_process(delta: float) -> void:
 		clem.head.say_now("I can smell the fish from here.")
 		_save()
 	if _walker.is_walking and _leg < Leg.GARDEN and _company == Company.TOGETHER:
-		if distance > 6.0 and _behind_on_road(here):
+		# The player can already be on the inland path while Clem is coming
+		# off the bridge. That next stretch isn't in remaining() yet.
+		var from: Vector3 = clem.global_position if _stop == 6 else Hut.Den.ENTRY
+		var ahead: bool = here.y > 12.0 and here.distance_to(WAIT) < from.distance_to(WAIT)
+		if distance > 6.0 and not ahead and _behind_on_road(here):
 			_walker.pause_for(0.22, here)
 	if _walker.is_walking and _leg == Leg.HOME:
 		# Turn back at the near bridge post. Further on, wait only for a player
@@ -477,6 +511,8 @@ func _topic() -> StringName:
 		return &"full" if _bell else &"all"
 	if _bell:
 		return &"ready"
+	if finds.displayed and not finds.carried:
+		return &"shelf"
 	if got != 0:
 		var subjects: Array[StringName] = [&"shell", &"glass", &"compass", &"moon"]
 		if _last_find >= 0 and got & (1 << _last_find):
@@ -519,8 +555,6 @@ func _chat(section: StringName) -> void:
 			notes.tell("Talk to Clem when you’re ready to walk to Tess’s.", 6.0)
 		elif _company == Company.AHEAD:
 			notes.tell("Meet Clem by the beans at the wood gate.", 6.0)
-		else:
-			notes.tell("Walk with Clem to Tess’s garden.", 6.0)
 		_write(DayPages.TESS)
 		_save()
 	elif answer == 1:
@@ -536,7 +570,6 @@ func _can_hear_call() -> bool:
 	return not _presenting and not pool.active and not world.swimmer.is_swimming() \
 			and player.is_on_floor() and not finds.close_up.current and not talk.is_active() \
 			and wreck.guard.mood != HungryCrab.Mood.FIGHTING
-
 
 
 func _can_talk() -> bool:
@@ -915,11 +948,17 @@ func _evening_goal() -> String:
 	if _leg == Leg.GARDEN:
 		return "Pick one sprig beside the watering can" if garden.invited else "Ask Tess for thyme"
 	if _bell and _company != Company.LINGER:
-		return "Meet Tess at the wood gate" if _company == Company.AHEAD else "Walk with Clem to Tess’s"
+		if _company == Company.AHEAD or player.global_position.distance_to(clem.global_position) > 9.5:
+			return "Meet Tess at the wood gate"
+		return "Walk with Clem to Tess’s"
+	if _stop == 5 and _walker.is_walking:
+		return "Clem’s heading back to the den"
 	if _bell or _complete():
 		return "Talk to Clem when you’re ready"
-	if _leg <= Leg.STAIRS:
+	if _leg <= Leg.STAIRS and player.global_position.y > Hut.Den.ENTRY.y + 2.0:
 		return "Down to our den with Clem"
+	if finds.displayed and player.global_position.distance_to(Hut.Den.ENTRY) < 7.0:
+		return "Talk to Clem when you’re ready"
 	return ""
 
 
@@ -988,7 +1027,8 @@ func _save() -> void:
 			"broken": wreck.broken, "defeated": wreck.defeated,
 			"carried": finds.carried, "displayed": finds.displayed,
 			"spotted": spotted, "morning": morning, "upstairs": _upstairs,
-			"bet": _bet, "bank": _bank, "via_log": _via_log, "hinted": _hinted,
+			"bet": _bet, "bank": _bank, "via_log": _via_log,
+			"via_bridge": _via_bridge, "hinted": _hinted,
 			"shared_all": _shared_all, "company": _company, "last_find": _last_find,
 			"bell": _bell, "stop": _stop, "idle": _idle,
 			"route": route, "linger": _linger, "inside": inside,
@@ -1052,11 +1092,16 @@ func _load_checkpoint() -> bool:
 	_bet = state.get("bet", 0)
 	_bank = state.get("bank", 0.0)
 	_via_log = state.get("via_log", false)
+	_via_bridge = state.get("via_bridge", false)
 	_hinted = state.get("hinted", false)
 	var broken: bool = state.get("broken", false)
 	var dead: bool = state.get("defeated", false)
 	wreck.restore(broken, dead, morning)
 	if not morning:
+		# Old previews left Clem standing on the bridge with no way past.
+		if stage == Leg.WOOD and _stop == 2 and clem.global_position.distance_to(
+				_bridge_midpoint) < 2.0:
+			_rejoin(_outbound[_bank_end - 1])
 		_travel(stage as Leg, route)
 	var saved_board: Dictionary = state.get("board", {})
 	if not saved_board.is_empty():

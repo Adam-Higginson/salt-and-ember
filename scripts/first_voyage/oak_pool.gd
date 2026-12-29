@@ -63,8 +63,11 @@ func setup(hero: Player3D) -> void:
 		var start: Vector3 = _log_point(step / 20.0)
 		var end: Vector3 = _log_point((step + 1) / 20.0)
 		var axis: Basis = Basis.looking_at(end - start)
-		solid((start + end) * 0.5 - axis.y * 0.28,
-				Vector3(0.95, 0.56, start.distance_to(end) + 0.04), axis.get_euler())
+		# Keep the crown walkable without pinching a swimmer against the
+		# steep rock where the stream runs underneath the arch.
+		var depth: float = 0.23 if step >= 4 and step < 16 else 0.56
+		solid((start + end) * 0.5 - axis.y * depth * 0.5,
+				Vector3(0.95, depth, start.distance_to(end) + 0.04), axis.get_euler())
 	Rail.bind(self, PIVOT, Vector3.BACK, 0.284, 0.047, 5)
 	add_child(_rope)
 	_grip = PIVOT + Vector3.DOWN * GRIP_LENGTH

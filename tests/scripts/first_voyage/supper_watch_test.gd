@@ -105,16 +105,37 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_int(Game.pockets.coins).is_equal(paid)
 	assert_int(supper.finds.target(shell)).is_equal(-1)
 	var shelf: Node3D = supper.finds.ledge
+	# Coming up with a find should bring the twin back, even mid-walk.
+	# A reload during the turn must not send them all the way down first.
+	supper._stop = 3
+	var mid: int = supper._outbound.size() - 3
+	supper._rejoin(supper._outbound[mid])
+	supper._travel(supper.Leg.WOOD, supper._outbound.slice(mid + 1))
 	walk._place(shelf.to_global(Vector3(0, -0.9, 0.7)))
 	await physics_ticks(runner, 5)
+	var returning: PackedVector3Array = supper._walker.remaining()
+	assert_bool(returning.is_empty()).is_false()
+	if not returning.is_empty():
+		assert_float(returning[-1].distance_to(shelf.global_position)).is_less(
+				supper._outbound[-1].distance_to(shelf.global_position))
 	supper._use()
 	assert_bool(walk._load_checkpoint()).is_true()
 	assert_int(supper.finds.carried).is_zero()
 	assert_int(supper.finds.displayed).is_equal(1)
+	assert_bool(supper._walker.is_walking).is_true()
 	assert_int(Game.pockets.coins).is_equal(paid)
 	assert_bool(supper.finds._models[0].visible).is_true()
 	assert_float(supper.finds._models[0].global_position.distance_to(
 			shelf.global_position)).is_less(1.0)
+	# A child slipping off the upstream side of the root must be able to
+	# walk out into the pool. Reproduce the pinch against the terrain.
+	var trapped: Vector3 = supper.pool.to_global(Vector3(-3.78, 7.32, -2.21))
+	walk._place(trapped)
+	walk.player.camera_rig.look_along(Vector3.LEFT)
+	walk.player.camera_rig.reframe()
+	await physics_ticks(runner, 8)
+	await self.walk(runner, "move_up", 60)
+	assert_float(walk.player.global_position.distance_to(trapped)).is_greater(1.0)
 	# Both banks work without a clawshot, including hands-off release.
 	for side: float in [1.0, -1.0]:
 		walk._place(supper.pool.to_global(Vector3(side * supper.pool.BANK, 8.62, 0)))
