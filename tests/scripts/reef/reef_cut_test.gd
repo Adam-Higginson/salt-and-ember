@@ -46,10 +46,10 @@ func test_it_darkens_as_you_go_in_and_nowhere_else() -> void:
 		assert_float(ReefCut.dark_at(spot)).is_equal(0.0)
 
 
-func test_the_sea_does_not_push_anybody_about_in_there() -> void:
+func test_the_sea_does_not_push_a_diver_about_in_there() -> void:
 	var spot: Vector3 = _middle(-24.0)
-	assert_float(ReefCurrents.boundary_at(spot).length()).is_less(0.05)
-	assert_float(ReefEdge.closeness(spot)).is_equal(0.0)
+	assert_float(ReefCurrents.boundary_at(spot, true).length()).is_less(0.05)
+	assert_float(ReefEdge.closeness(spot, true)).is_equal(0.0)
 
 
 func test_her_specks_keep_time_with_her_breath() -> void:

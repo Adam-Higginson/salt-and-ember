@@ -42,9 +42,27 @@ The annotated map is drawn from the real heights by `tools/reef/draw_map.py`.
   goes quiet, then dark; those numbers are at the top of `scripts/reef/reef_cut.gd`. Hang still by the lantern to wake her. If you
   went in by day, night has fallen when you come up, and the lamps on the shore show the way home.
 
-**Breath** has three settings to compare, and its length is a dial: *endless*; *generous* (the default: a minute, the
-edges close in and the heart is heard, then the sea brings you up to the top); and *warns* (the same signs, but nothing
-happens if you stay). Nobody drowns in any of them.
+**One ring (#1186)** is spent by sprinting on land, crawling on top and breathing under the water. It is the player's own
+`Stamina`, drawn beside them:
+
+| | Speed | A full ring |
+|---|---|---|
+| Float, or climb out | | comes back in 5 seconds |
+| Paddle | 1.6 m/s | comes back in about 14 |
+| Crawl | 2.6 | lasts 15 |
+| Swim under, or hang still there | 2.0 | lasts 40 |
+| Kick hard | 3.2 | lasts 16 |
+
+Spend it all on top and you can only paddle, and not dive, until it is full. Spend it all below and the edges have closed in,
+the heart is heard, and the sea brings you up. Neither costs a heart. **Breath** has three settings to compare: *endless*;
+*generous* (the default, as above); and *warns* (the same signs, but nothing happens if you stay down). Leaping out of the
+water is no quicker than swimming.
+
+**How far you may go (#1186).** Early on the sea lifts you from 12 m down and lets nobody past 18 m, which shuts the Dark Cut,
+and the fog and the current home begin at the lip of the reef. **Diving gear** opens the deep, the drop and the Dark Cut, and makes a
+breath last two and a half times as long. For now it is a tick in the F6 dials, or `diving_gear` on **Feel**; starting at the dark
+cut puts it on. The two sets of limits are `EARLY` and `GEARED` in `reef_currents.gd` and `reef_edge.gd`. How it is earned is for the
+story to say.
 
 ## The waves on the shore
 
@@ -68,7 +86,7 @@ They come in sets, one about every six and a half seconds. The place to see them
 - **Nothing is saved**, on purpose: the prototype never writes to a voyage. If it joins the game, what must be kept is
   where the player is (a save made in the water puts them on the nearest shore), the lanterns woken, and anything
   picked up.
-- **No journal pages or XP yet.** Swimming, the drowned landing and the way up through the falls each deserve a page if
+- **No journal pages or XP yet.** Swimming (with its breath), the drowned landing and the way up through the falls each deserve a page if
   this joins the story. Swimming itself shouldn't pay XP: it isn't one of the crafts.
 
 ## Changing it
@@ -98,7 +116,7 @@ A side cut off the deep end of the ravine, so that going in is a choice: the rav
 6. **The homecoming:** you come up cold at dusk and see the lamp on the jetty. Somebody is waiting there with a blanket and
    something hot. So far there is only the lamp.
 
-To watch: breath (a scripted swim from the surface to her and back up took about 25 of the 60 seconds, without getting lost), always leaving something to steer by, and her ordinary crossings
+To watch: breath (with the gear, a scripted swim down to her, 14 seconds still and back up took 44 seconds and under half the ring, without getting lost), always leaving something to steer by, and her ordinary crossings
 pausing while you are near. If the reef joins the game: save the lantern and her having gone, and add a journal page. No XP.
 
 ## Known limits
@@ -106,6 +124,7 @@ pausing while you are near. If the reef joins the game: save the lantern and her
 - The Dark Cut has been swum by script only, along one route, and nobody has judged its sound by ear. The Starback is a
   third-party model, so without the art the room is empty, though the lantern and the swell still work.
 - Rising or turning over, the Starback goes through a swimmer in her way instead of shoving or pinning them.
+- Nobody has judged the slower swimming or the early limits by hand (#1186), only by scripted swims.
 - No person has played it with a controller or judged the sound: every run so far is scripted input.
 - In overcast and unsettled weather the fog banks far out keep the story's purple.
 - The clawshots don't fire under water.

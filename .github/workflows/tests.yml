@@ -69,7 +69,9 @@ jobs:
 
       # Tools open the game out of sight (#1178). The hiding itself is Windows only.
       - name: Test the hidden launcher
-        run: python3 tools/quiet/test_quiet.py
+        run: |
+          python3 tools/quiet/test_quiet.py
+          python3 tools/godot_ai/test_run_options.py
 
       - name: Test the live game client
         run: python3 tools/live/test_live.py

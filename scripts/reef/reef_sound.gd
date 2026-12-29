@@ -172,7 +172,7 @@ func update(delta: float, depth: float, swims: bool, need: float) -> void:
 		AudioServer.set_bus_volume_db(bus, AudioServer.get_bus_volume_db(bus) + linear_to_db(left))
 	_set_layer(_lapping, (1.0 - wet) if swims else 0.0, -13.0)
 	var going: float = swimmer.current.length() if alone and swims else 0.0
-	_set_layer(_rush, wet * smoothstep(0.8, 5.5, going), -11.0)
+	_set_layer(_rush, wet * smoothstep(0.5, 3.4, going), -11.0)
 	# The deep empties out: its groan is all that's left in it.
 	var shut: float = cut.hush if cut != null else 0.0
 	deep = maxf(deep, maxf(out, shut))

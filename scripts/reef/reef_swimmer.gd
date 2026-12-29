@@ -26,6 +26,19 @@ const REACHES: float = 0.75
 const TRAIL_STEP: float = 1.5
 # Rising this fast and off the ground, they are leaving the water.
 const LEAVING: float = 1.5
+## Water this strong, as shares of a hard kick: it starts to take whoever is only hanging there and
+## has them; it throws them about; it turns the view home; and it has all the say in their heading.
+const TAKES: Vector2 = Vector2(0.3, 0.6)
+const TOSSES: float = 0.6
+const TURNS_THE_VIEW: float = 0.55
+const STEERS: float = 1.0
+## Rising at this share of a hard kick, they come clean out of the water.
+const BREACHES: float = 0.58
+## How much of their pace on foot the stick has as they fly out of the water, or a hop would be
+## quicker than any swimming.
+const STEERS_A_LEAP: float = 0.05
+## How long the lens and the heart take to settle once they have air, in seconds.
+const SETTLES: float = 1.5
 ## How long a press is remembered while there's nothing it could do yet, in seconds.
 const REMEMBERS: float = 0.15
 ## When the climb is at the edge, heaving, and up, as parts of it.
@@ -68,8 +81,10 @@ var state: State = State.LAND
 var flow: Vector3 = Vector3.ZERO
 ## The way your head points under water.
 var facing: Vector3 = Vector3.FORWARD
-## Breath left, 1 full to 0 spent.
-var breath: float = 1.0
+## Breath left, 1 full to 0 spent: the player's own ring.
+var breath: float:
+	get:
+		return player.stamina.left if player != null else 1.0
 ## Whether the sea is bringing you up.
 var helped: bool = false
 ## Whatever the water itself is doing here, in metres a second (see [ReefCurrents]).
@@ -130,6 +145,7 @@ var _hopping: bool = false
 var _kicks: float = 0.0
 var _down_for: float = 0.0
 var _falls_for: float = 1.0
+var _need: float = 0.0
 
 
 func _ready() -> void:
@@ -221,6 +237,7 @@ func _on_land(delta: float) -> void:
 		_air = 0.0
 		return  # A ladder or the clawshot has them.
 	if player.is_on_floor():
+		player.wade_factor = 1.0
 		_air = 0.0
 		_call_off_the_dive()
 		_hopping = false
@@ -335,6 +352,7 @@ func _go_in(headfirst: bool) -> void:
 
 func _take_over() -> void:
 	_header = false
+	player.wade_factor = 1.0
 	if _model.rotation.x != 0.0:
 		_model.global_basis = Basis(Vector3.UP, _model.global_rotation.y)
 	_controls = -1
@@ -440,7 +458,7 @@ func begin_under(way: Vector3) -> void:
 	_yaw = atan2(-way.x, -way.z)
 	_tilt = _tilt_along(way)
 	player.camera_rig.pitch = asin(clampf(way.y, -1.0, 1.0))
-	breath = 1.0
+	player.stamina.refill()
 
 
 ## Gives them their feet back, wherever they are.
@@ -453,7 +471,8 @@ func let_go() -> void:
 
 func _on_surface(delta: float) -> void:
 	var wish: Vector3 = _stick_flat()
-	var fast: bool = _held(&"sprint") and wish.length() > 0.3
+	var fast: bool = _held(&"sprint") and wish.length() > 0.3 and not player.stamina.is_winded
+	_tire_on_top(fast, wish.length() > 0.12, delta)
 	_kicks = move_toward(_kicks, 0.0, delta * 2.0)
 	player.camera_rig.rush = _kicks
 	var top: float = feel.crawl_speed if fast else feel.paddle_speed
@@ -497,7 +516,7 @@ func _on_surface(delta: float) -> void:
 		state = State.UNDER
 		return
 	if not _play_once(delta):
-		if _turned_back > 0.3 and pull.length() > 2.0:
+		if _turned_back > 0.3 and pull.length() > feel.crawl_speed * 0.5:
 			_stroke(&"Reef_Tossed", delta, 1.0, 0.4)
 		elif wish.length() <= 0.12:
 			_stroke(&"Reef_Tread", delta, 1.0, 0.24 if _clip == &"Reef_Gasp" else 0.45)
@@ -542,8 +561,8 @@ func _wave_overhead() -> Vector3:
 
 
 func _dive(wish: Vector3) -> void:
-	if _bed_below() < 1.6:
-		# No room to go anywhere, but your head goes under.
+	if _bed_below() < 1.6 or _is_spent():
+		# No room to go anywhere, or no breath to go on, but your head goes under.
 		if _once.is_empty():
 			flow.y = -2.6
 			_start_once(&"Reef_Duck", 0.6)
@@ -554,20 +573,23 @@ func _dive(wish: Vector3) -> void:
 	_fresh = 0.45
 	var way: Vector3 = (_ahead() * (1.0 if wish.length() > 0.1 else 0.55) + Vector3.DOWN).normalized()
 	facing = way
-	flow = flow.slide(Vector3.UP) * 0.6 + way * 3.1
+	flow = flow.slide(Vector3.UP) * 0.6 + way * feel.kick_speed * 0.75
 	_start_once(&"Reef_Duck", 0.7)
 	dived.emit(Vector3(player.global_position.x, surface(), player.global_position.z))
 
 
 func _leap(wish: Vector3) -> void:
 	var up: Vector3 = Vector3.UP * feel.leap_speed
-	var on: Vector3 = wish * 2.6 if wish.length() > 0.1 else flow.slide(Vector3.UP) * 0.6
+	var pace: float = feel.crawl_speed if _held(&"sprint") and not player.stamina.is_winded \
+			else feel.paddle_speed
+	var on: Vector3 = wish * pace if wish.length() > 0.1 else flow.slide(Vector3.UP) * 0.6
 	if _find_ledge(wish if wish.length() > 0.1 else _ahead()):
 		return
 	leapt.emit(Vector3(player.global_position.x, surface(), player.global_position.z),
 			feel.leap_speed)
 	_hopping = true
 	_give_back(on + up)
+	player.wade_factor = STEERS_A_LEAP
 
 
 ## Throws them clean out of the water at [param speed]: the breathing hole.
@@ -626,7 +648,7 @@ func _under_water(delta: float) -> void:
 	else:
 		_idle += delta
 		_round_it = Vector3.ZERO
-		flow = flow.lerp(resting_drift(current), 1.0 - exp(-feel.stop_drag * delta))
+		flow = flow.lerp(resting_drift(current, feel.kick_speed), 1.0 - exp(-feel.stop_drag * delta))
 		_bank = lerpf(_bank, 0.0, 1.0 - exp(-4.0 * delta))
 		# Looks about where they hang, and slowly comes upright.
 		var level: Vector3 = _ahead() + Vector3.DOWN * 0.1
@@ -651,7 +673,7 @@ func _follow_with_the_view(fast: bool, delta: float) -> void:
 			if fast else 0.0
 	_kicks = lerpf(_kicks, goal, 1.0 - exp(-4.0 * delta))
 	player.camera_rig.rush = _kicks
-	_turn_the_view_home(delta, current.slide(Vector3.UP).length() > 3.0)
+	_turn_the_view_home(delta, current.slide(Vector3.UP).length() > feel.kick_speed * TURNS_THE_VIEW)
 
 
 # Once begun it goes right round, or whoever holds on would be sent along the edge and not home.
@@ -681,8 +703,9 @@ func _steer(way: Vector3, push: float, along: float, fast: bool, delta: float) -
 	var before: Vector3 = facing
 	# Water stronger than you are has a say in which way you point.
 	var pull: Vector3 = current.slide(Vector3.UP)
-	if pull.length() > 3.0 and not helped:
-		way = _toward(way, pull.normalized(), smoothstep(3.0, 5.5, pull.length()) * 2.0)
+	var strong: float = pull.length() / feel.kick_speed
+	if strong > TURNS_THE_VIEW and not helped:
+		way = _toward(way, pull.normalized(), smoothstep(TURNS_THE_VIEW, STEERS, strong) * 2.0)
 	var rate: float = deg_to_rad(feel.turn_rate) * (0.72 if fast else 1.0)
 	facing = _toward(facing, way, rate * delta)
 	var turned: float = before.signed_angle_to(facing, Vector3.UP) / maxf(delta, 0.0001)
@@ -707,9 +730,10 @@ func _steer(way: Vector3, push: float, along: float, fast: bool, delta: float) -
 
 
 ## How far a [param stream] carries somebody who is only looking about. They hold their
-## place in a gentle one, sculling; one stronger than they are takes them all the same.
-static func resting_drift(stream: Vector3) -> Vector3:
-	return stream * smoothstep(1.6, 3.2, stream.length())
+## place in a gentle one, sculling; one stronger than they are, who can kick at [param kick],
+## takes them all the same.
+static func resting_drift(stream: Vector3, kick: float) -> Vector3:
+	return stream * smoothstep(TAKES.x, TAKES.y, stream.length() / kick)
 
 
 # Held against a rock with somewhere still to go: a hand on it, and round by whichever
@@ -795,7 +819,7 @@ func _tilt_under(asked: Vector3, delta: float) -> void:
 
 
 func _strokes(asked: Vector3, along: float, rises: float, fast: bool, delta: float) -> void:
-	if current.length() > 3.2 and not helped:
+	if current.length() > feel.kick_speed * TOSSES and not helped:
 		_stroke(&"Reef_Tossed", delta, 1.0, 0.4)
 	elif _play_once(delta):
 		return
@@ -804,7 +828,7 @@ func _strokes(asked: Vector3, along: float, rises: float, fast: bool, delta: flo
 	elif _pinned > 0.25:
 		_stroke(&"Reef_Hover", delta, 1.0, 0.35)
 	elif asked.length() <= 0.12:
-		_stroke(&"Reef_Glide" if flow.length() > 1.3 else &"Reef_Hover", delta, 1.0, 0.5)
+		_stroke(&"Reef_Glide" if flow.length() > feel.swim_speed * 0.4 else &"Reef_Hover", delta, 1.0, 0.5)
 	elif along < 0.1:
 		_stroke(&"Reef_Rise" if rises > 0.0 else &"Reef_Sink", delta, 1.0, 0.4)
 	elif fast:
@@ -828,12 +852,14 @@ func _come_up(asked: Vector3, delta: float) -> void:
 	var head: float = level - middle().y - HEAD_UP
 	if _under_for < 0.35 or head > 0.0 or flow.y < -0.4:
 		return
-	if flow.y > 3.1 and asked.y > 0.2 and _held(&"sprint") and not helped:
+	var rising: float = flow.y / feel.kick_speed
+	if rising > BREACHES and asked.y > 0.2 and _held(&"sprint") and not helped:
 		# Kicked hard for the light: out you come.
 		var out: Vector3 = flow
-		out.y = clampf(out.y * 1.3, feel.breach_least, feel.breach_speed)
+		out.y = clampf(rising * feel.breach_speed, feel.breach_least, feel.breach_speed)
 		leapt.emit(Vector3(player.global_position.x, level, player.global_position.z), out.y)
 		_give_back(out)
+		player.wade_factor = STEERS_A_LEAP
 		return
 	if asked.y < -0.35:
 		return
@@ -924,24 +950,51 @@ func _climbing(delta: float) -> void:
 
 # --- Breath ----------------------------------------------------------------------------
 
+# Under the water it goes. On land the player looks after their own ring, and on top it's
+# _tire_on_top that does.
 func _breathe(delta: float) -> void:
-	if state != State.UNDER:
-		breath = minf(breath + delta / feel.refill_seconds, 1.0)
+	if state == State.CLIMB:
+		_rest(delta, 1.0)
+	if state != State.UNDER or feel.breath == ReefFeel.Breath.ENDLESS:
+		_need = move_toward(_need, 0.0, delta / SETTLES)
+		if is_swimming() and feel.breath == ReefFeel.Breath.ENDLESS:
+			player.stamina.refill()
 		return
-	if feel.breath == ReefFeel.Breath.ENDLESS:
-		breath = 1.0
-		return
-	breath = maxf(breath - delta / feel.breath_seconds, 0.0)
-	if breath <= 0.0 and not helped and feel.breath == ReefFeel.Breath.GENEROUS:
+	var lasts: float = _breath_lasts()
+	player.stamina.spend(delta / (feel.kick_seconds * lasts / feel.breath_seconds if kicking
+			else lasts))
+	_need = 1.0 - clampf(breath * lasts / feel.warning_seconds, 0.0, 1.0)
+	if _is_spent() and not helped:
 		helped = true
 		breath_spent.emit()
 
 
-## How near the end of a breath they are: 0 plenty, 1 none.
+# How long a full ring lasts them down there, in seconds, not kicking.
+func _breath_lasts() -> float:
+	return feel.breath_seconds * (feel.gear_breath if feel.diving_gear else 1.0)
+
+
+# Out of breath, and the sea won't let them stay down like that.
+func _is_spent() -> bool:
+	return player.stamina.is_winded and feel.breath == ReefFeel.Breath.GENEROUS
+
+
+# A crawl spends the ring. Floating gives it back as standing does on land, and paddling slowly.
+func _tire_on_top(crawls: bool, paddles: bool, delta: float) -> void:
+	if crawls:
+		player.stamina.spend(delta / feel.crawl_seconds)
+	else:
+		_rest(delta, feel.paddle_rest if paddles else 1.0)
+
+
+func _rest(delta: float, share: float) -> void:
+	if share > 0.0:
+		player.stamina.rest(delta, player.breath_pause, player.breath_refill_seconds / share)
+
+
+## How near the end of a breath they are, under the water: 0 plenty, 1 none.
 func need() -> float:
-	if feel.breath == ReefFeel.Breath.ENDLESS:
-		return 0.0
-	return 1.0 - clampf(breath * feel.breath_seconds / feel.warning_seconds, 0.0, 1.0)
+	return _need
 
 
 # Where there was open water overhead, every stride of the way in, so there's always a way out.

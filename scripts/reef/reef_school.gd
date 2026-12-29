@@ -28,7 +28,7 @@ const LONGEST_STEP: float = 0.4
 ## The surface is this far above the highest a fish goes, in metres.
 const UNDER_SURFACE: float = 0.18
 ## The swimmer is going hard above this speed, in metres a second.
-const HARD: float = 2.6
+const HARD: float = 2.4
 ## How long a fright lasts, in seconds.
 const FRIGHT: float = 2.6
 ## How long still before they come to look, in seconds.
