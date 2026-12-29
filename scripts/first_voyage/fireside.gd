@@ -53,6 +53,7 @@ func begin(hero: Player3D, food: Broth) -> void:
 		_hud.hide()
 	add_child(board)
 	board.build()
+	position -= basis * Board.PIT
 	_body = hero.get_node(^"Model") as Node3D
 	_rest = _body.transform
 	add_child(_hands)
@@ -71,8 +72,8 @@ func begin(hero: Player3D, food: Broth) -> void:
 	add_child(camera)
 	camera.near = 0.025
 	camera.fov = 48
-	camera.position = Vector3(-0.25, 1.119, 1.68)
-	camera.look_at(to_global(Vector3(0, 0.81, 0.26)))
+	camera.position = Vector3(-0.105, 1.25, 1.63)
+	camera.look_at(to_global(Vector3(0, 0.809, 0.28)))
 	camera.make_current()
 	add_child(_voice)
 	_layer.layer = 96
@@ -152,6 +153,7 @@ func _input(event: InputEvent) -> void:
 			_sound(HandCooking.PLOP)
 		elif not meal.seasoned:
 			meal.seasoned = true
+			board.pinch = 0.56
 			_sound(WOOD, 1.5)
 			changed.emit()
 	elif meal.heating and event.is_action_pressed(&"jump"):
@@ -193,14 +195,22 @@ func _process(delta: float) -> void:
 	_taste = maxf(0, _taste - delta)
 	_beat = maxf(0, _beat - delta)
 	heat = 1.85 if _beat > 0 and not meal.ready() else 1.0
+	if _ladle > 0.0 and _ladle <= delta:
+		board.stream.clear()
 	_ladle = maxf(0.0, _ladle - delta)
 	_slide = maxf(0.0, _slide - delta)
 	var high: bool = meal.heating or meal.water >= 1 or _pouring or board.tilt > 0
-	var eye := Vector3(-0.25, 1.119, 1.68)
-	var aim := Vector3(0, 0.81, 0.26)
+	var eye := Vector3(-0.105, 1.25, 1.63)
+	var aim := Vector3(0, 0.809, 0.28)
 	if _close and (not _served or _ladle > 0):
-		eye = Vector3(0, 1.87, 0.85) if high else Vector3(-0.06, 1.145, 1.306)
-		aim = Vector3(0, 0.61, 0.295) if high else Vector3(-0.05, 0.742, 0.46)
+		eye = Vector3(0, 2.10, 1.03) if high else Vector3(-0.06, 1.145, 1.306)
+		aim = Vector3(0, 0.68, 0.104) if high else Vector3(-0.05, 0.742, 0.46)
+		if _ladle > 0:
+			eye = Vector3(0.17, 2.05, 1.14)
+			aim = Vector3(0.19, 0.697, 0.324)
+		elif meal.heating and _slide <= 0.0:
+			eye = Vector3(-0.09, 1.654, 0.84)
+			aim = Vector3(0.03, 0.809, -0.088)
 	var weight: float = 1.0 - exp(-delta * 5.6)
 	camera.position = camera.position.lerp(eye, weight)
 	var target: Basis = Basis.looking_at(aim - eye)
@@ -245,20 +255,12 @@ func _process(delta: float) -> void:
 		var fillet: Node3D = board.fish.back()
 		var t: float = 1.0 - _slide / 0.65
 		fillet.show()
-		fillet.position = Vector3(-0.13, 0.607, 0.61).lerp(Vector3(0, 0.63, 0), t)
+		fillet.position = Vector3(-0.13, 0.607, 0.61).lerp(Board.PIT + Vector3(0, 0.658, 0), t)
 		fillet.position.y += 0.21 * sin(PI * t)
 	if _ladle > 0:
 		var portion: int = 0 if _ladle > 0.8 else 1
 		var phase: float = (1.6 - _ladle) / 0.8 - portion
-		board.spoon.show()
-		board.liquid.show()
-		var to_bowl: float = smoothstep(0.0, 0.63, phase) * (1.0 - smoothstep(0.7, 1.0, phase))
-		board.spoon.position = Vector3(0.04, 0.62, 0).lerp(board.bowls[portion].position, to_bowl)
-		board.spoon.position.y += 0.18 * sin(PI * phase)
-		board.spoon.rotation.z = -to_bowl * 0.95
-		board.bowls[portion].visible = phase > 0.65
-		if portion == 0:
-			board.bowls[1].hide()
+		board.serve_portion(portion, phase, delta)
 	_label.visible = _ladle <= 0 and _slide <= 0
 	_label.text = _words()
 	_label.reset_size()
