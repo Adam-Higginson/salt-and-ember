@@ -8,6 +8,8 @@ const SEALS: Dictionary[String, Color] = {
 	"pitch": Color("#241f2e"),
 }
 
+const Repairs = preload("res://scripts/first_voyage/repair/three_repairs.gd")
+var repairs: Repairs
 var _found: bool = false
 var _seal: String = ""
 
@@ -34,7 +36,7 @@ func discover() -> bool:
 
 ## Spend the held material only when this returns true.
 func apply_patch(material: String) -> bool:
-	if not _found or is_repaired() or not SEALS.has(material):
+	if repairs != null or not _found or is_repaired() or not SEALS.has(material):
 		return false
 	_seal = material
 	_refresh()
@@ -46,7 +48,7 @@ func is_discovered() -> bool:
 
 
 func is_repaired() -> bool:
-	return not _seal.is_empty()
+	return repairs.ready() if repairs != null else not _seal.is_empty()
 
 
 func patch_material() -> String:
@@ -54,10 +56,16 @@ func patch_material() -> String:
 
 
 func snapshot() -> Dictionary:
-	return {"discovered": _found, "patch": _seal}
+	var state: Dictionary = {"discovered": _found, "patch": _seal}
+	if repairs != null:
+		state["repairs"] = repairs.snapshot()
+	return state
 
 
 func restore(data: Dictionary) -> void:
+	if repairs != null:
+		var parts: Dictionary = data.get("repairs", {})
+		repairs.restore(parts)
 	var saved: Variant = data.get("patch", "")
 	_seal = str(saved) if saved is String and SEALS.has(saved) else ""
 	_found = is_repaired() or data.get("discovered", false) == true
@@ -67,9 +75,9 @@ func restore(data: Dictionary) -> void:
 func _refresh() -> void:
 	if not is_node_ready():
 		return
-	_leak.visible = not is_repaired()
+	_leak.visible = not is_repaired() if repairs == null else (repairs.fitted & 2) == 0
 	_water.emitting = _leak.visible
-	_patch.visible = is_repaired()
+	_patch.visible = is_repaired() and repairs == null
 	if _patch.visible:
 		var finish: StandardMaterial3D = _patch.material_override as StandardMaterial3D
 		finish.albedo_color = SEALS[_seal]

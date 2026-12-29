@@ -1,0 +1,90 @@
+extends GameTestSuite
+const Film = preload("res://scripts/first_voyage/lantern_watch.gd")
+
+
+func test_missed_splash_returning_and_fitting_early_salvage() -> void:
+	var island := load(Film.HOME) as PackedScene
+	assert_object(island).is_not_null()
+	var film: Film = auto_free(Film.new())
+	var runner: GdUnitSceneRunner = scene_runner(film)
+	film.cards.skip()
+	var opened: bool = await wait_for_signal(film.telescope_opened, 20.0)
+	assert_bool(opened).is_true()
+	if not opened:
+		return
+	var run := film.voyage as Film.Morning
+	hold_islanders_still(run.world)
+	run.book.prefix = "user://shoal_test_%d" % OS.get_process_id()
+	film._lower()
+	if not await wait_for_signal(film.departure.talk.started, 7.0):
+		fail("The twins never left the glass")
+		return
+	await _finish(runner, film.departure.talk)
+	await physics_ticks(runner, 61)
+	assert_bool(run._ready_to_play).is_true()
+	assert_bool(run.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
+	assert_bool(run.days.pages.written.has(DayPages.CHART)).is_true()
+	run._place(run.room.to_global(Vector3(-1.22, 0.08, 1.4)))
+	await physics_ticks(runner, 6)
+	run._use()
+	if run.tinderbox:
+		run._use()
+	await _finish(runner, run.talk)
+	assert_bool(run.hung).is_true()
+	assert_int(run.stage).is_equal(run.Stage.HORN)
+	run._watch()
+	var back := InputEventAction.new()
+	back.action = &"menu_back"
+	back.pressed = true
+	run._input(back)
+	assert_bool(run.viewing).is_false()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_int(run.stage).is_equal(run.Stage.HORN)
+	run._watch()
+	run._process(10)
+	assert_bool(run.days.pages.written.has(DayPages.ROCKS)).is_true()
+	run._input(back)
+	await _finish(runner, run.talk)
+	assert_int(run.stage).is_equal(run.Stage.BEACH)
+	run._gather(&"wax")
+	run._place(DayRowing.WEST_PIER)
+	await physics_ticks(runner, 6)
+	run._use()
+	await _finish(runner, run.talk)
+	assert_bool(run.hull.is_discovered()).is_true()
+	assert_bool(run.days.pages.written.has(DayPages.REPAIRS)).is_true()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.hull.is_discovered()).is_true()
+	assert_int(run.hull.repairs.loose).is_equal(2)
+	assert_bool(run.hull.is_repaired()).is_false()
+	assert_bool(run.days.pages.written.has(DayPages.BOAT)).is_false()
+	# Choose the seam first, even though the first visible break is timber.
+	run._use()
+	for step: int in 20:
+		if run.talk.choices_waiting() > 0:
+			break
+		run.talk.press()
+		await physics_ticks(runner, 2)
+	assert_int(run.talk.choices_waiting()).is_greater(2)
+	run.talk.move_choice(1)
+	run.talk.press()
+	await _finish(runner, run.talk)
+	assert_int(run.hull.repairs.seen).is_equal(2)
+	assert_bool(run.days.pages.written.has(DayPages.LEADS[1])).is_true()
+	assert_bool(run.days.pages.written.has(DayPages.LEADS[0])).is_false()
+	run._use()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_int(run.hull.repairs.fitted).is_equal(2)
+	assert_int(run.hull.repairs.loose).is_zero()
+	assert_bool(run.parts.caulk.visible).is_true()
+	assert_bool(run.hull.is_repaired()).is_false()
+
+
+func _finish(runner: GdUnitSceneRunner, talk: Conversation) -> void:
+	for tick: int in 220:
+		if not talk.is_active():
+			break
+		talk.press()
+		await physics_ticks(runner, 2)
+	await physics_ticks(runner, 3)
+	assert_bool(talk.is_active()).is_false()

@@ -10,6 +10,7 @@ const LINES: Dictionary[StringName, String] = {
 	&"flagship": "Look at all that canvas! How many hands d’you reckon it takes to bring it down?",
 }
 
+var quiet_morning: bool = false
 var at_nest: bool = false
 var elapsed: float = 0.0
 var found: bool = false
@@ -41,6 +42,10 @@ func advance(delta: float, sight: StringName, direction: Vector2) -> void:
 			_say(&"six", "Five… six. I make it six ships. How many can you see?", 4.2)
 		else:
 			_say(&"six", "Six.", 1.65)
+		return
+	if quiet_morning:
+		if elapsed >= _until + 0.55 and _held >= 0.85 and LINES.has(sight) and not _spoken.has(sight):
+			_say(sight, LINES[sight], 5.2)
 		return
 	# Someone who already spotted the cutter never gets asked to find it again.
 	if not found and sight == &"cutter" and _held >= 0.52:

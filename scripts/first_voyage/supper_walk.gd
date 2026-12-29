@@ -83,6 +83,18 @@ func _grapple_available() -> bool:
 	return hull.is_repaired()
 
 
+func _opening_page() -> StringName:
+	return DayPages.SUPPER
+
+
+func _local_action() -> String:
+	return ""
+
+
+func _home_time() -> bool:
+	return true
+
+
 func begin_walk() -> void:
 	safe = player.global_position
 	_start = safe
@@ -157,7 +169,7 @@ func _offer_resume() -> void:
 				return
 		_ready_to_play = true
 		_afternoon()
-	_write(DayPages.SUPPER)
+	_write(_opening_page())
 
 
 func _shelf_view(active: bool) -> void:
@@ -343,7 +355,7 @@ func _update_outing() -> void:
 		if clem.global_position.distance_to(player.global_position) < 4.5:
 			_shown_stick = true
 			clem.head.say_now("Hear that knocking? I’ve got a stick for you.")
-	if _outing_done() and days.clock.minutes() < BELL \
+	if _home_time() and _outing_done() and days.clock.minutes() < BELL \
 			and not _return_invited and _can_hear_call():
 		_return_invited = true
 		clem.head.say_now("Come up and see what we’ve made before supper!")
@@ -389,7 +401,7 @@ func _play_by_the_water() -> void:
 	if gap > 9.5:
 		return
 	var p: Vector3 = pool.to_local(player.global_position)
-	if _stop == 4 and not _hinted and gap < 5.0:
+	if _home_time() and _stop == 4 and not _hinted and gap < 5.0:
 		_hinted = true
 		clem.face_towards(BayFrame.point(13, 14, -1))
 		if reef.chest.is_opened():
@@ -463,7 +475,7 @@ func _physics_process(delta: float) -> void:
 	var returned: bool = _return_invited and here.distance_to(Hut.Den.ENTRY) < 7.0 \
 			and finds.carried == 0
 	var sunset: bool = days.clock.minutes() >= BELL and (not lunch.simmering or here.distance_to(lunch.pot) > 3.0)
-	if not _bell and _leg < Leg.GARDEN and (_wants_home or at_gate or returned or sunset) \
+	if _home_time() and not _bell and _leg < Leg.GARDEN and (_wants_home or at_gate or returned or sunset) \
 			and _can_hear_call():
 		_wants_home = false
 		if days.clock.minutes() < BELL:
@@ -480,7 +492,7 @@ func _physics_process(delta: float) -> void:
 	elif _leg == Leg.STAIRS and not _walker.is_walking:
 		_leg = Leg.WOOD
 		_idle = 48.0
-		if distance < 6.5 and not _bell:
+		if _home_time() and distance < 6.5 and not _bell:
 			clem.head.say_now("See the green on the floor? Let’s try the foot of the falls.")
 	elif _leg == Leg.WOOD:
 		_ramble(delta)
@@ -1225,7 +1237,7 @@ func _process(delta: float) -> void:
 		_detector.focused = null
 		_detector.clear_busy()
 	else:
-		if _beside_clem() or pool.on_bank() or pool.near_coin() or inside or _at_step() \
+		if not _local_action().is_empty() or _beside_clem() or pool.on_bank() or pool.near_coin() or inside or _at_step() \
 				or finds.target(player.global_position) >= 0 or not wreck.action().is_empty() \
 				or not lunch.action().is_empty() or finds.at_hammock(player.global_position) \
 				or finds.at_workbench(player.global_position):

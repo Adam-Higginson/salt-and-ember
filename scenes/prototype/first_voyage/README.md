@@ -1,10 +1,34 @@
 # First Voyage · Woodland Bay · local preview
 
-[Planned opening: the stranded lantern](stranded-lantern.md) covers the seven proposed phases. The play instructions below describe the current build.
+## The stranded lantern · phases 1 and 2
 
-## Supper at the oak
+Open `scenes/prototype/first_voyage/supper_watch.tscn` and choose Run Current
+Scene. This local rehearsal has separate `first_voyage_lantern` slots. The
+[seven-phase plan](stranded-lantern.md) describes the subsequent work.
 
-1. In this worktree, open `scenes/prototype/first_voyage/supper_watch.tscn` in
+1. Count ships with Clem or skip the cards and lower the glass right away.
+   Head down the winding stairs and help with the chart. Alternatively leave
+   the clearing first. The horn should interrupt you before the bridge.
+2. Look through the glass again from the den table or the crow’s nest. Back
+   out early and try again, or ask Clem what happened. Look for the cold
+   lantern on Gull’s Rest. Suggest taking the boat.
+3. Look for Gran’s recipe and the tinderbox by the chart. Check the unread
+   recipe icon, then follow the stream to the red boat. Try the wood gate
+   on the way. It should stay shut. No clawshots or sunset deadline.
+4. Try launching from the pier. Look at one fault, open the journal and
+   check that only the clue you learned is written there. Save and reload.
+   This is the end of the directed review.
+5. For repair testing only, wax comes straight from the meadow hives,
+   getting close to the wreck after feeding the crab yields timber, and
+   the existing underwater chest awards the rowlock alongside the shell.
+   Inspect and fit each at the pier. Try early gathering and different orders.
+   Each repair should persist. Rowing is the existing prototype beyond here.
+   The smoke puzzle, redesigned wreck and dive, lantern recovery, and new
+   supper handoff come in later phases.
+
+## Supper at the oak · previous rehearsal
+
+1. In this worktree, open `scenes/prototype/first_voyage/supper_rehearsal.tscn` in
    Godot 4.7 and choose Run Current Scene. Let the last illustration dissolve.
    The glass should stay on the beacon until you move it.
 2. Let Clem count. Pan left and a little up to the single mast with a bow

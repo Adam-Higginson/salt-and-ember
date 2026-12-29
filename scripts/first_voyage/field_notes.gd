@@ -15,6 +15,7 @@ var prompt: Label
 ## Somebody is speaking: the hints keep out of the way and come back afterwards.
 var talking: bool = false
 var note: Label
+var _sketch := TextureRect.new()
 var _addition: Label
 var _turning: Label
 var _written: DayPages
@@ -37,6 +38,9 @@ func _ready() -> void:
 	page.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	page.stretch_mode = TextureRect.STRETCH_SCALE
 	page.hide()
+	page.add_child(_sketch)
+	_sketch.position = Vector2(70, 208)
+	_sketch.hide()
 	_addition = Label.new()
 	page.add_child(_addition)
 	_addition.add_theme_font_override("font", load("res://assets/fonts/Kalam-Regular.ttf") as Font)
@@ -78,6 +82,17 @@ func read_pages(written: DayPages, when: String, shelf: String = "") -> void:
 func turn(by: int) -> void:
 	_open = clampi(_open + by, 0, _pages.size() - 1)
 	var spread: String = _written.spread(_pages[_open])
+	var leaf: StringName = _pages[_open]
+	_sketch.visible = leaf == DayPages.REPAIRS or leaf == DayPages.ROCKS or leaf in DayPages.LEADS
+	if _sketch.visible:
+		var ink := AtlasTexture.new()
+		ink.atlas = load(DayPages.BOAT_SPREAD) as Texture2D
+		ink.region = Rect2(50, 110, 655, 400)
+		if leaf == DayPages.ROCKS:
+			ink.region = Rect2(450, 139, 225, 89)
+		_sketch.texture = ink
+		_sketch.size = ink.get_size()
+		_sketch.position = Vector2(377, 440) - _sketch.size * 0.5
 	page.texture = load(spread) as Texture2D
 	_addition.position = BY_THE_BOAT if spread == DayPages.BOAT_SPREAD else ON_ITS_OWN
 	_addition.text = _shelf if _pages[_open] == &"shelf" else DayPages.WORDS[_pages[_open]]

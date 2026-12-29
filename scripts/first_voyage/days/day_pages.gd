@@ -29,7 +29,17 @@ const NET := &"bay_net"
 const STICK := &"bay_stick"
 const LUNCH := &"bay_lunch"
 const BAIT := &"bay_bait"
+const CHART := &"our_chart"
+const ROCKS := &"white_rocks"
+const REPAIRS := &"three_repairs"
+const LEADS: Array[StringName] = [&"salvage", &"comb", &"fork"]
 const WORDS: Dictionary[StringName, String] = {
+	CHART: "Just us two\n\nClem saved a corner of\nthe chart for my gulls.\nDown the oak stairs,\ninside our den.",
+	ROCKS: "Gull’s Rest\n\nA brass lantern on the\nwhite rocks! Just right\nfor our empty hook.\nFollow the stream to\nour red boat.",
+	REPAIRS: "Our red boat\n\nThe water came straight\nback in. Check the boards,\nthe seam and the fork\nthat holds the oar.",
+	&"salvage": "A split plank\n\nGood wood at the wreck.\nThe crab likes fish.\nTry the net by our pier.",
+	&"comb": "A leaking seam\n\nBeeswax will seal it.\nLook in the meadow\nbeyond the trees.",
+	&"fork": "The broken rowlock\n\nSpare in the sunken chest.\nFollow the striped fish.\nGran’s stock gives us\nlonger underwater.",
 	ARCH: "The hollow rock\n\nThe striped fish slipped\ndown the tunnel. I found\na moon shell in a chest\nby the drop. It’ll light\nour den at night.",
 	MORNING: "My half leaks\n\nClem’s going down to our\nbeach. Through the wood gate,\npast the den and down the\nsteps beside the falls.\nWe’ve got all day.",
 	FINDS: "Our den\n\nFit our finds at the den.\nThe shells sing or glow.\nThe glass goes in the\nwindow. Keep the brass\nfor Jo’s tomorrow.",
@@ -90,6 +100,8 @@ func to_read() -> Array[StringName]:
 
 
 func spread(page: StringName) -> String:
+	if page in LEADS or page in [CHART, ROCKS, REPAIRS]:
+		return PLAIN_SPREAD
 	if page in [FLOWERS, NET, BAIT, STICK, LUNCH, ARCH, MORNING, FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
 		return PLAIN_SPREAD
 	if SPREADS.has(page):
