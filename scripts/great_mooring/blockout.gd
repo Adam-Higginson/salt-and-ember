@@ -4,6 +4,14 @@ extends Node3D
 
 const Finish = preload("res://scripts/great_mooring/finish.gd")
 const CURRENT: Shader = preload("res://shaders/great_mooring/current.gdshader")
+const MODEL_MAW: String = "res://assets/third_party/tripo/great_mooring/maw.glb"
+const MODEL_CLAW: String = "res://assets/third_party/tripo/great_mooring/claw.glb"
+const MODEL_BASALT: String = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+const MODEL_FERN: String = "res://assets/third_party/tripo/great_mooring/fern.glb"
+const MODEL_OAK: String = "res://assets/third_party/tripo/great_mooring/oak.glb"
+const MODEL_LANTERN: String = "res://assets/third_party/tripo/great_mooring/lantern.glb"
+const MODEL_VALVE: String = "res://assets/third_party/tripo/great_mooring/valve.glb"
+const MODEL_PILLAR: String = "res://assets/third_party/tripo/great_mooring/pillar.glb"
 const OAK: Color = Color("a27252")
 const END: Color = Color("6f4938")
 const BOARD: Color = Color("cc9968")
@@ -98,6 +106,34 @@ func ring(at: Vector3, radius: float, normal: Vector3, holder: Node3D = self) ->
 
 
 func _lamp(at: Vector3, reach: float) -> void:
+	var model: Node3D = prop(MODEL_LANTERN, at + Vector3.UP * 0.09, Vector3.ONE * 0.9)
+	if model:
+		for child: Node in model.find_children("*", "MeshInstance3D", true, false):
+			var mesh: MeshInstance3D = child as MeshInstance3D
+			var glass: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+			if glass:
+				glass = glass.duplicate() as StandardMaterial3D
+				# The bulb is inside the mesh. Let the coloured panes light themselves.
+				glass.albedo_color = Color("231e19")
+				glass.metallic = 0
+				glass.metallic_specular = 0
+				glass.emission_enabled = true
+				glass.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+				glass.emission_texture = glass.albedo_texture
+				glass.emission = Color("ffb75c")
+				glass.emission_energy_multiplier = 1.65
+				mesh.material_override = glass
+	else:
+		_lamp_frame(at)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.position = at
+	light.light_color = Color("ffae56")
+	light.light_energy = 3.1
+	light.omni_range = reach
+	add_child(light)
+
+
+func _lamp_frame(at: Vector3) -> void:
 	block(at, Vector3(0.32, 0.52, 0.32), GLOW)
 	for side: float in [-1.0, 1.0]:
 		block(at + Vector3.UP * side * 0.29, Vector3(0.43, 0.07, 0.43), IRON)
@@ -109,12 +145,6 @@ func _lamp(at: Vector3, reach: float) -> void:
 		var w: float = 0.46 - i * 0.088
 		block(at + Vector3.UP * (0.34 + i * 0.035), Vector3(w, 0.04, w), IRON)
 	block(at + Vector3.UP * 0.49, Vector3(0.085, 0.05, 0.085), GOLD)
-	var light: OmniLight3D = OmniLight3D.new()
-	light.position = at
-	light.light_color = Color("ffae56")
-	light.light_energy = 3.1
-	light.omni_range = reach
-	add_child(light)
 
 
 func coating(color: Color) -> Material:
@@ -164,3 +194,32 @@ func haze(at: Vector3, size: Vector2, density: float, axes: Basis = Basis.IDENTI
 	view.basis = axes
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(view)
+
+
+## Studio meshes are centred on the origin and normalized to a metre.
+## All puzzle bodies, targets and the fallback art work without the private pack.
+func prop(path: String, at: Vector3, dimensions: Vector3, yaw: float = 0.0,
+		parent: Node3D = self) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var scene: PackedScene = load(path) as PackedScene
+	if not scene:
+		return null
+	var model: Node3D = scene.instantiate() as Node3D
+	model.transform = Transform3D(Basis(Vector3.UP, yaw).scaled_local(dimensions), at)
+	if path in [MODEL_CLAW, MODEL_VALVE]:
+		# The underground mill has no sky reflection for polished metal.
+		for child: Node in model.find_children("*", "MeshInstance3D", true, false):
+			var mesh: MeshInstance3D = child as MeshInstance3D
+			var metal: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+			if metal:
+				metal = metal.duplicate() as StandardMaterial3D
+				metal.metallic = 0.23
+				metal.emission_enabled = true
+				metal.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+				metal.emission_texture = metal.albedo_texture
+				metal.emission = Color("ffd499")
+				metal.emission_energy_multiplier = 0.58
+				mesh.material_override = metal
+	parent.add_child(model)
+	return model

@@ -115,11 +115,14 @@ func _spillways() -> void:
 
 func _maw() -> void:
 	# Anglerfish-shaped stone pressure housing, pierced by an inspection tunnel.
+	var mask: Node3D = prop(MODEL_MAW, Vector3(0, 5.98, -0.38), Vector3(4, 8.7, 10.65),
+			-PI / 2)
 	var ridge: Color = Color("4b5a69")
-	relief(Vector3(0, 0, -0.66), [Vector2(-3.54, 4.05), Vector2(-3.83, 6.57),
-		Vector2(-2.25, 7.35), Vector2(-0.6, 7.0), Vector2(2.33, 7.52),
-		Vector2(4.28, 8.47), Vector2(3.39, 5.24), Vector2(3.08, 4.02),
-		Vector2(0.4, 3.97)], 3.9, SLATE)
+	if not mask:
+		relief(Vector3(0, 0, -0.66), [Vector2(-3.54, 4.05), Vector2(-3.83, 6.57),
+			Vector2(-2.25, 7.35), Vector2(-0.6, 7.0), Vector2(2.33, 7.52),
+			Vector2(4.28, 8.47), Vector2(3.39, 5.24), Vector2(3.08, 4.02),
+			Vector2(0.4, 3.97)], 3.9, SLATE)
 	relief(Vector3(0, 0, -0.43), [Vector2(-2.65, 3.78), Vector2(-2.31, 4.19),
 		Vector2(0, 4.27), Vector2(2.25, 4.19), Vector2(2.54, 3.75), Vector2(0, 3.89)], 2, ridge)
 	drum(SPOUT, 0.48, 1.4, IRON, Vector3.BACK)
@@ -130,29 +133,33 @@ func _maw() -> void:
 			Vector2(s * 2.36, 4.16), Vector2(s * 3.51, 5.52), Vector2(s * 3.15, 2.6),
 			Vector2(s * 3.66, 1.32), Vector2(s * 3.9, -1)], 3.9, ridge)
 		var eye: Vector3 = Vector3(1.87 * s, 5.54, -0.47)
-		drum(eye, 0.93, 0.52, Color("121d24"), Vector3.BACK)
-		hoop(eye + Vector3.BACK * 0.18, 1.12, 0.28, DARK, Vector3.BACK)
-		hoop(eye + Vector3.BACK * 0.27, 0.95, 0.16, PATINA, Vector3.BACK)
-		for i: int in 8:
-			var angle: float = i * PI * 0.25
-			var stud: Vector3 = Vector3(cos(angle), sin(angle), 0) * 0.87
-			block(eye + stud + Vector3.BACK * 0.35, Vector3.ONE * 0.07, GOLD)
+		if mask:
+			eye = Vector3(1.8 * s, 5.53, -0.25)
+		else:
+			drum(eye, 0.93, 0.52, Color("121d24"), Vector3.BACK)
+			hoop(eye + Vector3.BACK * 0.18, 1.12, 0.28, DARK, Vector3.BACK)
+			hoop(eye + Vector3.BACK * 0.27, 0.95, 0.16, PATINA, Vector3.BACK)
+			for i: int in 8:
+				var angle: float = i * PI * 0.25
+				var stud: Vector3 = Vector3(cos(angle), sin(angle), 0) * 0.87
+				block(eye + stud + Vector3.BACK * 0.35, Vector3.ONE * 0.07, GOLD)
 		var pupil: MeshInstance3D = relief(eye + Vector3.BACK * 0.31, [Vector2(0, 0.67),
 			Vector2(0.13, 0.31), Vector2(0.14, -0.21), Vector2(0, -0.67),
 			Vector2(-0.14, -0.21), Vector2(-0.13, 0.31)], 0.14, GLOW)
 		_eyes.append(pupil)
-	# Overlapping fins rise from the left cheek and continue across the brow.
-	for i: int in 5:
-		var blade: MeshInstance3D = relief(Vector3(-2.98, 2.28 + 0.74 * i, -0.89),
-				[Vector2(0, -0.65), Vector2(-0.79, 0.31), Vector2(-1.64, 0.78),
-				Vector2(-2.56, 1.01), Vector2(-1.64, 1.32), Vector2(-0.71, 1.07),
-				Vector2(0.4, 0.31)], 2.75, ridge if i % 2 == 0 else SLATE)
-		blade.scale = Vector3.ONE * (0.64 + 0.14 * i)
-	for i: int in 4:
-		relief(Vector3(-1.83 + 1.37 * i, 6.85, -1.47),
-				[Vector2(-0.46, -0.53), Vector2(-0.84, 0.73), Vector2(-1.73, 1.63),
-				Vector2(-0.74, 1.44), Vector2(0.94, 0.04), Vector2(0.83, -0.48)], 2.54, DARK)
-	moss(Vector3(-0.64, 7.1, -0.58), 1.8, 0.48)
+	if not mask:
+		# Overlapping fins rise from the left cheek and continue across the brow.
+		for i: int in 5:
+			var blade: MeshInstance3D = relief(Vector3(-2.98, 2.28 + 0.74 * i, -0.89),
+					[Vector2(0, -0.65), Vector2(-0.79, 0.31), Vector2(-1.64, 0.78),
+					Vector2(-2.56, 1.01), Vector2(-1.64, 1.32), Vector2(-0.71, 1.07),
+					Vector2(0.4, 0.31)], 2.75, ridge if i % 2 == 0 else SLATE)
+			blade.scale = Vector3.ONE * (0.64 + 0.14 * i)
+		for i: int in 4:
+			relief(Vector3(-1.83 + 1.37 * i, 6.85, -1.47),
+					[Vector2(-0.46, -0.53), Vector2(-0.84, 0.73), Vector2(-1.73, 1.63),
+					Vector2(-0.74, 1.44), Vector2(0.94, 0.04), Vector2(0.83, -0.48)], 2.54, DARK)
+		moss(Vector3(-0.64, 7.1, -0.58), 1.8, 0.48)
 	lamp(Vector3(0, 6.3, 2), Color("ffc486"), 11, 2.1)
 	_teeth = StaticBody3D.new()
 	add_child(_teeth)

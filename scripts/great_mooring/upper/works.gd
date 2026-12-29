@@ -25,7 +25,8 @@ func workshop() -> void:
 			var beam: Vector3 = Vector3(s * 9.85, 0, i * 4 - 10)
 			if (room_id == 3 and s > 0 or room_id == 4 and s < 0) and absf(beam.z) < 3:
 				continue
-			block(beam + Vector3.UP * 4, Vector3(0.6, 8, 0.6), OAK)
+			if not prop(MODEL_OAK, beam + Vector3.UP * 4, Vector3(4.4, 8, 4.4)):
+				block(beam + Vector3.UP * 4, Vector3(0.6, 8, 0.6), OAK)
 			footing(beam, 0.69)
 			for y: float in [4.3, 7.48]:
 				block(beam + Vector3.UP * y, Vector3(0.67, 0.32, 0.68), IRON)
@@ -225,6 +226,12 @@ func handwheel(hub: Vector3, radius: float) -> MeshInstance3D:
 	drum(hub - Vector3.BACK * 0.24, 0.155, 0.62, IRON, Vector3.BACK)
 	drum(hub + Vector3.BACK * 0.066, 0.13, 0.1, GOLD, Vector3.BACK)
 	drum(hub + Vector3.BACK * 0.128, 0.082, 0.037, IRON, Vector3.BACK)
+	var handle: MeshInstance3D = MeshInstance3D.new()
+	handle.position = hub
+	if prop(MODEL_VALVE, Vector3.ZERO, Vector3.ONE * radius * 2, -PI / 2, handle):
+		add_child(handle)
+		return handle
+	handle.free()
 	var hoop: TorusMesh = TorusMesh.new()
 	hoop.outer_radius = radius
 	hoop.inner_radius = radius - 0.102

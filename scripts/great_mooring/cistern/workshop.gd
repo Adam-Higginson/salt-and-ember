@@ -23,6 +23,7 @@ func build() -> void:
 	block(LAUNCH + Vector3.UP * 3.9, Vector3(0.21, 2.8, 0.21), IRON)
 	for side: float in [-1, 1]:
 		_stores(side)
+		prop(MODEL_FERN, Vector3(5.6 * side, 0.34, 8), Vector3.ONE * 0.87, -side)
 		var column: Vector3 = Vector3(side * 6.5, 0, 4)
 		block(column + Vector3.UP * 3, Vector3(0.58, 6, 0.58), END)
 		span(column + Vector3.UP * 3.6, column + Vector3(-2.4 * side, 6.3, 0),
@@ -45,18 +46,23 @@ func build() -> void:
 	_tool = Node3D.new()
 	_tool.position = BENCH + Vector3(0.18, 1.26, 0.12)
 	add_child(_tool)
-	drum(Vector3.ZERO, 0.15, 1.02, IRON, Vector3.RIGHT, _tool)
-	drum(Vector3.LEFT * 0.46, 0.1, 0.51, END, Vector3.RIGHT, _tool)
-	for x: float in [-0.67, -0.34, -0.19, 0.31, 0.43]:
-		drum(Vector3.RIGHT * x, 0.18, 0.065, GOLD, Vector3.RIGHT, _tool)
-	for i: int in 3:
-		var finger: Node3D = Node3D.new()
-		_tool.add_child(finger)
-		finger.rotation.x = TAU * i / 3
-		piece(Vector3(0.4, 0.095, 0.095), GOLD, Vector3(0.49, 0.19, 0),
-				finger).rotation.z = 0.51
-		piece(Vector3(0.26, 0.074, 0.074), GOLD, Vector3(0.77, 0.23, 0),
-				finger).rotation.z = -0.48
+	if prop(MODEL_CLAW, Vector3.ZERO, Vector3(1.43, 1.14, 1.53), PI / 2, _tool):
+		# The lower talon and the end of the grip both rest on the leather mat.
+		_tool.position = BENCH + Vector3(0.27, 1.297, 0.12)
+		_tool.rotation.z = 0.192
+	else:
+		drum(Vector3.ZERO, 0.15, 1.02, IRON, Vector3.RIGHT, _tool)
+		drum(Vector3.LEFT * 0.46, 0.1, 0.51, END, Vector3.RIGHT, _tool)
+		for x: float in [-0.67, -0.34, -0.19, 0.31, 0.43]:
+			drum(Vector3.RIGHT * x, 0.18, 0.065, GOLD, Vector3.RIGHT, _tool)
+		for i: int in 3:
+			var finger: Node3D = Node3D.new()
+			_tool.add_child(finger)
+			finger.rotation.x = TAU * i / 3
+			piece(Vector3(0.4, 0.095, 0.095), GOLD, Vector3(0.49, 0.19, 0),
+					finger).rotation.z = 0.51
+			piece(Vector3(0.26, 0.074, 0.074), GOLD, Vector3(0.77, 0.23, 0),
+					finger).rotation.z = -0.48
 	_tool.visible = not done("clawshot")
 	block(LAUNCH, Vector3(2.3, 0.05, 0.6), GOLD)
 	block(LAND + Vector3.UP * 3.7, Vector3(0.3, 3, 0.3), IRON)

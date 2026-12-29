@@ -105,7 +105,8 @@ func _entrance() -> void:
 		block(Vector3(side * 5.68, 2.8, 23.7), Vector3(2, 6, 7), STONE, Basis.IDENTITY, true)
 		block(Vector3(side * 3.46, -1.59, 23), Vector3(2.96, 3.14, 8.26), DARK)
 		var post: Vector3 = Vector3(side * 3.57, 0, 19.3)
-		block(post + Vector3.UP * 2.9, Vector3(0.51, 5.8, 0.56), OAK)
+		if not prop(MODEL_OAK, post + Vector3.UP * 2.9, Vector3(3.46, 5.8, 3.6)):
+			block(post + Vector3.UP * 2.9, Vector3(0.51, 5.8, 0.56), OAK)
 		block(post + Vector3.UP * 0.28, Vector3(0.59, 0.62, 0.61), DARK)
 		block(post + Vector3.UP * 0.64, Vector3(0.54, 0.14, 0.58), IRON)
 		moss(post + Vector3(0, 0.59, 0.3), 0.42, 0.23)

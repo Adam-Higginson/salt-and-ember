@@ -31,6 +31,9 @@ func build() -> void:
 		var ledge: Vector3 = Vector3(5.5 * side, 3.8, -5)
 		deck(ledge, 4.0, 2.6, true)
 		_balcony(ledge, side)
+		for z: int in [-3, 2]:
+			prop(MODEL_PILLAR, Vector3(6.53 * side, -0.43, z), Vector3(2.35, 2.5, 2.35))
+			prop(MODEL_FERN, Vector3(5.86 * side, 0.75, z + 0.38), Vector3.ONE, side)
 		_lamp(ledge + Vector3(0, 2.6, 0.5), 8)
 		span(ledge + Vector3.UP * 2.6, ledge + Vector3.UP * 6, 0.12, 0.12, END)
 	block(BRAKE, Vector3(1.7, 0.09, 1.7), GOLD)

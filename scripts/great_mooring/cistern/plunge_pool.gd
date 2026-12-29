@@ -23,6 +23,10 @@ func build() -> void:
 	deck(Vector3(4, 0, -6.5), 6, 8)
 	block(Vector3.DOWN * 0.46, Vector3(20, 0.3, 22), DEEP)
 	_falls()
+	for i: int in 3:
+		prop(MODEL_BASALT, Vector3(-2.8 + 1.44 * i, 0.12, -8.1),
+				Vector3(2.85, 3.4, 2.65), i * 1.67)
+		prop(MODEL_FERN, Vector3(-2.76 + i * 1.44, 1.12, -7.65), Vector3.ONE * 0.94, i)
 	_gallery()
 	lamp(Vector3(1.6, 5.9, -5.5), Color("ffd397"), 8, 2.1)
 	lamp(Vector3(4.6, 2.8, -7), Color("ffae62"), 7.5, 1.8)

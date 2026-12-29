@@ -25,6 +25,10 @@ func build() -> void:
 	var cave: Grotto = Grotto.new()
 	_crossing(cave)
 	_cliffs(cave)
+	for i: int in 6:
+		var z: float = 7.5 - i * 3.1
+		prop(MODEL_BASALT, Vector3(5.84, 0.35, z), Vector3(3.8, 3.7, 4.1), 0.23 * i)
+		prop(MODEL_FERN, Vector3(4.6, 1.86, z), Vector3(1.93, 1.53, 1.83), i * 1.72)
 	_roof(cave)
 	_daylight()
 	_cascade(cave)

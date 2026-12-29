@@ -38,6 +38,8 @@ func build() -> void:
 	for i: int in 2:
 		var side: float = -1 if i == 0 else 1
 		var base: Vector3 = Vector3(7 * side, 0, -5)
+		prop(MODEL_BASALT, Vector3(11.5 * side, 0, 8.5), Vector3(3.5, 3.7, 4.2), side)
+		prop(MODEL_FERN, Vector3(10.41 * side, 0.62, 9.33), Vector3.ONE * 1.6, side)
 		block(base, Vector3(3.4, 38, 3.4), SLATE)
 		for j: int in 5:
 			var plinth: Vector3 = base + Vector3.UP * (0.51 + 0.5 * j)

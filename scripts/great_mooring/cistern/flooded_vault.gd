@@ -41,6 +41,7 @@ func build() -> void:
 		block(Vector3(side * 5.65, 0, 4.05), Vector3(7.7, 0.45, 0.38), STONE)
 		for j: int in 3:
 			var foot: Vector3 = Vector3(side * 8.25, 0, 1 - 5 * j)
+			prop(MODEL_PILLAR, foot + Vector3.UP * 0.15, Vector3(2.35, 1.83, 2.35))
 			span(foot + Vector3.DOWN, foot + Vector3(-side * 1.6, 4, 0), 1.2, 1.12, STONE)
 			block(foot + Vector3(-side * 1.6, 4, 0), Vector3(1.5, 0.4, 1.5), END)
 			moss(foot + Vector3(-side * 0.45, 0.51, 0.56), 0.8, 0.38)

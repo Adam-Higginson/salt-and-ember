@@ -37,7 +37,8 @@ func build() -> void:
 		var column: Vector3 = Vector3(point.x, 0, point.y)
 		drum(column, 1.65, 40, SLATE)
 		barrier(column, Vector3(2.55, 20, 2.55))
-		_tide_mark(column + Vector3.DOWN * 0.57, 1.65)
+		if not prop(MODEL_PILLAR, column + Vector3.UP * 0.65, Vector3(3.65, 3.86, 3.65)):
+			_tide_mark(column + Vector3.DOWN * 0.57, 1.65)
 		var band: Vector3 = column + Vector3.UP * 2.26
 		drum(band, 1.73, 0.41, PATINA)
 		for edge: float in [-0.22, 0.22]:
