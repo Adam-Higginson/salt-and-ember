@@ -28,10 +28,14 @@ const BEES: StringName = &"home_page_bees"
 const BEE_CLUES: Array[StringName] = [
 	&"home_hives_asked", &"home_honey_green", &"home_bees_smoke_known", &"home_thyme_found",
 ]
+## Running until there was no breath left (#1182).
+const BREATH: StringName = &"home_page_breath"
+const OUT_OF_BREATH: String = "res://assets/journal/out_of_breath.png"
 const NIGHT: StringName = &"home_page_night"
 const LAMP_LIT: StringName = &"ship_page_lamp"
 const UNREAD: Dictionary[StringName, StringName] = {
 	NIGHT: &"home_unread_night",
+	BREATH: &"home_unread_breath",
 	ANSWER: &"home_unread_answer",
 	FLAG: &"home_unread_flag",
 	BRIAR: &"home_unread_briar",
@@ -115,6 +119,8 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			# Unread only with the journal in hand: a first walk has none yet, and the
 			# book must still open at Clem's list when you get it.
 			record(state, CHAIN, state.is_set(&"home_journal"))
+		&"home_winded":
+			record(state, BREATH, state.is_set(&"home_journal"))
 		&"home_night_path":
 			record(state, NIGHT, state.is_set(&"home_journal"))
 		&"home_night_song":
@@ -213,6 +219,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, FLAG, false)
 	if state.is_set(&"home_chain_felt"):
 		record(state, CHAIN, false)
+	if state.is_set(&"home_winded"):
+		record(state, BREATH, false)
 	if state.is_set(&"home_quay_heard"):
 		record(state, ANSWER, false)
 	if state.is_set(&"home_night_song") or state.is_set(&"home_night_path"):
@@ -316,6 +324,12 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						+ "\nHe had nothing left after that. Then he had soup.")
 			CHAIN:
 				_chain(pages)
+			BREATH:
+				_pair(pages, entry, OUT_OF_BREATH, "Out of breath",
+						"I can run flat out for about a count of ten. Then my legs stop listening.",
+						"If I ease off before it's all gone, I can run again when I like."
+						+ "\nIf I run it right out, it's a jog until I've got all my breath back."
+						+ "\nI sounded like Nell's kettle.")
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",
 						"I thought it was a rock until it took a breath.",
