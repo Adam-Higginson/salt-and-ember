@@ -16,6 +16,7 @@ var _clem_side: int = -1
 var _travelling: bool = false
 var _capstan: Node3D
 var _turning: bool = false
+var _queued_turn: bool = false
 var _teeth: Array[MeshInstance3D] = []
 var _fracture: Node3D
 var _lift_light: OmniLight3D
@@ -91,14 +92,22 @@ func tick(_delta: float) -> void:
 		return
 	if not Input.is_action_pressed(&"interact") or not near(WINCH):
 		_turning = false
-	if done("restored") or (_turn and _turn.is_running()):
+	if not near(WINCH):
+		_queued_turn = false
+	if done("restored"):
+		return
+	var tapped: bool = _height < STEPS and use(WINCH, "Turn windlass · hold or tap")
+	if _turn and _turn.is_running():
+		if tapped and _turn.get_total_elapsed_time() >= 0.45:
+			_queued_turn = true
 		return
 	if _travelling and not (clem.get_node(^"Walker") as GroundWalker).is_walking:
 		(clem.get_node(^"Animator") as CrewAnimator).release_pose()
 		_travelling = false
 		_handles[_clem_side].rotation.x = 0.55
 		say("Clem has one lever. Pull the other.")
-	if _height < STEPS and (use(WINCH, "Turn windlass · hold or tap") or _turning):
+	if _height < STEPS and (tapped or _turning or _queued_turn):
+		_queued_turn = false
 		_turning = true
 		_height += 1
 		_turn = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
@@ -136,7 +145,6 @@ func _try_lever(side: int) -> void:
 		_seat_jaws(true)
 		follow = true
 		mark("restored")
-		player.camera_rig.shake(0.07, Vector3.UP)
 		say("The chain holds. A split runs through the link above. The lift rattles awake.", 6)
 
 
@@ -160,11 +168,16 @@ func _seat_jaws(animate: bool) -> void:
 		return
 	var tug: Tween = create_tween()
 	tug.tween_interval(0.36)
-	tug.tween_callback(_fracture.show)
+	tug.tween_callback(_jaw_contact)
 	tug.tween_interval(0.73)
 	tug.tween_callback(_pull_from_below)
 	tug.tween_property(_chain, "position:y", float(STEPS), 0.38).set_trans(Tween.TRANS_SINE)
 	tug.tween_property(_lift_light, "light_energy", 6.0, 0.4)
+
+
+func _jaw_contact() -> void:
+	_fracture.show()
+	player.camera_rig.shake(0.07, Vector3.UP)
 
 
 func _pull_from_below() -> void:

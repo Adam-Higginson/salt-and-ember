@@ -3,6 +3,7 @@ extends GameTestSuite
 
 const PREVIEW = preload("res://scenes/prototype/great_mooring/expedition.tscn")
 const Expedition = preload("res://scripts/great_mooring/expedition.gd")
+const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
 const Maw = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
 
 
@@ -41,6 +42,23 @@ func test_spillways_can_finish_after_room_reset_without_bait() -> void:
 	await physics_ticks(runner, 100)
 	assert_bool(trial.current.done("guardian")).is_true()
 	assert_bool(trial.current.done("fish")).is_false()
+
+
+func test_windlass_accepts_a_tap_just_before_the_ratchet_catches() -> void:
+	var trial: Expedition = auto_free(PREVIEW.instantiate())
+	trial.preview_room = 13
+	var runner: GdUnitSceneRunner = scene_runner(trial)
+	await physics_ticks(runner, 4)
+	await _use(runner, Chamber.WINCH + Vector3.BACK)
+	await physics_ticks(runner, 23)
+	await walk(runner, "interact", 1)
+	await physics_ticks(runner, 85)
+	await walk(runner, "interact", 1)
+	await physics_ticks(runner, 45)
+	await _use(runner, Chamber.LEFT + Vector3.BACK)
+	await physics_ticks(runner, 130)
+	await _use(runner, Chamber.RIGHT + Vector3.BACK)
+	assert_bool(trial.current.done("restored")).is_true()
 
 
 func _use(runner: GdUnitSceneRunner, at: Vector3) -> void:

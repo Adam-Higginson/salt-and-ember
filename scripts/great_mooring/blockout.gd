@@ -77,7 +77,7 @@ func span(a: Vector3, b: Vector3, width: float, depth: float, color: Color) -> v
 
 
 func drum(at: Vector3, radius: float, length: float, color: Color,
-		axis: Vector3 = Vector3.UP) -> void:
+		axis: Vector3 = Vector3.UP, holder: Node3D = self) -> void:
 	var mesh: CylinderMesh = CylinderMesh.new()
 	mesh.radial_segments = 24
 	mesh.height = length
@@ -89,10 +89,10 @@ func drum(at: Vector3, radius: float, length: float, color: Color,
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = mesh
 	view.transform = Transform3D(Basis(Quaternion(Vector3.UP, axis)), at)
-	add_child(view)
+	holder.add_child(view)
 
 
-func ring(at: Vector3, radius: float, normal: Vector3) -> void:
+func ring(at: Vector3, radius: float, normal: Vector3, holder: Node3D = self) -> void:
 	var mesh: TorusMesh = TorusMesh.new()
 	mesh.outer_radius = radius
 	mesh.inner_radius = radius * 0.68
@@ -106,7 +106,7 @@ func ring(at: Vector3, radius: float, normal: Vector3) -> void:
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = mesh
 	view.transform = Transform3D(Basis(Quaternion(Vector3.UP, normal)), at)
-	add_child(view)
+	holder.add_child(view)
 
 
 func _lamp(at: Vector3, reach: float) -> void:

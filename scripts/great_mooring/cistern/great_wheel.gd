@@ -12,6 +12,7 @@ const HOIST: Vector3 = Vector3(0, 5.5, 18.4)
 const RADIUS: float = 9.0
 
 var _cradle: AnimatableBody3D
+var _return_hook: Node3D
 var _rotor: Node3D
 var _arm: MeshInstance3D
 var _travel: float = 0.0
@@ -36,7 +37,7 @@ func build() -> void:
 		deck(Vector3(16.6 * side, 0, 10.1), 5.8, 13.2, true)
 		for i: int in 6:
 			block(Vector3(side * 18.7, i * 3.2 - 5.0, 0), Vector3(2, 0.55, 22), OAK)
-		_lamp(Vector3(side * 17.7, 2.5, 10), 9)
+		_lamp(Vector3(side * 17.7, 2.5, 7.6), 9)
 	door(EXIT)
 	door(WORKSHOP, PI)
 	door(HOIST, PI)
@@ -49,7 +50,10 @@ func build() -> void:
 		block(bank, Vector3(1.9, 0.08, 1.3), GOLD)
 		block(ledge + Vector3.UP * 5.5, Vector3(0.24, 11, 0.24), END)
 		_lamp(ledge + Vector3.UP * 3, 8)
-	ring(BOARDING + Vector3.UP * 2.4, 0.85, Vector3.RIGHT)
+	_return_hook = Node3D.new()
+	add_child(_return_hook)
+	_return_hook.hide()
+	ring(BOARDING + Vector3.UP * 2.4, 0.85, Vector3.RIGHT, _return_hook)
 	block(BOARDING, Vector3(1.5, 0.05, 3), GOLD)
 	ring(LANDING + Vector3.UP * 2.4, 0.85, Vector3.LEFT)
 	block(LANDING + Vector3.UP * 4.3, Vector3(0.27, 3.4, 0.27), END)
@@ -57,6 +61,7 @@ func build() -> void:
 	for side: float in [-1, 1]:
 		piece(Vector3(0.2, 2.7, 0.2), IRON, Vector3(0, 1.35, side * 1.75), _cradle)
 	piece(Vector3(0.38, 0.22, 3.7), GOLD, Vector3(0, 2.7, 0), _cradle)
+	ring(Vector3(0, 2.45, 0), 0.78, Vector3.RIGHT, _cradle)
 	piece(Vector3.ONE * 0.49, GLOW, Vector3(0, 2.45, 0), _cradle)
 	_arm = piece(Vector3(0.3, 0.3, 8), IRON, Vector3(-RADIUS, 2.7, 6), self)
 	# The axle and the cradle's suspension pin turn about the same centre.
@@ -73,6 +78,9 @@ func arrived() -> void:
 
 
 func tick(delta: float) -> void:
+	# The return catch is only usable from the gallery. Keep it out of the
+	# camera on the way from the workshop to the cradle.
+	_return_hook.visible = player.position.z > 13.5 and player.position.y > 5.0
 	if rescue(-3.5):
 		_released = false
 		_travel = 0.0

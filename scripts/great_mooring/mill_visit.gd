@@ -47,7 +47,7 @@ func arrived() -> void:
 	if done("restored"):
 		say("The wheel is turning. Follow the water back outside.", 6.0)
 	elif done("sluices") and done("balance"):
-		say("Both passages lead to the bridge.")
+		say("Go through either workshop. The glowing door at the back leads to the bridge.")
 	elif previous == 3 and done("sluices"):
 		say("The water is flowing. The weights still hold the wheel.")
 	elif previous == 4 and done("balance"):

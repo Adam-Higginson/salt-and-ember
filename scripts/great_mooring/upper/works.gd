@@ -6,6 +6,7 @@ const DOOR: Vector3 = Vector3(0, 0, -10.6)
 const HALL: Vector3 = Vector3(0, 0, 10.6)
 const SPLASH: Color = Color("86dae3")
 
+var _threshold: MeshInstance3D
 var _gate: MeshInstance3D
 var _walking: bool = false
 var _passage: Vector3
@@ -28,6 +29,8 @@ func workshop() -> void:
 			span(beam + Vector3.UP * 4.3, beam + Vector3(-s * 2.9, 7.2, 0), 0.42, 0.42, OAK)
 		for lane: float in [-1.0, 1.0]:
 			block(Vector3(s * 4, 0, lane * 8.1), Vector3(0.08, 0.02, 7.5), BOARD)
+	_threshold = piece(DOOR + Vector3(0, 1.95, -1.13), Vector3(3.6, 3.9, 0.18), GLOW)
+	_threshold.visible = both()
 	_gate = piece(DOOR + Vector3(0, 2, -0.82), Vector3(3.7, 4, 0.55), IRON)
 	for key: String in ["sluices", "balance"]:
 		var side: float = -1.0 if key == "sluices" else 1.0
@@ -70,6 +73,8 @@ func _service_walk() -> void:
 		block(jamb + Vector3.UP * 1.9, Vector3(0.6, 4.0, 0.46), END)
 		_lamp(jamb + Vector3(-side * 0.5, 2.35, 0), 6)
 		_lamp(low + edge + Vector3.UP * 1.3, 5)
+	# The door is an interaction. Stop the orbit camera inside the frame.
+	barrier(_passage + Vector3.UP * 2.0, Vector3(0.7, 5.0, 4.15))
 	block(_passage + Vector3.UP * 3.9, Vector3(0.6, 0.56, 4.15), OAK)
 	block(_passage + Vector3(side * 0.29, 1.8, 0), Vector3(0.14, 3.6, 3.1), Color("14232d"))
 	_shutter = piece(_passage + Vector3.UP * 1.8, Vector3(0.17, 3.6, 3.1), IRON)
@@ -77,7 +82,7 @@ func _service_walk() -> void:
 		_shutter.position.y += 3.8
 	if previous == 7 - room_id:
 		spawn = crown + Vector3.UP * 0.05
-		look = Vector3(5.8 * side, 0, 5.8)
+		look = Vector3(8.65 * side, 0, 7.5)
 
 
 func shell() -> void:
@@ -170,8 +175,12 @@ func release_bolt(key: String) -> void:
 	if not both():
 		create_tween().tween_property(_shutter, "position:y", 7.6, 1.1)
 	if both():
+		_threshold.show()
 		create_tween().tween_property(_gate, "position:y", 6.0, 1.2)
-		say("The wheel is turning! The bridge passage is open.")
+		if room_id == 3:
+			say("The bridge door is glowing behind the streams. Go around either end.", 6)
+		else:
+			say("The bridge door is glowing beyond the weights.", 6)
 	elif key == "balance":
 		say("The catch holds. The ramp on the left leads to the sluices.")
 	else:

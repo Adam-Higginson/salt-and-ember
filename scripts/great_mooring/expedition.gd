@@ -12,7 +12,7 @@ const PATHS: Array[String] = [
 ]
 const TITLES: Array[String] = [
 	"", "Behind the waterfall", "Mill Hall", "The sluice gates", "The counterweights",
-	"The broken bridge", "The plunge pool", "The lost gallery", "The keeper’s workshop",
+	"The crossing", "The plunge pool", "The lost gallery", "The keeper’s workshop",
 	"The great wheel", "The flooded vault", "The sunless lake", "The guardian’s nest",
 	"The chain chamber"
 ]

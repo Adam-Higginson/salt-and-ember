@@ -10,10 +10,13 @@ var _jets: Array[MeshInstance3D] = []
 var _seals: Array[MeshInstance3D] = []
 var _flood: MeshInstance3D
 var _shot: int = -1
+var _valves: Node3D
 
 
 func build() -> void:
 	vault(10, 12)
+	_valves = Node3D.new()
+	add_child(_valves)
 	deck(Vector3(0, 0, 7.75), 19, 7.5)
 	deck(Vector3(0, 0, -3.75), 3.5, 15.5, true)
 	door(EXIT)
@@ -35,11 +38,12 @@ func build() -> void:
 	if done("drained"):
 		_open.fill(true)
 		_flood.position.y = -3.4
+		_valves.position.y = 3.0
 	for i: int in 3:
 		var hook: Vector3 = _valve_point(i)
-		drum(hook + Vector3.UP * 2.8, 0.47, 4.75, STONE)
-		drum(hook + Vector3.UP * 0.76, 0.64, 0.45, IRON)
-		ring(hook, 0.72, Vector3.BACK)
+		drum(hook + Vector3.UP * 2.8, 0.47, 4.75, STONE, Vector3.UP, _valves)
+		drum(hook + Vector3.UP * 0.76, 0.64, 0.45, IRON, Vector3.UP, _valves)
+		ring(hook, 0.72, Vector3.BACK, _valves)
 		_jets.append(piece(Vector3(0.75, 5, 0.75), COLD, hook + Vector3(0, -2, -0.9), self))
 		_seals.append(piece(Vector3(1.45, 0.17, 0.32), GLOW, hook + Vector3.UP * 1.6, self))
 		block(_post(i), Vector3(1.8, 0.05, 0.85), GOLD)
@@ -60,6 +64,7 @@ func tick(delta: float) -> void:
 	if use(BACK_DOOR, "Return to the great wheel"):
 		go(9)
 	if done("drained"):
+		_valves.position.y = move_toward(_valves.position.y, 3.0, delta * 2.5)
 		_flood.position.y = move_toward(_flood.position.y, -3.4, delta * 1.3)
 		if use(EXIT, "Descend to the Sunless Lake"):
 			go(11)

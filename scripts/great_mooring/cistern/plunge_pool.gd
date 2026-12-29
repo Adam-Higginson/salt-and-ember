@@ -6,6 +6,7 @@ const BRAKE: Vector3 = Vector3(3.5, 4.55, -7.9)
 const WATCH: Vector3 = Vector3(-3, 4.55, -7.9)
 var _gate: Node3D
 var _called: bool = false
+var _view: Marker3D
 
 
 func build() -> void:
@@ -48,6 +49,7 @@ func tick(delta: float) -> void:
 	if rescue(-0.75):
 		return
 	if clem_arrived():
+		player.camera_rig.release_shot()
 		mark("answered")
 		say("Clem has the brake. The bars are lifting.")
 	if done("answered"):
@@ -56,4 +58,16 @@ func tick(delta: float) -> void:
 			go(7)
 	elif not _called and use(ARCH, "Knock on the bars", 3.0):
 		_called = true
+		_view = Marker3D.new()
+		add_child(_view)
+		_view.position = Vector3(1.2, 5, 3)
+		_view.look_at(Vector3(1.2, 3.1, -8))
+		_view.reset_physics_interpolation()
+		player.camera_rig.hold_shot(_view)
 		send_across(BRAKE)
+
+
+func _exit_tree() -> void:
+	if _view and is_instance_valid(player) and is_instance_valid(player.camera_rig):
+		if player.camera_rig.held_shot() == _view:
+			player.camera_rig.release_shot(true)

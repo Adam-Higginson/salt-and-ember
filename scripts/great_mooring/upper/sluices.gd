@@ -30,7 +30,7 @@ func build() -> void:
 			block(Vector3(0, 5.52, z), Vector3(14, 0.55, 0.33), OAK)
 	block(Vector3(0, 5.4, -3.5), Vector3(13, 0.27, 3.2), END)
 	block(Vector3(0, 0.06, -3.9), Vector3(13, 0.18, 2.7), WATER)
-	barrier(Vector3(0, 1.85, -3.9), Vector3(13, 3.7, 2.75))
+	barrier(Vector3(0, 3.1, -3.9), Vector3(13, 6.2, 2.75))
 	for i: int in 3:
 		var x: float = 4.5 * (i - 1)
 		var hub: Vector3 = _hub(i)
