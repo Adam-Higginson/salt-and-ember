@@ -187,6 +187,7 @@ func _stairs() -> void:
 
 
 func _afternoon() -> void:
+	lunch.set_supper(_bell or inside or morning)
 	days.clock.real_minutes_per_day = 64.0
 	if _bell or inside:
 		days.clock.pause(self)
@@ -394,7 +395,8 @@ func _play_by_the_water() -> void:
 		if reef.chest.is_opened():
 			clem.head.say_now("Hold it to your ear. Can you hear the sea?")
 		else:
-			clem.head.say_now("Those striped fish keep vanishing under the rock.")
+			clem.head.say_now("Follow the stripes through the rock!" if lunch.cooked else
+					"Those fish dive deep. Stock first? We’ll last longer down there.")
 	if _bell or _stop != 2 or _bet == 2 or not player.is_on_floor():
 		return
 	if _bet == 0 and p.y >= 7.36 and absf(p.x) > 2.85 and absf(p.x) < 6.2 and absf(p.z) < 5:

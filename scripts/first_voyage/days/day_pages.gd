@@ -30,7 +30,7 @@ const STICK := &"bay_stick"
 const LUNCH := &"bay_lunch"
 const BAIT := &"bay_bait"
 const WORDS: Dictionary[StringName, String] = {
-	ARCH: "The hollow rock\n\nThe striped fish slipped\nunder the arch. I found\na moon shell in the chest\non the other side. It’ll light\nour den at night.",
+	ARCH: "The hollow rock\n\nThe striped fish slipped\ndown the tunnel. I found\na moon shell in a chest\nby the drop. It’ll light\nour den at night.",
 	MORNING: "My half leaks\n\nClem’s going down to our\nbeach. Through the wood gate,\npast the den and down the\nsteps beside the falls.\nWe’ve got all day.",
 	FINDS: "Our den\n\nFit our finds at the den.\nThe shells sing or glow.\nThe glass goes in the\nwindow. Keep the brass\nfor Jo’s tomorrow.",
 	SUPPER: "Our window\n\nClem found green glass\nwhere the falls meet\nthe sand. Let’s finish\nour window. Ask Clem\nwhen it’s time for home.",
@@ -38,7 +38,7 @@ const WORDS: Dictionary[StringName, String] = {
 	NET: "In the shallows\n\nWade up to a shoal and\nsweep the net. Herring\nfor us and one to throw\npast the crab.",
 	BAIT: "A hungry crab\n\nWhile it eats a fish\nwe can slip past it to\nthe wreck. A stick won’t\nscratch that shell.",
 	STICK: "One good swing\n\nBack away when it lifts\nits fist. Swing while\nits knuckles are stuck\nin the ground.",
-	LUNCH: "Fish stock\n\nOne herring in boiling\nwater. Let it bubble for\neight seconds. Take it\noff at the gold ring.",
+	LUNCH: "Fish stock\n\nBoil one herring for\neight seconds. Serve on\ngold. Twice the breath\non dives until supper.",
 	TESS: "The wood gate\n\nNell needs thyme for the\nstew. Past the den, through\nthe wood gate. Ask Tess\nby the beans.",
 	THYME: "Tess’s garden\n\nPurple flowers beside the\nwatering can. Tess says to\ntake one sprig for Nell\nand leave the roots in.",
 	HOMEWARD: "Something familiar\n\nThe thyme smells like Gran’s\nkitchen. Over the bridge,\ndown the lane. Nell’s door\nis just past the waterwheel.",

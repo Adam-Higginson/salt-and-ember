@@ -18,6 +18,7 @@ enum State { LAND, SURFACE, UNDER, CLIMB }
 
 const ROUND_SPEED: float = 1.8
 const HIPS: float = 0.80
+const SWIM_RADIUS: float = 0.40
 const MIDDLE: float = 0.90
 const FLOATS_AT: float = 1.28
 const STANDS_AT: float = 0.98
@@ -75,6 +76,9 @@ const QUIET: Array[StringName] = [&"Reef_Hover", &"Reef_Glide", &"Reef_Sink", &"
 ## Optional inland surface. Return -INF outside the basin.
 var inland_level: Callable
 @export var feel: ReefFeel
+
+## Temporary meal effect, local to this swimmer. Never mutate the shared feel resource.
+var meal_breath: float = 1.0
 
 var state: State = State.LAND
 ## The way you're going, in metres a second.
@@ -152,7 +156,7 @@ func _ready() -> void:
 	process_physics_priority = 20
 	if feel == null:
 		feel = ReefFeel.new()
-	_round.radius = 0.40
+	_round.radius = SWIM_RADIUS
 	_model = player.get_node(^"Model") as Node3D
 	_body = player.get_node(^"Model/Character") as CharacterModel
 	_shape = player.get_node(^"Shape") as CollisionShape3D
@@ -971,7 +975,7 @@ func _breathe(delta: float) -> void:
 
 # How long a full ring lasts them down there, in seconds, not kicking.
 func _breath_lasts() -> float:
-	return feel.breath_seconds * (feel.gear_breath if feel.diving_gear else 1.0)
+	return feel.breath_seconds * meal_breath * (feel.gear_breath if feel.diving_gear else 1.0)
 
 
 # Out of breath, and the sea won't let them stay down like that.

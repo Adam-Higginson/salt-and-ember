@@ -17,6 +17,8 @@ var caught: bool = false
 var learned: bool = false
 var simmering: bool = false
 var cooked: bool = false
+var _swimmer: ReefSwimmer
+var _supper: bool = false
 var _player: Player3D
 var _tool: NetFishing
 var _shoal: Shoal
@@ -31,6 +33,7 @@ var _chime := AudioStreamPlayer3D.new()
 
 func setup(world: Node3D, hero: Player3D) -> void:
 	_player = hero
+	_swimmer = (world as ReefWaters).swimmer
 	_tool = world.get_node(^"NetFishing") as NetFishing
 	_tool.process_mode = Node.PROCESS_MODE_INHERIT
 	# The campaign's CoveCatch would set the first catch aside for Nell.
@@ -238,12 +241,22 @@ func use() -> String:
 	var stars: int = 3 if _seconds < STOCK.amount + GOLD else 2
 	simmering = false
 	cooked = true
+	if not _supper:
+		_player.stamina.refill()
+	set_supper(_supper)
 	_show_meal()
 	_sound(preload("res://assets/audio/ui/wood.wav"), 0.9)
 	var fighter := _player.get_node(^"Duellist") as Duellist
 	fighter.hearts.heal(stars)
 	Game.crafts.grant(Crafts.COOKING, &"bay_stock", Crafts.share_of_stars(stars), pot + Vector3.UP)
-	return "Two bowls of fish stock. One for each of us."
+	if _supper:
+		return "Two bowls of fish stock. One for each of us."
+	return "Fish stock! Twice the breath underwater until supper."
+
+
+func set_supper(called: bool) -> void:
+	_supper = called
+	_swimmer.meal_breath = 2.0 if cooked and not called else 1.0
 
 
 func snapshot() -> Dictionary:
@@ -257,6 +270,7 @@ func restore(state: Dictionary) -> void:
 	caught = state.get("caught", false)
 	learned = state.get("learned", false)
 	cooked = state.get("cooked", false)
+	set_supper(_supper)
 	simmering = state.get("simmering", false) and not cooked
 	_seconds = clampf(str(state.get("seconds", 0.0)).to_float(), 0.0, STOCK.amount + GOLD)
 	_show_meal()
