@@ -3,44 +3,63 @@ extends GameTestSuite
 ## breathing hole puts you down where it says, and none of it leans on the island's own files.
 
 const GARDEN: String = "res://scenes/prototype/intro/reef_garden.tscn"
+
 # As fast as anybody can swim, with a little over.
-const FASTEST: float = 5.6
+var _fastest: float = ReefFeel.new().kick_speed * 1.04
 
 
 func test_the_sea_far_out_is_stronger_than_a_swimmer_and_pushes_home() -> void:
 	for i: int in 16:
 		var way: Vector2 = Vector2.from_angle(TAU * i / 16.0)
 		var spot: Vector3 = Vector3(way.x * 230.0, -5.0, way.y * 230.0 + 20.0)
-		var push: Vector3 = ReefCurrents.boundary_at(spot)
-		assert_float(push.slide(Vector3.UP).length()).is_greater(FASTEST)
-		assert_float(push.dot(Vector3(0.0, 0.0, 20.0) - spot)).is_greater(0.0)
+		for geared: bool in [false, true]:
+			var push: Vector3 = ReefCurrents.boundary_at(spot, geared)
+			assert_float(push.slide(Vector3.UP).length()).is_greater(_fastest)
+			assert_float(push.dot(Vector3(0.0, 0.0, 20.0) - spot)).is_greater(0.0)
 
 
 func test_the_deep_lifts_harder_than_anybody_can_dive() -> void:
-	assert_float(ReefCurrents.boundary_at(Vector3(-15.0, -64.0, -90.0)).y).is_greater(FASTEST)
+	assert_float(ReefCurrents.boundary_at(Vector3(-15.0, -64.0, -90.0), true).y) \
+			.is_greater(_fastest)
+
+
+# Early on, the way into the Dark Cut is deeper than the sea lets anybody go, and the reef isn't.
+func test_without_diving_gear_the_sea_keeps_you_out_of_the_deep() -> void:
+	assert_float(ReefCurrents.boundary_at(ReefCut.MOUTH, false).y).is_greater(_fastest)
+	assert_float(ReefCurrents.boundary_at(ReefCut.MOUTH, true).length()).is_less(0.05)
+
+
+# The gear only ever opens the sea up.
+func test_diving_gear_never_makes_the_sea_push_harder() -> void:
+	for out: int in range(40, 200, 4):
+		for deep: int in range(1, 70, 6):
+			var spot: Vector3 = Vector3(-13.0, -deep, -out)
+			assert_float(ReefCurrents.boundary_at(spot, true).length()) \
+					.is_less_equal(ReefCurrents.boundary_at(spot, false).length() + 0.001)
 
 
 func test_the_reef_itself_is_still() -> void:
 	for spot: Vector3 in [Vector3(16.0, -2.0, -16.0), Vector3(-34.0, -8.0, -22.0),
 			Vector3(38.0, -1.0, 2.0), Vector3(-10.0, -4.0, -38.0)]:
-		assert_float(ReefCurrents.boundary_at(spot).length()).is_less(0.05)
+		assert_float(ReefCurrents.boundary_at(spot, false).length()).is_less(0.05)
 
 
 func test_the_edge_shows_before_the_sea_pushes_and_not_over_the_reef() -> void:
 	for i: int in 16:
 		var way: Vector2 = Vector2.from_angle(TAU * i / 16.0)
-		var seen_at: float = INF
-		var pushed_at: float = INF
-		for out: int in range(40, 260, 2):
-			var spot: Vector3 = Vector3(way.x * out, -1.0, way.y * out + 20.0)
-			if seen_at == INF and ReefEdge.closeness(spot) > 0.1:
-				seen_at = out
-			if pushed_at == INF and ReefCurrents.boundary_at(spot).length() > 0.5:
-				pushed_at = out
-		assert_float(pushed_at).is_less(INF)
-		assert_float(seen_at).is_less(pushed_at)
+		for geared: bool in [false, true]:
+			var seen_at: float = INF
+			var pushed_at: float = INF
+			for out: int in range(40, 260, 2):
+				var spot: Vector3 = Vector3(way.x * out, -1.0, way.y * out + 20.0)
+				if seen_at == INF and ReefEdge.closeness(spot, geared) > 0.1:
+					seen_at = out
+				if pushed_at == INF and ReefCurrents.boundary_at(spot, geared).length() > 0.5:
+					pushed_at = out
+			assert_float(pushed_at).is_less(INF)
+			assert_float(seen_at).is_less(pushed_at)
 	for spot: Vector3 in [Vector3(16.0, -2.0, -16.0), Vector3(-34.0, -8.0, -22.0)]:
-		assert_float(ReefEdge.closeness(spot)).is_equal(0.0)
+		assert_float(ReefEdge.closeness(spot, false)).is_equal(0.0)
 
 
 func test_the_breathing_hole_lands_you_where_it_says() -> void:
@@ -67,13 +86,15 @@ func test_a_stream_pushes_along_itself_and_lets_go_outside() -> void:
 	assert_float(stream.push_at(Vector3(0.0, 0.0, -15.0)).z).is_less(-1.0)
 	assert_vector(stream.push_at(Vector3(stream.round + 1.0, 0.0, -15.0))).is_equal(Vector3.ZERO)
 	# Weaker than a swimmer, so nobody is ever held in one.
-	assert_float(stream.push_at(Vector3(0.0, 0.0, -15.0)).length()).is_less(3.3)
+	assert_float(stream.push_at(Vector3(0.0, 0.0, -15.0)).length()) \
+			.is_less(ReefFeel.new().swim_speed)
 
 
 func test_you_can_stop_and_look_in_a_gentle_stream_but_not_at_the_edge() -> void:
-	assert_float(ReefSwimmer.resting_drift(Vector3(1.3, 0.0, 0.0)).length()).is_less(0.05)
-	var strong: Vector3 = Vector3(0.0, 0.0, FASTEST)
-	assert_vector(ReefSwimmer.resting_drift(strong)).is_equal_approx(strong, Vector3.ONE * 0.01)
+	var kick: float = ReefFeel.new().kick_speed
+	assert_float(ReefSwimmer.resting_drift(Vector3(0.8, 0.0, 0.0), kick).length()).is_less(0.05)
+	var strong: Vector3 = Vector3(0.0, 0.0, _fastest)
+	assert_vector(ReefSwimmer.resting_drift(strong, kick)).is_equal_approx(strong, Vector3.ONE * 0.01)
 
 
 func test_a_lesson_not_taken_comes_back_and_then_leaves_you_be() -> void:

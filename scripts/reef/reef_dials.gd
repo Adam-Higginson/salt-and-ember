@@ -19,6 +19,9 @@ const SWIM: Array[Array] = [
 	["glide_drag", 0.1, 4.0, "Drag, gliding"], ["stop_drag", 0.1, 6.0, "Drag, stopping"],
 	["plunge_keeps", 0.0, 1.0, "Kept going in"], ["breach_speed", 2.0, 9.0, "Breach"],
 	["breath_seconds", 10.0, 180.0, "Breath (seconds)"],
+	["kick_seconds", 3.0, 60.0, "Breath, kicking"], ["crawl_seconds", 3.0, 60.0, "Breath, crawling"],
+	["paddle_rest", 0.0, 1.0, "Breath back, paddling"],
+	["gear_breath", 1.0, 5.0, "Breath, with the gear"],
 ]
 
 var reef: ReefWaters
@@ -45,6 +48,8 @@ func _ready() -> void:
 	_choice("Hour", ReefWaters.Hour.keys(), reef.hour, _pick_hour)
 	_choice("Go to", ReefWaters.Start.keys(), reef.start_at, _pick_start)
 	_choice("Breath", ReefFeel.Breath.keys(), reef.swimmer.feel.breath, _pick_breath)
+	var gear: CheckBox = _switch("Diving gear", reef.swimmer.feel.diving_gear, _wear_gear)
+	_dials.append(func() -> void: gear.set_pressed_no_signal(reef.swimmer.feel.diving_gear))
 	_title("The water")
 	for dial: Array in WATER:
 		_dial(dial, func() -> Resource: return reef.optics.look, _look_changed)
@@ -56,7 +61,7 @@ func _ready() -> void:
 	_choice("Specks", ["Off", "Few", "Good", "Many"], 2, _pick_specks)
 	_choice("Shade and caustics", ["Off", "Low", "Best"], 2, _pick_shade)
 	_choice("Coral and weed", ["Few", "Half", "All"], 2, _pick_growth)
-	_switch("Fish", _show_fish)
+	_switch("Fish", true, _show_fish)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -80,10 +85,15 @@ func _pick_hour(which: int) -> void:
 
 func _pick_start(which: int) -> void:
 	reef.go_to(which as ReefWaters.Start)
+	_reread()
 
 
 func _pick_breath(which: int) -> void:
 	reef.swimmer.feel.breath = which as ReefFeel.Breath
+
+
+func _wear_gear(on: bool) -> void:
+	reef.swimmer.feel.diving_gear = on
 
 
 func _pick_shafts(which: int) -> void:
@@ -144,11 +154,12 @@ func _choice(words: String, names: Array, now: int, picked: Callable) -> void:
 	_row(words, box)
 
 
-func _switch(words: String, set_to: Callable) -> void:
+func _switch(words: String, now: bool, set_to: Callable) -> CheckBox:
 	var box: CheckBox = CheckBox.new()
-	box.button_pressed = true
+	box.button_pressed = now
 	box.toggled.connect(set_to)
 	_row(words, box)
+	return box
 
 
 # [param dial] is the property, its least and most, and its words; [param whose] says which

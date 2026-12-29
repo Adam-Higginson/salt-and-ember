@@ -266,6 +266,11 @@ func _join_conversation() -> void:
 	conversation.set_aside.connect(back)
 
 
+## Whether whoever has the player's body lets their breath show: swimming, it isn't on its own feet.
+func show_breath_afloat(shown: bool) -> void:
+	_stamina_ring.afloat = shown
+
+
 func _refresh_play_parts() -> void:
 	var shown: bool = wants_play_parts()
 	_toolbar.visible = shown
