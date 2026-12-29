@@ -63,6 +63,19 @@ func test_sprinting_cannot_beat_clem_onto_the_breaking_span() -> void:
 	assert_bool(trip.current.done("separated")).is_true()
 
 
+func test_both_aisles_lead_past_the_streams_without_jumping() -> void:
+	var trip: Expedition = auto_free(PREVIEW.instantiate())
+	trip.preview_room = 3
+	var runner: GdUnitSceneRunner = scene_runner(trip)
+	await physics_ticks(runner, 5)
+	var hero: Player3D = trip.current.player
+	for side: float in [1.0, -1.0]:
+		place_player_3d(runner, Vector3(side * 6.2, 0.05, -1))
+		await physics_ticks(runner, 5)
+		await _move(runner, hero, Vector3(side * 6.2, 0, -8.5))
+		await _move(runner, hero, Vector3(0, 0, -10))
+
+
 func _move(runner: GdUnitSceneRunner, hero: Player3D, target: Vector3) -> void:
 	var reached: bool = await walk_to_3d(runner, hero, target, 330, 0.55)
 	assert_bool(reached).override_failure_message(

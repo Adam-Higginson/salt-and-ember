@@ -24,15 +24,15 @@ func build() -> void:
 		_brake.position.y = -0.06
 	for s: float in [-1.0, 1.0]:
 		block(BRAKE + Vector3(0.92 * s, 0.085, 0), Vector3(0.11, 0.025, 1.4), IRON)
-		block(Vector3(s * 6.8, 3.5, -3.9), Vector3(0.5, 7, 1), END)
-		_lamp(Vector3(s * 6.8, 2.6, -3.1), 8)
+		block(Vector3(s * 5.25, 3.5, -3.9), Vector3(0.5, 7, 1), END)
+		_lamp(Vector3(s * 5.25, 2.6, -3.1), 8)
 		for z: int in [-5, -2]:
 			block(Vector3(0, 5.52, z), Vector3(14, 0.55, 0.33), OAK)
-	block(Vector3(0, 5.4, -3.5), Vector3(13, 0.27, 3.2), END)
-	block(Vector3(0, 0.06, -3.9), Vector3(13, 0.18, 2.7), WATER)
-	barrier(Vector3(0, 3.1, -3.9), Vector3(13, 6.2, 2.75))
+	block(Vector3(0, 5.4, -3.5), Vector3(11, 0.27, 3.2), END)
+	block(Vector3(0, 0.06, -3.9), Vector3(11, 0.18, 2.7), WATER)
+	barrier(Vector3(0, 3.1, -3.9), Vector3(11, 6.2, 2.75))
 	for i: int in 3:
-		var x: float = 4.5 * (i - 1)
+		var x: float = 3.85 * (i - 1)
 		var hub: Vector3 = _hub(i)
 		block(hub + Vector3(0, -0.5, -0.55), Vector3(0.36, 1.55, 0.38), END)
 		drum(hub, 0.19, 0.9, IRON, Vector3.BACK)
@@ -41,9 +41,9 @@ func build() -> void:
 		_falls.append(piece(Vector3(x, 2.7, -3.45), Vector3(2.2, 5.25, 0.5), WATER))
 		_shutters.append(piece(Vector3(x, 4.33, -3), Vector3(2.7, 1.85, 0.26), BOARD))
 		for side: float in [-1.0, 1.0]:
-			block(Vector3(x + side * 1.55, 3, -3.1), Vector3(0.22, 6, 0.46), END)
-			if absf(x + side * 4.5) < 5.0:
-				span(hub + Vector3.UP * 0.32, Vector3(x + side * 4.5, 3.35, -2.9),
+			block(Vector3(x + side * 1.4, 3, -3.1), Vector3(0.22, 6, 0.46), END)
+			if absf(x + side * 3.85) < 5.0:
+				span(hub + Vector3.UP * 0.32, Vector3(x + side * 3.85, 3.35, -2.9),
 						0.07, 0.07, GOLD)
 		span(hub, Vector3(x, 3.35, -2.9), 0.08, 0.08, GOLD)
 		lamp(Vector3(x, 3.3, -0.5), SPLASH, 7, 2)
@@ -79,7 +79,7 @@ func tick(_delta: float) -> void:
 
 
 func _hub(i: int) -> Vector3:
-	return Vector3(4.5 * (i - 1), 1.0, -1.9)
+	return Vector3(3.85 * (i - 1), 1.0, -1.9)
 
 
 func _sync(animate: bool) -> void:
