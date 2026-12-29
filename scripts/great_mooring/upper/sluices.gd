@@ -8,9 +8,6 @@ const PRESSED_Y: float = -0.026
 const LINK: Array[int] = [3, 7, 6]
 const FULL: int = 7
 
-var _boards: ShaderMaterial
-var _entry_zoom: float
-var _entry_view: Vector3
 var _flow: int = 2
 var _shutters: Array[MeshInstance3D] = []
 var _falls: Array[MeshInstance3D] = []
@@ -53,23 +50,6 @@ func build() -> void:
 		span(hub, Vector3(hub.x, 3.35, -2.84), 0.036, 0.036, GOLD)
 		lamp(Vector3(hub.x, 3.3, -0.5), SPLASH, 5, 0.82)
 	_sync(false)
-
-
-func _dampen(mesh: MeshInstance3D, path: String) -> void:
-	if path != MODEL_DECK:
-		super._dampen(mesh, path)
-		return
-	if not _boards:
-		var oak: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
-		if not oak:
-			return
-		var paint: ShaderMaterial = Finish.surface(BOARD) as ShaderMaterial
-		_boards = ShaderMaterial.new()
-		_boards.shader = preload("res://shaders/great_mooring/sluice_deck.gdshader")
-		_boards.set_shader_parameter(&"paint", oak.albedo_texture)
-		_boards.set_shader_parameter(&"relief", oak.normal_texture)
-		_boards.set_shader_parameter(&"wash", paint.get_shader_parameter(&"brush"))
-	mesh.material_override = _boards
 
 
 func _headworks() -> void:
@@ -159,29 +139,8 @@ func _gate_bay(x: float) -> void:
 		block(Vector3(x + side * 1.61, 2.44, -3.36), Vector3(0.16, 4.68, 0.44), IRON)
 
 
-func _exit_tree() -> void:
-	if _entry_view.z == 0.0 or not is_instance_valid(player):
-		return
-	var rig: CameraRig = player.camera_rig
-	if not is_instance_valid(rig):
-		return
-	if is_equal_approx(rig.zoom, 5.24):
-		rig.zoom = _entry_zoom
-	rig.height = _entry_view.y
-	rig._own_fov = _entry_view.z
-	if is_equal_approx(rig.pitch, deg_to_rad(-5.0)):
-		rig.pitch = _entry_view.x
-
-
 func arrived() -> void:
-	if previous in [0, 2]:
-		var rig: CameraRig = player.camera_rig
-		_entry_view = Vector3(rig.pitch, rig.height, rig._own_fov)
-		_entry_zoom = rig.zoom
-		rig.zoom = 5.24
-		rig.height = 1.65
-		rig.pitch = deg_to_rad(-5.0)
-		rig._own_fov = 55.0
+	frame_workshop()
 	if not done("sluices"):
 		say("Get all three streams running. Someone needs to hold the brass brake.", 5)
 

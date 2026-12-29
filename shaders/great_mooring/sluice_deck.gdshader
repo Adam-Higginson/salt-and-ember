@@ -3,6 +3,7 @@ shader_type spatial;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D wash : repeat_enable, filter_linear_mipmap;
+uniform float spill = 1.0;
 varying vec3 point;
 
 void vertex() {
@@ -22,5 +23,5 @@ void fragment() {
 	SPECULAR = mix(0.26, 0.62, wet);
 	// The cool spill from the trough lights the wet wood between the lamps.
 	float reach = 1.0 - smoothstep(-2.5, 4.0, point.z);
-	EMISSION = vec3(0.018, 0.06, 0.077) * wet * reach;
+	EMISSION = vec3(0.018, 0.06, 0.077) * wet * reach * spill;
 }

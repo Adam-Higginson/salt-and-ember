@@ -63,9 +63,8 @@ func _ready() -> void:
 	elif room_id in [3, 4, 8]:
 		for side: float in [-1, 1]:
 			lamp(Vector3(side * 4, 4.4, -0.5), Color("ffb96c"), 10, 1.4)
-		if room_id in [4, 8]:
-			_roof_light(Vector3(4, 7.7, 2), Vector3(-1, 0, 5))
 		if room_id == 8:
+			_roof_light(Vector3(4, 7.7, 2), Vector3(-1, 0, 5))
 			lamp(Vector3(4.6, 3.2, 7.5), Color("ffb25e"), 6, 2.3)
 			lamp(Vector3(-2, 3, -9), Color("ffce6a"), 6, 4)
 	elif room_id == 9:
@@ -143,11 +142,11 @@ func lamp(at: Vector3, color: Color = GLOW, reach: float = 8.0, energy: float = 
 	add_child(light)
 
 
-func _roof_light(source: Vector3, target: Vector3) -> void:
+func _roof_light(source: Vector3, target: Vector3, energy: float = 0.29) -> void:
 	var beam_material: ShaderMaterial = ShaderMaterial.new()
 	beam_material.shader = preload("res://shaders/great_mooring/sunbeam.gdshader")
 	beam_material.set_shader_parameter(&"colour", Color("ffdfa3"))
-	beam_material.set_shader_parameter(&"energy", 0.29)
+	beam_material.set_shader_parameter(&"energy", energy)
 	beam_material.set_shader_parameter(&"flash", 0.65)
 	beam_material.set_shader_parameter(&"fade", 1.6)
 	var beam: CylinderMesh = CylinderMesh.new()

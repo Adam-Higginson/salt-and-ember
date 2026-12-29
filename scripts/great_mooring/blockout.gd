@@ -23,6 +23,10 @@ const MODEL_SLUICE_ROLLER: String = "res://assets/third_party/tripo/great_moorin
 const MODEL_SLUICE_HEADER: String = "res://assets/third_party/tripo/great_mooring/sluicebeam.glb"
 const MODEL_SLUICE_STAND: String = "res://assets/third_party/tripo/great_mooring/sluicestand.glb"
 const MODEL_GATE: String = "res://assets/third_party/tripo/great_mooring/gate.glb"
+const MODEL_WEIGHT: String = "res://assets/third_party/tripo/great_mooring/balancesinker.glb"
+const MODEL_TRACK: String = "res://assets/third_party/tripo/great_mooring/balancetrack.glb"
+const MODEL_BALLAST: String = "res://assets/third_party/tripo/great_mooring/balancecase.glb"
+const MODEL_PAN: String = "res://assets/third_party/tripo/great_mooring/balancepan.glb"
 const MODEL_CRATE: String = "res://assets/third_party/tripo/great_mooring/crate.glb"
 const MODEL_PULLEY: String = "res://assets/third_party/tripo/great_mooring/pulley.glb"
 const MODEL_SLAB: String = "res://assets/third_party/tripo/great_mooring/slab.glb"
@@ -292,7 +296,8 @@ func fit(path: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY,
 	if path in [MODEL_HUB, MODEL_BUCKET, MODEL_ARCH, MODEL_RAIL, MODEL_GATE, MODEL_PULLEY,
 			MODEL_SLAB, MODEL_BENCH, MODEL_LINK, MODEL_JAW, MODEL_ROOT, MODEL_WALL,
 			MODEL_PLATE, MODEL_BASKET, MODEL_FISH, MODEL_GRILLE, MODEL_SHELF,
-			MODEL_SLUICE_LEAF, MODEL_SLUICE_HEADER, MODEL_SLUICE_ROLLER, MODEL_SLUICE_STAND]:
+			MODEL_SLUICE_LEAF, MODEL_SLUICE_HEADER, MODEL_SLUICE_ROLLER, MODEL_SLUICE_STAND,
+			MODEL_WEIGHT, MODEL_BALLAST, MODEL_PAN]:
 		frame = Basis(Vector3.UP, -PI / 2.0)
 	var bounds: AABB = AABB()
 	var first: bool = true

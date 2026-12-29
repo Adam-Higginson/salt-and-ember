@@ -140,6 +140,8 @@ func _enter(id: int, prior: int) -> void:
 	current.travelled.connect(_request)
 	current.message_sent.connect(_say)
 	current.recorded.connect(_save)
+	# Keep the counterweight instructions off the plate studs and controls.
+	_notice.position.y = 35.0 if id == 4 else 174.0
 	_title.text = TITLES[id]
 	_title_time = 3.3
 	_remaining = 0
