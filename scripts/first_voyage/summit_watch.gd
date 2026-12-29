@@ -37,7 +37,10 @@ func advance(delta: float, sight: StringName, direction: Vector2) -> void:
 	if elapsed < 0.75:
 		return
 	if not _spoken.has(&"six"):
-		_say(&"six", "Five… six." if at_nest else "Six.", 1.65)
+		if at_nest:
+			_say(&"six", "Five… six. I make it six ships. How many can you see?", 4.2)
+		else:
+			_say(&"six", "Six.", 1.65)
 		return
 	# Someone who already spotted the cutter never gets asked to find it again.
 	if not found and sight == &"cutter" and _held >= 0.52:
@@ -53,7 +56,7 @@ func advance(delta: float, sight: StringName, direction: Vector2) -> void:
 		return
 	if not found and not _asked and elapsed >= 3.0:
 		_asked = true
-		_say(&"ask", "Hang on. There’s another one. Just the one mast." if at_nest else
+		_say(&"ask", "Hang on. Can you find a seventh? Just the one mast." if at_nest else
 				"Hang on… Can you see the little one? Just the one mast.", 4.1)
 		return
 	if elapsed < _until + 0.85 or elapsed < 3.0:

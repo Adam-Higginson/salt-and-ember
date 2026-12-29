@@ -1,9 +1,10 @@
 ~ start
-twin: That little one. Where d’you think she’s going?
+twin: Seven after all. Where d’you think that little one’s going?
 -> guess
 
 ~ horizon
-twin: Where d’you think they go, all those ships?
+twin: I counted six ships. I thought I saw a seventh, too.
+twin: Where d’you think they all go?
 -> guess
 
 ~ guess
@@ -13,21 +14,44 @@ twin: Where d’you think they go, all those ships?
 
 ~ follow
 twin: You’d have to take me. You row in circles on your own.
--> call
+-> rail
 
 ~ gran
 twin: She’d be right up at the front, wouldn’t she? Getting soaked.
--> call
+-> rail
 
 ~ away
 twin: Imagine waking up and having a different island outside your window.
--> call
+-> rail
 
-~ call
-nell: You two!
-@wait 2.93
-nell: Supper in a little while!
+~ rail
+twin: Come here a minute. I’ve been saving something to tell you.
+@wait 2.04
+twin: You know how Nell’s always said we’re too little to take the boat out on our own?
+- You asked her again, Clem? -> asked
+- What did she say this time? -> news
+
+~ asked
+twin: I waited till she’d had her tea.
+-> news
+
+~ news
 @wait 0.57
-twin: We’ve got ages.
-twin: Did you see what I found in the waterfall? It’s down in the den.
+twin: She said, “I reckon you twins are old enough now.”
+twin: Tomorrow we can mend the leak and go out. Just the two of us.
+- I want the first turn at the oars. -> row
+- I want to see our tree from the water. -> tree
+
+~ row
+twin: All right. I’ll sit up front and look for rocks.
+-> den
+
+~ tree
+twin: I wonder how far out we’ll still be able to see the flag.
+-> den
+
+~ den
+twin: Come down to our den. I’ve put that stone from the waterfall on the shelf.
+twin: I saved you the spot beside it. Let’s see what’s washed up on the beach.
+twin: When you fancy heading home, come and tell me. We’ll go together.
 -> END

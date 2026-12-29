@@ -1,5 +1,5 @@
 extends "res://scripts/first_voyage/summit_departure.gd"
-## Keep the two children together at the rail until Nell interrupts.
+## Leave the twins alone at the rail to plan tomorrow’s voyage.
 
 const Nest = preload("res://scripts/first_voyage/crows_nest.gd")
 const NELL: CharacterParts = preload("res://data/characters/cast/nell.tres")
@@ -7,14 +7,10 @@ const NELL: CharacterParts = preload("res://data/characters/cast/nell.tres")
 const CALL := "res://assets/third_party/characters/nell/clips/candidates/011/clip.glb"
 const EYE := Vector3(0.5, 1.22, -2.04)
 
-var _near: float
 var _at_rail: bool = false
-var _call_timer: SceneTreeTimer
 var _walkers: Dictionary[Node3D, CharacterModel] = {}
 var _moves: Array[Tween] = []
 var _nest: Node3D
-var _nell: CharacterModel
-var _calling: bool = false
 
 
 func stage(run: VoyageRun, shot: Camera3D, words: DialogueBox) -> void:
@@ -24,7 +20,8 @@ func stage(run: VoyageRun, shot: Camera3D, words: DialogueBox) -> void:
 	add_child(talk)
 	dialogue = &"supper_watch"
 	_nest = run.world.get_node(^"TwinsDen/CrowsNest") as Node3D
-	_stage_nell()
+	talk.cue.connect(_on_cue)
+	talk.set_aside.connect(_stop_walk.unbind(1))
 	run.clem.set_present(true)
 	run.clem.global_position = _nest.to_global(Vector3(1.04, 0.02, -0.21))
 	run.clem.face_towards(run.world.buoy.global_position)
@@ -35,38 +32,24 @@ func stage(run: VoyageRun, shot: Camera3D, words: DialogueBox) -> void:
 	run.player.camera_rig.set_process_unhandled_input(false)
 
 
-func _stage_nell() -> void:
-	talk.line_said.connect(_speaker_changed)
-	talk.cue.connect(_on_cue)
-	talk.set_aside.connect(_finish.unbind(1))
+## The call happens later, once supper is actually close. Feet are local to parent.
+static func make_caller(parent: Node3D, feet: Vector3, target: Node3D) -> CharacterModel:
 	if not ResourceLoader.exists(NELL.whole):
-		return
-	_nell = CharacterModel.new()
-	_nell.name = "NellAtTheOak"
-	_nell.parts_override = NELL
-	_nest.add_child(_nell)
-	_nell.position = Nest.START - Nest.DECK
-	var rail := Marker3D.new()
-	_nest.add_child(rail)
-	rail.position = EYE
-	_nell.look_at(Vector3(rail.global_position.x, _nell.global_position.y, rail.global_position.z))
-	_nell.watch = rail
+		return null
+	var nell := CharacterModel.new()
+	nell.name = "NellAtTheOak"
+	nell.parts_override = NELL
+	parent.add_child(nell)
+	nell.position = feet
+	var eye: Vector3 = target.global_position
+	eye.y = nell.global_position.y
+	if not eye.is_equal_approx(nell.global_position):
+		nell.look_at(eye)
+	nell.watch = target
 	if ResourceLoader.exists(CALL):
-		_nell.learn(&"Oak_Call", CALL)
-	talk.box.letter_typed.connect(_call_letter)
-	_nell.reset_physics_interpolation()
-
-
-func _call_letter(letter: String) -> void:
-	if _calling:
-		var face: ShapeFace = _nell.get_node_or_null(^"Face") as ShapeFace
-		if face != null:
-			face.speak_letter(letter)
-
-
-func _speaker_changed(speaker: Person) -> void:
-	if speaker != null and speaker.id == &"nell" and not _at_rail:
-		Audio.play_sound(&"nell_hey")
+		nell.learn(&"Oak_Call", CALL)
+	nell.reset_physics_interpolation()
+	return nell
 
 
 func _on_cue(cue: StringName, _args: PackedStringArray) -> void:
@@ -76,7 +59,7 @@ func _on_cue(cue: StringName, _args: PackedStringArray) -> void:
 	if ticket < 0:
 		return
 	if _at_rail:
-		await _leave(ticket)
+		await _turn_back()
 	else:
 		await _join(ticket)
 	talk.release(ticket)
@@ -137,46 +120,15 @@ func _join(ticket: int) -> void:
 		return
 	_stop_walk()
 	player.turn_towards(landing, 0.31)
-	if _nell == null:
-		return
-	_calling = true
-	_near = _camera.near
-	# Look through the overhanging fork for this reverse only.
-	_camera.global_position = _nest.to_global(EYE)
-	_camera.look_at(_nell.global_position + Vector3.UP * 0.98)
-	_camera.near = 8.3
-	_camera.fov = 11.0
-	if _nell.direct(&"Oak_Call", &"hold", 0.0, 0.16):
-		# The last pose looks up at the twins for as long as the player reads.
-		_call_timer = get_tree().create_timer(_nell.clip_length(&"Oak_Call"))
-		await get_tree().create_timer(0.91).timeout
-	else:
-		_nell.turn_head(1.0, 0.32)
 
 
-func _leave(ticket: int) -> void:
-	if _call_timer != null and _call_timer.time_left > 0.0:
-		await _call_timer.timeout
-	if not talk.is_holding(ticket):
-		return
-	if _calling:
-		_finish()
+func _turn_back() -> void:
 	_camera.global_position = _nest.to_global(Vector3(-0.08, 1.36, 0.7))
 	_camera.look_at(_nest.to_global(Vector3(0.53, 0.92, -1.48)))
 	_camera.fov = 44.0
 	_run.clem.face_towards(_run.player.global_position)
 	_run.player.turn_towards(_run.clem.global_position, 0.54)
 	await get_tree().create_timer(0.57).timeout
-
-
-func _finish() -> void:
-	_stop_walk()
-	if _calling:
-		_camera.near = _near
-		_calling = false
-	if _nell != null:
-		_nell.hide()
-
 
 
 func _pull_back(t: float) -> void:
