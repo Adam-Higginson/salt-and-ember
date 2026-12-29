@@ -1,0 +1,112 @@
+~ start
+twin: I put my waterfall stone under our flag. I want to remember the last day we were stuck on land.
+-> plans
+
+~ pool
+twin: See where the water spills over the edge? That’s where I got my stone. I went in up to here.
+-> plans
+
+~ sand
+twin: That crab comes running every time a stone skips across the water. Watch where it puts its claws.
+-> plans
+
+~ plans
+- Where shall we look? -> look
+- Let’s head home together. -> leave
+- What about tomorrow? -> sail
+- I’ll have a look around. -> END
+
+~ look
+twin: Try the sand by the foot of the falls. I’ll look by the water.
+twin: Bring back anything you like. Or just come and get me when you’ve had enough.
+-> END
+
+~ sail
+twin: First we patch the hole in our boat. Then we get to take her out. Just us.
+twin: I want to see what our tree looks like from out there.
+-> END
+
+~ leave
+twin: Come on, then. Back up past the den.
+-> END
+
+~ shell
+twin: Both halves! Here, hold it up to my ear.
+twin: I can hear you breathing.
+-> treasure
+
+~ glass
+twin: Look through it. Even the white tips on the waves go green.
+-> treasure
+
+~ compass
+twin: Look at the needle. That’s the little island out there. Gull’s Rest.
+twin: Think we could row that far tomorrow?
+-> treasure
+
+~ moon
+twin: It’s glowing through your pocket. You went all the way under that arch?
+-> treasure
+
+~ all
+twin: The two shells, the glass and that compass. You could open a shop.
+twin: Come here. Sight along the needle. See that island? Tomorrow, let’s try for Gull’s Rest.
+-> treasure
+
+~ treasure
+- What shall we do with it? -> keep
+- Let’s head home together. -> leave
+- How about the boat? -> sail
+- I’m going to stay a bit. -> END
+
+~ keep
+twin: Put what you like on our shelf under the flag. Keep the rest with you.
+twin: Tomorrow we can take the brass to Jo’s. Have you seen the little crab that walks?
+-> END
+
+~ call
+nell: You two! Stock’s on. I could use a hand with the fish.
+nell: Ask Tess for a sprig of thyme on your way, will you? By the wood gate.
+-> coming
+
+~ full
+twin: Both shells, the glass and that compass. See where the needle points? Gull’s Rest.
+twin: Tomorrow, let’s try for it. Shall we take the thyme back to Nell first?
+-> coming
+
+~ ready
+twin: Nell needs thyme for the stew. Tess grows it by the wood gate.
+-> coming
+
+~ coming
+- Show me the way, Clem. -> together
+- Just a little longer. -> stay
+- Go ahead. I’ll catch up. -> ahead
+
+~ together
+twin: Come with me. I’ll wait if you stop.
+-> END
+
+~ stay
+twin: All right. Come and talk to me when you’re ready.
+-> END
+
+~ ahead
+twin: I’ll be by the beans in Tess’s garden. Follow the path past the den and through the wood gate.
+-> END
+
+~ beans
+twin: There’s Tess by the beans. Ask her for a sprig of thyme for Nell.
+-> END
+
+~ sprig
+twin: See the watering can? The little purple flowers beside it. Just one sprig.
+-> END
+
+~ home
+twin: Across the bridge, past the mill and down to Nell’s. Come on, I’ll walk with you.
+-> END
+
+~ step
+twin: In we go. I’ll do the bread if you do the fish.
+-> END

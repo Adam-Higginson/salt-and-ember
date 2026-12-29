@@ -8,12 +8,17 @@
 2. Let Clem count. Pan left and a little up to the single mast with a bow
    light. Try another run skipping the cards and lowering the glass immediately.
    Both routes should offer a reply, with different questions from Clem.
-3. Pick a reply. Nell calls from below. Follow Clem to the rail in the film.
-   Check the view down to Nell, then the twins turning to each other. Try
-   advancing quickly and lingering on the supper line. Walk down the oak.
-4. Walk down the winding stairs. Stop, let Clem catch up or take a shortcut.
-   Head through the wood gate to the bean trellises. Read the supper journal
-   and talk to Tess. Try both replies on separate runs.
+3. Answer Clem at the rail. Listen for tomorrow's plans. After the camera
+   comes back, talk to Clem without moving. Ask to head home on one run.
+   On another, walk down the oak, look under the flag and explore the bay.
+   No find is required to leave.
+4. Check your purse after a find and reload. The brass should stay with you
+   even if you put the find on the shelf. With two in hand, approach opposite
+   ends of the shelf to choose which to leave. Try speaking to Clem while
+   walking, after one find and after the last (including the sunken chest).
+   Walk to the wood gate early or stay out until Nell calls at 18:40.
+   Try leaving together, asking Clem to go ahead or asking for longer.
+   Check the journal, reload, then speak to Clem again and head to Tess.
 5. Inspect a vegetable before and after speaking to Tess. Check the inventory,
    then reload. Vegetables should stay in their beds. Look for the bees: only the
    flowering thyme by the watering can is yours to pick, once, after Tess gives permission.

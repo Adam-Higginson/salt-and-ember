@@ -27,9 +27,9 @@ const FOLLOWED: StringName = &"followed"
 const WORDS: Dictionary[StringName, String] = {
 	ARCH: "The hollow rock\n\nThe striped fish slipped\nunder the arch. I found\na moon shell in the chest\non the other side. A spot\nfor it on our shelf.",
 	MORNING: "My half leaks\n\nClem’s going down to our\nbeach. Through the wood gate,\npast the den and down the\nsteps beside the falls.\nWe’ve got all day.",
-	FINDS: "Our shelf\n\nClem’s honey stone has\ncompany. We keep our finds\nunder the flag in the den.",
-	SUPPER: "Up in the oak\n\nClem and I were counting\nships when Nell called.\nThyme from Tess by the wood\ngate before supper. Plenty\nof daylight left.",
-	TESS: "By the garden gate\n\nClem remembered the thyme.\nI’ll ask Tess by the beans\nif we can pick some.",
+	FINDS: "Our shelf\n\nKeep a find or put it\nunder our flag in the den.\nThe brass is for Jo’s\nshop tomorrow.",
+	SUPPER: "Just us two\n\nTomorrow we fix the boat\nand sail alone! Today, a\nbeach find for our den.\nTalk to Clem when I want\nto head home.",
+	TESS: "The wood gate\n\nNell needs thyme for the\nstew. Past the den, through\nthe wood gate. Ask Tess\nby the beans.",
 	THYME: "Tess’s garden\n\nPurple flowers beside the\nwatering can. Tess says to\ntake one sprig for Nell\nand leave the roots in.",
 	HOMEWARD: "Something familiar\n\nThe thyme smells like Gran’s\nkitchen. Across the bridge,\npast the mill and down to\nNell’s for supper.",
 	KNIFE: "Grandad’s knife\n\nMy thumb fits the hollow\nin the handle. Nell’s got\nthe stock on. Cut the fish\non gold, then the thyme\ngoes in the pot.",

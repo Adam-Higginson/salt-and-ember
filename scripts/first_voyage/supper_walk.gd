@@ -1,6 +1,7 @@
 extends "res://scripts/first_voyage/island.gd"
 ## From the oak to supper. The player can take any shortcut or stay in the garden.
 
+const SupperCall = preload("res://scripts/first_voyage/supper_call.gd")
 const Pool = preload("res://scripts/first_voyage/oak_pool.gd")
 const Reef = preload("res://scripts/first_voyage/ribbon_reef.gd")
 const Prize = preload("res://scripts/first_voyage/voyage_prize.gd")
@@ -15,8 +16,14 @@ const GATE := Vector3(-22.45, 26.19, 58.65)
 const WAIT := Vector3(-21.4, 25.45, 56.14)
 const SECTION := "supper_walk"
 
+enum Company { LINGER, TOGETHER, AHEAD }
 enum Leg { RAIL, STAIRS, WOOD, GARDEN, HOME, STEP }
 
+var _company: Company = Company.LINGER
+var _wants_home: bool = false
+var _shared_all: bool = false
+var _last_find: int = -1
+var _lost_hint: float = 0.0
 var spotted: bool = false
 var morning: bool = false
 var _sleeping: bool = false
@@ -194,6 +201,9 @@ func _coast_path() -> PackedVector3Array:
 
 
 func _ramble(delta: float, distance: float) -> void:
+	if _bell and _company == Company.LINGER:
+		_walker.pause_for(0.14, player.global_position)
+		return
 	if _walker.is_walking:
 		return
 	_idle -= delta
@@ -294,6 +304,9 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 	if finds.close_up.current and player.is_walking:
 		finds.lower()
+	if talk.is_active() and not inside and not morning:
+		_walker.pause_for(0.12, player.global_position)
+		return
 	if not player.controls_enabled:
 		return
 	if not inside:
@@ -306,7 +319,9 @@ func _physics_process(delta: float) -> void:
 				and not world.swimmer.is_swimming() and player.is_on_floor():
 			var prize: StringName = _prizes.pop_front()
 			_save()
-			_present(prize)
+			await _present(prize)
+			if prize == &"moon_shell" and not morning and _leg < Leg.GARDEN and _complete():
+				notes.tell("Show Clem what you found. Ask about the compass.", 6.0)
 			return
 	if morning:
 		return
@@ -318,26 +333,36 @@ func _physics_process(delta: float) -> void:
 			clem.head.say_now("I saved you the window bed.")
 		return
 	var distance: float = here.distance_to(clem.global_position)
-	if not _bell and days.clock.minutes() >= BELL:
-		_bell = true
-		_afternoon()
-		if _leg < Leg.GARDEN:
-			finds._play("res://assets/third_party/elevenlabs/tower_bell/strike.ogg", -15.0)
-			notes.tell("The supper bell. Tess’s garden is by the wood gate.", 6.0)
-		_save()
 	var at_gate: bool = here.distance_to(GATE) < 4.25 or here.distance_to(Garden.TESS) < 5.5
-	if _leg < Leg.GARDEN and at_gate:
+	var due: bool = _wants_home or at_gate or days.clock.minutes() >= BELL
+	if not _bell and _leg < Leg.GARDEN and due and _can_hear_call():
+		_wants_home = false
+		_chat(&"call")
+		return
+	if _leg < Leg.GARDEN and not inside:
+		_lost_hint = maxf(0, _lost_hint - delta)
+		if _lost_hint <= 0.0 and distance > 15.0 and not world.swimmer.is_swimming():
+			_lost_hint = 35.0
+			if _stop == 6 or (_bell and _company == Company.AHEAD):
+				notes.tell("Tess’s beans are just through the wood gate.", 5.0)
+			elif _stop >= 3:
+				notes.tell("Clem’s down by the water. Talk to Clem to walk home.", 5.0)
+			elif _stop > 0:
+				notes.tell("Clem’s by the waterfall pool, below the den.", 5.0)
+			else:
+				notes.tell("Meet Clem at the den under the oak.", 5.0)
+	if _leg < Leg.GARDEN and at_gate and _bell:
 		# A player who jumps down can reach the farm first.
 		if distance > 12.0:
 			_rejoin(WAIT)
 		_ask()
-	if _leg == Leg.RAIL and here.distance_to(_start) > 0.65:
+	if _leg == Leg.RAIL and (here.distance_to(_start) > 0.65 or _company != Company.LINGER):
 		_stairs()
 	elif _leg == Leg.STAIRS and not _walker.is_walking:
 		_leg = Leg.WOOD
 		_idle = 48.0
-		if distance < 6.5:
-			clem.head.say_now("Bet you can’t find a better one. I left you room on the shelf.")
+		if distance < 6.5 and not _bell:
+			clem.head.say_now("There’s my stone, under the flag. Shall we look by the falls?")
 	elif _leg == Leg.WOOD:
 		_ramble(delta, distance)
 	elif _leg == Leg.GARDEN and garden.invited and player.toolbar.has_item(&"thyme"):
@@ -351,6 +376,9 @@ func _physics_process(delta: float) -> void:
 		_leg = Leg.STEP
 		clem.head.say_now("I can smell the fish from here.")
 		_save()
+	if _walker.is_walking and _leg < Leg.GARDEN and _company == Company.TOGETHER:
+		if distance > 6.0 and _behind_on_road(here):
+			_walker.pause_for(0.22, here)
 	if _walker.is_walking and _leg == Leg.HOME:
 		# Turn back at the near bridge post. Further on, wait only for a player
 		# behind us on the winding road. Straight-line distance to Nell is
@@ -393,7 +421,7 @@ func _rejoin(at: Vector3) -> void:
 
 
 func _ask() -> void:
-	clem.head.say_now("Oh! Nell wanted thyme. Could you ask Tess? She likes you better.")
+	clem.head.say_now("There’s Tess by the beans. Could you ask her for the thyme?")
 	var route := PackedVector3Array()
 	if clem.global_position.distance_to(WAIT) > 3.0:
 		route = days.village.paths.route_in_world(clem.global_position, WAIT)
@@ -419,6 +447,98 @@ func _frame_tess() -> bool:
 	return true
 
 
+func _beside_clem() -> bool:
+	if morning or inside or world.swimmer.is_swimming() or not clem.visible:
+		return false
+	var gap: Vector3 = clem.global_position - player.global_position
+	if gap.length() > 2.35 or absf(gap.y) > 1.45:
+		return false
+	# When there's something else to use, look at the twin to choose them.
+	if pool.on_bank() or pool.near_coin() or finds.target(player.global_position) >= 0 \
+			or not wreck.action().is_empty() or garden.nearest(player) != null or _can_talk():
+		if _can_talk() and gap.length() >= player.global_position.distance_to(
+				garden.tess.global_position):
+			return false
+		return player.facing.dot(gap.slide(Vector3.UP).normalized()) > 0.8
+	return true
+
+
+func _complete() -> bool:
+	return (finds.carried | finds.displayed) == (1 << Finds.LABELS.size()) - 1
+
+
+func _topic() -> StringName:
+	if _leg >= Leg.HOME or player.toolbar.has_item(&"thyme"):
+		return &"step" if _leg == Leg.STEP else &"home"
+	if _leg == Leg.GARDEN:
+		return &"sprig" if garden.invited else &"beans"
+	var got: int = finds.carried | finds.displayed
+	if _complete() and not _shared_all:
+		return &"full" if _bell else &"all"
+	if _bell:
+		return &"ready"
+	if got != 0:
+		var subjects: Array[StringName] = [&"shell", &"glass", &"compass", &"moon"]
+		if _last_find >= 0 and got & (1 << _last_find):
+			return subjects[_last_find]
+		for index: int in subjects.size():
+			if got & (1 << index):
+				return subjects[index]
+	if _stop == 4:
+		return &"sand"
+	return &"pool" if _stop == 2 else &"start"
+
+
+func _chat(section: StringName) -> void:
+	var calling: bool = section == &"call"
+	var cutaway := SupperCall.new()
+	clem.head.hush(true)
+	notes.tell("", 0.0)
+	var partner: Crewmate = null if calling else clem
+	if not talk.preview(DialogueLibrary.find(&"our_afternoon"), player, partner,
+			section, DialogueState.new()):
+		return
+	var previous: ProcessMode = wreck.guard.process_mode
+	wreck.guard.process_mode = Node.PROCESS_MODE_DISABLED
+	if calling:
+		cutaway.begin(world, player, talk)
+	await talk.set_aside
+	wreck.guard.process_mode = previous
+	if calling:
+		cutaway.finish(player)
+	if _leg >= Leg.GARDEN:
+		return
+	var answer: int = talk.selected_choice()
+	if section in [&"all", &"full"]:
+		_shared_all = true
+	if calling or section in [&"ready", &"full"]:
+		_bell = true
+		_afternoon()
+		_company = [Company.TOGETHER, Company.LINGER, Company.AHEAD][answer]
+		if _company == Company.LINGER:
+			notes.tell("Talk to Clem when you’re ready to walk to Tess’s.", 6.0)
+		elif _company == Company.AHEAD:
+			notes.tell("Meet Clem by the beans at the wood gate.", 6.0)
+		else:
+			notes.tell("Walk with Clem to Tess’s garden.", 6.0)
+		_write(DayPages.TESS)
+		_save()
+	elif answer == 1:
+		# An early return brings the call forward, never a wait for a timer.
+		_wants_home = true
+	elif _leg == Leg.WOOD and _stop == 0:
+		_idle = minf(_idle, 4.0)
+	if section == &"all":
+		_save()
+
+
+func _can_hear_call() -> bool:
+	return not _presenting and not pool.active and not world.swimmer.is_swimming() \
+			and player.is_on_floor() and not finds.close_up.current and not talk.is_active() \
+			and wreck.guard.mood != HungryCrab.Mood.FIGHTING
+
+
+
 func _can_talk() -> bool:
 	var gap: float = player.global_position.distance_to(garden.tess.global_position)
 	if gap > 2.35:
@@ -438,6 +558,8 @@ func _by_bed() -> bool:
 
 func _action() -> String:
 	if _ready_to_play and not notes.page.visible and not inside and not _aboard():
+		if player.controls_enabled and not _at_step() and _beside_clem():
+			return "Talk to Clem"
 		if reef.can_open(world.swimmer):
 			return "Open the sunken chest"
 		if player.controls_enabled and pool.near_coin() and not grapple.is_busy():
@@ -462,7 +584,7 @@ func _action() -> String:
 		return "Go inside"
 	var find: int = finds.target(player.global_position)
 	if find >= 0:
-		return finds.action(find)
+		return finds.action(find, player.global_position)
 	if not wreck.action().is_empty():
 		return wreck.action()
 	if morning:
@@ -649,8 +771,12 @@ func _goal() -> String:
 
 
 func _use() -> void:
+	if not _at_step() and _beside_clem():
+		_chat(_topic())
+		return
 	if not inside and not _aboard() and reef.can_open(world.swimmer):
 		reef.open()
+		_last_find = Reef.REWARD
 		finds.take(Reef.REWARD)
 		_prizes.append(&"moon_shell")
 		days.pages.write(DayPages.FINDS)
@@ -714,11 +840,14 @@ func _use() -> void:
 			finds.display(player)
 			_save()
 			return
+		_last_find = find
 		finds.take(find)
 		_write(DayPages.FINDS)
 		_save()
 		await _present(Finds.SECTIONS[find])
-		if clem.global_position.distance_to(player.global_position) < 6.0:
+		if not morning and _leg < Leg.GARDEN and _complete():
+			notes.tell("Show Clem what you found. Ask about the compass.", 6.0)
+		elif clem.global_position.distance_to(player.global_position) < 6.0:
 			clem.head.say_now(Finds.TALES[find])
 		return
 	if not wreck.action().is_empty():
@@ -776,6 +905,24 @@ func _use() -> void:
 	await _present(&"gran")
 
 
+func _evening_goal() -> String:
+	if inside or morning or talk.is_active() or _presenting:
+		return ""
+	if _leg == Leg.STEP:
+		return "Go inside for supper"
+	if _leg == Leg.HOME:
+		return "Across the bridge to Nell’s"
+	if _leg == Leg.GARDEN:
+		return "Pick one sprig beside the watering can" if garden.invited else "Ask Tess for thyme"
+	if _bell and _company != Company.LINGER:
+		return "Meet Tess at the wood gate" if _company == Company.AHEAD else "Walk with Clem to Tess’s"
+	if _bell or _complete():
+		return "Talk to Clem when you’re ready"
+	if _leg <= Leg.STAIRS:
+		return "Down to our den with Clem"
+	return ""
+
+
 func _process(delta: float) -> void:
 	if not _ready_to_play:
 		return
@@ -784,6 +931,8 @@ func _process(delta: float) -> void:
 		notes.talking = notes.talking or _presenting
 		home._carried.hide()
 		return
+	notes.talking = talk.is_active() or _presenting
+	notes.objective.text = _evening_goal()
 	notes.badge.visible = book.unread and not notes.page.visible \
 			and not talk.is_active() and not supper.at_table()
 	if board != null and board.is_chopping():
@@ -802,7 +951,7 @@ func _process(delta: float) -> void:
 		_detector.focused = null
 		_detector.clear_busy()
 	else:
-		if pool.on_bank() or pool.near_coin() or inside or _at_step() \
+		if _beside_clem() or pool.on_bank() or pool.near_coin() or inside or _at_step() \
 				or finds.target(player.global_position) >= 0 or not wreck.action().is_empty():
 			_detector.focused = world.get_node(^"CottageDoor/Reach") as Interactable3D
 			_detector.set_busy(action, "")
@@ -840,6 +989,7 @@ func _save() -> void:
 			"carried": finds.carried, "displayed": finds.displayed,
 			"spotted": spotted, "morning": morning, "upstairs": _upstairs,
 			"bet": _bet, "bank": _bank, "via_log": _via_log, "hinted": _hinted,
+			"shared_all": _shared_all, "company": _company, "last_find": _last_find,
 			"bell": _bell, "stop": _stop, "idle": _idle,
 			"route": route, "linger": _linger, "inside": inside,
 			"meal": supper.meal_snapshot() if board != null else {},
@@ -890,6 +1040,11 @@ func _load_checkpoint() -> bool:
 	_stop = state.get("stop", 0)
 	_idle = state.get("idle", 0.0)
 	_bell = state.get("bell", false)
+	_company = state.get("company", Company.AHEAD if _bell else Company.LINGER)
+	_shared_all = state.get("shared_all", false)
+	_last_find = state.get("last_find", -1)
+	_wants_home = false
+	_lost_hint = 0.0
 	var bag: int = state.get("carried", 0)
 	var shelf: int = state.get("displayed", 0)
 	finds.restore(bag, shelf)

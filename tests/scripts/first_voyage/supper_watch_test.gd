@@ -38,7 +38,7 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 		await physics_ticks(runner, 2)
 	assert_bool(talk.is_active()).is_false()
 	assert_bool(chose).is_true()
-	assert_bool(called).is_true()
+	assert_bool(called).is_false()
 	await physics_ticks(runner, 65)
 	assert_bool(walk.player.controls_enabled).is_true()
 	assert_bool(walk.player.camera_rig.camera.is_current()).is_true()
@@ -53,7 +53,40 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(walk.outing.active).is_false()
 	assert_bool(walk.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
 	var supper: OakOpening.SupperRun = walk as OakOpening.SupperRun
+	# Neither a find nor waiting for the clock is required to ask to go home.
+	assert_bool(supper._beside_clem()).is_true()
+	supper._use()
+	assert_bool(supper.talk.is_active()).is_true()
+	for tick: int in 30:
+		if supper.talk.choices_waiting() > 0:
+			break
+		supper.talk.press()
+		await physics_ticks(runner, 2)
+	assert_int(supper.talk.choices_waiting()).is_greater(1)
+	supper.talk.move_choice(1)
+	supper.talk.press()
+	for tick: int in 30:
+		if supper.talk.shown_speaker() == &"nell":
+			break
+		supper.talk.press()
+		await physics_ticks(runner, 3)
+	assert_bool(supper.talk.shown_speaker() == &"nell").is_true()
+	# Choosing more time is remembered. Talking again offers a route back.
+	for tick: int in 30:
+		if supper.talk.choices_waiting() > 0:
+			break
+		supper.talk.press()
+		await physics_ticks(runner, 2)
+	assert_int(supper.talk.choices_waiting()).is_greater(1)
+	supper.talk.move_choice(1)
+	supper.talk.press()
+	await _read_gift(runner, supper)
+	assert_bool(walk._load_checkpoint()).is_true()
+	assert_bool(supper._bell).is_true()
+	assert_bool(supper._company == supper.Company.LINGER).is_true()
+	assert_bool(supper._topic() == &"ready").is_true()
 	# Pick up a keepsake, reload during the reach, and bring it home exactly once.
+	var before_find: int = Game.pockets.coins
 	var shell: Vector3 = supper.finds._models[0].global_position
 	walk._place(shell + Vector3.UP * 0.12)
 	await physics_ticks(runner, 5)
@@ -66,6 +99,10 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_object(gifts.treasure()).is_null()
 	assert_bool(walk._load_checkpoint()).is_true()
 	assert_bool(walk.days.pages.written.has(DayPages.FINDS)).is_true()
+	var paid: int = Game.pockets.coins
+	assert_int(paid).is_greater(before_find)
+	supper.finds.take(0)
+	assert_int(Game.pockets.coins).is_equal(paid)
 	assert_int(supper.finds.target(shell)).is_equal(-1)
 	var shelf: Node3D = supper.finds.ledge
 	walk._place(shelf.to_global(Vector3(0, -0.9, 0.7)))
@@ -74,6 +111,7 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(walk._load_checkpoint()).is_true()
 	assert_int(supper.finds.carried).is_zero()
 	assert_int(supper.finds.displayed).is_equal(1)
+	assert_int(Game.pockets.coins).is_equal(paid)
 	assert_bool(supper.finds._models[0].visible).is_true()
 	assert_float(supper.finds._models[0].global_position.distance_to(
 			shelf.global_position)).is_less(1.0)
@@ -132,6 +170,19 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(supper.finds._pearl.visible).is_true()
 	assert_int(supper.finds.carried).is_zero()
 	assert_bool(supper.reef.chest.is_opened()).is_true()
+	# The last discovery still has a payoff after "a little longer".
+	var before_last: int = Game.pockets.coins
+	for find: int in supper.finds.TITLES.size():
+		supper.finds.take(find)
+	assert_int(Game.pockets.coins).is_greater(before_last)
+	assert_bool(supper._complete()).is_true()
+	assert_bool(supper._topic() == &"full").is_true()
+	supper._chat(supper._topic())
+	await _read_gift(runner, supper)
+	assert_bool(supper._load_checkpoint()).is_true()
+	assert_bool(supper._shared_all).is_true()
+	assert_bool(supper._company == supper.Company.TOGETHER).is_true()
+	assert_bool(supper._topic() == &"ready").is_true()
 	# A passing footstep must not overwrite the distraction.
 	var guard: OakOpening.SupperRun.Wreck.Guard = supper.wreck.guard
 	var aim: Vector3 = guard.global_position + Vector3.RIGHT * 2.0
@@ -167,6 +218,10 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	await physics_ticks(runner, 6)
 	assert_bool(herb.is_pickable()).is_false()
 	assert_bool(herb.pick(walk.player)).is_false()
+	if supper.talk.is_active():
+		assert_bool(supper.talk.shown_speaker() == &"nell").is_true()
+		await _read_gift(runner, supper)
+		await physics_ticks(runner, 4)
 	assert_bool(walk.days.pages.written.has(DayPages.TESS)).is_true()
 	walk._place(supper.garden.tess.global_position + Vector3(0.75, 0.3, 0.7))
 	await physics_ticks(runner, 8)
