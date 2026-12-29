@@ -1592,7 +1592,6 @@ script = ExtResource("hx_mount")
 
 [node name="RunnerField" parent="." groups=["crop_field"] instance=ExtResource("RunnerField")]
 position = Vector3(-25, 25.182, 53)
-script = ExtResource("Pigment")
 
 [node name="KitchenField" parent="." groups=["crop_field"] instance=ExtResource("KitchenField")]
 position = Vector3(26, 17.65, 53)

@@ -85,8 +85,8 @@ func setup(world: ReefWaters, notes: Notes, days: Days, nest: Vector3) -> void:
 	box.shown = gleam
 	_sources.append(box)
 	var patch: Source = Source.new("bean_row_bramble", &"blackberries",
-			_on(ground, Vector2(-22.56, 53)), "Pick the blackberries",
-			"Blackberries, growing in among the beans.", true)
+			_on(ground, Vector2(-24.4, 57.85)), "Pick the blackberries",
+			"Blackberries, growing through Tess’s fence.", true)
 	patch.shown = _lookout.bramble(patch.at)
 	_sources.append(patch)
 	var float_at: Vector3 = _on(ground, Vector2(-10.0, -38.0)) + Vector3.UP * 0.75

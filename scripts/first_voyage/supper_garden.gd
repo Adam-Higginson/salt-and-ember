@@ -2,8 +2,18 @@ extends Node3D
 ## Supper's kitchen garden. The runner trellises already belong to the island.
 
 const PICK = preload("res://scenes/props/gatherable.tscn")
-const CAN = preload("res://assets/placeholder/households/watering_can.glb")
-const TESS := Vector3(-22.62, 25.18, 55.46)
+## What stands in each bed: tools/props/tess_garden.py makes them to match the field round them.
+const BEDS: Dictionary[StringName, PackedScene] = {
+	&"thyme": preload("res://assets/placeholder/crops/tess/thyme.glb"),
+	&"tomato": preload("res://assets/placeholder/crops/tess/tomatoes.glb"),
+	&"lettuce": preload("res://assets/placeholder/crops/tess/lettuces.glb"),
+	&"onion": preload("res://assets/placeholder/crops/tess/onions.glb"),
+	&"chilli": preload("res://assets/placeholder/crops/tess/chillies.glb"),
+	&"parsley": preload("res://assets/placeholder/crops/tess/parsley.glb"),
+	&"bean_shoots": preload("res://assets/placeholder/crops/tess/shoots.glb"),
+}
+const BUSH = preload("res://scenes/prototype/first_voyage/supper_thyme.tscn")
+const TESS := Vector3(-22.12, 25.18, 55.5)
 const BEANS := Vector3(-24.72, 25.18, 55.56)
 const THYME: Item = preload("res://data/items/thyme.tres")
 const TOMATO: Item = preload("res://data/items/tomato.tres")
@@ -31,17 +41,17 @@ func setup(world: Node3D, village: VillageDay) -> void:
 	name = "SupperGarden"
 	tess = world.get_node(^"Islanders/Neighbours/Tess") as Crewmate
 	tend(village)
-	var can: Node3D = CAN.instantiate() as Node3D
-	add_child(can)
-	can.position = Vector3(-21.58, 25.23, 52.63)
-	can.rotation.y = -0.7
-	_bed(THYME, -22.32, 53.78)
+	# The sprig stands against the bush by the watering can, which stays when it is cut.
+	var bush: Node3D = BUSH.instantiate() as Node3D
+	bush.position = Vector3(-21.8, 25.2, 52.38)
+	add_child(bush)
+	_bed(THYME, -21.48, 52.34)
 	_bed(LETTUCE, -24.1, 53.88)
 	_bed(ONION, -25.92, 53.88)
-	_bed(SHOOTS, -27.55, 53.78)
-	_bed(TOMATO, -23.21, 51.83)
-	_bed(CHILLI, -25.22, 51.83)
-	_bed(PARSLEY, -27.31, 51.83)
+	_bed(SHOOTS, -27.55, 53.88)
+	_bed(TOMATO, -23.21, 51.98)
+	_bed(CHILLI, -25.22, 51.98)
+	_bed(PARSLEY, -27.31, 51.98)
 
 
 func tend(village: VillageDay) -> void:
@@ -61,34 +71,16 @@ func _bed(item: Item, x: float, z: float) -> void:
 	plant.position = Vector3(x, 25.22, z)
 	# The bean plot is level. Its soil sits above the bank, particularly by the wall.
 	plant.get_node(^"GroundSnap").free()
-	var ripe := Node3D.new()
+	var ripe: Node3D = BEDS[item.id].instantiate() as Node3D
+	KitchenGarden.paint(ripe)
+	if item == THYME:
+		ripe.scale = Vector3.ONE * 0.5
+		ripe.rotation.y = 1.3
 	plant.add_child(ripe)
 	plant.fruit = ripe
-	var leafy: bool = Gatherable3D.CROPS.has(item.id)
-	var vine: bool = item == TOMATO or item == CHILLI
-	for i: int in 3:
-		var offset := Vector3((i - 1) * 0.44, 0, 0.12 if i == 1 else -0.07)
-		if vine:
-			_leaves(plant, PARSLEY, offset, 0.64)
-		if leafy:
-			_leaves(ripe, item, offset, 0.78 if item == THYME else 0.62)
-		else:
-			var food: Node3D = ItemModel.food(item, 0.33 if item == LETTUCE else 0.22)
-			ripe.add_child(food)
-			food.position = offset + Vector3.UP * (0.35 if vine else -0.035)
-			food.rotation.y = 1.7 * i
 	add_child(plant)
 	crops.append(plant)
 	plant.set_pickable(false)
-
-
-func _leaves(parent: Node3D, item: Item, at: Vector3, size: float) -> void:
-	var leaves: Node3D = Gatherable3D.CROPS[item.id].instantiate() as Node3D
-	PaintedCrop.paint(leaves)
-	parent.add_child(leaves)
-	leaves.position = at
-	leaves.scale = Vector3.ONE * size
-	leaves.rotation.y = at.x * 4.0
 
 
 func nearest(player: Player3D) -> Gatherable3D:
