@@ -976,9 +976,13 @@ func _evening_goal() -> String:
 	if _leg == Leg.HOME:
 		if here.distance_to(_door) < 10.0:
 			return "Nell’s front door" + _bearing(_door)
+		# Once on the lower lane, the waterwheel is visible ahead. Never
+		# send someone back up to a twin still coming down the switchback.
+		if here.y < _door.y + 3.0:
+			return "Nell’s by the waterwheel" + _bearing(_door)
 		if apart and _behind_on_road(here):
 			return "Find Clem on the path" + _bearing(clem.global_position)
-		return "Across the bridge to Nell’s" if here.z > 49.0 else "Down the lane to Nell’s"
+		return "Across the bridge to Nell’s" if here.z > 49.0 else "Down the lane to the waterwheel"
 	if _leg == Leg.GARDEN or _waiting_at_gate:
 		return "Pick one sprig beside the watering can" if garden.invited else "Ask Tess for thyme"
 	if _bell and _company != Company.LINGER:

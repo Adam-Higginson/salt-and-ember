@@ -25,6 +25,7 @@ tess: Give Nell my love. And tell her I’d like that bowl back one day.
 narrator: You picked *Thyme*. One sprig for Nell’s stew.
 @put_away
 twin: Smells like Gran’s kitchen, doesn’t it?
+twin: Come on. Across the bridge and down the lane. Our door’s just past the waterwheel.
 -> END
 
 ~ shell

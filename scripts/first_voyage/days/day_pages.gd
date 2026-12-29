@@ -31,7 +31,7 @@ const WORDS: Dictionary[StringName, String] = {
 	SUPPER: "Just us two\n\nTomorrow we fix the boat\nand sail alone! Today, a\nbeach find for our den.\nTalk to Clem when I want\nto head home.",
 	TESS: "The wood gate\n\nNell needs thyme for the\nstew. Past the den, through\nthe wood gate. Ask Tess\nby the beans.",
 	THYME: "Tess’s garden\n\nPurple flowers beside the\nwatering can. Tess says to\ntake one sprig for Nell\nand leave the roots in.",
-	HOMEWARD: "Something familiar\n\nThe thyme smells like Gran’s\nkitchen. Across the bridge,\npast the mill and down to\nNell’s for supper.",
+	HOMEWARD: "Something familiar\n\nThe thyme smells like Gran’s\nkitchen. Over the bridge,\ndown the lane. Nell’s door\nis just past the waterwheel.",
 	KNIFE: "Grandad’s knife\n\nMy thumb fits the hollow\nin the handle. Nell’s got\nthe stock on. Cut the fish\non gold, then the thyme\ngoes in the pot.",
 	GRAN: "Gran’s lantern\n\nNell followed a little gold\nlight through the fog.\nWhen they got home, the\nharbour lamp was empty.",
 	SONG: "Gran’s song\n\nNell hummed it first.\nClem joined in on the\nlast note. Then we heard\na bell out on the water.",
