@@ -4,6 +4,7 @@ extends RefCounted
 ## once it has been done or seen. The boat's own spread can't be turned to before the boat has been
 ## looked into.
 
+const ARCH := &"ribbon_arch"
 const MORNING := &"boat_tomorrow"
 const FINDS := &"bay_finds"
 const SUPPER: StringName = &"supper"
@@ -24,6 +25,7 @@ const RESTED: StringName = &"rested"
 const FISH: StringName = &"fish"
 const FOLLOWED: StringName = &"followed"
 const WORDS: Dictionary[StringName, String] = {
+	ARCH: "The hollow rock\n\nThe striped fish slipped\nunder the arch. I found\na moon shell in the chest\non the other side. A spot\nfor it on our shelf.",
 	MORNING: "My half leaks\n\nClem’s going down to our\nbeach. Through the wood gate,\npast the den and down the\nsteps beside the falls.\nWe’ve got all day.",
 	FINDS: "Our shelf\n\nClem’s honey stone has\ncompany. We keep our finds\nunder the flag in the den.",
 	SUPPER: "Up in the oak\n\nClem and I were counting\nships when Nell called.\nThyme from Tess by the wood\ngate before supper. Plenty\nof daylight left.",
@@ -78,7 +80,7 @@ func to_read() -> Array[StringName]:
 
 
 func spread(page: StringName) -> String:
-	if page in [MORNING, FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
+	if page in [ARCH, MORNING, FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
 		return PLAIN_SPREAD
 	if SPREADS.has(page):
 		return SPREADS[page]

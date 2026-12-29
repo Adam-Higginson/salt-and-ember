@@ -77,6 +77,61 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(supper.finds._models[0].visible).is_true()
 	assert_float(supper.finds._models[0].global_position.distance_to(
 			shelf.global_position)).is_less(1.0)
+	# Both banks work without a clawshot, including hands-off release.
+	for side: float in [1.0, -1.0]:
+		walk._place(supper.pool.to_global(Vector3(side * supper.pool.BANK, 8.62, 0)))
+		for tick: int in 120:
+			await physics_ticks(runner, 1)
+			if supper.pool.on_bank():
+				break
+		assert_bool(supper.pool.on_bank()).is_true()
+		supper._use()
+		assert_bool(supper.pool.active).is_true()
+		await physics_ticks(runner, 177)
+		assert_bool(walk.player.controls_enabled).is_true()
+		assert_bool(walk.player.is_on_floor()).is_true()
+		assert_float(supper.pool.to_local(walk.player.global_position).x * side).is_less(0.0)
+	var purse: int = Game.pockets.coins
+	walk._place(supper.pool.coins.global_position + Vector3.UP * 0.38)
+	await physics_ticks(runner, 69)
+	assert_bool(supper.pool.near_coin()).is_true()
+	supper._use()
+	assert_bool(supper.talk.is_active()).is_true()
+	await _read_gift(runner, supper)
+	assert_bool(walk._load_checkpoint()).is_true()
+	assert_bool(supper.pool.near_coin()).is_false()
+	assert_bool(supper.pool.coins.visible).is_false()
+	await physics_ticks(runner, 5)
+	assert_int(Game.pockets.coins).is_greater(purse)
+	assert_bool(supper.pool.near_coin()).is_false()
+	# Opening underwater keeps both hands free. A reload owes exactly one reveal.
+	walk._place(supper.reef.chest.global_position + Vector3.UP * 0.35 + Vector3.RIGHT)
+	walk.world.swimmer.begin_under(Vector3.FORWARD)
+	await physics_ticks(runner, 2)
+	assert_bool(supper.reef.can_open(walk.world.swimmer)).is_true()
+	assert_bool(supper._action().is_empty()).is_false()
+	supper._process(0.016)
+	assert_bool(supper.notes.prompt.text.contains(supper._action())).is_true()
+	supper._use()
+	assert_bool(supper.reef.chest.is_opened()).is_true()
+	assert_bool(supper.talk.is_active()).is_false()
+	assert_bool(walk._load_checkpoint()).is_true()
+	await physics_ticks(runner, 38)
+	assert_bool(supper.talk.is_active()).is_true()
+	assert_bool(supper.reef.chest.is_opened()).is_true()
+	assert_bool(walk.days.pages.written.has(DayPages.ARCH)).is_true()
+	await _read_gift(runner, supper)
+	assert_bool(walk._load_checkpoint()).is_true()
+	await physics_ticks(runner, 32)
+	assert_bool(supper.talk.is_active()).is_false()
+	assert_bool(supper.finds.carried & (1 << supper.Reef.REWARD) != 0).is_true()
+	walk._place(shelf.to_global(Vector3(0, -0.9, 0.7)))
+	await physics_ticks(runner, 5)
+	supper._use()
+	assert_bool(walk._load_checkpoint()).is_true()
+	assert_bool(supper.finds._pearl.visible).is_true()
+	assert_int(supper.finds.carried).is_zero()
+	assert_bool(supper.reef.chest.is_opened()).is_true()
 	# A passing footstep must not overwrite the distraction.
 	var guard: OakOpening.SupperRun.Wreck.Guard = supper.wreck.guard
 	var aim: Vector3 = guard.global_position + Vector3.RIGHT * 2.0
@@ -288,7 +343,9 @@ func _finish_supper(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> vo
 	assert_bool(walk.days.village.is_lent(&"Nell")).is_false()
 	assert_bool(walk.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
 	assert_bool(walk.wreck.guard.armed_day).is_true()
-	assert_int(walk.finds.displayed).is_equal(1)
+	assert_int(walk.finds.displayed).is_equal(1 | (1 << walk.Reef.REWARD))
+	assert_bool(walk.reef.chest.is_opened()).is_true()
+	assert_bool(walk.pool.pocketed).is_true()
 
 
 func _through_door(runner: GdUnitSceneRunner, supper: OakOpening.SupperRun) -> void:

@@ -101,7 +101,7 @@ func _ready() -> void:
 	add_child(supplies)
 	var bay: WestBay = WestBay.new()
 	world.add_child(bay)
-	bay.setup(world)
+	bay.setup(world, _has_pool())
 	inn = INN.instantiate() as Inn
 	world.add_child(inn)
 	inn.setup(world)
@@ -169,6 +169,10 @@ func _ready() -> void:
 		player.controls_enabled = false
 		notes.hide()
 	island_ready.emit()
+
+
+func _has_pool() -> bool:
+	return false
 
 
 func _opening_time() -> int:

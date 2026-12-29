@@ -28,6 +28,17 @@ static func dress(treasure: Node3D, section: StringName, lens: MeshInstance3D) -
 			sap.emission_energy_multiplier = 0.18
 			sap.metallic_specular = 0.24
 			piece.material_override = sap
+	if section == &"moon_shell":
+		# Keep the vertex painting, without the reef’s near-camera cutaway.
+		var nacre := StandardMaterial3D.new()
+		nacre.vertex_color_use_as_albedo = true
+		nacre.cull_mode = BaseMaterial3D.CULL_DISABLED
+		nacre.roughness = 0.38
+		nacre.emission_enabled = true
+		nacre.emission = Color("ffdda4")
+		nacre.emission_energy_multiplier = 0.13
+		for part: Node in model.find_children("*", "MeshInstance3D", true, false):
+			(part as MeshInstance3D).material_override = nacre
 	if section == &"voyage_lens":
 		for part: Node in turn.get_children():
 			(part as Node3D).hide()

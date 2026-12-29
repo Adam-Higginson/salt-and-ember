@@ -122,3 +122,9 @@ narrator: A *Lens*! Just the size of the empty frame at our hut.
 narrator: You got the *Chain Launchers*! Look for a place to hook on.
 @put_away
 -> END
+
+~ moon_shell
+@hold_up moon_shell close
+narrator: A *Moon Shell*! Even out of the water, there’s a little light inside.
+@put_away
+-> END

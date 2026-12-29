@@ -1,6 +1,8 @@
 extends "res://scripts/first_voyage/island.gd"
 ## From the oak to supper. The player can take any shortcut or stay in the garden.
 
+const Pool = preload("res://scripts/first_voyage/oak_pool.gd")
+const Reef = preload("res://scripts/first_voyage/ribbon_reef.gd")
 const Prize = preload("res://scripts/first_voyage/voyage_prize.gd")
 const Wreck = preload("res://scripts/first_voyage/bay_wreck.gd")
 const Finds = preload("res://scripts/first_voyage/bay_finds.gd")
@@ -19,6 +21,12 @@ var spotted: bool = false
 var morning: bool = false
 var _sleeping: bool = false
 var _upstairs: bool = false
+var pool: Pool
+var reef: Reef
+var _bet: int = 0
+var _bank: float = 0.0
+var _via_log: bool = false
+var _hinted: bool = false
 var wreck := Wreck.new()
 var finds := Finds.new()
 var _prizes: Array[StringName] = []
@@ -34,6 +42,7 @@ var _room: Node3D
 var _actors: ActorCues
 var _nell: Crewmate
 var garden := Garden.new()
+var _garden_shot: Camera3D
 var talk: Conversation
 var _walker: GroundWalker
 var _leg: Leg = Leg.RAIL
@@ -42,6 +51,10 @@ var _door: Vector3
 var _linger: float = 0.0
 var _hud: Hud3D
 var _detector: InteractionDetector3D
+
+
+func _has_pool() -> bool:
+	return true
 
 
 func _opening_time() -> int:
@@ -79,6 +92,13 @@ func begin_walk() -> void:
 	for path: String in ["Story/ShotCues", "Story/ActorCues", "Story/WaitCues",
 			"Story/FadeCues", "Errand/GiftCues", "Errand/KnifeGift"]:
 		world.get_node(path).process_mode = Node.PROCESS_MODE_PAUSABLE
+	pool = Pool.new()
+	world.add_child(pool)
+	pool.setup(player)
+	pool.landed.connect(_landing)
+	reef = Reef.new()
+	world.add_child(reef)
+	reef.setup(player, world.get_node(^"Island/Terrain") as Terrain3D)
 	world.add_child(wreck)
 	wreck.setup(world, player)
 	world.add_child(finds)
@@ -176,6 +196,8 @@ func _ramble(delta: float, distance: float) -> void:
 	if _walker.is_walking:
 		return
 	_idle -= delta
+	if _stop == 0 and pool.to_local(player.global_position).length() < 11.0:
+		_idle = 0.0
 	if _idle > 0.0 and not _bell:
 		return
 	if _stop == 0 and not _bell:
@@ -184,16 +206,14 @@ func _ramble(delta: float, distance: float) -> void:
 	elif _stop == 1 and not _bell:
 		_stop = 2
 		_idle = 35.0
-		if distance < 6:
-			clem.head.say_now("See the gap in the spray down there?")
+		clem.face_towards(pool.to_global(Vector3(0, 8, 0)))
 	elif _stop == 2 and not _bell:
 		_stop = 3
 		_travel(Leg.WOOD, _outbound.slice(12))
 	elif _stop == 3 and not _bell:
 		_stop = 4
 		clem.face_towards(BayFrame.point(4, 22, 0))
-		if distance < 6:
-			clem.head.say_now("I bet I can get four skips from this one.")
+		clem.head.hush(true)
 	elif _bell and _stop in [1, 2, 3, 4]:
 		var back: PackedVector3Array = _outbound.slice(0, 12 if _stop <= 2 else _outbound.size())
 		back.reverse()
@@ -224,6 +244,48 @@ func _travel(leg: Leg, path: PackedVector3Array) -> void:
 		_walker.walk_via(path)
 
 
+func _landing(dry: bool) -> void:
+	if _bet != 2 and _stop == 2 and _leg == Leg.WOOD:
+		_answer("Both feet dry. How did you do that?" if dry else "That counts as a bath!")
+
+
+func _answer(words: String) -> void:
+	if not morning and clem.global_position.distance_to(player.global_position) < 9.5:
+		clem.head.say_now(words)
+		_bet = 2
+
+
+func _play_by_the_water() -> void:
+	if morning or _leg >= Leg.GARDEN or _walker.is_walking:
+		return
+	var gap: float = clem.global_position.distance_to(player.global_position)
+	if gap > 9.5:
+		return
+	var p: Vector3 = pool.to_local(player.global_position)
+	if _stop == 4 and not _hinted and gap < 5.0:
+		_hinted = true
+		clem.face_towards(BayFrame.point(13, 14, -1))
+		if reef.chest.is_opened():
+			clem.head.say_now("Hold it to your ear. Can you hear the sea?")
+		else:
+			clem.head.say_now("Those striped fish keep vanishing under the rock.")
+	if _stop != 2 or _bet == 2 or not player.is_on_floor():
+		return
+	if _bet == 0 and absf(p.x) > 2.55 and absf(p.x) < 6.2 and absf(p.z) < 5:
+		_bet = 1
+		_bank = signf(p.x)
+		_idle = 65.0
+		clem.face_towards(player.global_position)
+		clem.head.say_now("Bet you can’t get across with dry feet!")
+	elif _bet == 1:
+		if pool._wet:
+			_answer("Wet socks! Did you hear that frog?")
+		elif pool._log:
+			_via_log = true
+		elif p.x * _bank < -2.64 and absf(p.z) < 5.4:
+			_answer("On the slippery bit, too!" if _via_log else "The bridge? Oh, fine. You win.")
+
+
 func _physics_process(delta: float) -> void:
 	if not _ready_to_play or notes.page.visible:
 		return
@@ -232,7 +294,8 @@ func _physics_process(delta: float) -> void:
 		finds.lower()
 	if not player.controls_enabled:
 		return
-	if morning:
+	if not inside:
+		_play_by_the_water()
 		# A swimmer needs both hands. Wait for solid footing, including after a dive.
 		if not _prizes.is_empty() and not _presenting and not talk.is_active() \
 				and not supplies.mixing and not grapple.is_busy() and not _aboard() \
@@ -240,6 +303,8 @@ func _physics_process(delta: float) -> void:
 			var prize: StringName = _prizes.pop_front()
 			_save()
 			_present(prize)
+			return
+	if morning:
 		return
 	var here: Vector3 = player.global_position
 	if inside and supper.served():
@@ -307,6 +372,23 @@ func _ask() -> void:
 	_write(DayPages.TESS)
 
 
+# From the gate, the free camera backs into the roof above the steps.
+# Stay on the open side of the bean row for this conversation.
+func _frame_tess() -> bool:
+	var at: Vector3 = garden.tess.global_position
+	var gap: Vector3 = player.global_position - at
+	if gap.x < 0.0 or gap.z < -0.1 or gap.length() > 1.8:
+		return false
+	if _garden_shot == null:
+		_garden_shot = Camera3D.new()
+		_garden_shot.fov = 58.0
+		garden.add_child(_garden_shot)
+	_garden_shot.global_position = at + Vector3(1.8, 1.65, -1.05)
+	_garden_shot.look_at(at.lerp(player.global_position, 0.42) + Vector3.UP * 0.99)
+	player.camera_rig.hold_shot(_garden_shot, true)
+	return true
+
+
 func _can_talk() -> bool:
 	var gap: float = player.global_position.distance_to(garden.tess.global_position)
 	if gap > 2.35:
@@ -325,6 +407,13 @@ func _by_bed() -> bool:
 
 
 func _action() -> String:
+	if _ready_to_play and not notes.page.visible and not inside and not _aboard():
+		if reef.can_open(world.swimmer):
+			return "Open the sunken chest"
+		if player.controls_enabled and pool.near_coin() and not grapple.is_busy():
+			return "Pick up the brass"
+		if player.controls_enabled and pool.on_bank() and not grapple.is_busy():
+			return "Swing across"
 	if _free_roam() and (_aboard() or world.swimmer.is_swimming() or grapple.is_busy()):
 		return super()
 	if not _ready_to_play or not player.controls_enabled or notes.page.visible:
@@ -528,6 +617,35 @@ func _goal() -> String:
 
 
 func _use() -> void:
+	if not inside and not _aboard() and reef.can_open(world.swimmer):
+		reef.open()
+		finds.take(Reef.REWARD)
+		_prizes.append(&"moon_shell")
+		days.pages.write(DayPages.FINDS)
+		_write(DayPages.ARCH)
+		_save()
+		notes.tell("Something’s glowing in your pocket. Take a look ashore.", 4.0)
+		return
+	if not inside and not _aboard() and pool.near_coin() and not grapple.is_busy():
+		if pool.coins.pick_up(player):
+			pool.restore(true)
+			_save()
+			# Aim the gift shot across the pool, clear of the boulders on the bank.
+			var cues := world.get_node(^"Errand/GiftCues") as ChestCues
+			var before: float = cues.gift_shot_angle
+			var across: Vector3 = (pool.global_position - player.global_position).slide(Vector3.UP)
+			var angle: float = player.facing.signed_angle_to(across, Vector3.UP)
+			cues.gift_shot_angle = clampf(rad_to_deg(angle), -65.0, 65.0)
+			await _present(&"bay_coin")
+			cues.gift_shot_angle = before
+		return
+	if not inside and not _aboard() and pool.on_bank() and not grapple.is_busy():
+		if _bet == 1:
+			clem.head.hush(true)
+		pool.take()
+		notes.tell("%s Leap   •   %s Drop" % [
+				InputGlyphs.name_of(&"jump"), InputGlyphs.name_of(&"sneak")], 1.45)
+		return
 	if inside and supper.served():
 		await _after_supper()
 		return
@@ -596,7 +714,13 @@ func _use() -> void:
 		garden.tess.head.hush(true)
 		if talk.preview(DialogueLibrary.find(&"supper_garden"), player, garden.tess,
 				section, DialogueState.new()):
+			var framed: bool = _frame_tess()
 			await talk.set_aside
+			if framed:
+				player.camera_rig.look_along(Vector3.BACK)
+				player.camera_rig.pitch = -0.37
+				player.camera_rig.release_shot(true)
+				player.camera_rig.reframe()
 			if not garden.invited:
 				garden.permit_thyme(true)
 				_write(DayPages.THYME)
@@ -634,6 +758,12 @@ func _process(delta: float) -> void:
 	if board != null and board.is_chopping():
 		return
 	var action: String = _action()
+	# ReefGuide hides the land prompt underwater. Use the voyage swim overlay.
+	notes.prompt.text = ""
+	if world.swimmer.is_swimming() and not action.is_empty():
+		notes.prompt.modulate.a = 1.0
+		notes.prompt.text = "%s   %s" % [InputGlyphs.name_of(&"interact"), action]
+		action = ""
 	_hud.hint_held = not action.is_empty()
 	# The campaign detector stays off in the rehearsal. Feed its normal corner
 	# prompt for the action that will actually receive the press.
@@ -641,7 +771,8 @@ func _process(delta: float) -> void:
 		_detector.focused = null
 		_detector.clear_busy()
 	else:
-		if inside or _at_step() or finds.target(player.global_position) >= 0 or not wreck.action().is_empty():
+		if pool.on_bank() or pool.near_coin() or inside or _at_step() \
+				or finds.target(player.global_position) >= 0 or not wreck.action().is_empty():
 			_detector.focused = world.get_node(^"CottageDoor/Reach") as Interactable3D
 			_detector.set_busy(action, "")
 			return
@@ -652,7 +783,8 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _ready_to_play or _sleeping or _presenting or talk.is_active() or get_tree().paused or supper.busy():
+	if not _ready_to_play or pool.active or _sleeping or _presenting \
+			or talk.is_active() or get_tree().paused or supper.busy():
 		return
 	if finds.close_up.current and event.is_pressed() and not event is InputEventMouseMotion:
 		finds.lower()
@@ -672,10 +804,11 @@ func _save() -> void:
 	var pos: Vector3 = clem.global_position
 	book.sections[SECTION] = {"hands": player.toolbar.to_dict(), "picked": garden.harvest(),
 			"invited": garden.invited, "leg": _leg, "feet": [pos.x, pos.y, pos.z],
-			"prizes": _prizes.duplicate(),
+			"prizes": _prizes.duplicate(), "frog_coins": pool.pocketed,
 			"broken": wreck.broken, "defeated": wreck.defeated,
 			"carried": finds.carried, "displayed": finds.displayed,
 			"spotted": spotted, "morning": morning, "upstairs": _upstairs,
+			"bet": _bet, "bank": _bank, "via_log": _via_log, "hinted": _hinted,
 			"bell": _bell, "stop": _stop, "idle": _idle,
 			"route": route, "linger": _linger, "inside": inside,
 			"meal": supper.meal_snapshot() if board != null else {},
@@ -694,6 +827,12 @@ func _load_checkpoint() -> bool:
 	_prizes.clear()
 	for prize: Variant in state.get("prizes", []):
 		_prizes.append(StringName(str(prize)))
+	var taken: bool = state.get("frog_coins", false)
+	pool.restore(taken)
+	if _prizes.has(&"moon_shell") and not _aboard():
+		_place(BayFrame.point(-3, 24, 0.35))
+		player.camera_rig.look_along(Vector3(sin(BayFrame.FACING), 0, cos(BayFrame.FACING)))
+		player.camera_rig.reframe()
 	morning = state.get("morning", false)
 	spotted = state.get("spotted", false)
 	_upstairs = state.get("upstairs", false)
@@ -721,6 +860,11 @@ func _load_checkpoint() -> bool:
 	var bag: int = state.get("carried", 0)
 	var shelf: int = state.get("displayed", 0)
 	finds.restore(bag, shelf)
+	reef.restore(((bag | shelf) & (1 << Reef.REWARD)) != 0)
+	_bet = state.get("bet", 0)
+	_bank = state.get("bank", 0.0)
+	_via_log = state.get("via_log", false)
+	_hinted = state.get("hinted", false)
 	var broken: bool = state.get("broken", false)
 	var dead: bool = state.get("defeated", false)
 	wreck.restore(broken, dead, morning)

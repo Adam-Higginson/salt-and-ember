@@ -10,6 +10,7 @@ const TALES: Array[String] = ["It’s still got both halves!", "Hold it up to th
 		"That’s odd. The needle’s pointing out to sea."]
 const SHELF := Vector3(0.12, 1.04, -1.135)
 const PLACES: Array[Vector2] = [Vector2(-1.9, 23.6), Vector2(0.42, 31.5), Vector2(-2.66, -1.05)]
+var _pearl := MeshInstance3D.new()
 var carried: int = 0
 var displayed: int = 0
 var ledge: Node3D
@@ -37,6 +38,12 @@ func setup(den: Node3D, terrain: Terrain3D) -> void:
 	stand.light_at(Vector3(0, 0.43, 0.2), 0.25, 1.45)
 	Art.place(stand, Art.STONE).position = Vector3(-0.47, 0.0, 0)
 	_shade(stand, -0.47)
+	_pearl.mesh = ReefKit.mesh("sea_pearl_shell")
+	_pearl.material_override = ReefKit.paint("sea_pearl_shell")
+	_pearl.scale = Vector3.ONE * 0.18
+	_pearl.position = Vector3(0.57, 0.05, 0.0)
+	_pearl.hide()
+	stand.add_child(_pearl)
 	stand.add_child(close_up)
 	close_up.position = Vector3(0.03, 0.55, 1.78)
 	close_up.look_at(stand.to_global(Vector3(0, 0.165, 0)))
@@ -180,6 +187,7 @@ func restore(bag: int, shelf: int) -> void:
 
 
 func _arrange() -> void:
+	_pearl.visible = (displayed & 8) != 0
 	for i: int in _models.size():
 		var model: Node3D = _models[i]
 		model.visible = not (carried & (1 << i))
@@ -187,5 +195,5 @@ func _arrange() -> void:
 		model.transform = _rest[i]
 		if displayed & (1 << i):
 			model.global_transform = ledge.global_transform.translated_local(
-					Vector3(-0.14 + 0.31 * i, 0.004, 0))
+					Vector3(-0.19 + 0.25 * i, 0.004, 0))
 			model.scale = Vector3.ONE * [0.77, 0.96, 0.82][i]

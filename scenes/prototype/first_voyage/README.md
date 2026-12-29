@@ -51,6 +51,21 @@ glass by the waterfall or compass in the wreck back to the den before supper.
 Check the overhead reveal and reload after placing a find on the shelf.
 Quitting at the table returns to the last kitchen checkpoint.
 
+### An afternoon by the spring
+
+1. At the head of the falls, approach either bank and wait for the knot to swing
+   within reach. Interact. Let the swing carry you across, then try leaning
+   forward or releasing above the water. Watch the rope swing back on its own.
+2. When Clem reaches the bridge, try the fallen oak, rope or bridge on different
+   visits. A splash counts too. You can ignore the bet and go straight to Tess.
+3. Approach the frog on its stone. Watch where it jumps from. Pick up the brass,
+   check the purse and reload. The frog should return, the money should stay spent
+   or pocketed, and the stone should no longer pay out.
+4. Follow the striped fish out from the jetty and dive under the rock arch.
+   Approach the chest from either side. Open it, save underwater, reload and
+   check that the Moon Shell is raised on land only once. Read the journal and
+   put the shell on the hideout shelf. Reload and check the shelf and chest again.
+
 ## From the opening to the first step
 
 1. Open this worktree in Godot 4.7. In FileSystem, open

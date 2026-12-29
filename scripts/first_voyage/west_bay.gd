@@ -3,6 +3,7 @@ extends "res://scripts/first_voyage/bay_joinery.gd"
 ## headland and the way up to the twins' hut. The land is shaped by tools/terrain/bay and laid
 ## over this voyage's copy of the island only. Never save a terrain region from here.
 
+const Pool = preload("res://scripts/first_voyage/oak_brook.gd")
 const Life = preload("res://scripts/first_voyage/bay_life.gd")
 const Planting = preload("res://scripts/first_voyage/bay_planting.gd")
 const LAND: Image = preload("res://data/terrain/bay/bay_land.res")
@@ -44,9 +45,11 @@ const NEAR_END: Vector3 = Vector3(-8.5, 42.0, 7.6)
 const FAR_END: Vector3 = Vector3(-0.1, 42.0, 7.6)
 
 var _terrain: Terrain3D
+var _pool: bool = false
 
 
-func setup(world: HomeWaters) -> void:
+func setup(world: HomeWaters, pool: bool = false) -> void:
+	_pool = pool
 	name = "WestBay"
 	_terrain = world.get_node("Island/Terrain") as Terrain3D
 	_clear(world)
@@ -186,6 +189,11 @@ func _settle_the_meadow(meadow: Node) -> void:
 			if BayFrame.seen(at).distance_to(MIDDLE) > REACH:
 				continue
 			var gap: float = at.y - GroundSnap.height_at(_terrain, at.x, at.z)
+			var local: Vector2 = BayFrame.seen(at) - Pool.CENTRE
+			if _pool and absf(local.x) < 5.5 and absf(local.y - 0.5) < 2.65:
+				stands.origin.y -= gap + 2.0
+				drawn.multimesh.set_instance_transform(i, stands)
+				continue
 			if absf(gap) < 0.3:
 				continue
 			var turf: bool = _terrain.data.get_control_base_id(at) == IslandGrass.GRASS
@@ -230,6 +238,12 @@ func _shape() -> void:
 		if land.g < 0.0:
 			continue
 		var here: Vector3 = Vector3(at.x, 0.0, at.y)
+		if _pool:
+			var patch: Vector2 = BayFrame.seen(here)
+			land.r = Pool.shape(patch, land.r)
+			var lip: Vector2 = patch - Pool.CENTRE
+			if lip.length() < 3.3 or (absf(lip.x) < 5.4 and absf(lip.y) < 1.02):
+				land.g = SAND
 		if land.g > 200.0:
 			data.set_control_auto(here, true)
 		else:
@@ -250,7 +264,7 @@ func _shape() -> void:
 # The same water as the island's main falls: it finds each drop in the carved bed and lays
 # a [Waterfall], its rocks and its spray there.
 func _brook() -> void:
-	var water: StreamWater = StreamWater.new()
+	var water: StreamWater = Pool.new() if _pool else StreamWater.new()
 	for mark: Vector2 in BROOK:
 		water.course.append(BayFrame.spot(mark.x, mark.y))
 	water.bed = 0.8

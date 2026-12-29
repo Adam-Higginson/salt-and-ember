@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+uniform float radius = 0.038;
 uniform bool moving = false;
 uniform vec3 centres[17];
 uniform vec3 side;
@@ -11,7 +12,7 @@ void vertex() {
 		vec3 axis = normalize(centres[min(i + 1, 16)] - centres[max(i - 1, 0)]);
 		vec3 up = normalize(cross(side, axis));
 		NORMAL = up * VERTEX.y + cross(axis, up) * VERTEX.z;
-		VERTEX = centres[i] + NORMAL * 0.038;
+		VERTEX = centres[i] + NORMAL * radius;
 	}
 }
 
