@@ -166,6 +166,9 @@ flag home_chain_knock The chain has knocked once, the first time you touched it 
 flag home_chain_felt You felt the great chain pull taut on the walk to Nell’s.
 flag home_page_chain Where the journal’s note about the chain sits.
 flag home_unread_chain The note about the chain is new.
+flag home_winded You have run until you had no breath left (#1182).
+flag home_page_breath Where the journal’s note about running out of breath sits.
+flag home_unread_breath The note about running out of breath is new.
 flag home_bells The sundown bells have been rung.
 flag home_stew The stew is made and your twin has taken it.
 flag home_rowed_out You have got into the boat and set off from the jetty.

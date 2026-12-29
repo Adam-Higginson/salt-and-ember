@@ -609,3 +609,23 @@ func test_being_told_about_smoke_is_written_on_the_bees_page() -> void:
 			full += 1
 			assert_bool(BookView.fits(page)).is_true()
 	assert_int(full).is_equal(2)
+
+
+func test_running_out_of_breath_is_news_only_once_you_carry_the_journal() -> void:
+	for carried: bool in [false, true]:
+		var state: DialogueState = DialogueState.new()
+		if carried:
+			state.set_flag(&"home_journal")
+		state.set_flag(&"home_winded")
+		Notes.changed(state, &"home_winded")
+		assert_bool(state.is_set(Notes.UNREAD[Notes.BREATH])).is_equal(carried)
+
+		state.set_flag(Notes.UNREAD[Notes.BREATH])
+		var pages: Book = Watch.island_journal(QuestBook.load_default(state), state)
+		var leaves: Array[BookPage] = []
+		for page: BookPage in pages.pages:
+			if page.unread_flag == Notes.UNREAD[Notes.BREATH]:
+				leaves.append(page)
+		assert_int(leaves.size()).is_equal(2)
+		for leaf: BookPage in leaves:
+			assert_bool(BookView.fits(leaf)).is_true()

@@ -44,6 +44,12 @@ const STAIR_DODGE_PACE: float = 0.45
 ## How many times faster you go while holding sprint (Shift, or B on a
 ## controller).
 @export var sprint_factor: float = 1.6
+## How long a full ring of breath lasts at a sprint, in seconds (#1182).
+@export_range(1.0, 60.0) var sprint_seconds: float = 10.0
+## How long after sprinting before it starts to come back, in seconds.
+@export_range(0.0, 3.0) var breath_pause: float = 0.6
+## How long an empty ring takes to fill, in seconds, jogging or standing.
+@export_range(0.5, 30.0) var breath_refill_seconds: float = 5.0
 ## How fast the model turns to face the way you walk, in degrees per second.
 @export var turn_speed: float = 960.0
 @export_range(0.02, 0.5) var launch_seconds: float = 0.12
@@ -89,6 +95,9 @@ var falling: bool:
 var facing: Vector3:
 	get:
 		return _aim if not _aim.is_zero_approx() else -_model.global_basis.z
+
+## What they have left to sprint with. Not saved: a loaded voyage starts with it full.
+var stamina: Stamina = Stamina.new()
 
 ## How much of their speed the player walks at: 1 normally, less while
 ## something slows them (charging the knife). Set by whatever slows them.
@@ -212,6 +221,7 @@ func _ready() -> void:
 	# voyage (restored after we're ready) and arrive the moment one is set.
 	give_owned_tools()
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
+	stamina.emptied.connect(func() -> void: Game.dialogue.set_flag(&"home_winded"))
 
 
 func _physics_process(delta: float) -> void:
@@ -226,6 +236,7 @@ func _physics_process(delta: float) -> void:
 	_break_dodge_if_asked()
 	var was_dodging: bool = is_dodging()
 	_dodge_left = maxf(_dodge_left - delta, 0.0)
+	_step_stamina(delta)
 	if controls_enabled and not is_stumbling() and not is_dodging():
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction: Vector3 = _move_direction(input, _movement_yaw(input))
@@ -370,6 +381,14 @@ func _break_dodge_if_asked() -> void:
 # (pointing [param direction]) carries on the same way. Never the dodge's speed.
 func _pace_out_of_dodge(direction: Vector3) -> Vector3:
 	return _dodge_direction * maxf(0.0, direction.dot(_dodge_direction)) * move_speed
+
+
+# Only running costs breath: not holding the button standing still, nor a dodge.
+func _step_stamina(delta: float) -> void:
+	if is_sprinting() and _walking and not is_dodging():
+		stamina.spend(delta / sprint_seconds)
+	else:
+		stamina.rest(delta, breath_pause, breath_refill_seconds)
 
 
 func _stair_pace() -> float:
@@ -656,9 +675,11 @@ func combat_forward() -> Vector3:
 	return facing
 
 
-## Whether the player is sprinting: holding sprint while they can move.
+## Whether the player is sprinting: holding sprint while they can move and have
+## the breath for it.
 func is_sprinting() -> bool:
-	return controls_enabled and not is_stumbling() and Input.is_action_pressed("sprint")
+	return controls_enabled and not is_stumbling() and not stamina.is_winded \
+			and Input.is_action_pressed("sprint")
 
 
 ## Whether the player is stumbling after a blow, so the stick does nothing.
