@@ -144,8 +144,6 @@ func _enter(id: int, prior: int) -> void:
 	_player.global_position = current.spawn
 	_player.face_towards(current.look)
 	_player.camera_rig.look_along(current.look - current.spawn)
-	var reveal: bool = id == 2 and (prior == 1 or prior == 0)
-	_player.camera_rig.pitch = deg_to_rad(5.0 if reveal else -13.0)
 	_player.reset_physics_interpolation()
 	if together:
 		_companion.join()
