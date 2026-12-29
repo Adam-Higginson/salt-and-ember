@@ -35,7 +35,7 @@ const REPAIRS := &"three_repairs"
 const LEADS: Array[StringName] = [&"salvage", &"comb", &"fork"]
 const WORDS: Dictionary[StringName, String] = {
 	CHART: "Just us two\n\nClem saved a corner of\nthe chart for my gulls.\nDown the oak stairs,\ninside our den.",
-	ROCKS: "Gull’s Rest\n\nA brass lantern on the\nwhite rocks! Just right\nfor our empty hook.\nFollow the stream to\nour red boat.",
+	ROCKS: "Gull’s Rest\n\nThe waves left a brass\nlantern on the rocks.\nJust right for our hook!\nFollow the stream to\nour red boat.",
 	REPAIRS: "Our red boat\n\nThe water came straight\nback in. Check the boards,\nthe seam and the fork\nthat holds the oar.",
 	&"salvage": "A split plank\n\nGood wood at the wreck.\nThe crab likes fish.\nTry the net by our pier.",
 	&"comb": "A leaking seam\n\nBeeswax will seal it.\nLook in the meadow\nbeyond the trees.",

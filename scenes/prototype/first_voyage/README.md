@@ -11,7 +11,7 @@ Scene. This local rehearsal has separate `first_voyage_lantern` slots. The
    Clem needs help at the table. The horn waits until the chart is up.
 2. Look through the glass again from the den table or the crow’s nest. Back
    out early and try again, or ask Clem what happened. Look for the cold
-   lantern on Gull’s Rest. Suggest taking the boat.
+   lantern already in the water. Watch the tide carry it onto Gull’s Rest. Suggest taking the boat.
 3. Look for Gran’s recipe and the tinderbox by the chart. Check the unread
    recipe icon, then follow the stream to the red boat. Try the wood gate
    on the way. It should stay shut. No clawshots or sunset deadline.

@@ -44,7 +44,7 @@ twin: I’m leaving that hook empty. One day we’ll find a proper ship’s lamp
 -> END
 
 ~ horn
-twin: Wait. That makes seven. Look past the white rocks!
+twin: Seven sails. But look closer, just this side of the white rocks.
 - Let me see. -> eye
 - What can you see, Clem? -> report
 
@@ -53,7 +53,7 @@ twin: Here. Keep it steady.
 -> END
 
 ~ report
-twin: Something went over the side. It’s washed up on Gull’s Rest.
+twin: There was a glint between the waves. It’s washed up on Gull’s Rest.
 twin: A ship’s lantern! Look, there on the white rocks.
 -> END
 

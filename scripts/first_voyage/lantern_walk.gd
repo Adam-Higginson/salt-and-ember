@@ -207,7 +207,7 @@ func _sound_horn() -> void:
 	stage = Stage.HORN
 	notes.tell("", 0)
 	shoal.horn()
-	clem.head.say_now("Seven! Come and look through the glass!")
+	clem.head.say_now("Seven! Wait… what’s that shining in the water?")
 	_save()
 
 
@@ -279,10 +279,14 @@ func _process(delta: float) -> void:
 			notes.prompt.text = _hint()
 		return
 	shoal.advance(delta)
-	if shoal.elapsed >= Shoal.LENGTH:
+	# Credit the sighting on contact even if the player lowers the glass
+	# while the second rim is still rocking into place.
+	if shoal.lantern.touched:
 		_sighted()
 		notes.badge.hide()
-	notes.prompt.text = "%s  Lower the glass" % InputGlyphs.name_of(&"back")
+	notes.prompt.text = ""
+	if stage >= Stage.SIGHTED and shoal.elapsed >= Shoal.LENGTH:
+		notes.prompt.text = "%s  Lower the glass" % InputGlyphs.name_of(&"back")
 
 
 func _input(event: InputEvent) -> void:
@@ -322,7 +326,7 @@ func _local_action() -> String:
 			return "Read Gran’s recipe"
 	if stage == Stage.HORN and (_missed_at.is_finite() or here.distance_to(hut.lookout_station()) < 2.6 or \
 			local.distance_to(Hut.Den.TABLE) < 2.1):
-		return "Look for the seventh ship"
+		return "Look for the glint in the water"
 	if stage == Stage.SIGHTED:
 		return "Talk to Clem about the lantern"
 	if stage >= Stage.BEACH and here.distance_to(hut.lookout_station()) < 2.6:
@@ -367,7 +371,7 @@ func _use() -> void:
 		return
 	var action: String = _local_action()
 	match action:
-		"Look for the seventh ship", "Look at Gull’s Rest":
+		"Look for the glint in the water", "Look at Gull’s Rest":
 			_watch()
 		"Talk to Clem about the lantern":
 			_suggest()
@@ -546,7 +550,7 @@ func _evening_goal() -> String:
 	if stage == Stage.CHART:
 		return "Hang the chart with Clem in our den"
 	if stage == Stage.HORN:
-		return "The seventh ship • Look through the glass or ask Clem"
+		return "Something in the water • Look through the glass or ask Clem"
 	if stage == Stage.SIGHTED:
 		return "Tell Clem how to reach the lantern"
 	if _aboard():

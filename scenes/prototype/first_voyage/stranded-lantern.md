@@ -34,12 +34,13 @@ Clem and the hideout before adding more activities.
   downstairs. Let the twins hang their unfinished island map together.
   The tinderbox and Gran's recipe can be found here early or on a return visit.
 - A horn interrupts them. Clem counts a seventh ship. Invite the player back
-  to the telescope. Track a small brass lantern falling into the sea, drifting
-  and striking white rocks on Gull's Rest. Frame the same landmark from shore.
+  to the telescope. Find a brass lantern already adrift. The seventh ship is
+  far beyond it. A breaker carries the lamp onto the white rocks of Gull's
+  Rest. Leave its origin open. Frame the same landmark from shore.
 - The lantern stays cold, faceless and ordinary. No voice, pulse or magical
   cue. The twins think it would look good in the den. Let the player suggest
   taking the boat through a reply.
-- **Check** early telescope exit, skipped cards, missing the splash, lingering
+- **Check** early telescope exit, skipped cards, missing the wash-up, lingering
   and returning to the glass. The stranded lantern stays visible. Clem can
   always explain what happened. Record the island sketch on sighting it.
 

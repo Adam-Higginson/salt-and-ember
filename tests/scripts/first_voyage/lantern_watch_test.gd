@@ -55,11 +55,27 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run._load_checkpoint()).is_true()
 	assert_int(run.stage).is_equal(run.Stage.HORN)
 	run._watch()
-	run._process(10)
+	var lamp := run.shoal.lantern
+	assert_bool(lamp.freeze).is_false()
+	await physics_ticks(runner, 50)
+	assert_bool(run.days.pages.written.has(DayPages.ROCKS)).is_false()
+	for tick: int in 72:
+		if lamp.landed and lamp.freeze:
+			break
+		await physics_ticks(runner, 10)
+	assert_int(run.stage).is_equal(run.Stage.SIGHTED)
+	assert_bool(lamp.touched).is_true()
+	assert_bool(lamp.landed).is_true()
+	assert_bool(lamp.freeze).is_true()
+	var beached := lamp.global_position
 	assert_bool(run.days.pages.written.has(DayPages.ROCKS)).is_true()
 	run._input(back)
 	await _finish(runner, run.talk)
 	assert_int(run.stage).is_equal(run.Stage.BEACH)
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(lamp.visible).is_true()
+	assert_bool(lamp.freeze).is_true()
+	assert_float(lamp.global_position.distance_to(beached)).is_less(0.35)
 	run._gather(&"wax")
 	run._place(DayRowing.WEST_PIER)
 	await physics_ticks(runner, 6)

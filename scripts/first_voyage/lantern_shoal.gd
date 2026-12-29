@@ -1,14 +1,18 @@
 extends "res://scripts/first_voyage/bay_joinery.gd"
 ## Sighted at the western toe of Gull's Rest, clear of the landing steps.
 const REST := Vector3(-56.4, 0.59, -44.5)
-const DROP := Vector3(-62.4, 1.65, -45.2)
+const FloatLamp = preload("res://scripts/first_voyage/lantern_float.gd")
 const STONE_MAT := preload("res://assets/placeholder/materials/path_stone.tres")
 const ROCK_FILE := "res://assets/third_party/tripo/bay_shore_rock/model.glb"
 const SHELL := preload("res://assets/placeholder/guardian.glb")
-const DRIFT: Animation = preload("res://scenes/prototype/first_voyage/drift.tres")
+const TAP := preload("res://assets/audio/water/brass_tap.ogg")
 const SPLASH := preload("res://assets/audio/reef/splash_2.wav")
 const LENGTH := 9.0
-var lantern := Node3D.new()
+var lantern := FloatLamp.new()
+var _bail: Node3D
+var _rock_missing: bool = false
+var _aim := Vector3.ZERO
+var _spindrift: bool = false
 var cutter := FarShip.new()
 var glass := Camera3D.new()
 var elapsed: float = 0.0
@@ -25,6 +29,8 @@ func build() -> void:
 		var offset := Vector3(1.38 * i + 0.17, -1.01, -0.65 * i)
 		var size := Vector3(2.85, 1.05 + 0.58 * sin(i * 1.7), 2.46)
 		var stone: ThirdPartyModel = art(ROCK_FILE, REST + offset, size, i * 1.63, Color(1.68, 1.82, 2.0))
+		if i == 0:
+			_ledge(stone, REST + offset, size)
 		if not stone.model:
 			box(REST + offset + Vector3.UP * size.y * 0.5, size, STONE_MAT)
 		solid(REST + offset + Vector3.UP * (size.y * 0.5 - 0.1), size * 0.91)
@@ -34,6 +40,10 @@ func build() -> void:
 	wash.subdivide_depth = 32
 	_wash.shader = preload("res://shaders/ledge_wash.gdshader")
 	var water := piece(Vector3(REST.x - 0.55, 0.08, REST.z), wash, _wash)
+	# Draw the crest over the transparent sea and include the displaced lip
+	# in the bounds even at the telescope's tightest field of view.
+	_wash.render_priority = 6
+	water.extra_cull_margin = 1.5
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Soft contact beneath the two brass rims on the actual ledge.
 	var shadow := GradientTexture2D.new()
@@ -48,11 +58,15 @@ func build() -> void:
 	_shade.distance_fade_enabled = false
 	_shade.hide()
 	add_child(_shade)
+	lantern.sea = _sea
+	lantern.shelf = REST
 	add_child(lantern)
 	# Only the companion's metalwork and panes. No face, flame, or spirit controller.
 	var shell := SHELL.instantiate() as Node3D
 	lantern.add_child(shell)
 	shell.scale = Vector3.ONE * 1.85
+	# Bail is the companion mesh’s existing pivot at the two brass pins.
+	_bail = shell.find_child("Bail", true, false) as Node3D
 	var pane := ShaderMaterial.new()
 	pane.shader = preload("res://shaders/stranded_glass.gdshader")
 	for child: Node in shell.find_children("*Glass*", "MeshInstance3D", true, false):
@@ -64,7 +78,7 @@ func build() -> void:
 	glass.attributes = focus
 	lantern.hide()
 	cutter.masts = 1
-	cutter.hull_length = 10.0
+	cutter.hull_length = 5.3
 	cutter.speed = 0
 	cutter.heading_degrees = 266
 	cutter.hide()
@@ -98,55 +112,107 @@ func _whistle() -> AudioStreamWAV:
 	return wave
 
 
+# Use the imported rock triangles for the lamp. Leave swimming and walking
+# on their existing collisions. The art-free build has a box of the same size.
+func _ledge(stone: ThirdPartyModel, at: Vector3, size: Vector3) -> void:
+	var ledge := StaticBody3D.new()
+	ledge.collision_layer = FloatLamp.LEDGE
+	ledge.collision_mask = 0
+	add_child(ledge)
+	var faces := PackedVector3Array()
+	for child: Node in stone.find_children("*", "MeshInstance3D", true, false):
+		var part := child as MeshInstance3D
+		var local := ledge.global_transform.affine_inverse() * part.global_transform
+		faces.append_array(local * part.mesh.get_faces())
+	var collision := CollisionShape3D.new()
+	if faces.is_empty():
+		_rock_missing = true
+		var block := BoxShape3D.new()
+		block.size = size
+		collision.shape = block
+		collision.position = at + Vector3.UP * size.y * 0.5
+	else:
+		var surface := ConcavePolygonShape3D.new()
+		surface.set_faces(faces)
+		collision.shape = surface
+	ledge.add_child(collision)
+
+
+func _swing(angle: float) -> void:
+	if _bail:
+		_bail.rotation.x = angle
+
+
 func settle(seen: bool) -> void:
+	lantern.freeze = true
 	lantern.visible = seen
 	cutter.hide()
-	_sample(LENGTH)
+	_wash.set_shader_parameter("arrival", 0.0)
+	if not seen:
+		lantern.landed = false
+	if not lantern.landed:
+		_swing(0.0)
+		# Restore the measured resting pose when loading without replaying the tide.
+		var tilt := -1.451 if _rock_missing else -1.504
+		var offset := Vector3(0.016, 0.243, 0) if _rock_missing else Vector3(0.043, 0.147, 0)
+		lantern.global_transform = Transform3D(Basis(Vector3.BACK, tilt), REST + offset)
+		lantern.reset_physics_interpolation()
+	_shadow(seen)
 
 
-func _sample(seconds: float) -> void:
-	_shade.visible = lantern.visible and seconds >= 7.22
-	var offset: Vector3 = DRIFT.value_track_interpolate(0, seconds)
-	lantern.position = Vector3(REST.x, 0, REST.z) + offset
-	# Ride the real sea between impact and the last breaking wave.
-	var afloat: float = smoothstep(2.83, 3.1, seconds) * (1.0 - smoothstep(6.24, 6.82, seconds))
-	var surface: float = _sea.height_at(Vector2(lantern.position.x, lantern.position.z))
-	# The baked height includes a swell. Keep a little of its heave without
-	# adding a second full wave on top of the simulated surface.
-	var riding: float = surface + 0.11 + (offset.y - 0.15) * 0.4
-	lantern.position.y = lerpf(offset.y, riding, afloat)
-	_wash.set_shader_parameter("arrival", 1.0 - smoothstep(0.15, 0.84, absf(seconds - 6.99)))
-	lantern.rotation = DRIFT.value_track_interpolate(1, seconds)
+func _shadow(show_shadow: bool) -> void:
+	_shade.visible = show_shadow
+	_shade.position = lantern.position - Vector3.UP * 0.217
 
 
 func begin(eye: Vector3, seen: bool) -> void:
 	elapsed = LENGTH if seen else 0.0
 	_impact = seen
+	_spindrift = seen
 	glass.global_position = eye
 	glass.make_current()
-	lantern.show()
-	cutter.visible = not seen
+	if seen:
+		settle(true)
+	else:
+		lantern.show()
+		lantern.launch()
+		cutter.show()
+		_shadow(false)
+	_aim = lantern.position
 	advance(0)
+
+
+func _sound(clip: AudioStream, level: float) -> void:
+	var sound := AudioStreamPlayer.new()
+	sound.stream = clip
+	sound.volume_db = level
+	add_child(sound)
+	sound.finished.connect(sound.queue_free)
+	sound.play()
 
 
 func advance(delta: float) -> void:
 	elapsed = minf(elapsed + delta, LENGTH + 3)
-	if elapsed >= LENGTH:
-		cutter.hide()
-	var fall: float = clampf((elapsed - 2.2) / 0.68, 0, 1)
-	cutter.position = DROP + Vector3((2.2 - elapsed) * 1.55, -1.5, -1.82)
-	_sample(minf(elapsed, LENGTH))
-	if not _impact and fall >= 1:
-		_impact = true
-		var wash := AudioStreamPlayer.new()
-		add_child(wash)
-		wash.stream = SPLASH
-		wash.volume_db = -11
-		wash.finished.connect(wash.queue_free)
-		wash.play()
-	var tighten: float = smoothstep(1.32, LENGTH, elapsed)
-	glass.fov = lerpf(5.8, 1.0, tighten)
-	var target := lantern.position + Vector3(0.18 * tighten, 0.06 + 1.6 * (1.0 - fall), 0)
+	if not lantern.freeze:
+		_swing(lantern.swing)
+		_wash.set_shader_parameter("arrival", lantern.surge)
+		if not _spindrift and lantern.surge > 0.50:
+			_spindrift = true
+			_sound(SPLASH, -14)
+		if lantern.touched and not _impact:
+			_impact = true
+			_sound(TAP, -9)
+		if lantern.landed:
+			_wash.set_shader_parameter("arrival", 0.0)
+			lantern.freeze = true
+			_shadow(true)
+	# The cutter crosses well beyond the floating lamp. Never line the two up.
+	cutter.position = REST + Vector3(-10.6 - elapsed * 0.86, -0.47, -27.0)
+	var tighten := smoothstep(0.65, 7.84, elapsed)
+	glass.fov = lerpf(5.4, 1.0, tighten)
+	_aim = _aim.lerp(lantern.position, 1.0 - exp(-5.3 * delta))
+	var target := _aim + Vector3(0.11 - 1.45 * (1.0 - tighten),
+			0.04 + 2.36 * (1.0 - tighten), 0)
 	glass.look_at(target)
 	var focus := glass.attributes as CameraAttributesPractical
 	focus.dof_blur_far_distance = glass.global_position.distance_to(target) + 1.4
