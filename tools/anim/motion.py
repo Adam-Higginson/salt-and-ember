@@ -43,6 +43,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hand_skin  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quiet"))
+import godot as quiet  # noqa: E402
+
 GODOT = os.environ.get("GODOT", "C:/Godot/godot_console.exe")
 BLENDER = os.environ.get("BLENDER", "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe")
 SAMPLE = "res://scenes/tools/motion_sample.tscn"
@@ -567,7 +570,7 @@ def misread(name, wanted=()):
 
 def godot(words, seconds):
     try:
-        done = subprocess.run([GODOT, "--path", "."] + words, cwd=ROOT, capture_output=True, text=True,
+        done = subprocess.run(quiet.command([GODOT, "--path", "."] + words), cwd=ROOT, capture_output=True, text=True,
                               errors="replace", timeout=seconds)
     except subprocess.TimeoutExpired:
         raise Stop("Godot did not finish in %d s" % seconds)

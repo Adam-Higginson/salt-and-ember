@@ -1,0 +1,135 @@
+"""Tests of the hidden launcher (#1178). No Godot: a small Python program stands in for the game.
+
+    python tools/quiet/test_quiet.py
+
+CI runs this on Linux, where only the choices are tested: the window station is Windows' own.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import godot as quiet  # noqa: E402
+
+TOOL = os.path.abspath(quiet.__file__)
+
+
+def on(system, **around):
+    """As if on that system, with only these of our variables set."""
+    kept = {name: value for name, value in os.environ.items() if name != "QUIET"}
+    return mock.patch.multiple(quiet.os, name=system, environ={**kept, **around})
+
+
+class ChoiceTest(unittest.TestCase):
+    GAME = ["godot", "--path", ".", "scene.tscn"]
+
+    def test_a_game_is_hidden_unless_it_is_asked_for(self):
+        with on("nt"):
+            self.assertTrue(quiet.hides())
+            self.assertFalse(quiet.hides(show=True))
+            self.assertEqual(self.GAME, quiet.command(self.GAME)[2:])
+            self.assertEqual(self.GAME, quiet.command(self.GAME, show=True))
+        with on("nt", QUIET="0"):
+            self.assertEqual(self.GAME, quiet.command(self.GAME))
+
+    def test_other_systems_start_godot_as_they_did(self):
+        with on("posix"):
+            self.assertEqual(self.GAME, quiet.command(self.GAME))
+
+    def test_a_headless_run_has_nothing_to_hide(self):
+        headless = ["godot", "--headless", "--path", "."]
+        with on("nt"):
+            self.assertEqual(headless, quiet.command(headless))
+            # After the "--" it is the script's word, not Godot's.
+            self.assertNotEqual(self.GAME + ["--", "--headless"],
+                                quiet.command(self.GAME + ["--", "--headless"]))
+
+    def test_vsync_is_off_and_only_a_game_on_the_real_clock_rests(self):
+        self.assertEqual([quiet.NO_VSYNC] + quiet.REST, quiet.flags_for(self.GAME))
+        self.assertEqual([quiet.NO_VSYNC], quiet.flags_for(self.GAME + ["--write-movie", "a.avi"]))
+        self.assertEqual([quiet.NO_VSYNC], quiet.flags_for(self.GAME + ["--fixed-fps", "30"]))
+        self.assertEqual([], quiet.flags_for(["godot", "--headless"]))
+
+
+@unittest.skipUnless(os.name == "nt", "window stations are Windows' own")
+class HiddenTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.around = {name: value for name, value in os.environ.items() if name != "QUIET"}
+
+    def game(self, code):
+        """A stand-in game's command. It sees Godot's flags as words it can ignore."""
+        path = os.path.join(self.folder.name, "game.py")
+        with open(path, "w") as out:
+            out.write("import ctypes, os, subprocess, sys, time\n" + code)
+        # The launcher puts its flags straight after the program, where Python would refuse them, so
+        # a batch file takes them.
+        batch = os.path.join(self.folder.name, "game.bat")
+        with open(batch, "w") as out:
+            out.write('@"%s" "%s" %%*\n' % (sys.executable, path))
+        return [batch, "a word", "--", "--mine"]
+
+    def run_tool(self, code, **options):
+        return subprocess.run([sys.executable, TOOL] + self.game(code), capture_output=True, text=True,
+                              timeout=30, env=self.around, **options)
+
+    def test_words_output_and_exit_code_come_through(self):
+        done = self.run_tool("print(sys.argv[1:]); print('oh no', file=sys.stderr); sys.exit(7)")
+        self.assertEqual(7, done.returncode)
+        self.assertIn("'a word', '--', '--mine'", done.stdout)
+        self.assertIn(quiet.NO_VSYNC, done.stdout)
+        self.assertIn("oh no", done.stderr)
+
+    def test_it_is_on_another_station_and_cannot_hold_the_users_mouse(self):
+        user = quiet._Windows()
+        held = user.w.RECT()
+        user.user.GetClipCursor(user.c.byref(held))
+        before = (held.left, held.top, held.right, held.bottom)
+        station = ("u = ctypes.WinDLL('user32'); u.GetProcessWindowStation.restype = ctypes.c_void_p\n"
+                   "n = ctypes.create_unicode_buffer(256)\n"
+                   "u.GetUserObjectInformationW(ctypes.c_void_p(u.GetProcessWindowStation()), 2, n, 512, None)\n"
+                   "box = (ctypes.c_long * 4)(10, 10, 20, 20); u.ClipCursor(box)\n"
+                   "print(n.value, flush=True); time.sleep(1)\n")
+        game = subprocess.Popen([sys.executable, TOOL] + self.game(station), stdout=subprocess.PIPE,
+                                text=True, env=self.around)
+        name = game.stdout.readline().strip()
+        user.user.GetClipCursor(user.c.byref(held))
+        during = (held.left, held.top, held.right, held.bottom)
+        game.communicate(timeout=30)
+        self.assertTrue(name)
+        self.assertNotEqual("WinSta0", name)
+        self.assertNotEqual((10, 10, 20, 20), during)
+        self.assertEqual(before[2:], during[2:])
+
+    def test_the_game_and_any_it_started_stop_with_the_launcher(self):
+        mark = os.path.join(self.folder.name, "alive.txt")
+        ticking = ("inner = %r\n"
+                   "subprocess.Popen([sys.executable, '-c', inner])\n"
+                   "time.sleep(60)\n"
+                   % ("import time\nwhile True:\n    open(%r, 'a').write('.')\n    time.sleep(0.05)" % mark))
+        launcher = subprocess.Popen([sys.executable, TOOL] + self.game(ticking), env=self.around)
+        until = time.time() + 20
+        while not os.path.exists(mark) and time.time() < until:
+            time.sleep(0.05)
+        self.assertTrue(os.path.exists(mark), "the inner program never started")
+        launcher.kill()
+        launcher.wait()
+        time.sleep(0.5)
+        size = os.path.getsize(mark)
+        time.sleep(0.5)
+        self.assertEqual(size, os.path.getsize(mark))
+
+    def test_a_missing_godot_is_said_plainly(self):
+        done = subprocess.run([sys.executable, TOOL, "C:/nowhere/godot.exe"], capture_output=True, text=True,
+                              env=self.around)
+        self.assertEqual(127, done.returncode)
+        self.assertIn("no Godot at", done.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

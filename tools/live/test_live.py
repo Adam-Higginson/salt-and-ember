@@ -134,10 +134,10 @@ class RunTest(unittest.TestCase):
             os.chdir(folder)
             try:
                 args = argparse.Namespace(dir="session", port=1, idle=1.0, moment="",
-                                          sound=False, headless_game=True)
-                # The game is started with Popen so its pid can be recorded;
+                                          sound=False, headless_game=True, show=False)
+                # The game is started, not run, so its pid can be recorded;
                 # the art preflight is left alone, and uses subprocess.run.
-                with mock.patch.object(live.subprocess, "Popen") as ran, \
+                with mock.patch.object(live.quiet, "start") as ran, \
                         contextlib.redirect_stdout(io.StringIO()):
                     ran.return_value.pid = 4321
                     ran.return_value.wait.return_value = 0

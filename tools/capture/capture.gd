@@ -4,7 +4,7 @@ extends SceneTree
 ## CLAUDE.md. It must run with rendering on: --headless draws nothing.
 ##
 ## Usage (Git Bash; everything after the lone "--" is this tool's):
-##   C:\Godot\godot.exe --path . \
+##   py tools/quiet/godot.py --path . \
 ##       -s res://tools/capture/capture.gd -- \
 ##       --scene res://scenes/prototype/intro/home_waters.tscn \
 ##       --views HeroView,Camera --out C:/path/to/folder [options]

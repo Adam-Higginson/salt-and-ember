@@ -232,8 +232,8 @@ def take_sheet(parts, clip, evidence):
     os.makedirs(C.at(evidence), exist_ok=True)
     open(C.at(evidence + "/.gdignore"), "w").close()
     with tempfile.TemporaryDirectory() as shots:
-        run_timed([C.GODOT, "--path", ".", "--quit-after", "3000", COMPARE, "--", "--parts=" + res(parts),
-                   "--strip=%s:%d" % (clip, FRAMES), "--shots=" + shots.replace("\\", "/")], 300)
+        run_timed(C.quiet.command([C.GODOT, "--path", ".", "--quit-after", "3000", COMPARE, "--", "--parts=" + res(parts),
+                   "--strip=%s:%d" % (clip, FRAMES), "--shots=" + shots.replace("\\", "/")]), 300)
         names = ["strip_%02d" % at for at in range(FRAMES)]
         if not os.path.isfile(os.path.join(shots, names[0] + ".png")):
             raise C.Stop("Godot took no pictures of the clip")

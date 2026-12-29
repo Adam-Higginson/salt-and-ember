@@ -13,7 +13,8 @@
 #   tools/verify.sh --render res://scenes/prototype/galley.tscn [options]
 # The options go to tools/capture/capture.gd (see the top of it); pictures go to
 # a new temporary folder unless you give --out. --render comes last. A hung step
-# is stopped (VERIFY_TIMEOUT sets the seconds). GODOT_BIN names another Godot.
+# is stopped (VERIFY_TIMEOUT sets the seconds). GODOT_BIN names another Godot. The pictures are
+# taken out of sight; QUIET=0 shows the window.
 
 godot="${GODOT_BIN:-/c/Godot/godot_console.exe}"
 play=""
@@ -96,7 +97,7 @@ if [ -n "$scene" ]; then
             set -- --out "$out" "$@" ;;
     esac
     # Not headless: that draws nothing.
-    limited 600 "$godot" --path . -s res://tools/capture/capture.gd -- --scene "$scene" "$@"
+    limited 600 bash tools/quiet/godot.sh "$godot" --path . -s res://tools/capture/capture.gd -- --scene "$scene" "$@"
     if [ $code -eq 0 ]; then
         says '^(SCRIPT )?ERROR:' && code=1
         says '^CAPTURE: ' || code=1

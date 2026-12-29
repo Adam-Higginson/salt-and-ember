@@ -7,7 +7,7 @@
 #   tools/capture/lab_sheet.sh --shot=C:/path/lab.png --compare --clip=R1_prime --hide-ui
 #
 # Every option is the lab's own (see scripts/art/animation_lab.gd). The run
-# quits itself when the file is written and prints "LAB: <path>".
+# is out of sight (QUIET=0 shows the window), quits itself when the file is written and prints "LAB: <path>".
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-exec "${GODOT:-C:/Godot/godot_console.exe}" --path . scenes/tools/animation_lab.tscn -- --hide-ui "$@"
+exec bash tools/quiet/godot.sh "${GODOT:-C:/Godot/godot_console.exe}" --path . scenes/tools/animation_lab.tscn -- --hide-ui "$@"

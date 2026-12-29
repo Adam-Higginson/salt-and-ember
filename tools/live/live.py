@@ -22,6 +22,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quiet"))
+import godot as quiet  # noqa: E402
+
 PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GODOT = os.environ.get("GODOT", r"C:\Godot\godot_console.exe")
 FOLDER = os.path.join(PROJECT, "reports", "live")
@@ -461,7 +464,7 @@ def run(args):
     for line in _art_verdict():
         print(line, flush=True)
     with open(log, "wb") as out:
-        game = subprocess.Popen(command, cwd=PROJECT, stdout=out, stderr=subprocess.STDOUT)
+        game = quiet.start(command, args.show, cwd=PROJECT, stdout=out, stderr=subprocess.STDOUT)
         with open(about, "w") as wrote:
             json.dump({"moment": args.moment, "port": args.port, "runner": os.getpid(),
                        "game": game.pid, "started": time.time()}, wrote)
@@ -600,6 +603,8 @@ def main():
     keep.add_argument("--idle", type=float, default=30.0,
                       help="minutes with no command before the game closes")
     keep.add_argument("--sound", action="store_true")
+    keep.add_argument("--show", action="store_true",
+                      help="show the game's window, which comes to the front (it is hidden otherwise)")
     keep.add_argument("--headless-game", action="store_true", help="no window, and no pictures")
     keep.set_defaults(do=run)
     up = verbs.add_parser("ready", help="wait until the game is up")

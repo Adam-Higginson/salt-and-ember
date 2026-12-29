@@ -45,6 +45,9 @@ import tempfile
 # Where the project is. Tests point it at a store of their own.
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BLENDER = os.environ.get("BLENDER", "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quiet"))
+import godot as quiet  # noqa: E402
+
 GODOT = os.environ.get("GODOT", "C:/Godot/godot_console.exe")
 RECIPES = "data/characters/recipes"
 STORE = "assets/third_party/characters"
@@ -450,10 +453,10 @@ def take_shots(name, number, recipe):
              "surprised:Fcl_ALL_Surprised=1,blink:Fcl_EYE_Close=1,aa:Fcl_MTH_A=1,oh:Fcl_MTH_O=1,ee:Fcl_MTH_I=1")
     game = {"shapes": 0, "moves": 0}
     with tempfile.TemporaryDirectory() as shots:
-        code, said = run([GODOT, "--path", ".", "--quit-after", "6000", "res://scenes/tools/character_compare.tscn",
+        code, said = run(quiet.command([GODOT, "--path", ".", "--quit-after", "6000", "res://scenes/tools/character_compare.tscn",
                           "--", "--parts=res://%s,res://%s/%s.tres" % (original, folder, name),
                           "--shots=" + shots.replace("\\", "/"), "--faces=" + faces, "--clips=Idle,Walk",
-                          "--looks=left:20:0,right:-20:0,up:0:10,down:0:-10", "--turn=40"])
+                          "--looks=left:20:0,right:-20:0,up:0:10,down:0:-10", "--turn=40"]))
         for line in said.splitlines():
             match = re.search(r"COMPARE %s: face at [\d.]+ m, blend shapes (\d+)" % re.escape(name), line)
             if match:

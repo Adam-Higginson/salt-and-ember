@@ -16,7 +16,7 @@ done
 faces="joy:Fcl_ALL_Joy=1,fun:Fcl_ALL_Fun=1,sorrow:Fcl_ALL_Sorrow=1,angry:Fcl_ALL_Angry=1"
 faces="$faces,surprised:Fcl_ALL_Surprised=1,blink:Fcl_EYE_Close=1,aa:Fcl_MTH_A=1,oh:Fcl_MTH_O=1,ee:Fcl_MTH_I=1"
 rm -rf "$out"
-"$godot" --path . --quit-after 6000 res://scenes/tools/character_compare.tscn -- "--parts=${parts#,}" \
+bash tools/quiet/godot.sh "$godot" --path . --quit-after 6000 res://scenes/tools/character_compare.tscn -- "--parts=${parts#,}" \
 	"--shots=$out" "--faces=$faces" --clips=Idle,Walk \
 	--looks=left:20:0,right:-20:0,up:0:10,down:0:-10 --turn=40 2>&1 | grep -E "COMPARE|ERROR" | head -20
 first="$1"; shift
