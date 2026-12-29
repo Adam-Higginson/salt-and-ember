@@ -64,6 +64,10 @@ func test_the_mouth_rounds_for_oh_and_widens_for_ee_only_when_the_cast_file_asks
 	face._process(0.1)
 	assert_float(face.lips(ShapeFace.ROUND_SHAPE)).is_greater(0.3)
 	assert_float(face.lips(ShapeFace.WIDE_SHAPE)).is_equal(0.0)
+	# A letter that comes too soon is passed over, so quick writing doesn't make them flutter.
+	face.speak_letter("e")
+	face._process(ShapeFace.VOWEL_HELD)
+	assert_float(face.lips(ShapeFace.WIDE_SHAPE)).is_equal(0.0)
 	face.speak_letter("e")
 	face._process(0.1)
 	assert_float(face.lips(ShapeFace.WIDE_SHAPE)).is_greater(face.lips(ShapeFace.ROUND_SHAPE))

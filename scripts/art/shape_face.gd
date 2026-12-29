@@ -27,6 +27,9 @@ const VOWEL_SHAPES: Dictionary[String, StringName] = {
 }
 ## How quickly the lips go from one vowel's shape to the next: higher is sooner.
 const LIP_SPEED: float = 24.0
+## How long the lips stay on a vowel before the next letter can move them. The words are
+## written out far faster than anybody talks, and lips that followed every letter would flutter.
+const VOWEL_HELD: float = 0.12
 ## Moods that shut or narrow the eyes themselves: a blink on top would
 ## push the lids through the cheek, so it's held back by the mood's weight.
 const EYES_OWN: Array[StringName] = [&"joy", &"fun"]
@@ -100,6 +103,8 @@ var _mouth: float = 0.0
 var _opening: float = 0.0
 var _voicing: bool = false
 var _vowel: StringName = SPEECH_SHAPE
+var _vowel_for: float = VOWEL_HELD
+var _quiet_for: float = 0.0
 var _lips: Dictionary[StringName, float] = {SPEECH_SHAPE: 0.0, ROUND_SHAPE: 0.0, WIDE_SHAPE: 0.0}
 
 
@@ -269,7 +274,11 @@ func advance(delta: float, mood: StringName, weight: float) -> void:
 	for shape: StringName in _lips:
 		var parted: float = _opening if shape == _vowel else 0.0
 		_lips[shape] = lerpf(_lips[shape], parted, 1.0 - exp(-LIP_SPEED * delta))
-	_opening = move_toward(_opening, 0.0, delta * 5.5)
+	_vowel_for += delta
+	_quiet_for += delta
+	# A vowel's shape is held while the words keep coming; a jaw that only opens and shuts is not.
+	var held: bool = _speaks_in_vowels() and _quiet_for < VOWEL_HELD
+	_opening = move_toward(_opening, 0.0, delta * (1.5 if held else 5.5))
 	# A timed cue describes the whole gesture, even for a half-smile or
 	# when another cue interrupts it. Keep spontaneous reactions rate-based.
 	var timed: bool = _mood_time >= 0.0
@@ -356,11 +365,17 @@ func _speaks_in_vowels() -> bool:
 
 
 func _shape_letter(letter: String) -> void:
-	if letter in ["a", "e", "i", "o", "u", "w", "y"]:
+	_quiet_for = 0.0
+	if letter in [".", "!", "?"]:
+		_opening = 0.0
+	elif _vowel_for < VOWEL_HELD:
+		return
+	elif letter in ["a", "e", "i", "o", "u", "w", "y"]:
 		_voicing = true
+		_vowel_for = 0.0
 		_vowel = VOWEL_SHAPES.get(letter, SPEECH_SHAPE)
 		_opening = model.parts_override.speech_opening
-	elif letter in ["b", "m", "p", " ", ".", ",", "!", "?"]:
+	elif letter in ["b", "m", "p", " ", ","]:
 		_opening = 0.0
 	else:
 		_opening *= 0.55

@@ -11,6 +11,7 @@
 script = ExtResource("1")
 quiet_idle = true
 speaks_in_vowels = true
+speech_opening = 0.92
 surface_gloss = 0.2
 whole_style = ExtResource("style")
 sleeve_clearance = 30.0
