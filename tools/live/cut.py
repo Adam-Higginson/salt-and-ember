@@ -17,6 +17,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quiet"))
+import godot as quiet  # noqa: E402
+
 GODOT = os.environ.get("GODOT", r"C:\Godot\godot.exe")
 
 
@@ -107,6 +110,7 @@ def main():
     parser.add_argument("--patience", type=float, default=180.0,
                         help="seconds of film to wait for the cut before giving up")
     parser.add_argument("--camera", default="", help="a file of camera values, one JSON a line")
+    parser.add_argument("--show", action="store_true", help="show the window while it records")
     parser.add_argument("--stills", default="", help="a folder for the pictures at the cut")
     parser.add_argument("--choices", default="",
                         help="which reply to give at each question on the way, e.g. 0,1")
@@ -142,7 +146,7 @@ def main():
         if track_at:
             command += ["--track", track_at]
         command += ["--read", str(args.read)]
-        ran = subprocess.run(command, capture_output=True, text=True, errors="replace",
+        ran = subprocess.run(quiet.command(command, args.show), capture_output=True, text=True, errors="replace",
                              timeout=900)
         found = re.search(r"^CUT (\d+) (\d+) (\S+) (\d+)", ran.stdout, re.M)
         if not found or not os.path.exists(whole):

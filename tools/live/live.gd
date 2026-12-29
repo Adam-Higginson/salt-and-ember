@@ -127,6 +127,9 @@ func _initialize() -> void:
 			"tcp://127.0.0.1:%d" % port, "--ignore-error-breaks", "--salt-ember-link"])
 	if headless:
 		game.append("--headless")
+	else:
+		# Started out of sight (tools/quiet/godot.py), a game needs vsync off.
+		game.append_array(OS.get_environment("QUIET_GODOT_FLAGS").split(" ", false))
 	if not sound:
 		game.append_array(PackedStringArray(["--audio-driver", "Dummy"]))
 	if not moment.is_empty():
