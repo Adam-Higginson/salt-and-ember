@@ -2,8 +2,8 @@
 # Closes the Godot editor that tools/godot_ai/open_editor.sh opened on a
 # project folder (default: this checkout), and no other. It asks the editor to
 # close rather than killing it, so the godot-ai plugin stops its own server.
-# A hidden editor that hasn't closed after 30 seconds is stopped: nobody can
-# see it to answer a question it is asking.
+# A hidden editor's game is closed first. A hidden editor that hasn't closed
+# after 30 seconds is stopped: nobody can see it to answer a question.
 #
 # Usage: tools/godot_ai/close_editor.sh [project folder]
 set -euo pipefail
@@ -19,7 +19,7 @@ if [ -f "$open" ]; then
 		echo "Closing the hidden Godot editor on $project (process $pid)"
 		# Its launcher sees this and asks it, from its own desktop.
 		rm -f "$open"
-		for _ in $(seq 40); do
+		for _ in $(seq 50); do
 			running || break
 			sleep 1
 		done
@@ -28,6 +28,7 @@ if [ -f "$open" ]; then
 			echo "It is still running" >&2
 			exit 1
 		fi
+		py "$(cygpath -w "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/run_options.py")" restore "$project"
 		exit 0
 	fi
 	rm -f "$open"

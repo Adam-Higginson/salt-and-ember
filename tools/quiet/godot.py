@@ -32,6 +32,8 @@ NO_VSYNC = "--disable-vsync"
 REST = ["--frame-delay", "10"]
 # Seconds a Godot asked to close has to do it: nobody can see it to answer a question it asks.
 PATIENCE = 30.0
+# For the games a closing editor was playing.
+GAME_PATIENCE = 10.0
 
 
 def hides(show=False):
@@ -77,14 +79,14 @@ def start(words, show=False, **options):
 class Hidden:
     """A process on a window station of its own. Has Popen's pid, poll, wait, kill and returncode."""
 
-    def __init__(self, words, cwd=None, stdout=None, stderr=None, on=None):
+    def __init__(self, words, cwd=None, stdout=None, stderr=None, plain=False):
         import _winapi
         import msvcrt
         self.returncode = None
         self._api = api = _Windows()
         self._desktop, self._place = api.desktop()
         self._job = api.job()
-        if not on:
+        if not plain:
             words = [words[0]] + flags_for(words) + list(words[1:])
         mine = _winapi.GetCurrentProcess()
 
@@ -135,9 +137,21 @@ class Hidden:
         return self.returncode
 
     def ask_to_close(self):
-        """As its close button would. Windows only passes that on from the same desktop."""
+        """As its close button would, once any game it is playing has closed: an editor asks about that first."""
+        asked = [pid for pid in self._api.members(self._job) if pid != self.pid and self._ask(pid)]
+        until = time.monotonic() + GAME_PATIENCE
+        while asked and time.monotonic() < until:
+            time.sleep(0.25)
+            left = self._api.members(self._job)
+            asked = [pid for pid in asked if pid in left]
+        # The editor needs a moment to notice.
+        time.sleep(1.0)
+        self._ask(self.pid)
+
+    def _ask(self, pid):
+        """Whether it had a window to ask. Windows only passes this on from a hidden station."""
         nowhere = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-        Hidden(["taskkill", "/PID", str(self.pid)], on=self, **nowhere).wait()
+        return Hidden(["taskkill", "/PID", str(pid)], plain=True, **nowhere).wait() == 0
 
     def let_go(self):
         """Leaves running what the game started, now that it has closed by itself."""
@@ -186,6 +200,7 @@ class _Windows:
                 (self.user.GetUserObjectInformationW, w.BOOL, [w.HANDLE, ctypes.c_int, pointer, w.DWORD, pointer]),
                 (self.kernel.CreateJobObjectW, w.HANDLE, [pointer, w.LPCWSTR]),
                 (self.kernel.SetInformationJobObject, w.BOOL, [w.HANDLE, ctypes.c_int, pointer, w.DWORD]),
+                (self.kernel.QueryInformationJobObject, w.BOOL, [w.HANDLE, ctypes.c_int, pointer, w.DWORD, pointer]),
                 (self.kernel.AssignProcessToJobObject, w.BOOL, [w.HANDLE, w.HANDLE]),
                 (self.kernel.TerminateJobObject, w.BOOL, [w.HANDLE, w.UINT]),
                 (self.kernel.TerminateProcess, w.BOOL, [w.HANDLE, w.UINT]),
@@ -229,6 +244,17 @@ class _Windows:
         limits = self.Limits()
         limits.flags = flags
         self._need(self.kernel.SetInformationJobObject(job, 9, self.c.byref(limits), self.c.sizeof(limits)))
+
+    def members(self, job):
+        """The process ids in the group."""
+        room = 1024
+
+        class Listed(self.c.Structure):
+            _fields_ = [("assigned", self.w.DWORD), ("count", self.w.DWORD), ("ids", self.c.c_size_t * room)]
+
+        listed = Listed()
+        self._need(self.kernel.QueryInformationJobObject(job, 3, self.c.byref(listed), self.c.sizeof(listed), None))
+        return list(listed.ids[:listed.count])
 
     def create(self, words, cwd, around, place, handles, job):
         startup, started = self.Startup(), self.Started()

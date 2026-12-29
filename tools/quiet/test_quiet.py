@@ -174,6 +174,30 @@ class HiddenTest(unittest.TestCase):
         self.assertLess(time.time() - began, 20)
         self.assertIn("was stopped", said.getvalue())
 
+    def test_an_editor_is_asked_to_close_after_the_game_it_plays(self):
+        # Like Godot's, this one won't close while its game is open.
+        flag, up = (os.path.join(self.folder.name, name) for name in ("open.txt", "up.txt"))
+        game = "import tkinter\nwindow = tkinter.Tk()\nwindow.update()\nopen(%r, 'w').close()\nwindow.mainloop()" % up
+        editor = ("import subprocess, sys, tkinter\nwindow = tkinter.Tk()\n"
+                  "game = subprocess.Popen([sys.executable, '-c', %r])\n"
+                  "window.protocol('WM_DELETE_WINDOW', lambda: None if game.poll() is None else window.destroy())\n"
+                  "window.mainloop()\nsys.exit(7)\n" % game)
+
+        def close_once_up():
+            until = time.time() + 20
+            while not os.path.exists(up) and time.time() < until:
+                time.sleep(0.05)
+            os.remove(flag)
+
+        with mock.patch.object(quiet, "PATIENCE", 5.0):
+            hidden = quiet.Hidden([sys.executable, "-c", editor], plain=True,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            threading.Thread(target=close_once_up).start()
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(7, quiet.stay_while(hidden, flag))
+        self.assertTrue(os.path.exists(up), "the game never opened")
+        self.assertEqual("", said.getvalue())
+
     def test_a_missing_godot_is_said_plainly(self):
         done = subprocess.run([sys.executable, TOOL, "C:/nowhere/godot.exe"], capture_output=True, text=True,
                               env=self.around)

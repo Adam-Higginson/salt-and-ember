@@ -13,13 +13,9 @@ extends Node
 
 ## The input action that switches.
 const ACTION: StringName = &"toggle_fullscreen"
-## Milliseconds rested each frame by a game nobody can see, so it doesn't draw flat out.
-const HIDDEN_REST: int = 10
 
 
 func _ready() -> void:
-	set_process(false)
-	_settle_out_of_sight()
 	# The addon starts with DLSS on, or it couldn't be turned on later (#962).
 	Dlss.put(Dlss.OFF)
 	# The settings kept from the last run (#669): this autoload is up before
@@ -31,30 +27,10 @@ func _ready() -> void:
 	GameSettings.refit()
 
 
-func _process(_delta: float) -> void:
-	OS.delay_msec(HIDDEN_REST)
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(ACTION):
 		GameSettings.toggle_fullscreen()
 		get_viewport().set_input_as_handled()
-
-
-## Whether a game was started out of sight (tools/quiet/godot.py) without what that needs, as one
-## played from a hidden editor is (#1181): Godot doesn't pass an editor's options on to it.
-## [param flags] is what the launcher says is needed.
-static func needs_settling(flags: String, vsync: DisplayServer.VSyncMode) -> bool:
-	return not flags.is_empty() and vsync != DisplayServer.VSYNC_DISABLED
-
-
-# With no screen there is no refresh for vsync to wait for: it would draw two frames a second.
-func _settle_out_of_sight() -> void:
-	if DisplayServer.get_name() == "headless" or not needs_settling(
-			OS.get_environment("QUIET_GODOT_FLAGS"), DisplayServer.window_get_vsync_mode()):
-		return
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	set_process(true)
 
 
 ## The mode to switch to from [param mode]: a window from any fullscreen,

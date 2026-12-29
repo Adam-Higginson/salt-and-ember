@@ -37,12 +37,3 @@ func test_builds_start_fullscreen_and_the_editor_in_a_window() -> void:
 			.is_equal(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	assert_int(ProjectSettings.get_setting("display/window/size/mode", 0)) \
 			.is_equal(DisplayServer.WINDOW_MODE_WINDOWED)
-
-
-func test_only_a_game_hidden_without_its_options_is_settled() -> void:
-	var flags: String = "--disable-vsync --frame-delay 10"
-	assert_bool(WindowToggle.needs_settling(flags, DisplayServer.VSYNC_ENABLED)).is_true()
-	# Started by the launcher itself, which gave it them.
-	assert_bool(WindowToggle.needs_settling(flags, DisplayServer.VSYNC_DISABLED)).is_false()
-	# The player's own game.
-	assert_bool(WindowToggle.needs_settling("", DisplayServer.VSYNC_ENABLED)).is_false()
