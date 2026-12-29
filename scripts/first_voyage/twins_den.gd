@@ -6,13 +6,16 @@ const FRAME := "res://assets/third_party/tripo/bay_hut/model.glb"
 const CENTRE: Vector3 = Vector3(-55.21, 15.35, 115.8)
 ## The hut's model, front to back, tall and wide, and how high its boards are off the ground.
 const SIZE: Vector3 = Vector3(4.6, 4.3, 7.0)
-const DECK: float = 0.95
+const DECK: float = 0.724
+const TREAD := "res://assets/third_party/tripo/stair_step/stair_step_light.fbx"
+const BEAM := "res://assets/third_party/tripo/ceiling_beam/ceiling_beam_light.fbx"
+const BUTT := Vector3(-2.18, -0.012, -0.84)
 ## The posts along the front of the deck (across, out), and the stones they stand on.
 const POSTS: Array[Vector2] = [
 	Vector2(-2.63, 1.6), Vector2(-1.02, 1.9), Vector2(1.0, 2.0), Vector2(2.75, 1.95)]
 const FOOTING: String = "res://assets/third_party/tripo/bay_stone_step/model.glb"
 const FOOTING_TINT: Color = Color(0.78, 0.84, 0.92)
-const TABLE: Vector3 = Vector3(2.1, 0, 0.9)
+const TABLE: Vector3 = Vector3(1.98, -0.012, 0.34)
 const ENTRY: Vector3 = Vector3(-57.57, 14.6, 111.53)
 
 var nest: Nest
@@ -56,6 +59,9 @@ func setup(world: HomeWaters) -> void:
 
 func _deck() -> void:
 	var hut: ThirdPartyModel = art(FRAME, Vector3(0, -DECK, 0), SIZE, -PI / 2)
+	# Level the painted deck with the walking plane. The imported planks fall
+	# by roughly 5 cm per metre towards the stairs.
+	hut.rotate(Vector3.RIGHT, -0.05)
 	solid(Vector3(0, -0.14, 0), Vector3(SIZE.z * 0.94, 0.28, SIZE.x * 0.94))
 	if hut.model != null:
 		for part: Node in hut.model.find_children("*", "MeshInstance3D", true, false):
@@ -74,22 +80,38 @@ func _deck() -> void:
 	while count < 7 and -0.22 - count * 0.24 > _ground(Vector3(-1.15, 0, foot + count * 0.3)) + 0.08:
 		count += 1
 	for i: int in count:
-		box(Vector3(centre, -0.22 - i * 0.24, foot + i * 0.3),
-				Vector3(width, 0.12, 0.36), faded if i % 2 == 1 else oak)
+		var step := Vector3(centre, -0.16 - i * 0.24, foot + i * 0.3)
+		var plank: ThirdPartyModel = art(TREAD, step - Vector3.UP * 0.189,
+				Vector3(0.405, 0.189, width), PI * 0.5 if i % 2 else -PI * 0.5,
+				Color("f1cfaf") if i % 2 else Color("ffdfba"))
+		if not plank.model:
+			box(step - Vector3.UP * 0.08, Vector3(width, 0.16, 0.4), oak)
+		for side: float in [-0.94, 0.94]:
+			var peg: Vector3 = step + Vector3(side, 0, -0.045)
+			rod(peg - Vector3.UP * 0.045, peg - Vector3.UP * 0.012, 0.025, bark)
 	var run: float = 1.62 + (count - 3) * 0.38
 	var down: Vector3 = Vector3(0, -sin(0.66), cos(0.66))
 	solid(Vector3(centre, -0.02, foot - 0.2) + down * run * 0.5, Vector3(width, 0.14, run),
 			Vector3(0.66, 0, 0))
-	for side: float in [-1.06, 0.0, 1.06]:
-		box(Vector3(centre + side, -0.2, foot - 0.1) + down * run * 0.5,
-				Vector3(0.09, 0.2, run + 0.1), bark).rotation.x = 0.66
+	for side: float in [-0.94, 0.94]:
+		var start := Vector3(centre + side, -0.301, foot - 0.22)
+		var beam: ThirdPartyModel = art(BEAM, start + down * run * 0.5,
+				Vector3(run, 0.22, 0.18), 0, Color("ddb18e"))
+		beam.basis = Basis(Vector3.RIGHT, 0.66) * Basis(Vector3.UP, -PI / 2.0)
+		if not beam.model:
+			box(beam.position, Vector3(0.18, 0.22, run), bark).rotation.x = 0.66
+		var brace: Vector3 = start + down * (run * 0.46)
+		var bed: float = _ground(brace)
+		if bed < brace.y:
+			art(BEAM, Vector3(brace.x, (bed + brace.y) * 0.5, brace.z),
+					Vector3(brace.y - bed + 0.18, 0.16, 0.18), 0).rotation.z = PI * 0.5
 	# The hill falls away under the front of the deck, so each post stands on a stone.
 	for post: Vector2 in POSTS:
 		var ground: float = _ground(Vector3(post.x, 0, post.y))
-		var top: float = -DECK + 0.08
+		var top: float = -DECK + 0.31
 		if top - ground > 0.1:
 			art(FOOTING, Vector3(post.x, ground - 0.3, post.y),
-					Vector3(0.84, top - ground + 0.3, 0.92), post.x * 0.4, FOOTING_TINT)
+					Vector3(0.94, top - ground + 0.3, 1.08), post.x * 0.4, FOOTING_TINT)
 
 
 # How high the hill is under a spot, from here.
@@ -168,29 +190,24 @@ func _furnish(shelter: Node3D) -> void:
 	flag.position = Vector3(0.5, 1.75, -1.5)
 	# A shared hideout before the twins have brought anything home.
 	_prop("res://assets/third_party/tripo/blanket_stack/blanket_stack_light.fbx",
-			Vector3(-1.87, 0.02, -0.88), Vector3(0.78, 0.29, 0.54), -0.16)
+			Vector3(-1.35, -0.018, -0.93), Vector3(0.78, 0.29, 0.54), -0.16)
 	var shelf: Node3D = preload("res://scenes/prototype/dressing/keepsake_shelf.tscn").instantiate() as Node3D
 	shelf.position = Vector3(1.76, 1.135, -1.49)
 	add_child(shelf)
 	_prop("res://assets/third_party/tripo/wooden_bird/wooden_bird.fbx",
-			Vector3(-1.24, 0.03, -0.78), Vector3(0.25, 0.29, 0.19), -0.61)
+			Vector3(-0.87, -0.008, -0.8), Vector3(0.25, 0.29, 0.19), -0.61)
 	# Reuse the twins' keepsakes without bringing the campaign interaction into the voyage.
-	var tin := Node3D.new()
+	var tin: ThirdPartyModel = _prop(
+			"res://assets/third_party/tripo/sea_chest_tripo/sea_chest_tripo_light.fbx",
+			Vector3(-0.35, -0.01, -1.03), Vector3(0.55, 0.36, 0.39), -0.15)
 	tin.name = "TreasureTin"
-	add_child(tin)
-	tin.position = Vector3(-0.43, 0.32, -1.12)
-	for child: Node in shelter.get_node("TreasureTin").get_children():
-		if child is MeshInstance3D:
-			var lid: MeshInstance3D = child.duplicate() as MeshInstance3D
-			lid.material_override = brass
-			tin.add_child(lid)
 	var mug: Node3D = shelter.get_node("CupNeat").duplicate() as Node3D
 	add_child(mug)
 	if mug is MeshInstance3D:
 		(mug as MeshInstance3D).material_override = sea
 	for part: Node in mug.find_children("*", "MeshInstance3D", true, false):
 		(part as MeshInstance3D).material_override = sea
-	mug.position = Vector3(0.83, 0.08, -0.82)
+	mug.position = Vector3(0.83, 0.053, -0.82)
 	var port: Vector3 = Vector3(-1.34,1.38,-1.48)
 	rod(port,port+Vector3.BACK*0.05,0.41,glow)
 	ring(port,0.43,0.068,brass).rotation.x = PI / 2
@@ -201,7 +218,7 @@ func _furnish(shelter: Node3D) -> void:
 		spot("shelf_%d" % (i+1), Vector3(1.43 + i * 0.33, 1.39, -1.49))
 	spot("window", port + Vector3.BACK * 0.16)
 	spot("draught", port + Vector3.DOWN * 0.45)
-	spot("bed", Vector3(-1.87, 0.04, -0.55))
+	spot("bed", Vector3(-1.35, 0.04, -0.55))
 	spot("seat",Vector3(0.52,0.49,-0.16))
 	spot("roof_drip",Vector3(1.18, 2.5, -0.92))
 	spot("arrival",Vector3(-2.26,0.03,0.62))
@@ -209,11 +226,11 @@ func _furnish(shelter: Node3D) -> void:
 
 func _outside() -> void:
 	_prop("res://assets/third_party/meshy/barrel/model/model.glb",
-			Vector3(-3.08, -0.03, -1.15), Vector3(0.72, 0.93, 0.72))
+			BUTT, Vector3(0.65, 0.82, 0.65))
 	_prop("res://assets/third_party/meshy/deck_rope_coil/model/model.glb",
-			Vector3(-2.85, 0, 1.83), Vector3(0.84, 0.16, 0.69))
+			Vector3(-2.31, -0.025, 1.13), Vector3(0.55, 0.12, 0.46))
 	_prop("res://assets/third_party/meshy/yarn_basket/model/model.glb",
-			Vector3(-3.09, 0, -0.32), Vector3(0.52, 0.47, 0.55))
+			Vector3(-2.22, -0.015, -0.16), Vector3(0.52, 0.47, 0.55))
 	spot("plot",Vector3(0,0.13,2.07))
 	spot("stove",Vector3(2.87,0,-0.78))
-	spot("water_butt", Vector3(-3.08, 0.9, -1.15))
+	spot("water_butt", BUTT + Vector3.UP * 0.82)

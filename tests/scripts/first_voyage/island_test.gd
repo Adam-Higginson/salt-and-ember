@@ -188,6 +188,11 @@ func _check_lookout(run: IslandRun) -> void:
 
 # The shrine wood, the hut, the bridge, the stair, the beach and the jetty join up on foot, both ways.
 func _check_the_way_down_and_back(runner: GdUnitSceneRunner, run: IslandRun) -> void:
+	var den := run.world.get_node(^"TwinsDen") as Node3D
+	# Walk through the opening in the rail, not just as far as the foot of the stairs.
+	var porch: Array[Vector3] = [den.to_global(Vector3(-1.67, -0.7, 3.7)),
+			den.to_global(Vector3(-1.67, 0.0, 0.65))]
+	await _walk(runner, run, porch, 2)
 	var stops: Array[Vector3] = [TwinsDen.ENTRY]
 	var path: Array[Vector2] = IslandRun.WestBay.Planting.HUT_PATH.duplicate()
 	path.reverse()

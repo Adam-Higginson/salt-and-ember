@@ -20,6 +20,8 @@ const LIGHT: ReefLook = preload("res://data/reef/looks/bay_sunset.tres")
 const FLAG: Texture2D = preload("res://assets/placeholder/twins_flag.svg")
 ## The one-sailed flag the painting flies on the beach and at the hut.
 const BAY_FLAG: Texture2D = preload("res://assets/placeholder/bay_flag.svg")
+const MAST := "res://assets/third_party/tripo/newel_post/newel_post_light.fbx"
+const YARD := "res://assets/third_party/tripo/ceiling_beam/ceiling_beam_light.fbx"
 const BRIDGE: String = "res://assets/third_party/tripo/bay_bridge/model.glb"
 const JETTY_ART: String = "res://assets/third_party/tripo/bay_jetty/model.glb"
 const STONE_STEP: String = "res://assets/third_party/tripo/bay_stone_step/model.glb"
@@ -428,6 +430,51 @@ func _pier() -> void:
 	spot("float_hook", middle + Vector3(-0.45, 0.2, -0.88)).rotation.y = yaw
 
 
+# A spar lashed to the post. The hoist is tied at the eyelets, the free
+# corner twists away from the hut. Keep the stitched emblem at its native aspect.
+func _porch_colours(foot: Vector3, high: float, wide: float) -> void:
+	var out := Vector3(BayFrame.RIGHT.x, 0, BayFrame.RIGHT.y)
+	var top: Vector3 = foot + Vector3.UP * (high - 0.16)
+	var mast: ThirdPartyModel = art(MAST, foot - Vector3.UP * 0.25,
+			Vector3(0.22, high + 0.31, 0.22), BayFrame.FACING)
+	if not mast.model:
+		rod(foot, top + Vector3.UP * 0.16, 0.078, oak)
+	var yard: ThirdPartyModel = art(YARD, top + out * (wide * 0.49) - Vector3.UP * 0.047,
+			Vector3(wide + 0.48, 0.094, 0.088), BayFrame.FACING)
+	if not yard.model:
+		rod(top - out * 0.2, top + out * (wide + 0.18), 0.044, oak)
+	for turn: int in 5:
+		ring(top + Vector3.UP * (0.033 * turn - 0.092), 0.116, 0.018, ROPE)
+	for along: float in [0.19, wide * 0.5 + 0.13, wide + 0.075]:
+		var loop: MeshInstance3D = ring(top + out * along - Vector3.UP * 0.063, 0.108, 0.016, ROPE)
+		loop.quaternion = Quaternion(Vector3.UP, out)
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_texture = BAY_FLAG
+	cloth.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	cloth.roughness = 0.94
+	cloth.backlight_enabled = true
+	cloth.backlight = Color("345956")
+	var sail := SurfaceTool.new()
+	sail.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row: int in 16:
+		for col: int in 32:
+			for k: int in [0, 1, 2, 1, 3, 2]:
+				var u: float = (col + k % 2) / 32.0
+				var v: float = (row + (k >> 1)) / 16.0
+				var fold: float = sin(u * 16.0 + v * 1.3) * 0.05 + sin(u * 31.0 - v) * 0.017
+				var drop: float = v * wide * 0.65 + 0.018 * sin(u * TAU) ** 2
+				var billow: float = fold * (0.18 + v) + u * v * v * 0.27
+				sail.set_uv(Vector2(u, v))
+				sail.set_color(Color.WHITE * (0.88 + 1.9 * fold))
+				sail.add_vertex(Vector3(u * wide, -drop + billow * 0.27, billow))
+	sail.index()
+	sail.generate_normals()
+	cloth.vertex_color_use_as_albedo = true
+	piece(top + out * 0.13 - Vector3.UP * 0.065, sail.commit(), cloth).rotation.y = BayFrame.FACING
+
+
 func _flag(foot: Vector3, high: float, wide: float, lit: bool = true,
 		stout: float = 1.0, art: Texture2D = FLAG) -> void:
 	rod(foot - Vector3.UP * 0.46, foot + Vector3.UP * high, 0.08 * stout, oak)
@@ -460,7 +507,7 @@ func _flags() -> void:
 	_flag(_ground(BayFrame.spot(-20.2, 53.4)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-3.4, 63.7)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-4.15, 19.95)), 4.1, 1.35, false, 1.5, BAY_FLAG)
-	_flag(_ground(BayFrame.spot(20.8, 57.4)), 3.5, 1.25, false, 1.0, BAY_FLAG)
+	_porch_colours(_ground(BayFrame.spot(20.8, 57.4)), 3.5, 1.25)
 
 
 func _ground(at: Vector2) -> Vector3:
