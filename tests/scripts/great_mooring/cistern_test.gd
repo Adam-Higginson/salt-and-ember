@@ -2,7 +2,28 @@ extends GameTestSuite
 
 const PREVIEW = preload("res://scenes/prototype/great_mooring/expedition.tscn")
 const Expedition = preload("res://scripts/great_mooring/expedition.gd")
+const Workshop = preload("res://scripts/great_mooring/cistern/workshop.gd")
 const WheelRoom = preload("res://scripts/great_mooring/cistern/great_wheel.gd")
+
+
+func test_the_first_gap_can_be_crossed_without_the_brass_strip() -> void:
+	var trial: Expedition = auto_free(PREVIEW.instantiate())
+	trial.preview_room = 8
+	var runner: GdUnitSceneRunner = scene_runner(trial)
+	var room: Workshop = trial.current as Workshop
+	await physics_ticks(runner, 6)
+	place_player_3d(runner, Workshop.BENCH + Vector3(0, 0.05, 1.3))
+	await physics_ticks(runner, 6)
+	await walk(runner, "interact", 1)
+	await physics_ticks(runner, 5)
+	assert_bool(room.done("clawshot")).is_true()
+	place_player_3d(runner, room.spawn)
+	await physics_ticks(runner, 14)
+	assert_bool(room.near(Workshop.LAUNCH, 2.4)).is_false()
+	await walk(runner, "interact", 1)
+	assert_bool(await signal_within_ticks(runner, room.claw.let_go, 150)).is_true()
+	await physics_ticks(runner, 8)
+	assert_bool(room.near(Workshop.LAND)).is_true()
 
 
 func test_falling_returns_the_cradle_and_the_player_can_still_cross() -> void:

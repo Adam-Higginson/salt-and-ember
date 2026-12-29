@@ -4,6 +4,7 @@ const BENCH: Vector3 = Vector3(-2.5, 0, 6)
 const LAUNCH: Vector3 = Vector3(0, 0, 4)
 const LAND: Vector3 = Vector3(0, 1.3, -6)
 const EXIT: Vector3 = Vector3(0, 1.3, -10)
+const BACK_DOOR: Vector3 = Vector3(0, 0, 13.5)
 var _tool: Node3D
 
 
@@ -14,6 +15,12 @@ func build() -> void:
 	deck(Vector3(0, 1.3, -7.5), 15, 6, true)
 	block(Vector3.DOWN * 3.1, Vector3(15, 0.2, 9), DEEP)
 	door(EXIT)
+	door(BACK_DOOR, PI)
+	if previous == 9:
+		spawn = LAND + Vector3.UP * 0.05
+		look = LAUNCH
+	ring(LAUNCH + Vector3.UP * 2.4, 0.62, Vector3.BACK)
+	block(LAUNCH + Vector3.UP * 3.9, Vector3(0.21, 2.8, 0.21), IRON)
 	for x: float in [-5.5, -4.7, 4.7, 5.5]:
 		block(Vector3(x, 1.6, 6), Vector3(0.22, 3.2, 0.3), END)
 		for i: int in 4:
@@ -43,14 +50,21 @@ func arrived() -> void:
 func tick(_delta: float) -> void:
 	if rescue():
 		return
+	if use(BACK_DOOR, "Return to the floats"):
+		go(7)
 	if not done("clawshot"):
 		if use(BENCH, "Take the keeper's clawshot", 2.65):
 			mark("clawshot")
 			_tool.hide()
 			equip()
-			say("A brass strip on the boards. A matching ring across the gap.", 5)
+			say("Look at a ring to catch it. Brass strips line up the shot.", 5)
 		return
-	if claw.can_fire() and use(LAUNCH, "Clawshot to the brass ring", 2.4):
-		fire(LAND + Vector3.UP * 2.3, LAND)
 	if use(EXIT, "Follow the rumbling"):
 		go(9)
+	var outward: bool = player.position.z > 0.0
+	var goal: Vector3 = LAND if outward else LAUNCH
+	var hook: Vector3 = goal + Vector3.UP * (2.3 if outward else 2.4)
+	var label: String = "Hook the brass ring" if outward else "Hook back to the bench"
+	if (outward and near(LAUNCH, 2.4)) or alignment(hook) >= 0.86:
+		if sight(hook, label):
+			fire(hook, goal)

@@ -8,6 +8,9 @@ const SPLASH: Color = Color("86dae3")
 
 var _gate: MeshInstance3D
 var _walking: bool = false
+var _passage: Vector3
+var _shutter: MeshInstance3D
+var _bolts: Dictionary[String, MeshInstance3D] = {}
 
 
 func workshop() -> void:
@@ -19,15 +22,62 @@ func workshop() -> void:
 		portal(s * 11.0)
 		for i: int in 6:
 			var beam: Vector3 = Vector3(s * 9.85, 0, i * 4 - 10)
+			if (room_id == 3 and s > 0 or room_id == 4 and s < 0) and absf(beam.z) < 3:
+				continue
 			block(beam + Vector3.UP * 4, Vector3(0.6, 8, 0.6), END)
 			span(beam + Vector3.UP * 4.3, beam + Vector3(-s * 2.9, 7.2, 0), 0.42, 0.42, OAK)
 		for lane: float in [-1.0, 1.0]:
 			block(Vector3(s * 4, 0, lane * 8.1), Vector3(0.08, 0.02, 7.5), BOARD)
 	_gate = piece(DOOR + Vector3(0, 2, -0.82), Vector3(3.7, 4, 0.55), IRON)
+	for key: String in ["sluices", "balance"]:
+		var side: float = -1.0 if key == "sluices" else 1.0
+		var x: float = side * (3.1 if done(key) else 1.45)
+		var bolt: Vector3 = DOOR + Vector3(x, 2.8 if side > 0 else 1.6, -0.13)
+		_bolts[key] = piece(bolt, Vector3(2.6, 0.35, 0.2), GOLD if side > 0 else SPLASH)
 	if both():
 		_gate.position.y = 6
+	_service_walk()
 	if previous == 5:
 		spawn.z = -8
+
+
+## Both approaches climb to the same landing. This keeps the aisle open
+## all the way to the bridge even when the side shutter is still down.
+func _service_walk() -> void:
+	var side: float = 1.0 if room_id == 3 else -1.0
+	var crown: Vector3 = Vector3(8.65 * side, 2, 0)
+	_passage = crown + Vector3.RIGHT * side * 1.58
+	block(crown + Vector3.DOWN, Vector3(3.35, 2, 3.6), END, Basis.IDENTITY, true)
+	block(crown, Vector3(3.35, 0.05, 3.6), BOARD)
+	for end: float in [-1.0, 1.0]:
+		var high: Vector3 = crown + Vector3.BACK * end * 1.8
+		var low: Vector3 = high + Vector3(0, -2.05, end * 5.7)
+		var slope: Basis = Basis(Vector3.RIGHT, end * atan2(2.05, 5.7))
+		var length: float = high.distance_to(low)
+		var centre: Vector3 = high.lerp(low, 0.5)
+		# A single smooth collider under the treads avoids catching a foot on each board.
+		barrier(centre - slope.y * 1.2, Vector3(3.35, 2.4, length), slope)
+		for i: int in 14:
+			var tread: Vector3 = high.lerp(low, (i + 0.5) / 14.0)
+			block(tread - slope.y * 0.085, Vector3(3.35, 0.17, length / 14.0 - 0.01), BOARD, slope)
+			var depth: float = maxf(tread.y - 0.14, 0.05)
+			block(Vector3(tread.x, depth / 2, tread.z), Vector3(3.3, depth, 0.41), END)
+		var edge: Vector3 = Vector3.RIGHT * side * 1.5
+		span(high + edge + Vector3.UP, low + edge + Vector3.UP, 0.14, 0.14, END)
+		for fraction: float in [0.0, 0.5, 1.0]:
+			block(high.lerp(low, fraction) + edge + Vector3.UP * 0.5, Vector3(0.2, 1.1, 0.2), END)
+		var jamb: Vector3 = _passage + Vector3.BACK * end * 1.75
+		block(jamb + Vector3.UP * 1.9, Vector3(0.6, 4.0, 0.46), END)
+		_lamp(jamb + Vector3(-side * 0.5, 2.35, 0), 6)
+		_lamp(low + edge + Vector3.UP * 1.3, 5)
+	block(_passage + Vector3.UP * 3.9, Vector3(0.6, 0.56, 4.15), OAK)
+	block(_passage + Vector3(side * 0.29, 1.8, 0), Vector3(0.14, 3.6, 3.1), Color("14232d"))
+	_shutter = piece(_passage + Vector3.UP * 1.8, Vector3(0.17, 3.6, 3.1), IRON)
+	if done("sluices") or done("balance"):
+		_shutter.position.y += 3.8
+	if previous == 7 - room_id:
+		spawn = crown + Vector3.UP * 0.05
+		look = Vector3(5.8 * side, 0, 5.8)
 
 
 func shell() -> void:
@@ -92,7 +142,14 @@ func both() -> bool:
 
 
 func exits() -> void:
-	if use(HALL, "Mill Hall", 2.55):
+	var open: bool = done("balance") or done("sluices")
+	var destination: String = "Counterweights" if room_id == 3 else "Sluice gates"
+	if use(_passage, destination if open else "Examine shutter", 2.15):
+		if open:
+			go(7 - room_id)
+		else:
+			say("The shutter is connected to the mechanism below.")
+	elif use(HALL, "Mill Hall", 2.55):
 		go(2)
 	elif use(DOOR, "Bridge" if both() else "Inspect bolts", 2.55):
 		if both():
@@ -108,10 +165,14 @@ func exits() -> void:
 func release_bolt(key: String) -> void:
 	mark(key)
 	follow = true
+	var end_x: float = 3.1 if key == "balance" else -3.1
+	create_tween().tween_property(_bolts[key], "position:x", end_x, 0.38)
+	if not both():
+		create_tween().tween_property(_shutter, "position:y", 7.6, 1.1)
 	if both():
 		create_tween().tween_property(_gate, "position:y", 6.0, 1.2)
 		say("The wheel is turning! The bridge passage is open.")
 	elif key == "balance":
-		say("The catch holds. Back to Mill Hall to get the water running.")
+		say("The catch holds. The ramp on the left leads to the sluices.")
 	else:
-		say("Water is flowing. The counterweights in the other wing are still stuck.")
+		say("The water is running. The ramp on the right leads to the weights.")

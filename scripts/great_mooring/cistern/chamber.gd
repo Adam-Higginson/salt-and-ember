@@ -6,6 +6,15 @@ const COLD: Color = Color("57c8df")
 const DEEP: Color = Color("0c445b")
 
 var claw: Grapple
+var _catch_light: MeshInstance3D
+var _catch_tick: int = -1
+var _walker: GroundWalker
+var _in_transit: bool = false
+
+
+func _process(_delta: float) -> void:
+	if _catch_light:
+		_catch_light.visible = Engine.get_physics_frames() - _catch_tick <= 1 and claw.can_fire()
 
 
 func vault(half_x: float, half_z: float, height: float = 10.0) -> void:
@@ -116,4 +125,53 @@ func rescue(below: float = -1.4) -> bool:
 	player.reset_motion()
 	player.global_position = spawn
 	player.reset_physics_interpolation()
+	return true
+
+
+## Light the ring that the next shot will take.
+func sight(hook: Vector3, label: String) -> bool:
+	if not prompt.is_empty() or not player.is_on_floor() or not claw.can_fire():
+		return false
+	if _catch_light == null:
+		_catch_light = piece(Vector3.ONE * 0.28, GLOW, hook, self)
+		piece(Vector3(0.1, 0.72, 0.1), GLOW, Vector3.ZERO, _catch_light)
+		piece(Vector3(0.72, 0.1, 0.1), GLOW, Vector3.ZERO, _catch_light)
+		piece(Vector3(0.1, 0.1, 0.72), GLOW, Vector3.ZERO, _catch_light)
+	_catch_tick = Engine.get_physics_frames()
+	_catch_light.position = hook
+	return use(hook, label, 32.0)
+
+
+## Choose a ring by where the player looks. The painted strips remain a fallback.
+func alignment(point: Vector3) -> float:
+	var camera: Camera3D = player.camera_rig.camera
+	if not camera.is_position_in_frustum(point):
+		return -1.0
+	return -camera.global_basis.z.dot(camera.global_position.direction_to(point))
+
+
+func place_clem(at: Vector3) -> void:
+	clem.set_present(true)
+	clem.directed = true
+	_walker = clem.get_node(^"Walker") as GroundWalker
+	_walker.follow_ground = false
+	_walker.stop()
+	clem.global_position = at
+	clem.reset_physics_interpolation()
+	clem.face_towards(player.global_position)
+	(clem.get_node(^"Reach") as Interactable3D).enabled = false
+
+
+func send_across(goal: Vector3) -> void:
+	_walker.speed = 4.2
+	_walker.walk_to_point(goal, Vector3.BACK)
+	(clem.get_node(^"Animator") as CrewAnimator).direct(&"Jog_Fwd", &"loop")
+	_in_transit = true
+
+
+func clem_arrived() -> bool:
+	if not _in_transit or _walker.is_walking:
+		return false
+	_in_transit = false
+	(clem.get_node(^"Animator") as CrewAnimator).release_pose()
 	return true

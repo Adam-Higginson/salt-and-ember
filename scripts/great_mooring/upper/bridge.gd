@@ -7,6 +7,9 @@ var _boards: Array[MeshInstance3D] = []
 var _deck: StaticBody3D
 var _broken: bool = false
 var _clear: bool = false
+var _strained: bool = false
+var _drop_time: float = 0.0
+var _press: MeshInstance3D
 var _brake: StaticBody3D
 
 
@@ -63,7 +66,9 @@ func _safety_bar() -> void:
 	surface.position = Vector3(0, 1.5, 6.32)
 	surface.shape = box
 	_brake.add_child(surface)
-	block(FAR_PIER, Vector3(2.4, 0.08, 1.6), GOLD)
+	_press = piece(FAR_PIER, Vector3(2.4, 0.14, 1.6), GOLD)
+	for side: float in [-1.0, 1.0]:
+		block(FAR_PIER + Vector3.RIGHT * side * 0.94, Vector3(0.09, 0.16, 1.5), IRON)
 
 
 func arrived() -> void:
@@ -73,15 +78,18 @@ func arrived() -> void:
 	send_clem(FAR_PIER)
 
 
-func tick(_delta: float) -> void:
+func tick(delta: float) -> void:
 	check_clem()
 	if _broken:
-		if player.global_position.y < -4:
+		_drop_time += delta
+		# A jump from the breaking span can reach a lip or snag the rail.
+		if player.global_position.y < -4 or _drop_time > 1.6:
 			mark("separated")
 			go(6)
 		return
 	if not _clear and clem.global_position.z < -7.45:
 		_clear = true
+		create_tween().tween_property(_press, "position:y", -0.05, 0.2)
 		_brake.collision_layer = 0
 		_brake.collision_mask = 0
 		create_tween().tween_property(_brake, "position:y", -1.3, 0.3)
@@ -89,6 +97,11 @@ func tick(_delta: float) -> void:
 		return
 	if not _walking:
 		clem.face_towards(player.global_position)
+	if not _strained and player.global_position.z < 4.5:
+		_strained = true
+		player.camera_rig.shake(0.06, Vector3.RIGHT)
+		for i: int in [8, 12, 15]:
+			create_tween().tween_property(_boards[i], "rotation:z", 0.09, 0.2)
 	if player.global_position.z < 1.15:
 		_break_span()
 	elif use(HALL, "Back to the waterworks", 2.4):
@@ -97,6 +110,7 @@ func tick(_delta: float) -> void:
 
 func _break_span() -> void:
 	_broken = true
+	player.camera_rig.shake(0.16, Vector3.UP)
 	_deck.collision_layer = 0
 	_deck.collision_mask = 0
 	for plank: MeshInstance3D in _boards:

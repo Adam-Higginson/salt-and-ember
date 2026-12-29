@@ -15,11 +15,16 @@ var _controls: int
 var _old_camera: Camera3D
 var _wake: Node3D
 var _passing: float = -1.0
+var _wash: Array[MeshInstance3D] = []
+var _shuddered: bool = false
 
 
 func build() -> void:
 	follow = false
 	grotto(19, 29, -0.57)
+	_mist()
+	if done("beacons"):
+		_buoys()
 	spawn = Vector3(0, 0.05, 24)
 	arch(Vector3(0, 0, -26))
 	for s: float in [-1.0, 1.0]:
@@ -31,9 +36,10 @@ func build() -> void:
 	for point: Vector2 in ROCKS:
 		var column: Vector3 = Vector3(point.x, 0, point.y)
 		drum(column, 1.65, 40, DARK)
+		barrier(column, Vector3(2.55, 20, 2.55))
 		drum(column, 2, 0.6, STONE)
 		drum(column + Vector3.UP * 3, 1.85, 0.35, GOLD)
-		lamp(column + Vector3(0, 1, 2), VEIN, 7, 1.5)
+		lamp(column + Vector3(0, 1, 2), VEIN, 6, 0.96)
 	_boat = BOAT.instantiate() as Rowboat
 	_boat.controls_enabled = false
 	_boat.position = Vector3(0, -0.22, 18.6)
@@ -41,6 +47,12 @@ func build() -> void:
 	_boat.turn_response = 5.0
 	_boat.stroke_power = 7.0
 	add_child(_boat)
+	var prow: OmniLight3D = OmniLight3D.new()
+	prow.light_color = Color("f7bc71")
+	prow.light_energy = 2.3
+	prow.omni_range = 6.3
+	prow.position = Vector3(0, 2, -1.7)
+	_boat.add_child(prow)
 	(_boat.get_node(^"Rower") as Node3D).hide()
 	_wake = Node3D.new()
 	add_child(_wake)
@@ -48,6 +60,11 @@ func build() -> void:
 	for i: int in 13:
 		var scale_z: float = 0.4 + 0.18 * mini(i, 12 - i)
 		chunk(_wake, Vector3(i - 6, 0, 0), Vector3(1, 0.06, scale_z), Color("041823"))
+		var foam: MeshInstance3D = chunk(_wake, Vector3(i - 6, 0.03, scale_z * 0.55),
+				Vector3(0.8, 0.04, 0.15), VEIN)
+		_wash.append(foam)
+	for side: float in [-1, 1]:
+		chunk(_wake, Vector3(4.5, 0.09, side * 0.33), Vector3(0.17, 0.04, 0.12), GLOW)
 
 
 func tick(delta: float) -> void:
@@ -70,7 +87,10 @@ func tick(delta: float) -> void:
 		camera.make_current()
 		_boat.controls_enabled = true
 		_riding = true
-		say("Row forward. Steer between the pillars to the two amber lamps.", 5.0)
+		if done("beacons"):
+			say("The lanterns from the mill! They lead between the pillars.", 5.0)
+		else:
+			say("Two amber lamps on the far jetty. Steer between the pillars.", 5.0)
 
 
 func _steer(delta: float) -> void:
@@ -84,12 +104,20 @@ func _steer(delta: float) -> void:
 			_boat.velocity -= minf(_boat.velocity.dot(outward), 0) * outward
 	_boat.position.x = point.x
 	_boat.position.z = point.y
-	if _passing < 0 and point.y < 9:
+	if _passing < 0 and point.y < 11:
 		_passing = 0
 		_wake.show()
-	if _passing >= 0:
+	if _passing >= 0 and _wake.visible:
 		_passing += delta
 		_wake.position = Vector3(-22 + 10 * _passing, -0.49, 4)
+		for i: int in _wash.size():
+			_wash[i].position.y = 0.04 + 0.09 * sin(_passing * 5.0 - i * 0.9)
+		if not _shuddered and _wake.position.x + 4.5 > point.x:
+			_shuddered = true
+			# A second line of foam chases the shadow across the bow.
+			for foam: MeshInstance3D in _wash:
+				foam.scale.z = 2.5
+				foam.position.z += 0.4
 		if _passing > 4.5:
 			_wake.hide()
 	if point.y < SHORE.z + 5.0 and absf(point.x) <= 3.8:
@@ -111,3 +139,36 @@ func _exit_tree() -> void:
 		player.show()
 		if is_instance_valid(_old_camera) and _old_camera.is_inside_tree():
 			_old_camera.make_current()
+
+
+func _mist() -> void:
+	var world: WorldEnvironment = WorldEnvironment.new()
+	var mist: Environment = Environment.new()
+	mist.background_mode = Environment.BG_COLOR
+	mist.background_color = Color("030d1a")
+	mist.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	mist.ambient_light_color = Color("567595")
+	mist.ambient_light_energy = 0.28
+	mist.fog_enabled = true
+	mist.fog_light_color = Color("1d4a5f")
+	mist.fog_light_energy = 0.55
+	mist.fog_density = 0.025
+	world.environment = mist
+	add_child(world)
+	# The paired lamps must read behind the darker pillars even without the shortcut.
+	for side: float in [-1, 1]:
+		block(Vector3(side * 3, 2.55, -21.5), Vector3(0.6, 1.05, 0.6), GLOW)
+		span(Vector3(side * 3, 3.2, -21.5), Vector3(side * 3, 6, -21.5),
+				0.24, 0.24, END)
+		block(Vector3(side * 3, 5.45, -21.5), Vector3(0.4, 0.7, 0.4), GLOW)
+
+
+func _buoys() -> void:
+	# Keep the amber line on the clear side of each submerged foundation.
+	for point: Vector2 in [Vector2(-1, 13), Vector2(-3.55, 6), Vector2(-3.6, 0),
+			Vector2(-0.5, -5), Vector2(1.25, -10), Vector2(1.25, -15)]:
+		var at: Vector3 = Vector3(point.x, -0.44, point.y)
+		drum(at, 0.34, 0.22, OAK)
+		ring(at + Vector3.UP * 0.11, 0.28, Vector3.UP)
+		block(at + Vector3.UP * 0.16, Vector3(0.32, 0.22, 0.32), GLOW)
+		lamp(at + Vector3.UP * 0.45, GLOW, 2.6, 2.0)

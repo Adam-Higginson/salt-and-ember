@@ -18,8 +18,19 @@ This overwrites just the local trial on launch. Tick it again to resume.
 equipment and leaves the trial save alone. Set it back to 0 for normal play.
 The separate `great_mooring.tscn` is the original Room 02 preview.
 
-Rooms load individually. The two wheel views use the same mechanism in
-separate spaces. The clawshot uses assisted shots at marked stations.
-Clem's lower route is implied by the gate response and reunion. The guardian
-is a puzzle with two solutions, without combat. No campaign progress,
-inventory rewards, XP, journal entries or new sound assets are involved.
+## Second pass · optional things to try after a blind run
+
+- Cross directly between the two upper wings. Try the opposite order on
+  another visit and see what changes in the hall.
+- After the split, watch the other side of the gate while testing the floats.
+  Try aiming at a ring away from the marked spot, then compare the assisted shot.
+- From the wheel, find the high route back to Mill Hall. Try quitting there
+  and resuming before returning to the lake. Check who is with you and
+  whether the lights you turned on survived.
+- Try crossing the lake without the extra lights. In the nest try getting
+  past the guardian without feeding it. Watch the water before it strikes.
+
+Rooms load individually. The wheel views are separate spaces. The clawshot
+targets authored rings. The guardian is a puzzle with two solutions.
+No campaign progress, inventory rewards, XP, journal entries or new sound
+assets are involved.

@@ -23,6 +23,7 @@ const TITLES: Array[String] = [
 @export_range(0, 13) var preview_room: int = 0
 var current: Room
 var flags: Dictionary[String, bool] = {}
+var checkpoint_path: String = CHECKPOINT
 var _notice: Label
 var _action: Label
 var _title: Label
@@ -30,7 +31,7 @@ var _remaining: float
 var _title_time: float
 var _pending: int = -1
 var _finished: bool = false
-var checkpoint_path: String = CHECKPOINT
+
 
 @onready var _player: Player3D = $Player
 @onready var _clem: Crewmate = $Clem
@@ -128,7 +129,9 @@ func _enter(id: int, prior: int) -> void:
 	current.player = _player
 	current.clem = _clem
 	current.flags = flags
-	current.follow = id <= 5 or id == 13
+	var apart: bool = flags.has("separated") and not flags.has("restored")
+	var together: bool = id == 13 or (id <= 5 and not apart)
+	current.follow = together
 	current.travelled.connect(_request)
 	current.message_sent.connect(_say)
 	current.recorded.connect(_save)
@@ -141,9 +144,10 @@ func _enter(id: int, prior: int) -> void:
 	_player.global_position = current.spawn
 	_player.face_towards(current.look)
 	_player.camera_rig.look_along(current.look - current.spawn)
-	_player.camera_rig.pitch = deg_to_rad(5.0 if id == 2 else -13.0)
+	var reveal: bool = id == 2 and (prior == 1 or prior == 0)
+	_player.camera_rig.pitch = deg_to_rad(5.0 if reveal else -13.0)
 	_player.reset_physics_interpolation()
-	if id <= 5 or id == 13:
+	if together:
 		_companion.join()
 		_clem.global_position = current.spawn + Vector3.LEFT
 		_clem.face_towards(current.look)

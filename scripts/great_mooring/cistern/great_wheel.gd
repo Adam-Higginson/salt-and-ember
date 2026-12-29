@@ -6,6 +6,9 @@ const Wheel = preload("res://scenes/prototype/great_mooring/mechanisms/great_wat
 const BOARDING: Vector3 = Vector3(-16, 0, 10)
 const LANDING: Vector3 = Vector3(16, 0, 10)
 const EXIT: Vector3 = Vector3(16, 0, 4)
+const WORKSHOP: Vector3 = Vector3(-16, 0, 16)
+const BALCONY: Vector3 = Vector3(0, 5.5, 15.7)
+const HOIST: Vector3 = Vector3(0, 5.5, 18.4)
 const RADIUS: float = 9.0
 
 var _cradle: AnimatableBody3D
@@ -18,7 +21,13 @@ var _released: bool = false
 func build() -> void:
 	spawn = Vector3(-16, 0.05, 14)
 	look = Vector3(0, 2, 4)
-	vault(24, 20, 18)
+	if previous == 2 and done("hoist"):
+		spawn = BALCONY + Vector3.UP * 0.05
+		look = LANDING
+	elif previous == 10:
+		spawn = Vector3(16, 0.05, 7)
+		look = BALCONY
+	vault(24, 23, 18)
 	block(Vector3.DOWN * 10.5, Vector3(39, 0.18, 35), DEEP)
 	var wheel: Node3D = Wheel.instantiate()
 	add_child(wheel)
@@ -29,6 +38,18 @@ func build() -> void:
 			block(Vector3(side * 18.7, i * 3.2 - 5.0, 0), Vector3(2, 0.55, 22), OAK)
 		_lamp(Vector3(side * 17.7, 2.5, 10), 9)
 	door(EXIT)
+	door(WORKSHOP, PI)
+	door(HOIST, PI)
+	deck(BALCONY + Vector3.BACK, 11, 5.5, true)
+	ring(BALCONY + Vector3.UP * 2.4, 0.88, Vector3.BACK)
+	for side: float in [-1, 1]:
+		var ledge: Vector3 = BALCONY + Vector3.RIGHT * side * 3.8
+		var bank: Vector3 = Vector3(side * 16, 0.025, 13.6)
+		block(ledge, Vector3(1.9, 0.08, 1.3), GOLD)
+		block(bank, Vector3(1.9, 0.08, 1.3), GOLD)
+		block(ledge + Vector3.UP * 5.5, Vector3(0.24, 11, 0.24), END)
+		_lamp(ledge + Vector3.UP * 3, 8)
+	ring(BOARDING + Vector3.UP * 2.4, 0.85, Vector3.RIGHT)
 	block(BOARDING, Vector3(1.5, 0.05, 3), GOLD)
 	ring(LANDING + Vector3.UP * 2.4, 0.85, Vector3.LEFT)
 	block(LANDING + Vector3.UP * 4.3, Vector3(0.27, 3.4, 0.27), END)
@@ -45,6 +66,10 @@ func build() -> void:
 
 func arrived() -> void:
 	equip()
+	if previous == 10:
+		_released = true
+		_travel = PI
+		_turn()
 
 
 func tick(delta: float) -> void:
@@ -53,18 +78,55 @@ func tick(delta: float) -> void:
 		_travel = 0.0
 		_turn()
 		return
+	if use(WORKSHOP, "Return to the workshop", 1.65):
+		go(8)
+	if use(HOIST, "Ride the service hoist to Mill Hall"):
+		mark("hoist")
+		go(2)
+	if use(EXIT, "Enter the flooded vault"):
+		go(10)
+	var pos: Vector3 = player.position
+	if pos.y > 5.0 and pos.z > 13.5:
+		_from_balcony(pos)
+		return
+	if absf(pos.x) >= 13.65 and player.is_on_floor():
+		var high: Vector3 = BALCONY + Vector3.UP * 2.4
+		if pos.x > 0 or done("hoist"):
+			var strip: Vector3 = Vector3(signf(pos.x) * 16, 0, 13.6)
+			if near(strip, 1.65) or alignment(high) > 0.92:
+				if sight(high, "Hook the high gallery"):
+					fire(high, BALCONY)
+				return
+		if pos.x < 0 and not _released:
+			var hook: Vector3 = _cradle.position + Vector3.UP * 2.45
+			if near(BOARDING, 3.0) or alignment(hook) > 0.83:
+				if sight(hook, "Hook the wheel cradle"):
+					fire(hook, _cradle.position)
+		return
 	if not _released:
-		if claw.can_fire() and use(BOARDING, "Hook the wheel cradle", 3.0):
-			fire(_cradle.position + Vector3.UP * 2.45, _cradle.position)
 		if player.is_on_floor() and use(_cradle.position, "Release the wheel brake", 2.7):
 			_released = true
 	elif _travel < PI:
 		_travel = minf(_travel + delta * 0.44, PI)
 		_turn()
-	elif claw.can_fire() and use(_cradle.position, "Hook the far landing", 2.75):
-		fire(LANDING + Vector3.UP * 2.4, LANDING)
-	if use(EXIT, "Enter the flooded vault"):
-		go(10)
+	elif near(_cradle.position, 2.75):
+		var hook: Vector3 = LANDING + Vector3.UP * 2.4
+		if sight(hook, "Hook the far landing"):
+			fire(hook, LANDING)
+
+
+func _from_balcony(pos: Vector3) -> void:
+	var east: Vector3 = LANDING + Vector3.UP * 2.4
+	var west: Vector3 = BOARDING + Vector3.UP * 2.4
+	var to_workshop: bool = pos.x < -2.4 or (pos.x < 2.4 and alignment(west) > alignment(east))
+	if to_workshop:
+		if sight(west, "Hook back to the workshop side"):
+			_travel = 0.0
+			_released = false
+			_turn()
+			fire(west, BOARDING)
+	elif sight(east, "Hook across to the vault side"):
+		fire(east, LANDING)
 
 
 func _turn() -> void:
