@@ -15,7 +15,8 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/flame.tres" id="13_e"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="14_e"]
 [ext_resource type="Script" path="res://scripts/test_beach/jos_crate.gd" id="15_e"]
-[ext_resource type="Script" path="res://scripts/combat/hungry_crab.gd" id="16_e"]
+[ext_resource type="Script" path="res://scripts/combat/rockclaw_sounds.gd" id="rock_sounds"]
+[ext_resource type="Script" path="res://scripts/combat/rockclaw.gd" id="16_e"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/creatures/crab.tscn" id="17_e"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="18_e"]
 [ext_resource type="Script" path="res://scripts/player/thrower.gd" id="19_e"]
@@ -832,12 +833,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.2, 17)
 [node name="Crab" parent="." instance=ExtResource("17_e")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -2.5)
 script = ExtResource("16_e")
-level = 2
-damage = 2
-windup_seconds = 0.65
-opening_seconds = 1.0
-flip_seconds = 1.8
-scuttle_speed = 3.6
+health_override = 40
+windup_seconds = 1.6
+commit_seconds = 0.43
+opening_seconds = 2.6
+flip_seconds = 4.0
+chase_speed = 2.1
+
+[node name="Sounds" parent="Crab" index="2"]
+script = ExtResource("rock_sounds")
 
 [node name="Player" parent="." instance=ExtResource("18_e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.2, 17)
@@ -937,3 +941,5 @@ shape = SubResource("shape_BoulderRight")
 
 [node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("26_e")]
 player = NodePath("../Player")
+
+[editable path="Crab"]
