@@ -26,6 +26,9 @@ Forward slashes in that path on purpose: in Git Bash
 `C:\Godot\godot_console.exe` loses its backslashes and becomes
 `C:Godotgodot_console.exe`.
 
+**The game runs out of sight** (#1178), so it never takes the user's screen, keys
+or mouse. When the user wants to watch, start it with `run --show`.
+
 **`picture` must be told where to write.** Bare `picture` is refused with
 `The editor asked for a picture without saying where`, and nothing supplies a
 default. Always `picture {"path": "..."}`, under your scratchpad, never in the
@@ -66,7 +69,7 @@ for what each one takes.
 
 ## Four things that will catch you out
 
-**A picture needs a window.** `--headless-game` draws nothing, so `picture`
+**A picture needs a game that draws.** The usual hidden one does; `--headless-game` draws nothing, so `picture`
 gives you an empty frame. Leave it off when you intend to look.
 
 **A camera `position` is absolute, at that moment.** On a shot whose camera

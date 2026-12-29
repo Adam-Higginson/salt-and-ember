@@ -29,6 +29,9 @@ import subprocess
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quiet"))
+import godot as quiet  # noqa: E402
+
 GODOT = os.environ.get("GODOT", "C:/Godot/godot.exe")
 GODOT_CONSOLE = os.environ.get("GODOT_CONSOLE", "C:/Godot/godot_console.exe")
 
@@ -156,6 +159,7 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--scene", required=True, help="res:// path of the scene to look at")
     parser.add_argument("--out", required=True, help="folder for the sheet (outside the repo)")
+    parser.add_argument("--show", action="store_true", help="show the window while it renders")
     parser.add_argument("--builder", help="Python script to run first, unchanged")
     parser.add_argument("--builder-arg", action="append", default=[],
                         help="an argument for the builder (repeat for more)")
@@ -231,7 +235,7 @@ def main(argv=None):
         command += ["--views-file", views_path]
     if names:
         command += ["--views", ",".join(camera_paths)]
-    done = step("render", command)
+    done = step("render", quiet.command(command, args.show))
     paths = pictures_from(done.stdout)
     if done.returncode != 0 or not paths:
         sys.stderr.write(done.stdout[-1500:] + done.stderr[-800:])

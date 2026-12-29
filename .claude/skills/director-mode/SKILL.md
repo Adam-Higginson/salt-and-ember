@@ -24,7 +24,7 @@ Do not read the whole screenplay. Read the scene Adam is on.
 ## The game, kept running
 
 ```
-py tools/live/live.py run --moment new_game_film     # background; --port if another agent is working
+py tools/live/live.py run --show --moment new_game_film   # background; --show so Adam can watch; --port if another agent is working
 py tools/live/live.py ready
 py tools/live/live.py send 'jump_shot {"section": "our_protagonist"}' \
                            'transport {"paused": true}' \

@@ -717,14 +717,14 @@ def coral_fan():
 
     def col_at(p):
         d = clamp((p - base).length / 1.2)
-        c = ramp([(0.0, hx("4f2848")), (0.4, hx("8a3450")), (0.72, hx("b84a55")), (1.0, hx("dc8a68"))], d)
+        c = ramp([(0.0, hx("351a38")), (0.35, hx("6e2848")), (0.68, hx("bd4c55")), (1.0, hx("f2ab7c"))], d)
         return c
 
     def sway_at(p):
         return clamp((p - base).length / 1.25) ** 1.6
 
     def radius_of(i):
-        return 0.012 + 0.075 * (weight[i] / heaviest) ** 0.5
+        return 0.02 + 0.08 * (weight[i] / heaviest) ** 0.5
 
     for ids in chains:
         pts = [nodes[i][0] + Vector((0, depth(nodes[i][0]), 0)) for i in ids]
@@ -756,25 +756,39 @@ def coral_fan():
         return max(0.12, (long_ - 0.02) * lobe * frill)
 
     lo, hi = along[0] - 0.14, along[-1] + 0.14
-    grid = []
-    for j in range(NV + 1):
-        v = j / NV
-        line = []
-        for i in range(NU + 1):
-            a = lo + (hi - lo) * i / NU
-            r = 0.03 + (rim(a) - 0.03) * v ** 0.85
-            p = Vector((0.02 + math.sin(a) * r, 0, 0.30 + math.cos(a) * r))
-            wave = 0.028 * math.sin(a * 13 + v * 3) * v ** 1.5
-            c = col_at(p) * (0.62 + 0.16 * (0.5 + 0.5 * math.cos(a * 58 + 6 * nz(p, 3, 2))) + 0.22 * v ** 3)
-            line.append(m.vert(p + Vector((0, depth(p) + wave, 0)), c, sway_at(p)))
-        grid.append(line)
-    for j in range(NV):
-        for i in range(NU):
-            m.f.append((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+    # A face, a back and a rim between them, so that edge on it is still something.
+    faces = []
+    for side in (-1, 1):
+        grid = []
+        for j in range(NV + 1):
+            v = j / NV
+            line = []
+            for i in range(NU + 1):
+                a = lo + (hi - lo) * i / NU
+                r = 0.03 + (rim(a) - 0.03) * v ** 0.85
+                p = Vector((0.02 + math.sin(a) * r, 0, 0.30 + math.cos(a) * r))
+                wave = 0.028 * math.sin(a * 13 + v * 3) * v ** 1.5
+                vein = 0.5 + 0.5 * math.cos(a * 58 + 6 * nz(p, 3, 2))
+                c = col_at(p) * (0.55 + 0.2 * vein + 0.25 * v ** 3)
+                # The growing edge is pale.
+                c = mix(c, hx("ffd2a6"), smooth(0.72, 1.0, v) * 0.7)
+                thick = 0.046 - 0.028 * v
+                line.append(m.vert(p + Vector((0, depth(p) + wave + side * thick * 0.5, 0)), c, sway_at(p)))
+            grid.append(line)
+        faces.append(grid)
+        for j in range(NV):
+            for i in range(NU):
+                m.f.append((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+    front, back = faces
+    edge = [(0, i) for i in range(NU)] + [(j, NU) for j in range(NV)] \
+        + [(NV, i) for i in range(NU, 0, -1)] + [(j, 0) for j in range(NV, 0, -1)]
+    for k, (j0, i0) in enumerate(edge):
+        j1, i1 = edge[(k + 1) % len(edge)]
+        m.f.append((front[j0][i0], front[j1][i1], back[j1][i1], back[j0][i0]))
     blob(m, (0, 0, 0.07), (0.2, 0.14, 0.13), 2, col=hx("5a3a42"), warp=0.3, seed=5)
     skirt(m, 0.11, hx("5a3a42"), 0.3, 0.07)
-    return finish("coral_fan", m, 4200, H=1.4, sharp=80, ao=0.25, reach=0.08, base_shade=0.35,
-                  lift=0.5, mottle=0.06)
+    return finish("coral_fan", m, 6500, H=1.4, sharp=70, ao=0.2, reach=0.08, base_shade=0.45,
+                  lift=0.9, mottle=0.06)
 
 
 def coral_tubes():

@@ -800,7 +800,7 @@ Watching pauses an islander’s routine. Use `@home twin` to clear the turn and 
 
 ### The rehearsal room
 
-To judge a character's face before using it, run `tools/rehearsal/rehearse.sh <folder outside the repo> <character> [<character>...]` (Git Bash; the characters are the names in `data/characters/`, for example `kid_boy` or `boy_tucked`). It plays one fixed sequence on each character, under the same three lights: idle, walk, every mood, a half smile, a blink, looking left, right, up and down, the mouth shapes, and a change from smile to sad. It saves every picture, a `rehearsal_<name>.txt` saying what the face did or couldn't, and `strip_<name>.png`, all the frames in order. Add `-- --view=talk` (or `play`) for the conversation or gameplay distance, `--every=<n>` for the frames between pictures, `--steps=idle,mood_smile` for some steps only. It needs the art and a window. The older `scenes/tools/character_compare.tscn` options (`--shots`, `--faces`, `--looks` and so on) work as before.
+To judge a character's face before using it, run `tools/rehearsal/rehearse.sh <folder outside the repo> <character> [<character>...]` (Git Bash; the characters are the names in `data/characters/`, for example `kid_boy` or `boy_tucked`). It plays one fixed sequence on each character, under the same three lights: idle, walk, every mood, a half smile, a blink, looking left, right, up and down, the mouth shapes, and a change from smile to sad. It saves every picture, a `rehearsal_<name>.txt` saying what the face did or couldn't, and `strip_<name>.png`, all the frames in order. Add `-- --view=talk` (or `play`) for the conversation or gameplay distance, `--every=<n>` for the frames between pictures, `--steps=idle,mood_smile` for some steps only. It needs the art, and runs out of sight (`QUIET=0` in front of the command shows the window). The older `scenes/tools/character_compare.tscn` options (`--shots`, `--faces`, `--looks` and so on) work as before.
 
 ### Working on a film while it runs
 
@@ -809,10 +809,10 @@ A film can be worked on in one running game: play a shot again, jump to another,
 Start a game and leave it running (a terminal of its own, or in the background):
 
 ```powershell
-py tools/live/live.py run --sound --moment new_game_film
+py tools/live/live.py run --show --sound --moment new_game_film
 ```
 
-It opens the game on that moment (leave `--moment` off to start at the title) and waits to be asked. From anywhere else in the same folder:
+`--show` puts the game's window on your screen: without it the game runs out of sight. It opens the game on that moment (leave `--moment` off to start at the title) and waits to be asked. From anywhere else in the same folder:
 
 ```powershell
 py tools/live/live.py ready

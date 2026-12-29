@@ -23,6 +23,8 @@ uniform float lamp_power = 0.0;
 uniform vec3 swimmer_at = vec3(0.0, 1000.0, 0.0);
 // How close to the end of a breath: 0 none, 1 spent.
 uniform float need = 0.0;
+// How far the eye is under the water, in metres: less than 0 above it.
+uniform float eye_below = 1.0;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0);
@@ -38,13 +40,16 @@ void fragment() {
 	vec4 view = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
 	vec3 view_ray = normalize(view.xyz / view.w);
 	vec3 ray = normalize((INV_VIEW_MATRIX * vec4(view_ray, 0.0)).xyz);
-	// This pixel's own bit of the glass, a hand's width out so the line has some depth to it.
-	vec3 glass = eye + ray * 0.11 / max(-view_ray.z, 0.2);
-	float line = surface_at(glass.xz) - glass.y;
+	float line = lens_under(eye, ray, -view_ray.z);
 	float soft = max(fwidth(line) * 1.5, 0.0005);
 	float wet = smoothstep(-soft, soft, line);
 	// Water climbs the glass a little: a bright lip along the line, and a dark one under it.
 	float lip = 1.0 - smoothstep(0.0, 0.008, abs(line - 0.002));
+	// The sea is drawn from points a stride apart, so by the eye it can stand a few centimetres off
+	// where the waves say. From just over it, looking down, there is water whether it is drawn or not.
+	if (eye_below > -0.14) {
+		wet = max(wet, smoothstep(0.0, -0.01, ray.y) * smoothstep(-0.14, -0.10, eye_below));
+	}
 	if (wet <= 0.0 && lip <= 0.0) {
 		discard;
 	}
@@ -60,6 +65,7 @@ void fragment() {
 	float still = surface_at(eye.xz + ray.xz * min(far, 6.0));
 	float below = still - eye.y;
 	bool out_of_it = false;
+	bool by_the_cut = cut_shows > 0.0;
 	if (ray.y > 0.0005) {
 		float up = max(below, 0.0) / ray.y;
 		if (up < far || open) {
@@ -74,17 +80,26 @@ void fragment() {
 	vec3 from = vec3(eye.x, -max(below, 0.0), eye.z);
 	vec3 spot = from + ray * far;
 	vec3 colour = texture(picture, bent).rgb;
+	if (out_of_it) {
+		// From under it, what's above is only seen through the round window overhead: nearer the
+		// level, the surface is a mirror (reef_under.gdshader's). Without this, the far clouds
+		// stand in the water for the moment the eye is just under.
+		colour *= mix(1.0, smoothstep(0.56, 0.70, ray.y), smoothstep(-0.02, 0.01, eye_below));
+	}
 	if (!out_of_it) {
 		// Which way the seen thing faces, for the light that falls on it.
 		vec3 there = eye + ray * far;
 		vec3 facing = texture(facings, bent).xyz * 2.0 - 1.0;
 		facing = normalize((INV_VIEW_MATRIX * vec4(facing, 0.0)).xyz + vec3(0.0, 0.0001, 0.0));
 		vec3 lit = light_under(spot, facing, far, t);
+		float dark = by_the_cut ? shut_in(spot) : 0.0;
+		// Never quite nothing: there is always a shape to steer by.
+		lit *= 1.0 - 0.94 * dark;
 		float hero = 1.0 - smoothstep(0.75, 1.35, distance(there, swimmer_at));
 		if (hero > 0.0) {
-			lit = mix(lit, max(lit * 1.15, vec3(1.02, 0.98, 0.90) * mix(0.55, 1.0, min(daylight, 1.0))), hero);
+			lit = mix(lit, max(lit * 1.15, vec3(1.02, 0.98, 0.90) * mix(0.55, 1.0, min(daylight, 1.0)) * (1.0 - 0.72 * dark)), hero);
 			float rim = pow(1.0 - max(dot(facing, -ray), 0.0), 2.5);
-			colour += water_glow * rim * hero * (0.05 + 0.16 * daylight);
+			colour += water_glow * rim * hero * (0.05 + 0.16 * daylight) * (1.0 - 0.5 * dark);
 		}
 		// Lamps carry their own light: only the water between takes from it.
 		float lamp_far = distance(there, lamp_spot);
@@ -98,11 +113,17 @@ void fragment() {
 	} else {
 		colour = vec3(0.0);
 	}
-	vec3 mist = haze(from, ray, far);
+	vec3 mist = by_the_cut ? haze_past_the_cut(from, ray, far) : haze(from, ray, far);
 	// Bright sand a long way off would be a pale slab hanging in the water. It goes into the haze
 	// sooner than dark shapes do, so that rocks and the chain keep their outlines.
 	colour -= max(colour - mist * 0.18, vec3(0.0)) * smoothstep(12.0, 34.0, far);
 	vec3 seen = colour + mist;
+	if (out_of_it && eye_below < 0.25) {
+		// Closer than a camera can see, the surface isn't drawn: fill in the mirror it would be.
+		float reaches = (eye_below - 0.03) / max(ray.y, 0.001) * -view_ray.z;
+		seen = max(seen, haze(vec3(eye.x, -0.05, eye.z), vec3(ray.x, -ray.y, ray.z), 60.0)
+				* (1.0 - smoothstep(0.05, 0.07, reaches)));
+	}
 	// Shafts: the same net of light, seen edge on in the water itself.
 	if (shaft_strength > 0.0 && shaft_steps > 0.0) {
 		float reach = min(far, shaft_reach);
@@ -120,6 +141,9 @@ void fragment() {
 			beam = smoothstep(0.35, 1.9, beam);
 			if (beam > 0.01) {
 				beam *= sun_reaches(at, 2.0);
+				if (by_the_cut) {
+					beam *= 1.0 - shut_in(at);
+				}
 				beams += beam * sun_at(-at.y) * soaked(-at.y * 1.05 + along) * (1.0 - exp(at.y * 1.4))
 						* exp(-murk * along);
 			}
@@ -127,6 +151,7 @@ void fragment() {
 		seen += beams * step_far * daylight * shaft_strength
 				* (0.030 + 0.20 * pow(toward, 5.0)) * (1.0 - 0.7 * smoothstep(9.0, 24.0, -from.y));
 	}
+	seen = edge_shade(seen, ray, far);
 	seen *= eye_opens;
 	float corner = length((uv - 0.5) * vec2(1.0, VIEWPORT_SIZE.y / VIEWPORT_SIZE.x) * 1.6);
 	seen *= 1.0 - (0.16 + 0.75 * need * (0.75 + 0.25 * sin(t * 5.2))) * smoothstep(0.35 - need * 0.2, 0.95, corner);

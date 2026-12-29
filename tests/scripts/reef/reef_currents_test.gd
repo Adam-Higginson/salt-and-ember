@@ -26,6 +26,23 @@ func test_the_reef_itself_is_still() -> void:
 		assert_float(ReefCurrents.boundary_at(spot).length()).is_less(0.05)
 
 
+func test_the_edge_shows_before_the_sea_pushes_and_not_over_the_reef() -> void:
+	for i: int in 16:
+		var way: Vector2 = Vector2.from_angle(TAU * i / 16.0)
+		var seen_at: float = INF
+		var pushed_at: float = INF
+		for out: int in range(40, 260, 2):
+			var spot: Vector3 = Vector3(way.x * out, -1.0, way.y * out + 20.0)
+			if seen_at == INF and ReefEdge.closeness(spot) > 0.1:
+				seen_at = out
+			if pushed_at == INF and ReefCurrents.boundary_at(spot).length() > 0.5:
+				pushed_at = out
+		assert_float(pushed_at).is_less(INF)
+		assert_float(seen_at).is_less(pushed_at)
+	for spot: Vector3 in [Vector3(16.0, -2.0, -16.0), Vector3(-34.0, -8.0, -22.0)]:
+		assert_float(ReefEdge.closeness(spot)).is_equal(0.0)
+
+
 func test_the_breathing_hole_lands_you_where_it_says() -> void:
 	var vent: ReefVent = ReefVent.new()
 	auto_free(vent)

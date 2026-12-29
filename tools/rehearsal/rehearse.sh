@@ -5,7 +5,7 @@
 # NAME is a character under data/characters/ (kid_boy) or data/characters/vroid/.
 # Extra user arguments go to the room: --view=close|talk|play, --every=<frames>,
 # --steps=idle,walk,mood_smile. OUT_DIR must be outside the repo (pictures of art).
-# Needs the art, and a window (not headless).
+# Needs the art. Not headless: it draws out of sight (QUIET=0 shows the window).
 set -euo pipefail
 out="$1"; shift
 godot="${GODOT:-C:/Godot/godot.exe}"
@@ -21,7 +21,7 @@ done
 [ $# -gt 0 ] && shift
 rm -rf "$out"
 # --fixed-fps makes every frame the same length, so the same rehearsal gives the same pictures.
-"$godot" --path . --fixed-fps 30 --quit-after 20000 res://scenes/tools/character_compare.tscn -- \
+bash tools/quiet/godot.sh "$godot" --path . --fixed-fps 30 --quit-after 20000 res://scenes/tools/character_compare.tscn -- \
 	"--parts=${parts#,}" "--rehearse=$out" "$@" 2>&1 | grep -E "COMPARE|REHEARSAL|ERROR" | head -40
 for name in "${names[@]}"; do
 	python tools/rehearsal/strip.py "$out" "$name"

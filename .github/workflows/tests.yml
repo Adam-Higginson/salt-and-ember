@@ -67,6 +67,10 @@ jobs:
       - name: Test the face shape checks
         run: python3 tools/character/test_face_shapes.py
 
+      # Tools open the game out of sight (#1178). The hiding itself is Windows only.
+      - name: Test the hidden launcher
+        run: python3 tools/quiet/test_quiet.py
+
       - name: Test the live game client
         run: python3 tools/live/test_live.py
 

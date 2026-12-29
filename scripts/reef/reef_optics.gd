@@ -18,8 +18,10 @@ const RINGS: int = 12
 const NEAR: float = 1.6
 const RING_SECONDS: float = 3.2
 ## The underside's name for each colour of the sky, and the sky's own.
-const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
-	["sky_high", "high_color"], ["sky_mid", "mid_color"], ["sky_low", "horizon_color"]]
+const SKY_SHARES: Dictionary[StringName, StringName] = {
+	&"sky_top": &"zenith_color", &"sky_high": &"high_color",
+	&"sky_mid": &"mid_color", &"sky_low": &"horizon_color",
+}
 
 @export var sea: ReefSea
 @export var world: WorldEnvironment
@@ -33,10 +35,13 @@ const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
 ## front of. Well under, there's nothing to be seen of them.
 ## How far under the eye is, in metres, when what stands above the sea stops being drawn: it would
 ## show through the surface, which is only a window straight up.
-const UNDER_IT: float = 0.04
+const UNDER_IT: float = 0.0
 
 var hide_when_under: Array[Node] = []
 # By instance id: something here may be freed while it is held.
+## Places whose every part is hidden from under the water. They are looked through each time the
+## eye goes under, as some (the stream) make their parts late, or again.
+var places_unseen: Array[Node] = []
 var _unseen: Dictionary[int, float] = {}
 var _were_under: bool = false
 
@@ -87,6 +92,13 @@ func _ready() -> void:
 		_under.set_shader_parameter(part, _top.get_shader_parameter(part))
 	for paint: ShaderMaterial in _all():
 		paint.set_shader_parameter(&"caustic_net", NET)
+	_lens.set_shader_parameter(&"cut_mouth", ReefCut.MOUTH)
+	_lens.set_shader_parameter(&"cut_darkest", ReefCut.DARKEST)
+	_lens.set_shader_parameter(&"cut_hall", ReefCut.HALL)
+	var room: Vector2 = ReefCut.ROOM.get_center()
+	_lens.set_shader_parameter(&"cut_room", Vector4(room.x, room.y, ReefCut.ROOM.size.x * 0.5,
+			ReefCut.ROOM.size.y * 0.5))
+	_lens.set_shader_parameter(&"cut_roof", ReefCut.ROOF)
 	_sheet = MeshInstance3D.new()
 	_sheet.name = "Lens"
 	var quad: QuadMesh = QuadMesh.new()
@@ -139,6 +151,8 @@ func _process(delta: float) -> void:
 		# Down past the lip nothing stirs the water, and you can see a long way into the dark.
 		var clear: float = lerpf(1.0, clear_deep, smoothstep(9.0, 24.0, camera_depth))
 		_lens.set_shader_parameter(&"murk", look.murk * clear)
+		_lens.set_shader_parameter(&"eye_below", camera_depth)
+		_under.set_shader_parameter(&"eye_below", camera_depth)
 		_lens.set_shader_parameter(&"swimmer_at", swimmer.player.get_global_transform_interpolated()
 				* (Vector3.UP * ReefSwimmer.MIDDLE) if swimmer != null else Vector3.UP * 1000.0)
 		_lens.set_shader_parameter(&"need", swimmer.need() if swimmer != null else 0.0)
@@ -170,6 +184,18 @@ func set_glow_below(at: Vector3, power: float) -> void:
 	_top.set_shader_parameter(&"glow_below", Vector4(at.x, at.y, at.z, power))
 
 
+## The end of the island's sea, seen from under it: the dark lies [param way] (x and z), as deep as
+## [param much], 0 to 1.
+func set_edge(way: Vector2, much: float) -> void:
+	for paint: ShaderMaterial in [_lens, _under]:
+		paint.set_shader_parameter(&"edge_dark", Vector3(way.x, way.y, much))
+
+
+## How much there is to be seen of [ReefCut], 0 to 1: beyond its reach it costs nothing.
+func set_cut(shows: float) -> void:
+	_lens.set_shader_parameter(&"cut_shows", shows)
+
+
 ## A light under the water, such as a lantern: where, what colour and how strong.
 func set_lamp(at: Vector3, colour: Color, power: float) -> void:
 	_lens.set_shader_parameter(&"lamp_spot", at)
@@ -193,6 +219,13 @@ func _hide_from_under(under: bool) -> void:
 	if under == _were_under:
 		return
 	_were_under = under
+	if under:
+		for place: Node in places_unseen:
+			var parts: Array[Node] = place.find_children("*", "GeometryInstance3D", true, false)
+			parts.append(place)
+			for part: Node in parts:
+				if part is GeometryInstance3D and not _unseen.has(part.get_instance_id()):
+					unseen_from_under(part as GeometryInstance3D)
 	for id: int in _unseen:
 		var drawn: GeometryInstance3D = instance_from_id(id) as GeometryInstance3D
 		if drawn != null:
@@ -286,8 +319,8 @@ func _apply_look() -> void:
 	_top.set_shader_parameter(&"lamp_streaks",
 			_streaks * look.lamp_streaks)
 	var sky: ShaderMaterial = world.environment.sky.sky_material as ShaderMaterial
-	for pair: PackedStringArray in SKY_SHARES:
-		_under.set_shader_parameter(pair[0], sky.get_shader_parameter(pair[1]))
+	for ours: StringName in SKY_SHARES:
+		_under.set_shader_parameter(ours, sky.get_shader_parameter(SKY_SHARES[ours]))
 
 
 # The island's air has a mist that thickens below head height. Under water it would paint

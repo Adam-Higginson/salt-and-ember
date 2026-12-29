@@ -336,6 +336,16 @@ right round to look before it screams and charges. Running away doesn't save the
 
 **Still stands:** no strobing light.
 
+### 28 December 2026 — The game has fear in it
+
+**Approved:** the guide changes from "a cosy 3D adventure" to one where fear and warmth need each
+other. Adam's words: "Sometimes cosiness comes because of fear." Frightening places are designed as
+pairs with a homecoming. The ship stays safe once her stove is lit.
+
+**Replaces:** "cosy" in the pitch, and *Safe hearth, dangerous shore* as pillar 2.
+
+**Where it lives:** the principles in `docs/studio.md` and the pillars in `docs/gdd/overview.md`.
+
 ---
 
 *No shot has been approved yet. The `our_protagonist` work on 18 December was a

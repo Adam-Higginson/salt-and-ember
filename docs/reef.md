@@ -17,7 +17,7 @@ copy** of the island. The campaign doesn't load any of it, and it isn't merged i
 | Crawl on top; kick hard below | sprint, or use tool (the right trigger) |
 | Leave the water | swim at a beach, rock, jetty or boat |
 
-In the **Inspector**, on the scene's root: **Start At** (jetty, beach, cliff, surface, in the reef, the edge), **Hour**
+In the **Inspector**, on the scene's root: **Start At** (jetty, beach, cliff, surface, in the reef, the edge, the dark cut), **Hour**
 (midday, late afternoon, sunset, overcast, moonlight, unsettled) and **Feel**.
 
 **F6 while it runs** opens the dials: the hour, where you are, the breath setting, the water, the swimming, and how much
@@ -32,11 +32,32 @@ The annotated map is drawn from the real heights by `tools/reef/draw_map.py`.
 - **The reef** (3 to 12 m): a gate, a coral garden, a ravine. Anemones fold when you rush at them and open when you keep
   still. Thrown food brings the shoals. A shoal of lantern fish leads whoever is patient to the drowned landing.
 - **The hidden coast:** a cave under the falls whose breathing hole throws you up onto the hill, 9 m above the sea.
-- **The drop:** the bed ends, and the great chain goes down out of sight. Currents turn you back; there is no wall.
+- **The drop:** the bed ends, and the great chain goes down out of sight. The sea turns you back; there is no wall.
+- **The edge:** past the drop the fish leave you and the swell gets up. On top, fog gathers ahead; below, the blue goes
+  cold and black that way and the chain groans once. Then the current turns you, and the view with you, to face home.
+  How far out it starts, how thick it is and how quickly it gathers are the numbers at the top of `scripts/reef/reef_edge.gd`;
+  the push itself is in `scripts/reef/reef_currents.gd`. Nothing is lost and nobody is hurt.
+
+- **The Dark Cut** (18 to 27 m): a slot in the ravine's east wall, and something very big asleep at the end of it. It
+  goes quiet, then dark; those numbers are at the top of `scripts/reef/reef_cut.gd`. Hang still by the lantern to wake her. If you
+  went in by day, night has fallen when you come up, and the lamps on the shore show the way home.
 
 **Breath** has three settings to compare, and its length is a dial: *endless*; *generous* (the default: a minute, the
 edges close in and the heart is heard, then the sea brings you up to the top); and *warns* (the same signs, but nothing
 happens if you stay). Nobody drowns in any of them.
+
+## The waves on the shore
+
+Swell comes in from the open sea, bends to face the coast, stands up as it gets shallow, breaks, and runs up the sand.
+They come in sets, one about every six and a half seconds. The place to see them is the beach by the falls: set
+**Start At** to beach. Swim towards the sand as one lifts you and it carries you in.
+
+- **How big:** `surf_height` in `scripts/reef/reef_sea.gd`, in metres, for the biggest of a set. 0 turns them off.
+- **What they do:** `scripts/reef/reef_surf.gd` (what you float on and ride) and `shaders/reef/reef_surf.gdshaderinc`
+  (what you see) are the same sums twice. Change both together, or you will float beside the wave you see.
+- **Spray:** `scripts/reef/reef_surf_spray.gd`. `DROPS` and `PUFFS` are how much a crest throws; `ROCKS` are the places it slaps up.
+- **Where they go:** `data/reef/surf.res`, baked from the shape of the bed. If the bed changes, or how fast they travel,
+  run `tools/terrain/reef/surf_map.py` and then `tools/terrain/lay_reef.gd` with `surf`; both say how at the top.
 
 ## How it is kept apart
 
@@ -57,18 +78,44 @@ happens if you stay). Nobody drowns in any of them.
 | Where things are | `tools/reef/compose_reef.py` writes `reef_garden.tscn`; don't edit that scene by hand |
 | A coral, rock or fish | `tools/reef/model_reef.py`, in Blender |
 | A swimming clip | `tools/anim/reef_clips.py`, then `py tools/anim/reef_build.py` for each twin |
+| How the Starback sleeps, stirs, turns and rises | `tools/anim/starback_clips.py`, in Blender |
 | A sound | `tools/reef/make_sounds.py` |
 | Swim a route by script, with pictures | `tools/reef/journey.gd` (its header lists the steps) |
 
+## The Dark Cut
+
+Steps 1 to 5 are built, and the lamp from step 6. **Not built:** somebody waiting on the jetty. The rules are the first two principles in `docs/studio.md`.
+
+A side cut off the deep end of the ravine, so that going in is a choice: the ravine itself is the main road.
+
+1. **The mouth**, about 18 m down in the east wall. Fish won't go near it. One lantern glows faintly far inside.
+2. **Going in:** the reef's crackle fades, then the light. The mouth stays blue behind you.
+3. **The chamber**, about 27 m down. Gold specks along one wall like stars; then the wall breathes. It is the Starback, asleep.
+4. **How you move matters.** Swimming is safe. A hard kick makes her stir; a second puts the lantern out, and the swell of her
+   turning carries you back towards the mouth. About 20 seconds after she settles the lantern has an ember again and you can
+   try again. Nobody is hurt. What counts, and for how long, is at the top of `scripts/reef/reef_sleeper.gd`.
+5. **Hang still by the lantern** and it wakes. She opens an eye, and rises out through the open roof. You can follow her up.
+6. **The homecoming:** you come up cold at dusk and see the lamp on the jetty. Somebody is waiting there with a blanket and
+   something hot. So far there is only the lamp.
+
+To watch: breath (a scripted swim from the surface to her and back up took about 25 of the 60 seconds, without getting lost), always leaving something to steer by, and her ordinary crossings
+pausing while you are near. If the reef joins the game: save the lantern and her having gone, and add a journal page. No XP.
+
 ## Known limits
 
+- The Dark Cut has been swum by script only, along one route, and nobody has judged its sound by ear. The Starback is a
+  third-party model, so without the art the room is empty, though the lantern and the swell still work.
+- Rising or turning over, the Starback goes through a swimmer in her way instead of shoving or pinning them.
 - No person has played it with a controller or judged the sound: every run so far is scripted input.
 - In overcast and unsettled weather the fog banks far out keep the story's purple.
 - The clawshots don't fire under water.
-- Measured on one fast PC (RTX 4090) only. On the jetty the usual frame takes about 13 to 14 ms (the original island: 10 to 13), so it fits 60 a second. The slowest frames, 17 to 35 ms, don't, there or on the original. It takes 1 to 3 ms more of the graphics card.
-- For a frame or two, as the eye crosses the surface, the far clouds show through the water.
-- No reviewer has seen the last changes to the look and the movement. The animation reviewer still found the hanging poses (hover, glide, sink) too still.
-- The breathing hole throws you straight back up if you drop into it from above: the way into the cave is from below.
+- Measured on one fast PC (RTX 4090) only. The usual frame takes 11 to 14 ms on five views from the shore and the sea, so it fits 60 a second there; the slowest frames, 17 to 32 ms, don't, there or on the original island. The waves and their spray are at most half a millisecond of it. With other work running on the same PC, the view back from the sea averaged 20 ms.
+- For a frame, as the eye crosses the surface, a strip of the water can be paler than the rest.
+- Only the beach by the falls has real breaking waves. Elsewhere the swell laps, or slaps up the rocks.
+- The edge's fog is for a swimmer: a boat out there would go through it.
+- The spray was looked at from fixed cameras and on film, not from the swimmer's own view.
+- No reviewer has seen the waves, the spray or the newest clips. Before them, the animation reviewer found the hanging poses (hover, glide, sink) too still.
+- The breathing hole only throws somebody who has been down in the passage under the falls since they were last near the top; dropping into it from above, you sink through into the cave and can swim out. Tried by scripted swimming only.
 - Pressed hard into a coral bank, the camera sees through the corals in a jumble of dots.
 - Load and quick load on the pause screen still load your real voyage, as in any scene opened with F6. The reef itself never saves.
 - The story's first deep water is the Grave. A reef before it would change that beat: a decision for the story.

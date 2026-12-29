@@ -15,9 +15,13 @@ const HELD: float = 0.6
 ## How soon after one lesson the next may come, in seconds.
 const BETWEEN: float = 6.0
 const TIMES: int = 3
+## Where the words sit while you swim, from the foot of the screen: under the swimmer they
+## would be in the way, and down here the toolbar they usually stand clear of is put away.
+const LOW: float = -20.0
 
 var swimmer: ReefSwimmer
 var hud: Hud3D
+var words: KeyHint
 
 var _learnt: Dictionary[Lesson, bool] = {}
 var _times: Dictionary[Lesson, int] = {}
@@ -28,10 +32,14 @@ var _rest: float = 0.0
 var _clear: float = 1.0
 var _rising: float = 0.0
 var _under: float = 0.0
+# Where the words stand on land, from the foot of the screen.
+var _on_land: float = 0.0
 
 
 func _ready() -> void:
 	add_to_group(KeyHint.GROUP)
+	if words != null:
+		_on_land = words.offset_top
 	swimmer.dived.connect(func(_at: Vector3) -> void: _learn(Lesson.DIVE))
 	swimmer.surfaced.connect(func(_at: Vector3, _speed: float) -> void: _learn(Lesson.RISE))
 
@@ -43,8 +51,19 @@ func _process(delta: float) -> void:
 	var swims: bool = swimmer.is_swimming() or swimmer.is_hands_free()
 	_clear = move_toward(_clear, 0.0 if swims else 1.0, delta * 4.0)
 	hud.hint_held = swims
+	_place_the_words(swims)
 	for part: NodePath in [^"%Toolbar", ^"%HeldItem", ^"%ActionPrompt"]:
 		(hud.get_node(part) as CanvasItem).modulate.a = _clear
+
+
+# Low while you swim, and until the last words have faded after you get out.
+func _place_the_words(swims: bool) -> void:
+	if words == null:
+		return
+	var low: bool = swims or (words.offset_top == LOW and words.modulate.a > 0.0)
+	var tall: float = words.offset_bottom - words.offset_top
+	words.offset_top = LOW if low else _on_land
+	words.offset_bottom = words.offset_top + tall
 
 
 ## Moves [param delta] seconds on: which lesson, if any, is wanted now.

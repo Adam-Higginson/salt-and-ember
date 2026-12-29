@@ -36,9 +36,14 @@ func test_the_reef_gives_back_what_it_borrows() -> void:
 	assert_float(reef.sea.settings.layers[0].amplitude) \
 			.is_equal_approx(swell * reef.optics.look.swell, 0.001)
 
+	# The whale who goes by is left alone out here, and never set going without her model.
+	assert_bool(reef.cut.passing.is_physics_processing()) \
+			.is_equal(ResourceLoader.exists(Starback.MODEL))
+
 	await _comes_back_from_a_swim(runner, hero, swimmer)
 	await _swims_on_once_a_book_is_shut(runner, reef, hero, swimmer)
 	await _lands_a_jump_on_the_jetty(runner, reef, hero, swimmer)
+	await _is_sent_home_from_the_edge(runner, reef, hero, swimmer)
 
 	assert_dict(_kept(island_air.sky.sky_material)).is_equal(sky)
 	assert_dict(_kept(island_sea)).is_equal(paint)
@@ -46,6 +51,37 @@ func test_the_reef_gives_back_what_it_borrows() -> void:
 	assert_float(island_waves.layers[0].amplitude).is_equal(swell)
 	assert_bool(VoyageSlots.being_played).is_false()
 	assert_bool(FileAccess.file_exists(test_save)).is_false()
+
+
+# The pause screen loads over the player's voyage once they say yes, so the reef keeps theirs out
+# of its reach, and gives it back.
+func test_the_reef_keeps_real_voyages_out_of_reach() -> void:
+	use_test_saves()
+	erase_test_save()
+	var theirs: Dictionary = SaveGame.capture(null, 1.0)
+	assert_bool(VoyageSlots.keep(VoyageSlots.Kind.QUICK, theirs, SaveGame.SHIP)).is_true()
+	var quick: String = VoyageKeeper.quick_file()
+	var main: String = SaveGame.path
+	VoyageSlots.use(VoyageSlots.current, 500.0)
+	var before: String = FileAccess.get_file_as_string(main)
+
+	var reef: ReefWaters = (load(REEF) as PackedScene).instantiate() as ReefWaters
+	add_child(reef)
+	# What it puts off to the next frame has to happen, or it is left behind.
+	hold_islanders_still(reef)
+	for i: int in 5:
+		await get_tree().physics_frame
+	assert_bool(VoyageKeeper.has_quick_save()).is_false()
+	assert_bool(VoyageSlots.summary(VoyageSlots.current).is_empty()).is_true()
+	assert_str(SaveGame.path).is_not_equal(main)
+
+	remove_child(reef)
+	reef.free()
+	assert_str(SaveGame.path).is_equal(main)
+	assert_float(VoyageSlots.seconds_played()).is_greater_equal(500.0)
+	assert_str(VoyageKeeper.quick_file()).is_equal(quick)
+	assert_str(FileAccess.get_file_as_string(main)).is_equal(before)
+	erase_test_save()
 
 
 func _comes_back_from_a_swim(runner: GdUnitSceneRunner, hero: Player3D,
@@ -153,3 +189,28 @@ func _kept(material: Material) -> Dictionary[String, Variant]:
 		if typeof(value) != TYPE_OBJECT:
 			kept[uniform_name] = value
 	return kept
+
+
+# Holding on out to sea brings you back towards the island, and doesn't send you along the edge.
+func _is_sent_home_from_the_edge(runner: GdUnitSceneRunner, reef: ReefWaters, hero: Player3D,
+		swimmer: ReefSwimmer) -> void:
+	swimmer.let_go()
+	hero.global_position = Vector3(-13.0, -0.8, -102.0)
+	hero.velocity = Vector3.ZERO
+	hero.camera_rig.look_along(Vector3.FORWARD)
+	await physics_ticks(runner, 30)
+	assert_bool(swimmer.is_swimming()).is_true()
+	Input.action_press(&"move_up")
+	var furthest: float = 0.0
+	for i: int in 16:
+		await physics_ticks(runner, 60)
+		furthest = maxf(furthest, ReefCurrents.past_the_lip(hero.global_position))
+	Input.action_release(&"move_up")
+	assert_float(ReefCurrents.past_the_lip(hero.global_position)).is_less(furthest - 8.0)
+	var ahead: Vector3 = -hero.camera_rig.camera.global_basis.z
+	var home: Vector2 = ReefCurrents.way_home(hero.global_position)
+	assert_float(Vector2(ahead.x, ahead.z).normalized().dot(home)).is_greater(0.5)
+	# Safe again, so what the edge did to the sea is gone with it.
+	hero.global_position = ReefWaters.STANDS[ReefWaters.Start.SURFACE]
+	await physics_ticks(runner, 420)
+	assert_float(reef.edge.close).is_less(0.01)

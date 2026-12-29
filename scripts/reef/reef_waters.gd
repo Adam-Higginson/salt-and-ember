@@ -7,26 +7,35 @@ extends HomeWaters
 
 const FirstWatch = preload("res://scripts/intro/first_watch.gd")
 
-enum Start { JETTY, BEACH, CLIFF, SURFACE, IN_THE_REEF, THE_EDGE }
+enum Start { JETTY, BEACH, CLIFF, SURFACE, IN_THE_REEF, THE_EDGE, THE_DARK_CUT }
 enum Hour { MIDDAY, LATE_AFTERNOON, SUNSET, OVERCAST, MOONLIGHT, UNSETTLED }
 
 const GROUND: String = "res://data/terrain/home_reef"
 const BED_PAINT: String = "res://shaders/reef/reef_ground.gdshaderinc"
+## What that paint needs to know the waves by, put in before it.
+const BED_READS: String = "uniform sampler2D bed_map : repeat_disable, filter_linear;\n" \
+		+ "#include \"res://shaders/reef/reef_surf.gdshaderinc\"\n"
 const LOOKS: Array[String] = [
 	"res://data/reef/looks/midday.tres", "res://data/reef/looks/late_afternoon.tres",
 	"res://data/reef/looks/sunset.tres", "res://data/reef/looks/overcast.tres",
 	"res://data/reef/looks/moonlight.tres", "res://data/reef/looks/unsettled.tres",
 ]
+## How long the day takes to go while somebody is in the Dark Cut, in seconds.
+const DUSK_SECONDS: float = 9.0
 const LANTERN_FLAME: Shader = preload("res://shaders/lantern_flame.gdshader")
 ## Where each start stands you, and what you look towards.
 const STANDS: Array[Vector3] = [Vector3(38.2, 1.4, 6.5), Vector3(-19.5, 1.4, 7.6),
 	Vector3(4.2, 9.6, 16.8), Vector3(20.0, -1.0, -14.0), Vector3(22.0, -7.2, -23.0),
-	Vector3(-13.0, -20.0, -72.0)]
+	Vector3(-13.0, -20.0, -72.0), Vector3(-2.5, -16.8, -55.0)]
 const FACES: Array[Vector3] = [Vector3(36.0, 0.0, -20.0), Vector3(-18.0, 0.0, -20.0),
 	Vector3(3.2, 0.0, -20.0), Vector3(12.0, -4.0, -34.0), Vector3(10.0, -11.0, -38.0),
-	Vector3(-18.0, -34.0, -100.0)]
+	Vector3(-18.0, -34.0, -100.0), Vector3(12.0, -21.0, -59.0)]
 
 # Only looks: nothing here is asked whether it can be seen.
+## See-through things ashore, drawn after the water's sheet: the falls and streams, the fire on
+## the cove's beach, and the wood on the hill, whose far trees fade.
+const SHOWS_THROUGH: Array[NodePath] = [^"Island/Lines/Stream", ^"Island/BarleyMill/Race",
+		^"CoveShore/Fire", ^"ShrineWood"]
 const UP_THE_HILL: Array[NodePath] = [^"Island/Grass", ^"Island/FarGrass", ^"Island/Meadow",
 	^"Island/RunnerField", ^"Island/KitchenField", ^"Island/BarleyField", ^"Island/BarleyMill",
 	^"Island/HeadlandHives", ^"Island/VillageDressing", ^"Island/Grime", ^"Island/Lines",
@@ -56,8 +65,14 @@ var swimmer: ReefSwimmer
 var optics: ReefOptics
 var spray: ReefSpray
 var life: ReefLife
+var edge: ReefEdge
+var cut: ReefCut
+var _nightfall: Tween
 var _own_waves: WaveSettings
 var _own_looks: Array[EveningLook] = []
+# Where voyages were kept before the reef, to be put back on the way out.
+var _voyages: String = ""
+var _played: float = 0.0
 
 @onready var _evening: EveningLight = $EveningLight
 @onready var _storm: IslandStorm = $IslandStorm
@@ -68,6 +83,7 @@ func _enter_tree() -> void:
 		_take_copies()
 		super._enter_tree()
 		return
+	_put_the_voyages_away()
 	var preset: BeatPreset = BeatPreset.new()
 	preset.home_entry = BeatPreset.HomeEntry.ASHORE
 	preset.flags = {
@@ -110,6 +126,23 @@ func _ready() -> void:
 	walk.came_ashore.connect(_begin, CONNECT_ONE_SHOT)
 
 
+func _exit_tree() -> void:
+	if hosted:
+		return
+	VoyageSlots.prefix = _voyages
+	VoyageSlots.use(VoyageSlots.current, _played)
+
+
+# Nothing is saved here, but the pause screen would still load the player's own voyage over
+# the one they have. So the reef looks for voyages where there are none: no save to pick, no quick
+# save, and nothing of theirs within reach.
+func _put_the_voyages_away() -> void:
+	_voyages = VoyageSlots.prefix
+	_played = VoyageSlots.seconds_played()
+	VoyageSlots.prefix = _voyages + "_reef_none"
+	VoyageSlots.use(VoyageSlots.current)
+
+
 func _begin() -> void:
 	swimmer.set_physics_process(true)
 	go_to(start_at)
@@ -140,6 +173,28 @@ func show_hour(which: Hour) -> void:
 
 ## Shows [param look] over the land and the water, whatever the hour: a place with a light of its own.
 func show_look(look: ReefLook) -> void:
+	if _nightfall != null:
+		_nightfall.kill()
+	_light_the_land(look)
+	optics.look = look
+	show_swell()
+
+
+# The sun goes down while you are in there with her: you come up after dark, to the lamp on the
+# jetty. The sky changes at once, as nobody can see it from the bottom of the cut; the water, slowly.
+func _let_night_fall() -> void:
+	if hour != Hour.SUNSET and hour != Hour.LATE_AFTERNOON:
+		return
+	var before: ReefLook = optics.look
+	var after: ReefLook = load(LOOKS[Hour.MOONLIGHT]) as ReefLook
+	_light_the_land(after)
+	_nightfall = create_tween()
+	_nightfall.tween_method(func(share: float) -> void:
+		optics.look = before.towards(after, share)
+		show_swell(), 0.0, 1.0, DUSK_SECONDS)
+
+
+func _light_the_land(look: ReefLook) -> void:
 	var looks: Array[EveningLook] = _own_looks.duplicate()
 	if look.land != null:
 		_evening.learn(look.land)
@@ -149,15 +204,14 @@ func show_look(look: ReefLook) -> void:
 	_storm.ease_dial(&"night", look.night, 0.0)
 	_storm.ease_dial(&"rain", look.rain, 0.0)
 	_evening.snap_to(look.evening)
-	optics.look = look
-	show_swell()
 
 
 ## Raises or lowers the waves to what the look says.
 func show_swell() -> void:
 	var waves: WaveSettings = sea.settings
+	var rough: float = edge.roughness() if edge != null else 1.0
 	for i: int in waves.layers.size():
-		waves.layers[i].amplitude = _own_waves.layers[i].amplitude * optics.look.swell
+		waves.layers[i].amplitude = _own_waves.layers[i].amplitude * optics.look.swell * rough
 
 
 # Everything the reef changes, copied before anything can write to the island's own.
@@ -190,8 +244,10 @@ func _paint_the_bed(ground: Terrain3D) -> void:
 		return
 	var joined: Shader = Shader.new()
 	joined.code = shader.code.strip_edges().trim_suffix("}") + '#include "%s"\n}\n' % BED_PAINT
+	joined.code = joined.code.replace("void fragment()", BED_READS + "void fragment()")
 	own.shader_override = joined
 	ground.material = own
+	(sea as ReefSea).wet_the_sand(own)
 
 
 func _add_swimming() -> void:
@@ -218,6 +274,10 @@ func _add_swimming() -> void:
 	# Smoke and steam are drawn after the water's sheet, and would show through the sea.
 	for smoke: Node in get_node(^"Island").find_children("*", "GPUParticles3D", true, false):
 		optics.unseen_from_under(smoke as GeometryInstance3D)
+	for shows: NodePath in SHOWS_THROUGH:
+		var place: Node = get_node_or_null(shows)
+		if place != null:
+			optics.places_unseen.append(place)
 	# So are the halos round the village's lamps.
 	for lamp: Node in find_children("*", "MeshInstance3D", true, false):
 		if _is_glow(lamp as MeshInstance3D):
@@ -239,11 +299,18 @@ func _add_swimming() -> void:
 	spray.splashes.drop_sizes = Vector2(0.014, 0.028)
 	spray.splashes.drops_per_splash = 8
 	optics.take_splashes(spray.splashes)
+	for thrown: Node in spray.splashes.find_children("*", "MultiMeshInstance3D", true, false):
+		optics.unseen_from_under(thrown as GeometryInstance3D)
 	add_child(spray)
 	# Close to the lens, the drops the rocks throw would be as big as eggs.
 	spray.splashes.drop_sizes = Vector2(0.008, 0.02)
 	spray.splashes.drops_per_splash = 8
+	edge = ReefEdge.new()
+	edge.name = "Edge"
+	edge.reef = self
+	add_child(edge)
 	life = ReefLife.new()
+	life.edge = edge
 	life.name = "Life"
 	life.swimmer = swimmer
 	life.optics = optics
@@ -258,17 +325,39 @@ func _add_swimming() -> void:
 	currents.name = "Currents"
 	currents.swimmer = swimmer
 	add_child(currents)
+	cut = ReefCut.new()
+	cut.name = "DarkCut"
+	cut.swimmer = swimmer
+	cut.optics = optics
+	cut.passing = get_node_or_null(^"Starback") as Starback
+	cut.watcher = life.watcher
+	cut.lantern = garden.lantern_in(^"TheDarkCut")
+	if not hosted:
+		cut.reached.connect(_let_night_fall)
+	add_child(cut)
 	var sound: ReefSound = ReefSound.new()
 	sound.name = "Sound"
 	sound.swimmer = swimmer
 	sound.optics = optics
 	sound.life = life
 	sound.garden = garden
+	sound.edge = edge
+	sound.cut = cut
 	add_child(sound)
+	var surf: ReefSurfSound = ReefSurfSound.new()
+	surf.name = "SurfSound"
+	surf.sea = sea as ReefSea
+	add_child(surf)
+	var thrown_up: ReefSurfSpray = ReefSurfSpray.new()
+	thrown_up.name = "SurfSpray"
+	thrown_up.sea = sea as ReefSea
+	thrown_up.optics = optics
+	add_child(thrown_up)
 	var guide: ReefGuide = ReefGuide.new()
 	guide.name = "Guide"
 	guide.swimmer = swimmer
 	guide.hud = walk.hud as Hud3D
+	guide.words = get_node(^"Meter/KeyHint") as KeyHint
 	add_child(guide)
 
 

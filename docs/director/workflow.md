@@ -94,7 +94,7 @@ account; the short version:
 
 ```
 py tools/art/art.py check                            # can this session judge a look?
-py tools/live/live.py run --moment new_game_film     # leave running, in the background
+py tools/live/live.py run --show --moment new_game_film   # leave running, in the background; --show so Adam can watch
 py tools/live/live.py ready
 py tools/live/live.py send 'jump_shot {"section": "our_protagonist"}' \
                            'transport {"paused": true}' \

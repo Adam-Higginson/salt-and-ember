@@ -53,6 +53,8 @@ def piece(model, x, z, turn=0.0, size=1.0, sink=0.0, y=None, lean=(0, 0), script
     # Nothing new breaks the water: the island must look from the shore as it always did.
     y = min(y, -1.25 - TALL.get(model, 0.0) * size)
     name = named("".join(w.title() for w in model.split("_")))
+    if dug(x, z):
+        return
     nodes.append(f'[node name="{name}" type="Node3D" parent="{group.now}"]\n'
                  f'position = Vector3({x:.2f}, {y:.2f}, {z:.2f})\n'
                  f'rotation = Vector3({math.radians(lean[0]):.3f}, {math.radians(turn):.3f}, '
@@ -61,8 +63,13 @@ def piece(model, x, z, turn=0.0, size=1.0, sink=0.0, y=None, lean=(0, 0), script
                  f'script = ExtResource("{script}")\npiece = "{model}"\n{more}')
 
 
-def lantern(x, z, turn=0.0, size=1.0, y=None, lean=(0, 0), ember=.16, power=5.0):
-    piece("stone_lantern", x, z, turn, size, 0.05, y, lean, "4_lantern", f"in_the_way = false\nember = {ember}\npower = {power}\n")
+def dug(x, z):
+    """Whether the Dark Cut has taken the ground there. Everything else keeps its place."""
+    return group.now != "TheDarkCut" and (-69.5 < z < -51.5 and 11 < x < 38.5 or -60.5 < z < -53.5 and 2.5 < x < 12)
+
+
+def lantern(x, z, turn=0.0, size=1.0, y=None, lean=(0, 0), ember=.16, power=5.0, more=""):
+    piece("stone_lantern", x, z, turn, size, 0.05, y, lean, "4_lantern", f"in_the_way = false\nember = {ember}\npower = {power}\n" + more)
 
 
 count_seed = [0]
@@ -117,6 +124,8 @@ def spur(points, size=1.3, thick=1.0):
 def patch(name, pieces, x, z, count, across, sizes=(0.7, 1.3), clumps=3, rocks=False, steep=0.6,
           highest=-0.5, seen=55.0):
     count_seed[0] += 1
+    if dug(x, z):
+        return
     walls, rocks = (rocks, False) if not isinstance(rocks, bool) else (0, rocks)
     y = 0.0 if rocks else bed(x, z) + walls * 1.1 + .4 * (walls > 0)
     across = across if isinstance(across, tuple) else (across, across)
@@ -287,9 +296,12 @@ group("TheLanding", "A stair somebody built, going down into the sea and stoppin
 piece("stair_flight", -1.6, -42.8, 75, 1.15, 1.05)
 piece("wall_block", -5.0, -40.3, 75, .9, .75)
 piece("wall_block", -5.6, -44.6, 80, .8, .7, lean=(0, 4))
-for x, z, t, l in [(-6.0, -39.6, 0, (0, 0)), (-10.4, -40.2, 80, (0, 3)), (-7.0, -45.2, 200, (4, 0)),
-                   (-11.6, -45.4, 300, (0, -7))]:
-    piece("pillar_broken", x, z, t, 1.1, .25, lean=l)
+# The two at the stair's head still stand nearly whole: they are what shows from far off.
+for x, z, t, size, l in [(-6.0, -39.6, 0, 1.9, (0, 0)), (-10.4, -40.2, 80, 1.1, (0, 3)),
+                         (-7.0, -45.2, 200, 1.65, (3, 0)), (-11.6, -45.4, 300, 1.1, (0, -7))]:
+    piece("pillar_broken", x, z, t, size, .25, lean=l)
+# One lantern is still up where it was put, high on the taller post.
+lantern(-6.0, -39.6, 75, 1.1, y=round(bed(-6.0, -39.6) - .25 + 3.0 * 1.9 - .5, 2), ember=.8, power=3.0)
 piece("pillar_broken", 3.6, -43.6, 40, 1.1, y=bed(3.6, -43.6) + .35, lean=(86, 0))
 piece("wall_block", 2.6, -46.4, 20, .8, .3, lean=(0, 14))
 lantern(-2.6, -40.0, 75, 1.05)
@@ -329,10 +341,11 @@ patch("BoatGrowth", "coral_ruffle barnacles anemone starfish", 53, -28.4, 30, (3
 
 # --- Under the falls: the way through, and the way home. ------------------------------------
 group("UnderTheFalls", "A passage under the foot of the waterfall, bent so you can't see through it, with a "
-      "breathing hole at its end that throws you back up on to the hill.")
+      "breathing hole at its end that throws whoever came through back up on to the hill.")
 cave_yaw = math.degrees(math.atan2(-5.5, 12.0))
 piece("cave_roof", 5.9, -5.6, cave_yaw, 1.0, 0, y=-7.7, more="in_the_way = false\n")
-piece("vent_rocks", 2.9, 3.8, 180, .82, 0, y=bed(2.9, 3.8) - .1, more="in_the_way = false\n")
+# Set deep enough that the low stone on the cave side is no sill: from in the hole you swim straight out.
+piece("vent_rocks", 2.9, 3.8, 180, .82, 0, y=bed(2.9, 3.8) - .65, more="in_the_way = false\n")
 lantern(4.5, -3.2, 90, .8)
 patch("CaveMouth", "coral_fan coral_tubes anemone coral_ruffle", 9.6, -13.2, 22, (3.4, 2.4), (.5, 1.1), 3,
       rocks=False, steep=.2)
@@ -369,7 +382,10 @@ for x, z, n in [(-6, -84, 26), (-24, -83, 26), (6, -88, 20), (22, -84, 20)]:
     patch("DropFans", "coral_fan coral_tubes", x, z, n, (6, 3), (.9, 2.2), 0, rocks=9.0, steep=-1, seen=80)
 patch("LastFans", "coral_fan", -9, -63, 12, (7, 3), (.8, 1.6), 0, rocks=True, steep=.15)
 patch("LastWeed", "kelp_low coral_tubes", -2, -57, 18, (12, 5), (.5, 1.0), 5)
-lantern(-17.4, -60.6, 20, 1.15, lean=(-4, 5))
+lantern(-17.4, -60.6, 20, 1.15, lean=(-4, 5), ember=.45)
+# And one more between it and the drowned landing, on a rock: from the chain they make a way to go.
+piece("rock_lump_c", -11.0, -53.4, 40, 1.0, .25)
+lantern(-11.0, -53.4, 40, 1.0, y=round(bed(-11.0, -53.4) - .25 + 1.1 - .1, 2), ember=.55)
 stream("DownTheRavine", [(26, -7.5, -20), (18, -10, -26), (13, -12, -36), (3, -13.4, -42.5),
                          (-1, -15.5, -54), (-8.5, -17, -63), (-12, -18.5, -74)], 2.6, 3.4)
 stream("AlongTheLip", [(10, -11, -68), (28, -9, -58), (42, -7.5, -44), (47, -5.6, -26), (44, -3.4, -10),
@@ -385,6 +401,18 @@ piece("chain_giant", -23.8, -63.2, 82, 1.0, y=bed(-23.8, -63.2) + 1.3, lean=(9, 
 piece("chain_giant", -22.2, -73.4, 8, 1.0, y=bed(-22.2, -72.0) + .3, lean=(97, 5), more="in_the_way = false\n")
 patch("ChainGrowth", "coral_ruffle coral_fan coral_tubes", -24, -62, 26, (4.4, 13), (.4, 1.0), 0, rocks=True,
       steep=.3)
+
+
+# --- The Dark Cut: the one place on the reef that is meant to be frightening. --------------------------
+group("TheDarkCut", "A slot in the ravine's east wall, eighteen metres down. Bare on purpose: no coral, no fish, "
+      "boulders wedged over it, and one lantern burning low at the far end. ReefCut says what is in there.")
+piece("rock_lump_c", 5.4, -56.9, 96, 2.5, y=-15.6, lean=(6, 0), more="in_the_way = false\n")
+piece("rock_lump_b", 8.8, -57.8, 84, 2.7, y=-16.6, lean=(0, 8), more="in_the_way = false\n")
+piece("rock_shelf", 11.9, -58.8, 106, 1.25, y=-17.4, lean=(-5, 0), more="in_the_way = false\n")
+piece("rock_lump_a", 3.4, -59.0, 30, 1.3, .3)
+piece("rock_lump_b", 3.6, -53.4, 200, 1.4, .3)
+piece("rock_lump_c", 15.4, -59.6, 40, 1.15, .3, more="in_the_way = false\n")
+lantern(15.4, -59.6, 250, 1.2, y=round(bed(15.4, -59.6) + .82, 2), lean=(0, 5), ember=.5, power=5.0, more="wakes_at = 0.0\n")
 
 
 def shy(model, x, z, size, sink, near, wary, squash):

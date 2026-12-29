@@ -11,9 +11,13 @@ signal beckoned(at: Vector3)
 const FISH: String = "res://assets/placeholder/reef/fish_%s.glb"
 ## Food stays worth coming to this long after it was last seen on the water, in seconds.
 const CRUMBS: float = 20.0
+## How near the edge of the sea somebody is when the fish turn back without them, 0 to 1.
+const LEAVES_THEM: float = 0.3
 
 @export var swimmer: ReefSwimmer
 @export var optics: ReefOptics
+## Nothing that lives on the reef goes out there with anybody.
+@export var edge: ReefEdge
 ## Left empty, [method plans].
 @export var shoals: Array[Resource] = []
 
@@ -52,8 +56,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if swimmer != null and swimmer.player != null:
 		var swims: bool = swimmer.is_swimming()
+		var with_them: bool = swims and (edge == null or edge.close < LEAVES_THEM)
 		watcher.see(delta, swimmer.middle(), swimmer.flow if swims else swimmer.player.velocity,
-				swims, swimmer.is_under())
+				with_them, swimmer.is_under())
 	_follow_food(delta)
 	_kiss_the_surface(delta)
 	for node: Node in get_tree().get_nodes_in_group(ReefShy.GROUP):
@@ -76,6 +81,13 @@ static func plans() -> Array[ReefSchoolPlan]:
 			&"leads_to": Vector3(0.0, -11.0, -44.0), &"seed_value": 17}))
 	all.append(_plan("DeepLanterns", "lantern", 70, Vector3(-34.0, -10.0, -22.0), 2.5,
 			Vector2(-11.0, -7.0), {&"spread": 1.4, &"cruise": 0.4, &"glow": 1.3, &"seed_value": 19}))
+	# A bright shoal that goes by the great chain and away towards the quiet pool, and comes
+	# round again: somebody at the drop-off has something to follow that isn't up.
+	all.append(_plan("Wayfarers", "silver", 90, Vector3(-18.0, -7.5, -58.0), 1.5,
+			Vector2(-11.0, -5.0), {&"spread": 1.6, &"cruise": 1.3, &"dart": 4.2, &"boldness": 0.6,
+			&"seed_value": 37, &"size": 1.25, &"route": PackedVector3Array([
+			Vector3(-13.0, -7.5, -66.0), Vector3(-22.0, -7.0, -56.0), Vector3(-30.0, -8.0, -40.0),
+			Vector3(-35.0, -9.5, -25.0), Vector3(-27.0, -6.0, -36.0), Vector3(-15.0, -6.5, -54.0)])}))
 	# Two old wrasse, going their own slow ways.
 	for pair: Array in [[Vector3(6.0, -5.0, -22.0), 23], [Vector3(-18.0, -6.0, -36.0), 29]]:
 		var home: Vector3 = pair[0]
