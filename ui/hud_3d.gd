@@ -54,6 +54,7 @@ var _duellist: Duellist = null
 @onready var _dialogue_sounds: DialogueSounds = %DialogueSounds
 @onready var _book_view: BookView = %BookView
 @onready var _pause: PauseScreen = %PauseScreen
+@onready var _stamina_ring: StaminaRing = %StaminaRing
 @onready var _craft_feedback: CraftFeedback = %CraftFeedback
 
 
@@ -67,6 +68,7 @@ func _ready() -> void:
 	_action_prompt.setup(player)
 	_hearts.setup(player)
 	_hurt_overlay.setup(player)
+	_stamina_ring.setup(player)
 	_pause.setup(player, _toolbar.icons())
 	_craft_feedback.setup(player, Game.crafts, _pause)
 	_detector = player.get_node_or_null(^"InteractionDetector") as InteractionDetector3D
@@ -268,5 +270,6 @@ func _refresh_play_parts() -> void:
 	var shown: bool = wants_play_parts()
 	_toolbar.visible = shown
 	_held_item.visible = shown
+	_stamina_ring.visible = shown
 	_action_prompt.visible = shown
 
