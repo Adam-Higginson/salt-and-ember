@@ -47,6 +47,10 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export var soften_smile_at: float = 0.0
 ## How far a vowel can open this particular jaw.
 @export_range(0.0, 1.0) var speech_opening: float = 0.82
+## Whether the mouth takes a different shape for "oh" and "ee" when they talk, and doesn't
+## only open and shut. Needs a face with those shapes, looked at and approved: several
+## models carry some that nobody has checked.
+@export var speaks_in_vowels: bool = false
 ## Extra forward tilt in degrees to balance this body's neck over the feet.
 @export var idle_pitch: float = 0.0
 ## Correct the imported upper-body bind on these two specific outfits.

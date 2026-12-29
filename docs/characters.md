@@ -292,6 +292,24 @@ and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nel
 Known faults: specks of skin show between her silver curls close to, and the apron and raincoat hems bend
 sharply on a long stride.
 
+## Nell with a gentler face, a candidate (#1185)
+
+`data/characters/cast/nell_soft.tres` is the same Nell with a face that moves the way real ones do, beside the
+current one and not in place of her. **Try her on:** in the console, `look nell nell_soft`, then load the scene
+again (`look nell` puts the current one back). Her eyes, features, hair, body, clothes and clips are the same.
+
+- **Her head** is `tools/character/nell_soft/head.py`: ../nell's head with its own looks (`SHAPES`), its own strength
+  of paint (`PAINT`) and its own smile, cheeks and jaw. The top of the file says what real faces do and she copies.
+- **Build her:** `blender -b --factory-startup -P tools/character/nell_soft/part.py -- <folder>` for the head, `hair`
+  and `body` from `tools/character/nell/part.py` into the same folder, then
+  `blender -b --factory-startup -P tools/character/nell_soft/together.py -- <folder> assets/third_party/characters/nell_soft`.
+- **Skin:** `gentle_skin` in a `CharacterStyle` names the materials whose light and shade follow the face's real shape,
+  with a wide soft edge. Hers is `data/art/styles/nell_soft.tres`. Nobody else's style names any.
+- **Talking:** `speaks_in_vowels` in a cast file rounds the mouth for "oh" and widens it for "ee"
+  (`Fcl_MTH_O`, `Fcl_MTH_E`). The twins, the gardener and the bell ringer have shapes by those names that nobody
+  has checked: photograph them before switching it on.
+- **The game doesn't draw the backs of faces.** The lining of a mouth has to face into it, or the world shows through.
+
 ## Nell the otter, a candidate (#1146)
 
 `data/characters/cast/nell_otter.tres` is Nell as an elderly otter in a headscarf, beside human Nell and

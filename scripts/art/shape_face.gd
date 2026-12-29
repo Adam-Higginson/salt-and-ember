@@ -17,6 +17,16 @@ const MOODS: Dictionary[StringName, StringName] = {
 ## The shape that shuts the eyes.
 const BLINK_SHAPE: StringName = &"Fcl_EYE_Close"
 const SPEECH_SHAPE: StringName = &"Fcl_MTH_A"
+## The mouth of "oh" and of "ee", for a character who [member CharacterParts.speaks_in_vowels].
+const ROUND_SHAPE: StringName = &"Fcl_MTH_O"
+const WIDE_SHAPE: StringName = &"Fcl_MTH_E"
+## The letters each of the two is for. Every other vowel is the open mouth.
+const VOWEL_SHAPES: Dictionary[String, StringName] = {
+	"o": ROUND_SHAPE, "u": ROUND_SHAPE, "w": ROUND_SHAPE,
+	"e": WIDE_SHAPE, "i": WIDE_SHAPE, "y": WIDE_SHAPE,
+}
+## How quickly the lips go from one vowel's shape to the next: higher is sooner.
+const LIP_SPEED: float = 24.0
 ## Moods that shut or narrow the eyes themselves: a blink on top would
 ## push the lids through the cheek, so it's held back by the mood's weight.
 const EYES_OWN: Array[StringName] = [&"joy", &"fun"]
@@ -89,6 +99,8 @@ var _shapes: Array[Dictionary] = []
 var _mouth: float = 0.0
 var _opening: float = 0.0
 var _voicing: bool = false
+var _vowel: StringName = SPEECH_SHAPE
+var _lips: Dictionary[StringName, float] = {SPEECH_SHAPE: 0.0, ROUND_SHAPE: 0.0, WIDE_SHAPE: 0.0}
 
 
 func _init() -> void:
@@ -254,6 +266,9 @@ static func strength_for(pose: CharacterModel.Pose, holding_up: bool) -> float:
 ## [param weight] and every other mood away, and the blinks come and go.
 func advance(delta: float, mood: StringName, weight: float) -> void:
 	_mouth = move_toward(_mouth, _opening, delta * 9.0)
+	for shape: StringName in _lips:
+		var parted: float = _opening if shape == _vowel else 0.0
+		_lips[shape] = lerpf(_lips[shape], parted, 1.0 - exp(-LIP_SPEED * delta))
 	_opening = move_toward(_opening, 0.0, delta * 5.5)
 	# A timed cue describes the whole gesture, even for a half-smile or
 	# when another cue interrupts it. Keep spontaneous reactions rate-based.
@@ -318,6 +333,9 @@ func blink_weight() -> float:
 
 ## Open on vowels, then relax through the consonants and pauses between words.
 func speak_letter(letter: String) -> void:
+	if _speaks_in_vowels():
+		_shape_letter(letter.to_lower())
+		return
 	if letter.to_lower() in ["a", "e", "i", "o", "u", "y"]:
 		_voicing = true
 		_opening = 0.82
@@ -325,6 +343,27 @@ func speak_letter(letter: String) -> void:
 			_opening = model.parts_override.speech_opening
 	elif letter.to_lower() in ["b", "m", "p", " "]:
 		_opening = 0.0
+
+
+## How far the mouth is in [param shape] now, for a character who speaks in vowels.
+func lips(shape: StringName) -> float:
+	return _lips.get(shape, 0.0)
+
+
+func _speaks_in_vowels() -> bool:
+	return is_instance_valid(model) and model.parts_override != null \
+			and model.parts_override.speaks_in_vowels
+
+
+func _shape_letter(letter: String) -> void:
+	if letter in ["a", "e", "i", "o", "u", "w", "y"]:
+		_voicing = true
+		_vowel = VOWEL_SHAPES.get(letter, SPEECH_SHAPE)
+		_opening = model.parts_override.speech_opening
+	elif letter in ["b", "m", "p", " ", ".", ",", "!", "?"]:
+		_opening = 0.0
+	else:
+		_opening *= 0.55
 
 
 # The meshes with the face's shapes, looked for again when the character is rebuilt.
@@ -341,7 +380,7 @@ func _find_face() -> void:
 		if mesh_node == null or not mesh_node.mesh is ArrayMesh:
 			continue
 		var found: Dictionary[StringName, int] = {}
-		for shape: StringName in MOODS.values() + [BLINK_SHAPE, SPEECH_SHAPE]:
+		for shape: StringName in MOODS.values() + [BLINK_SHAPE, SPEECH_SHAPE, ROUND_SHAPE, WIDE_SHAPE]:
 			var index: int = mesh_node.find_blend_shape_by_name(shape)
 			if index >= 0:
 				found[shape] = index
@@ -367,9 +406,13 @@ func _show() -> void:
 				mesh_node.set_blend_shape_value(found[MOODS[mood]], weights[mood])
 		if found.has(BLINK_SHAPE):
 			mesh_node.set_blend_shape_value(found[BLINK_SHAPE], blink_weight())
-		if _voicing and found.has(SPEECH_SHAPE):
+		if _voicing and _speaks_in_vowels():
+			for shape: StringName in _lips:
+				if found.has(shape):
+					mesh_node.set_blend_shape_value(found[shape], _lips[shape])
+		elif _voicing and found.has(SPEECH_SHAPE):
 			mesh_node.set_blend_shape_value(found[SPEECH_SHAPE], _mouth)
-	if _mouth == 0.0 and _opening == 0.0:
+	if _mouth == 0.0 and _opening == 0.0 and _lips.values().max() < 0.002:
 		_voicing = false
 	if _rig == null or _meshes.is_empty():
 		return

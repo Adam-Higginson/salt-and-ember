@@ -75,6 +75,15 @@ const OUTLINE_SHADER: Shader = preload("res://shaders/outline.gdshader")
 		brush_stretch = value
 		emit_changed()
 
+@export_group("Skin")
+## The materials, by the names the model gives them, whose skin is lit gently: by the
+## face's real shape, with a wide soft edge between light and shade (#1185). Empty lights
+## skin like everything else.
+@export var gentle_skin: Array[StringName] = []:
+	set(value):
+		gentle_skin = value
+		emit_changed()
+
 @export_group("Highlight")
 ## How bright the small hard highlight is (0 turns it off).
 @export_range(0.0, 2.0) var specular_strength: float = 0.25:
@@ -136,6 +145,8 @@ func make_material(source: BaseMaterial3D) -> ShaderMaterial:
 	material.shader = SHADER
 	if source != null:
 		material.set_shader_parameter(&"albedo_color", source.albedo_color)
+		material.set_shader_parameter(&"gentle_skin",
+				StringName(source.resource_name) in gentle_skin)
 		if source.albedo_texture != null:
 			material.set_shader_parameter(&"albedo_texture", source.albedo_texture)
 	if source != null and source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:

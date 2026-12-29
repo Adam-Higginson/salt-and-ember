@@ -29,6 +29,17 @@ func test_its_material_gets_the_styles_settings() -> void:
 	assert_that(material.get_shader_parameter(&"shadow_color")).is_equal(Color(0.6, 0.4, 0.3))
 
 
+func test_only_the_materials_it_names_get_gentle_skin() -> void:
+	var style: CharacterStyle = CharacterStyle.new()
+	var skin: StandardMaterial3D = _painted()
+	skin.resource_name = "Somebody skin"
+
+	assert_bool(style.make_material(skin).get_shader_parameter(&"gentle_skin")).is_false()
+	style.gentle_skin = [&"Somebody skin"]
+	assert_bool(style.make_material(skin).get_shader_parameter(&"gentle_skin")).is_true()
+	assert_bool(style.make_material(_painted()).get_shader_parameter(&"gentle_skin")).is_false()
+
+
 func test_every_surface_shares_one_outline_drawn_after_it() -> void:
 	var style: CharacterStyle = CharacterStyle.new()
 	style.outline_thickness = 2.5
