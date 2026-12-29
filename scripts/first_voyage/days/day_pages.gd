@@ -9,6 +9,7 @@ const TESS: StringName = &"tess_garden"
 const THYME: StringName = &"supper_thyme"
 const HOMEWARD: StringName = &"homeward"
 const KNIFE: StringName = &"grandads_knife"
+const GRAN: StringName = &"grans_lantern"
 const OUTING: StringName = &"outing"
 const HIDEOUT: StringName = &"hideout"
 const BOAT: StringName = &"boat"
@@ -25,6 +26,7 @@ const WORDS: Dictionary[StringName, String] = {
 	THYME: "Tess’s garden\n\nPurple flowers beside the\nwatering can. Tess says to\ntake one sprig for Nell\nand leave the roots in.",
 	HOMEWARD: "Something familiar\n\nThe thyme smells like Gran’s\nkitchen. Across the bridge,\npast the mill and down to\nNell’s for supper.",
 	KNIFE: "Grandad’s knife\n\nMy thumb fits the hollow\nin the handle. Nell’s got\nthe stock on. Cut the fish\non gold, then the thyme\ngoes in the pot.",
+	GRAN: "Gran’s lantern\n\nNell followed a little gold\nlight through the fog.\nWhen they got home, the\nharbour lamp was empty.",
 	OUTING: "Out past the rocks\n\nDoes our little boat still\nfloat? Clem left the bailer\nat the hideout. From the\nmill it’s uphill, away from\nthe sea. Our two lanterns\npast the garden gate mark\nthe path into the woods.",
 	HIDEOUT: "Our hideout\n\nFrom our deck I can hear\nthe falls. The steps across\nthe little bridge wind down\nto our red boat. I wonder\nif I can beat the water\nto the beach.",
 	BOAT: "",
@@ -70,7 +72,7 @@ func to_read() -> Array[StringName]:
 
 
 func spread(page: StringName) -> String:
-	if page in [SUPPER, TESS, THYME, HOMEWARD, KNIFE, OUTING, HIDEOUT]:
+	if page in [SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, OUTING, HIDEOUT]:
 		return PLAIN_SPREAD
 	if SPREADS.has(page):
 		return SPREADS[page]

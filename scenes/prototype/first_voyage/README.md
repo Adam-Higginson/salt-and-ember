@@ -26,8 +26,14 @@
    board should remember the cut and the thyme should still be in the bag.
 8. Walk out the front door and go back inside. The gift should not repeat.
 
-The rehearsal covers the first cut. The evening clock stays still.
-Cooking and the next morning are outside this scene. Running the scene starts
+9. Finish cutting and take the fillet. Approach Nell’s blue pot and add the fish.
+   Reload, add the sprig and reload again. Check the pot remembers the simmer.
+10. Serve when the ring fills. Let the three settle at the table, read at your
+    own pace and answer Nell. Check the journal for Gran’s lantern. Reload and
+    check the meal stays served and the spyglass errand has not begun.
+
+The evening clock stays still. The rehearsal ends after the harbour story.
+Quitting at the table returns to the last kitchen checkpoint. Running the scene starts
 the opening again. Its checkpoints use a separate supper slot. Load from
 free play after lowering the glass.
 

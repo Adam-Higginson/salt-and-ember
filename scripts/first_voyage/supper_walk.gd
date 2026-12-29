@@ -12,6 +12,7 @@ enum Leg { RAIL, STAIRS, WOOD, GARDEN, HOME, STEP }
 
 var inside: bool = false
 var board: Counter3D
+var supper: Family
 var _room: Node3D
 var _actors: ActorCues
 var _nell: Crewmate
@@ -45,6 +46,7 @@ func begin_walk() -> void:
 	talk = world.get_node(^"Story/Conversation") as Conversation
 	talk.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_room = world.get_node(^"NellsCottage") as Node3D
+	supper = _room.get_node(^"FamilySupper") as Family
 	_actors = world.get_node(^"Story/ActorCues") as ActorCues
 	_nell = _actors.find_actor("nell") as Crewmate
 	days.village.lend(&"Nell", self)
@@ -171,9 +173,7 @@ func _action() -> String:
 	if inside:
 		if _near_exit():
 			return "Go outside"
-		if board.has_food_to_cut() and player.global_position.distance_to(board.global_position) < 1.6:
-			return "Fillet the herring"
-		return ""
+		return supper.kitchen_action()
 	if _at_step():
 		return "Go inside"
 	if _can_talk():
@@ -197,12 +197,11 @@ func _near_exit() -> bool:
 	return player.global_position.distance_to(exit.global_position) < 1.85
 
 
-func _set_table() -> void:
-	if board != null:
-		return
-	var supper: Family = _room.get_node(^"FamilySupper") as Family
-	board = supper.set_out_board()
-	board.chopped.connect(_keep_cut)
+func _set_table(meal: Dictionary = {}) -> void:
+	supper.rehearse(meal)
+	board = supper.board
+	if not board.chopped.is_connected(_keep_cut):
+		board.chopped.connect(_keep_cut)
 
 
 func _keep_cut(_grade: int) -> void:
@@ -225,12 +224,14 @@ func _doorway() -> void:
 	notes.tell("", 0.0)
 	if first:
 		_set_table()
-		board.slot.get_item().contents.add_item(ItemInstance.new(Family.HERRING))
+		var contents: VesselContents = board.slot.get_item().contents
+		for previous: ItemInstance in contents.get_contents():
+			contents.remove_item(previous)
+		contents.add_item(ItemInstance.new(Family.HERRING))
 	if not talk.preview(DialogueLibrary.find(&"supper_kitchen"), player, null,
 			section, DialogueState.new()):
 		_in_kitchen(inside)
 		if first:
-			board.queue_free()
 			board = null
 		return
 	await talk.set_aside
@@ -245,13 +246,14 @@ func _doorway() -> void:
 
 func _use() -> void:
 	if inside and not _near_exit():
-		var bar: Toolbar = player.toolbar
-		for index: int in Toolbar.SLOT_COUNT:
-			if bar.get_tool(index) == Family.KNIFE:
-				bar.select(index)
-				if board.start_chopping(player, Family.KNIFE):
-					_detector.set_busy("Stop chopping", "Cut on gold")
-				return
+		await supper.use_kitchen()
+		if supper.served():
+			safe = player.global_position
+			_write(DayPages.GRAN)
+			return
+		if not board.is_chopping():
+			safe = player.global_position
+			_save()
 		return
 	if inside or _at_step():
 		_doorway()
@@ -295,7 +297,8 @@ func _use() -> void:
 func _process(_delta: float) -> void:
 	if not _ready_to_play:
 		return
-	notes.badge.visible = book.unread and not notes.page.visible and not talk.is_active()
+	notes.badge.visible = book.unread and not notes.page.visible \
+			and not talk.is_active() and not supper.at_table()
 	if board != null and board.is_chopping():
 		return
 	var action: String = _action()
@@ -317,14 +320,14 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _ready_to_play or talk.is_active() or get_tree().paused:
+	if not _ready_to_play or talk.is_active() or get_tree().paused or supper.busy():
 		return
 	if InteractionDetector3D.accepts_event(event, Input.mouse_mode):
 		super(event)
 
 
 func _save() -> void:
-	if not _ready_to_play or talk == null or talk.is_active():
+	if not _ready_to_play or talk == null or talk.is_active() or supper.busy():
 		return
 	var route: Array = []
 	for point: Vector3 in _walker.remaining():
@@ -333,6 +336,7 @@ func _save() -> void:
 	book.sections[SECTION] = {"hands": player.toolbar.to_dict(), "picked": garden.harvest(),
 			"invited": garden.invited, "leg": _leg, "feet": [pos.x, pos.y, pos.z],
 			"route": route, "linger": _linger, "inside": inside,
+			"meal": supper.meal_snapshot() if board != null else {},
 			"board": board.to_dict() if board != null else {}}
 	super()
 
@@ -365,10 +369,12 @@ func _load_checkpoint() -> bool:
 	_travel(stage as Leg, route)
 	var saved_board: Dictionary = state.get("board", {})
 	if not saved_board.is_empty():
-		_set_table()
+		var meal: Dictionary = state.get("meal", {})
+		_set_table(meal)
 		board.restore(saved_board)
+		if meal.is_empty() and not board.has_food_to_cut():
+			supper.recover_fillet()
 	elif board != null:
-		board.queue_free()
 		board = null
 	inside = state.get("inside", false)
 	_room.visible = inside

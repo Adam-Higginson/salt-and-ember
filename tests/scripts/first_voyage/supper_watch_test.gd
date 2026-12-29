@@ -142,7 +142,61 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	await _through_door(runner, supper)
 	assert_bool(supper.inside).is_true()
 	assert_bool(supper.board.cut_progress() == progress).is_true()
+	await _finish_supper(runner, supper)
 	assert_dict(Game.dialogue.to_dict()).is_equal(flags)
+
+
+func _finish_supper(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> void:
+	var cook: Node3D = walk._room.get_node(^"Marks/kitchen_cook") as Node3D
+	walk._place(cook.global_position)
+	await physics_ticks(runner, 6)
+	walk._use()
+	for cut: int in 10:
+		if not walk.board.has_food_to_cut():
+			break
+		assert_bool(walk.board.cut_with(walk.player, OakOpening.SupperRun.Family.KNIFE)).is_true()
+		await physics_ticks(runner, 12)
+	walk.board.stop_chopping()
+	await physics_ticks(runner, 6)
+	await walk._use()
+	assert_bool(walk.player.toolbar.has_item(&"herring_fillet")).is_true()
+	var hearth: Vector3 = walk.supper.range_area.global_position
+	hearth.y = cook.global_position.y
+	walk._place(hearth + Vector3.FORWARD * 0.8)
+	await physics_ticks(runner, 6)
+	await walk._use()
+	assert_bool(walk.player.toolbar.has_item(&"herring_fillet")).is_false()
+	assert_bool(walk.player.toolbar.has_item(&"thyme")).is_true()
+	assert_bool(walk._load_checkpoint()).is_true()
+	await physics_ticks(runner, 6)
+	await walk._use()
+	assert_bool(walk.player.toolbar.has_item(&"thyme")).is_false()
+	assert_bool(walk._load_checkpoint()).is_true()
+	for tick: int in 180:
+		if walk.supper.range_area.enabled:
+			break
+		await physics_ticks(runner, 6)
+	assert_bool(walk.supper.range_area.enabled).is_true()
+	walk._use()
+	for tick: int in 450:
+		if walk.talk.is_active():
+			break
+		await physics_ticks(runner, 6)
+	assert_bool(walk.talk.is_active()).is_true()
+	var reply: bool = false
+	for tick: int in 120:
+		if not walk.talk.is_active():
+			break
+		reply = reply or walk.talk.choices_waiting() > 0
+		walk.talk.press()
+		await physics_ticks(runner, 3)
+	assert_bool(reply).is_true()
+	await physics_ticks(runner, 90)
+	assert_bool(walk.player.controls_enabled).is_true()
+	assert_bool(walk._load_checkpoint()).is_true()
+	assert_bool(walk.supper.served()).is_true()
+	assert_bool(walk.days.pages.written.has(DayPages.GRAN)).is_true()
+	assert_bool(walk.outing.active).is_false()
 
 
 func _through_door(runner: GdUnitSceneRunner, supper: OakOpening.SupperRun) -> void:
