@@ -32,7 +32,10 @@ twin: Come on, then. Back up past the den.
 
 ~ shelf
 twin: I like seeing your things next to mine. Remember when we could fit everything we owned in one pocket?
--> treasure
+- What can we buy with the brass? -> shop
+- Let’s head home together. -> leave
+- What about tomorrow? -> sail
+- I’m going to stay a bit. -> END
 
 ~ shell
 twin: Both halves! When you hold it to your ear, can you hear the sea?
@@ -65,6 +68,9 @@ twin: Come here. Sight along the needle. See that island? Tomorrow, let’s try 
 
 ~ keep
 twin: Put what you like on our shelf under the flag. Keep the rest with you.
+-> shop
+
+~ shop
 twin: Tomorrow we can take the brass to Jo’s. Have you seen the little crab that walks?
 -> END
 

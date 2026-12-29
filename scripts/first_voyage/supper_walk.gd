@@ -21,6 +21,7 @@ enum Leg { RAIL, STAIRS, WOOD, GARDEN, HOME, STEP }
 
 var _company: Company = Company.LINGER
 var _wants_home: bool = false
+var _waiting_at_gate: bool = false
 var _shared_all: bool = false
 var _last_find: int = -1
 var _lost_hint: float = 0.0
@@ -219,6 +220,11 @@ func _back_to_den() -> void:
 
 
 func _ramble(delta: float) -> void:
+	# A second conversation can change our plans partway to Tess. Keep
+	# the remaining route so we can start walking again after a reload.
+	if _bell and _company == Company.LINGER and _stop == 6:
+		_walker.pause_for(0.14, player.global_position)
+		return
 	var bringing_home: bool = (finds.carried | finds.displayed) != 0 \
 			and player.global_position.distance_to(Hut.Den.ENTRY) < 13.0
 	if _stop in [1, 2, 3, 4] and (bringing_home or (_bell and _company != Company.LINGER)):
@@ -321,6 +327,11 @@ func _play_by_the_water() -> void:
 			_answer("On the slippery bit, too!" if _via_log else "The bridge? Oh, fine. You win.")
 
 
+func _at_gate() -> bool:
+	var here: Vector3 = player.global_position
+	return here.distance_to(GATE) < 4.25 or here.distance_to(Garden.TESS) < 5.5
+
+
 func _physics_process(delta: float) -> void:
 	if not _ready_to_play or notes.page.visible:
 		return
@@ -356,7 +367,9 @@ func _physics_process(delta: float) -> void:
 			clem.head.say_now("I saved you the window bed.")
 		return
 	var distance: float = here.distance_to(clem.global_position)
-	var at_gate: bool = here.distance_to(GATE) < 4.25 or here.distance_to(Garden.TESS) < 5.5
+	var at_gate: bool = _at_gate()
+	if not at_gate:
+		_waiting_at_gate = false
 	var due: bool = _wants_home or at_gate or days.clock.minutes() >= BELL
 	if not _bell and _leg < Leg.GARDEN and due and _can_hear_call():
 		_wants_home = false
@@ -381,7 +394,7 @@ func _physics_process(delta: float) -> void:
 					notes.tell("Clem’s by the den.", 5.0)
 			elif finds.carried and here.y < 4.0:
 				notes.tell("The steps beside the falls lead back to our shelf.", 5.0)
-	if _leg < Leg.GARDEN and at_gate and _bell:
+	if _leg < Leg.GARDEN and at_gate and _bell and not _waiting_at_gate:
 		# A player who jumps down can reach the farm first.
 		if distance > 12.0:
 			_rejoin(WAIT)
@@ -440,8 +453,10 @@ func _walk_home() -> void:
 
 func _behind_on_road(here: Vector3) -> bool:
 	var to_go: PackedVector3Array = _walker.remaining()
+	# GroundWalker levels every remaining waypoint to the walker's current
+	# height. A player downhill can be directly on the path but metres below it.
 	for point: Vector3 in to_go:
-		if point.distance_squared_to(here) < 3.0 * 3.0:
+		if (point - here).slide(Vector3.UP).length_squared() < 3.0 * 3.0:
 			return false
 	return true
 
@@ -551,7 +566,14 @@ func _chat(section: StringName) -> void:
 		_bell = true
 		_afternoon()
 		_company = [Company.TOGETHER, Company.LINGER, Company.AHEAD][answer]
-		if _company == Company.LINGER:
+		_waiting_at_gate = _company == Company.LINGER and _at_gate()
+		# The call can land on the first grounded frame of a shortcut,
+		# before the periodic safe position has caught up.
+		if player.is_on_floor():
+			safe = player.global_position
+		if _waiting_at_gate:
+			notes.tell("Ask Tess for thyme whenever you’re ready.", 5.0)
+		elif _company == Company.LINGER:
 			notes.tell("Talk to Clem when you’re ready to walk to Tess’s.", 6.0)
 		elif _company == Company.AHEAD:
 			notes.tell("Meet Clem by the beans at the wood gate.", 6.0)
@@ -899,6 +921,12 @@ func _use() -> void:
 			_earned(&"voyage_lens")
 		return
 	if _can_talk():
+		# Asking Tess directly also ends a pause at the gate.
+		if _leg < Leg.GARDEN:
+			_waiting_at_gate = false
+			if clem.global_position.distance_to(WAIT) > 12.0:
+				_rejoin(WAIT)
+			_ask()
 		notes.tell("", 0.0)
 		var section: StringName = &"start"
 		if garden.invited:
@@ -943,17 +971,31 @@ func _evening_goal() -> String:
 		return ""
 	if _leg == Leg.STEP:
 		return "Go inside for supper"
+	var here: Vector3 = player.global_position
+	var apart: bool = here.distance_to(clem.global_position) > 11.0
 	if _leg == Leg.HOME:
-		return "Across the bridge to Nell’s"
-	if _leg == Leg.GARDEN:
+		if here.distance_to(_door) < 10.0:
+			return "Nell’s front door" + _bearing(_door)
+		if apart and _behind_on_road(here):
+			return "Find Clem on the path" + _bearing(clem.global_position)
+		return "Across the bridge to Nell’s" if here.z > 49.0 else "Down the lane to Nell’s"
+	if _leg == Leg.GARDEN or _waiting_at_gate:
 		return "Pick one sprig beside the watering can" if garden.invited else "Ask Tess for thyme"
 	if _bell and _company != Company.LINGER:
-		if _company == Company.AHEAD or player.global_position.distance_to(clem.global_position) > 9.5:
+		if _company == Company.AHEAD:
 			return "Meet Tess at the wood gate"
+		if apart:
+			if here.distance_to(WAIT) < 12.0:
+				return "Tess’s garden" + _bearing(Garden.TESS)
+			if _stop == 6 and here.distance_to(WAIT) > clem.global_position.distance_to(WAIT):
+				return "Find Clem on the path" + _bearing(clem.global_position)
+			return "Follow the woodland path to the gate"
 		return "Walk with Clem to Tess’s"
 	if _stop == 5 and _walker.is_walking:
 		return "Clem’s heading back to the den"
 	if _bell or _complete():
+		if apart:
+			return "Talk to Clem when you’re ready" + _bearing(clem.global_position)
 		return "Talk to Clem when you’re ready"
 	if _leg <= Leg.STAIRS and player.global_position.y > Hut.Den.ENTRY.y + 2.0:
 		return "Down to our den with Clem"
@@ -1029,6 +1071,7 @@ func _save() -> void:
 			"spotted": spotted, "morning": morning, "upstairs": _upstairs,
 			"bet": _bet, "bank": _bank, "via_log": _via_log,
 			"via_bridge": _via_bridge, "hinted": _hinted,
+			"waiting_at_gate": _waiting_at_gate,
 			"shared_all": _shared_all, "company": _company, "last_find": _last_find,
 			"bell": _bell, "stop": _stop, "idle": _idle,
 			"route": route, "linger": _linger, "inside": inside,
@@ -1082,6 +1125,7 @@ func _load_checkpoint() -> bool:
 	_bell = state.get("bell", false)
 	_company = state.get("company", Company.AHEAD if _bell else Company.LINGER)
 	_shared_all = state.get("shared_all", false)
+	_waiting_at_gate = state.get("waiting_at_gate", false)
 	_last_find = state.get("last_find", -1)
 	_wants_home = false
 	_lost_hint = 0.0

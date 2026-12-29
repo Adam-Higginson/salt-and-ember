@@ -72,16 +72,7 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 		await physics_ticks(runner, 3)
 	assert_bool(supper.talk.shown_speaker() == &"nell").is_true()
 	# Choosing more time is remembered. Talking again offers a route back.
-	for tick: int in 30:
-		if supper.talk.choices_waiting() > 0:
-			break
-		supper.talk.press()
-		await physics_ticks(runner, 2)
-	assert_int(supper.talk.choices_waiting()).is_greater(1)
-	supper.talk.move_choice(1)
-	supper.talk.press()
-	await _read_gift(runner, supper)
-	assert_bool(walk._load_checkpoint()).is_true()
+	await _ask_for_time(runner, supper)
 	assert_bool(supper._bell).is_true()
 	assert_bool(supper._company == supper.Company.LINGER).is_true()
 	assert_bool(supper._topic() == &"ready").is_true()
@@ -234,9 +225,32 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 			other = plant
 	assert_object(herb).is_not_null()
 	assert_object(other).is_not_null()
+	# Changing our mind on the path must keep the route but stop the walker.
+	supper._stop = 6
+	supper._rejoin(supper._outbound[0])
+	supper._wood()
+	walk._place(walk.clem.global_position + Vector3.RIGHT)
+	await physics_ticks(runner, 5)
+	await _ask_for_time(runner, supper)
+	var waiting: Vector3 = walk.clem.global_position
+	await physics_ticks(runner, 25)
+	assert_bool(supper._walker.is_walking).is_true()
+	assert_float(waiting.distance_to(walk.clem.global_position)).is_less(0.15)
+	# An early arrival can put off the garden even standing at the gate.
+	supper._bell = false
+	walk._place(herb.global_position + Vector3.UP * 0.15)
+	await physics_ticks(runner, 14)
+	assert_bool(supper.talk.shown_speaker() == &"nell").is_true()
+	await _ask_for_time(runner, supper)
+	await physics_ticks(runner, 10)
+	assert_bool(supper._leg < supper.Leg.GARDEN).is_true()
+	assert_bool(supper._waiting_at_gate).is_true()
 	# A shortcut to the garden must work even if Clem is still at the oak.
+	walk._place(supper._outbound[0])
+	await physics_ticks(runner, 6)
 	walk._place(herb.global_position + Vector3.UP * 0.15)
 	await physics_ticks(runner, 6)
+	assert_bool(supper._leg == supper.Leg.GARDEN).is_true()
 	assert_bool(herb.is_pickable()).is_false()
 	assert_bool(herb.pick(walk.player)).is_false()
 	if supper.talk.is_active():
@@ -457,6 +471,22 @@ func _through_door(runner: GdUnitSceneRunner, supper: OakOpening.SupperRun) -> v
 		await physics_ticks(runner, 3)
 	assert_bool(supper.talk.is_active()).is_false()
 	await physics_ticks(runner, 5)
+
+
+func _ask_for_time(runner: GdUnitSceneRunner, supper: OakOpening.SupperRun) -> void:
+	if not supper.talk.is_active():
+		supper._chat(supper._topic())
+	for tick: int in 30:
+		if supper.talk.choices_waiting() > 0:
+			break
+		supper.talk.press()
+		await physics_ticks(runner, 2)
+	assert_int(supper.talk.choices_waiting()).is_greater(1)
+	supper.talk.move_choice(1)
+	supper.talk.press()
+	await _read_gift(runner, supper)
+	assert_bool(supper._load_checkpoint()).is_true()
+	assert_bool(supper._company == supper.Company.LINGER).is_true()
 
 
 func _read_gift(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> void:
