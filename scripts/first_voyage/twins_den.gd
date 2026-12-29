@@ -1,5 +1,6 @@
 extends "res://scripts/first_voyage/bay_joinery.gd"
 ## The old den remains the anchor for story references. Everything here belongs to First Voyage.
+const Crockery = preload("res://scripts/first_voyage/den_crockery.gd")
 const Nest = preload("res://scripts/first_voyage/crows_nest.gd")
 const FRAME := "res://assets/third_party/tripo/bay_hut/model.glb"
 ## The middle of the deck, on the headland (18.5 right of the painter, 60 ahead).
@@ -201,13 +202,21 @@ func _furnish(shelter: Node3D) -> void:
 			"res://assets/third_party/tripo/sea_chest_tripo/sea_chest_tripo_light.fbx",
 			Vector3(-0.35, -0.01, -1.03), Vector3(0.55, 0.36, 0.39), -0.15)
 	tin.name = "TreasureTin"
-	var mug: Node3D = shelter.get_node("CupNeat").duplicate() as Node3D
+	var mug: Node3D
+	if ResourceLoader.exists(Crockery.CUP):
+		mug = Crockery.mug()
+		mug.position = Vector3(0.83, 0.075, -0.82)
+	else:
+		mug = shelter.get_node("CupNeat").duplicate() as Node3D
+		if mug is MeshInstance3D:
+			(mug as MeshInstance3D).material_override = sea
+		mug.position = Vector3(0.83, 0.053, -0.82)
+	mug.name = "CupNeat"
 	add_child(mug)
-	if mug is MeshInstance3D:
-		(mug as MeshInstance3D).material_override = sea
-	for part: Node in mug.find_children("*", "MeshInstance3D", true, false):
-		(part as MeshInstance3D).material_override = sea
-	mug.position = Vector3(0.83, 0.053, -0.82)
+	if ResourceLoader.exists(Crockery.PAIL):
+		var pail: Node3D = Crockery.bucket()
+		pail.name = "RainPail"
+		add_child(pail)
 	var port: Vector3 = Vector3(-1.34,1.38,-1.48)
 	rod(port,port+Vector3.BACK*0.05,0.41,glow)
 	ring(port,0.43,0.068,brass).rotation.x = PI / 2

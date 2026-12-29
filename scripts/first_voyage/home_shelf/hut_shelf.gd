@@ -253,6 +253,10 @@ func is_showing(place: StringName) -> bool:
 
 # The hideout's bucket, or one like it when the hut is somewhere new.
 func _bucket_in(hideout: Node3D) -> Node3D:
+	var pail := points.get_parent().get_node_or_null(^"RainPail") as Node3D
+	if pail != null:
+		pail.global_position = points.point(&"Bucket").global_position
+		return pail
 	var bucket: Node3D = hideout.get_node_or_null(^"Shelter/Bucket") as Node3D
 	if bucket == null or hideout.is_ancestor_of(points):
 		return bucket

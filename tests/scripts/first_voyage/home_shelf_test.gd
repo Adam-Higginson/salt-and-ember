@@ -126,6 +126,8 @@ func test_finds_the_hut_and_the_purse_stay_in_step() -> void:
 	sale.close()
 
 	# In the window it's out of your hands, and still there after loading.
+	var cup: Node3D = home.shelf._mug
+	var usual: Vector3 = cup.global_position
 	var amber: HutPiece = home.shelf.piece(&"amber_bee")
 	assert_bool(home.shelf.put(amber, &"Window")).is_true()
 	assert_bool(home.shelf.put(amber, &"Window")).is_false()
@@ -149,6 +151,7 @@ func test_finds_the_hut_and_the_purse_stay_in_step() -> void:
 	home.finds.use()
 	assert_int(Belongings.carried(run.player, &"blackberries")).is_equal(1)
 	_sleep(home.days, 1)
+	assert_bool(cup.global_position.is_equal_approx(usual)).is_false()
 	assert_bool(home.finds.is_there(home.finds.source(bush))).is_false()
 	run._save()
 	run._load_checkpoint()
@@ -193,6 +196,17 @@ func test_finds_the_hut_and_the_purse_stay_in_step() -> void:
 	run._load_checkpoint()
 	assert_bool(home.shelf.roof_is_sound()).is_true()
 	assert_bool(bag.has_tool(Grapple.TOOL.id)).is_true()
+
+	# The same pail becomes a seat after a night. Refreshing twice or loading
+	# the voyage must never flip it back over or shift it a second time.
+	var pail: Node3D = home.shelf._leak._bucket
+	var upright: Vector3 = pail.global_basis.y.normalized()
+	_sleep(home.days, 1)
+	assert_float(pail.global_basis.y.normalized().dot(upright)).is_less(-0.99)
+	var seat: Transform3D = pail.global_transform
+	run._save()
+	run._load_checkpoint()
+	assert_bool(pail.global_transform.is_equal_approx(seat)).is_true()
 
 	# None of it asked for a coin.
 	assert_int(Game.pockets.coins).is_equal(0)
