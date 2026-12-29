@@ -4,6 +4,7 @@ extends RefCounted
 ## once it has been done or seen. The boat's own spread can't be turned to before the boat has been
 ## looked into.
 
+const FINDS := &"bay_finds"
 const SUPPER: StringName = &"supper"
 const TESS: StringName = &"tess_garden"
 const THYME: StringName = &"supper_thyme"
@@ -22,7 +23,8 @@ const RESTED: StringName = &"rested"
 const FISH: StringName = &"fish"
 const FOLLOWED: StringName = &"followed"
 const WORDS: Dictionary[StringName, String] = {
-	SUPPER: "Up in the oak\n\nClem and I were counting\nships when Nell called.\nTime to go home for supper.",
+	FINDS: "Our shelf\n\nClem’s honey stone has\ncompany. We keep our finds\nunder the flag in the den.",
+	SUPPER: "Up in the oak\n\nClem and I were counting\nships when Nell called.\nThyme from Tess by the wood\ngate before supper. Plenty\nof daylight left.",
 	TESS: "By the garden gate\n\nClem remembered the thyme.\nI’ll ask Tess by the beans\nif we can pick some.",
 	THYME: "Tess’s garden\n\nPurple flowers beside the\nwatering can. Tess says to\ntake one sprig for Nell\nand leave the roots in.",
 	HOMEWARD: "Something familiar\n\nThe thyme smells like Gran’s\nkitchen. Across the bridge,\npast the mill and down to\nNell’s for supper.",
@@ -74,7 +76,7 @@ func to_read() -> Array[StringName]:
 
 
 func spread(page: StringName) -> String:
-	if page in [SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
+	if page in [FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
 		return PLAIN_SPREAD
 	if SPREADS.has(page):
 		return SPREADS[page]

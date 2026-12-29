@@ -21,5 +21,32 @@ tess: Give Nell my love. And tell her I’d like that bowl back one day.
 -> END
 
 ~ gran
+@hold_up thyme close
+narrator: You picked *Thyme*. One sprig for Nell’s stew.
+@put_away
 twin: Smells like Gran’s kitchen, doesn’t it?
+-> END
+
+~ shell
+@hold_up tide_shell close
+narrator: You found a *Pearl Shell*! Both halves, still together.
+@put_away
+-> END
+
+~ glass
+@hold_up tide_glass close
+narrator: You found *Sea Glass*! The water’s worn it smooth.
+@put_away
+-> END
+
+~ compass
+@hold_up brass_compass close
+narrator: You found a *Brass Compass*! The needle keeps turning towards the fog.
+@put_away
+-> END
+
+~ bait
+@hold_up bait_pinch close
+narrator: You got *Fish Scraps*! Hold {button:use_tool} to aim. Release to throw.
+@put_away
 -> END

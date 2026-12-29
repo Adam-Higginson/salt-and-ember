@@ -1,6 +1,10 @@
 extends "res://scripts/first_voyage/island.gd"
 ## From the oak to supper. The player can take any shortcut or stay in the garden.
 
+const Wreck = preload("res://scripts/first_voyage/bay_wreck.gd")
+const Finds = preload("res://scripts/first_voyage/bay_finds.gd")
+const Coast = preload("res://scripts/first_voyage/west_bay.gd")
+const BELL := 18 * 60 + 40
 const Family = preload("res://scripts/intro/family_supper.gd")
 const Garden = preload("res://scripts/first_voyage/supper_garden.gd")
 const Planting = preload("res://scripts/first_voyage/bay_planting.gd")
@@ -10,6 +14,13 @@ const SECTION := "supper_walk"
 
 enum Leg { RAIL, STAIRS, WOOD, GARDEN, HOME, STEP }
 
+var wreck := Wreck.new()
+var finds := Finds.new()
+var _presenting: bool = false
+var _bell: bool = false
+var _stop: int = 0
+var _idle: float = 0.0
+var _outbound := PackedVector3Array()
 var inside: bool = false
 var board: Counter3D
 var supper: Family
@@ -52,12 +63,26 @@ func begin_walk() -> void:
 	days.village.lend(&"Nell", self)
 	_nell.set_present(false)
 	for path: String in ["Story/ShotCues", "Story/ActorCues", "Story/WaitCues",
-			"Story/FadeCues", "Errand/KnifeGift"]:
+			"Story/FadeCues", "Errand/GiftCues", "Errand/KnifeGift"]:
 		world.get_node(path).process_mode = Node.PROCESS_MODE_PAUSABLE
+	world.add_child(wreck)
+	wreck.setup(world, player)
+	world.add_child(finds)
+	finds.setup(world.get_node(^"TwinsDen") as Node3D, world.get_node(^"Island/Terrain") as Terrain3D)
+	finds.viewing.connect(_shelf_view)
+	_outbound = _coast_path()
+	days.go_to(16 * 60 + 30)
+	_afternoon()
 	_ready_to_play = true
 	player.controls_enabled = true
 	notes.show()
 	_write(DayPages.SUPPER)
+
+
+func _shelf_view(active: bool) -> void:
+	(player.get_node(^"Model") as Node3D).visible = not active
+	_hud.visible = not active
+	notes.visible = not active
 
 
 func _write(page: StringName) -> void:
@@ -80,6 +105,68 @@ func _stairs() -> void:
 	_travel(Leg.STAIRS, path)
 
 
+func _afternoon() -> void:
+	days.clock.real_minutes_per_day = 160.0
+	if _bell or inside:
+		days.clock.pause(self)
+	else:
+		days.clock.resume(self)
+
+
+func _coast_path() -> PackedVector3Array:
+	var path := PackedVector3Array()
+	var terrain: Terrain3D = world.get_node(^"Island/Terrain") as Terrain3D
+	for i: int in range(Planting.HUT_PATH.size() - 1, -1, -1):
+		var a: Vector2 = Planting.HUT_PATH[i]
+		var p: Vector3 = BayFrame.point(a.x, a.y, 0)
+		p.y = GroundSnap.height_at(terrain, p.x, p.z)
+		path.append(p)
+	for i: int in 9:
+		var t: float = i / 8.0
+		var p: Vector3 = Coast.FAR_END.lerp(Coast.NEAR_END, t)
+		path.append(BayFrame.point(p.x, p.y, p.z + 0.42 * sin(t * PI)))
+	for i: int in range(Coast.STAIR.size() - 1, -1, -1):
+		var step: Vector3 = Coast.STAIR[i]
+		path.append(BayFrame.point(step.x, step.y, step.z))
+	for a: Vector2 in [Vector2(-8, 29), Vector2(-6, 27), Vector2(-4, 25), Vector2(-3, 22)]:
+		var p: Vector3 = BayFrame.point(a.x, a.y, 0)
+		p.y = GroundSnap.height_at(terrain, p.x, p.z)
+		path.append(p)
+	return path
+
+
+func _ramble(delta: float, distance: float) -> void:
+	if _walker.is_walking:
+		return
+	_idle -= delta
+	if _idle > 0.0 and not _bell:
+		return
+	if _stop == 0 and not _bell:
+		_stop = 1
+		_travel(Leg.WOOD, _outbound.slice(0, 12))
+	elif _stop == 1 and not _bell:
+		_stop = 2
+		_idle = 35.0
+		if distance < 6:
+			clem.head.say_now("See the gap in the spray down there?")
+	elif _stop == 2 and not _bell:
+		_stop = 3
+		_travel(Leg.WOOD, _outbound.slice(12))
+	elif _stop == 3 and not _bell:
+		_stop = 4
+		clem.face_towards(BayFrame.point(4, 22, 0))
+		if distance < 6:
+			clem.head.say_now("I bet I can get four skips from this one.")
+	elif _bell and _stop in [1, 2, 3, 4]:
+		var back: PackedVector3Array = _outbound.slice(0, 12 if _stop <= 2 else _outbound.size())
+		back.reverse()
+		_stop = 5
+		_travel(Leg.WOOD, back)
+	elif _bell and _stop != 6:
+		_stop = 6
+		_wood()
+
+
 func _wood() -> void:
 	var path := PackedVector3Array()
 	var fork: int = Planting.HUT_PATH.find(Planting.WOOD_PATH[0])
@@ -94,7 +181,7 @@ func _wood() -> void:
 func _travel(leg: Leg, path: PackedVector3Array) -> void:
 	_leg = leg
 	_walker.stop()
-	_walker.follow_ground = leg != Leg.RAIL and leg != Leg.STAIRS
+	_walker.follow_ground = leg >= Leg.GARDEN or (leg == Leg.WOOD and _stop == 6)
 	_walker.speed = 1.65 if leg in [Leg.STAIRS, Leg.GARDEN] else 2.4
 	if not path.is_empty():
 		_walker.walk_via(path)
@@ -104,10 +191,19 @@ func _physics_process(delta: float) -> void:
 	if not _ready_to_play or notes.page.visible:
 		return
 	super(delta)
+	if finds.close_up.current and player.is_walking:
+		finds.lower()
 	if not player.controls_enabled:
 		return
 	var here: Vector3 = player.global_position
 	var distance: float = here.distance_to(clem.global_position)
+	if not _bell and days.clock.minutes() >= BELL:
+		_bell = true
+		_afternoon()
+		if _leg < Leg.GARDEN:
+			finds._play("res://assets/third_party/elevenlabs/tower_bell/strike.ogg", -15.0)
+			notes.tell("The supper bell. Tess’s garden is by the wood gate.", 6.0)
+		_save()
 	var at_gate: bool = here.distance_to(GATE) < 4.25 or here.distance_to(Garden.TESS) < 5.5
 	if _leg < Leg.GARDEN and at_gate:
 		# A player who jumps down can reach the farm first.
@@ -117,9 +213,12 @@ func _physics_process(delta: float) -> void:
 	if _leg == Leg.RAIL and here.distance_to(_start) > 0.65:
 		_stairs()
 	elif _leg == Leg.STAIRS and not _walker.is_walking:
-		_wood()
+		_leg = Leg.WOOD
+		_idle = 48.0
 		if distance < 6.5:
-			clem.head.say_now("Through the wood gate. I wonder how tall Tess’s beans are now.")
+			clem.head.say_now("Bet you can’t find a better one. I left you room on the shelf.")
+	elif _leg == Leg.WOOD:
+		_ramble(delta, distance)
 	elif _leg == Leg.GARDEN and garden.invited and player.toolbar.has_item(&"thyme"):
 		_linger = maxf(0, _linger - delta)
 		if (_linger <= 0 and here.z < 52.0 and here.x > -21.1) or here.distance_to(_door) < 4.0:
@@ -131,11 +230,9 @@ func _physics_process(delta: float) -> void:
 		clem.head.say_now("I can smell the fish from here.")
 		_save()
 	# Pause on the way out, but never wait for somebody who is already ahead.
-	if _walker.is_walking and distance > 6.5 and _leg != Leg.GARDEN:
+	if _walker.is_walking and distance > 6.5 and _leg == Leg.HOME:
 		var target: Vector3 = _door if _leg == Leg.HOME else GATE
 		var behind: bool = here.distance_to(target) > clem.global_position.distance_to(target)
-		if _leg == Leg.STAIRS:
-			behind = here.y > clem.global_position.y
 		if behind:
 			_walker.pause_for(0.22, here)
 
@@ -176,6 +273,11 @@ func _action() -> String:
 		return supper.kitchen_action()
 	if _at_step():
 		return "Go inside"
+	var find: int = finds.target(player.global_position)
+	if find >= 0:
+		return finds.action(find)
+	if not wreck.action().is_empty():
+		return wreck.action()
 	if _can_talk():
 		return garden.tess.prompt()
 	var plant: Gatherable3D = garden.nearest(player)
@@ -211,7 +313,7 @@ func _keep_cut(_grade: int) -> void:
 func _in_kitchen(active: bool) -> void:
 	clem.head.keeps_out_of_chatter = active
 	_nell.head.keeps_out_of_chatter = active
-	_walker.follow_ground = not active and _leg != Leg.RAIL and _leg != Leg.STAIRS
+	_walker.follow_ground = not active and (_leg >= Leg.GARDEN or _stop == 6)
 
 
 func _doorway() -> void:
@@ -236,12 +338,49 @@ func _doorway() -> void:
 		return
 	await talk.set_aside
 	inside = _room.visible
+	if inside and not _bell:
+		_bell = true
+		days.go_to(BELL)
+	_afternoon()
 	_in_kitchen(inside)
 	safe = player.global_position
 	if first:
 		player.toolbar.add_tool(Family.KNIFE)
 		_write(DayPages.KNIFE)
 	_save()
+
+
+func _present(section: StringName) -> void:
+	# Use the very same camera, raised hands, halo and banner as the fisherman’s gift.
+	_presenting = true
+	var guard: Node = wreck.guard
+	var previous: ProcessMode = guard.process_mode
+	var gifts: ChestCues = world.get_node(^"Errand/GiftCues") as ChestCues
+	var height: float = gifts.above_hands
+	gifts.above_hands = 0.14
+	guard.process_mode = Node.PROCESS_MODE_DISABLED
+	notes.tell("", 0.0)
+	if talk.play(&"supper_garden", player, section, false):
+		var treasure: Node3D = gifts.treasure()
+		if treasure != null:
+			# Let the hands pass the face before the prize blooms above them.
+			treasure.hide()
+			var reveal: Tween = treasure.create_tween()
+			reveal.tween_interval(0.56)
+			reveal.tween_callback(treasure.show)
+			reveal.tween_property(treasure, "scale", Vector3.ONE, 0.22).from(
+					Vector3.ONE * 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if section == &"glass" and treasure != null:
+			# The sea glass gets its colour from its shoreline shader.
+			var model: Node = gifts.treasure().get_node(^"Turn/Model")
+			for part: Node in model.find_children("*", "MeshInstance3D", true, false):
+				var gem := ShaderMaterial.new()
+				gem.shader = preload("res://shaders/tideline_stone.gdshader")
+				(part as MeshInstance3D).material_override = gem
+		await talk.ended
+	gifts.above_hands = height
+	guard.process_mode = previous
+	_presenting = false
 
 
 func _use() -> void:
@@ -261,6 +400,29 @@ func _use() -> void:
 		return
 	if inside or _at_step():
 		_doorway()
+		return
+	var find: int = finds.target(player.global_position)
+	if find >= 0:
+		if find == Finds.TITLES.size():
+			finds.display(player)
+			_save()
+			return
+		finds.take(find)
+		_write(DayPages.FINDS)
+		_save()
+		await _present(Finds.SECTIONS[find])
+		if clem.global_position.distance_to(player.global_position) < 6.0:
+			clem.head.say_now(Finds.TALES[find])
+		return
+	if not wreck.action().is_empty():
+		var had_bait: bool = player.toolbar.has_item(Wreck.BAIT.id)
+		var result: String = wreck.use()
+		_save()
+		if not had_bait and player.toolbar.has_item(Wreck.BAIT.id):
+			await _present(&"bait")
+		else:
+			player.reach_out()
+			notes.tell(result)
 		return
 	if _can_talk():
 		notes.tell("", 0.0)
@@ -288,14 +450,12 @@ func _use() -> void:
 	if not plant.pick(player):
 		notes.tell("Your hands are full.")
 		return
-	player.reach_out()
 	# A trellis can hide Clem's bubble. Give this memory the regular banner.
 	notes.tell("", 0.0)
 	clem.head.hush(true)
 	_linger = 0.6
 	_write(DayPages.HOMEWARD)
-	talk.preview(DialogueLibrary.find(&"supper_garden"), player, clem,
-			&"gran", DialogueState.new())
+	await _present(&"gran")
 
 
 func _process(_delta: float) -> void:
@@ -313,7 +473,7 @@ func _process(_delta: float) -> void:
 		_detector.focused = null
 		_detector.clear_busy()
 	else:
-		if inside or _at_step():
+		if inside or _at_step() or finds.target(player.global_position) >= 0 or not wreck.action().is_empty():
 			_detector.focused = world.get_node(^"CottageDoor/Reach") as Interactable3D
 			_detector.set_busy(action, "")
 			return
@@ -324,8 +484,13 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _ready_to_play or talk.is_active() or get_tree().paused or supper.busy():
+	if not _ready_to_play or _presenting or talk.is_active() or get_tree().paused or supper.busy():
 		return
+	if finds.close_up.current and event.is_pressed() and not event is InputEventMouseMotion:
+		finds.lower()
+		if event.is_action_pressed("interact") or event.is_action_pressed("menu_back"):
+			get_viewport().set_input_as_handled()
+			return
 	if InteractionDetector3D.accepts_event(event, Input.mouse_mode):
 		super(event)
 
@@ -339,6 +504,9 @@ func _save() -> void:
 	var pos: Vector3 = clem.global_position
 	book.sections[SECTION] = {"hands": player.toolbar.to_dict(), "picked": garden.harvest(),
 			"invited": garden.invited, "leg": _leg, "feet": [pos.x, pos.y, pos.z],
+			"broken": wreck.broken, "defeated": wreck.defeated,
+			"carried": finds.carried, "displayed": finds.displayed,
+			"bell": _bell, "stop": _stop, "idle": _idle,
 			"route": route, "linger": _linger, "inside": inside,
 			"meal": supper.meal_snapshot() if board != null else {},
 			"board": board.to_dict() if board != null else {}}
@@ -370,6 +538,15 @@ func _load_checkpoint() -> bool:
 	for point: Array in state.get("route", []):
 		route.append(_position_of(point))
 	var stage: int = state.get("leg", Leg.RAIL)
+	_stop = state.get("stop", 0)
+	_idle = state.get("idle", 0.0)
+	_bell = state.get("bell", false)
+	var bag: int = state.get("carried", 0)
+	var shelf: int = state.get("displayed", 0)
+	finds.restore(bag, shelf)
+	var broken: bool = state.get("broken", false)
+	var dead: bool = state.get("defeated", false)
+	wreck.restore(broken, dead, false)
 	_travel(stage as Leg, route)
 	var saved_board: Dictionary = state.get("board", {})
 	if not saved_board.is_empty():
@@ -381,6 +558,7 @@ func _load_checkpoint() -> bool:
 	elif board != null:
 		board = null
 	inside = state.get("inside", false)
+	_afternoon()
 	_room.visible = inside
 	_nell.set_present(inside)
 	_in_kitchen(inside)

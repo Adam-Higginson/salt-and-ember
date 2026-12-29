@@ -53,6 +53,38 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(walk.outing.active).is_false()
 	assert_bool(walk.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
 	var supper: OakOpening.SupperRun = walk as OakOpening.SupperRun
+	# Pick up a keepsake, reload during the reach, and bring it home exactly once.
+	var shell: Vector3 = supper.finds._models[0].global_position
+	walk._place(shell + Vector3.UP * 0.12)
+	await physics_ticks(runner, 5)
+	assert_int(supper.finds.target(walk.player.global_position)).is_zero()
+	supper._use()
+	assert_bool(supper.talk.is_active()).is_true()
+	var gifts: ChestCues = walk.world.get_node(^"Errand/GiftCues") as ChestCues
+	assert_object(gifts.treasure()).is_not_null()
+	await _read_gift(runner, supper)
+	assert_object(gifts.treasure()).is_null()
+	assert_bool(walk._load_checkpoint()).is_true()
+	assert_bool(walk.days.pages.written.has(DayPages.FINDS)).is_true()
+	assert_int(supper.finds.target(shell)).is_equal(-1)
+	var shelf: Node3D = supper.finds.ledge
+	walk._place(shelf.to_global(Vector3(0, -0.9, 0.7)))
+	await physics_ticks(runner, 5)
+	supper._use()
+	assert_bool(walk._load_checkpoint()).is_true()
+	assert_int(supper.finds.carried).is_zero()
+	assert_int(supper.finds.displayed).is_equal(1)
+	assert_bool(supper.finds._models[0].visible).is_true()
+	assert_float(supper.finds._models[0].global_position.distance_to(
+			shelf.global_position)).is_less(1.0)
+	# A passing footstep must not overwrite the distraction.
+	var guard: OakOpening.SupperRun.Wreck.Guard = supper.wreck.guard
+	var aim: Vector3 = guard.global_position + Vector3.RIGHT * 2.0
+	guard.distract(aim)
+	guard.hear(guard.global_position, 5.0)
+	await physics_ticks(runner, 4)
+	assert_float(guard.investigate).is_greater(0.0)
+	assert_bool(guard._stone.is_equal_approx(aim)).is_true()
 	var herb: Gatherable3D
 	var other: Gatherable3D
 	for plant: Gatherable3D in supper.garden.crops:
@@ -101,11 +133,8 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	supper._use()
 	assert_bool(walk.player.toolbar.has_item(&"thyme")).is_true()
 	assert_bool(supper.talk.is_active()).is_true()
-	for i: int in 5:
-		if not supper.talk.is_active():
-			break
-		supper.talk.press()
-		await physics_ticks(runner, 2)
+	assert_object(gifts.treasure()).is_not_null()
+	await _read_gift(runner, supper)
 	assert_bool(walk.player.controls_enabled).is_true()
 	assert_bool(supper._load_checkpoint()).is_true()
 	assert_bool(herb.is_bare).is_true()
@@ -232,3 +261,13 @@ func _through_door(runner: GdUnitSceneRunner, supper: OakOpening.SupperRun) -> v
 		await physics_ticks(runner, 3)
 	assert_bool(supper.talk.is_active()).is_false()
 	await physics_ticks(runner, 5)
+
+
+func _read_gift(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> void:
+	for tick: int in 60:
+		if not walk.talk.is_active():
+			break
+		if walk.talk.is_waiting_for_player():
+			walk.talk.press()
+		await physics_ticks(runner, 4)
+	assert_bool(walk.talk.is_active()).is_false()

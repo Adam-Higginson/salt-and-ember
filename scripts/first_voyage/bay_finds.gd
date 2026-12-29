@@ -1,0 +1,191 @@
+extends "res://scripts/first_voyage/bay_joinery.gd"
+## A thing can only be in one place. Move the actual model from the shore to the shelf.
+signal viewing(active: bool)
+
+const Joinery = preload("res://scripts/first_voyage/bay_joinery.gd")
+const Art = preload("res://scripts/first_voyage/bay_carving.gd")
+const SECTIONS: Array[StringName] = [&"shell", &"glass", &"compass"]
+const TITLES: Array[String] = ["a pearl shell", "a piece of sea glass", "a brass compass"]
+const TALES: Array[String] = ["It’s still got both halves!", "Hold it up to the light!",
+		"That’s odd. The needle’s pointing out to sea."]
+const SHELF := Vector3(0.12, 1.04, -1.135)
+const PLACES: Array[Vector2] = [Vector2(-1.9, 23.6), Vector2(0.42, 31.5), Vector2(-2.66, -1.05)]
+var carried: int = 0
+var displayed: int = 0
+var ledge: Node3D
+var needle: MeshInstance3D
+var _models: Array[Node3D] = []
+var _lights: Array[Node3D] = []
+var _rest: Array[Transform3D] = []
+var close_up := Camera3D.new()
+var _view_time: float = 0.0
+var _back: Camera3D
+var _reach: Tween
+var _time: float = 0.0
+
+
+func setup(den: Node3D, terrain: Terrain3D) -> void:
+	var stand := Joinery.new()
+	add_child(stand)
+	stand.global_transform = den.global_transform.translated_local(SHELF)
+	ledge = stand
+	Art.place(stand, Art.SHELF)
+	var flag: Node3D = den.get_node(^"OurFlag") as Node3D
+	flag.position = Vector3(0.12, 1.67, -1.06)
+	flag.scale = Vector3.ONE * 0.735
+	stand.solid(Vector3(0, -0.51, 0), Vector3(1.52, 1.02, 0.36))
+	stand.light_at(Vector3(0, 0.43, 0.2), 0.25, 1.45)
+	Art.place(stand, Art.STONE).position = Vector3(-0.47, 0.0, 0)
+	_shade(stand, -0.47)
+	stand.add_child(close_up)
+	close_up.position = Vector3(0.03, 0.55, 1.78)
+	close_up.look_at(stand.to_global(Vector3(0, 0.165, 0)))
+	close_up.fov = 44.0
+	for i: int in PLACES.size():
+		var p: Vector2 = PLACES[i]
+		var at: Vector3 = BayFrame.point(p.x, p.y, 0)
+		at.y = GroundSnap.height_at(terrain, at.x, at.z) + 0.038
+		if i == 2:
+			at.y = 0.247
+		var model := Joinery.new()
+		add_child(model)
+		model.global_position = at
+		model.rotation.y = BayFrame.FACING
+		match i:
+			0:
+				Art.place(model, Art.SHELL)
+				model.rotation.y += 2.68
+			1:
+				Art.place(model, Art.GLASS)
+			2:
+				Art.place(model, Art.MARINER)
+				model.rotation.y += PI
+				needle = model.box(Vector3.UP * 0.059, Vector3(0.015, 0.008, 0.245), red)
+		_shade(model, 0.0)
+		_models.append(model)
+		_rest.append(model.transform)
+		var glint := Joinery.new()
+		add_child(glint)
+		glint.position = at + Vector3.UP * 0.4
+		var white: Material = colour("fff1ae", 3.2)
+		for axis: Vector3 in [Vector3.UP, Vector3.RIGHT, Vector3.BACK]:
+			glint.rod(-axis * 0.088, axis * 0.088, 0.009, white)
+		glint.light_at(Vector3.ZERO, 0.85, 1.3)
+		_lights.append(glint)
+
+
+func _shade(on: Node3D, x: float) -> void:
+	var shadow := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.41, 0.31)
+	var ink := ShaderMaterial.new()
+	ink.shader = preload("res://shaders/keepsake_shade.gdshader")
+	shadow.mesh = plane
+	shadow.material_override = ink
+	shadow.position = Vector3(x, 0.009, -0.002)
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	on.add_child(shadow)
+
+
+func lower() -> void:
+	if close_up.current and is_instance_valid(_back):
+		_back.make_current()
+		viewing.emit(false)
+	_view_time = 0.0
+
+
+func _reveal() -> void:
+	_back = get_viewport().get_camera_3d()
+	close_up.make_current()
+	viewing.emit(true)
+	_view_time = 3.1
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _view_time > 0:
+		_view_time -= delta
+		if _view_time <= 0:
+			lower()
+	for i: int in _lights.size():
+		var star: Node3D = _lights[i]
+		if star.visible:
+			star.rotation.y += delta
+			star.scale = Vector3.ONE * (0.08 + pow(maxf(0, cos(_time * 2.8 + i)), 6) * 0.95)
+	if needle != null:
+		needle.rotation.y = -1.57 + 0.08 * sin(_time * 3.0)
+
+
+func target(feet: Vector3) -> int:
+	for i: int in _models.size():
+		var reach: float = 1.08 if i == 2 else 1.65
+		if not ((carried | displayed) & (1 << i)) and feet.distance_to(_models[i].position) < reach:
+			return i
+	if feet.distance_to(ledge.global_position) < 1.96:
+		return TITLES.size()
+	return -1
+
+
+func action(index: int) -> String:
+	if index < 0:
+		return ""
+	if index < TITLES.size():
+		return "Pick up " + TITLES[index]
+	return "Put finds beside Clem’s stone" if carried else "Look at Clem’s stone"
+
+
+func take(index: int) -> void:
+	carried |= 1 << index
+	_arrange()
+
+
+func display(player: Player3D) -> void:
+	if _reach != null:
+		return
+	player.turn_towards(ledge.global_position, 0.14)
+	player.reach_out()
+	_reach = create_tween()
+	_reach.tween_interval(0.4)
+	if carried:
+		displayed |= carried
+		carried = 0
+		_reach.tween_callback(_play.bind("res://assets/audio/ui/wood.wav", 0.0))
+	_reach.tween_callback(_settle)
+	_reach.tween_callback(_reveal)
+
+
+func _play(file: String, volume: float) -> void:
+	if ResourceLoader.exists(file):
+		var cue := AudioStreamPlayer.new()
+		add_child(cue)
+		cue.stream = load(file) as AudioStream
+		cue.volume_db = volume
+		cue.finished.connect(cue.queue_free)
+		cue.play()
+
+
+func _settle() -> void:
+	_reach = null
+	_arrange()
+
+
+func restore(bag: int, shelf: int) -> void:
+	lower()
+	if _reach != null:
+		_reach.kill()
+		_reach = null
+	displayed = shelf
+	carried = bag & ~shelf
+	_arrange()
+
+
+func _arrange() -> void:
+	for i: int in _models.size():
+		var model: Node3D = _models[i]
+		model.visible = not (carried & (1 << i))
+		_lights[i].visible = not ((displayed | carried) & (1 << i))
+		model.transform = _rest[i]
+		if displayed & (1 << i):
+			model.global_transform = ledge.global_transform.translated_local(
+					Vector3(-0.14 + 0.31 * i, 0.004, 0))
+			model.scale = Vector3.ONE * [0.77, 0.96, 0.82][i]
