@@ -242,7 +242,7 @@ func _entrance() -> void:
 		var hook: Vector3 = Vector3(side * 3.56, 3.48, 19.33)
 		block(hook + Vector3(0, 0.135, -0.055), Vector3(0.104, 0.165, 0.14), GOLD)
 		drum(hook + Vector3(0, 0.16, 0.025), 0.022, 0.036, IRON, Vector3.BACK)
-		ring(hook, 0.221, Vector3.BACK)
+		forged_ring(hook, 0.221, Vector3.BACK)
 		_lamp(Vector3(side * 4.28, 2.45, 22.6), 5.0)
 	block(Vector3(0, 5.9, 23.2), Vector3(11, 0.8, 8), END, Basis.IDENTITY, true)
 	block(Vector3(0, 2.75, 27.1), Vector3(10, 5.5, 0.55), OAK, Basis.IDENTITY, true)
@@ -253,7 +253,7 @@ func _entrance() -> void:
 			block(Vector3(0, h, 26.73), Vector3(4.4, 0.21, 0.13), IRON)
 			for i: int in 6:
 				block(Vector3((i - 2.5) * 0.72, h, 26.65), Vector3(0.07, 0.07, 0.05), GOLD)
-	ring(Vector3(0, 1.88, 26.63), 0.24, Vector3.FORWARD)
+	forged_ring(Vector3(0, 1.88, 26.63), 0.24, Vector3.FORWARD)
 
 
 func _routes() -> void:
@@ -272,7 +272,7 @@ func _routes() -> void:
 	for h: float in [0.24, 3.2, 5.0]:
 		block(lift.z * 19.8 + Vector3.UP * h, Vector3(4.4, 0.32, 0.44), END, lift)
 	_lamp(lift.z * 19.1 + Vector3.UP * 4.95, 5.0)
-	ring(lift.z * 19.46 + Vector3.UP * 4.02, 0.51, lift.z)
+	forged_ring(lift.z * 19.46 + Vector3.UP * 4.02, 0.51, lift.z)
 
 
 func _aqueduct() -> void:

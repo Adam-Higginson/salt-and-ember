@@ -139,7 +139,7 @@ func _gallery() -> void:
 		barrier(edge + Vector3.UP, Vector3(0.12, 2, 5))
 		block(edge + Vector3(0, 5, -2.4), Vector3(0.24, 10, 0.24), IRON)
 	barrier(Vector3(11.7, 6.5, 4.23), Vector3(4.6, 2, 0.16))
-	ring(HOOK, 0.82, Vector3.BACK)
+	forged_ring(HOOK, 0.82, Vector3.BACK)
 	block(HOOK + Vector3.UP * 1.35, Vector3(0.16, 1.45, 0.16), IRON)
 	var jib: Vector3 = HOOK + Vector3.UP * 2
 	if not fit(MODEL_SPOKE, jib, Vector3(0.42, 5.2, 0.46), Basis(Vector3.BACK, PI / 2.0)):
@@ -150,14 +150,14 @@ func _gallery() -> void:
 				Basis(Vector3.RIGHT, PI / 2.0))
 		drum(anchor + Vector3.UP * 3.8, 0.048, 7.6, IRON)
 	drum(SIGNAL + Vector3.UP * 0.55, 0.44, 1.1, END)
-	ring(SIGNAL + Vector3.UP * 1.16, 0.71, Vector3.UP)
+	forged_ring(SIGNAL + Vector3.UP * 1.16, 0.71, Vector3.UP)
 	_fires = Node3D.new()
 	add_child(_fires)
 	_fires.visible = done("beacons")
 	for i: int in 3:
 		var post: Vector3 = SIGNAL + Vector3(i * 1.4 - 1.4, 0, -0.76)
 		block(post + Vector3.UP * 0.9, Vector3(0.28, 1.8, 0.28), IRON)
-		ring(post + Vector3.UP * 2.2, 0.55, Vector3.BACK)
+		forged_ring(post + Vector3.UP * 2.2, 0.55, Vector3.BACK)
 		piece(Vector3(0.43, 0.56, 0.43), GLOW, post + Vector3.UP * 2.2, _fires)
 	var glow: OmniLight3D = OmniLight3D.new()
 	glow.position = SIGNAL + Vector3.UP * 2.8
@@ -165,7 +165,7 @@ func _gallery() -> void:
 	glow.light_color = GLOW
 	glow.light_energy = 6
 	_fires.add_child(glow)
-	lamp(HOOK, Color("ffe0af"), 8, 3)
+	lamp(HOOK, Color("ffe0af"), 8, 0.95)
 
 
 func _visit_loft() -> void:

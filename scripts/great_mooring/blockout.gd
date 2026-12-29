@@ -129,6 +129,25 @@ func ring(at: Vector3, radius: float, normal: Vector3, holder: Node3D = self) ->
 	holder.add_child(view)
 
 
+# Mill Hall fittings share the hook centres and clearances of the plain rings.
+func forged_ring(at: Vector3, radius: float, normal: Vector3) -> void:
+	var mesh: TorusMesh = TorusMesh.new()
+	mesh.inner_radius = 0.68
+	mesh.outer_radius = 1.0
+	mesh.rings = 64
+	mesh.ring_segments = 12
+	var brass: ShaderMaterial = ShaderMaterial.new()
+	brass.shader = preload("res://shaders/great_mooring/forged_brass.gdshader")
+	var base: ShaderMaterial = Finish.surface(GOLD, false) as ShaderMaterial
+	brass.set_shader_parameter(&"wash", base.get_shader_parameter(&"brush"))
+	brass.set_shader_parameter(&"phase", at.dot(Vector3(2.4, 1.8, 0.7)))
+	mesh.material = brass
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = mesh
+	view.transform = Transform3D(Basis(Quaternion(Vector3.UP, normal)) * radius, at)
+	add_child(view)
+
+
 func _lamp(at: Vector3, reach: float, size: float = 0.9) -> void:
 	var model: Node3D = prop(MODEL_LANTERN, at + Vector3.UP * 0.09, Vector3.ONE * size)
 	if model:
