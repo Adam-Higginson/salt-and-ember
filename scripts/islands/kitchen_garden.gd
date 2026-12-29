@@ -8,7 +8,7 @@ const PaintedProp = preload("res://scripts/art/painted_prop.gd")
 const GROWING: ShaderMaterial = preload("res://assets/placeholder/crops/tess/growing.tres")
 const BLOOM: ShaderMaterial = preload("res://assets/placeholder/crops/tess/bloom.tres")
 const CLOTH: ShaderMaterial = preload("res://assets/placeholder/crops/tess/cloth.tres")
-const SOIL: Material = preload("res://assets/placeholder/crops/field.tres")
+const SOIL: Material = preload("res://assets/placeholder/crops/tess/soil.tres")
 ## Past this many metres the small things are left out: nobody can see them from the sea.
 const SMALL: Dictionary[StringName, float] = {
 	&"Low": 60.0, &"Stones": 45.0, &"Wattle": 90.0, &"Cloth": 90.0, &"Bloom": 60.0, &"Green": 60.0,
@@ -27,6 +27,9 @@ static func paint(model: Node3D) -> void:
 		if made == null:
 			continue
 		part.material_override = made
+		if made == CLOTH:
+			# Two thin tails that ripple through each other only speckle one another with shadow.
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if made is ShaderMaterial and made != SOIL and not Engine.is_editor_hint():
 			FoliageFade.track(made as ShaderMaterial)
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):

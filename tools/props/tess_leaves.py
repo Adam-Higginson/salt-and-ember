@@ -50,13 +50,13 @@ def leaf(half, dark, mid, light, vein, ribs=6, lean=.55, frill=0.0):
     # Lighter to the tip and on one side of every rib, the way a gouache leaf is laid in.
     climb = (V - (np.abs(U) * 1.05) ** 1.35 * lean) * ribs
     side = climb - np.floor(climb)
-    tone = .40 + .30 * V + .10 * (side - .5) - .16 * step(.72, 1, edge) + .07 * np.sign(U)
+    tone = .40 + .30 * V + .05 * (side - .5) - .16 * step(.72, 1, edge) + .07 * np.sign(U)
     tone += .13 * cloud(9) + .09 * cloud(46, 5)
     a = mix(np.broadcast_to(dark, (N, N, 3)), mid, step(.05, .5, tone))
     a = mix(a, light, step(.5, 1, tone))
     rib = step(.05, .0, np.abs(side - .5) * .17 + .012 * edge) * step(1.0, .35, edge) * .5
     rib = np.maximum(rib, step(.030, .008, np.abs(U) * (1 + V)))
-    a = mix(a, vein, rib * .8)
+    a = mix(a, vein, rib * .5)
     return a, inside
 
 
@@ -127,7 +127,7 @@ poppy = mix(poppy, rgb("26121b"), step(.24, .10, V))
 poppy = (poppy, step(0, .02, np.clip(.22 + .95 * V ** .6, 0, .94) * np.clip((1 - V) * 7, 0, 1) ** .45 - np.abs(U)))
 
 # Tess's old apron red, block-printed with a trail of cream leaves: across is U, along is V.
-cloth = mix(np.broadcast_to(rgb("7d2529"), (N, N, 3)), rgb("a53d3c"), .5 + .3 * cloud(7) + .16 * cloud(60, 1))
+cloth = mix(np.broadcast_to(rgb("742a2e"), (N, N, 3)), rgb("9a4342"), .5 + .3 * cloud(7) + .16 * cloud(60, 1))
 printed = np.zeros((N, N))
 # Worked out in metres of cloth, a fifth across and two thirds long, so the leaves aren't stretched.
 wide, down = U * .10, V * .66
@@ -143,8 +143,11 @@ for k in range(4):
             along, across = du * math.sin(tilt) + dv * math.cos(tilt), du * math.cos(tilt) - dv * math.sin(tilt)
             printed = np.maximum(printed, step(1, .70, (along / .024) ** 2 + (across / (.0100 - .16 * along)) ** 2))
 printed = np.maximum(printed, step(.0032, .0014, np.abs(np.abs(wide) - .083)))
-cloth = mix(cloth, rgb("e6cfae"), printed * (.72 + .28 * cloud(38)))
-worn = np.minimum(1 - np.abs(U), np.minimum(V, 1 - V) * 2) - .02 - .025 * cloud(60)
+cloth = mix(cloth, rgb("dcb7a0"), printed * np.clip(.46 + .34 * cloud(38) + .22 * cloud(9, 4), .08, .75))
+# Years of sun and salt: bleached in patches and along its free end, and thin at the folds.
+cloth = mix(cloth, rgb("b87d72"), np.clip(.20 + .34 * cloud(11, 3) + .30 * (1 - V) ** 2, 0, .55))
+cloth = mix(cloth, rgb("5e2226"), np.clip(.5 * cloud(16, 7) - .12, 0, .35))
+worn = np.minimum(1 - np.abs(U), np.minimum(V, 1 - V) * 2) - .035 - .05 * cloud(60) - .06 * np.clip(cloud(19, 6), 0, 1)
 cloth = (cloth, step(0, .02, worn))
 
 plain = (np.full((N, N, 3), 255.0), np.ones((N, N)))

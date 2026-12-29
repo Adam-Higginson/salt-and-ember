@@ -17,4 +17,4 @@ stand_ins = [NodePath("../Plain/Willow")]
 [node name="GroundSnap" type="Node" parent="."]
 script = ExtResource("Snap")
 sink = 0.02
-tilt = true
+tilt = false

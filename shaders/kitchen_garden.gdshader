@@ -15,6 +15,7 @@ uniform vec3 through : source_color = vec3(0.50, 0.58, 0.10);
 uniform float glow_through = 0.55;
 // Cloth streams downwind and ripples along its length. Leaves only nod.
 uniform float cloth : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 seaward = vec2(0.0, 0.0);
 uniform float sway = 1.0;
 // A little light of its own, for flowers that must be found at dusk.
 uniform float lift : hint_range(0.0, 1.0) = 0.0;
@@ -36,10 +37,12 @@ void vertex() {
 	vec3 nod = vec3(wind_direction.x, 0.0, wind_direction.y) * (0.35 + 0.8 * slow + 0.9 * wind_gust)
 			+ vec3(0.0, 0.28 * quick + 0.35 * slow, 0.0);
 	float run = TIME * 4.6 + beat - UV2.x * 26.0;
-	vec3 stream = vec3(wind_direction.x, 0.0, wind_direction.y)
+	// Off the sea wall the air curls back out over the water, and the rags go with it.
+	vec2 off = normalize(wind_direction * 0.35 + seaward);
+	vec3 stream = vec3(off.x, 0.0, off.y)
 			* (0.95 + 0.9 * wind_gust + 0.22 * sin(TIME * 1.1 + beat))
-			+ vec3(-wind_direction.y, 0.0, wind_direction.x) * 0.42 * sin(run)
-			+ vec3(0.0, 0.42 + 0.30 * wind_gust + 0.34 * sin(run * 0.83 + 1.0), 0.0);
+			+ vec3(-off.y, 0.0, off.x) * 0.42 * sin(run)
+			+ vec3(0.0, -0.08 + 0.30 * wind_gust + 0.36 * sin(run * 0.83 + 1.0), 0.0);
 	at += mix(nod, stream, cloth) * loose;
 	v_world = at;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
@@ -55,7 +58,7 @@ void fragment() {
 	vec3 base = leaf.rgb * COLOR.rgb * 2.0 * tint.rgb;
 	ALBEDO = base;
 	// Only something glossy (a tomato, a pod) is darker than matt in the alpha.
-	ROUGHNESS = mix(0.32, 0.86, smoothstep(0.35, 1.0, COLOR.a));
+	ROUGHNESS = mix(0.46, 0.86, smoothstep(0.35, 1.0, COLOR.a));
 	SPECULAR = 0.28;
 	// Lit from its upper side whichever way it is seen, so a turned leaf doesn't go black.
 	NORMAL = FRONT_FACING ? NORMAL : normalize(NORMAL * vec3(0.8, 1.0, 0.8));

@@ -108,7 +108,10 @@ class Growth:
                 n = Vector((math.sin(b) * math.cos(a), math.sin(b) * math.sin(a), math.cos(b)))
                 dip = .22 * size * math.exp(-(b * 2.4) ** 2)
                 crease = 1 - (.22 * (.5 + .5 * math.cos(a * ribs)) if ribs else 0)
-                k = [c * crease * (l + (1 - l) * (n.z * .5 + .5)) for c, l in zip(tone, low)]
+                # A big one is still green at its shoulders.
+                green = max(0, n.z - .35) / .65 * (.75 if size > .1 else 0)
+                hue = [c + (d - c) * green for c, d in zip(tone, (.42, .40, .05))]
+                k = [c * crease * (l + (1 - l) * (n.z * .5 + .5)) for c, l in zip(hue, low)]
                 self.corner(centre + Vector((n.x * r, n.y * r, n.z * r * squash - dip)), (.93, .06), k, flex, beat, n, gloss)
         for j in range(rings):
             for i in range(sides):
@@ -234,7 +237,7 @@ def climb(g, base, top, cell, first=.12, gap=.105, big=.25, small=.13, out=None,
         spread = Vector((math.cos(a), math.sin(a) * .7, 0)) + out * luck.uniform(.35, .95)
         spread.z = 0
         spread.normalize()
-        size = (big + (small - big) * t ** 1.2) * luck.uniform(.75, 1.2)
+        size = (big + (small - big) * t ** 1.2) * luck.choice((.55, .72, .9, 1.0, 1.2, 1.32)) * luck.uniform(.9, 1.1)
         hold = p + spread * size * .55 + UP * size * luck.uniform(.10, .35)
         g.rope([p, p.lerp(hold, .5) + UP * .015, hold], .0032, (.24, .36, .09), (.004, .016), 3)
         droop = (spread * luck.uniform(.35, .8) - UP * luck.uniform(.45, 1.0) + Vector((luck.uniform(-.4, .4), luck.uniform(-.2, .2), 0)))
@@ -243,11 +246,11 @@ def climb(g, base, top, cell, first=.12, gap=.105, big=.25, small=.13, out=None,
         tone = [c * k for c in warm(luck)]
         g.sheet(cell, hold, droop, (spread + UP * .7), size * 1.1, size * (1.0 if cell == BEAN else 1.15), tone, (.016, .016 + size * .13), .55, .16, 4)
         if flower_tone and luck.random() < .34 and t > .2:
-            f = hold + UP * .03 + spread * .03
+            f = hold.lerp(p, .35) + UP * .02 + spread * .02
             for _ in range(luck.choice((1, 2, 3))):
                 star(g, f + Vector((luck.uniform(-.04, .04), luck.uniform(-.04, .04), luck.uniform(-.03, .05))),
-                     (spread + UP * .5).normalized(), luck.uniform(.026, .038), flower_tone, .02, 5, (.75, .6, .14))
-        d += gap * luck.uniform(.75, 1.25)
+                     (spread + UP * .5).normalized(), luck.uniform(.021, .030), flower_tone, .02, 5, (.42, .30, .06))
+        d += gap * luck.uniform(.6, 1.6)
         i += 1
 
 
@@ -260,18 +263,18 @@ def pods(g, p, out, n):
         g.rope(path, [.003, .0125, .0150, .0145, .0120, .002], (.50, .66, .10), (.008, .034), 5, .8)
 
 
-def tomatoes(g, p, out, n, size=.074):
+def tomatoes(g, p, out, n, size=.088, ripe=None):
     luck = g.luck
     for i in range(n):
         s = size * luck.uniform(.72, 1.15)
         c = p + out * luck.uniform(.03, .10) + Vector((luck.uniform(-.10, .10), 0, -.09 * i - luck.uniform(.03, .09)))
-        tone = luck.choice(((.78, .055, .022), (.72, .045, .020), (.85, .20, .025), (.80, .11, .02)))
-        g.ball(c, s, tone, luck.choice((7, 8, 9)))
+        tone = ripe or luck.choice(((.78, .055, .022), (.72, .045, .020), (.85, .20, .025), (.80, .11, .02)))
+        g.ball(c, s, tone, luck.choice((7, 8, 9)), rings=12 if size > .1 else 7, sides=36 if size > .1 else 15)
         cap = c + UP * s * .62
         for k in range(5):
             a = math.tau * k / 5 + i
-            g.sheet(ONE, cap, Vector((math.cos(a), math.sin(a), .22)), UP, s * .85, s * .3, (.95, 1, .8), (.01, .01), .9, .1, 2)
-        g.rope([cap, cap + UP * .035 + out * -.01, p + UP * .02], .0045, (.22, .34, .08), (.01, .006), 3)
+            g.sheet(ONE, cap, Vector((math.cos(a), math.sin(a), .30)), UP, s * 1.15, s * .42, (.95, 1, .8), (.01, .01), 1.5, .1, 3)
+        g.rope([cap, cap + UP * .035 + out * -.01, p + UP * .02], .0045 + s * .035, (.22, .34, .08), (.01, .006), 3)
 
 
 def thyme(seed=4):
@@ -279,13 +282,13 @@ def thyme(seed=4):
     kit.clear()
     green, bloom = Growth(seed), Growth(seed + 1)
     luck = green.luck
-    for i in range(118):
+    for i in range(64):
         a = i * 2.39996
-        r = math.sqrt((i + .5) / 118)
+        r = math.sqrt((i + .5) / 64)
         out = Vector((math.cos(a), math.sin(a), 0))
         base = out * .17 * r + UP * -.02
-        tall = (.50 - .13 * r * r) * luck.uniform(.82, 1.14)
-        lean = r * luck.uniform(.72, .98)
+        tall = (.56 - .15 * r * r) * luck.uniform(.82, 1.14)
+        lean = r * luck.uniform(.50, .82)
         path = [base + (out * math.sin(lean * t) + UP * math.cos(lean * t * .82)) * tall * t for t in (0, .25, .5, .75, 1)]
         green.rope(path, [.005, .004, .0035, .003, .002], (.23, .24, .10), (0, .045), 3)
         for k in range(20):
@@ -295,18 +298,18 @@ def thyme(seed=4):
             b = k * 2.1 + luck.uniform(-.4, .4)
             way = Vector((math.cos(b), math.sin(b), luck.uniform(.3, 1.1)))
             shade = .55 + .75 * min(1, p.z / .34)
-            green.sheet(BASIL, p, way, UP, luck.uniform(.036, .054), .024, [c * shade for c in (1.12, 1.05, .85)], (.045 * t, .045 * t + .006), .3, .1, 1)
-        if luck.random() < .90:
-            hues = ((.50, .22, .62), (.58, .27, .64), (.68, .34, .62), (.44, .20, .62))
-            for whorl in range(5):
-                t = 1 - whorl * .085
+            green.sheet(BASIL, p, way, UP, luck.uniform(.044, .064), .030, [c * shade for c in (1.12, 1.05, .85)], (.045 * t, .045 * t + .006), .3, .1, 1)
+        if luck.random() < .80:
+            hues = ((.56, .24, .56), (.64, .29, .57), (.74, .36, .58), (.48, .21, .57))
+            for whorl in range(6):
+                t = 1 - whorl * .070
                 p = path[3].lerp(path[4], (t - .75) * 4)
-                wide = (.013, .023, .029, .028, .021)[whorl]
+                wide = (.010, .019, .026, .028, .026, .020)[whorl]
                 for k in range(6 if whorl else 3):
                     b = math.tau * k / 6 + whorl * .5 + luck.uniform(-.2, .2)
                     side = Vector((math.cos(b), math.sin(b), luck.uniform(.0, .5))).normalized()
                     tone = [min(1, c * luck.uniform(.90, 1.28)) for c in luck.choice(hues)]
-                    star(bloom, p + side * wide, (side + UP * .45).normalized(), luck.uniform(.0125, .0185), tone, .045, 4, (.95, .80, .92))
+                    star(bloom, p + side * wide, (side + UP * .45).normalized(), luck.uniform(.0145, .0205), tone, .045, 4, (.95, .80, .92))
     green.build("Green")
     bloom.build("Bloom")
     write("thyme")
@@ -315,10 +318,12 @@ def thyme(seed=4):
 # What was built --------------------------------------------------------------------------------
 
 def timber(luck):
-    bark = kit.coat("WoodPale", kit.hexed("b58a55"))
-    old = kit.coat("Wood", kit.hexed("96714a"))
+    bark = kit.coat("WoodPale", kit.hexed("c2965c"))
+    old = kit.coat("Wood", kit.hexed("a87f52"))
+    cane = kit.coat("Wood2", kit.hexed("7f5f3e"))
+    twine = kit.coat("Rope2", kit.hexed("8a6b43"))
     cut = kit.coat("WoodPale2", kit.hexed("d9b073"))
-    rope = kit.coat("Rope", kit.hexed("d6a45c"))
+    rope = kit.coat("Rope", kit.hexed("bf9862"))
     made = []
 
     def pole(a, b, thick, coat, seed, knots=2, sides=10):
@@ -350,9 +355,9 @@ def timber(luck):
         path = []
         for j in range(turns * 9 + 1):
             a = math.tau * j / 9
-            h = (j / (turns * 9) - .5) * turns * .021
-            path.append(p + (s * math.cos(a) + o * math.sin(a)) * (thick + .009 + .004 * math.sin(j * 1.3 + seed)) + along * h)
-        made.append(kit.paint(kit.sweep("Lash", path, .0118, rope, 5, 1, .1, seed), .22, 30, None, seed))
+            h = (j / (turns * 9) - .5) * turns * .026
+            path.append(p + (s * math.cos(a) + o * math.sin(a)) * (thick + .011 + .004 * math.sin(j * 1.3 + seed)) + along * h)
+        made.append(kit.paint(kit.sweep("Lash", path, .0145, rope, 5, 1, .1, seed), .22, 30, None, seed))
         if tail:
             out = (path[-1] - p).normalized()
             made.append(kit.paint(kit.sweep("Tail", kit.curve([path[-1], path[-1] + out * .03 - UP * .04, path[-1] + out * .035 - UP * .13], 4), [.0085] * 9, rope, 5), .2, 30))
@@ -360,36 +365,37 @@ def timber(luck):
     for row, z in enumerate((BEANS, FRUIT)):
         for i, x in enumerate(FRAMES):
             seed = row * 17 + i * 3.7 + 1
-            stout = .066 if i in (0, 5) else .050
+            ends = i in (0, 5)
+            stout = .076 if ends else .054
             j = luck.uniform(-.05, .05)
             tops = []
             for k, s in enumerate((-1, 1)):
-                foot = at(x + j + s * .045, z + s * .35, -.06)
-                top = at(x - j * .5 - s * .03, z - s * .085, RIDGE + .19 + luck.uniform(-.03, .05))
+                foot = at(x + j + s * .045, z + s * (.45 if ends else .36), -.06)
+                top = at(x - j * .5 - s * .03, z - s * (.12 if ends else .085), RIDGE + (.27 if ends else .19) + luck.uniform(-.03, .05))
                 pole(foot, top, stout, bark if (i + k + row) % 3 else old, seed + k)
                 tops.append((foot, top))
             cross = at(x, z, RIDGE - .035)
-            for s, wide in ((.55, 5), (-.5, 5)):
-                bind(cross, Vector((s, .1 * s, 1)), .098, wide, seed + s, s > 0)
+            for s, wide in ((.55, 5), (-.5, 5)) if ends else ((.55, 3), (-.5, 2)):
+                bind(cross, Vector((s, .1 * s, 1)), .125 if ends else .100, wide, seed + s, s > 0)
             for k, (foot, top) in enumerate(tops):
                 if i in (0, 5) or (i + k) % 2:
                     bind(foot.lerp(top, .56), top - foot, stout * .96, 4, seed + k, False)
         # The ridge is three poles, lapped where they are tied.
         for k, (a, b) in enumerate(((-2.98, -.98), (-1.25, 1.22), (.92, 2.99))):
             up = RIDGE + .055 + (.035 if k == 1 else 0)
-            pole(at(a, z + .02 * k, up - .01), at(b, z - .015 * k, up + luck.uniform(-.01, .02)), .044, bark if k != 1 else old, row * 9 + k + 40, 3)
+            pole(at(a, z + .02 * k, up - .01), at(b, z - .015 * k, up + luck.uniform(-.01, .02)), .052, bark if k != 1 else old, row * 9 + k + 40, 3)
         for x in (-1.1, 1.08):
             bind(at(x, z, RIDGE + .07), Vector((1, 0, 0)), .076, 5, x)
         # Thin canes between, for the vines.
         for x in canes():
             for s in (-1, 1):
-                pole(at(x + luck.uniform(-.03, .03), z + s * .33, -.04), at(x + luck.uniform(-.05, .05), z + s * .035, RIDGE + .10), .014, old, x * 9 + s, 1, 6)
+                pole(at(x + luck.uniform(-.03, .03), z + s * .33, -.04), at(x + luck.uniform(-.05, .05), z + s * .035, RIDGE + .10), .014, cane, x * 9 + s, 1, 6)
         # Two lines of string, for the shoots to find.
         for s in (-1, 1):
             for up in (.62, 1.18):
                 f = 1 - up / 2
                 path = [at(x, z + s * .35 * (f + .06), up - .025 * math.sin((x + 3) * math.pi * 1.8) ** 2) for x in [-2.75 + .22 * n for n in range(26)]]
-                made.append(kit.paint(kit.sweep("String", path, .0042, rope, 4), .2, 30))
+                made.append(kit.paint(kit.sweep("String", path, .0036, twine, 4), .2, 30))
     return made
 
 
@@ -468,13 +474,13 @@ def stones(luck):
     slab = kit.coat("Flag", kit.hexed("c79f6c"))
     made = []
     x = 3.52
-    for i in range(11):
-        wide = luck.uniform(.19, .27) * (1.15 if i < 3 else 1)
+    for i in range(8):
+        wide = luck.uniform(.20, .27) * (1.15 if i < 3 else 1)
         c = at(x, -.10 + luck.uniform(-.10, .10), 0)
         ring = []
         for k in range(18):
             a = math.tau * k / 18
-            r = wide * (1 + .20 * noise.noise(Vector((math.cos(a) * 1.2 + i * 4, math.sin(a) * 1.2, i))))
+            r = wide * (1 + .09 * abs(math.sin(a * 2.5 + i)) + .22 * noise.noise(Vector((math.cos(a) * 1.2 + i * 4, math.sin(a) * 1.2, i))))
             ring.append(Vector((math.cos(a) * r * .78, math.sin(a) * r * 1.12, 0)))
         verts, faces = [], []
         for h, s in ((-.05, 1.02), (.016, 1.0), (.031, .93), (.036, .78), (.034, .35)):
@@ -485,7 +491,7 @@ def stones(luck):
                 faces.append((j * 18 + k, j * 18 + m, (j + 1) * 18 + m, (j + 1) * 18 + k))
         faces.append(tuple(4 * 18 + k for k in range(18)))
         made.append(kit.paint(kit.thing("Slab", verts, faces, slab), .22, 7, None, i))
-        x -= wide * 1.56 + luck.uniform(.17, .25)
+        x -= wide * 1.56 + luck.uniform(.38, .50)
     # Stones turned up by the fork, left at the edges.
     for i in range(46):
         side = luck.choice((-1, 1))
@@ -524,7 +530,7 @@ def soil():
             rim = min(1, min(3.93 - abs(x), 2.93 - abs(z)) / .14)
             h -= .06 * (1 - max(0, rim)) ** 2
             dark *= 1 + .26 * noise.noise(q * 1.3) + .16 * noise.noise(q * 4.7)
-            base = kit.hexed("5a4a3a")
+            base = kit.hexed("7d6248")
             verts.append(at(x, z, h))
             tones.append([c * dark * k for c, k in zip(base, (1, 1 - .05 * inside, 1 - .10 * inside))])
     faces = [(j * (nx + 1) + i, (j + 1) * (nx + 1) + i, (j + 1) * (nx + 1) + i + 1, j * (nx + 1) + i + 1) for j in range(ny) for i in range(nx)]
@@ -548,11 +554,11 @@ def rags(luck):
     """Strips torn from an old apron, tied where the frames cross."""
     g = Growth(31)
     for row, z in enumerate((BEANS, FRUIT)):
-        for i, (x, long) in enumerate(((2.74, .62), (1.62, .40), (-.5, .46), (-2.7, .42)) if row == 0 else ((2.74, .78), (.55, .44), (-1.6, .40), (-2.72, .36))):
+        for i, (x, long) in enumerate(((2.74, .72), (1.62, .42), (-.5, .44), (-2.7, .42)) if row == 0 else ((2.74, .84), (.55, .44), (-1.6, .38), (-2.72, .36))):
             s = -1 if row == 0 else 1
             knot = at(x + .05, z + s * .06, RIDGE - .06)
-            for tail, (size, fall) in enumerate(((1, .55), (.55, 1.1))):
-                strip(g, knot, Vector((.35 + .25 * tail, -s * .55, -fall)), long * size, .17 * (1 - .3 * tail) * (1.2 if i == 0 else 1))
+            for tail, (size, fall) in enumerate(((1, 1.05), (.62, 1.9))):
+                strip(g, knot, Vector((.28 + .2 * tail, 1.0, -fall)), long * size * .85, .25 * (1 - .25 * tail))
             g.ball(knot, .040, (.50, .085, .09), 5, .8, 0, 0, (.6, .6, .6), 5, 9)
     return g.build("Cloth")
 
@@ -562,17 +568,22 @@ def strip(g, knot, way, long, wide):
     way = way.normalized()
     side = way.cross(UP).normalized()
     out = side.cross(way)
-    first, rows, across, beat = len(g.verts), 12, 6, g.luck.random()
+    first, rows, across, beat = len(g.verts), 16, 8, g.luck.random()
+    torn = [g.luck.uniform(.88, 1.10) for _ in range(across + 1)]
+    twist = g.luck.choice((-1, 1)) * g.luck.uniform(.8, 1.2)
     for j in range(rows + 1):
         v = j / rows
+        turn = twist * v
+        edge = side * math.cos(turn) + out * math.sin(turn)
+        face = out * math.cos(turn) - side * math.sin(turn)
         gather = .22 + .78 * min(1, v * 2.2) ** .7
         for i in range(across + 1):
             u = i / across - .5
-            fold = math.sin(u * 13 + v * 5 + beat * 6) * .022 * (1 - .4 * v)
-            p = knot + way * long * v + side * u * wide * gather + out * (fold + .05 * math.sin(v * 5 + beat * 4) * v) - UP * .10 * long * v * v
-            light = 1.0 + 9 * fold
+            fold = math.sin(u * 13 + v * 5 + beat * 6) * .038 * (1 - .3 * v)
+            p = knot + way * long * v * (1 + (torn[i] - 1) * v) + edge * u * wide * gather + face * (fold + .05 * math.sin(v * 5 + beat * 4) * v) - UP * .30 * long * v * v
+            light = (1.0 + 8 * fold) * (.86 + .16 * v)
             uv = ((CLOTH % 4 + .03 + (u + .5) * .94) / 4, 1 - (CLOTH // 4 + .02 + v * .96) / 4)
-            g.corner(p, uv, (light, light, light), .30 * long * v ** 1.3, beat, (out + side * math.cos(u * 13 + v * 5 + beat * 6) * .35).normalized())
+            g.corner(p, uv, (light, light, light), .30 * long * v ** 1.3, beat, (face + edge * math.cos(u * 13 + v * 5 + beat * 6) * .35).normalized())
     for j in range(rows):
         for i in range(across):
             a = first + j * (across + 1) + i
@@ -589,12 +600,12 @@ def field():
     print("GARDEN Timber", len(wood.data.polygons), "Wattle", len(bpy.data.objects["Wattle"].data.polygons))
 
     beans, fruit = Growth(3), Growth(5)
-    posts = sorted([*canes(), *[x + .10 for x in FRAMES]])
+    posts = sorted([*canes(), -2.62, 2.60])
     for x in posts:
         for s in (-1, 1):
             out = at(0, s)
             foot, top = at(x, BEANS + s * .35, .03), at(x + luck.uniform(-.08, .08), BEANS + s * .04, RIDGE + .04)
-            climb(beans, foot, top.lerp(foot, luck.uniform(0, .10)), BEAN, .10, .150, .31, .17, out, (1.7, 1.62, 1.45))
+            climb(beans, foot, top.lerp(foot, luck.uniform(0, .10)), BEAN, .10, .235, .35, .17, out, (1.7, 1.62, 1.45))
             if luck.random() < .85:
                 up = luck.uniform(.55, .85)
                 pods(beans, foot.lerp(top, up) + out * .07, out, luck.choice((3, 4, 5)))
@@ -603,12 +614,15 @@ def field():
             out = at(0, s)
             foot, top = at(x, FRUIT + s * .35, .03), at(x + luck.uniform(-.08, .08), FRUIT + s * .04, RIDGE + .04)
             if i % 3 == 0:
-                climb(fruit, foot, top, BEAN, .30, .16, .31, .19, out, (1.75, 1.15, .12))
+                climb(fruit, foot, top, BEAN, .22, .23, .34, .20, out, (1.75, 1.15, .12))
             else:
-                climb(fruit, foot, foot.lerp(top, luck.uniform(.72, .93)), TOMATO, .08, .105, .34, .20, out, (1.6, 1.2, .16))
+                climb(fruit, foot, foot.lerp(top, luck.uniform(.72, .93)), TOMATO, .10, .185, .43, .25, out, (1.6, 1.2, .16))
                 for up in (luck.uniform(.18, .32), luck.uniform(.40, .62)):
                     if luck.random() < (.85 if s > 0 else .4):
-                        tomatoes(fruit, foot.lerp(top, up) + out * .09, out, luck.choice((1, 1, 2, 3)))
+                        tomatoes(fruit, foot.lerp(top, up) + out * .09, out, luck.choice((1, 1, 2)))
+    # The best of them, by the path where you come in.
+    tomatoes(fruit, at(2.38, FRUIT + .36, .62), at(0, 1), 1, .125)
+    tomatoes(fruit, at(1.92, FRUIT + .30, .98), at(0, 1), 1, .112, (.86, .24, .025))
     # Shoots that have run out of cane feel along the ridge.
     for g, z in ((beans, BEANS), (fruit, FRUIT)):
         for k in range(13):
@@ -616,7 +630,7 @@ def field():
             path = [at(x + .11 * j, z + .07 * math.sin(j * 1.9 + k), RIDGE + .11 + .035 * math.sin(j * 1.3 + k)) for j in range(7)]
             if k % 3 == 0:
                 end = path[-1]
-                path += [end + Vector((.05 * math.sin(a * .9), .03 * math.cos(a * .9), .032 * a)) for a in range(1, 8)]
+                path += [end + Vector((.05 * math.sin(a * .9), .03 * math.cos(a * .9), .020 * a)) for a in range(1, 6)]
             g.rope(path, [.0065 - .0045 * j / len(path) for j in range(len(path))], (.25, .40, .09), (0, .02))
             for j in range(0, 7, 2):
                 a = luck.uniform(0, math.tau)
@@ -625,14 +639,14 @@ def field():
     # The low crops. supper_garden.gd stands what the player can look at in the gaps.
     low = Growth(8)
     kept = {BEANS: (.90, -.92, -2.55), FRUIT: (1.79, -.22, -2.31)}
-    for row, z, rows in ((BEANS, .82, (.80, 2.02)), (FRUIT, -.96, (-1.0, -2.05))):
+    for row, z, rows in ((BEANS, .82, (.80, 2.02)), (FRUIT, -.96, (-.93, -2.05))):
         x, k = 2.86, 0
         while x > -3.0:
             if all(abs(x - q) > .60 for q in kept[row]):
                 kind = (LETTUCE, RUBY, LETTUCE, BASIL, RUBY, CHARD)[k % 6] if row == BEANS else (BASIL, LETTUCE, RUBY, LETTUCE, CHARD, RUBY)[k % 6]
                 p = at(x, rows[0] + low.luck.uniform(-.03, .03), .055)
                 if kind in (LETTUCE, RUBY):
-                    lettuce(low, p, low.luck.uniform(.17, .22), kind)
+                    lettuce(low, p, low.luck.uniform(.19, .25), kind)
                 else:
                     leafy(low, p, kind, 13, .30, .55)
                 k += 1
@@ -682,7 +696,7 @@ def patch(name, seed):
                     tomatoes(g, q, out, 1, .060)
                 else:
                     path = [q + out * .012 * math.sin(t * 3) - UP * .095 * t for t in (0, .2, .5, .8, 1)]
-                    g.rope(path, [.004, .011, .010, .006, .001], (.82, .05, .02), (.006, .016), 6, .6)
+                    g.rope(path, [.005, .016, .015, .009, .002], (.82, .05, .02), (.006, .016), 6, .6)
         elif name == "parsley":
             leafy(g, p, TOMATO, 22, .22, .85, .02)
         else:
@@ -718,6 +732,31 @@ def clump(name, seed):
             for k in range(4):
                 b = luck.uniform(0, math.tau)
                 g.sheet(TOMATO, base + UP * .03, Vector((math.cos(b), math.sin(b), luck.uniform(.6, 1.8))), UP, luck.uniform(.18, .28), .10, warm(luck), (0, .03), .7, .1, 3)
+    elif name == "meadow":
+        # Long grass gone to seed, green at the foot and gold where the light is.
+        for i in range(46):
+            a, r = i * 2.4, .30 * math.sqrt((i + .4) / 46)
+            base = Vector((math.cos(a) * r, math.sin(a) * r, -.05))
+            tall = luck.uniform(.30, .62)
+            out = Vector((math.cos(a), math.sin(a), 0)) * luck.uniform(.05, .28) + Vector((luck.uniform(-.1, .1), luck.uniform(-.1, .1), 0))
+            pts = [base + out * t * t + UP * tall * (t - .22 * t * t * out.length * 3) for t in (0, .35, .7, 1)]
+            side = Vector((-out.y, out.x, 0)).normalized()
+            n0, beat, first = (UP + out * .6).normalized(), luck.random(), len(g.verts)
+            gold = luck.uniform(0, 1)
+            for j, p in enumerate(pts):
+                w = (.0085, .0080, .0055, .0008)[j]
+                t = j / 3
+                tone = (.20 + .34 * t + .12 * gold, .29 + .27 * t, .055 + .05 * t)
+                for s in (-1, 1):
+                    g.corner(p + side * s * w, (.93, .06), tone, .11 * t * t, beat, n0)
+            g.faces += [(first + j * 2, first + j * 2 + 1, first + j * 2 + 3, first + j * 2 + 2) for j in range(3)]
+            if i % 5 == 0:
+                tip = base + out * 1.15 + UP * tall * 1.22
+                g.rope([base, base.lerp(tip, .5) + UP * .03, tip], [.003, .0025, .002], (.42, .40, .13), (0, .11), 3)
+                for k in range(9):
+                    q = tip - (tip - base).normalized() * .018 * k
+                    b = k * 2.4
+                    g.sheet(ONE, q, Vector((math.cos(b) * .5, math.sin(b) * .5, 1)), Vector((math.cos(b), math.sin(b), 0)), .034, .012, (2.0, 1.45, .75), (.10, .11), .2, .1, 1)
     elif name == "daisies":
         daisies(g, Vector((0, 0, -.04)), 15, .36, .34, .046)
     else:
@@ -732,6 +771,33 @@ def clump(name, seed):
                 g.sheet(ONE, base.lerp(tip, k * .25), Vector((math.cos(b), math.sin(b), 1)), UP, .12, .04, warm(luck), (.0, .02), .6, .1, 2)
     g.build("Low")
     write(name)
+
+
+def flagstone(n):
+    """A big worn stone from the bank, laid flat where feet come down to the garden."""
+    kit.clear()
+    luck = random.Random(60 + n)
+    long, wide, high = ((.98, .56, .34), (1.05, .62, .36), (.74, .62, .34), (.66, .52, .42), (.98, .74, .62))[n]
+    slab = kit.coat("Flag", kit.hexed(("ac937f", "9f8a78", "b09884", "a08c7a", "948274")[n]))
+    ob = kit.block("Flagstone", (2, 2, 2), slab, Vector((0, 0, 0)), 0, 0, 13, 60 + n, 0)
+    faces = []
+    for k in range(7):
+        a = math.tau * (k + luck.uniform(-.3, .3)) / 7
+        faces.append((Vector((math.cos(a), math.sin(a), luck.uniform(.05, .45))).normalized(), luck.uniform(.80, .97)))
+    faces.append((Vector((luck.uniform(-.16, .16), luck.uniform(-.16, .16), 1)).normalized(), .80))
+    for v in ob.data.vertices:
+        p = v.co / (abs(v.co.x) ** 5 + abs(v.co.y) ** 5 + abs(v.co.z) ** 5) ** .2
+        for way, reach in faces:
+            over = p.dot(way) - reach
+            if over > -.06:
+                p -= way * (over + .06) ** 2 / .24 if over < .06 else way * over
+        p *= 1 + .035 * noise.noise(p * 1.9 + Vector((n * 3.1, 0, 0))) + .010 * noise.noise(p * 7)
+        v.co = Vector((p.x * long * .5, p.y * wide * .5, p.z * high * .5))
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    kit.paint(ob, .26, 4.5, None, n)
+    kit.joined("Stones", [ob])
+    write("flagstone%d" % n)
 
 
 def can():
@@ -793,7 +859,9 @@ def write(name):
 
 
 made = {"field": field, "thyme": thyme, "watering_can": can, "poppies": lambda: clump("poppies", 21), "daisies": lambda: clump("daisies", 22),
-        "buttercups": lambda: clump("buttercups", 23)}
+        "buttercups": lambda: clump("buttercups", 23), "meadow": lambda: clump("meadow", 24)}
+for n in range(5):
+    made["flagstone%d" % n] = lambda n=n: flagstone(n)
 for crop in ("lettuces", "onions", "tomatoes", "chillies", "parsley", "shoots"):
     made[crop] = lambda crop=crop: patch(crop, 40)
 for wanted in sys.argv[sys.argv.index("--") + 2:] or made:
