@@ -5,10 +5,12 @@ extends "res://scripts/great_mooring/upper/works.gd"
 const LEFT: int = -1
 const RIGHT: int = 1
 const TRAVEL: float = 4.5
+const PULLEY_HEIGHT: float = 7.23
 
 var _places: Array[int] = [0, 0]
 var _crates: Array[MeshInstance3D] = []
 var _bobs: Array[MeshInstance3D] = []
+var _lines: Array[MeshInstance3D] = []
 var _lights: Array[MeshInstance3D] = []
 var _pips: Array[MeshInstance3D] = []
 var _moving: float = 0.0
@@ -24,7 +26,7 @@ func build() -> void:
 	for side: int in [LEFT, RIGHT]:
 		var pad: Vector3 = _pan(side)
 		block(pad, Vector3(3.2, 0.04, 2.6), GOLD)
-		block(pad + Vector3.UP * 0.02, Vector3(2.94, 0.05, 2.34), END)
+		block(pad + Vector3.UP * 0.02, Vector3(2.98, 0.05, 2.38), IRON)
 		for x: float in [-0.5, 0.5]:
 			drum(pad + Vector3(x, 0.05, 0), 0.24, 0.015, GOLD)
 			var socket: Vector3 = pad + Vector3(x, 0.06, 0.89)
@@ -37,34 +39,81 @@ func build() -> void:
 		var point: Vector3 = Vector3(pad.x, 0, -5.55)
 		for s: float in [-1.0, 1.0]:
 			block(point + Vector3(1.15 * s, 3.75, 0), Vector3(0.2, 7.5, 0.33), END)
-			block(point + Vector3(1.15 * s, 4, 0.2), Vector3(0.86, 0.26, 0.08), GOLD)
-		drum(point + Vector3.UP * 6.9, 0.65, 0.32, BOARD, Vector3.BACK)
-		drum(point + Vector3.UP * 5, 0.055, 4.0, GOLD)
-		_bobs.append(piece(point + Vector3.UP * 6, Vector3(1.13, 0.88, 1), IRON))
-		var stripe: MeshInstance3D = piece(Vector3(0, 0, 0.55), Vector3(1.1, 0.24, 0.06), GOLD)
-		stripe.reparent(_bobs[-1], false)
-		_lights.append(piece(point + Vector3(0, 4, 0.62), Vector3(0.61, 0.27, 0.06), GLOW))
+			block(point + Vector3(1.15 * s, 4, 0.2), Vector3(0.71, 0.18, 0.08), Color("ba8137"))
+		_hoist(point, side)
+		_lights.append(piece(point + Vector3(0, 4, 0.81), Vector3(0.61, 0.27, 0.06), GLOW))
 		_lights[-1].visible = done("balance")
 		if done("balance"):
 			_bobs[-1].position.y = 4
-		_lamp(point + Vector3(1.5 * side, 3.8, 1), 8)
-	block(Vector3(0, 6.9, -5.55), Vector3(14.4, 0.32, 0.42), OAK)
+		_set_line(_bobs.size() - 1)
+		var lantern: Vector3 = point + Vector3(2.11 * side, 3.88, 0.54)
+		block(lantern + Vector3.UP * 1.71, Vector3(0.047, 2.49, 0.047), IRON)
+		_lamp(lantern, 5.7)
+	block(Vector3(0, 7.15, -5.55), Vector3(14.4, 0.56, 0.56), OAK)
+	for side: float in [-1.0, 1.0]:
+		for x: float in [0.0, 2.72, 5.65]:
+			var collar: Vector3 = Vector3(side * x, 7.15, -5.55)
+			if x == 0.0 and side < 0.0:
+				continue
+			block(collar, Vector3(0.41, 0.59, 0.62), IRON)
+			block(collar + Vector3.BACK * 0.32, Vector3.ONE * 0.093, GOLD)
+		for x: float in [3.12, 5.83]:
+			block(Vector3(side * x, 0.89, -3.8), Vector3(0.28, 1.78, 0.57), END)
 	for i: int in 2:
 		var rail: Vector3 = Vector3(0, 0.28 + i * 1.55, -3.8)
 		block(rail, Vector3(12.5, 0.24, 1.2), IRON)
-		var cart: MeshInstance3D = piece(rail + Vector3(_places[i] * TRAVEL, 0.74, 0),
-				Vector3(1.35, 1.2, 1.1), BOARD)
-		_crates.append(cart)
-		for j: int in i + 1:
-			var dot: MeshInstance3D = piece(Vector3.ZERO, Vector3(0.25, 0.68, 0.08), IRON)
-			dot.reparent(cart, false)
-			dot.position = Vector3((j - i * 0.5) * 0.5, 0, 0.56)
+		block(rail + Vector3.BACK * 0.606, Vector3(12.42, 0.148, 0.072), END)
+		for j: int in 13:
+			block(rail + Vector3(j - 6, 0, 0.65), Vector3.ONE * 0.061, GOLD)
+		_cart(i, rail)
 		var lever: Vector3 = _control(i)
-		drum(lever + Vector3.UP * 0.5, 0.25, 1.0, END)
-		ring(lever + Vector3.UP, 0.44, Vector3.BACK)
+		handwheel(lever + Vector3.UP, 0.44)
+		block(lever + Vector3(0, 1, -0.095), Vector3(0.57, 0.52, 0.11), IRON)
 		for j: int in i + 1:
-			block(lever + Vector3((j - i * 0.5) * 0.29, 1, 0), Vector3(0.13, 0.44, 0.12), GOLD)
+			block(lever + Vector3((j - i * 0.5) * 0.22, 1, 0.16), Vector3(0.098, 0.42, 0.08), GOLD)
 	barrier(Vector3(0, 1.6, -4.65), Vector3(12.5, 3.2, 3.4))
+
+
+func _cart(i: int, rail: Vector3) -> void:
+	var cart: MeshInstance3D = piece(rail + Vector3(_places[i] * TRAVEL, 0.74, 0),
+			Vector3(1.35, 1.2, 1.1), OAK)
+	_crates.append(cart)
+	for side: float in [-1.0, 1.0]:
+		fix_to(cart, Vector3(side * 0.593, 0, 0), Vector3(0.137, 1.22, 1.16), END)
+		fix_to(cart, Vector3(0, side * 0.494, 0), Vector3(1.42, 0.17, 1.21), IRON)
+		for x: float in [-0.59, 0.59]:
+			fix_to(cart, Vector3(x, side * 0.494, 0.61), Vector3.ONE * 0.093, GOLD)
+	for j: int in i + 1:
+		var at: Vector3 = Vector3((j - i * 0.5) * 0.5, 0, 0.56)
+		fix_to(cart, at, Vector3(0.21, 0.69, 0.08), IRON)
+
+
+func _hoist(point: Vector3, side: int) -> void:
+	var pulley: Vector3 = point + Vector3(side * 0.44, PULLEY_HEIGHT, 0.42)
+	drum(pulley, 0.39, 0.32, IRON, Vector3.BACK)
+	for z: float in [-0.16, 0.16]:
+		drum(pulley + Vector3.BACK * z, 0.46, 0.084, GOLD, Vector3.BACK)
+	drum(pulley + Vector3.BACK * 0.224, 0.35, 0.05, END, Vector3.BACK)
+	block(pulley + Vector3(0, 0.22, 0.266), Vector3(0.22, 0.63, 0.12), GOLD)
+	drum(pulley + Vector3.BACK * 0.34, 0.12, 0.11, IRON, Vector3.BACK)
+	var rope: Color = Color("be9351")
+	drum(pulley + Vector3(side * 0.425, -1.96, 0), 0.037, 3.94, rope)
+	_lines.append(piece(point + Vector3(0, 6, 0.42), Vector3(0.078, 1, 0.078), rope))
+	var bob: MeshInstance3D = piece(point + Vector3.UP * 6, Vector3(1.57, 1.25, 1.38), STONE)
+	_bobs.append(bob)
+	ring(Vector3(0, 0.673, 0.42), 0.19, Vector3.BACK, bob)
+	for edge: float in [-1.0, 1.0]:
+		fix_to(bob, Vector3(edge * 0.54, 0, 0), Vector3(0.21, 1.31, 1.47), IRON)
+		fix_to(bob, Vector3(0, edge * 0.56, 0), Vector3(1.62, 0.13, 1.43), IRON)
+		for y: float in [-0.53, 0.53]:
+			fix_to(bob, Vector3(edge * 0.54, y, 0.743), Vector3.ONE * 0.084, GOLD)
+	fix_to(bob, Vector3(0, 0, 0.74), Vector3(1.61, 0.14, 0.053), GOLD)
+
+
+func _set_line(index: int) -> void:
+	var length: float = PULLEY_HEIGHT - (_bobs[index].position.y + 0.788)
+	_lines[index].scale.y = length
+	_lines[index].position.y = PULLEY_HEIGHT - length * 0.5
 
 
 func arrived() -> void:
@@ -94,6 +143,7 @@ func tick(delta: float) -> void:
 			_pips[index * 2 + slot].visible = load_count >= slot + 1 and load_count <= 2
 		var bob: MeshInstance3D = _bobs[index]
 		bob.position.y = move_toward(bob.position.y, 6.0 - load_count, 4.0 * delta)
+		_set_line(index)
 		_lights[index].visible = load_count == 2 and is_equal_approx(bob.position.y, 4.0)
 		aligned = aligned and _lights[index].visible
 	for i: int in 2:

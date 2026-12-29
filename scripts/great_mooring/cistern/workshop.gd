@@ -21,25 +21,71 @@ func build() -> void:
 		look = LAUNCH
 	ring(LAUNCH + Vector3.UP * 2.4, 0.62, Vector3.BACK)
 	block(LAUNCH + Vector3.UP * 3.9, Vector3(0.21, 2.8, 0.21), IRON)
-	for x: float in [-5.5, -4.7, 4.7, 5.5]:
-		block(Vector3(x, 1.6, 6), Vector3(0.22, 3.2, 0.3), END)
-		for i: int in 4:
-			block(Vector3(x, i * 0.7, 6), Vector3(0.79, 0.2, 1.7), BOARD)
-			drum(Vector3(x, i * 0.7 + 0.3, 6), 0.28, 0.35, IRON)
-	_lamp(BENCH + Vector3.UP * 3.2, 8)
-	block(BENCH + Vector3.UP * 0.52, Vector3(2.3, 1.04, 1.2), OAK, Basis.IDENTITY, true)
-	_tool = Node3D.new()
-	_tool.position = BENCH + Vector3.UP * 1.32
-	add_child(_tool)
-	piece(Vector3(1.25, 0.26, 0.35), GOLD, Vector3.ZERO, _tool)
 	for side: float in [-1, 1]:
-		piece(Vector3(0.56, 0.14, 0.21), GLOW, Vector3(0.51, 0.19 * side, 0),
-				_tool).rotation.z = side * 0.7
+		_stores(side)
+		var column: Vector3 = Vector3(side * 6.5, 0, 4)
+		block(column + Vector3.UP * 3, Vector3(0.58, 6, 0.58), END)
+		span(column + Vector3.UP * 3.6, column + Vector3(-2.4 * side, 6.3, 0),
+				0.52, 0.54, OAK)
+		block(column + Vector3.UP * 3.5, Vector3(0.65, 0.32, 0.65), IRON)
+		moss(column + Vector3.BACK * 0.27, 0.75, 0.3)
+	block(Vector3(0, 5.45, 4), Vector3(13.5, 0.46, 0.64), END)
+	_lamp(BENCH + Vector3(-0.88, 1.47, 0), 6)
+	barrier(BENCH + Vector3.UP * 0.52, Vector3(2.3, 1.04, 1.2))
+	for side: float in [-1, 1]:
+		for front: float in [-1, 1]:
+			var leg: Vector3 = BENCH + Vector3(0.99 * side, 0.48, 0.48 * front)
+			block(leg, Vector3(0.2, 0.96, 0.2), END)
+			block(leg + Vector3.DOWN * 0.32, Vector3(0.23, 0.18, 0.23), IRON)
+		block(BENCH + Vector3(0, 0.84, 0.44 * side), Vector3(2.1, 0.26, 0.17), END)
+	for i: int in 4:
+		block(BENCH + Vector3(0, 1, (i - 1.5) * 0.32), Vector3(2.45, 0.14, 0.31), BOARD)
+	block(BENCH + Vector3(0.22, 1.08, 0.16), Vector3(1.64, 0.035, 0.9), Color("344456"))
+	block(BENCH + Vector3(-0.31, 0.61, 0.64), Vector3(0.62, 0.98, 0.04), Color("59747d"))
+	_tool = Node3D.new()
+	_tool.position = BENCH + Vector3(0.18, 1.26, 0.12)
+	add_child(_tool)
+	drum(Vector3.ZERO, 0.15, 1.02, IRON, Vector3.RIGHT, _tool)
+	drum(Vector3.LEFT * 0.46, 0.1, 0.51, END, Vector3.RIGHT, _tool)
+	for x: float in [-0.67, -0.34, -0.19, 0.31, 0.43]:
+		drum(Vector3.RIGHT * x, 0.18, 0.065, GOLD, Vector3.RIGHT, _tool)
+	for i: int in 3:
+		var finger: Node3D = Node3D.new()
+		_tool.add_child(finger)
+		finger.rotation.x = TAU * i / 3
+		piece(Vector3(0.4, 0.095, 0.095), GOLD, Vector3(0.49, 0.19, 0),
+				finger).rotation.z = 0.51
+		piece(Vector3(0.26, 0.074, 0.074), GOLD, Vector3(0.77, 0.23, 0),
+				finger).rotation.z = -0.48
 	_tool.visible = not done("clawshot")
 	block(LAUNCH, Vector3(2.3, 0.05, 0.6), GOLD)
 	block(LAND + Vector3.UP * 3.7, Vector3(0.3, 3, 0.3), IRON)
 	ring(LAND + Vector3.UP * 2.3, 0.73, Vector3.BACK)
 	_lamp(LAND + Vector3(0, 3.4, 0.55), 7)
+
+
+func _stores(side: float) -> void:
+	var centre: Vector3 = Vector3(side * 5.35, 0, 6.3)
+	for x: float in [-0.51, 0.51]:
+		for z: float in [-1.51, 1.51]:
+			block(centre + Vector3(x, 1.34, z), Vector3(0.13, 2.68, 0.13), END)
+	for shelf: int in 4:
+		var plank: Vector3 = centre + Vector3.UP * (shelf * 0.7 + 0.18)
+		block(plank, Vector3(1.32, 0.14, 3.3), OAK)
+		for i: int in 5:
+			var at: Vector3 = plank + Vector3(side * -0.18, 0.08, (i - 2) * 0.55)
+			match (shelf * 3 + i + int(side)) % 5:
+				0, 1:
+					for j: int in 3:
+						var book: Vector3 = at + Vector3(0, 0.23, (j - 1) * 0.15)
+						block(book, Vector3(0.53, 0.46, 0.14), END if j else DARK)
+						block(book + Vector3.UP * 0.12, Vector3(0.54, 0.03, 0.14), OAK)
+				2:
+					drum(at + Vector3.UP * 0.16, 0.16, 0.32, IRON)
+					drum(at + Vector3.UP * 0.34, 0.085, 0.1, GOLD)
+				3:
+					block(at + Vector3.UP * 0.16, Vector3(0.68, 0.32, 0.51), END)
+					block(at + Vector3.UP * 0.31, Vector3(0.69, 0.06, 0.52), BOARD)
 
 
 func arrived() -> void:

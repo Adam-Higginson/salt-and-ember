@@ -35,11 +35,19 @@ func build() -> void:
 			_lamp(post + Vector3.UP * 1.8, 10)
 	for point: Vector2 in ROCKS:
 		var column: Vector3 = Vector3(point.x, 0, point.y)
-		drum(column, 1.65, 40, DARK)
+		drum(column, 1.65, 40, SLATE)
 		barrier(column, Vector3(2.55, 20, 2.55))
-		drum(column, 2, 0.6, STONE)
-		drum(column + Vector3.UP * 3, 1.85, 0.35, GOLD)
-		lamp(column + Vector3(0, 1, 2), VEIN, 6, 0.96)
+		_tide_mark(column + Vector3.DOWN * 0.57, 1.65)
+		var band: Vector3 = column + Vector3.UP * 2.26
+		drum(band, 1.73, 0.41, PATINA)
+		for edge: float in [-0.22, 0.22]:
+			drum(band + Vector3.UP * edge, 1.755, 0.049, IRON)
+		for i: int in 18:
+			var turn: Basis = Basis(Vector3.UP, TAU * i / 18.0)
+			var stud: Vector3 = band + turn.z * 1.74
+			block(stud, Vector3(0.136, 0.136, 0.086), IRON, turn * Basis(Vector3.BACK, 0.77))
+			block(stud + turn.z * 0.059, Vector3(0.087, 0.087, 0.055), PATINA, turn)
+		lamp(column + Vector3(0, 1.1, 2.65), Color("9ab6cd"), 6.5, 1.68)
 	_boat = BOAT.instantiate() as Rowboat
 	_boat.controls_enabled = false
 	_boat.position = Vector3(0, -0.22, 18.6)
@@ -149,8 +157,11 @@ func _mist() -> void:
 	mist.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	mist.ambient_light_color = Color("567595")
 	mist.ambient_light_energy = 0.28
+	mist.glow_enabled = true
+	mist.glow_bloom = 0.08
+	mist.glow_intensity = 0.85
 	mist.fog_enabled = true
-	mist.fog_light_color = Color("1d4a5f")
+	mist.fog_light_color = Color("153e51")
 	mist.fog_light_energy = 0.55
 	mist.fog_density = 0.025
 	world.environment = mist
@@ -168,7 +179,9 @@ func _buoys() -> void:
 	for point: Vector2 in [Vector2(-1, 13), Vector2(-3.55, 6), Vector2(-3.6, 0),
 			Vector2(-0.5, -5), Vector2(1.25, -10), Vector2(1.25, -15)]:
 		var at: Vector3 = Vector3(point.x, -0.44, point.y)
-		drum(at, 0.34, 0.22, OAK)
-		ring(at + Vector3.UP * 0.11, 0.28, Vector3.UP)
-		block(at + Vector3.UP * 0.16, Vector3(0.32, 0.22, 0.32), GLOW)
-		lamp(at + Vector3.UP * 0.45, GLOW, 2.6, 2.0)
+		taper(at, 0.37, 0.22, 0.22, OAK)
+		hoop(at + Vector3.UP * 0.11, 0.36, 0.054, GOLD)
+		drum(at + Vector3.UP * 0.23, 0.134, 0.24, GLOW)
+		taper(at + Vector3.UP * 0.38, 0.058, 0.18, 0.09, IRON)
+		hoop(at + Vector3.UP * 0.45, 0.075, 0.02, GOLD, Vector3.BACK)
+		lamp(at + Vector3.UP * 0.47, GLOW, 3.4, 3.5)

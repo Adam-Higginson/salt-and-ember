@@ -7,6 +7,7 @@ const BACK_DOOR: Vector3 = Vector3(0, 0, 11.25)
 const OVERFLOW: Vector3 = Vector3(-8, 5.2, 0.5)
 var _open: Array[bool] = [false, true, true]
 var _jets: Array[MeshInstance3D] = []
+var _spray: Array[Node3D] = []
 var _seals: Array[MeshInstance3D] = []
 var _flood: MeshInstance3D
 var _shot: int = -1
@@ -15,6 +16,7 @@ var _valves: Node3D
 
 func build() -> void:
 	vault(10, 12)
+	haze(Vector3(0, 0.3, -8), Vector2(18, 4.3), 0.24)
 	_valves = Node3D.new()
 	add_child(_valves)
 	deck(Vector3(0, 0, 7.75), 19, 7.5)
@@ -34,20 +36,49 @@ func build() -> void:
 		for side: float in [-1, 1]:
 			span(header, header + Vector3(2.75 * side, -2.45, 0), 0.12, 0.12, GOLD)
 	block(Vector3.DOWN * 3.5, Vector3(19, 0.2, 22), DEEP)
-	_flood = piece(Vector3(19, 0.23, 15.5), Color("17778d"), Vector3(0, 0.48, -3.75), self)
+	_flood = piece(Vector3(19, 0.23, 15.5), Color("17778d"), Vector3(0, 0.035, -3.75), self)
+	for side: float in [-1, 1]:
+		block(Vector3(side * 5.65, 0, 4.05), Vector3(7.7, 0.45, 0.38), STONE)
+		for j: int in 3:
+			var foot: Vector3 = Vector3(side * 8.25, 0, 1 - 5 * j)
+			span(foot + Vector3.DOWN, foot + Vector3(-side * 1.6, 4, 0), 1.2, 1.12, STONE)
+			block(foot + Vector3(-side * 1.6, 4, 0), Vector3(1.5, 0.4, 1.5), END)
+			moss(foot + Vector3(-side * 0.45, 0.51, 0.56), 0.8, 0.38)
 	if done("drained"):
 		_open.fill(true)
 		_flood.position.y = -3.4
 		_valves.position.y = 3.0
 	for i: int in 3:
 		var hook: Vector3 = _valve_point(i)
-		drum(hook + Vector3.UP * 2.8, 0.47, 4.75, STONE, Vector3.UP, _valves)
+		drum(hook + Vector3.UP * 2.8, 0.47, 4.75, IRON, Vector3.UP, _valves)
 		drum(hook + Vector3.UP * 0.76, 0.64, 0.45, IRON, Vector3.UP, _valves)
+		for height: float in [0.55, 0.94, 2.47, 4.25]:
+			drum(hook + Vector3.UP * height, 0.65 if height < 1 else 0.52, 0.095,
+					OAK if height > 1 else GOLD, Vector3.UP, _valves)
+		var spray: Node3D = Node3D.new()
+		spray.position = Vector3(hook.x, 0.16, hook.z - 0.9)
+		add_child(spray)
+		_spray.append(spray)
+		var reflected: OmniLight3D = OmniLight3D.new()
+		reflected.position.y = 0.65
+		reflected.light_color = Color("c2f5ff")
+		reflected.light_energy = 3.0
+		reflected.omni_range = 3.0
+		spray.add_child(reflected)
+		for k: int in 18:
+			var angle: float = k * TAU / 18
+			var reach: float = 0.75 + 0.31 * sin(k * 4.7)
+			var foam: MeshInstance3D = piece(Vector3(0.62, 0.125, 0.24), Color("b9e8e3"),
+					Vector3(cos(angle), 0.06, sin(angle)) * reach, spray)
+			foam.rotation = Vector3(0.05, -angle, -0.18 - 0.15 * sin(k * 3.2))
 		ring(hook, 0.72, Vector3.BACK, _valves)
 		_jets.append(piece(Vector3(0.75, 5, 0.75), COLD, hook + Vector3(0, -2, -0.9), self))
 		_seals.append(piece(Vector3(1.45, 0.17, 0.32), GLOW, hook + Vector3.UP * 1.6, self))
 		block(_post(i), Vector3(1.8, 0.05, 0.85), GOLD)
-		_lamp(_post(i) + Vector3(1.55, 1.2, 0), 5)
+		var stand: Vector3 = _post(i) + Vector3(1.55, 0.26, -1)
+		block(stand, Vector3(0.58, 0.52, 0.58), DARK)
+		block(stand + Vector3.UP * 0.24, Vector3(0.64, 0.06, 0.64), IRON)
+		_lamp(stand + Vector3.UP * 0.58, 5)
 	_update_jets()
 
 
@@ -113,6 +144,7 @@ func _valve_point(i: int) -> Vector3:
 
 func _update_jets() -> void:
 	for i: int in 3:
+		_spray[i].visible = not _open[i]
 		_jets[i].visible = not _open[i]
 		_seals[i].visible = _open[i]
 

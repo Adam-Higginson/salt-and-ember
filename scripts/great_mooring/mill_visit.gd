@@ -83,6 +83,10 @@ func _gallery() -> void:
 		span(edge + Vector3(0, 1, -2.5), edge + Vector3(0, 1, 2.5), 0.15, 0.15, OAK)
 		for dz: float in [-2.4, 0, 2.4]:
 			block(edge + Vector3(0, 0.5, dz), Vector3(0.18, 1.2, 0.18), END)
+		span(edge + Vector3(0, 0.52, -2.5), edge + Vector3(0, 0.52, 2.5), 0.1, 0.1, END)
+		span(edge + Vector3(0, -0.48, -2.45), edge + Vector3(0, -0.48, 2.45), 0.3, 0.36, OAK)
+		for dz: float in [-2.32, 2.32]:
+			block(edge + Vector3(0, 0.96, dz), Vector3(0.22, 0.09, 0.24), IRON)
 		barrier(edge + Vector3.UP, Vector3(0.12, 2, 5))
 		block(edge + Vector3(0, 5, -2.4), Vector3(0.24, 10, 0.24), IRON)
 	barrier(Vector3(11.7, 6.5, 4.23), Vector3(4.6, 2, 0.16))

@@ -45,7 +45,12 @@ func _ready() -> void:
 	_notice = _caption(hud, 174, 12)
 	_action = _caption(hud, 220, 14)
 	_player.camera_rig.look_up = 35.0
+	# Keep the spirit off the central sightline to distant clawshot rings.
+	_player.get_node(^"LanternSpirit").set(&"follow_offset", Vector3(0.66, 1.43, 0.08))
+	(_player.get_node(^"LanternSpirit/Body") as Node3D).scale = Vector3.ONE * 0.91
 	_companion.setup(_player, _clem)
+	_ground_shadow(_player)
+	_ground_shadow(_clem)
 	var first: int = 1
 	var prior: int = 0
 	if preview_room > 0:
@@ -187,3 +192,21 @@ func _caption(hud: CanvasLayer, y: float, size: int) -> Label:
 	label.offset_top = y
 	label.offset_bottom = y + 40
 	return label
+
+
+## A shallow projection follows the boots across moving decks and fades on jumps.
+func _ground_shadow(person: Node3D) -> void:
+	var falloff: Gradient = Gradient.new()
+	falloff.colors = PackedColorArray([Color(0.055, 0.033, 0.06, 0.84),
+			Color(0.06, 0.05, 0.11, 0.42), Color(0.08, 0.06, 0.12, 0)])
+	falloff.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	var pool: GradientTexture2D = GradientTexture2D.new()
+	pool.gradient = falloff
+	pool.fill = GradientTexture2D.FILL_RADIAL
+	pool.fill_from = Vector2(0.5, 0.5)
+	pool.fill_to = Vector2(1, 0.5)
+	var shadow: Decal = Decal.new()
+	shadow.texture_albedo = pool
+	shadow.size = Vector3(1.1, 0.52, 1.35)
+	shadow.position = Vector3(0, -0.09, 0.09)
+	person.add_child(shadow)

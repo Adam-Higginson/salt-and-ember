@@ -6,19 +6,19 @@
 
 [ext_resource type="Script" path="res://scripts/great_mooring/route.gd" id="4"]
 
-[ext_resource type="Shader" path="res://shaders/light_shaft.gdshader" id="5"]
+[ext_resource type="Shader" path="res://shaders/great_mooring/sunbeam.gdshader" id="5"]
 
 [sub_resource type="ShaderMaterial" id="Shaft"]
 shader = ExtResource("5")
-shader_parameter/colour = Color(0.81, 0.89, 1, 1)
+shader_parameter/colour = Color(1, 0.93, 0.78, 1)
 shader_parameter/flash = 1.0
-shader_parameter/energy = 0.34
+shader_parameter/energy = 0.68
 shader_parameter/fade = 2.0
 
 [sub_resource type="CylinderMesh" id="Beam"]
 material = SubResource("Shaft")
-top_radius = 0.68
-bottom_radius = 4.6
+top_radius = 1.45
+bottom_radius = 5.8
 height = 20.0
 cap_top = false
 cap_bottom = false
@@ -28,8 +28,18 @@ background_mode = 1
 background_color = Color(0.055, 0.095, 0.13, 1)
 ambient_light_source = 3
 ambient_light_color = Color(0.58, 0.73, 0.89, 1)
-ambient_light_energy = 0.68
+ambient_light_energy = 0.52
 tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.0
+ssao_intensity = 2.3
+ssao_power = 1.6
+ssao_light_affect = 0.36
+glow_enabled = true
+glow_intensity = 0.85
+glow_bloom = 0.04
+adjustment_enabled = true
+adjustment_saturation = 0.93
 fog_enabled = true
 fog_light_color = Color(0.2, 0.36, 0.46, 1)
 fog_light_energy = 0.65
@@ -72,8 +82,8 @@ omni_range = 29.0
 environment = SubResource("Environment_hall")
 
 [node name="Shaft" type="MeshInstance3D" parent="."]
-position = Vector3(6, 10, 5)
-rotation = Vector3(0.24, 0, -0.64)
+position = Vector3(7.1, 11.9, 3.6)
+rotation = Vector3(0.2, 0, -0.73)
 mesh = SubResource("Beam")
 cast_shadow = 0
 
@@ -81,7 +91,7 @@ cast_shadow = 0
 position = Vector3(10, 20, 7)
 rotation = Vector3(-1.02, 0.88, 0)
 light_color = Color(1, 0.92, 0.78, 1)
-light_energy = 42.0
+light_energy = 72.0
 light_volumetric_fog_energy = 1.2
 shadow_enabled = true
 spot_range = 40.0
@@ -97,8 +107,24 @@ omni_range = 23.0
 [node name="DeckLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 5, 15)
 light_color = Color(1, 0.74, 0.45, 1)
-light_energy = 2.0
+light_energy = 0.72
 omni_range = 13.0
+
+[node name="Skylight" type="SpotLight3D" parent="."]
+position = Vector3(3.8, 7.8, 12.2)
+rotation = Vector3(-0.91, 2.46, 0)
+light_color = Color(1.0, 0.843, 0.63, 1)
+light_energy = 9.5
+shadow_enabled = true
+shadow_blur = 1.6
+spot_angle = 31.0
+spot_range = 18.0
+
+[node name="Rim" type="OmniLight3D" parent="."]
+position = Vector3(5, 11.3, 5)
+light_color = Color(1, 0.88, 0.71, 1)
+light_energy = 8.0
+omni_range = 14.0
 
 [node name="Pool" type="OmniLight3D" parent="."]
 position = Vector3(0, -4, 9)

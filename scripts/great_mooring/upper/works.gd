@@ -18,14 +18,25 @@ func workshop() -> void:
 	shell()
 	block(Vector3.DOWN * 0.26, Vector3(22, 0.5, 24), DARK, Basis.IDENTITY, true)
 	for i: int in 48:
-		block(Vector3(0, -0.04, (i - 23.5) * 0.5), Vector3(22, 0.08, 0.478), OAK)
+		block(Vector3(0, -0.04, (i - 23.5) * 0.5), Vector3(22, 0.08, 0.49), BOARD)
 	for s: float in [-1.0, 1.0]:
 		portal(s * 11.0)
 		for i: int in 6:
 			var beam: Vector3 = Vector3(s * 9.85, 0, i * 4 - 10)
 			if (room_id == 3 and s > 0 or room_id == 4 and s < 0) and absf(beam.z) < 3:
 				continue
-			block(beam + Vector3.UP * 4, Vector3(0.6, 8, 0.6), END)
+			block(beam + Vector3.UP * 4, Vector3(0.6, 8, 0.6), OAK)
+			footing(beam, 0.69)
+			for y: float in [4.3, 7.48]:
+				block(beam + Vector3.UP * y, Vector3(0.67, 0.32, 0.68), IRON)
+				block(beam + Vector3(-s * 0.35, y, 0), Vector3.ONE * 0.11, GOLD)
+			for cut: float in [-1.0, 1.0]:
+				var at: Vector3 = beam + Vector3(-s * 0.04, 7.53, cut * 0.36)
+				block(at, Vector3.ONE * 0.14, GOLD, Basis(Vector3.BACK, PI * 0.25))
+			if beam.z < 7:
+				var wall: Basis = Basis(Vector3.UP, -s * PI * 0.5)
+				moss(beam + Vector3(-s * 0.34, 0.54, 0), 0.56, 0.48, wall)
+				moss(beam + Vector3(-s * 0.34, 4.42, 0), 0.42, 0.54, wall)
 			span(beam + Vector3.UP * 4.3, beam + Vector3(-s * 2.9, 7.2, 0), 0.42, 0.42, OAK)
 		for lane: float in [-1.0, 1.0]:
 			block(Vector3(s * 4, 0, lane * 8.1), Vector3(0.08, 0.02, 7.5), BOARD)
@@ -50,7 +61,7 @@ func _service_walk() -> void:
 	var side: float = 1.0 if room_id == 3 else -1.0
 	var crown: Vector3 = Vector3(8.65 * side, 2, 0)
 	_passage = crown + Vector3.RIGHT * side * 1.58
-	block(crown + Vector3.DOWN, Vector3(3.35, 2, 3.6), END, Basis.IDENTITY, true)
+	block(crown + Vector3.DOWN, Vector3(3.35, 2, 3.6), STONE, Basis.IDENTITY, true)
 	block(crown, Vector3(3.35, 0.05, 3.6), BOARD)
 	for end: float in [-1.0, 1.0]:
 		var high: Vector3 = crown + Vector3.BACK * end * 1.8
@@ -64,11 +75,16 @@ func _service_walk() -> void:
 			var tread: Vector3 = high.lerp(low, (i + 0.5) / 14.0)
 			block(tread - slope.y * 0.085, Vector3(3.35, 0.17, length / 14.0 - 0.01), BOARD, slope)
 			var depth: float = maxf(tread.y - 0.14, 0.05)
-			block(Vector3(tread.x, depth / 2, tread.z), Vector3(3.3, depth, 0.41), END)
+			block(Vector3(tread.x, depth / 2, tread.z), Vector3(3.3, depth, 0.41), STONE)
 		var edge: Vector3 = Vector3.RIGHT * side * 1.5
+		var kerb: Vector3 = -edge + slope.y * 0.08
+		span(high + kerb, low + kerb, 0.27, 0.17, STONE)
 		span(high + edge + Vector3.UP, low + edge + Vector3.UP, 0.14, 0.14, END)
 		for fraction: float in [0.0, 0.5, 1.0]:
 			block(high.lerp(low, fraction) + edge + Vector3.UP * 0.5, Vector3(0.2, 1.1, 0.2), END)
+		var top: Vector3 = high - edge + Vector3.UP
+		span(top, top - Vector3.BACK * end * 1.84, 0.13, 0.11, OAK)
+		block(top + Vector3.DOWN * 0.45, Vector3(0.15, 1.06, 0.15), END)
 		var jamb: Vector3 = _passage + Vector3.BACK * end * 1.75
 		block(jamb + Vector3.UP * 1.9, Vector3(0.6, 4.0, 0.46), END)
 		_lamp(jamb + Vector3(-side * 0.5, 2.35, 0), 6)
@@ -78,6 +94,10 @@ func _service_walk() -> void:
 	block(_passage + Vector3.UP * 3.9, Vector3(0.6, 0.56, 4.15), OAK)
 	block(_passage + Vector3(side * 0.29, 1.8, 0), Vector3(0.14, 3.6, 3.1), Color("14232d"))
 	_shutter = piece(_passage + Vector3.UP * 1.8, Vector3(0.17, 3.6, 3.1), IRON)
+	for h: float in [-1.51, 0.0, 1.51]:
+		fix_to(_shutter, Vector3(-side * 0.094, h, 0), Vector3(0.09, 0.21, 3.14), END)
+		for z: float in [-1.32, 1.32]:
+			fix_to(_shutter, Vector3(-side * 0.15, h, z), Vector3.ONE * 0.09, GOLD)
 	if done("sluices") or done("balance"):
 		_shutter.position.y += 3.8
 	if previous == 7 - room_id:
@@ -91,8 +111,9 @@ func shell() -> void:
 		block(Vector3(0, 0, 12.4 * side), Vector3(22, 28, 1), DARK, Basis.IDENTITY, true)
 		for i: int in 5:
 			block(Vector3(side * 10.8, 2, i * 5 - 10), Vector3(0.6, 13, 1.7), STONE)
-	for z: int in range(-10, 11, 4):
-		block(Vector3(0, 7.5, z), Vector3(22, 0.6, 0.6), END)
+	if room_id != 5:
+		for z: int in range(-10, 11, 4):
+			block(Vector3(0, 7.5, z), Vector3(22, 0.6, 0.6), END)
 	block(Vector3.UP * 10, Vector3(24, 1, 26), DARK)
 	lamp(Vector3(0, 6, 2), Color("a7d9ff"), 23.0, 3.6)
 
@@ -113,12 +134,7 @@ func portal(z: float) -> void:
 func piece(at: Vector3, size: Vector3, tint: Color) -> MeshInstance3D:
 	var shape: BoxMesh = BoxMesh.new()
 	shape.size = size
-	var finish: StandardMaterial3D = StandardMaterial3D.new()
-	finish.albedo_color = tint
-	if tint == WATER or tint == GLOW:
-		finish.emission_enabled = true
-		finish.emission = tint
-	shape.material = finish
+	shape.material = coating(tint)
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = shape
 	view.position = at
@@ -185,3 +201,42 @@ func release_bolt(key: String) -> void:
 		say("The catch holds. The ramp on the left leads to the sluices.")
 	else:
 		say("The water is running. The ramp on the right leads to the weights.")
+
+
+func footing(at: Vector3, width: float) -> void:
+	block(at + Vector3.UP * 0.28, Vector3(width, 0.56, width), STONE)
+	block(at + Vector3.UP * 0.54, Vector3(width + 0.025, 0.08, width + 0.025), IRON)
+	block(at + Vector3(0, 0.295, width * 0.5), Vector3.ONE * 0.088, GOLD)
+
+
+## Details on moving parts inherit the puzzle animation from their parent.
+func fix_to(holder: Node3D, at: Vector3, size: Vector3, tint: Color) -> MeshInstance3D:
+	var detail: MeshInstance3D = piece(at, size, tint)
+	detail.reparent(holder, false)
+	return detail
+
+
+func handwheel(hub: Vector3, radius: float) -> MeshInstance3D:
+	var foot: Vector3 = hub - Vector3(0, 1, 0.34)
+	drum(foot + Vector3.UP * 0.44, 0.23, 0.88, END)
+	drum(foot + Vector3.UP * 0.08, 0.32, 0.16, IRON)
+	drum(foot + Vector3.UP * 0.18, 0.29, 0.055, GOLD)
+	drum(foot + Vector3.UP * 0.82, 0.26, 0.12, IRON)
+	drum(hub - Vector3.BACK * 0.24, 0.155, 0.62, IRON, Vector3.BACK)
+	drum(hub + Vector3.BACK * 0.066, 0.13, 0.1, GOLD, Vector3.BACK)
+	drum(hub + Vector3.BACK * 0.128, 0.082, 0.037, IRON, Vector3.BACK)
+	var hoop: TorusMesh = TorusMesh.new()
+	hoop.outer_radius = radius
+	hoop.inner_radius = radius - 0.102
+	hoop.rings = 32
+	hoop.ring_segments = 10
+	hoop.material = Finish.surface(GOLD, false)
+	var rim: MeshInstance3D = MeshInstance3D.new()
+	rim.mesh = hoop
+	rim.position = hub
+	rim.rotation.x = PI * 0.5
+	add_child(rim)
+	var spoke: MeshInstance3D = piece(hub, Vector3(radius * 1.91, 0.075, 0.08), GOLD)
+	fix_to(spoke, Vector3.ZERO, Vector3(0.075, radius * 1.91, 0.08), GOLD)
+	fix_to(spoke, Vector3(radius - 0.05, 0, 0.067), Vector3(0.095, 0.095, 0.16), END)
+	return spoke

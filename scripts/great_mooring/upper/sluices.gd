@@ -23,31 +23,71 @@ func build() -> void:
 	if _held:
 		_brake.position.y = -0.06
 	for s: float in [-1.0, 1.0]:
-		block(BRAKE + Vector3(0.92 * s, 0.085, 0), Vector3(0.11, 0.025, 1.4), IRON)
-		block(Vector3(s * 5.25, 3.5, -3.9), Vector3(0.5, 7, 1), END)
-		_lamp(Vector3(s * 5.25, 2.6, -3.1), 8)
-		for z: int in [-5, -2]:
-			block(Vector3(0, 5.52, z), Vector3(14, 0.55, 0.33), OAK)
-	block(Vector3(0, 5.4, -3.5), Vector3(11, 0.27, 3.2), END)
-	block(Vector3(0, 0.06, -3.9), Vector3(11, 0.18, 2.7), WATER)
-	barrier(Vector3(0, 3.1, -3.9), Vector3(11, 6.2, 2.75))
+		fix_to(_brake, Vector3(0.97 * s, 0.072, 0), Vector3(0.11, 0.025, 1.4), IRON)
+		for z: float in [-0.75, 0.75]:
+			fix_to(_brake, Vector3(1.14 * s, 0.076, z), Vector3(0.067, 0.03, 0.067), END)
+	block(BRAKE + Vector3.DOWN * 0.025, Vector3(2.61, 0.064, 1.81), IRON)
+	_headworks()
 	for i: int in 3:
-		var x: float = 3.85 * (i - 1)
 		var hub: Vector3 = _hub(i)
-		block(hub + Vector3(0, -0.5, -0.55), Vector3(0.36, 1.55, 0.38), END)
-		drum(hub, 0.19, 0.9, IRON, Vector3.BACK)
-		ring(hub + Vector3.BACK * 0.24, 0.58, Vector3.BACK)
-		_wheels.append(piece(hub + Vector3.BACK * 0.24, Vector3(1.05, 0.14, 0.14), GOLD))
-		_falls.append(piece(Vector3(x, 2.7, -3.45), Vector3(2.2, 5.25, 0.5), WATER))
-		_shutters.append(piece(Vector3(x, 4.33, -3), Vector3(2.7, 1.85, 0.26), BOARD))
+		_wheels.append(handwheel(hub + Vector3.BACK * 0.24, 0.49))
+		_gate_bay(hub.x)
 		for side: float in [-1.0, 1.0]:
-			block(Vector3(x + side * 1.4, 3, -3.1), Vector3(0.22, 6, 0.46), END)
-			if absf(x + side * 3.85) < 5.0:
-				span(hub + Vector3.UP * 0.32, Vector3(x + side * 3.85, 3.35, -2.9),
-						0.07, 0.07, GOLD)
-		span(hub, Vector3(x, 3.35, -2.9), 0.08, 0.08, GOLD)
-		lamp(Vector3(x, 3.3, -0.5), SPLASH, 7, 2)
+			var linked: float = hub.x + side * 3.85
+			if absf(linked) < 5.0:
+				span(hub + Vector3.UP * 0.25, Vector3(linked, 3.35, -2.84), 0.04, 0.04, GOLD)
+		span(hub, Vector3(hub.x, 3.35, -2.84), 0.048, 0.048, GOLD)
+		lamp(Vector3(hub.x, 3.3, -0.5), SPLASH, 6, 1.3)
 	_sync(false)
+
+
+func _headworks() -> void:
+	block(Vector3(0, 5.33, -3.97), Vector3(11.52, 0.25, 2.48), END)
+	block(Vector3(0, 0.115, -3.9), Vector3(11.56, 0.18, 2.65), WATER)
+	barrier(Vector3(0, 3.1, -3.9), Vector3(11, 6.2, 2.75))
+	for i: int in 12:
+		var edge: Vector3 = Vector3(i - 5.5, 0.121, -2.55)
+		block(edge, Vector3(0.99, 0.27, 0.28), STONE)
+		if i % 3 == 0:
+			moss(edge + Vector3(0, 0.13, 0.14), 0.67, 0.24)
+	for side: float in [-1.0, 1.0]:
+		var outer: Vector3 = Vector3(side * 5.54, 0, -3.86)
+		block(outer + Vector3.UP * 3.08, Vector3(0.58, 6.16, 0.62), OAK)
+		footing(outer, 0.72)
+		_lamp(outer + Vector3(side * 0.21, 2.63, 1.25), 5.1)
+		span(outer + Vector3.UP * 3.6, outer + Vector3(-side * 1.55, 5.15, 0), 0.19, 0.24, OAK)
+		block(outer + Vector3(0, 5.66, 0.35), Vector3(0.74, 0.52, 0.18), IRON)
+		block(outer + Vector3(0, 5.66, 0.46), Vector3.ONE * 0.13, GOLD)
+		for lane: float in [1.925, 5.775]:
+			var upright: Vector3 = Vector3(side * lane, 0, -3.1)
+			block(upright + Vector3.UP * 2.6, Vector3(0.43, 5.2, 0.5), END)
+			block(upright + Vector3(0, 2.73, 0.25), Vector3(0.29, 4.63, 0.065), OAK)
+			footing(upright, 0.56)
+			block(upright + Vector3(0, 5.04, 0.6), Vector3.ONE * 0.21, IRON)
+			block(upright + Vector3(0, 5.04, 0.72), Vector3.ONE * 0.098, GOLD)
+	block(Vector3(0, 5.66, -3.85), Vector3(13.4, 0.52, 0.59), OAK)
+	block(Vector3(0, 5.04, -2.76), Vector3(12.71, 0.48, 0.4), OAK)
+
+
+func _gate_bay(x: float) -> void:
+	var fall: MeshInstance3D = piece(Vector3(x, 2.28, -3.44),
+			Vector3(2.48, 4.22, 0.48), Color("57c8df"))
+	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_falls.append(fall)
+	var gate: MeshInstance3D = piece(Vector3(x, 4.05, -3.01),
+			Vector3(2.78, 1.26, 0.18), Color("726953"))
+	_shutters.append(gate)
+	# The lower oak boards go up behind the lintel when the sluice opens.
+	for i: int in 8:
+		fix_to(gate, Vector3(0, -0.835 - 0.406 * i, -0.23), Vector3(3.23, 0.4, 0.2), END)
+	for side: float in [-1.0, 1.0]:
+		fix_to(gate, Vector3(side * 1.44, -2.23, -0.105), Vector3(0.13, 3.26, 0.1), IRON)
+		drum(Vector3(x + side * 1.36, 4.64, -3.01), 0.155, 0.17, IRON, Vector3.RIGHT)
+	drum(Vector3(x, 4.64, -3.01), 0.119, 3.01, GOLD, Vector3.RIGHT)
+	block(Vector3(x, 3.35, -2.85), Vector3(0.33, 0.29, 0.12), GOLD)
+	drum(Vector3(x, 3.35, -2.76), 0.094, 0.1, IRON, Vector3.BACK)
+	for side: float in [-1.0, 1.0]:
+		block(Vector3(x + side * 1.61, 2.44, -3.36), Vector3(0.16, 4.68, 0.44), IRON)
 
 
 func arrived() -> void:
@@ -85,15 +125,18 @@ func _hub(i: int) -> Vector3:
 func _sync(animate: bool) -> void:
 	for i: int in 3:
 		var flowing: bool = bool(_flow & (1 << i))
-		var height: float = 5.98 if flowing else 4.33
+		var height: float = 4.85 if flowing else 4.05
+		var length: float = 0.14 if flowing else 1.0
 		var amount: float = 1.0 if flowing else 0.001
 		var angle: float = PI * 0.5 if flowing else 0.0
 		if animate:
 			var motor: Tween = create_tween().set_parallel()
 			motor.tween_property(_shutters[i], "position:y", height, 0.35)
+			motor.tween_property(_shutters[i], "scale:y", length, 0.35)
 			motor.tween_property(_falls[i], "scale:x", amount, 0.35)
 			motor.tween_property(_wheels[i], "rotation:z", angle, 0.35)
 		else:
 			_shutters[i].position.y = height
+			_shutters[i].scale.y = length
 			_falls[i].scale.x = amount
 			_wheels[i].rotation.z = angle

@@ -14,7 +14,7 @@ func build() -> void:
 		var axes: Basis = Basis(Vector3.UP, TAU * (i + 0.5) / COUNT)
 		var chord: float = 2.0 * sin(PI / COUNT)
 		var middle: Vector3 = (a.z + b.z) * 0.5
-		block(middle * RADIUS + Vector3.DOWN * 0.21,
+		block(middle * RADIUS + Vector3.DOWN * 0.212,
 				Vector3(chord * (RADIUS + HALF) + 0.025, 0.42, HALF * 2.0), BOARD, axes, true)
 		for side: float in [-1.0, 1.0]:
 			var r: float = RADIUS + side * HALF
@@ -50,9 +50,19 @@ func _bridge(index: int, end: float) -> void:
 
 
 func _rail(a: Vector3, b: Vector3) -> void:
-	block(a + Vector3.UP * 0.46, Vector3(0.18, 1.14, 0.18), END)
+	var face: Basis = Basis.looking_at(b - a)
+	block(a + Vector3.UP * 0.46, Vector3(0.195, 1.14, 0.195), END, face)
+	block(a + Vector3.UP * 1.04, Vector3(0.225, 0.056, 0.225), OAK, face)
+	for h: float in [0.13, 0.9]:
+		block(a + Vector3.UP * h, Vector3(0.212, 0.135, 0.212), IRON, face)
+		for side: float in [-1.0, 1.0]:
+			var pin: Vector3 = a + Vector3.UP * h + face.x * side * 0.109
+			block(pin, Vector3(0.018, 0.04, 0.04), GOLD, face)
+	if sin(a.x * 7 + a.z * 3) > 0.45:
+		moss(a + Vector3.UP * 0.36 + face.x * 0.06, 0.37, 0.41,
+				face.rotated(Vector3.UP, PI / 2))
 	for h: float in [0.32, 0.9]:
-		span(a + Vector3.UP * h, b + Vector3.UP * h, 0.12, 0.13, OAK)
+		span(a + Vector3.UP * h, b + Vector3.UP * h, 0.135, 0.135, OAK)
 	var axes: Basis = Basis.looking_at(b - a)
 	barrier((a + b) * 0.5 + Vector3.UP * 0.93, Vector3(0.14, 1.94, a.distance_to(b) + 0.06),
 			axes)

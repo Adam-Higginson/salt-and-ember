@@ -30,13 +30,22 @@ var _tripped: bool = false
 
 func build() -> void:
 	follow = false
-	grotto(15, 15, -2.3)
+	grotto(15, 15, -0.37)
 	block(Vector3(0, -0.5, 7), Vector3(21, 1, 12), STONE, Basis.IDENTITY, true)
-	block(Vector3(0, -0.5, -5), Vector3(4.3, 1, 12), BOARD, Basis.IDENTITY, true)
+	block(Vector3(0, -0.5, -5), Vector3(4.3, 1, 12), SLATE, Basis.IDENTITY, true)
 	block(Vector3(0, -0.5, -12), Vector3(11, 1, 4), STONE, Basis.IDENTITY, true)
 	for s: float in [-1.0, 1.0]:
-		block(Vector3(s * 2, 0.5, -6), Vector3(0.25, 1.0, 8), END, Basis.IDENTITY, true)
-		_lamp(Vector3(9 * s, 2, 7), 10)
+		barrier(Vector3(s * 2, 0.5, -6), Vector3(0.25, 1.0, 8))
+		for i: int in 4:
+			var post: Vector3 = Vector3(s * 2, 0.49, -9.87 + i * 2.58)
+			block(post, Vector3(0.25, 0.98, 0.25), SLATE)
+			block(post + Vector3.UP * 0.44, Vector3(0.27, 0.09, 0.27), PATINA)
+		block(Vector3(s * 2, 0.82, -6), Vector3(0.14, 0.12, 8), END)
+		for i: int in 9:
+			block(Vector3(s * 2, 0.045, -9.5 + i * 1.22), Vector3(0.25, 0.1, 1.2), STONE)
+		block(Vector3(9 * s, 0.75, 7), Vector3(0.33, 1.55, 0.33), END)
+		_lamp(Vector3(9 * s, 2, 7), 7)
+	lamp(Vector3(0, 3.8, 5.8), Color("ffb76e"), 9, 3.2)
 	arch(DOOR)
 	_feeding_bowl()
 	_spillways()
@@ -50,9 +59,20 @@ func build() -> void:
 
 
 func _feeding_bowl() -> void:
-	drum(NET + Vector3.UP * 0.52, 0.85, 1.1, END)
-	ring(PAN + Vector3.UP * 0.45, 1, Vector3.UP)
-	drum(PAN, 0.92, 0.8, IRON)
+	taper(NET + Vector3.UP * 0.49, 0.87, 0.94, 1.04, SLATE)
+	hoop(NET + Vector3.UP, 0.89, 0.09, LICHEN)
+	moss(NET + Vector3(0.24, 0.41, 0.92), 0.65, 0.38)
+	for s: float in [-1, 1]:
+		for row: int in 4:
+			var y: float = 1.05 + row * 0.075
+			block(NET + Vector3(0, y, s * 0.48), Vector3(1.32, 0.066, 0.066), OAK)
+			block(NET + Vector3(s * 0.63, y, 0), Vector3(0.066, 0.066, 0.96), BOARD)
+		for i: int in 9:
+			block(NET + Vector3(i * 0.15 - 0.6, 1.16, s * 0.5), Vector3(0.036, 0.31, 0.04), BOARD)
+	taper(PAN + Vector3.UP * 0.12, 0.87, 0.74, 0.24, IRON)
+	taper(PAN + Vector3.UP * 0.3, 1.02, 0.78, 0.22, PATINA)
+	hoop(PAN + Vector3.UP * 0.46, 1.074, 0.14, GOLD)
+	drum(PAN + Vector3.UP * 0.413, 0.928, 0.008, END)
 	lamp(PAN + Vector3.UP * 2, GLOW, 7, 2)
 	# One brass pipe connects the pressure bowl to the portcullis.
 	span(PAN, PAN + Vector3.FORWARD * 3, 0.18, 0.18, GOLD)
@@ -62,8 +82,12 @@ func _feeding_bowl() -> void:
 	_bait.position = NET + Vector3.UP * 1.24
 	for i: int in 3:
 		var fish: Vector3 = Vector3(0, 0, (i - 1) * 0.35)
-		chunk(_bait, fish, Vector3(0.8, 0.23, 0.28), VEIN)
-		chunk(_bait, fish + Vector3.LEFT * 0.5, Vector3(0.2, 0.4, 0.08), VEIN)
+		var sprat: MeshInstance3D = taper(fish, 0.043, 0.13, 0.63, LICHEN, _bait)
+		sprat.rotation.z = PI * 0.5
+		var tail: MeshInstance3D = taper(fish + Vector3.LEFT * 0.4, 0.16, 0.03, 0.19, SLATE, _bait)
+		tail.rotation.z = PI * 0.5
+		drum(fish + Vector3.RIGHT * 0.32, 0.118, 0.16, STONE, Vector3.RIGHT, _bait)
+		drum(fish + Vector3(0.32, 0.104, 0), 0.031, 0.045, IRON, Vector3.UP, _bait)
 	if done("fed"):
 		_bait.position = PAN + Vector3.UP * 0.62
 	elif done("fish"):
@@ -73,37 +97,63 @@ func _feeding_bowl() -> void:
 func _spillways() -> void:
 	for i: int in 2:
 		var handle: Vector3 = Vector3(9 - 5 * i, 3, -1.7)
-		block(handle + Vector3.UP * 1.5, Vector3(1.7, 7, 1.5), DARK)
-		ring(handle + Vector3.BACK, 0.65, Vector3.BACK)
-		block(RINGS[i], Vector3(1.8, 0.07, 1.8), GOLD)
-		lamp(handle + Vector3.BACK * 2, VEIN)
+		block(handle + Vector3.UP * 1.5, Vector3(1.45, 10, 1.5), DARK)
+		block(handle + Vector3(0, 0.53, 0.9), Vector3(0.43, 0.74, 0.28), PATINA)
+		block(handle + Vector3(0, 0.59, 1.06), Vector3(0.23, 0.23, 0.14), GOLD)
+		hoop(handle + Vector3.BACK * 1.12, 0.65, 0.152, GOLD, Vector3.BACK)
+		block(RINGS[i], Vector3(1.86, 0.064, 1.86), IRON)
+		block(RINGS[i], Vector3(1.8, 0.076, 1.8), GOLD)
+		for sx: float in [-0.75, 0.75]:
+			for sz: float in [-0.75, 0.75]:
+				drum(RINGS[i] + Vector3(sx, 0.04, sz), 0.075, 0.03, PATINA)
+		lamp(handle + Vector3.BACK * 2, Color("f6bc78"), 6, 1.9)
 		var water: MeshInstance3D = chunk(self, handle + Vector3.DOWN * 2.3,
-				Vector3(1.65, 5.1, 1.6), VEIN)
+				Vector3(1.65, 5.1, 1.6), COLD)
 		water.visible = done("sluice%d" % i)
 		_sluices.append(water)
 
 
 func _maw() -> void:
 	# Anglerfish-shaped stone pressure housing, pierced by an inspection tunnel.
-	var patina: Color = Color("326365")
-	var bone: Color = Color("e5d9bc")
-	block(Vector3(0, 5.25, -2.5), Vector3(7.2, 2.4, 3.8), patina)
-	block(Vector3(0, 6.8, -3.1), Vector3(5.5, 1.3, 3.4), patina)
-	block(Vector3(0, 3.95, -1.5), Vector3(5, 0.56, 2), END)
+	var ridge: Color = Color("4b5a69")
+	relief(Vector3(0, 0, -0.66), [Vector2(-3.54, 4.05), Vector2(-3.83, 6.57),
+		Vector2(-2.25, 7.35), Vector2(-0.6, 7.0), Vector2(2.33, 7.52),
+		Vector2(4.28, 8.47), Vector2(3.39, 5.24), Vector2(3.08, 4.02),
+		Vector2(0.4, 3.97)], 3.9, SLATE)
+	relief(Vector3(0, 0, -0.43), [Vector2(-2.65, 3.78), Vector2(-2.31, 4.19),
+		Vector2(0, 4.27), Vector2(2.25, 4.19), Vector2(2.54, 3.75), Vector2(0, 3.89)], 2, ridge)
 	drum(SPOUT, 0.48, 1.4, IRON, Vector3.BACK)
-	ring(SPOUT + Vector3.BACK * 0.7, 0.52, Vector3.BACK)
-	for side: float in [-1, 1]:
-		block(Vector3(side * 2.88, 1.2, -2.35), Vector3(1.7, 5.8, 3.3), patina)
-		var eye: Vector3 = Vector3(2.02 * side, 5.5, -0.45)
-		drum(eye, 0.84, 0.5, IRON, Vector3.BACK)
-		ring(eye + Vector3.BACK * 0.25, 0.87, Vector3.BACK)
-		_eyes.append(chunk(self, eye + Vector3.BACK * 0.29, Vector3(0.38, 1.2, 0.1), GLOW))
-		for i: int in 3:
-			var gill: Vector3 = Vector3(3.45 * side, 4.6 + i * 0.68, -2.5)
-			span(gill, gill + Vector3(side * (1.5 + i * 0.65), 0.7 + i * 0.35, 0),
-					0.35, 0.45, patina)
-			block(Vector3(2.88 * side, i + 1.1, -0.61), Vector3(1, 0.28, 0.27), GOLD)
-	lamp(Vector3(0, 6.3, 2), COLD, 11, 4.2)
+	hoop(SPOUT + Vector3.BACK * 0.7, 0.52, 0.16, GOLD, Vector3.BACK)
+	drum(SPOUT + Vector3.BACK * 0.72, 0.35, 0.04, Color("11161c"), Vector3.BACK)
+	for s: float in [-1, 1]:
+		relief(Vector3(0, 0, -0.55), [Vector2(s * 2.13, -1), Vector2(s * 2.1, 3.48),
+			Vector2(s * 2.36, 4.16), Vector2(s * 3.51, 5.52), Vector2(s * 3.15, 2.6),
+			Vector2(s * 3.66, 1.32), Vector2(s * 3.9, -1)], 3.9, ridge)
+		var eye: Vector3 = Vector3(1.87 * s, 5.54, -0.47)
+		drum(eye, 0.93, 0.52, Color("121d24"), Vector3.BACK)
+		hoop(eye + Vector3.BACK * 0.18, 1.12, 0.28, DARK, Vector3.BACK)
+		hoop(eye + Vector3.BACK * 0.27, 0.95, 0.16, PATINA, Vector3.BACK)
+		for i: int in 8:
+			var angle: float = i * PI * 0.25
+			var stud: Vector3 = Vector3(cos(angle), sin(angle), 0) * 0.87
+			block(eye + stud + Vector3.BACK * 0.35, Vector3.ONE * 0.07, GOLD)
+		var pupil: MeshInstance3D = relief(eye + Vector3.BACK * 0.31, [Vector2(0, 0.67),
+			Vector2(0.13, 0.31), Vector2(0.14, -0.21), Vector2(0, -0.67),
+			Vector2(-0.14, -0.21), Vector2(-0.13, 0.31)], 0.14, GLOW)
+		_eyes.append(pupil)
+	# Overlapping fins rise from the left cheek and continue across the brow.
+	for i: int in 5:
+		var blade: MeshInstance3D = relief(Vector3(-2.98, 2.28 + 0.74 * i, -0.89),
+				[Vector2(0, -0.65), Vector2(-0.79, 0.31), Vector2(-1.64, 0.78),
+				Vector2(-2.56, 1.01), Vector2(-1.64, 1.32), Vector2(-0.71, 1.07),
+				Vector2(0.4, 0.31)], 2.75, ridge if i % 2 == 0 else SLATE)
+		blade.scale = Vector3.ONE * (0.64 + 0.14 * i)
+	for i: int in 4:
+		relief(Vector3(-1.83 + 1.37 * i, 6.85, -1.47),
+				[Vector2(-0.46, -0.53), Vector2(-0.84, 0.73), Vector2(-1.73, 1.63),
+				Vector2(-0.74, 1.44), Vector2(0.94, 0.04), Vector2(0.83, -0.48)], 2.54, DARK)
+	moss(Vector3(-0.64, 7.1, -0.58), 1.8, 0.48)
+	lamp(Vector3(0, 6.3, 2), Color("ffc486"), 11, 2.1)
 	_teeth = StaticBody3D.new()
 	add_child(_teeth)
 	var box: BoxShape3D = BoxShape3D.new()
@@ -114,8 +164,35 @@ func _maw() -> void:
 	_teeth.add_child(shell)
 	for i: int in range(-3, 4):
 		var x: float = i * 0.62
-		chunk(_teeth, Vector3(x, 2.45, -1.45), Vector3(0.48, 3.0, 0.51), bone)
-		chunk(_teeth, Vector3(x, 0.65, -1.45), Vector3(0.27, 1.0, 0.37), bone)
+		var tooth: Vector3 = Vector3(x, 2.02 + 0.05 * sin(i * 4.5), -1.45)
+		taper(tooth, 0.29, 0.055, 3.98, Color("645b51"), _teeth)
+		taper(tooth + Vector3.UP * 1.63, 0.31, 0.265, 0.68, SLATE, _teeth)
+	_flanks()
+
+
+func _flanks() -> void:
+	# Shattered stone slopes curl behind the sockets. Leave both spillways clear.
+	for s: float in [-1, 1]:
+		for j: int in 5:
+			var centre: Vector3 = Vector3((4.4 + j * 1.18) * s, 0, -2.75 - j * 0.52)
+			var height: float = (3.84 - j * 0.41) if s < 0 else 2.17 + 0.38 * sin(j * 4.13)
+			relief(centre, [Vector2(-1.1, -1), Vector2(-0.9, height * 0.81),
+					Vector2(0.17, height), Vector2(0.79, height * 0.91),
+					Vector2(1.1, 0.35), Vector2(1.17, -1)], 4.7, SLATE if j % 2 != 0 else DARK)
+			if j % 2 == 0:
+				moss(centre + Vector3(0.2, height - 0.1, 0.04), 1, 0.67)
+		for j: int in 5:
+			var x: float = (2.36 + j * 0.09) * s
+			var h: float = 0.4 + absf(sin(j * 4.13 + s)) * 1.23
+			block(Vector3(x + 0.025 * s, h * 0.5, -0.528), Vector3(0.085, h, 0.041), LICHEN,
+					Basis(Vector3.BACK, s * 0.12))
+		moss(Vector3(s * 2.77, 1.98, -0.5), 0.55, 0.33)
+		for j: int in 4:
+			var anchor: Vector3 = Vector3(11.5 * s, 0, 8.2 - j * 5.85)
+			var turn: Basis = Basis(Vector3.BACK, -0.055 * s)
+			block(anchor, Vector3(1.46, 29, 2.15), SLATE, turn)
+			block(anchor + Vector3.UP * 3.91, Vector3(1.95, 0.37, 2.5), DARK, turn)
+			lamp(anchor + Vector3(-s * 1.5, 2.8, 0), VEIN, 6.1, 1.62)
 
 
 func _pressure() -> void:

@@ -22,23 +22,9 @@ func build() -> void:
 	lamp(Vector3(0, -3.2, 0), SPLASH, 15.0, 4.2)
 	for side: float in [-1.0, 1.0]:
 		block(Vector3(0, -3, side * 9.1), Vector3(22, 6, 6.2), STONE, Basis.IDENTITY, true)
-		for j: int in 4:
-			var z: float = (2 * j - 3) * 1.8
-			block(Vector3(9.8 * side, 1, z), Vector3(1.8, 14, 2.2), WATER)
-			block(Vector3(9.8 * side, -5.2, z), Vector3(3.8, 0.6, 2.9), SPLASH)
-		for i: int in 5:
-			var post: Vector3 = Vector3(side * 1.91, 0, -6 + 3 * i)
-			if i == 0 or i == 4:
-				block(post + Vector3.UP * 0.5, Vector3(0.24, 1.5, 0.24), END)
-				_lamp(post + Vector3.UP * 1.6, 7.0)
-			if i != 4:
-				var height: float = 1.2 - sin(i * PI * 0.25) * 0.56
-				var next: float = 1.2 - sin((i + 1) * PI * 0.25) * 0.56
-				span(post + Vector3.UP * height, post + Vector3(0, next, 3), 0.09, 0.09, BOARD)
+		_pier(side)
+		_cascade(side)
 		barrier(Vector3(6.48 * side, 1, 0), Vector3(9.18, 8, 12.3))
-		for x: float in [-6.35, 6.35]:
-			block(Vector3(x, 0.45, side * 6.15), Vector3(8.9, 0.18, 0.18), END)
-			block(Vector3(x, 0.93, side * 6.15), Vector3(8.9, 0.14, 0.18), OAK)
 	_safety_bar()
 	_deck = StaticBody3D.new()
 	var surface: CollisionShape3D = CollisionShape3D.new()
@@ -51,8 +37,99 @@ func build() -> void:
 	for i: int in 24:
 		var z: float = (i - 11.5) * 0.5
 		var plank: MeshInstance3D = piece(Vector3(0, -0.12, z),
-				Vector3(4.0 + sin(i) * 0.14, 0.24, 0.465), BOARD if i % 3 else OAK)
+				Vector3(4.0 + sin(i) * 0.14, 0.24, 0.453), Color("543635") if i % 3 else END)
 		_boards.append(plank)
+		for side: float in [-1.0, 1.0]:
+			_lashing(plank, i, side)
+
+
+func _pier(side: float) -> void:
+	for i: int in 13:
+		var at: Vector3 = Vector3(0, -0.042, side * (6.24 + i * 0.48))
+		block(at, Vector3(21.6, 0.117, 0.465), Color("4b3435"))
+	var face: Basis = Basis(Vector3.UP, PI if side > 0.0 else 0.0)
+	for x: float in [-1.0, 1.0]:
+		var lamp_foot: Vector3 = Vector3(x * 1.96, 0, side * 6.15)
+		block(lamp_foot + Vector3.UP * 0.64, Vector3(0.41, 1.28, 0.41), OAK)
+		for h: float in [0.13, 1.23]:
+			var cap: Vector3 = lamp_foot + Vector3.UP * h
+			block(cap, Vector3(0.48, 0.23, 0.48), IRON)
+			for edge: float in [-1, 1]:
+				block(cap + Vector3(0, 0, edge * 0.25), Vector3.ONE * 0.068, GOLD)
+		_lamp(lamp_foot + Vector3.UP * 1.59, 7.0)
+		for h: float in [0.39, 0.89]:
+			block(Vector3(x * 6.38, h, side * 6.15), Vector3(8.73, 0.13, 0.13), OAK)
+		for i: int in 4:
+			var post: Vector3 = lamp_foot + Vector3.RIGHT * x * (0.51 + 2.24 * i)
+			block(post + Vector3.UP * 0.52, Vector3(0.21, 1.05, 0.24), END)
+			block(post + Vector3.UP * 0.064, Vector3(0.27, 0.14, 0.31), IRON)
+			for h: float in [0.39, 0.89]:
+				block(post + Vector3(0, h, 0.12), Vector3.ONE * 0.056, IRON)
+			moss(post - Vector3.BACK * side * 0.16, 0.47, 0.76, face)
+			moss(post + Vector3(0, 0.17, side * 0.16), 0.39, 0.18)
+		var wall: Vector3 = Vector3(x * 4.11, 4.31, side * 11.83)
+		moss(wall, 1.18, 0.94, face)
+		block(Vector3(x * 4.9, 6.4, side * 10.0), Vector3(0.51, 0.54, 0.83), IRON)
+	block(Vector3(0, 6.4, side * 10.0), Vector3(17.2, 0.43, 0.64), END)
+
+
+func _lashing(plank: MeshInstance3D, i: int, side: float) -> void:
+	# Keep a cut of the rope attached to each falling board.
+	var rope: Color = Color("b18a53")
+	var x: float = side * 1.86
+	var h: float = 1.32 - sin(i * PI / 24.0) * 0.43
+	var next: float = 1.32 - sin((i + 1) * PI / 24.0) * 0.43
+	var cord: MeshInstance3D = fix_to(plank, Vector3(x, (h + next) * 0.5, 0),
+			Vector3(0.046, 0.046, 0.507), rope)
+	cord.rotation.x = atan2(h - next, 0.5)
+	if i % 4 == 0:
+		fix_to(plank, Vector3(x, h, -0.23), Vector3(0.075, 0.082, 0.15), rope)
+		fix_to(plank, Vector3(x, h * 0.5, -0.198), Vector3(0.028, h, 0.028), rope)
+		fix_to(plank, Vector3(x, 0.125, -0.14), Vector3(0.143, 0.05, 0.13), IRON)
+	fix_to(plank, Vector3(x, 0.124, 0.038), Vector3(0.059, 0.019, 0.059), IRON)
+
+
+func _cascade(side: float) -> void:
+	var water: Color = Color("57c8df")
+	var turn: Basis = Basis(Vector3.UP, -side * PI * 0.42)
+	haze(Vector3(6.3 * side, -1.39, 0), Vector2(14, 9), 0.56, turn)
+	for i: int in 9:
+		var z: float = i * 1.57 - 6.28
+		var x: float = side * (8.78 + sin(i * 4.2) * 0.46)
+		var slope: Basis = Basis(Vector3.BACK, -side * (0.071 + cos(i) * 0.038))
+		block(Vector3(x, 2.12, z), Vector3(1.64, 16.8, 1.73), water, slope)
+		var height: float = -5.27 + 0.13 * sin(i * 2.1)
+		block(Vector3(x - side * 0.71, height, z), Vector3(4.35, 0.5, 1.94), SPLASH)
+		if i > 0 and i < 8:
+			var mist: Vector3 = Vector3(x - side * 0.81, -3.54, z)
+			var spray: Basis = Basis(Vector3.BACK, -side * (0.28 + sin(i) * 0.13))
+			block(mist, Vector3(0.69, 4.1 + sin(i * 4.2), 1.73), water, spray)
+	if DisplayServer.get_name() == "headless":
+		return
+	var jet: CPUParticles3D = CPUParticles3D.new()
+	var bead: SphereMesh = SphereMesh.new()
+	bead.radius = 0.039
+	bead.height = 0.097
+	bead.radial_segments = 6
+	bead.rings = 3
+	var sheen: StandardMaterial3D = StandardMaterial3D.new()
+	sheen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sheen.albedo_color = Color("c1e8ed")
+	bead.material = sheen
+	jet.mesh = bead
+	jet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	jet.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	jet.emission_box_extents = Vector3(0.46, 0.31, 5.89)
+	jet.position = Vector3(6.51 * side, -5.08, 0)
+	jet.direction = Vector3(-side * 0.39, 1, 0)
+	jet.gravity = Vector3.DOWN * 10.0
+	jet.initial_velocity_min = 4.7
+	jet.initial_velocity_max = 11.8
+	jet.spread = 26
+	jet.amount = 410
+	jet.lifetime = 1.69
+	jet.preprocess = jet.lifetime
+	add_child(jet)
 
 
 func _safety_bar() -> void:

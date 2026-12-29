@@ -20,6 +20,67 @@ var _choice: Vector3
 var _pressed: bool
 
 
+func _ready() -> void:
+	super._ready()
+	# The hall has its own skylight. The lake has its own distance fog.
+	if room_id == 2 or room_id == 11:
+		return
+	var world: WorldEnvironment = WorldEnvironment.new()
+	var air: Environment = Environment.new()
+	var deep: bool = room_id >= 6
+	air.background_mode = Environment.BG_COLOR
+	air.background_color = Color("07131d")
+	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	air.ambient_light_color = Color("82accf") if deep else Color("9ab6df")
+	air.ambient_light_energy = 0.31 if deep else 0.33
+	air.tonemap_mode = Environment.TONE_MAPPER_ACES
+	air.ssao_enabled = true
+	air.ssao_radius = 1.35
+	air.ssao_intensity = 2.8
+	air.ssao_light_affect = 0.6
+	air.glow_enabled = true
+	air.glow_bloom = 0.05
+	air.glow_intensity = 0.38
+	air.fog_enabled = true
+	air.fog_light_color = Color("275169")
+	air.fog_light_energy = 0.7
+	air.fog_density = 0.011 if deep else 0.006
+	world.environment = air
+	add_child(world)
+	var key: SpotLight3D = SpotLight3D.new()
+	add_child(key)
+	key.position = Vector3(3.5, 6.8, -1)
+	key.look_at(Vector3(-0.4, 0, 5))
+	key.light_color = Color("ffdbab") if room_id < 6 or room_id == 8 else Color("9bd9ff")
+	key.light_energy = 4.0 if deep else 6.4
+	key.shadow_enabled = true
+	key.shadow_blur = 1.8
+	key.spot_angle = 40
+	key.spot_range = 23
+	if room_id == 1:
+		key.light_energy = 8.0
+		lamp(Vector3(-3, 2.4, 1), Color("3affda"), 12, 1.5)
+	elif room_id in [3, 4, 8]:
+		for side: float in [-1, 1]:
+			lamp(Vector3(side * 4, 4.4, -0.5), Color("ffb96c"), 10, 1.4)
+		if room_id in [4, 8]:
+			_roof_light(Vector3(4, 7.7, 2), Vector3(-1, 0, 5))
+		if room_id == 8:
+			lamp(Vector3(4.6, 3.2, 7.5), Color("ffb25e"), 6, 2.3)
+			lamp(Vector3(-2, 3, -9), Color("ffce6a"), 6, 4)
+	elif room_id == 9:
+		key.position = Vector3(-8, 9, 5)
+		key.look_at(Vector3(-16, 0, 10))
+		lamp(Vector3(-4, 6, 6), Color("ffcd93"), 21, 6.0)
+	elif room_id == 10:
+		lamp(Vector3(1, 3, -8), Color("ffc583"), 8, 2)
+	elif room_id >= 12:
+		key.light_energy = 1.8
+		key.light_color = Color("f6b97a")
+		air.ambient_light_energy = 0.23
+		lamp(Vector3(0, 4.6, -4), Color("ffb763"), 14, 3.2)
+
+
 func advance(delta: float) -> void:
 	# Use last frame's visible choice so overlapping handles never both activate.
 	_pressed = not prompt.is_empty() and Input.is_action_just_pressed(&"interact")
@@ -80,3 +141,25 @@ func lamp(at: Vector3, color: Color = GLOW, reach: float = 8.0, energy: float = 
 	light.omni_range = reach
 	light.light_energy = energy
 	add_child(light)
+
+
+func _roof_light(source: Vector3, target: Vector3) -> void:
+	var beam_material: ShaderMaterial = ShaderMaterial.new()
+	beam_material.shader = preload("res://shaders/great_mooring/sunbeam.gdshader")
+	beam_material.set_shader_parameter(&"colour", Color("ffdfa3"))
+	beam_material.set_shader_parameter(&"energy", 0.29)
+	beam_material.set_shader_parameter(&"flash", 0.65)
+	beam_material.set_shader_parameter(&"fade", 1.6)
+	var beam: CylinderMesh = CylinderMesh.new()
+	beam.material = beam_material
+	beam.top_radius = 0.49
+	beam.bottom_radius = 1.68
+	beam.height = source.distance_to(target)
+	beam.cap_top = false
+	beam.cap_bottom = false
+	var shaft: MeshInstance3D = MeshInstance3D.new()
+	shaft.mesh = beam
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shaft.position = source.lerp(target, 0.5)
+	shaft.basis = Basis(Quaternion(Vector3.UP, (source - target).normalized()))
+	add_child(shaft)

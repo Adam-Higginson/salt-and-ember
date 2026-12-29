@@ -2,6 +2,7 @@ extends "res://scripts/great_mooring/cistern/chamber.gd"
 ## Two three-position sluices share the middle channel. At the correct head
 ## all three floats line up with the brass marks on the wall.
 
+const Grotto = preload("res://scripts/great_mooring/grotto.gd")
 const NORTH: Vector3 = Vector3(0, 0, -12)
 const INLETS: Array[Vector3] = [Vector3(-2.2, 0, 6), Vector3(2.2, 0, 6)]
 const SOUTH: Vector3 = Vector3(0, 0, 12)
@@ -17,9 +18,10 @@ var _settings: Array[int] = [0, 0]
 
 func build() -> void:
 	vault(8, 13)
+	haze(Vector3(0, -1.1, 2.5), Vector2(15, 5), 0.34)
 	spawn = Vector3(0, 0.05, 9)
-	deck(Vector3(0, 0, 8.5), 15, 8)
-	deck(Vector3(0, 0, -8.5), 15, 8)
+	deck(Vector3(0, 0, 8.5), 15, 8, true)
+	deck(Vector3(0, 0, -8.5), 15, 8, true)
 	door(NORTH)
 	door(SOUTH, PI)
 	if previous == 8:
@@ -28,13 +30,20 @@ func build() -> void:
 	for side: float in [-1, 1]:
 		var ledge: Vector3 = Vector3(5.5 * side, 3.8, -5)
 		deck(ledge, 4.0, 2.6, true)
+		_balcony(ledge, side)
 		_lamp(ledge + Vector3(0, 2.6, 0.5), 8)
 		span(ledge + Vector3.UP * 2.6, ledge + Vector3.UP * 6, 0.12, 0.12, END)
 	block(BRAKE, Vector3(1.7, 0.09, 1.7), GOLD)
+	_banks()
 	_catwalk = Node3D.new()
 	add_child(_catwalk)
 	_catwalk.position = Vector3(0, 3.8 if done("floats") else 6.8, -5)
-	piece(Vector3(7, 0.33, 1.95), BOARD, Vector3.DOWN * 0.165, _catwalk)
+	piece(Vector3(7, 0.33, 1.95), END, Vector3.DOWN * 0.165, _catwalk)
+	for i: int in 17:
+		var at: Vector3 = Vector3((i - 8) * 0.411, 0, 0)
+		piece(Vector3(0.399, 0.045, 1.95), BOARD, at, _catwalk)
+		if i % 4 == 0:
+			piece(Vector3(0.18, 0.31, 0.06), IRON, at + Vector3(0, -0.15, 0.99), _catwalk)
 	for side: float in [-1, 1]:
 		piece(Vector3(0.1, 7, 0.1), GOLD, Vector3(3.2 * side, 3.4, 0.8), _catwalk)
 		span(Vector3(3.2 * side, 8, -4.2), Vector3(2.25 * side, 6, 0.5), 0.1, 0.1, GOLD)
@@ -44,18 +53,76 @@ func build() -> void:
 	for i: int in 3:
 		var z: float = (i - 1) * 3.0
 		_floats.append(float_deck(Vector3(0, _head(i), z), Vector3(3.6, 1.1, 2.96)))
+		# Dark end caps separate the three floats even when all are level.
+		for sign_z: float in [-1, 1]:
+			piece(Vector3(3.6, 0.13, 0.31), IRON, Vector3(0, -0.045, 1.32 * sign_z),
+					_floats[i])
+			piece(Vector3(3.3, 0.033, 0.04), GOLD, Vector3(0, 0.013, 1.18 * sign_z),
+					_floats[i])
+		lamp(Vector3(0, 2.3, z), Color("ffbd68"), 4.4, 1.1)
 		_streams.append(piece(Vector3(14.7, 0.25, 2.95), Color("11889d"),
 				Vector3(0, _head(i) - 0.59, z), self))
 		for side: int in [-1, 1]:
 			var edge: Vector3 = Vector3(side * 2.15, 0, z)
 			block(edge, Vector3(0.28, 5, 0.4), END)
-			block(edge, Vector3(0.37, 0.18, 0.51), GLOW)
+			block(edge, Vector3(0.37, 0.18, 0.51), GOLD)
+			block(edge + Vector3.UP * 0.1, Vector3(0.36, 0.04, 0.49), GLOW)
+			block(edge + Vector3.UP * 2.47, Vector3(0.3, 0.08, 0.42), OAK)
 	for i: int in 2:
 		var at: Vector3 = INLETS[i]
-		block(at + Vector3.UP * 0.7, Vector3(0.5, 1.4, 0.6), END, Basis.IDENTITY, true)
-		ring(at + Vector3(0, 1.3, 0.4), 0.62, Vector3.BACK)
-		_hands.append(piece(Vector3(0.1, 1, 0.12), GLOW, at + Vector3(0, 1.3, 0.48), self))
-		_lamp(at + Vector3(0, 2.3, 0), 5)
+		_valve(at)
+
+
+func _valve(at: Vector3) -> void:
+	# The moving hand is still the clearest spoke. The retaining nut and
+	# fixed iron ribs sit behind it on the brass rim.
+	block(at + Vector3.UP * 0.7, Vector3(0.5, 1.4, 0.6), END, Basis.IDENTITY, true)
+	block(at + Vector3.UP * 1.01, Vector3(0.61, 2.02, 0.65), OAK)
+	for y: float in [0.14, 0.52, 1.95]:
+		block(at + Vector3.UP * y, Vector3(0.68, 0.14, 0.71), IRON)
+		for x: float in [-0.19, 0.19]:
+			block(at + Vector3(x, y, 0.36), Vector3(0.054, 0.054, 0.034), GOLD)
+	moss(at + Vector3(0.15, 0.22, 0.37), 0.34, 0.21)
+	var hub: Vector3 = at + Vector3(0, 1.3, 0.51)
+	for i: int in 3:
+		var axes: Basis = Basis(Vector3.BACK, PI * i / 3)
+		block(hub, Vector3(0.061, 1.02, 0.084), END, axes)
+	ring(hub, 0.62, Vector3.BACK)
+	_hands.append(piece(Vector3(0.12, 1.08, 0.12), GLOW, hub + Vector3.BACK * 0.096, self))
+	drum(hub + Vector3.BACK * 0.14, 0.129, 0.13, GOLD, Vector3.BACK)
+	drum(hub + Vector3.BACK * 0.21, 0.068, 0.032, IRON, Vector3.BACK)
+	_lamp(at + Vector3(0, 2.32, 0), 5)
+
+
+func _balcony(ledge: Vector3, side: float) -> void:
+	var lip: Vector3 = ledge + Vector3.BACK * 1.24
+	for i: int in 4:
+		var at: Vector3 = lip + Vector3.RIGHT * (i - 1.5) * 1.23
+		block(at + Vector3.UP * 0.37, Vector3(0.13, 0.96, 0.13), OAK)
+		block(at + Vector3.DOWN * 0.15, Vector3(0.19, 0.24, 0.18), IRON)
+		block(at + Vector3(0, -0.15, 0.11), Vector3(0.07, 0.07, 0.06), GOLD)
+	for h: float in [0.31, 0.76]:
+		block(lip + Vector3.UP * h, Vector3(3.87, 0.09, 0.09), OAK)
+	for z: float in [-0.86, 0.86]:
+		span(ledge + Vector3(side * 1.54, -2.77, z), ledge + Vector3(-side, -0.42, z),
+				0.25, 0.28, OAK)
+		block(ledge + Vector3(side * 1.54, -1.67, z), Vector3(0.36, 2.47, 0.36), END)
+
+
+func _banks() -> void:
+	var cave: Grotto = Grotto.new(68)
+	for side: float in [-1, 1]:
+		for i: int in 6:
+			var height: float = 1.7 + cos(i * 4.12 + side) * 1.2
+			var at: Vector3 = Vector3(side * 7.24, -1.18, i * 1.57 - 4)
+			cave.rock(at, Vector3(1.95, height, 2.2), DARK)
+			var bank: Vector3 = at + Vector3(-side * 0.55, height * 0.49, 0)
+			if i % 2 == 0:
+				cave.fern(bank, 0.58)
+			moss(bank - Vector3.RIGHT * side * 0.27, 0.83, 0.51, Basis(Vector3.UP, -side * PI / 2))
+		for z: float in [0.0, 5.0]:
+			moss(Vector3(side * 6.18, 3.92, z), 1.46, 0.68, Basis(Vector3.UP, -side * PI / 2))
+	cave.bake(self)
 
 
 func _head(i: int) -> float:

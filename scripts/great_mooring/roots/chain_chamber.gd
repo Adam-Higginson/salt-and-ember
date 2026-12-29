@@ -1,6 +1,7 @@
 extends "res://scripts/great_mooring/roots/grotto.gd"
 ## Lift the brass collar until the two jaws can hold it. The chain vanishes below.
 
+const Route = preload("res://scripts/great_mooring/route.gd")
 const LEFT: Vector3 = Vector3(-3.5, 0, 3)
 const RIGHT: Vector3 = Vector3(3.5, 0, 3)
 const WINCH: Vector3 = Vector3(0, 0, 2.8)
@@ -24,29 +25,51 @@ var _lift_light: OmniLight3D
 
 func build() -> void:
 	grotto(16, 15, -7)
+	haze(Vector3(0, 1.4, -9), Vector2(23, 19), 0.96)
+	haze(Vector3(0, -2.3, -2.24), Vector2(16, 11), 0.62)
+	_arcades()
 	arch(LIFT)
 	block(Vector3(0, -0.6, 6.5), Vector3(24, 1.2, 13), STONE, Basis.IDENTITY, true)
 	block(Vector3(0, 0.3, 0), Vector3(24, 0.6, 0.45), DARK, Basis.IDENTITY, true)
-	lamp(Vector3(0, 8, -2), VEIN, 21, 3)
-	lamp(Vector3(0, -4, -4), VEIN, 15, 4)
+	lamp(Vector3(0, 8, -2), Color("9bd7e2"), 21, 3)
+	lamp(Vector3(0, 0.82, -4), VEIN, 12, 5)
+	lamp(Vector3(0, 4, 5), Color("ffa657"), 10, 4.5)
+	lamp(Vector3(-2, 4, -7.8), Color("87bfd5"), 14, 6)
 	for i: int in 2:
 		var side: float = -1 if i == 0 else 1
 		var base: Vector3 = Vector3(7 * side, 0, -5)
-		block(base, Vector3(3, 32, 3), STONE)
-		block(base + Vector3.UP * 1.5, Vector3(4, 3, 4), DARK)
-		block(base + Vector3.UP * 1.5, Vector3(4.1, 0.23, 4.1), GOLD)
+		block(base, Vector3(3.4, 38, 3.4), SLATE)
+		for j: int in 5:
+			var plinth: Vector3 = base + Vector3.UP * (0.51 + 0.5 * j)
+			var w: float = 4.32 - 0.14 * j
+			block(plinth, Vector3(w, 0.48, w), DARK)
+		for s: float in [-1, 1]:
+			block(base + Vector3(s * 1.38, 9.8, 1.67), Vector3(0.42, 14.1, 0.41), STONE)
+		moss(base + Vector3(side, 3.12, 2.04), 1.26, 0.91)
 		var jaw: Node3D = chunk(self, Vector3(4.6 * side, 1.5, -5), Vector3(4, 1, 2), IRON)
-		chunk(jaw, Vector3(0, 0, 1), Vector3(4, 0.2, 0.15), GOLD)
+		_jaw_casting(jaw, side)
 		_jaws.append(jaw)
 		var lever: Vector3 = LEFT if i == 0 else RIGHT
-		block(lever + Vector3.UP * 0.4, Vector3(0.8, 0.8, 0.8), END, Basis.IDENTITY, true)
+		block(lever + Vector3.UP * 0.4, Vector3(0.8, 0.8, 0.8), DARK, Basis.IDENTITY, true)
+		block(lever + Vector3.UP * 0.8, Vector3(0.87, 0.07, 0.87), PATINA)
+		for s: float in [-1, 1]:
+			block(lever + Vector3(0.33 * s, 0.4, 0.39), Vector3(0.11, 0.78, 0.09), IRON)
+			drum(lever + Vector3(0.33 * s, 0.68, 0.46), 0.045, 0.075, GOLD, Vector3.BACK)
+		moss(lever + Vector3(0.25, 0.17, 0.44), 0.4, 0.15)
 		var handle: Node3D = chunk(self, lever + Vector3.UP, Vector3(0.14, 1.2, 0.14), IRON)
 		chunk(handle, Vector3.UP * 0.6, Vector3(0.55, 0.21, 0.21), GOLD)
 		handle.rotation.x = -0.55
 		_handles.append(handle)
-		_lamp(lever + Vector3(side * 1.5, 2, -2), 9)
+		block(lever + Vector3(side * 1.5, 0.61, -2), Vector3(0.29, 1.23, 0.29), END)
+		_lamp(lever + Vector3(side * 1.5, 1.64, -2), 8)
 	drum(WINCH + Vector3.UP * 0.62, 0.45, 1.25, END)
-	ring(WINCH + Vector3.UP * 1.25, 0.65, Vector3.UP)
+	for y: float in [0.11, 1.03]:
+		drum(WINCH + Vector3.UP * y, 0.49, 0.14, PATINA)
+		for j: int in 10:
+			var axes: Basis = Basis(Vector3.UP, TAU * j / 10.0)
+			block(WINCH + axes.z * 0.495 + Vector3.UP * y, Vector3.ONE * 0.062, GOLD, axes)
+	hoop(WINCH + Vector3.UP * 1.25, 0.73, 0.117, GOLD)
+	drum(WINCH + Vector3.UP * 1.36, 0.16, 0.18, PATINA)
 	_capstan = Node3D.new()
 	add_child(_capstan)
 	_capstan.position = WINCH + Vector3.UP * 1.25
@@ -189,25 +212,84 @@ func _make_chain() -> void:
 	_chain = Node3D.new()
 	add_child(_chain)
 	_chain.position = Vector3(0, 0, -5)
-	for i: int in range(-3, 5):
-		var link: Node3D = Node3D.new()
+	var iron: ArrayMesh = _forged_link()
+	for i: int in range(-4, 6):
+		var link: MeshInstance3D = MeshInstance3D.new()
+		link.mesh = iron
 		_chain.add_child(link)
 		link.position.y = -1.5 + i * 3.9
-		link.rotation.y = PI / 2 if i % 2 != 0 else 0.0
-		for side: float in [-1.0, 1.0]:
-			chunk(link, Vector3.RIGHT * side * 1.2, Vector3(0.63, 2.8, 0.63), STONE)
-			chunk(link, Vector3.UP * side * 2.35, Vector3(0.74, 0.63, 0.63), STONE)
-			for end: float in [-1.0, 1.0]:
-				var corner: Vector3 = Vector3(side * 0.7, end * 1.85, 0)
-				var bar: Node3D = chunk(link, corner, Vector3(0.63, 1.42, 0.63), STONE)
-				bar.rotation.z = side * end * PI / 4
-			if i == 0:
-				chunk(link, Vector3.RIGHT * side * 1.2, Vector3(0.78, 0.32, 0.78), GOLD)
+		link.rotation.y = deg_to_rad(25.0) + (PI / 2 if i % 2 != 0 else 0.0)
 		if i == 0:
+			for side: float in [-1.0, 1.0]:
+				drum(Vector3.RIGHT * side * 1.2, 0.53, 0.34, GOLD, Vector3.UP, link)
 			_fracture = Node3D.new()
 			link.add_child(_fracture)
 			_fracture.hide()
 			for j: int in 3:
-				var at: Vector3 = Vector3(0.95 + 0.25 * j, 0.76 + 0.09 * (j % 2), 0.32)
+				var at: Vector3 = Vector3(0.98 + 0.22 * j, 0.76 + 0.09 * (j % 2), 0.387)
 				var crack: Node3D = chunk(_fracture, at, Vector3(0.38, 0.1, 0.09), COLD)
 				crack.rotation.z = -0.6 if j == 1 else 0.6
+
+
+## Sweep one round bar around two semicircles. The gap between their centres
+## leaves 3.9 m inside the link, the pitch of the hanging chain.
+func _forged_link() -> ArrayMesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_material(Finish.surface(IRON, false))
+	var steps: int = 18
+	var sides: int = 16
+	var count: int = 2 * (steps + 1)
+	for i: int in count:
+		var upper: bool = i <= steps
+		var angle: float = PI * (i % (steps + 1)) / steps + (0.0 if upper else PI)
+		var outward: Vector3 = Vector3(cos(angle), sin(angle), 0)
+		var centre: Vector3 = outward * 1.2 + Vector3.UP * (1.15 if upper else -1.15)
+		for j: int in sides:
+			var theta: float = TAU * j / sides
+			var normal: Vector3 = outward * cos(theta) + Vector3.BACK * sin(theta)
+			tool.set_normal(normal)
+			tool.add_vertex(centre + normal * 0.4)
+	for i: int in count:
+		var next: int = (i + 1) % count
+		for j: int in sides:
+			var k: int = (j + 1) % sides
+			for n: int in [i * sides + j, i * sides + k, next * sides + j,
+					next * sides + j, i * sides + k, next * sides + k]:
+				tool.add_index(n)
+	return tool.commit()
+
+
+func _jaw_casting(jaw: Node3D, side: float) -> void:
+	relief(Vector3(0, 0, 2.27), [Vector2(side * 4.6, -1.22), Vector2(side * 0.1, -1.22),
+			Vector2(-side * 0.72, -0.88), Vector2(-side * 2, -0.74),
+			Vector2(-side * 2, 0.79), Vector2(-side * 0.78, 0.98),
+			Vector2(-side * 0.18, 1.22), Vector2(side * 4.6, 1.22)], 4.52, DARK, jaw)
+	chunk(jaw, Vector3(side * 1.3, 0, 2.28), Vector3(6.6, 0.28, 0.12), GOLD)
+	chunk(jaw, Vector3(-side * 2, 0, 0), Vector3(0.066, 0.28, 4.6), GOLD)
+	for offset: float in [0.79, 3.81]:
+		chunk(jaw, Vector3(offset * side, 0, 2.35), Vector3(0.49, 2.4, 0.26), IRON)
+		for y: float in [-0.82, 0.0, 0.82]:
+			drum(Vector3(offset * side, y, 2.51), 0.128, 0.16, PATINA, Vector3.BACK, jaw)
+
+
+func _arcades() -> void:
+	var aperture: ArrayMesh = Route.arch_stones(1.28, 0.38, 0.88, 11)
+	for side: float in [-1.0, 1.0]:
+		var turn: Basis = Basis(Vector3.UP, -side * PI / 2)
+		for tier: float in [0.0, 6.4]:
+			for i: int in 8:
+				var origin: Vector3 = Vector3(side * 11.99, tier, -12.3 + i * 3.47)
+				var archway: MeshInstance3D = MeshInstance3D.new()
+				archway.mesh = aperture
+				archway.transform = Transform3D(turn, origin + Vector3.UP * 3.8)
+				add_child(archway)
+				var pier: Vector3 = origin + turn.x * 1.735
+				block(pier, Vector3(0.88, 10, 0.9), SLATE, turn)
+				block(pier + Vector3.UP * 3.71, Vector3(1.04, 0.36, 1.05), STONE, turn)
+				block(origin + Vector3.UP * 5.88, Vector3(3.49, 1.51, 0.91), DARK, turn)
+				block(origin + Vector3.UP * 6.4, Vector3(3.5, 0.23, 1.22), SLATE, turn)
+				if i % 2 == 0:
+					_lamp(pier + Vector3.UP * 2.27 + turn.z * 0.66, 7)
+				if tier == 0.0:
+					moss(pier + turn.z * 0.52 + Vector3.UP * 3.87, 0.71, 0.61, turn)

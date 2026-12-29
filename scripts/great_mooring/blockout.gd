@@ -1,8 +1,9 @@
 @tool
 extends Node3D
-## Room-scale blocks grouped by material. The geometry is disposable, the authored
-## subscene transforms and the wheel's axle are stable throughout the greybox.
+## Batch static details by finish. Keep collision independent of the painted trim.
 
+const Finish = preload("res://scripts/great_mooring/finish.gd")
+const CURRENT: Shader = preload("res://shaders/great_mooring/current.gdshader")
 const OAK: Color = Color("a27252")
 const END: Color = Color("6f4938")
 const BOARD: Color = Color("cc9968")
@@ -19,16 +20,7 @@ var _solid: StaticBody3D
 func _ready() -> void:
 	build()
 	for color: Color in _groups:
-		var surface: StandardMaterial3D = StandardMaterial3D.new()
-		surface.albedo_color = color
-		if color == Color("128e96"):
-			surface.emission_enabled = true
-			surface.emission = Color("087783")
-			surface.emission_energy_multiplier = 0.85
-		if color == GLOW:
-			surface.emission_enabled = true
-			surface.emission = color
-			surface.emission_energy_multiplier = 3.0
+		var surface: Material = coating(color)
 		var cube: BoxMesh = BoxMesh.new()
 		cube.material = surface
 		var batch: MultiMesh = MultiMesh.new()
@@ -39,6 +31,8 @@ func _ready() -> void:
 			var pose: Transform3D = _groups[color][i]
 			batch.set_instance_transform(i, pose)
 		var view: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		if surface is ShaderMaterial and (surface as ShaderMaterial).shader == CURRENT:
+			view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		view.multimesh = batch
 		add_child(view)
 	_groups.clear()
@@ -83,9 +77,7 @@ func drum(at: Vector3, radius: float, length: float, color: Color,
 	mesh.height = length
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
-	var surface: StandardMaterial3D = StandardMaterial3D.new()
-	surface.albedo_color = color
-	mesh.material = surface
+	mesh.material = Finish.surface(color, false)
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = mesh
 	view.transform = Transform3D(Basis(Quaternion(Vector3.UP, axis)), at)
@@ -98,11 +90,7 @@ func ring(at: Vector3, radius: float, normal: Vector3, holder: Node3D = self) ->
 	mesh.inner_radius = radius * 0.68
 	mesh.rings = 24
 	mesh.ring_segments = 8
-	var surface: StandardMaterial3D = StandardMaterial3D.new()
-	surface.albedo_color = GOLD
-	surface.metallic = 0.45
-	surface.roughness = 0.34
-	mesh.material = surface
+	mesh.material = Finish.surface(GOLD, false)
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = mesh
 	view.transform = Transform3D(Basis(Quaternion(Vector3.UP, normal)), at)
@@ -110,12 +98,69 @@ func ring(at: Vector3, radius: float, normal: Vector3, holder: Node3D = self) ->
 
 
 func _lamp(at: Vector3, reach: float) -> void:
-	block(at, Vector3(0.33, 0.59, 0.33), GLOW)
+	block(at, Vector3(0.32, 0.52, 0.32), GLOW)
 	for side: float in [-1.0, 1.0]:
-		block(at + Vector3.UP * side * 0.35, Vector3(0.45, 0.12, 0.45), IRON)
+		block(at + Vector3.UP * side * 0.29, Vector3(0.43, 0.07, 0.43), IRON)
+		block(at + Vector3.UP * side * 0.24, Vector3(0.36, 0.024, 0.36), GOLD)
+		for edge: float in [-1.0, 1.0]:
+			var corner: Vector3 = at + Vector3(side, 0, edge) * 0.163
+			block(corner, Vector3(0.038, 0.54, 0.038), IRON)
+	for i: int in 4:
+		var w: float = 0.46 - i * 0.088
+		block(at + Vector3.UP * (0.34 + i * 0.035), Vector3(w, 0.04, w), IRON)
+	block(at + Vector3.UP * 0.49, Vector3(0.085, 0.05, 0.085), GOLD)
 	var light: OmniLight3D = OmniLight3D.new()
 	light.position = at
 	light.light_color = Color("ffae56")
-	light.light_energy = 5.0
+	light.light_energy = 3.1
 	light.omni_range = reach
 	add_child(light)
+
+
+func coating(color: Color) -> Material:
+	if color not in [Color("56aba8"), Color("11889d"), Color("128e96"), Color("0c445b"), Color("0d394c"),
+			Color("17778d"), Color("57c8df"), Color("86dae3")]:
+		return Finish.surface(color)
+	var water: ShaderMaterial = ShaderMaterial.new()
+	water.shader = CURRENT
+	water.set_shader_parameter(&"body", color)
+	water.set_shader_parameter(&"cascade", color == Color("57c8df"))
+	var base: ShaderMaterial = Finish.surface(BOARD) as ShaderMaterial
+	water.set_shader_parameter(&"wash", base.get_shader_parameter(&"brush"))
+	return water
+
+
+## Clusters drape over the local front edge. Leaves share the static room batches.
+func moss(at: Vector3, width: float, drop: float, axes: Basis = Basis.IDENTITY) -> void:
+	var leaf: Color = Color("7d933b")
+	var shade: Color = Color("4b6229")
+	var count: int = maxi(3, ceili(width * 8))
+	for i: int in count:
+		var phase: float = i * 7.72 + at.x * 6.9 + at.z * 3.22
+		var x: float = width * ((i + 0.5) / count - 0.5)
+		var start: Vector3 = at + axes.x * x + axes.z * 0.024
+		var length: float = drop * (0.22 + 0.77 * pow(absf(sin(phase)), 6))
+		block(start - axes.z * 0.065, Vector3(0.17, 0.055, 0.24), shade, axes)
+		for j: int in maxi(2, ceili(length * 9)):
+			var side: float = -1.0 if j % 2 == 0 else 1.0
+			var point: Vector3 = start + axes * Vector3(0.046 * side, -j * 0.103, 0.04)
+			var tilt: Basis = Basis(Vector3.BACK, side * 0.61) * Basis(Vector3.RIGHT, -0.37)
+			var tint: Color = leaf if sin(phase + j) > 0 else shade
+			block(point, Vector3(0.075, 0.158, 0.022), tint, axes * tilt)
+
+
+func haze(at: Vector3, size: Vector2, density: float, axes: Basis = Basis.IDENTITY) -> void:
+	var mist: ShaderMaterial = ShaderMaterial.new()
+	mist.shader = preload("res://shaders/great_mooring/shaft_mist.gdshader")
+	mist.set_shader_parameter(&"density", density)
+	var paint: ShaderMaterial = Finish.surface(STONE) as ShaderMaterial
+	mist.set_shader_parameter(&"brush", paint.get_shader_parameter(&"brush"))
+	var plane: QuadMesh = QuadMesh.new()
+	plane.size = size
+	plane.material = mist
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = plane
+	view.position = at
+	view.basis = axes
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
