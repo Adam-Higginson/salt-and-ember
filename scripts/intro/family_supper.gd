@@ -108,6 +108,10 @@ func busy() -> bool:
 	return _adding or at_table()
 
 
+func learned_song() -> bool:
+	return _has(&"home_grans_song")
+
+
 func served() -> bool:
 	return _has(&"home_supper_served")
 
@@ -502,6 +506,8 @@ func _cook(player: Player3D) -> void:
 		_state.set_flag(&"home_supper_served")
 		_dinner = Dinner.new()
 		_dinner.rehearsal = rehearsal
+		if rehearsal:
+			_dinner.song_learned.connect(_state.set_flag.bind(&"home_grans_song"))
 		add_child(_dinner)
 		_dinner.serve(get_parent() as Node3D, player)
 		if rehearsal:

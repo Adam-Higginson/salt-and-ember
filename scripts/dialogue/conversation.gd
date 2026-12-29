@@ -61,7 +61,8 @@ const PREVIEW_CUES: Array[StringName] = [&"knife", &"shot", &"look", &"place", &
 		&"show", &"home", &"go", &"walk", &"send", &"lead", &"anim", &"mood", &"gaze", &"blink",
 		&"watch", &"play", &"start", &"queue", &"say", &"say_in", &"sound", &"muffle",
 		&"hush", &"lightning", &"rain", &"fade", &"title", &"evening", &"stage", &"wait",
-		&"sync", &"grave", &"leaping_fish", &"night", &"fog", &"beacon", &"skip_to"]
+		&"sync", &"grave", &"leaping_fish", &"night", &"fog", &"beacon", &"skip_to",
+		&"hum_together"]
 ## The cue that says how far a player's skip goes from here
 ## ([code]@skip_to island_wide[/code]): to that section and no further, once.
 ## The opening's legend has it, so skipping that leaves the film to be watched.

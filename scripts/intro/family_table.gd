@@ -1,5 +1,7 @@
 extends Node3D
 ## The meal leads into a player-paced story at the table.
+signal song_learned
+
 const Journal = preload("res://scripts/intro/supper_journal.gd")
 const Song = preload("res://scripts/intro/supper_song.gd")
 const SupperCamera = preload("res://scripts/intro/supper_camera.gd")
@@ -286,11 +288,12 @@ func _process(delta: float) -> void:
 		_talk.set_aside.connect(_aside)
 		_hud.show()
 		if rehearsal:
-			# Keep the original sections and camera cues up through Nell's harbour story.
+			# Stop after Clem hears the bell. The campaign continues at the window.
 			var original: DialogueTree = DialogueLibrary.find(&"family_table")
 			var meal: DialogueTree = original.duplicate(true) as DialogueTree
 			for step: DialogueStep in meal.steps:
-				if step.target == &"remember_song":
+				if step.cue == &"leave_table":
+					step.kind = DialogueStep.Kind.JUMP
 					step.target = DialogueStep.END
 			if not _talk.preview(meal, _player, null, DialogueTree.START, DialogueState.new()):
 				_finish()
@@ -497,7 +500,10 @@ func _cue(cue: StringName, _args: PackedStringArray) -> void:
 	add_child(layer)
 	_song = Song.new()
 	_song.shot_changed.connect(_shot)
-	_song.learned.connect(func() -> void: Game.dialogue.set_flag(&"home_grans_song"))
+	if rehearsal:
+		_song.learned.connect(song_learned.emit)
+	else:
+		_song.learned.connect(func() -> void: Game.dialogue.set_flag(&"home_grans_song"))
 	_song.finished.connect(_listen.bind(hold))
 	layer.add_child(_song)
 	_shot(&"song")

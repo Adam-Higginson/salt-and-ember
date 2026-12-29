@@ -249,7 +249,11 @@ func _use() -> void:
 		await supper.use_kitchen()
 		if supper.served():
 			safe = player.global_position
-			_write(DayPages.GRAN)
+			if supper.learned_song():
+				days.pages.write(DayPages.GRAN)
+				_write(DayPages.SONG)
+			else:
+				_write(DayPages.GRAN)
 			return
 		if not board.is_chopping():
 			safe = player.global_position

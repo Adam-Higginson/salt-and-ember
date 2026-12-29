@@ -1,5 +1,6 @@
 extends GameTestSuite
 
+const Song = preload("res://scripts/intro/supper_song.gd")
 const IslandRun = preload("res://scripts/first_voyage/island.gd")
 const OakOpening = preload("res://scripts/first_voyage/supper_watch.gd")
 
@@ -184,18 +185,41 @@ func _finish_supper(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> vo
 		await physics_ticks(runner, 6)
 	assert_bool(walk.talk.is_active()).is_true()
 	var reply: bool = false
-	for tick: int in 120:
+	var echoed: bool = false
+	var bell: bool = false
+	for tick: int in 320:
 		if not walk.talk.is_active():
 			break
 		reply = reply or walk.talk.choices_waiting() > 0
-		walk.talk.press()
-		await physics_ticks(runner, 3)
+		var song: Song = walk.supper._dinner._song
+		if song != null and song.shot == &"echo" and not echoed:
+			var push: InputEventAction = InputEventAction.new()
+			push.pressed = true
+			push.action = MusicBox.NOTES[1]
+			song._input(push)
+			walk.talk.press()
+			await physics_ticks(runner, 15)
+			assert_int(song.next).is_zero()
+			assert_bool(walk.supper.learned_song()).is_false()
+			for index: int in Song.NOTES:
+				push.action = MusicBox.NOTES[index]
+				song._input(push)
+			echoed = true
+		if walk.talk.section() == &"bell":
+			assert_bool(echoed).is_true()
+			bell = true
+		if walk.talk.is_waiting_for_player():
+			walk.talk.press()
+		await physics_ticks(runner, 4)
 	assert_bool(reply).is_true()
+	assert_bool(bell).is_true()
 	await physics_ticks(runner, 90)
 	assert_bool(walk.player.controls_enabled).is_true()
 	assert_bool(walk._load_checkpoint()).is_true()
 	assert_bool(walk.supper.served()).is_true()
 	assert_bool(walk.days.pages.written.has(DayPages.GRAN)).is_true()
+	assert_bool(walk.supper.learned_song()).is_true()
+	assert_bool(walk.days.pages.written.has(DayPages.SONG)).is_true()
 	assert_bool(walk.outing.active).is_false()
 
 

@@ -29,10 +29,15 @@
 9. Finish cutting and take the fillet. Approach Nell’s blue pot and add the fish.
    Reload, add the sprig and reload again. Check the pot remembers the simmer.
 10. Serve when the ring fills. Let the three settle at the table, read at your
-    own pace and answer Nell. Check the journal for Gran’s lantern. Reload and
+    own pace and answer Nell. After the scene check the journal for Gran’s lantern. Reload and
     check the meal stays served and the spyglass errand has not begun.
 
-The evening clock stays still. The rehearsal ends after the harbour story.
+11. Listen to Nell, then echo the highlighted directions at your own pace.
+    Try a wrong direction and wait. Clem joins on the last note. The flame
+    bends before the ship’s bell sounds. Advance Clem’s line and check Gran’s
+    song in the journal after a reload.
+
+The evening clock stays still. The rehearsal ends after the bell.
 Quitting at the table returns to the last kitchen checkpoint. Running the scene starts
 the opening again. Its checkpoints use a separate supper slot. Load from
 free play after lowering the glass.
