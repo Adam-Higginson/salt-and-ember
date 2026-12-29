@@ -179,7 +179,10 @@ def pose(P, flat, skin, low, kind, want):
     # Her lower teeth and tongue lie low behind the lip.
     opened = min(jaw * 2.5, 1)
     d[tooth & low] -= np.array([0, 5.0, 6.0]) * opened
-    d[tongue] -= np.array([0, 4.0, 1.0]) * opened
+    d[tongue] -= np.array([0, 7.0, 4.5]) * opened
+    if tongue.any():
+        d[tongue, 2] -= 0.45 * (z[tongue] - z[tongue].mean())
+        d[tongue, 0] += 0.25 * x[tongue]
     # Lips drawn in to an "oh" bring no teeth through their corners.
     d[tooth, 0] -= (0.16 * get("round") * x)[tooth]
     d[tooth, 1] -= (5.0 * get("round") * (ax / 35) ** 2)[tooth]
@@ -196,11 +199,24 @@ def build():
     face, eyes = human.build()
     what, low = _seen["what"], _seen["low"]
     assert len(what) == len(face.data.vertices), "the points were built in another order"
-    # The lining of her mouth faces the way it is seen from, into the mouth: the game doesn't draw backs.
+    # The lining faces into her mouth, all round: the game doesn't draw backs.
     lining = np.isin(what, ("mouth", "deep"))
+    middle = human.world(np.array([0, 45.0, MOUTH_Z]))
+    # Her tongue is a closed shape, and faces out from its own middle.
+    tongue = what == "tongue"
+    heart = np.mean([v.co for v in face.data.vertices if tongue[v.index]], axis=0)
+    turned = 0
     for polygon in face.data.polygons:
         if lining[list(polygon.vertices)].any():
+            way = middle - np.array(polygon.center)
+        elif tongue[polygon.vertices[0]]:
+            way = np.array(polygon.center) - heart
+        else:
+            continue
+        if np.array(polygon.normal) @ way < 0:
             polygon.flip()
+            turned += 1
+    print("PART the lining of her mouth:", turned, "faces turned round")
     # It goes dark straight behind the lips, so no light catches in the corners.
     layer = face.data.uv_layers[0].data
     dark = np.zeros(len(what), dtype=bool)
@@ -210,8 +226,18 @@ def build():
         dark[lips[1]] = True
         dark[lips[0][across > 0.80]] = True
         dark[np.nonzero((what == "deep") & (low == below))[0][:27]] = True
-    for loop in face.data.loops:
-        if dark[loop.vertex_index]:
-            layer[loop.index].uv = human.SWATCH["dark"]
+    for polygon in face.data.polygons:
+        inside = lining[list(polygon.vertices)].any()
+        for at in polygon.loop_indices:
+            point = face.data.loops[at].vertex_index
+            if dark[point]:
+                layer[at].uv = human.SWATCH["dark"]
+            elif tongue[point]:
+                # In the shade of her mouth, which no light in the game knows about.
+                layer[at].uv = human.SWATCH["gum"]
+            elif inside and what[point] == "skin":
+                # Where the lip turns in, or every colour between its place in the picture and
+                # the lining's would show along the edge.
+                layer[at].uv = human.SWATCH["lip"]
     face.data.update()
     return face, eyes

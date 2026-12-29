@@ -30,3 +30,14 @@ assemble.close_neck(face, body)
 for piece, kind in ((face, "face"), (eyes, "eyes"), (hair, "hair"), (body, "body")):
     assemble.hang(piece, rig, order, kind)
 assemble.export(rig, [face, eyes, hair, body], "nell", order)
+
+# Godot has to be told which bone is which, or her clothes and clips don't fit. The
+# answer is the same as for the Nell beside her: lent on the first build, and Godot adds its own id.
+settings = os.path.join(assemble.OUT, "nell.glb.import")
+theirs = os.path.join(assemble.OUT, "..", "nell_rebuilt", "nell.glb.import")
+if not os.path.exists(settings) and os.path.exists(theirs):
+    with open(theirs, encoding="utf-8") as f:
+        text = f.read()
+    kept = text[text.index("[params]"):]
+    with open(settings, "w", encoding="utf-8", newline="\n") as f:
+        f.write('[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n' + kept)
