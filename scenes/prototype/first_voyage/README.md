@@ -1,5 +1,7 @@
 # First Voyage · Woodland Bay · local preview
 
+[Planned opening: the stranded lantern](stranded-lantern.md) covers the seven proposed phases. The play instructions below describe the current build.
+
 ## Supper at the oak
 
 1. In this worktree, open `scenes/prototype/first_voyage/supper_watch.tscn` in
