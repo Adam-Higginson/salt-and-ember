@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://ui/chop_meter_bar.gd" id="13_chop"]
 [ext_resource type="Shader" path="res://shaders/hurt_overlay.gdshader" id="12_hurt_shader"]
 [ext_resource type="Script" path="res://ui/craft_feedback.gd" id="14_crafts"]
+[ext_resource type="Script" path="res://ui/stamina_ring.gd" id="15_stamina"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hurt"]
 shader = ExtResource("12_hurt_shader")
@@ -30,6 +31,11 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("11_hurt")
+
+[node name="StaminaRing" type="Control" parent="."]
+unique_name_in_owner = true
+mouse_filter = 2
+script = ExtResource("15_stamina")
 
 [node name="Toolbar" type="Control" parent="."]
 unique_name_in_owner = true

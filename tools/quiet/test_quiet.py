@@ -4,10 +4,13 @@
 
 CI runs this on Linux, where only the choices are tested: the window station is Windows' own.
 """
+import contextlib
+import io
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -133,6 +136,67 @@ class HiddenTest(unittest.TestCase):
         size = os.path.getsize(mark)
         time.sleep(0.5)
         self.assertEqual(size, os.path.getsize(mark))
+
+    def left_open(self, code):
+        '''A stand-in left open with --while, once it is up: (launcher, the file, what the game wrote).'''
+        flag, wrote = (os.path.join(self.folder.name, name) for name in ("open.txt", "wrote.txt"))
+        words = self.game("wrote = %r\n" % wrote + code)
+        launcher = subprocess.Popen([sys.executable, TOOL, "--while", flag] + words, env=self.around,
+                                    stdout=subprocess.PIPE, text=True)
+        until = time.time() + 20
+        while not (os.path.exists(flag) and os.path.exists(wrote)) and time.time() < until:
+            time.sleep(0.05)
+        self.assertTrue(os.path.exists(wrote), "the stand-in never started")
+        return launcher, flag, wrote
+
+    def test_one_left_open_that_closes_by_itself_leaves_what_it_started(self):
+        # godot-ai's server may be serving other editors.
+        inner = "import time\nfor _ in range(60):\n    open(%r, 'a').write('.')\n    time.sleep(0.05)"
+        launcher, flag, wrote = self.left_open(
+            "subprocess.Popen([sys.executable, '-c', %r %% wrote], stdin=subprocess.DEVNULL,\n"
+            "                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\ntime.sleep(1)\n" % inner)
+        self.assertEqual(0, launcher.wait(timeout=30))
+        self.assertFalse(os.path.exists(flag))
+        size = os.path.getsize(wrote)
+        time.sleep(0.5)
+        self.assertGreater(os.path.getsize(wrote), size)
+        launcher.communicate()
+
+    def test_one_left_open_that_will_not_close_is_stopped(self):
+        # A program with no window can't be asked, like an editor stuck on a question.
+        with mock.patch.object(quiet, "PATIENCE", 0.5):
+            flag = os.path.join(self.folder.name, "open.txt")
+            game = quiet.Hidden(self.game("time.sleep(60)"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            threading.Timer(1.0, lambda: os.remove(flag)).start()
+            began = time.time()
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                quiet.stay_while(game, flag)
+        self.assertLess(time.time() - began, 20)
+        self.assertIn("was stopped", said.getvalue())
+
+    def test_an_editor_is_asked_to_close_after_the_game_it_plays(self):
+        # Like Godot's, this one won't close while its game is open.
+        flag, up = (os.path.join(self.folder.name, name) for name in ("open.txt", "up.txt"))
+        game = "import tkinter\nwindow = tkinter.Tk()\nwindow.update()\nopen(%r, 'w').close()\nwindow.mainloop()" % up
+        editor = ("import subprocess, sys, tkinter\nwindow = tkinter.Tk()\n"
+                  "game = subprocess.Popen([sys.executable, '-c', %r])\n"
+                  "window.protocol('WM_DELETE_WINDOW', lambda: None if game.poll() is None else window.destroy())\n"
+                  "window.mainloop()\nsys.exit(7)\n" % game)
+
+        def close_once_up():
+            until = time.time() + 20
+            while not os.path.exists(up) and time.time() < until:
+                time.sleep(0.05)
+            os.remove(flag)
+
+        with mock.patch.object(quiet, "PATIENCE", 5.0):
+            hidden = quiet.Hidden([sys.executable, "-c", editor], plain=True,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            threading.Thread(target=close_once_up).start()
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(7, quiet.stay_while(hidden, flag))
+        self.assertTrue(os.path.exists(up), "the game never opened")
+        self.assertEqual("", said.getvalue())
 
     def test_a_missing_godot_is_said_plainly(self):
         done = subprocess.run([sys.executable, TOOL, "C:/nowhere/godot.exe"], capture_output=True, text=True,
