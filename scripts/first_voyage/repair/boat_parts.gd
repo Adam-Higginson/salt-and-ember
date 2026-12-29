@@ -23,7 +23,10 @@ func build() -> void:
 			model.set_surface_override_material(0, hull_finish)
 	add_child(caulk)
 	add_child(fork)
-	board = art(TREAD, Vector3(0.70, -0.015, -0.56), Vector3(0.27, 0.05, 0.76), 0)
+	var plank := art(TREAD, Vector3(0.70, -0.015, -0.56), Vector3(0.27, 0.05, 0.76), 0)
+	board = plank
+	if plank.model == null:
+		board = box(Vector3(0.67, 0.08, -0.56), Vector3(0.27, 0.05, 0.76), oak)
 	board.rotation = Vector3(0, 0.2, 1.34)
 	var seam := Vector3(0.661, 0.052, 0.72)
 	rod(seam - Vector3(0.0, 0, 0.26), seam + Vector3(-0.08, 0, 0.32),

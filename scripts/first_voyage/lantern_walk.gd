@@ -19,6 +19,8 @@ var tinderbox: bool = false
 var viewing: bool = false
 var _return_camera: Camera3D
 var _slot: int = 0
+var _interest: int = -1
+var _missed_at := Vector3.INF
 var _gate_hint: bool = false
 var _busy: bool = false
 var _ashore: bool = false
@@ -139,8 +141,12 @@ func _physics_process(delta: float) -> void:
 				_sound_horn()
 			if stage == Stage.SIGHTED:
 				_suggest()
-			else:
+			elif not _missed_at.is_finite():
 				_offer_glass()
+			elif here.distance_to(_missed_at) > 3.0:
+				_report()
+		else:
+			_missed_at = Vector3.INF
 		return
 	if _at_gate() and not _gate_hint:
 		_gate_hint = true
@@ -188,8 +194,17 @@ func _offer_glass() -> void:
 	if choice == 0:
 		_watch()
 	elif choice == 1:
-		_sighted()
-		_suggest()
+		_report(false)
+
+
+func _report(explain: bool = true) -> void:
+	if explain:
+		_busy = true
+		await _say(&"report")
+		_busy = false
+	shoal.settle(true)
+	_sighted()
+	_suggest()
 
 
 func _watch() -> void:
@@ -252,6 +267,7 @@ func _input(event: InputEvent) -> void:
 		if stage == Stage.SIGHTED:
 			_suggest()
 		elif stage == Stage.HORN:
+			_missed_at = player.global_position
 			notes.tell("Clem’s still watching the white rocks. Ask for another look.")
 
 
@@ -263,7 +279,7 @@ func _local_action() -> String:
 		return ""
 	var here: Vector3 = player.global_position
 	var local: Vector3 = room.to_local(here)
-	if stage == Stage.HORN and (here.distance_to(hut.lookout_station()) < 2.6 or \
+	if stage == Stage.HORN and (_missed_at.is_finite() or here.distance_to(hut.lookout_station()) < 2.6 or \
 			local.distance_to(Hut.Den.TABLE) < 2.1):
 		return "Look for the seventh ship"
 	if stage == Stage.SIGHTED:
@@ -365,7 +381,7 @@ func _use() -> void:
 				elif not hull.is_discovered():
 					_say(&"path")
 				else:
-					_say(&"fixed" if hull.is_repaired() else Repairs.PARTS[_slot])
+					_say(&"fixed" if hull.is_repaired() else Repairs.PARTS[_interest if _interest >= 0 else _slot])
 			else:
 				super()
 		_:
@@ -417,12 +433,15 @@ func _inspect() -> void:
 			notes.tell("That %s is holding." % Repairs.LABELS[index])
 			return
 	if kit.fit(index):
+		if _interest == index:
+			_interest = -1
 		hull._refresh()
 		parts.refresh(kit.fitted)
 		clem.head.say_now("I’ll hold her steady. There!" if not kit.ready() else "She floats!")
 		notes.tell("Fitted the %s." % Repairs.LABELS[index])
 	else:
 		kit.inspect(index)
+		_interest = index
 		_busy = true
 		_look_in()
 		await _say(Repairs.PARTS[index])
@@ -450,6 +469,8 @@ func _lead() -> String:
 	for i: int in 3:
 		if hull.repairs.loose & (1 << i):
 			return "Take the %s to our boat" % Repairs.LABELS[i]
+	if _interest >= 0:
+		return Repairs.CLUES[_interest]
 	for i: int in 3:
 		if (hull.repairs.seen & ~hull.repairs.fitted) & (1 << i):
 			return Repairs.CLUES[i]
@@ -476,7 +497,7 @@ func _save() -> void:
 	if not _ready_to_play or _busy:
 		return
 	book.sections["stranded"] = {"stage": stage, "hung": hung, "tin": tinderbox,
-			"slot": _slot, "ashore": _ashore, "at_chart": _at_chart}
+			"slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
 	super()
 
 
@@ -487,6 +508,9 @@ func _load_checkpoint() -> bool:
 	stage = saved.get("stage", Stage.CHART)
 	hung = saved.get("hung", false)
 	tinderbox = saved.get("tin", false)
+	_missed_at = Vector3.INF
+	_interest = saved.get("interest", -1)
+	_interest = clampi(_interest, -1, 2)
 	_slot = saved.get("slot", 0)
 	_slot = clampi(_slot, 0, 2)
 	_ashore = saved.get("ashore", false)

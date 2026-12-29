@@ -70,6 +70,7 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	run.talk.press()
 	await _finish(runner, run.talk)
 	assert_int(run.hull.repairs.seen).is_equal(2)
+	assert_int(run._interest).is_equal(1)
 	assert_bool(run.days.pages.written.has(DayPages.LEADS[1])).is_true()
 	assert_bool(run.days.pages.written.has(DayPages.LEADS[0])).is_false()
 	run._use()
@@ -78,6 +79,25 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_int(run.hull.repairs.loose).is_zero()
 	assert_bool(run.parts.caulk.visible).is_true()
 	assert_bool(run.hull.is_repaired()).is_false()
+	# Exercise the other branch from before the horn. Missing the glass must
+	# still put a visible object in the world, without a save/reload.
+	run.stage = run.Stage.CHART
+	run.shoal.settle(false)
+	run._place(run._outbound[2])
+	await physics_ticks(runner, 5)
+	assert_int(run.stage).is_equal(run.Stage.HORN)
+	assert_bool(run.talk.is_active()).is_true()
+	for tick: int in 30:
+		if run.talk.choices_waiting() > 0:
+			break
+		run.talk.press()
+		await physics_ticks(runner, 2)
+	run.talk.move_choice(1)
+	run.talk.press()
+	await _finish(runner, run.talk)
+	assert_bool(run.shoal.lantern.visible).is_true()
+	assert_int(run.stage).is_equal(run.Stage.BEACH)
+	assert_bool(run.viewing).is_false()
 
 
 func _finish(runner: GdUnitSceneRunner, talk: Conversation) -> void:

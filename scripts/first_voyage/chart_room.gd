@@ -23,7 +23,10 @@ func build() -> void:
 	for side: int in [-1, 1]:
 		var pin := Vector3(side * 0.43, 0, -0.245)
 		rod(pin, pin + Vector3.UP * 0.024, 0.022, brass).reparent(chart, false)
-	tin = art(BOX, TIN, Vector3(0.27, 0.15, 0.18), 0.12, Color("ffc77b"))
+	var case_model := art(BOX, TIN, Vector3(0.27, 0.15, 0.18), 0.12, Color("ffc77b"))
+	tin = case_model
+	if case_model.model == null:
+		tin = box(TIN + Vector3.UP * 0.075, Vector3(0.27, 0.15, 0.18), brass)
 	add_child(recipe)
 	recipe.position = RECIPE
 	recipe.rotation.y = -0.23
