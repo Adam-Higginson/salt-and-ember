@@ -1,6 +1,9 @@
 @tool
 extends "res://scripts/great_mooring/blockout.gd"
 
+const PIER: String = "res://assets/third_party/tripo/great_mooring/bearingpier.glb"
+
+@export var hall_assembly: bool = false
 @export var restored_preview: bool = false
 
 var _spray: Array[CPUParticles3D] = []
@@ -12,7 +15,7 @@ var _last_angle: float = 0.0
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	if restored_preview and OS.is_debug_build():
+	if restored_preview and (hall_assembly or OS.is_debug_build()):
 		_rotor.rotate_z(-delta * 0.19)
 	var turning: bool = not is_equal_approx(_last_angle, _rotor.rotation.z)
 	_last_angle = _rotor.rotation.z
@@ -27,6 +30,9 @@ func build() -> void:
 	for side: float in [-1.0, 1.0]:
 		var facing: Basis = Basis(Vector3.UP, PI if side < 0 else 0.0)
 		var foot: Vector3 = facing.z * 6.62
+		if hall_assembly and prop(PIER, foot + Vector3.DOWN * 2.38,
+				Vector3.ONE * 7.7, facing.get_euler().y - PI / 2.0):
+			continue
 		for course: int in 12:
 			_course(foot, course)
 		_bearing(foot, facing)

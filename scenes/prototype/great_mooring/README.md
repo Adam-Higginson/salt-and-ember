@@ -1,4 +1,13 @@
-# Mill Hall greybox (#1180)
+# Mill Hall (#1180)
+
+For the playable arrival, open `expedition.tscn`, select Expedition and set
+**Preview Room** to 2. Run the current scene. The view at the waterfall
+entrance leaves the camera free to orbit. Set the preview back to 0 after
+testing.
+
+The private Studio pack under `assets/third_party/tripo/great_mooring/`
+provides the wheel, piers, trestle, arcade, doors, bridge and cavern ledges.
+Without it the room uses the earlier geometry.
 
 Open `great_mooring.tscn` in this folder and run the current scene. Walk out to
 the junction, circle the wheel, try both gates, check the lift and walk back.
@@ -31,10 +40,10 @@ sluice machinery occupy part of the final approach while closed.
 
 ## Room 09 clearance
 
-`Below09` at (0, −7, 0) marks the water surface directly below the axle.
-Its yaw matches the wheel (−0.72 radians). The axle is at (0, 3, 0).
+`Below09` at (-0.82, -7, 0.67) is the alignment marker below the axle.
+Its yaw matches the wheel (-0.57 radians). The axle is at (-0.82, 3.66, 0.67).
 Reserve a cylinder of radius 10.54 and half-width 2.56 along wheel-local Z
-for the turning rim and bolts, plus the hub out to ±3 and the axle out to ±7.75 and fixed piers at ±6.25.
-The inner rail radius is 11.7. Keep the lower chamber open around the piers
-and supports. The pool is a temporary surface, with no underwater traversal.
-The lower room should use this same wheel. Preserve the standalone test scene.
+for the turning rim, plus the hub out to 3 and the axle out to 7.88 on each side.
+The fixed bearing piers are at 6.62 on either side along that axis. The inner
+rail radius is 11.7. The lower chamber still uses the earlier rotor and cradle
+spacing. Only Mill Hall enables **Hall Assembly** on the shared wheel scene.

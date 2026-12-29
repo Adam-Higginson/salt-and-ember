@@ -3,6 +3,7 @@ extends "res://scripts/great_mooring/blockout.gd"
 ## The two service doors share stonework. The bolt pattern on the knocker
 ## plate picks out a wave on the water side and a scale on the weight side.
 
+const PORTAL: String = "res://assets/third_party/tripo/great_mooring/milldoor.glb"
 const SPRING: float = 3.45
 const OPENING: float = 1.96
 
@@ -15,6 +16,30 @@ func build() -> void:
 	# Dark, recessed backing. The planks extend just under the arch stones.
 	block(Vector3(0, 3.05, -1.59), Vector3(6.6, 6.3, 0.42), DARK)
 	barrier(Vector3(0, 2.5, -1.49), Vector3(4.5, 5, 0.5))
+	# The detached arch face spans local X 0.111 to 0.267. Recess it
+	# against the existing threshold, with its ring just proud of the stone.
+	var door: Node3D = prop(PORTAL, Vector3(0, 3.03, -1.49), Vector3(6.12, 6.12, 7.7), -PI / 2.0)
+	if door:
+		for child: Node in door.find_children("*", "MeshInstance3D", true, false):
+			var leaf: MeshInstance3D = child as MeshInstance3D
+			var wood: StandardMaterial3D = leaf.get_active_material(0) as StandardMaterial3D
+			if wood:
+				var aged: StandardMaterial3D = wood.duplicate() as StandardMaterial3D
+				aged.albedo_color = Color("b2e0dd")
+				leaf.material_override = aged
+		for side: float in [-1.0, 1.0]:
+			var post: Vector3 = Vector3(side * 2.32, 2.65, -0.14)
+			barrier(post, Vector3(0.78, 5.3, 1.87))
+			block(post + Vector3(side * 0.61, 0.39, -0.75), Vector3(1.92, 6.42, 1.46), DARK)
+			var bracket: Vector3 = post + Vector3(-side * 0.13, 0.55, 0.44)
+			block(bracket, Vector3(0.11, 0.12, 1.47), IRON)
+			block(bracket - Vector3.BACK * 0.37, Vector3(0.16, 0.47, 0.15), IRON)
+			_lamp(bracket + Vector3(0, -0.74, 0.55), 8.0, 1.26)
+		# Keep the two knocker codes readable on the modelled leaf.
+		for i: int in 5:
+			var rise: float = (0.05 if i % 2 == 0 else -0.05) if sluice else 0.0
+			block(Vector3((i - 2) * 0.134, 3.65 + rise, 0.02), Vector3(0.08, 0.08, 0.07), GOLD)
+		return
 	# Retain the rounded plank tops behind the fitted leaf under the arch.
 	fit(MODEL_GATE, Vector3(0, 1.84, -1.13), Vector3(3.94, 3.72, 0.38))
 	var width: float = 2.0 * OPENING / 13.0

@@ -6,6 +6,12 @@ const LOFT: Vector3 = Vector3(11.4, 5.5, 8.4)
 const SIGNAL: Vector3 = Vector3(11.8, 5.5, 5.1)
 const QUAY: Vector3 = Vector3(6.75, 0, 11.69)
 const HOOK: Vector3 = LOFT + Vector3.UP * 2.4
+const ENTRY_ZOOM: float = 5.16
+const ENTRY_PITCH: float = 4.75
+
+var _framed: bool = false
+var _old_view: Vector3
+var _old_lens: float
 var _fires: Node3D
 var _gates: Array[Vector3] = []
 
@@ -24,22 +30,61 @@ func build() -> void:
 		spawn = Vector3(0.04, 0, 17.6)
 	spawn.y = 0.04
 	_gallery()
+	lamp(Vector3(0.74, 1.55, 16.94), Color("ffb553"), 3.6, 1.2)
 	if _solo():
 		look = HOOK
 	var wheel: Wheel = hall.get_node("GreatWaterwheel") as Wheel
 	wheel.restored_preview = done("restored") or (done("sluices") and done("balance"))
 	if done("sluices"):
-		var stream: Color = Color("128e96")
-		block(Vector3(-10.4, 15, -1.5), Vector3(22, 0.28, 2.74), stream)
-		for i: int in 9:
-			var point: Vector3 = Vector3(0.68, 14, -2.7 + 0.3 * i)
-			block(point, Vector3(0.28, 2.2, 0.3), stream)
-			span(point + Vector3.DOWN, point + Vector3(6.6, -6, 4), 0.17, 0.23, stream)
+		_feed_wheel(wheel)
 	if done("restored"):
 		lamp(Vector3(0, 3.5, 24), Color("ffe0a0"), 11, 6)
 
 
+func _feed_wheel(wheel: Wheel) -> void:
+	# Keep the stream on the outside of the rim as the buckets pass through it.
+	var stream: Color = Color("128e96")
+	block(Vector3(-10.4, 15.76, -1.5), Vector3(22, 0.24, 2.74), stream)
+	for i: int in 10:
+		var offset: float = (i - 4.5) * 0.27
+		var lip: Vector3 = Vector3(0.53, 15.75, -1.5 + offset)
+		var angle: float = 0.31 + 0.025 * sin(i * 2.8)
+		var contact: Vector3 = wheel.transform * Vector3(
+				10.35 * sin(angle), 10.35 * cos(angle), offset - 0.42)
+		var last: Vector3 = lip
+		for j: int in range(1, 7):
+			var t: float = j / 6.0
+			var flow: Vector3 = lip.lerp(contact, t)
+			flow.y = lerpf(lip.y, contact.y, t * t)
+			span(last, flow, 0.31, 0.16, stream)
+			last = flow
+
+
+func _exit_tree() -> void:
+	if not _framed or not is_instance_valid(player):
+		return
+	var rig: CameraRig = player.camera_rig
+	if not is_instance_valid(rig):
+		return
+	rig._own_fov = _old_lens
+	rig.height = _old_view.y
+	if is_equal_approx(rig.zoom, ENTRY_ZOOM):
+		rig.zoom = _old_view.z
+	if is_equal_approx(rig.pitch, deg_to_rad(ENTRY_PITCH)):
+		rig.pitch = _old_view.x
+
+
 func arrived() -> void:
+	# Let the player orbit immediately. Only frame the first approach from the falls.
+	if previous in [0, 1] and not done("restored") and not _solo():
+		var rig: CameraRig = player.camera_rig
+		_old_view = Vector3(rig.pitch, rig.height, rig.zoom)
+		_framed = true
+		_old_lens = rig._own_fov
+		rig._own_fov = 62.5
+		rig.height = 2.24
+		rig.pitch = deg_to_rad(ENTRY_PITCH)
+		rig.zoom = ENTRY_ZOOM
 	if _solo():
 		equip()
 		say("The old signal lamps look out over the lake.", 5.0)
@@ -80,19 +125,30 @@ func _gallery() -> void:
 	block(Vector3(11.7, 5.29, 6.7), Vector3(4.6, 0.42, 5), BOARD, Basis.IDENTITY, true)
 	for side: float in [-1, 1]:
 		var edge: Vector3 = Vector3(11.7 + side * 2.23, 5.5, 6.7)
-		span(edge + Vector3(0, 1, -2.5), edge + Vector3(0, 1, 2.5), 0.15, 0.15, OAK)
-		for dz: float in [-2.4, 0, 2.4]:
-			block(edge + Vector3(0, 0.5, dz), Vector3(0.18, 1.2, 0.18), END)
-		span(edge + Vector3(0, 0.52, -2.5), edge + Vector3(0, 0.52, 2.5), 0.1, 0.1, END)
-		span(edge + Vector3(0, -0.48, -2.45), edge + Vector3(0, -0.48, 2.45), 0.3, 0.36, OAK)
-		for dz: float in [-2.32, 2.32]:
-			block(edge + Vector3(0, 0.96, dz), Vector3(0.22, 0.09, 0.24), IRON)
+		if not fit(MODEL_RAIL, edge + Vector3.UP * 0.5, Vector3(5.0, 1.14, 0.22),
+				Basis(Vector3.UP, PI / 2.0)):
+			span(edge + Vector3(0, 1, -2.5), edge + Vector3(0, 1, 2.5), 0.15, 0.15, OAK)
+			for dz: float in [-2.4, 0, 2.4]:
+				block(edge + Vector3(0, 0.5, dz), Vector3(0.18, 1.2, 0.18), END)
+			span(edge + Vector3(0, 0.52, -2.5), edge + Vector3(0, 0.52, 2.5), 0.1, 0.1, END)
+			span(edge + Vector3(0, -0.48, -2.45), edge + Vector3(0, -0.48, 2.45), 0.3, 0.36, OAK)
+			for dz: float in [-2.32, 2.32]:
+				block(edge + Vector3(0, 0.96, dz), Vector3(0.22, 0.09, 0.24), IRON)
+		fit(MODEL_SPOKE, edge + Vector3.DOWN * 0.37, Vector3(0.29, 5.2, 0.4),
+				Basis(Vector3.RIGHT, PI / 2.0))
 		barrier(edge + Vector3.UP, Vector3(0.12, 2, 5))
 		block(edge + Vector3(0, 5, -2.4), Vector3(0.24, 10, 0.24), IRON)
 	barrier(Vector3(11.7, 6.5, 4.23), Vector3(4.6, 2, 0.16))
 	ring(HOOK, 0.82, Vector3.BACK)
 	block(HOOK + Vector3.UP * 1.35, Vector3(0.16, 1.45, 0.16), IRON)
-	block(HOOK + Vector3.UP * 2, Vector3(5, 0.38, 0.4), OAK)
+	var jib: Vector3 = HOOK + Vector3.UP * 2
+	if not fit(MODEL_SPOKE, jib, Vector3(0.42, 5.2, 0.46), Basis(Vector3.BACK, PI / 2.0)):
+		block(jib, Vector3(5, 0.38, 0.4), OAK)
+	for side: float in [-1, 1]:
+		var anchor: Vector3 = jib + Vector3(side * 2.2, 0, 0)
+		fit(MODEL_SPOKE, anchor + Vector3(0, 0, -1.96), Vector3(0.32, 4.1, 0.36),
+				Basis(Vector3.RIGHT, PI / 2.0))
+		drum(anchor + Vector3.UP * 3.8, 0.048, 7.6, IRON)
 	drum(SIGNAL + Vector3.UP * 0.55, 0.44, 1.1, END)
 	ring(SIGNAL + Vector3.UP * 1.16, 0.71, Vector3.UP)
 	_fires = Node3D.new()

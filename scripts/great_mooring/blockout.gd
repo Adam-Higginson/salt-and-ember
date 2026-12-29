@@ -129,8 +129,8 @@ func ring(at: Vector3, radius: float, normal: Vector3, holder: Node3D = self) ->
 	holder.add_child(view)
 
 
-func _lamp(at: Vector3, reach: float) -> void:
-	var model: Node3D = prop(MODEL_LANTERN, at + Vector3.UP * 0.09, Vector3.ONE * 0.9)
+func _lamp(at: Vector3, reach: float, size: float = 0.9) -> void:
+	var model: Node3D = prop(MODEL_LANTERN, at + Vector3.UP * 0.09, Vector3.ONE * size)
 	if model:
 		for child: Node in model.find_children("*", "MeshInstance3D", true, false):
 			var mesh: MeshInstance3D = child as MeshInstance3D

@@ -4,6 +4,9 @@ extends "res://scripts/great_mooring/blockout.gd"
 ## at the rock roof, leaving the galleries recessed in the wall.
 
 const Portal = preload("res://scripts/great_mooring/route.gd")
+const FLUME: String = "res://assets/third_party/tripo/great_mooring/millflume.glb"
+const ARCADE: String = "res://assets/third_party/tripo/great_mooring/millbay.glb"
+const CLIFF: String = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
 const UPPER_FLOOR: float = 6.55
 
 
@@ -19,6 +22,8 @@ func build() -> void:
 			block(axes.z * 22.0 + Vector3.UP * 6, Vector3(4.55, 32, 1.6), DARK, axes, true)
 		else:
 			block(axes.z * 22.0 + Vector3.UP * 14, Vector3(4.55, 16, 1.6), DARK, axes)
+		if ResourceLoader.exists(CLIFF):
+			continue
 		# A faceted wall rising away from the parapet, clad in dark rock.
 		for j: int in 3:
 			var h: float = sin(3.8 * i + 4.3 * j)
@@ -28,7 +33,10 @@ func build() -> void:
 		if i % 3 == 1:
 			moss(axes.z * 19.6 + Vector3.UP * 14.3, 2.4, 1.64, axes.rotated(Vector3.UP, PI))
 	block(Vector3.UP * 23, Vector3(48, 1, 48), DARK)
-	_ceiling()
+	if ResourceLoader.exists(CLIFF):
+		_overhang()
+	else:
+		_ceiling()
 	_arcade(false)
 	_arcade(true)
 	_entrance()
@@ -36,7 +44,25 @@ func build() -> void:
 	_aqueduct()
 
 
+func _overhang() -> void:
+	# Irregular ledges break up the round masonry above the second storey.
+	for i: int in 16:
+		var angle: float = TAU * i / 16.0
+		var out: Vector3 = Vector3.BACK.rotated(Vector3.UP, angle)
+		var at: Vector3 = out * (19.8 + 0.73 * sin(i * 5.3))
+		at.y = 15.99 + 0.6 * cos(i * 1.83)
+		prop(CLIFF, at, Vector3.ONE * (11.7 + 1.1 * sin(i * 3.8)), angle + i * 1.37)
+	for i: int in 9:
+		var angle: float = TAU * i / 9.0
+		var at: Vector3 = Vector3.BACK.rotated(Vector3.UP, angle) * 10.7
+		at.y = 20.39 + sin(i * 2.5)
+		prop(CLIFF, at, Vector3.ONE * 11.9, angle + 0.8 * i)
+
+
 func _arcade(upper: bool) -> void:
+	if upper and ResourceLoader.exists(ARCADE):
+		_upper_walk()
+		return
 	# The lower bays line up with the four doors. The upper arches have a
 	# tighter rhythm and share an uninterrupted maintenance walk.
 	var count: int = 32 if upper else 24
@@ -94,6 +120,20 @@ func _arcade(upper: bool) -> void:
 			_lamp(niche, 4.2)
 
 
+func _upper_walk() -> void:
+	# A deeper ledge on the workshop side pushes the lanterns out of shadow.
+	for i: int in 13:
+		var angle: float = TAU * i / 13.0
+		var inward: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, angle)
+		var centre: Vector3 = -inward * (20.09 + sin(i * 4.1) * 0.18)
+		centre.y = 8.91
+		prop(ARCADE, centre, Vector3.ONE * 10.17, angle + PI / 2)
+		if i % 3 != 1:
+			var lantern: Vector3 = centre + inward * 1.72 + Vector3.DOWN * 0.25
+			_lamp(lantern, 5.4)
+			drum(lantern + Vector3.UP * 1.27, 0.025, 1.42, IRON)
+
+
 func _railing(axes: Basis, lip: Vector3, step: float) -> void:
 	var length: float = 2.0 * 18.83 * tan(step * 0.5)
 	var centre: Vector3 = lip - axes.z * 0.28
@@ -111,14 +151,14 @@ func _entrance() -> void:
 	for side: float in [-1.0, 1.0]:
 		block(Vector3(side * 5.68, 2.8, 23.7), Vector3(2, 6, 7), STONE, Basis.IDENTITY, true)
 		block(Vector3(side * 3.46, -1.59, 23), Vector3(2.96, 3.14, 8.26), DARK)
-		var post: Vector3 = Vector3(side * 3.57, 0, 19.3)
+		var post: Vector3 = Vector3(side * 3.76, 0, 19.0)
 		if not prop(MODEL_OAK, post + Vector3.UP * 2.9, Vector3(3.46, 5.8, 3.6)):
 			block(post + Vector3.UP * 2.9, Vector3(0.51, 5.8, 0.56), OAK)
 		block(post + Vector3.UP * 0.28, Vector3(0.59, 0.62, 0.61), DARK)
 		block(post + Vector3.UP * 0.64, Vector3(0.54, 0.14, 0.58), IRON)
 		moss(post + Vector3(0, 0.59, 0.3), 0.42, 0.23)
 		moss(post + Vector3(-side * 0.17, 1.23, 0.31), 0.31, 0.4)
-		for y: float in [1.14, 2.97, 4.24]:
+		for y: float in [0.92, 4.24]:
 			var belt: Vector3 = post + Vector3.UP * y
 			block(belt, Vector3(0.55, 0.178, 0.6), IRON)
 			for edge: float in [-1, 1]:
@@ -126,9 +166,9 @@ func _entrance() -> void:
 				block(bolt, Vector3(0.052, 0.052, 0.03), GOLD, Basis(Vector3.BACK, 0.78))
 				block(belt + Vector3(-side * 0.276, 0, edge * 0.17),
 						Vector3(0.033, 0.062, 0.062), GOLD, Basis(Vector3.RIGHT, 0.78))
-		span(post + Vector3.UP * 4.28, Vector3(side * 2.36, 5.5, 19.3), 0.42, 0.4, OAK)
+		span(post + Vector3.UP * 4.28, Vector3(side * 2.36, 5.5, 19.0), 0.42, 0.4, OAK)
 		# The eyelets stand proud of the post so the light picks up their silhouettes.
-		var hook: Vector3 = Vector3(side * 3.42, 3.51, 19.63)
+		var hook: Vector3 = Vector3(side * 3.56, 3.48, 19.33)
 		block(hook + Vector3(0, 0.135, -0.055), Vector3(0.104, 0.165, 0.14), GOLD)
 		drum(hook + Vector3(0, 0.16, 0.025), 0.022, 0.036, IRON, Vector3.BACK)
 		ring(hook, 0.221, Vector3.BACK)
@@ -165,6 +205,9 @@ func _routes() -> void:
 
 
 func _aqueduct() -> void:
+	# Align the lip with the sluice stream and leave the wheel free underneath.
+	if prop(FLUME, Vector3(-10.38, 6.79, -1.50), Vector3.ONE * 21.9, -PI / 2.0):
+		return
 	block(Vector3(-10.5, 14.13, -1.5), Vector3(22, 0.42, 3.2), END)
 	for side: float in [-1.0, 1.0]:
 		for panel: int in 8:

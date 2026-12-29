@@ -2,6 +2,7 @@
 extends "res://scripts/great_mooring/blockout.gd"
 ## The same chords set the deck edges, posts, and continuous guard colliders.
 
+const BRIDGE: String = "res://assets/third_party/tripo/great_mooring/millbridge.glb"
 const COUNT: int = 48
 const RADIUS: float = 13.5
 const HALF: float = 1.8
@@ -38,6 +39,14 @@ func _bridge(index: int, end: float) -> void:
 	var axes: Basis = Basis(Vector3.UP, TAU * index / COUNT)
 	var start: float = 15.0
 	var center: Vector3 = axes.z * ((start + end) * 0.5)
+	# The rail and deck are one mesh. Its walking surface is 0.049 below
+	# the origin in model space. Keep the collision continuous at both joins.
+	if index == 0 and _entry_span(center):
+		barrier(center + Vector3.DOWN * 0.24, Vector3(4.0, 0.48, end - start), axes)
+		for side: float in [-1.0, 1.0]:
+			barrier(center + Vector3(side * 1.99, 0.93, 0), Vector3(0.14, 1.94, 12.06))
+		barrier(axes.z * end + Vector3.UP * 1.5, Vector3(4.2, 3.0, 0.3), axes)
+		return
 	var panels: int = ceili((end - start) / 3.0)
 	var length: float = (end - start) / panels
 	for i: int in panels:
@@ -85,3 +94,21 @@ func _rail(a: Vector3, b: Vector3) -> void:
 	var axes: Basis = Basis.looking_at(b - a)
 	barrier((a + b) * 0.5 + Vector3.UP * 0.93, Vector3(0.14, 1.94, a.distance_to(b) + 0.06),
 			axes)
+
+
+func _entry_span(center: Vector3) -> bool:
+	var span_model: Node3D = prop(BRIDGE, center + Vector3.UP * 0.372,
+			Vector3(12.0, 7.6, 12.45), PI / 2.0)
+	if not span_model:
+		return false
+	# The oak at the mouth of the cave is dark with spray.
+	for child: Node in span_model.find_children("*", "MeshInstance3D", true, false):
+		var wood: MeshInstance3D = child as MeshInstance3D
+		var base: StandardMaterial3D = wood.get_active_material(0) as StandardMaterial3D
+		if base:
+			var damp: StandardMaterial3D = base.duplicate() as StandardMaterial3D
+			damp.albedo_color = Color("a6b6c4")
+			damp.roughness = 0.86
+			damp.metallic_specular = 0.24
+			wood.material_override = damp
+	return true

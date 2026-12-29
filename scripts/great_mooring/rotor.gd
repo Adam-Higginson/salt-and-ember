@@ -2,6 +2,8 @@
 extends "res://scripts/great_mooring/blockout.gd"
 ## Local Z runs along the axle. Both cheeks and every bucket share this pivot.
 
+const Wheel = preload("res://scripts/great_mooring/wheel.gd")
+const WHEEL: String = "res://assets/third_party/tripo/great_mooring/millwheel.glb"
 const PADDLES: int = 32
 const SPOKES: int = 12
 const CHEEK_Z: float = 2.04
@@ -18,6 +20,10 @@ const PROFILE: Array[Vector2] = [
 
 func build() -> void:
 	drum(Vector3.ZERO, 0.82, 15.76, IRON, Vector3.BACK)
+	# The lift room has its own cradle clearances and keeps its existing wheel.
+	var mill: Wheel = get_parent() as Wheel
+	if mill and mill.hall_assembly and prop(WHEEL, Vector3.ZERO, Vector3.ONE * 20.82, -PI / 2.0):
+		return
 	var rim: ArrayMesh = _turned_rim()
 	var pins: SurfaceTool = SurfaceTool.new()
 	pins.begin(Mesh.PRIMITIVE_TRIANGLES)
