@@ -29,19 +29,19 @@ twin: Smells like Gran’s kitchen, doesn’t it?
 
 ~ shell
 @hold_up tide_shell close
-narrator: You found a *Pearl Shell*! Both halves, still together.
+narrator: A *Pearl Shell*! There’s a brass coin caught between the two halves.
 @put_away
 -> END
 
 ~ glass
 @hold_up tide_glass close
-narrator: You found *Sea Glass*! The water’s worn it smooth.
+narrator: You found *Sea Glass* and two brass coins! The glass turns the sunlight green.
 @put_away
 -> END
 
 ~ compass
 @hold_up brass_compass close
-narrator: You found a *Brass Compass*! The needle keeps turning towards the fog.
+narrator: A *Brass Compass* and three coins! The red hand points to Gull’s Rest.
 @put_away
 -> END
 
@@ -125,6 +125,6 @@ narrator: You got the *Chain Launchers*! Look for a place to hook on.
 
 ~ moon_shell
 @hold_up moon_shell close
-narrator: A *Moon Shell*! Even out of the water, there’s a little light inside.
+narrator: A *Moon Shell* and four brass coins! The shell still glows, even out of the water.
 @put_away
 -> END
