@@ -32,6 +32,10 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	run._place(lunch.fishing - Vector3(BayFrame.RIGHT.x, 0, BayFrame.RIGHT.y) * NetFishing.AHEAD)
 	player.face_towards(lunch.fishing)
 	assert_bool(net.is_by_water()).is_true()
+	net.is_ready = true
+	assert_bool(net.highlights(lunch._shoal)).is_true()
+	assert_str(lunch.fishing_goal()).is_not_empty()
+	assert_str(lunch.hint()).is_empty()
 	var before_catch: Dictionary = lunch.snapshot()
 	net.scoop()
 	net._physics_process(NetFishing.DIPS * 0.5)

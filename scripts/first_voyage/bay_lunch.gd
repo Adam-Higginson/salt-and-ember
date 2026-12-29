@@ -19,6 +19,7 @@ var simmering: bool = false
 var cooked: bool = false
 var _player: Player3D
 var _tool: NetFishing
+var _shoal: Shoal
 var _rack: Node3D
 var _ring := MeshInstance3D.new()
 var _ink: ShaderMaterial
@@ -61,7 +62,13 @@ func _shallows(ground: Terrain3D) -> void:
 	fish.home = Vector2(0.0, 3.2)
 	fish.roam = Vector2(0.95, 0.32)
 	fish.appetite = preload("res://data/appetites/shoal.tres")
+	fish.glow = 0.95
 	cove.add_child(fish)
+	_shoal = fish
+	# Herring need a pale back to read above the olive seagrass.
+	var scales := fish.material_override as ShaderMaterial
+	scales.set_shader_parameter(&"back_color", Color("71bfc7"))
+	scales.set_shader_parameter(&"belly_color", Color("fff1bf"))
 	fishing = cove.to_global(Vector3(0, 0, fish.home.y))
 
 
@@ -176,10 +183,28 @@ func action() -> String:
 	return "Share lunch with Clem" if _seconds >= STOCK.amount else "Check the stock"
 
 
+## The fish move away from footsteps. Point at the shoal, not its starting place.
+func fishing_goal() -> String:
+	if _shoal.size() == 0:
+		return "More herring will come in with the tide"
+	if _tool.is_ready:
+		if _tool.highlights(_shoal):
+			return "Release to scoop"
+		return "Move the ring over the silver fish"
+	if not _tool.is_in_hand():
+		return "Select the net to catch a herring"
+	var to_fish: Vector3 = (_shoal.middle() - _player.global_position).slide(Vector3.UP)
+	if to_fish.length() > 6.0:
+		return "Look for silver fish beside the jetty"
+	if to_fish.length() > 0.6 and _player.facing.dot(to_fish.normalized()) < 0.25:
+		return "Turn towards the silver fish by the jetty"
+	return "Net a herring in the shallows"
+
+
 func hint() -> String:
 	var use_tool: String = InputGlyphs.name_of(&"use_tool")
 	if _tool.is_ready:
-		return "Let go when the fish light up."
+		return ""
 	if _tool.is_in_hand():
 		return "Hold %s over the shallows. Let go to scoop." % use_tool
 	var held: ItemInstance = _player.toolbar.top()

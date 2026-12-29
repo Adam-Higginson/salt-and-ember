@@ -89,6 +89,7 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	supper.notes.page.hide()
 	# Neither a find nor waiting for the clock is required to ask to go home.
 	assert_bool(supper._beside_clem()).is_true()
+	assert_bool(walk.player.get_collision_exceptions().has(walk.clem)).is_true()
 	supper._use()
 	assert_bool(supper.talk.is_active()).is_true()
 	for tick: int in 30:

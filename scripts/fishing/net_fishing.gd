@@ -231,6 +231,10 @@ func _shoals() -> Array[Shoal]:
 
 
 # The fish of [param shoal] that a net dipped at [param at] would take, as seen now.
+func highlights(shoal: Shoal) -> bool:
+	return is_ready and not _in_ring(shoal, spot()).is_empty()
+
+
 func _in_ring(shoal: Shoal, at: Vector3) -> Array[int]:
 	if FishingCove.at(get_tree(), at) != shoal.cove:
 		return []

@@ -86,6 +86,8 @@ func _grapple_available() -> bool:
 func begin_walk() -> void:
 	safe = player.global_position
 	_start = safe
+	# As on the night walk, doubling back past Clem must always be possible.
+	player.add_collision_exception_with(clem)
 	_door = (world.get_node(^"NellsStep") as Node3D).global_position
 	_walker = clem.get_node(^"Walker") as GroundWalker
 	_walker.follow_ground = false
@@ -889,6 +891,7 @@ func _wake() -> void:
 	_sleeping = true
 	player.controls_enabled = false
 	morning = true
+	player.remove_collision_exception_with(clem)
 	garden.end_visit()
 	_in_kitchen(false)
 	days.clock.wait_until(8 * 60)
@@ -1021,7 +1024,7 @@ func _use() -> void:
 			_write(DayPages.NET)
 			_save()
 			await _present(&"landing_net")
-			feedback = lunch.hint()
+			feedback = ""
 		if not feedback.is_empty():
 			notes.tell(feedback)
 		_save()
@@ -1174,7 +1177,7 @@ func _evening_goal() -> String:
 			return "Share lunch when the ring turns gold"
 		if player.toolbar.has_item(&"herring"):
 			return "Lunch by the fire"
-		return "Net a herring in the shallows" if lunch.net_taken else "Find the net by the shallows"
+		return lunch.fishing_goal() if lunch.net_taken else "Find the net by the shallows"
 	if finds.carried:
 		return "Bring your finds home when you’re ready"
 	return "Explore together or ask Clem to head home"
@@ -1205,7 +1208,8 @@ func _process(delta: float) -> void:
 	if world.swimmer.is_swimming() and action.is_empty():
 		notes.prompt.modulate.a = 1.0
 		notes.prompt.text = _hint()
-	elif action.is_empty() and not inside and lunch.net_taken and not wood.active() \
+	elif action.is_empty() and not notes.talking and not inside and lunch.net_taken \
+			and not wood.active() and not lunch.cooked and not player.toolbar.has_item(NetFishing.HERRING.id) \
 			and player.global_position.distance_to(lunch.fishing) < 6.0:
 		notes.prompt.text = lunch.hint()
 	if world.swimmer.is_swimming() and not action.is_empty():
@@ -1295,7 +1299,10 @@ func _load_checkpoint() -> bool:
 		player.camera_rig.reframe()
 	morning = state.get("morning", false)
 	if morning:
+		player.remove_collision_exception_with(clem)
 		garden.end_visit()
+	else:
+		player.add_collision_exception_with(clem)
 	spotted = state.get("spotted", false)
 	_upstairs = state.get("upstairs", false)
 	if not morning:

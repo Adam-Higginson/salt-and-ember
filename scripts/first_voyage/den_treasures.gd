@@ -32,12 +32,19 @@ var _flowers: Joinery
 var _seat: Joinery
 var _chest: Joinery
 var _age: float = 0.0
+var _shells := AudioStreamPlayer3D.new()
+var _quiet: float = 0.0
 
 
 func build() -> void:
 	name = "OurPlace"
 	add_child(chime)
 	chime.position = CHIME
+	chime.add_child(_shells)
+	_shells.stream = preload("res://assets/audio/combat/tink.tres")
+	_shells.volume_db = -24.0
+	_shells.unit_size = 1.5
+	_shells.max_distance = 8.0
 	chime.rod(Vector3(-0.97, 0.32, -0.15), Vector3(0.14, 0.32, 0), 0.051, oak)
 	for x: float in [-0.27, 0.27]:
 		chime.rod(Vector3(0, 0.32, 0), Vector3(x, 0, 0), 0.018, ROPE)
@@ -138,7 +145,16 @@ func decorate(installed: int) -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
-	chime.rotation.z = 0.055 * sin(_age * 2.3) + 0.022 * sin(_age * 3.7)
+	var sway: float = 0.055 * sin(_age * 2.3) + 0.022 * sin(_age * 3.7)
+	# Only the stronger reversals bring the hanging shells together.
+	_quiet = maxf(0.0, _quiet - delta)
+	if chime.visible and _quiet <= 0.0 and absf(sway) > 0.066 and absf(sway) < absf(
+			chime.rotation.z) and is_instance_valid(observer) and observer.global_position.distance_to(
+			chime.global_position) < _shells.max_distance:
+		_shells.pitch_scale = 1.56 + 0.16 * sin(_age)
+		_shells.play()
+		_quiet = 5.0
+	chime.rotation.z = sway
 	_ripple.rotation.z = sin(_age * 0.7) * 0.18
 	_ripple.position.x = -0.16 + sin(_age) * 0.09
 	_sun.rotation.y = -0.15 + sin(_age * 0.25) * 0.018
