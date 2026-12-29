@@ -3,7 +3,9 @@
     py tools/quiet/godot.py --path . -s res://tools/capture/capture.gd -- --scene ... --out ...
     py tools/quiet/godot.py --show --path . res://scenes/prototype/galley.tscn
 
-Everything after our own --show is Godot's. A first word that isn't an option names another Godot
+Everything after our own options is Godot's. The other one is for a Godot that is left open, like
+godot-ai's editor (tools/godot_ai/open_editor.sh): --while FILE writes its process id in FILE, and
+asks it to close once somebody deletes FILE. A first word that isn't an option names another Godot
 (GODOT does too). What Godot prints and its exit code come straight through. QUIET=0 shows the window
 for every tool that starts Godot this way.
 
@@ -19,6 +21,7 @@ Other systems start Godot as they always did.
 import os
 import subprocess
 import sys
+import time
 
 GODOT = "C:/Godot/godot_console.exe"
 # A game that starts another one (live.gd) reads what to pass on from here.
@@ -27,6 +30,8 @@ NO_VSYNC = "--disable-vsync"
 # Milliseconds rested each frame, so a game nobody sees doesn't draw flat out. Not --max-fps: the
 # saved settings replace that as the game starts, and saving them would keep ours as the player's.
 REST = ["--frame-delay", "10"]
+# Seconds a Godot asked to close has to do it: nobody can see it to answer a question it asks.
+PATIENCE = 30.0
 
 
 def hides(show=False):
@@ -72,18 +77,21 @@ def start(words, show=False, **options):
 class Hidden:
     """A process on a window station of its own. Has Popen's pid, poll, wait, kill and returncode."""
 
-    def __init__(self, words, cwd=None, stdout=None, stderr=None):
+    def __init__(self, words, cwd=None, stdout=None, stderr=None, on=None):
         import _winapi
         import msvcrt
         self.returncode = None
         self._api = api = _Windows()
-        self._desktop, place = api.desktop()
+        self._desktop, self._place = api.desktop()
         self._job = api.job()
-        words = [words[0]] + flags_for(words) + list(words[1:])
+        if not on:
+            words = [words[0]] + flags_for(words) + list(words[1:])
         mine = _winapi.GetCurrentProcess()
 
         def lent(stream, fallback):
             """A copy of the stream's handle that the game may inherit."""
+            if stream == subprocess.DEVNULL:
+                stream = fallback = None
             try:
                 at = stream if isinstance(stream, int) else (stream or fallback).fileno()
                 handle = msvcrt.get_osfhandle(at)
@@ -107,7 +115,7 @@ class Hidden:
                                 sys.__stdout__ if stderr == subprocess.STDOUT else sys.__stderr__))
             around = dict(os.environ)
             around[FLAGS_VARIABLE] = " ".join([NO_VSYNC] + REST)
-            self._process, self.pid = api.create(words, cwd, around, place, handles, self._job)
+            self._process, self.pid = api.create(words, cwd, around, self._place, handles, self._job)
         finally:
             for handle in handles:
                 _winapi.CloseHandle(handle)
@@ -118,7 +126,6 @@ class Hidden:
         return self.returncode
 
     def wait(self, timeout=None):
-        import time
         until = None if timeout is None else time.monotonic() + timeout
         while self.returncode is None:
             # Short waits, so Ctrl+C is heard.
@@ -126,6 +133,15 @@ class Hidden:
             if self.returncode is None and until is not None and time.monotonic() > until:
                 raise subprocess.TimeoutExpired("godot", timeout)
         return self.returncode
+
+    def ask_to_close(self):
+        """As its close button would. Windows only passes that on from the same desktop."""
+        nowhere = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        Hidden(["taskkill", "/PID", str(self.pid)], on=self, **nowhere).wait()
+
+    def let_go(self):
+        """Leaves running what the game started, now that it has closed by itself."""
+        self._api.limit(self._job, 0)
 
     def kill(self):
         """Stops the game, and any it started."""
@@ -206,10 +222,13 @@ class _Windows:
     def job(self):
         """A group that Windows stops, all of it, once this process is gone."""
         job = self._need(self.kernel.CreateJobObjectW(None, None))
-        limits = self.Limits()
-        limits.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        self._need(self.kernel.SetInformationJobObject(job, 9, self.c.byref(limits), self.c.sizeof(limits)))
+        self.limit(job, 0x2000)  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
         return job
+
+    def limit(self, job, flags):
+        limits = self.Limits()
+        limits.flags = flags
+        self._need(self.kernel.SetInformationJobObject(job, 9, self.c.byref(limits), self.c.sizeof(limits)))
 
     def create(self, words, cwd, around, place, handles, job):
         startup, started = self.Startup(), self.Started()
@@ -244,10 +263,35 @@ class _Windows:
         self.kernel.TerminateJobObject(job, 1)
 
 
+def stay_while(game, path):
+    """Keeps the game open while the file at path is there, then has it close. Returns its exit code."""
+    with open(path, "w") as out:
+        out.write(str(game.pid))
+    while game.poll() is None and os.path.exists(path):
+        time.sleep(0.25)
+    if game.poll() is None:
+        game.ask_to_close()
+        try:
+            game.wait(PATIENCE)
+        except subprocess.TimeoutExpired:
+            print("quiet: it didn't close when asked, so it was stopped", flush=True)
+            game.kill()
+            return game.wait()
+    game.let_go()
+    if os.path.exists(path):
+        os.remove(path)
+    return game.returncode
+
+
 def main(words):
     show = bool(words) and words[0] == "--show"
     if show:
         words = words[1:]
+    path = None
+    if words[:1] == ["--while"]:
+        path, words = words[1], words[2:]
+        if not hides(show):
+            sys.exit("quiet: --while is for a hidden Godot; a visible one is closed by hand")
     if not words:
         print(__doc__)
         return 2
@@ -259,7 +303,7 @@ def main(words):
         print("quiet: there is no Godot at %s" % words[0], file=sys.stderr)
         return 127
     try:
-        return game.wait()
+        return stay_while(game, path) if path else game.wait()
     except KeyboardInterrupt:
         game.kill()
         return 130
