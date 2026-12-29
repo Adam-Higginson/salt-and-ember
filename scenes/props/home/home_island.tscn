@@ -1246,6 +1246,7 @@ width = 1.05
 bank_width = 1.5
 edge_density = 0.0
 seed_value = 681
+laid_stones = false
 
 [node name="ShopWalk" type="Path3D" parent="Lines/Paths"]
 curve = SubResource("Curve3D_ShopWalk")
@@ -1592,7 +1593,6 @@ script = ExtResource("hx_mount")
 
 [node name="RunnerField" parent="." groups=["crop_field"] instance=ExtResource("RunnerField")]
 position = Vector3(-25, 25.182, 53)
-script = ExtResource("Pigment")
 
 [node name="KitchenField" parent="." groups=["crop_field"] instance=ExtResource("KitchenField")]
 position = Vector3(26, 17.65, 53)

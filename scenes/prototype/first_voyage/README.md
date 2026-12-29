@@ -15,8 +15,8 @@
    Head through the wood gate to the bean trellises. Read the supper journal
    and talk to Tess. Try both replies on separate runs.
 5. Inspect a vegetable before and after speaking to Tess. Check the inventory,
-   then reload. Vegetables should stay in their beds. Only the thyme by the
-   watering can is yours to pick, once, after Tess gives permission.
+   then reload. Vegetables should stay in their beds. Look for the bees: only the
+   flowering thyme by the watering can is yours to pick, once, after Tess gives permission.
 6. Pick the thyme and walk across the bridge by the mill. Head down to Nell’s
    step with Clem or cut ahead. The journal should remember the way home.
    The boat outing and clawshots stay off.
