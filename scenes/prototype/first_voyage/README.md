@@ -6,21 +6,26 @@ For the short rehearsal open `scenes/prototype/first_voyage/fireside.tscn`
 and choose Run Current Scene. It starts at the lit fire with a herring.
 The study resets on replay. Use the outing below to check persistence.
 
-1. Choose Prepare fish. Tap the action once for each cut and watch the
-   herring change under the knife. Try the optional thyme on one run.
-2. Hold to pour. Release partway and the jug should right itself. Finish
-   filling, then slide in the fish. You can stir, taste or stoke the fire.
-3. Ladle as the broth turns gold. Wait on another run and check that both
+1. Point at the herring, thyme or jug. The stick, movement keys and mouse
+   wheel also change the selection. The gold marker names the current choice.
+2. Try adding a whole herring, then hold to pour water. On another run pour
+   first and chop the fish. Switch to thyme between cuts, then pick the fish
+   again. You can stop at any cut and add it. The pot starts simmering once
+   it has the fish and a full pour.
+3. Select the pot to stir, taste or stoke the fire. Try adding thyme while it
+   simmers and taste again. Ladle while golden or wait and check that both
    bowls still fill. Share with Clem, then interact again to replay.
 4. In the outing, read the recipe in the den. Open a different page first
    and check the pot icon stays unread. Catch a herring and cook at the fire.
-   Back out after a cut or partway through simmering, reload the outing and
+   Back out of chopping, then leave the fire. Reload the outing and
    return to the pot. Finish without fetching a second fish. Check for one
    Cooking XP award and extra breath on the dive until supper.
 
 This is a camera and interaction study. The fire starts lit. The hands
 work at the board, while pouring and ladling use the props alone. Thyme
-changes the garnish. The same dive benefit applies to either finish.
+changes the flavour description and garnish. Whole, partly cut and
+filleted herring give different versions of the same meal. All three
+grant the same dive benefit and use the existing Cooking XP rules.
 
 ## The stranded lantern · phases 1 and 2
 

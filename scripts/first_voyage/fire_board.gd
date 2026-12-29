@@ -12,6 +12,11 @@ const JUG := Vector3(0.475, 0.535, 0.412)
 const FISH := Vector3(-0.13, 0.642, 0.61)
 const KNIFE := Vector3(0.184, 0.624, 0.62)
 
+var pot: Node3D
+var highlight := ShaderMaterial.new()
+var marked: Node3D
+var fish_home: Array[Vector3] = []
+var pieces := Node3D.new()
 var jug := Node3D.new()
 var lip := Vector3(-0.048, 0.184, 0)
 var fish: Array[Node3D] = []
@@ -21,6 +26,7 @@ var surface := ShaderMaterial.new()
 var stream := Stream.new()
 var sprig: Node3D
 var herb_home: Vector3
+var toss_from: Vector3
 var pinch: float = 0.0
 var spoon := Node3D.new()
 var spoonful: MeshInstance3D
@@ -77,6 +83,20 @@ func build() -> void:
 		sprig = art("res://assets/placeholder/households/thyme_bunch.glb",
 				Vector3(-0.36, 0.61, 0.456), Vector3(0.17, 0.065, 0.092), -0.3)
 	herb_home = sprig.position
+	for part: Node3D in fish:
+		fish_home.append(part.position)
+	add_child(pieces)
+	var source := sprig as ThirdPartyModel
+	for i: int in Broth.HERB_CUTS + 1:
+		var piece_node: ThirdPartyModel = art(source.path, Vector3.ZERO, source.fit_size, 0)
+		piece_node.reparent(pieces, false)
+		piece_node.basis = Basis(Vector3.UP, 0.37 * i) * sprig.basis.scaled(Vector3.ONE * 0.46)
+		piece_node.position = Vector3(0.07 * (i - 1), 0, 0.013 * (i % 2))
+	highlight.shader = preload("res://shaders/outline.gdshader")
+	highlight.set_shader_parameter(&"outline_color", Color("ffcf64"))
+	highlight.set_shader_parameter(&"thickness", 5.0)
+	highlight.set_shader_parameter(&"depth_push", 0.001)
+	highlight.set_shader_parameter(&"max_width", 0.012)
 	_card()
 	_pottery()
 	# Lower the work surface and leave a gap for the stones behind it.
@@ -163,6 +183,7 @@ func _pot() -> void:
 	var kettle: ThirdPartyModel = art(
 			"res://assets/third_party/tripo/fireside_iron_pot/fireside_iron_pot.glb",
 			Vector3(0, 0.435, 0), Vector3(0.553, 0.295, 0.62), -PI / 2)
+	pot = kettle
 	if kettle.model == null:
 		var iron := Clay.new()
 		iron.form = Clay.Form.BOWL
@@ -171,6 +192,7 @@ func _pot() -> void:
 		iron.scale = Vector3(1.97, 2.81, 1.97)
 		iron.position.y = 0.439
 		add_child(iron)
+		pot = iron
 		for side: int in [-1, 1]:
 			var ear: MeshInstance3D = ring(Vector3(side * 0.279, 0.626, 0), 0.052, 0.012, colour("38292a"))
 			ear.rotation.x = 0.48
@@ -215,16 +237,72 @@ func _pot() -> void:
 		spoon.add_child(scoop)
 
 
-func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bool) -> void:
+func outline(node: Node3D) -> void:
+	if marked == node:
+		return
+	if marked != null:
+		_paint_edge(marked, null)
+	marked = node
+	if marked != null:
+		_paint_edge(marked, highlight)
+
+
+func _paint_edge(root: Node3D, edge: Material) -> void:
+	if root is MeshInstance3D:
+		(root as MeshInstance3D).material_overlay = edge
+	for child: Node in root.find_children("*", "MeshInstance3D", true, false):
+		(child as MeshInstance3D).material_overlay = edge
+
+
+func set_board(food: Broth, herbs: bool, delta: float) -> void:
+	var weight: float = 1.0 - exp(-delta * 16.0)
 	for i: int in fish.size():
-		fish[i].visible = not served and not food.heating and i == food.cuts
+		var part: Node3D = fish[i]
+		part.visible = not food.fish_added and i == food.cuts
+		var offset := Vector3(0, 0, -0.136) if herbs else Vector3.ZERO
+		part.position = part.position.lerp(fish_home[i] + offset, weight)
+	# Put the selected ingredient under the knife, keeping the other one clear.
+	var place := Vector3(0.046, 0.636, 0.611) if herbs else herb_home
+	if pinch <= 0.0:
+		sprig.position = sprig.position.lerp(place, weight)
 	pinch = maxf(0.0, pinch - delta)
-	sprig.visible = not food.seasoned or pinch > 0.0
 	if pinch > 0.0:
 		var toss: float = 1.0 - pinch / 0.56
-		sprig.position = herb_home.lerp(PIT + Vector3.UP * 0.598, toss)
+		sprig.position = toss_from.lerp(PIT + Vector3.UP * 0.598, toss)
 		sprig.position.y += 0.29 * sin(PI * toss)
 		sprig.rotation.y += delta * 4.0
+	var show_herb: bool = not food.seasoned or pinch > 0.0
+	sprig.visible = show_herb and food.herb_cuts == 0
+	pieces.position = sprig.position
+	pieces.visible = show_herb and food.herb_cuts > 0
+	for i: int in pieces.get_child_count():
+		(pieces.get_child(i) as Node3D).visible = i <= food.herb_cuts
+
+
+func toss_thyme() -> void:
+	toss_from = sprig.position
+	pinch = 0.56
+
+
+func fill_bowls(food: Broth) -> void:
+	for bowl: Node3D in bowls:
+		var garnish := bowl.get_node(^"Garnish") as Node3D
+		garnish.visible = food.cuts > 0 and food.seasoned
+		if garnish.visible:
+			continue
+		# Keep a strained stock clear and leave absent herbs out of plain soup.
+		for i: int in 6:
+			var herb: bool = i % 2 == 1
+			if (herb and not food.seasoned) or (not herb and food.cuts == 0):
+				continue
+			var bit := flakes[i].duplicate() as MeshInstance3D
+			bowl.add_child(bit)
+			bit.show()
+			bit.scale *= 0.48
+			bit.position = Vector3(0.037, 0.002, 0).rotated(Vector3.UP, i * 2.4)
+
+
+func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bool) -> void:
 	tilt = move_toward(tilt, 1.0 if pouring else 0.0, delta * 2.6)
 	jug.position = JUG.lerp(PIT + Vector3(0.286, 0.968, 0.012), smoothstep(0.0, 0.8, tilt))
 	jug.rotation.z = 1.48 * smoothstep(0.32, 1.0, tilt)
@@ -243,7 +321,9 @@ func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bo
 	swirl += delta * (4.5 if turning else 0.39)
 	for i: int in flakes.size():
 		var bit: MeshInstance3D = flakes[i]
-		bit.visible = food.heating and (i % 2 == 0 or food.seasoned)
+		var herb: bool = i % 2 != 0
+		bit.visible = food.heating and (food.seasoned if herb else food.cuts > 0)
+		bit.scale.x = (1.9 - food.herb_cuts * 0.45) if herb else 2.8 - 0.38 * food.cuts
 		var a: float = i * 2.4 + swirl * (1.0 + 0.035 * (i % 3))
 		bit.position = Vector3(cos(a), 0, sin(a)) * (0.06 + 0.032 * (i % 5))
 		bit.position.y = 0.679 + 0.005 * sin(a * 3.0)
