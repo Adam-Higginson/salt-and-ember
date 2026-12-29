@@ -12,6 +12,7 @@ uniform vec3 moss_dark : source_color = vec3(0.13, 0.2, 0.05);
 uniform vec3 moss_light : source_color = vec3(0.4, 0.44, 0.1);
 uniform vec3 glow : source_color = vec3(0.4, 0.38, 0.1);
 /// How strongly the cracks are drawn, and how much of the wood is mossy.
+uniform bool spring_oak = false;
 uniform float inking : hint_range(0.0, 1.0) = 0.7;
 uniform float mossy : hint_range(0.0, 1.0) = 0.6;
 
@@ -98,6 +99,13 @@ void fragment() {
 		wood = mix(wood, ink, crack * mix(0.35, 0.95, open) * inking);
 		wood *= mix(0.55, 1.1, COLOR.r);
 		settles = mossy + (COLOR.g - 0.5) * 0.3;
+	}
+	if (spring_oak) {
+		float chip = noise(stands * vec3(13.0, 19.0, 8.0));
+		float lichen = smoothstep(0.43, 0.68, dabs + (chip - 0.5) * 0.33);
+		wood = mix(wood, vec3(dot(wood, vec3(0.32, 0.56, 0.12))), 0.31);
+		wood *= 0.72 + chip * 0.45 + dabs * 0.14;
+		settles += smoothstep(9.35, 10.6, stands.y) * lichen * 0.38;
 	}
 	float top = normalize(faces).y;
 	float moss = smoothstep(0.52, 0.66, top * 0.6 + dabs * 0.5 + (settles - 0.6)) * step(0.01, mossy);

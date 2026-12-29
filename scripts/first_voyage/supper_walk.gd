@@ -178,9 +178,10 @@ func _coast_path() -> PackedVector3Array:
 		var p: Vector3 = BayFrame.point(a.x, a.y, 0)
 		p.y = GroundSnap.height_at(terrain, p.x, p.z)
 		path.append(p)
+	var bay := world.get_node(^"WestBay") as Coast
 	for i: int in 9:
 		var t: float = i / 8.0
-		var p: Vector3 = Coast.FAR_END.lerp(Coast.NEAR_END, t)
+		var p: Vector3 = bay.bridge_far.lerp(bay.bridge_near, t)
 		path.append(BayFrame.point(p.x, p.y, p.z + 0.42 * sin(t * PI)))
 	for i: int in range(Coast.STAIR.size() - 1, -1, -1):
 		var step: Vector3 = Coast.STAIR[i]

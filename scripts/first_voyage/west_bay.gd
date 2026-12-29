@@ -46,10 +46,15 @@ const FAR_END: Vector3 = Vector3(-0.1, 42.0, 7.6)
 
 var _terrain: Terrain3D
 var _pool: bool = false
+var bridge_near: Vector3 = NEAR_END
+var bridge_far: Vector3 = FAR_END
 
 
 func setup(world: HomeWaters, pool: bool = false) -> void:
 	_pool = pool
+	if pool:
+		bridge_near = Vector3(-9.25, 42.98, 7.84)
+		bridge_far = Vector3(-1.66, 41.20, 7.84)
 	name = "WestBay"
 	_terrain = world.get_node("Island/Terrain") as Terrain3D
 	_clear(world)
@@ -61,7 +66,7 @@ func setup(world: HomeWaters, pool: bool = false) -> void:
 	_flags()
 	var planting: Planting = Planting.new()
 	add_child(planting)
-	planting.setup(world, _terrain)
+	planting.setup(world, _terrain, _pool)
 	_settle_the_meadow(world.get_node("Island/Meadow"))
 	var life: Life = Life.new()
 	add_child(life)
@@ -242,7 +247,7 @@ func _shape() -> void:
 			var patch: Vector2 = BayFrame.seen(here)
 			land.r = Pool.shape(patch, land.r)
 			var lip: Vector2 = patch - Pool.CENTRE
-			if lip.length() < 3.3 or (absf(lip.x) < 5.4 and absf(lip.y) < 1.02):
+			if lip.length() < 3.4 or (lip.x > 0 and lip.x < 5.4 and absf(lip.y) < 1.94):
 				land.g = SAND
 		if land.g > 200.0:
 			data.set_control_auto(here, true)
@@ -253,7 +258,12 @@ func _shape() -> void:
 				# Further out the water does the darkening.
 				tint = tint.lerp(PLAIN, 0.8 * smoothstep(-0.45, -1.1, land.r))
 				# Up the hill the paths are trodden earth, and keep more of their own colour.
-				data.set_color(here, tint.lerp(PLAIN, 0.75 * smoothstep(1.8, 3.2, land.r)))
+				var paint: Color = tint.lerp(PLAIN, 0.75 * smoothstep(1.8, 3.2, land.r))
+				if _pool:
+					var shade: Vector2 = BayFrame.seen(here) - Pool.CENTRE
+					var under: float = shade.distance_to(Vector2(-3.48, 0.5))
+					paint = paint.lerp(Color("48514a"), smoothstep(2.9, 0.66, under))
+				data.set_color(here, paint)
 		data.set_height(here, land.r)
 	data.update_maps(Terrain3DRegion.TYPE_HEIGHT, true, false)
 	data.update_maps(Terrain3DRegion.TYPE_CONTROL, true, false)
@@ -283,6 +293,14 @@ func _brook() -> void:
 		return GroundSnap.height_over(_terrain, x, z)
 	add_child(water)
 	water.build(IslandPath.STONE_MATERIAL)
+	if _pool:
+		for child: Node in water.get_children():
+			var ribbon := child as MeshInstance3D
+			if ribbon == null:
+				continue
+			var paint := ribbon.material_override as ShaderMaterial
+			if paint != null and paint.shader == StreamWater.SHADER:
+				paint.set_shader_parameter(&"woodland_pool", true)
 	# These falls are low ones, which get plain slabs. The bay's painted rocks stand there instead.
 	for slabs: Node in water.find_children("WetShale*", "MeshInstance3D", true, false):
 		(slabs as MeshInstance3D).visible = false
@@ -346,12 +364,13 @@ func _underfoot(line: Array[Vector3], wide: float) -> void:
 
 
 func _bridge() -> void:
-	var a: Vector3 = BayFrame.point(NEAR_END.x, NEAR_END.y, NEAR_END.z)
-	var b: Vector3 = BayFrame.point(FAR_END.x, FAR_END.y, FAR_END.z)
+	var a: Vector3 = BayFrame.point(bridge_near.x, bridge_near.y, bridge_near.z)
+	var b: Vector3 = BayFrame.point(bridge_far.x, bridge_far.y, bridge_far.z)
 	var middle: Vector3 = (a + b) * 0.5
 	var long: float = a.distance_to(b)
+	var angle: float = atan2(bridge_far.y - bridge_near.y, bridge_far.x - bridge_near.x)
 	var model: ThirdPartyModel = art(BRIDGE, middle - Vector3.UP * 0.42,
-			Vector3(2.5, 2.05, long + 0.5), BayFrame.FACING - PI / 2, Color(1.35, 1.5, 1.4))
+			Vector3(2.5, 2.05, long + 0.5), BayFrame.FACING - PI / 2 + angle, Color(1.35, 1.5, 1.4))
 	var deck: StaticBody3D = StaticBody3D.new()
 	deck.name = "BridgeDeck"
 	deck.collision_layer = IslandPiece.SOLID_LAYER

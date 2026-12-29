@@ -10,7 +10,11 @@ const SWISH = preload("res://assets/audio/ui/linen.wav")
 const SPLASH = preload("res://assets/audio/reef/splash_2.wav")
 const STEP = preload("res://assets/audio/reef/wood_step_2.wav")
 const BANK := 3.25
-const PIVOT := Vector3(0, 14.96, 0)
+const PIVOT := Vector3(0, 11.78, 0)
+const GRIP_LENGTH := 3.13
+# The child draws up both knees as the line drops through the low point.
+# Carry the same fraction of its vertical movement into the launch.
+const BOOT_TRAVEL := 0.55
 const CENTRE := Brook.CENTRE
 const Plants = preload("res://scripts/first_voyage/bay_planting.gd")
 const COINS = preload("res://scenes/props/home/loose_coins.tscn")
@@ -50,37 +54,48 @@ func setup(hero: Player3D) -> void:
 	position = BayFrame.point(CENTRE.x, CENTRE.y, 0.0)
 	rotation.y = BayFrame.FACING
 	# Old limbs lodged between the roots. The upper one carries the swing.
-	Art.place(self, OAK)
+	var trunk: Node3D = Art.place(self, OAK)
 	_shade()
 	_spring()
-	for step: int in 12:
-		var x: float = (step - 5.5) * 0.687
-		var top: float = 8.8 - 0.046 * x * x
-		solid(Vector3(x, top - 0.35, -2.3 - 0.18 * cos(x * 0.69)),
-				Vector3(0.705, 0.7, 0.89), Vector3(0, 0, -0.092 * x))
-	Rail.bind(self, PIVOT, Vector3.RIGHT, 0.347, 0.047, 5)
+	var planting := get_parent().get_node(^"WestBay/BayPlanting") as Plants
+	planting.crown_spring(self, trunk)
+	for step: int in 20:
+		var start: Vector3 = _log_point(step / 20.0)
+		var end: Vector3 = _log_point((step + 1) / 20.0)
+		var axis: Basis = Basis.looking_at(end - start)
+		solid((start + end) * 0.5 - axis.y * 0.28,
+				Vector3(0.95, 0.56, start.distance_to(end) + 0.04), axis.get_euler())
+	Rail.bind(self, PIVOT, Vector3.BACK, 0.284, 0.047, 5)
 	add_child(_rope)
-	_grip = Vector3(2.72, 9.79, 0)
+	_grip = PIVOT + Vector3.DOWN * GRIP_LENGTH
 	_rope.hang(PIVOT, _grip, _hero)
+	# At rest the rope is vertical, so its cross product with UP would vanish.
+	_rope._fibre.set_shader_parameter(&"side", Vector3.BACK)
 	_rope.set_physics_process(false)
 	_rope.custom_aabb = AABB(Vector3(-5, -8, -2), Vector3(10, 9, 4))
 	_knot.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_knot)
 	Rail.bind(_knot, Vector3.DOWN * 0.125, Vector3.UP, 0.027, 0.014, 5)
-	_rope._fibre.set_shader_parameter(&"radius", 0.017)
+	_rope._fibre.set_shader_parameter(&"radius", 0.023)
+	# A spliced eye beyond the hand wrap, turning with the line.
+	Rail.bind(_knot, Vector3.DOWN * 0.30, Vector3.RIGHT, 0.123, 0.024, 1)
+	for part: Node in find_children("*", "MeshInstance3D", true, false):
+		var fibre := (part as MeshInstance3D).material_override as ShaderMaterial
+		if fibre != null and fibre.shader == Rail.FIBRE:
+			fibre.set_shader_parameter(&"sun_bleached", 1.0)
 	_hinge()
 
 
 func _hinge() -> void:
 	# A point mass at foot height drives both the loaded and empty swing.
 	# The player sweeps against the world, so the ballast has no contact mask.
-	_weight.position = REST
+	_weight.position = PIVOT + Vector3.DOWN * PIVOT.distance_to(REST)
 	_weight.collision_layer = 0
 	_weight.collision_mask = 0
 	_weight.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	_weight.linear_damp = 0.12
 	_weight.angular_damp = 0.1
-	_weight.gravity_scale = 1.88
+	_weight.gravity_scale = 1.27
 	var ball := CollisionShape3D.new()
 	var size := SphereShape3D.new()
 	size.radius = 0.12
@@ -110,9 +125,15 @@ func _return_to_bank(side: float, delta: float) -> void:
 func _shade() -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = Plants.BARK
+	paint.set_shader_parameter(&"spring_oak", true)
 	paint.set_shader_parameter(&"drawn", true)
-	paint.set_shader_parameter(&"mossy", 0.23)
-	paint.set_shader_parameter(&"tint", Color("a89584"))
+	paint.set_shader_parameter(&"mossy", 0.215)
+	paint.set_shader_parameter(&"inking", 0.27)
+	paint.set_shader_parameter(&"plate_dark", Color("503937"))
+	paint.set_shader_parameter(&"plate_light", Color("8f6c52"))
+	paint.set_shader_parameter(&"tint", Color("c1a78e"))
+	paint.set_shader_parameter(&"sunlit", 0.55)
+	paint.set_shader_parameter(&"sunward", global_basis * Vector3(0.75, 1.0, 0.0))
 	for a: Node in find_children("*", "MeshInstance3D", true, false):
 		var part := a as MeshInstance3D
 		for i: int in part.mesh.get_surface_count():
@@ -121,12 +142,30 @@ func _shade() -> void:
 				part.set_surface_override_material(i, paint)
 
 
+# Same curved centreline as the oak carving. Keep footfalls on the walkable crown.
+func _log_point(t: float) -> Vector3:
+	var along: float = (t - 0.5) * 8.3
+	return Vector3(-6.25 + 3.8 * t + 5.4 * t * t, 9.17 - 0.068 * along * along,
+			1.96 - 9.7 * t + 5.0 * t * t)
+
+
+func _on_log(point: Vector3) -> bool:
+	if point.y < 8.12 or point.z > 2.0:
+		return false
+	for i: int in range(2, 18):
+		var near: Vector3 = Geometry3D.get_closest_point_to_segment(point,
+				_log_point(i / 20.0), _log_point((i + 1) / 20.0))
+		if absf(near.y - point.y) < 0.22 and point.distance_to(near) < 0.64:
+			return true
+	return false
+
+
 func _spring() -> void:
 	for i: int in 9:
-		var p: Vector3 = [Vector3(-2.7,7.12,1.15), Vector3(-2.2,7.1,1.65),
-				Vector3(-1.57,7.03,1.93), Vector3(-3.6,7.82,2.08), Vector3(2.21,7.05,1.64),
-				Vector3(2.75,7.49,1.31), Vector3(1.54,7.14,-1.79), Vector3(-2.1,7.08,-1.44),
-				Vector3(-1.34,7.05,-1.65)][i]
+		var p: Vector3 = [Vector3(-2.7,6.7,1.15), Vector3(-2.2,6.68,1.65),
+				Vector3(-1.57,6.61,1.93), Vector3(-3.6,7.82,2.08), Vector3(2.21,6.83,2.51),
+				Vector3(2.75,7.27,2.18), Vector3(1.54,7.14,-1.79), Vector3(-2.1,6.85,-2.15),
+				Vector3(-1.34,6.93,-2.18)][i]
 		var size: float = [1.55, 1.03, 0.75, 1.65, 1.1, 1.3, 0.94, 1.63, 1.0][i]
 		art(Plants.WEED_ROCK if i%3 else Plants.MOSS_BOULDER, p,
 				Vector3(1.14,0.79,0.94)*size, i * 2.39)
@@ -145,6 +184,63 @@ func _spring() -> void:
 	frog.settle(to_global(stone), to_global(Vector3(0, 7.34, 0.55)))
 	var rim: OmniLight3D = light_at(Vector3(-3.3, 10.7, 0.6), 2.7, 5.8)
 	rim.light_color = Color("ffe2ad")
+	var tie: OmniLight3D = light_at(Vector3(1.07, 12.52, 0.62), 2.7, 3.45)
+	tie.light_color = Color("ffdc94")
+	var shade: OmniLight3D = light_at(Vector3(-3.77, 8.05, 0.12), 0.75, 1.85)
+	shade.light_color = Color("ffdebc")
+	shade.light_negative = true
+	_understorey()
+	# The spring spills over a low rock shelf just inside the bridge.
+	var spring := Waterfall.new()
+	add_child(spring)
+	spring.build(PackedVector2Array([Vector2(-2.32, 2.42), Vector2(-2.07, 2.15),
+			Vector2(-1.7, 1.85)]), 7.91, 0.62, 0.64, 1154)
+
+
+func _understorey() -> void:
+	# Keep the barefoot landings and the two entrances to the log clear.
+	var shelves: Array[Vector4] = [
+		Vector4(-3.68, 6.8, -1.92, 1.26), Vector4(-2.93, 6.64, -2.67, 1.0),
+		Vector4(-2.95, 6.58, 1.69, 0.91), Vector4(-4.33, 7.54, 2.16, 1.14),
+		Vector4(-3.52, 7.43, 1.39, 1.28), Vector4(-4.12, 7.52, -1.4, 1.26),
+		Vector4(3.53, 7.53, -2.11, 1.09), Vector4(2.93, 7.14, -1.76, 0.86),
+		Vector4(-1.84, 7.29, -3.26, 1.42), Vector4(1.79, 7.34, -3.48, 1.76),
+		Vector4(-1.52, 6.74, 2.53, 1.02), Vector4(2.79, 7.08, 2.44, 1.24)]
+	for i: int in shelves.size():
+		var ledge: Vector4 = shelves[i]
+		var foot := Vector3(ledge.x, ledge.y, ledge.z)
+		var size: float = ledge.w
+		art(Plants.MOSS_BOULDER, foot, Vector3(1.24, 0.61, 0.98) * size, i * 1.79)
+		var soil: Vector3 = foot + Vector3.UP * size * 0.39 + foot.slide(Vector3.UP) * 0.11
+		art(Plants.FERN_BANK, soil, Vector3(1.33, 0.62 + 0.15 * sin(i * 2.9), 1.1) * size, i * 2.38)
+		if size > 1.2:
+			var bloom: Vector3 = soil + Vector3(0.19, 0.07, -0.18)
+			art(Plants.FOXGLOVE, bloom, Vector3(0.45, 1.38, 0.46), i * 1.95)
+			art(Plants.COW_PARSLEY, soil, Vector3(0.61, 0.76, 0.57), i * 2.72)
+	var sun: OmniLight3D = light_at(Vector3(-1.15, 10.76, -1.6), 3.6, 5.2)
+	sun.light_color = Color("ffdf98")
+	var roots: Array[Vector4] = [
+		Vector4(1.37, 7.65, -4.31, 2.26), Vector4(2.52, 8.24, -4.01, 2.31),
+		Vector4(3.94, 8.99, -4.32, 1.82), Vector4(-2.65, 8.0, -4.2, 2.47),
+		Vector4(-1.94, 7.61, -3.73, 1.27), Vector4(-4.26, 8.51, -2.72, 1.91),
+		Vector4(-4.92, 8.72, -1.59, 1.48), Vector4(-4.75, 8.1, 1.54, 1.21)]
+	for i: int in roots.size():
+		var at: Vector4 = roots[i]
+		var foot := Vector3(at.x, at.y, at.z)
+		var size: float = at.w
+		art(Plants.MOSS_BOULDER, foot, Vector3(1.1, 0.88, 0.88) * size, 1.7 * i)
+		var lip: Vector3 = foot + Vector3.UP * size * 0.58
+		art(Plants.FERN_BANK, lip, Vector3(1.31, 0.49 + 0.14 * cos(i * 1.9), 0.93) * size, 2.4 * i)
+		if i % 2 == 0:
+			art(Plants.FOXGLOVE, lip, Vector3(0.52, 1.38, 0.45), i * 1.4)
+	var terrain: Terrain3D = get_parent().get_node(^"Island/Terrain") as Terrain3D
+	for i: int in 11:
+		var foot := Vector3(-4.98 - 0.24 * sin(i), 0.0, 1.49 - i * 0.35)
+		var soil_at: Vector3 = to_global(foot)
+		foot.y = GroundSnap.height_at(terrain, soil_at.x, soil_at.z) - 0.09
+		art(Plants.FERN_BANK, foot, Vector3(1.05, 0.58, 0.8), 2.32 * i)
+		if i % 4 == 0:
+			art(Plants.COW_PARSLEY, foot, Vector3(0.4, 0.8, 0.4), i * 2.1)
 
 
 func restore(taken: bool) -> void:
@@ -200,6 +296,7 @@ func let_go(leap: bool) -> void:
 	if not active:
 		return
 	var speed: Vector3 = _weight.linear_velocity
+	speed.y *= BOOT_TRAVEL
 	active = false
 	_free = 1.53
 	_rider.release(speed)
@@ -225,15 +322,16 @@ func _physics_process(delta: float) -> void:
 	if active:
 		_ride(delta, p)
 		return
-	var side: float = signf(p.x) if absf(p.x) > 1.8 else signf(_weight.position.x)
+	var side: float = 0.0
+	if absf(p.x) > 1.8 and absf(p.x) <= BANK + 0.92 and absf(p.z) < 1.6:
+		side = signf(p.x)
 	_return_to_bank(side, delta)
 	if p.length_squared() < 225.0:
 		var wet: bool = p.y < 7.36 and Vector2(p.x, p.z).length() < 3.1 and _hero.is_on_floor()
 		if wet and not _wet:
 			_sound(SPLASH, _hero.global_position, -6, 1.14)
 		_wet = wet
-		var log_top: bool = absf(p.z + 2.23) < 0.7 and absf(p.x) < 3.0 \
-				and _hero.is_on_floor() and absf(p.y - (8.8 - 0.046 * p.x * p.x)) < 0.2
+		var log_top: bool = _hero.is_on_floor() and _on_log(p)
 		if log_top and not _log:
 			_sound(STEP, _hero.global_position, -5, _pitch)
 			_pitch = 1.61 - _pitch
@@ -269,6 +367,7 @@ func _ride(delta: float, p: Vector3) -> void:
 	var push: float = (20.0 + 2.0 * _push) * (1.0 - smoothstep(0.39, 0.49, _age))
 	_weight.apply_central_force(face * (push + effort * 1.75))
 	var wanted: Vector3 = _weight.global_position
+	wanted.y = global_position.y + lerpf(REST.y, _weight.position.y, BOOT_TRAVEL)
 	if _age < 0.46:
 		wanted = _hero.global_position.lerp(wanted, smoothstep(0.30, 0.46, _age))
 	var hit: KinematicCollision3D = _hero.move_and_collide(wanted - _hero.global_position)
@@ -289,7 +388,7 @@ func _process(delta: float) -> void:
 	if p.length_squared() > 1600.0:
 		return
 	var at: Vector3 = to_local(_weight.get_global_transform_interpolated().origin)
-	var wish: Vector3 = PIVOT + (at - PIVOT).normalized() * 5.93
+	var wish: Vector3 = PIVOT + (at - PIVOT).normalized() * GRIP_LENGTH
 	if active:
 		wish = wish.lerp(to_local(_rider.palm()), smoothstep(0.17, 0.30, _age))
 	_grip = wish if active else _grip.lerp(wish, 1.0 - exp(-35.0 * delta))

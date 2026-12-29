@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+uniform float sun_bleached = 0.0;
 uniform float radius = 0.038;
 uniform bool moving = false;
 uniform vec3 centres[17];
@@ -24,5 +25,7 @@ void fragment() {
 	float fibre = sin(phase * 6.0) * (1.0 - smoothstep(0.08, 0.6, fwidth(phase)));
 	ALBEDO = mix(vec3(0.15, 0.069, 0.027), vec3(0.56, 0.335, 0.15), crown);
 	ALBEDO *= 1.0 + fibre * 0.1;
+	ALBEDO *= 1.0 + sun_bleached * vec3(0.37, 0.47, 0.58);
+	EMISSION = ALBEDO * sun_bleached * 0.12;
 	ROUGHNESS = 0.94;
 }

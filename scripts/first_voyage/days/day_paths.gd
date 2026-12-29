@@ -109,7 +109,8 @@ static func _through_the_wood(ways: Walkways, world: Node3D, terrain: Terrain3D)
 	var line: Array[Vector3] = []
 	for xy: Vector2 in path:
 		line.append(Vector3(xy.x, GroundSnap.height_at(terrain, xy.x, xy.y), xy.y))
-	for end: Vector3 in [Bay.FAR_END, Bay.NEAR_END]:
+	var bay := world.get_node(^"WestBay") as Bay
+	for end: Vector3 in [bay.bridge_far, bay.bridge_near]:
 		line.append(BayFrame.point(end.x, end.y, end.z))
 	for j: int in range(Bay.STAIR.size() - 1, -1, -1):
 		var step: Vector3 = Bay.STAIR[j]

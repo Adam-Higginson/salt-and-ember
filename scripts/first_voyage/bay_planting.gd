@@ -216,7 +216,7 @@ var _parting: PlantParting
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func setup(world: HomeWaters, terrain: Terrain3D) -> void:
+func setup(world: HomeWaters, terrain: Terrain3D, spring: bool = false) -> void:
 	name = "BayPlanting"
 	_terrain = terrain
 	_world = world
@@ -225,10 +225,15 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 	_let_the_sun_through(giant)
 	_trunk(-13.0, 27.0, 1.5)
 	_trunk(-15.2, 28.6, 1.5)
-	_traced(OAK_PAIR, PAIR_ROOT, 1.0, 0.3, _bark(Color(0.86, 0.88, 0.88), 0.78, 0.5))
-	_trunk(-12.7, 44.0, 0.8)
-	_trunk(-11.3, 43.8, 0.5)
-	_traced(OAK_ROW, ROW_ROOT, 1.0, 0.4, _bark(Color(0.95, 1.08, 1.1), 0.62, 0.45))
+	var pair_root: Vector2 = PAIR_ROOT + Vector2(-1, 2.6) if spring else PAIR_ROOT
+	_traced(OAK_PAIR, pair_root, 1.0, 0.3, _bark(Color(0.86, 0.88, 0.88), 0.78, 0.5))
+	_trunk(pair_root.x - 0.5, pair_root.y, 0.8)
+	_trunk(pair_root.x + 0.9, pair_root.y - 0.2, 0.5)
+	var bark: Color = Color("958374") if spring else Color(0.95, 1.08, 1.1)
+	var row: Node3D = _traced(OAK_ROW, ROW_ROOT, 1.0, 0.4, _bark(bark, 0.62, 0.45))
+	if spring:
+		row.position.y -= 1.7
+		_keep_the_camera_out(row, BayFrame.point(ROW_ROOT.x, ROW_ROOT.y, 8.2))
 	for foot: Vector2 in ROW_FEET:
 		_trunk(foot.x, foot.y, 0.45)
 	var old: Node3D = _traced(OAK_HUT, HUT_ROOT, 0.63, 0.45, _bark(Color.WHITE, 0.74, 0.5))
@@ -261,6 +266,9 @@ func setup(world: HomeWaters, terrain: Terrain3D) -> void:
 				ROCK_TINT * (Color(0.5, 0.46, 0.46) if i in SUNLIT else Color.WHITE))
 		_make_solid(face)
 	for rock: Vector4 in ROCKS:
+		# Leave the approach from the hut open onto the new sand shelf.
+		if spring and Vector2(rock.x, rock.y).distance_to(Vector2(-0.4, 44.6)) < 0.5:
+			continue
 		if rock.x < WORN_ROUND:
 			_rock(BOULDERS[roundi(rock.w) % BOULDERS.size()], rock, 0.68, 0.22)
 		else:
@@ -305,6 +313,25 @@ func _stand(path: String, at: Vector3, extent: Vector3, turn: float,
 	made.rotation.y = BayFrame.FACING - PI / 2 + deg_to_rad(turn)
 	add_child(made)
 	return made
+
+
+func crown_spring(oak: Node3D, trunk: Node3D) -> void:
+	_keep_the_camera_out(trunk, oak.to_global(Vector3(0.32, 8.1, -4.55)))
+	# A broken canopy catches the sun above the tie and leaves the swing itself clear.
+	var places := PackedVector3Array()
+	var ways := PackedVector3Array()
+	var random := RandomNumberGenerator.new()
+	random.seed = 1154
+	for tip: Vector3 in [Vector3(0, 12.36, 2.68), Vector3(-1.1, 12.62, 3.87),
+			Vector3(-2.42, 12.4, 3.54), Vector3(0.62, 12.6, -1.18),
+			Vector3(0.56, 12.36, -3.02), Vector3(-2.5, 11.84, -2.84)]:
+		for i: int in 64:
+			var angle: float = random.randf() * TAU
+			var tilt: float = random.randf_range(-0.9, 0.95)
+			var ray := Vector3(cos(angle), tilt, sin(angle)).normalized()
+			places.append(tip + ray * Vector3(1.4, 0.73, 1.15) * random.randf_range(0.42, 1.0))
+			ways.append(ray)
+	_spray(oak, places, ways, Vector3(4, 15, 5), 0.7, 0.74)
 
 
 # Takes the sun's warmth out from under the trees, so the wood is as dim and blue-green as the

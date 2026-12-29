@@ -30,6 +30,7 @@ uniform sampler2D strands : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D foam : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
+uniform bool woodland_pool = false;
 uniform vec4 shallow_colour : source_color = vec4(0.39, 0.72, 0.70, 1.0);
 uniform vec4 deep_colour : source_color = vec4(0.13, 0.42, 0.49, 1.0);
 uniform vec4 foam_colour : source_color = vec4(0.94, 0.97, 0.98, 1.0);
@@ -246,6 +247,22 @@ void fragment() {
 	// The water's own colour over the bed, by how deep it is; the bed is put
 	// through as light, so the sun isn't laid on it twice.
 	float cover = clamp(max(opacity * mix(0.72, 1.0, depth), white_water), 0.0, 1.0);
+	if (woodland_pool && UV.y < 8.0) {
+		// Canopy reflected in the still reach. Keep the pale shallows and the falls.
+		float reach_mask = smoothstep(0.6, 2.5, UV.y) * (1.0 - smoothstep(6.2, 8.0, UV.y));
+		reach_mask *= smoothstep(0.025, 0.32, thick) * (1.0 - white_water);
+		vec2 wind = ground * vec2(1.7, 3.8) + vec2(TIME * 0.24, TIME * -0.53);
+		float fleck = texture(foam, wind * vec2(0.094, 0.142) + tilt * 0.027).g;
+		float sky = smoothstep(0.73, 0.97, fleck + 0.36 * (here - 0.5));
+		float flecks = smoothstep(0.62, 0.78, noise(ground * 1.4 + tilt));
+		vec3 jade = mix(vec3(0.003, 0.046, 0.054), vec3(0.012, 0.104, 0.098), here);
+		bed *= mix(vec3(1.0), vec3(0.085, 0.29, 0.32), reach_mask);
+		colour = mix(colour, jade, reach_mask);
+		reflected = mix(reflected, jade * 0.5, reach_mask);
+		bed += reach_mask * (sky * vec3(0.23, 0.31, 0.34) +
+				flecks * (0.09 + line * 0.43) * vec3(1.0, 0.82, 0.28));
+		cover = mix(cover, 0.45, reach_mask);
+	}
 	mirror *= 1.0 - white_water;
 	ALBEDO = colour * cover * (1.0 - 0.34 * sheet) * (1.0 - mirror);
 	EMISSION = bed * (1.0 - cover) * (1.0 - mirror) + colour * sheet * 0.22;

@@ -123,6 +123,7 @@ class CatchLayer extends SkeletonModifier3D:
 	var lead: float = 0.0
 	var last_lead: float = 0.0
 	var _landing: bool = false
+	var _settling: Array[int] = []
 	var _air: Dictionary[int, Quaternion] = {}
 	var open: float = 0.0
 	var fade: float = 0.0
@@ -145,6 +146,12 @@ class CatchLayer extends SkeletonModifier3D:
 
 	func fit(kid: CharacterModel) -> void:
 		var rig: Skeleton3D = kid.skeleton
+		# The off hand opens from the airborne pose as the feet take the weight.
+		for joint: String in CharacterModel.PROFILE_FINGERS.values():
+			if joint.begins_with("Left"):
+				var finger: int = rig.find_bone(joint)
+				if finger >= 0:
+					_settling.append(finger)
 		for bone: int in rig.get_bone_count():
 			if rig.get_bone_name(bone).begins_with("Hair_"):
 				_locks[bone] = rig.get_bone_pose_rotation(bone)
@@ -178,6 +185,8 @@ class CatchLayer extends SkeletonModifier3D:
 					or joint.ends_with("Toes")):
 				_legs[bone] = track
 				_start[bone] = rig.get_bone_pose_rotation(bone)
+				if joint != "Hips":
+					_settling.append(bone)
 
 	func begin() -> void:
 		if _settle != null:
@@ -249,9 +258,7 @@ class CatchLayer extends SkeletonModifier3D:
 		if _opening and time >= 0.64:
 			# Carry the final airborne bend into ground placement over a fifth of
 			# a second. Never hold the root, so an immediate stride still travels.
-			for bone: int in _legs:
-				if bone == _hips:
-					continue
+			for bone: int in _settling:
 				var turn: Quaternion = rig.get_bone_pose_rotation(bone)
 				if not _landing:
 					_air[bone] = turn
