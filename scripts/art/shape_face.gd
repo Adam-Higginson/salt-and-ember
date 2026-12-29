@@ -348,8 +348,8 @@ func speak_letter(letter: String) -> void:
 	if letter.to_lower() in ["a", "e", "i", "o", "u", "y"]:
 		_voicing = true
 		_opening = 0.82
-		if is_instance_valid(model) and model.parts_override != null:
-			_opening = model.parts_override.speech_opening
+		if _parts() != null:
+			_opening = _parts().speech_opening
 	elif letter.to_lower() in ["b", "m", "p", " "]:
 		_opening = 0.0
 
@@ -360,8 +360,14 @@ func lips(shape: StringName) -> float:
 
 
 func _speaks_in_vowels() -> bool:
-	return is_instance_valid(model) and model.parts_override != null \
-			and model.parts_override.speaks_in_vowels
+	return _parts() != null and _parts().speaks_in_vowels
+
+
+# The cast file they are drawn from: the one being tried on, if somebody is.
+func _parts() -> CharacterParts:
+	if not is_instance_valid(model) or model.parts_override == null:
+		return null
+	return model.chosen_parts(Game.look)
 
 
 func _shape_letter(letter: String) -> void:
@@ -374,7 +380,7 @@ func _shape_letter(letter: String) -> void:
 		_voicing = true
 		_vowel_for = 0.0
 		_vowel = VOWEL_SHAPES.get(letter, SPEECH_SHAPE)
-		_opening = model.parts_override.speech_opening
+		_opening = _parts().speech_opening
 	elif letter in ["b", "m", "p", " ", ","]:
 		_opening = 0.0
 	else:

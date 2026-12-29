@@ -34,8 +34,12 @@ func test_only_the_materials_it_names_get_gentle_skin() -> void:
 	var skin: StandardMaterial3D = _painted()
 	skin.resource_name = "Somebody skin"
 
-	assert_bool(style.make_material(skin).get_shader_parameter(&"gentle_skin")).is_false()
+	var drawn: ShaderMaterial = style.make_material(skin)
+	assert_bool(drawn.get_shader_parameter(&"gentle_skin")).is_false()
 	style.gentle_skin = [&"Somebody skin"]
+	# One already on show follows the style too.
+	style.apply(drawn)
+	assert_bool(drawn.get_shader_parameter(&"gentle_skin")).is_true()
 	assert_bool(style.make_material(skin).get_shader_parameter(&"gentle_skin")).is_true()
 	assert_bool(style.make_material(_painted()).get_shader_parameter(&"gentle_skin")).is_false()
 
