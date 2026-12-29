@@ -48,7 +48,7 @@ const WORDS: Dictionary[StringName, String] = {
 	NET: "In the shallows\n\nWade up to a shoal and\nsweep the net. Herring\nfor us and one to throw\npast the crab.",
 	BAIT: "A hungry crab\n\nWhile it eats a fish\nwe can slip past it to\nthe wreck. A stick won’t\nscratch that shell.",
 	STICK: "One good swing\n\nBack away when it lifts\nits fist. Swing while\nits knuckles are stuck\nin the ground.",
-	LUNCH: "Fish stock\n\nBoil one herring for\neight seconds. Serve on\ngold. Twice the breath\non dives until supper.",
+	LUNCH: "Fish stock\n\nCut up a herring. Pour\nwater, slide in the fish.\nThyme if we have it.\nLadle when golden.\nTwice the breath\non dives until supper.",
 	TESS: "The wood gate\n\nNell needs thyme for the\nstew. Past the den, through\nthe wood gate. Ask Tess\nby the beans.",
 	THYME: "Tess’s garden\n\nPurple flowers beside the\nwatering can. Tess says to\ntake one sprig for Nell\nand leave the roots in.",
 	HOMEWARD: "Something familiar\n\nThe thyme smells like Gran’s\nkitchen. Over the bridge,\ndown the lane. Nell’s door\nis just past the waterwheel.",

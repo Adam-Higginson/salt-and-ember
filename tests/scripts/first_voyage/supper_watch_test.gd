@@ -82,6 +82,8 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(supper.wood.given).is_true()
 	assert_bool(supper.player.toolbar.has_tool(supper.wood.STICK.id)).is_true()
 	assert_bool(supper.lunch.simmering).is_true()
+	assert_object(supper.lunch.meal).is_not_null()
+	assert_bool(supper.lunch.meal.heating).is_true()
 	supper.notes.read_pages(supper.days.pages, supper.days.clock.says())
 	assert_bool(supper.notes.stock_unread).is_true()
 	supper.notes.turn(-1)

@@ -83,6 +83,7 @@ func turn(by: int) -> void:
 	_open = clampi(_open + by, 0, _pages.size() - 1)
 	var spread: String = _written.spread(_pages[_open])
 	var leaf: StringName = _pages[_open]
+	_sketch.scale = Vector2.ONE
 	_sketch.visible = leaf == DayPages.REPAIRS or leaf == DayPages.ROCKS or leaf in DayPages.LEADS
 	if _sketch.visible:
 		var ink := AtlasTexture.new()
@@ -96,7 +97,12 @@ func turn(by: int) -> void:
 	page.texture = load(spread) as Texture2D
 	_addition.position = BY_THE_BOAT if spread == DayPages.BOAT_SPREAD else ON_ITS_OWN
 	_addition.text = _shelf if _pages[_open] == &"shelf" else DayPages.WORDS[_pages[_open]]
-	if _pages[_open] == DayPages.LUNCH:
+	if leaf == DayPages.LUNCH:
+		_sketch.texture = preload("res://assets/first_voyage/grans_broth.png")
+		_sketch.scale = Vector2.ONE * 0.42
+		_sketch.size = _sketch.texture.get_size()
+		_sketch.position = Vector2(377, 475) - _sketch.size * 0.21
+		_sketch.show()
 		stock_unread = false
 	page.show()
 

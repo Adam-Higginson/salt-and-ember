@@ -2,11 +2,14 @@ extends Node3D
 ## Tom's net and the twins' pot, beside the path to the wreck. The herring in the
 ## shallows are real Shoal fish, so a missed throw or an early lunch is recoverable.
 
+signal changed()
+
 const Joinery = preload("res://scripts/first_voyage/bay_joinery.gd")
 const FIRE: PackedScene = preload("res://scenes/prototype/props/heather_fire.tscn")
 const POT: PackedScene = preload("res://scenes/prototype/dressing/island_cooking_pot.tscn")
 const STOCK: Reaction = preload("res://data/reactions/fish_stock.tres")
-const GOLD: float = 2.5
+const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
+const Station = preload("res://scripts/first_voyage/fireside.gd")
 const REACH: float = 1.85
 
 var net: Vector3
@@ -23,11 +26,11 @@ var _player: Player3D
 var _tool: NetFishing
 var _shoal: Shoal
 var _rack: Node3D
-var _ring := MeshInstance3D.new()
-var _ink: ShaderMaterial
-var _herring: Node3D
-var _broth: MeshInstance3D
-var _seconds: float = 0.0
+var _net_post: Node3D
+var meal: Broth
+var station: Station
+var _kettle: Node3D
+var _logs: Node3D
 var _chime := AudioStreamPlayer3D.new()
 
 
@@ -77,6 +80,7 @@ func _shallows(ground: Terrain3D) -> void:
 
 func _stand() -> void:
 	var stand := Joinery.new()
+	_net_post = stand
 	stand.position = net
 	stand.rotation.y = BayFrame.FACING
 	add_child(stand)
@@ -96,8 +100,11 @@ func _fire() -> void:
 	# Keep the painted flames, stones, glow, smoke and collision. CookFire's
 	# separate grilling interaction would silently intercept bait near the pot.
 	fire.set_script(null)
-	for path: String in ["Reach", "GroundSnap", "OnTheFire", "Bunch", "Clearing"]:
+	for path: String in ["Reach", "GroundSnap", "OnTheFire", "Bunch"]:
 		fire.get_node(path).free()
+	var clearing := fire.get_node(^"Clearing") as GrassClearing
+	clearing.position = Vector3.ZERO
+	clearing.half_extents = Vector2(1.28, 1.28)
 	fire.position = pot
 	add_child(fire)
 	var stand := Joinery.new()
@@ -110,19 +117,8 @@ func _fire() -> void:
 	kettle.position.y = 0.45
 	kettle.scale = Vector3.ONE * 1.65
 	fire.add_child(kettle)
-	var liquid := CylinderMesh.new()
-	liquid.height = 0.014
-	liquid.top_radius = 0.203
-	liquid.bottom_radius = 0.20
-	_broth = stand.piece(Vector3.UP * 0.66, liquid, stand.colour("efa645", 0.3))
-	_herring = Smell.show_food(ItemInstance.new(NetFishing.HERRING))
-	_herring.position.y = 0.67
-	fire.add_child(_herring)
-	_ring.position.y = 0.73
-	fire.add_child(_ring)
-	_ink = Smell.lay_ring(_ring, 0.56)
-	_ink.set_shader_parameter(&"ink", 0.45)
-	_ink.set_shader_parameter(&"width", 0.065)
+	_kettle = kettle
+	_logs = fire.get_node(^"Model") as Node3D
 	_chime.position.y = 0.7
 	_chime.volume_db = -5.0
 	fire.add_child(_chime)
@@ -136,29 +132,43 @@ func _keep_catch(count: int) -> int:
 
 
 func _process(delta: float) -> void:
-	if not simmering or not _player.controls_enabled:
+	if meal == null or not meal.heating or not attending():
 		return
-	var before: float = _seconds
-	_seconds = minf(STOCK.amount + GOLD, before + delta)
-	if before < STOCK.amount and _seconds >= STOCK.amount:
+	var before: bool = meal.ready()
+	meal.pan.tick(delta * station.heat)
+	if not before and meal.ready():
 		_sound(preload("res://assets/audio/ui/wood.wav"), 1.4)
-	_show_meal()
+		changed.emit()
+
+
+func attending() -> bool:
+	return is_instance_valid(station) and not station.is_queued_for_deletion()
 
 
 func _show_meal() -> void:
 	_rack.visible = not net_taken
-	_ring.visible = simmering
-	_herring.visible = simmering and _seconds < STOCK.amount
-	_broth.visible = simmering
-	if not simmering:
-		return
-	var ready: bool = _seconds >= STOCK.amount
-	var colour: Color = Color("ffbe2c") if ready else Color("9beada")
-	if _seconds >= STOCK.amount + GOLD:
-		colour = Color("ffe3bd")
-	_ink.set_shader_parameter(&"radius", lerpf(0.46, 0.30, minf(_seconds / STOCK.amount, 1)))
-	_ink.set_shader_parameter(&"tint", colour)
-	_herring.position.y = 0.67 + sin(_seconds * 4.0) * 0.012
+
+
+func _sit() -> void:
+	station = Station.new()
+	station.position = pot
+	station.rotation.y = BayFrame.FACING - 0.95
+	_net_post.hide()
+	_kettle.hide()
+	_logs.hide()
+	add_child(station)
+	station.left.connect(_leave)
+	station.serve_requested.connect(_share)
+	station.changed.connect(changed.emit)
+	station.begin(_player, meal)
+
+
+func _leave() -> void:
+	_net_post.show()
+	_kettle.show()
+	_logs.show()
+	station.queue_free()
+	changed.emit()
 
 
 func _sound(clip: AudioStream, pitch: float) -> void:
@@ -175,15 +185,20 @@ func _fish_slot() -> int:
 	return -1
 
 
+func _at_net() -> bool:
+	var feet: Vector3 = _player.global_position
+	return not net_taken and feet.distance_to(net) < minf(REACH, feet.distance_to(pot))
+
+
 func action() -> String:
 	var feet: Vector3 = _player.global_position
-	if not net_taken and feet.distance_to(net) < REACH:
+	if _at_net():
 		return "Take Tom’s net"
 	if cooked or feet.distance_to(pot) >= REACH:
 		return ""
-	if not simmering:
-		return "Add a herring" if _fish_slot() >= 0 else "Look in the pot"
-	return "Share lunch with Clem" if _seconds >= STOCK.amount else "Check the stock"
+	if meal != null:
+		return "Back to the fire"
+	return "Cook with Clem" if _fish_slot() >= 0 else "Look in the pot"
 
 
 ## The fish move away from footsteps. Point at the shoal, not its starting place.
@@ -219,26 +234,29 @@ func hint() -> String:
 func use() -> String:
 	if action().is_empty():
 		return ""
-	if not net_taken and _player.global_position.distance_to(net) < REACH:
+	if _at_net():
 		if not _player.toolbar.add_tool(NetFishing.TOOL):
 			return "Make room for the net first."
 		net_taken = true
 		_rack.hide()
 		return hint()
+	if attending():
+		return ""
 	learned = true
-	if not simmering:
+	if meal == null:
 		var slot: int = _fish_slot()
 		if slot < 0:
-			return "The water’s boiling. Net a herring in the shallows."
-		_player.toolbar.take_item(slot)
+			return "We need a herring. Try the shallows."
+		meal = Broth.new(_player.toolbar.take_item(slot).quality)
 		simmering = true
-		_seconds = 0.0
-		_sound(preload("res://assets/audio/reef/bubbles_2.wav"), 1.25)
-		_show_meal()
-		return "Serve when the ring turns gold."
-	if _seconds < STOCK.amount:
-		return "Still simmering. Watch for gold."
-	var stars: int = 3 if _seconds < STOCK.amount + GOLD else 2
+	_sit()
+	return ""
+
+
+func _share() -> void:
+	if cooked or meal == null or not meal.ready():
+		return
+	var stars: int = meal.serve()
 	simmering = false
 	cooked = true
 	if not _supper:
@@ -249,9 +267,7 @@ func use() -> String:
 	var fighter := _player.get_node(^"Duellist") as Duellist
 	fighter.hearts.heal(stars)
 	Game.crafts.grant(Crafts.COOKING, &"bay_stock", Crafts.share_of_stars(stars), pot + Vector3.UP)
-	if _supper:
-		return "Two bowls of fish stock. One for each of us."
-	return "Fish stock! Twice the breath underwater until supper."
+	changed.emit()
 
 
 func set_supper(called: bool) -> void:
@@ -261,7 +277,7 @@ func set_supper(called: bool) -> void:
 
 func snapshot() -> Dictionary:
 	return {"caught": caught, "learned": learned, "simmering": simmering,
-			"seconds": _seconds, "cooked": cooked}
+			"meal": meal.snapshot() if simmering and meal != null else {}, "cooked": cooked}
 
 
 func restore(state: Dictionary) -> void:
@@ -272,5 +288,17 @@ func restore(state: Dictionary) -> void:
 	cooked = state.get("cooked", false)
 	set_supper(_supper)
 	simmering = state.get("simmering", false) and not cooked
-	_seconds = clampf(str(state.get("seconds", 0.0)).to_float(), 0.0, STOCK.amount + GOLD)
+	meal = null
+	if simmering:
+		var saved: Dictionary = state.get("meal", {})
+		meal = Broth.new(str(saved.get("quality", 1)).to_int())
+		if saved.is_empty():
+			# A whole fish was already in the pot in the earlier rehearsal.
+			for i: int in int(Broth.CUTS.amount):
+				meal.cut()
+			meal.pour(1.0)
+			meal.slide_in()
+			meal.pan.tick(minf(str(state.get("seconds", 0.0)).to_float(), STOCK.amount))
+		else:
+			meal.restore(saved)
 	_show_meal()

@@ -1,5 +1,27 @@
 # First Voyage · Woodland Bay · local preview
 
+## Gran's broth by the sea
+
+For the short rehearsal open `scenes/prototype/first_voyage/fireside.tscn`
+and choose Run Current Scene. It starts at the lit fire with a herring.
+The study resets on replay. Use the outing below to check persistence.
+
+1. Choose Prepare fish. Tap the action once for each cut and watch the
+   herring change under the knife. Try the optional thyme on one run.
+2. Hold to pour. Release partway and the jug should right itself. Finish
+   filling, then slide in the fish. You can stir, taste or stoke the fire.
+3. Ladle as the broth turns gold. Wait on another run and check that both
+   bowls still fill. Share with Clem, then interact again to replay.
+4. In the outing, read the recipe in the den. Open a different page first
+   and check the pot icon stays unread. Catch a herring and cook at the fire.
+   Back out after a cut or partway through simmering, reload the outing and
+   return to the pot. Finish without fetching a second fish. Check for one
+   Cooking XP award and extra breath on the dive until supper.
+
+This is a camera and interaction study. The fire starts lit. The hands
+work at the board, while pouring and ladling use the props alone. Thyme
+changes the garnish. The same dive benefit applies to either finish.
+
 ## The stranded lantern · phases 1 and 2
 
 Open `scenes/prototype/first_voyage/supper_watch.tscn` and choose Run Current

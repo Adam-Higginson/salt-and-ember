@@ -135,6 +135,7 @@ func begin_walk() -> void:
 	wreck.setup(world, player)
 	world.add_child(lunch)
 	lunch.setup(world, player)
+	lunch.changed.connect(_save)
 	world.add_child(wood)
 	wood.setup(world, player)
 	world.add_child(finds)
@@ -170,6 +171,13 @@ func _offer_resume() -> void:
 		_ready_to_play = true
 		_afternoon()
 	_write(_opening_page())
+
+
+func _finish_lunch() -> void:
+	days.clock.resume(lunch)
+	notes.show()
+	if lunch.cooked:
+		notes.tell("Two bowls of broth." if _bell else "Gran’s broth. Twice the breath underwater until supper.")
 
 
 func _shelf_view(active: bool) -> void:
@@ -1030,6 +1038,10 @@ func _use() -> void:
 		var had_net: bool = lunch.net_taken
 		var knew: bool = lunch.learned
 		var feedback: String = lunch.use()
+		if lunch.attending():
+			notes.hide()
+			days.clock.pause(lunch)
+			lunch.station.left.connect(_finish_lunch)
 		if lunch.learned and not knew:
 			notes.stock_unread = true
 			notes.recipe_badge.flash()
@@ -1188,7 +1200,7 @@ func _evening_goal() -> String:
 		return "Sea glass where the falls meet the sand"
 	if not lunch.cooked:
 		if lunch.simmering:
-			return "Share lunch when the ring turns gold"
+			return "Finish lunch by the fire"
 		if player.toolbar.has_item(&"herring"):
 			return "Lunch by the fire"
 		return lunch.fishing_goal() if lunch.net_taken else "Find the net by the shallows"
@@ -1251,6 +1263,8 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if lunch.attending():
+		return
 	if not _ready_to_play or pool.active or _sleeping or _presenting \
 			or talk.is_active() or get_tree().paused or supper.busy():
 		return
