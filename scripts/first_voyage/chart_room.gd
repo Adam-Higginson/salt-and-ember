@@ -11,6 +11,13 @@ var recipe := Node3D.new()
 
 
 func build() -> void:
+	var den := get_parent() as Node3D
+	var cup := den.get_node_or_null(^"CupNeat") as Node3D
+	if cup != null:
+		cup.position = Vector3(0.71, 0.87, 0.31)
+	for child: Node in den.get_children():
+		if child is OmniLight3D and (child as OmniLight3D).position.z < -1.0:
+			(child as OmniLight3D).light_energy *= 0.5
 	var table: ThirdPartyModel = art(TABLE, DESK, Vector3(1.98, 0.78, 0.96), 0)
 	if not table.model:
 		box(DESK + Vector3.UP * 0.735, Vector3(1.98, 0.09, 0.96), oak)
@@ -33,12 +40,13 @@ func build() -> void:
 	box(Vector3.ZERO, Vector3(0.29, 0.052, 0.35), faded).reparent(recipe, false)
 	box(Vector3.UP * 0.03, Vector3(0.31, 0.018, 0.37), sea).reparent(recipe, false)
 	ring(Vector3.UP * 0.042, 0.068, 0.008, brass).reparent(recipe, false)
-	var post := Vector3(2.13, 1.6, 1.02)
+	var post := Vector3(1.12, 1.35, -1.46)
 	rod(post, post + Vector3.BACK * 0.16, 0.024, brass)
 	rod(post + Vector3.BACK * 0.16, post + Vector3(0, 0.087, 0.19), 0.023, brass)
 
 
 func arrange(hung: bool, packed: bool) -> void:
 	tin.visible = not packed
-	chart.position = Vector3(0.45, 1.02, -1.375) if hung else DESK + Vector3.UP * 0.803
+	chart.position = Vector3(0.45, 1.02, -1.33) if hung else DESK + Vector3.UP * 0.803
 	chart.rotation = Vector3(PI / 2, 0, -0.035) if hung else Vector3(0, 0.08, 0)
+	chart.scale = Vector3(1.32, 1, 1.23) if hung else Vector3.ONE

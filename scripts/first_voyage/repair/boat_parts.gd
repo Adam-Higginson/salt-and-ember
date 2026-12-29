@@ -21,6 +21,10 @@ func build() -> void:
 			hull_finish.set_shader_parameter("stain", paint.albedo_color)
 			hull_finish.set_shader_parameter("to_boat", boat.global_transform.affine_inverse() * model.global_transform)
 			model.set_surface_override_material(0, hull_finish)
+	# Water seeps in at the seam. The original prototype sprays large blue
+	# beads out of the hull, across the viewer's sightline.
+	var split := get_parent().get_node(^"Split") as Node3D
+	split.hide()
 	add_child(caulk)
 	add_child(fork)
 	var plank := art(TREAD, Vector3(0.70, -0.015, -0.56), Vector3(0.27, 0.05, 0.76), 0)
@@ -32,7 +36,7 @@ func build() -> void:
 	rod(seam - Vector3(0.0, 0, 0.26), seam + Vector3(-0.08, 0, 0.32),
 			0.027, colour("ffc968")).reparent(caulk, false)
 	var pin := Vector3(0.685, 0.31, -0.06)
-	rod(pin - Vector3.UP * 0.16, pin, 0.043, brass)
+	rod(pin - Vector3.UP * 0.16, pin, 0.028, brass)
 	for side: int in [-1, 1]:
 		var tooth: Node3D = rod(pin, pin + Vector3(0, 0.115, 0.082 * side), 0.024, brass)
 		if side > 0:
@@ -43,6 +47,7 @@ func refresh(fitted: int) -> void:
 	hull_finish.set_shader_parameter("split", (fitted & 1) == 0)
 	hull_finish.set_shader_parameter("leak", (fitted & 2) == 0)
 	oar.visible = (fitted & 4) != 0
+	(oar.get_parent().get_node(^"OarPort") as Node3D).visible = oar.visible
 	board.visible = (fitted & 1) != 0
 	caulk.visible = (fitted & 2) != 0
 	fork.visible = (fitted & 4) != 0

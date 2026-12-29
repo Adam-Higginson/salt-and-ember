@@ -4,18 +4,22 @@ const REST := Vector3(-56.4, 0.59, -44.5)
 const DROP := Vector3(-62.4, 1.65, -45.2)
 const STONE_MAT := preload("res://assets/placeholder/materials/path_stone.tres")
 const ROCK_FILE := "res://assets/third_party/tripo/bay_shore_rock/model.glb"
-const LAMP := "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
+const SHELL := preload("res://assets/placeholder/guardian.glb")
+const DRIFT: Animation = preload("res://scenes/prototype/first_voyage/drift.tres")
 const SPLASH := preload("res://assets/audio/reef/splash_2.wav")
 const LENGTH := 9.0
 var lantern := Node3D.new()
 var cutter := FarShip.new()
 var glass := Camera3D.new()
 var elapsed: float = 0.0
+var _sea: Sea
+var _wash := ShaderMaterial.new()
 var _impact: bool = false
 var _horn := AudioStreamPlayer.new()
 
 
 func build() -> void:
+	_sea = get_parent().get_node(^"SeaSurface") as Sea
 	for i: int in 8:
 		var offset := Vector3(1.38 * i + 0.17, -1.01, -0.65 * i)
 		var size := Vector3(2.85, 1.05 + 0.58 * sin(i * 1.7), 2.46)
@@ -23,21 +27,27 @@ func build() -> void:
 		if not stone.model:
 			box(REST + offset + Vector3.UP * size.y * 0.5, size, STONE_MAT)
 		solid(REST + offset + Vector3.UP * (size.y * 0.5 - 0.1), size * 0.91)
+	var wash := PlaneMesh.new()
+	wash.size = Vector2(5.6, 3.6)
+	wash.subdivide_width = 52
+	wash.subdivide_depth = 32
+	_wash.shader = preload("res://shaders/ledge_wash.gdshader")
+	var water := piece(Vector3(REST.x - 0.55, 0.08, REST.z), wash, _wash)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lantern)
-	var model: ThirdPartyModel = art(LAMP, Vector3.ZERO, Vector3(0.46, 0.75, 0.46), 0.3)
-	model.reparent(lantern, false)
-	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh := child as MeshInstance3D
-		for surface: int in mesh.mesh.get_surface_count():
-			var paint := mesh.get_active_material(surface) as BaseMaterial3D
-			if paint != null and paint.albedo_texture:
-				var cold := ShaderMaterial.new()
-				cold.shader = preload("res://shaders/stranded_glass.gdshader")
-				cold.set_shader_parameter("paint", paint.albedo_texture)
-				mesh.set_surface_override_material(surface, cold)
-	if not model.model:
-		var cage: Node3D = preload("res://assets/placeholder/grave/dead_lantern_tall.glb").instantiate() as Node3D
-		lantern.add_child(cage)
+	# Only the companion's metalwork and panes. No face, flame, or spirit controller.
+	var shell := SHELL.instantiate() as Node3D
+	lantern.add_child(shell)
+	shell.scale = Vector3.ONE * 1.85
+	var pane := ShaderMaterial.new()
+	pane.shader = preload("res://shaders/stranded_glass.gdshader")
+	for child: Node in shell.find_children("*Glass*", "MeshInstance3D", true, false):
+		(child as MeshInstance3D).material_override = pane
+	var focus := CameraAttributesPractical.new()
+	focus.dof_blur_far_enabled = true
+	focus.dof_blur_far_transition = 7.0
+	focus.dof_blur_amount = 0.12
+	glass.attributes = focus
 	lantern.hide()
 	cutter.masts = 1
 	cutter.hull_length = 10.0
@@ -77,8 +87,18 @@ func _whistle() -> AudioStreamWAV:
 func settle(seen: bool) -> void:
 	lantern.visible = seen
 	cutter.hide()
-	lantern.position = REST + Vector3.UP * 0.155
-	lantern.rotation.z = -1.50
+	_sample(LENGTH)
+
+
+func _sample(seconds: float) -> void:
+	var offset: Vector3 = DRIFT.value_track_interpolate(0, seconds)
+	lantern.position = Vector3(REST.x, 0, REST.z) + offset
+	# Ride the real sea between impact and the last breaking wave.
+	var afloat: float = smoothstep(2.83, 3.1, seconds) * (1.0 - smoothstep(6.24, 6.82, seconds))
+	var surface: float = _sea.height_at(Vector2(lantern.position.x, lantern.position.z))
+	lantern.position.y += afloat * (surface + 0.045)
+	_wash.set_shader_parameter("arrival", 1.0 - smoothstep(0.15, 0.84, absf(seconds - 6.99)))
+	lantern.rotation = DRIFT.value_track_interpolate(1, seconds)
 
 
 func begin(eye: Vector3, seen: bool) -> void:
@@ -96,14 +116,8 @@ func advance(delta: float) -> void:
 	if elapsed >= LENGTH:
 		cutter.hide()
 	var fall: float = clampf((elapsed - 2.2) / 0.68, 0, 1)
-	var drift: float = smoothstep(2.88, 8.0, elapsed)
-	var release := DROP + Vector3.RIGHT * maxf(2.2 - elapsed, 0.0) * 1.55
 	cutter.position = DROP + Vector3((2.2 - elapsed) * 1.55, -1.5, -1.82)
-	var swell: float = 0.11 * sin(6.2 * elapsed) + 0.11
-	lantern.position = release.lerp(REST, drift)
-	lantern.position.y = lerpf(1.65, swell, fall * fall)
-	lantern.position.y = lerpf(lantern.position.y, REST.y + 0.155, smoothstep(0.74, 1.0, drift))
-	lantern.rotation.z = -1.50 * fall + 0.27 * sin(elapsed * 5) * fall * (1.0 - drift)
+	_sample(minf(elapsed, LENGTH))
 	if not _impact and fall >= 1:
 		_impact = true
 		var wash := AudioStreamPlayer.new()
@@ -112,5 +126,9 @@ func advance(delta: float) -> void:
 		wash.volume_db = -11
 		wash.finished.connect(wash.queue_free)
 		wash.play()
-	glass.fov = lerpf(5.8, 1.02, smoothstep(1.32, LENGTH, elapsed))
-	glass.look_at(lantern.position + Vector3(0.12, 0.08 + 1.6 * (1.0 - fall), 0))
+	var tighten: float = smoothstep(1.32, LENGTH, elapsed)
+	glass.fov = lerpf(5.8, 1.0, tighten)
+	var target := lantern.position + Vector3(0.18 * tighten, 0.06 + 1.6 * (1.0 - fall), 0)
+	glass.look_at(target)
+	var focus := glass.attributes as CameraAttributesPractical
+	focus.dof_blur_far_distance = glass.global_position.distance_to(target) + 1.4

@@ -13,10 +13,12 @@ const ISLAND_BERTH: Vector3 = Vector3(-48.0, 0.0, -39.0)
 const JETTY: Vector3 = Vector3(-48.0, 1.15, -42.0)
 const WEST: Vector3 = Vector3(-72.1,0,72.15)
 const WEST_PIER: Vector3 = Vector3(-68.43, 1.39, 70.16)
+const WEST_LAUNCH: float = 0.91
 const RANGE: float = 215.0
 
 ## Standalone rowing practice still starts in the fishing cove.
 var west_enabled: bool = false
+var west_berth_heading: float = WEST_LAUNCH
 var aboard: bool = false
 var _player: Player3D
 var _wall: KeepClear
@@ -133,6 +135,12 @@ func recall() -> void:
 func board() -> bool:
 	if not can_board():
 		return false
+	# Keep the broadside facing the beach through the last repair. Turn
+	# into the safe channel on the cut to the rowing camera.
+	if _west_mooring:
+		boat.heading = WEST_LAUNCH
+		boat.ride()
+		boat.reset_physics_interpolation()
 	_embark()
 	boat.velocity = Rowboat.forward_of(boat.heading) * 1.8
 	return true
@@ -258,7 +266,7 @@ func _departure_heading() -> float:
 	# Aim for the water between the two western stacks on the way home.
 	if _island_mooring:
 		return 2.69 if west_enabled else -2.2
-	return 0.91 if _west_mooring else 0.0
+	return west_berth_heading if _west_mooring else 0.0
 
 
 func _moor(island: bool = false, west: bool = false) -> void:

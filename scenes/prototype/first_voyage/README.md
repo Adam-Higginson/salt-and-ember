@@ -7,8 +7,8 @@ Scene. This local rehearsal has separate `first_voyage_lantern` slots. The
 [seven-phase plan](stranded-lantern.md) describes the subsequent work.
 
 1. Count ships with Clem or skip the cards and lower the glass right away.
-   Head down the winding stairs and help with the chart. Alternatively leave
-   the clearing first. The horn should interrupt you before the bridge.
+   Head down the winding stairs and help with the chart. Try leaving the clearing first.
+   Clem needs help at the table. The horn waits until the chart is up.
 2. Look through the glass again from the den table or the crow’s nest. Back
    out early and try again, or ask Clem what happened. Look for the cold
    lantern on Gull’s Rest. Suggest taking the boat.

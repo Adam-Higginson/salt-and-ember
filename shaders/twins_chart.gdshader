@@ -1,7 +1,11 @@
 shader_type spatial;
 uniform sampler2D paper : source_color, filter_linear_mipmap_anisotropic;
+varying vec2 sheet;
+void vertex() {
+	sheet = VERTEX.xz / vec2(0.94,0.58);
+}
 void fragment() {
-	vec2 p = (UV - 0.5) * vec2(1.62,1.0);
+	vec2 p = sheet * vec2(1.62,1.0);
 	vec2 a = (p + vec2(0.23,-0.04)) * vec2(0.82,1.0);
 	vec2 b = (p - vec2(0.43,-0.17)) * vec2(0.8,1.25);
 	float edge = min(length(a) - 0.245, length(b) - 0.117);

@@ -25,6 +25,11 @@ var _gate_hint: bool = false
 var _busy: bool = false
 var _ashore: bool = false
 var _at_chart: bool = false
+var _turn_back := Vector3.INF
+var _last_landing := Vector3.INF
+var _close := Camera3D.new()
+var _previous: Camera3D
+var _on_wall: bool = false
 
 
 func _opening_page() -> StringName:
@@ -54,10 +59,13 @@ func _build_boat() -> void:
 	hull.add_child(parts)
 	parts.build()
 	parts.refresh(0)
+	rowing.west_berth_heading = 2.65
 
 
 func begin_walk() -> void:
 	var den := world.get_node(^"TwinsDen") as Hut.Den
+	add_child(_close)
+	_close.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	den.add_child(room)
 	room.build()
 	room.arrange(false, false)
@@ -112,7 +120,7 @@ func _ramble(delta: float) -> void:
 			_at_chart = true
 			var to_chart := PackedVector3Array()
 			for p: Vector3 in [Vector3(-1.68, -0.96, 3.91), Vector3(-1.68, 0, 2.2),
-					Vector3(-1.38, 0, -0.26), Vector3(0.18, 0, -0.34)]:
+					Vector3(-1.38, 0, -0.26), Vector3(0.05, 0, -0.64)]:
 				to_chart.append(room.to_global(p))
 			_travel(Leg.WOOD, to_chart)
 			_walker.speed = 1.75
@@ -121,6 +129,22 @@ func _ramble(delta: float) -> void:
 		return
 	if not _aboard() and not rowing.at_island():
 		super(delta)
+
+
+func _within_den(here: Vector3) -> bool:
+	var foot := room.to_local(here)
+	if foot.y >= -2.6 and here.distance_to(_start) <= 16.5:
+		if foot.y >= 1.3 or (foot.z >= -2.95 and foot.z <= 6.6 \
+				and foot.x >= -6.25 and foot.x <= 3.95):
+			return true
+	# The winding ramp leaves the clearing on its last bend. Include the
+	# actual collision path and room to jump, even at its outer handrail.
+	var den := room.get_parent() as Hut.Den
+	for tread: Vector3 in den.nest.stair_line:
+		var d := foot - tread
+		if d.y >= -0.6 and d.y <= 2.4 and Vector2(d.x, d.z).length() < Hut.Den.Nest.LAND + 0.4:
+			return true
+	return false
 
 
 func _physics_process(delta: float) -> void:
@@ -132,13 +156,17 @@ func _physics_process(delta: float) -> void:
 		return
 	var here: Vector3 = player.global_position
 	if stage < Stage.BEACH:
-		var foot := room.to_local(here)
-		# Allow every tread, the upper landing, the den and the grass between.
-		var outside: bool = foot.y < 1.3 and (foot.z < -2.95 or foot.z > 6.6 \
-				or foot.x < -6.25 or foot.x > 3.95)
-		if outside or foot.y < -2.6 or here.distance_to(_start) > 16.5:
+		if not _within_den(here):
 			if stage == Stage.CHART:
-				_sound_horn()
+				if not _turn_back.is_finite():
+					notes.tell("Clem needs a hand with the chart on the table in our den.")
+					_turn_back = here
+				var landing := _last_landing if _last_landing.is_finite() else Hut.Den.ENTRY
+				player.global_position = landing
+				player.reset_motion()
+				player.reset_physics_interpolation()
+				safe = landing
+				return
 			if stage == Stage.SIGHTED:
 				_suggest()
 			elif not _missed_at.is_finite():
@@ -147,6 +175,10 @@ func _physics_process(delta: float) -> void:
 				_report()
 		else:
 			_missed_at = Vector3.INF
+			if player.is_on_floor() and stage == Stage.CHART:
+				if _turn_back.distance_to(here) > 1.5:
+					_turn_back = Vector3.INF
+				_last_landing = here
 		return
 	if _at_gate() and not _gate_hint:
 		_gate_hint = true
@@ -170,6 +202,8 @@ func _gather(part: StringName) -> void:
 
 
 func _sound_horn() -> void:
+	if not hung or stage != Stage.CHART:
+		return
 	stage = Stage.HORN
 	notes.tell("", 0)
 	shoal.horn()
@@ -184,6 +218,8 @@ func _say(section: StringName) -> int:
 			section, DialogueState.new()):
 		return -1
 	await talk.set_aside
+	if _close.current:
+		_release_detail()
 	return talk.selected_choice()
 
 
@@ -279,6 +315,11 @@ func _local_action() -> String:
 		return ""
 	var here: Vector3 = player.global_position
 	var local: Vector3 = room.to_local(here)
+	if absf(local.y) < 0.85:
+		if not tinderbox and local.x < -0.58 and local.distance_to(Room.TIN) < 1.22:
+			return "Pack the tinderbox"
+		if not lunch.learned and local.x > 0.48 and local.distance_to(Room.RECIPE) < 1.22:
+			return "Read Gran’s recipe"
 	if stage == Stage.HORN and (_missed_at.is_finite() or here.distance_to(hut.lookout_station()) < 2.6 or \
 			local.distance_to(Hut.Den.TABLE) < 2.1):
 		return "Look for the seventh ship"
@@ -289,10 +330,6 @@ func _local_action() -> String:
 	if absf(local.y) < 0.85:
 		if not hung and local.distance_to(Room.DESK) < 2.0:
 			return "Hang our chart with Clem"
-		if not tinderbox and local.distance_to(Room.TIN) < 1.34:
-			return "Pack the tinderbox"
-		if not lunch.learned and local.distance_to(Room.RECIPE) < 1.35:
-			return "Read Gran’s recipe"
 	if stage < Stage.BEACH:
 		return "Talk to Clem" if _beside_clem() else ""
 	if here.distance_to(apiary.global_position) < 2.5 and not ((hull.repairs.loose | hull.repairs.fitted) & 2):
@@ -347,22 +384,21 @@ func _use() -> void:
 			notes.tell("Gran’s fish stock. A bowl before a dive doubles your breath.")
 		"Hang our chart with Clem":
 			_busy = true
-			if clem.global_position.distance_to(room.global_position) > 3.6:
-				_rejoin(room.to_global(Vector3(0.18, 0, -0.34)))
-				_leg = Leg.WOOD
-				_at_chart = true
-			_view_at_boat.global_position = room.to_global(Vector3(-1.45, 1.76, 4.38))
-			_view_at_boat.look_at(room.to_global(Vector3(-0.1, 1.04, 0.3)))
-			player.camera_rig.hold_shot(_view_at_boat)
+			_place(room.to_global(Vector3(-1.38, 0.02, 0.45)))
+			_rejoin(room.to_global(Vector3(0.05, 0.01, -0.64)))
+			_leg = Leg.WOOD
+			_at_chart = true
+			player.face_towards(room.to_global(Room.DESK))
+			_frame_detail(room, Vector3(0.71, 1.47, 2.32), Vector3(-0.54, 0.84, 0.31), 49)
+			_on_wall = false
+			talk.line_said.connect(_chart_line)
 			await _say(&"hang")
-			player.camera_rig.release_shot()
+			talk.line_said.disconnect(_chart_line)
 			hung = true
 			room.arrange(true, tinderbox)
+			_release_detail()
 			_busy = false
-			if stage == Stage.CHART:
-				_sound_horn()
-			else:
-				_save()
+			_sound_horn()
 		"Talk to Clem":
 			if stage == Stage.HORN:
 				_offer_glass()
@@ -388,11 +424,40 @@ func _use() -> void:
 			_inspect()
 
 
+func _chart_line(_speaker: Person) -> void:
+	if not _on_wall:
+		_on_wall = true
+		return
+	room.arrange(true, tinderbox)
+	_frame_detail(room, Vector3(0.76, 1.39, 0.64), Vector3(0.66, 1.02, -1.38), 40)
+
+
+func _frame_detail(anchor: Node3D, eye: Vector3, subject: Vector3, angle: float) -> void:
+	if not _close.current:
+		_previous = get_viewport().get_camera_3d()
+	_close.global_position = anchor.to_global(eye)
+	_close.look_at(anchor.to_global(subject))
+	_close.fov = angle
+	var lens := CameraAttributesPractical.new()
+	var distance := eye.distance_to(subject)
+	lens.dof_blur_far_enabled = true
+	lens.dof_blur_far_distance = distance + 0.74
+	lens.dof_blur_far_transition = 4.5
+	lens.dof_blur_near_enabled = true
+	lens.dof_blur_near_distance = maxf(0.1, distance - 0.95)
+	lens.dof_blur_near_transition = 1.2
+	lens.dof_blur_amount = 0.14
+	_close.attributes = lens
+	_close.make_current()
+
+
+func _release_detail() -> void:
+	if _close.current and is_instance_valid(_previous):
+		_previous.make_current()
+
+
 func _look_in() -> void:
-	_view_at_boat.global_position = hull.to_global(Vector3(3.4, 0.68, 0.47))
-	_view_at_boat.look_at(hull.to_global(Vector3(0, -0.15, 0)))
-	player.camera_rig.hold_shot(_view_at_boat)
-	_lean = 2.6
+	_frame_detail(hull, Vector3(3.7, 0.43, 0.26), Vector3(0, 0.16, 0), 37)
 
 
 func _arrive() -> void:
@@ -506,7 +571,9 @@ func _load_checkpoint() -> bool:
 		return false
 	var saved: Dictionary = book.section("stranded")
 	stage = saved.get("stage", Stage.CHART)
-	hung = saved.get("hung", false)
+	_last_landing = Vector3.INF
+	_turn_back = Vector3.INF
+	hung = saved.get("hung", false) or stage > Stage.CHART
 	tinderbox = saved.get("tin", false)
 	_missed_at = Vector3.INF
 	_interest = saved.get("interest", -1)

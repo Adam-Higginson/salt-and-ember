@@ -24,14 +24,28 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run._ready_to_play).is_true()
 	assert_bool(run.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
 	assert_bool(run.days.pages.written.has(DayPages.CHART)).is_true()
-	run._place(run.room.to_global(Vector3(-1.22, 0.08, 1.4)))
+	var den := run.room.get_parent() as Film.Morning.Hut.Den
+	for tread: Vector3 in den.nest.stair_line:
+		assert_bool(run._within_den(den.to_global(tread))).is_true()
+		assert_bool(run._within_den(den.to_global(tread + Vector3.UP))).is_true()
+	run._place(run._outbound[2])
+	await physics_ticks(runner, 6)
+	assert_int(run.stage).is_equal(run.Stage.CHART)
+	assert_bool(run.talk.is_active()).is_false()
+	assert_bool(run.hung).is_false()
+	assert_float(run.player.global_position.distance_to(run._outbound[2])).is_greater(0.5)
+	run._save()
+	assert_bool(run._load_checkpoint()).is_true()
+	run._sound_horn()
+	assert_int(run.stage).is_equal(run.Stage.CHART)
+	run._place(run.room.to_global(Vector3(0, 0.08, 1.44)))
 	await physics_ticks(runner, 6)
 	run._use()
-	if run.tinderbox:
-		run._use()
+	assert_bool(run.talk.is_active()).is_true()
 	await _finish(runner, run.talk)
 	assert_bool(run.hung).is_true()
 	assert_int(run.stage).is_equal(run.Stage.HORN)
+	assert_bool(run._close.current).is_false()
 	run._watch()
 	var back := InputEventAction.new()
 	back.action = &"menu_back"
@@ -51,6 +65,7 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	await physics_ticks(runner, 6)
 	run._use()
 	await _finish(runner, run.talk)
+	assert_bool(run._close.current).is_false()
 	assert_bool(run.hull.is_discovered()).is_true()
 	assert_bool(run.days.pages.written.has(DayPages.REPAIRS)).is_true()
 	assert_bool(run._load_checkpoint()).is_true()
@@ -79,9 +94,9 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_int(run.hull.repairs.loose).is_zero()
 	assert_bool(run.parts.caulk.visible).is_true()
 	assert_bool(run.hull.is_repaired()).is_false()
-	# Exercise the other branch from before the horn. Missing the glass must
+	# Exercise the other branch after the horn. Missing the glass must
 	# still put a visible object in the world, without a save/reload.
-	run.stage = run.Stage.CHART
+	run.stage = run.Stage.HORN
 	run.shoal.settle(false)
 	run._place(run._outbound[2])
 	await physics_ticks(runner, 5)
