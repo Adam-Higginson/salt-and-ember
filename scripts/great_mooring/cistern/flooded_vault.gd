@@ -1,0 +1,86 @@
+extends "res://scripts/great_mooring/cistern/chamber.gd"
+## Pulling a ring reverses its drain and those immediately beside it.
+## The three bright jets are the state display, no binary readout needed.
+
+const EXIT: Vector3 = Vector3(0, 0, -11)
+var _open: Array[bool] = [false, true, true]
+var _jets: Array[MeshInstance3D] = []
+var _seals: Array[MeshInstance3D] = []
+var _flood: MeshInstance3D
+var _shot: int = -1
+
+
+func build() -> void:
+	vault(10, 12)
+	deck(Vector3(0, 0, 7.75), 19, 7.5)
+	deck(Vector3(0, 0, -3.75), 3.5, 15.5, true)
+	door(EXIT)
+	block(Vector3.DOWN * 3.5, Vector3(19, 0.2, 22), DEEP)
+	_flood = piece(Vector3(19, 0.23, 15.5), Color("17778d"), Vector3(0, 0.48, -3.75), self)
+	if done("drained"):
+		_open.fill(true)
+		_flood.position.y = -3.4
+	for i: int in 3:
+		var hook: Vector3 = _valve_point(i)
+		drum(hook + Vector3.UP * 2.8, 0.47, 4.75, STONE)
+		drum(hook + Vector3.UP * 0.76, 0.64, 0.45, IRON)
+		ring(hook, 0.72, Vector3.BACK)
+		_jets.append(piece(Vector3(0.75, 5, 0.75), COLD, hook + Vector3(0, -2, -0.9), self))
+		_seals.append(piece(Vector3(1.45, 0.17, 0.32), GLOW, hook + Vector3.UP * 1.6, self))
+		block(_post(i), Vector3(1.8, 0.05, 0.85), GOLD)
+		_lamp(_post(i) + Vector3(1.55, 1.2, 0), 5)
+	_update_jets()
+
+
+func arrived() -> void:
+	equip()
+	claw.bit.connect(_on_strike)
+	if not done("drained"):
+		say("Stop all three streams to drain the vault. The rings are linked.", 5)
+
+
+func tick(delta: float) -> void:
+	if rescue(-1.2):
+		return
+	if done("drained"):
+		_flood.position.y = move_toward(_flood.position.y, -3.4, delta * 1.3)
+		if use(EXIT, "Descend to the Sunless Lake"):
+			go(11)
+		return
+	if player.global_position.z < 3.65:
+		player.reset_motion()
+		player.global_position = spawn
+		player.reset_physics_interpolation()
+		say("The current sweeps you back. Stop all three streams.")
+	if claw.state == Grapple.State.READY:
+		for i: int in 3:
+			if use(_post(i), "Pull the valve ring"):
+				if fire(_valve_point(i)):
+					_shot = i
+
+
+func _post(i: int) -> Vector3:
+	return Vector3((i - 1) * 5.5, 0, 5.45)
+
+
+func _valve_point(i: int) -> Vector3:
+	return Vector3((i - 1) * 5.5, 3.5, -4)
+
+
+func _update_jets() -> void:
+	for i: int in 3:
+		_jets[i].visible = not _open[i]
+		_seals[i].visible = _open[i]
+
+
+func _on_strike(_caught: HookCatch) -> void:
+	if _shot < 0:
+		return
+	for i: int in 3:
+		if absi(i - _shot) <= 1:
+			_open[i] = not _open[i]
+	_shot = -1
+	_update_jets()
+	if not _open.has(false):
+		mark("drained")
+		say("Under the water, a causeway.")
