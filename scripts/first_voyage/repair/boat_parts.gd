@@ -10,6 +10,11 @@ var fork := Node3D.new()
 
 func build() -> void:
 	var boat := get_parent().get_parent() as Node3D
+	# Keep the loose gear in the stern so the split shows the flooded hull.
+	var can := boat.get_node(^"Gear/OilCan") as Node3D
+	can.position = Vector3(0.19, -0.1, 0.91)
+	var coil := boat.get_node(^"Gear/RopeCoil") as Node3D
+	coil.position = Vector3(-0.21, -0.1, 0.84)
 	oar = boat.get_node(^"OarStarboard") as Node3D
 	var skin := boat.get_node(^"HullModel") as ThirdPartyModel
 	hull_finish.shader = preload("res://shaders/stranded_hull.gdshader")

@@ -9,7 +9,7 @@ void vertex() {
 	float swell = sin(t - 2.3 * p.x + 0.65 * sin(p.y * 3.0));
 	crest = smoothstep(0.35, 1.0, swell);
 	float lip = smoothstep(-2.2,-0.35,p.x) * (1.0-smoothstep(1.12,2.4,p.x));
-	VERTEX.y += lip * (0.545 - p.y * p.y * 0.21 + 0.07 * crest + arrival * 0.18)
+	VERTEX.y += lip * (0.432 - p.y * p.y * 0.18 + 0.055 * crest + arrival * 0.31)
 		+ 0.035 * sin(t + 6.0*p.y + p.x);
 	surface = p;
 }

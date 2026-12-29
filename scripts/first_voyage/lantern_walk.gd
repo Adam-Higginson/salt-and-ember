@@ -384,12 +384,12 @@ func _use() -> void:
 			notes.tell("Gran’s fish stock. A bowl before a dive doubles your breath.")
 		"Hang our chart with Clem":
 			_busy = true
-			_place(room.to_global(Vector3(-1.38, 0.02, 0.45)))
-			_rejoin(room.to_global(Vector3(0.05, 0.01, -0.64)))
+			_place(room.to_global(Vector3(-0.58, 0.02, -0.33)))
+			_rejoin(room.to_global(Vector3(0.37, 0.01, -0.37)))
 			_leg = Leg.WOOD
 			_at_chart = true
 			player.face_towards(room.to_global(Room.DESK))
-			_frame_detail(room, Vector3(0.71, 1.47, 2.32), Vector3(-0.54, 0.84, 0.31), 49)
+			_frame_detail(room, Vector3(-0.67, 1.56, 2.11), Vector3(-0.06, 0.73, 0.18), 46)
 			_on_wall = false
 			talk.line_said.connect(_chart_line)
 			await _say(&"hang")
@@ -429,7 +429,7 @@ func _chart_line(_speaker: Person) -> void:
 		_on_wall = true
 		return
 	room.arrange(true, tinderbox)
-	_frame_detail(room, Vector3(0.76, 1.39, 0.64), Vector3(0.66, 1.02, -1.38), 40)
+	_frame_detail(room, Vector3(1.17, 1.39, 0.45), Vector3(0.61, 1.04, -1.38), 49)
 
 
 func _frame_detail(anchor: Node3D, eye: Vector3, subject: Vector3, angle: float) -> void:
@@ -457,7 +457,7 @@ func _release_detail() -> void:
 
 
 func _look_in() -> void:
-	_frame_detail(hull, Vector3(3.7, 0.43, 0.26), Vector3(0, 0.16, 0), 37)
+	_frame_detail(hull, Vector3(3.7, 0.43, 0.26), Vector3(0, -0.09, 0), 37)
 
 
 func _arrive() -> void:

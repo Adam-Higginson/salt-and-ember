@@ -1,5 +1,6 @@
 extends "res://scripts/first_voyage/bay_joinery.gd"
 ## New pieces live in den coordinates. Keep the gap at the top of the stairs free.
+const TwinsDenModel = preload("res://scripts/first_voyage/twins_den.gd")
 const TABLE := "res://assets/third_party/tripo/twins_table/twins_table_light.fbx"
 const BOX := "res://assets/third_party/tripo/sea_chest_tripo/sea_chest_tripo_light.fbx"
 const DESK := Vector3(-0.06, 0.0, 0.59)
@@ -11,7 +12,8 @@ var recipe := Node3D.new()
 
 
 func build() -> void:
-	var den := get_parent() as Node3D
+	var den := get_parent() as TwinsDenModel
+	den.glow.emission_energy_multiplier = 0.78
 	var cup := den.get_node_or_null(^"CupNeat") as Node3D
 	if cup != null:
 		cup.position = Vector3(0.71, 0.87, 0.31)
@@ -26,7 +28,7 @@ func build() -> void:
 	var painting := ShaderMaterial.new()
 	painting.shader = preload("res://shaders/twins_chart.gdshader")
 	painting.set_shader_parameter("paper", (CHART as StandardMaterial3D).albedo_texture)
-	box(Vector3.ZERO, Vector3(0.94, 0.018, 0.58), painting).reparent(chart, false)
+	box(Vector3.ZERO, Vector3(0.94, 0.007, 0.58), painting).reparent(chart, false)
 	for side: int in [-1, 1]:
 		var pin := Vector3(side * 0.43, 0, -0.245)
 		rod(pin, pin + Vector3.UP * 0.024, 0.022, brass).reparent(chart, false)
@@ -40,9 +42,10 @@ func build() -> void:
 	box(Vector3.ZERO, Vector3(0.29, 0.052, 0.35), faded).reparent(recipe, false)
 	box(Vector3.UP * 0.03, Vector3(0.31, 0.018, 0.37), sea).reparent(recipe, false)
 	ring(Vector3.UP * 0.042, 0.068, 0.008, brass).reparent(recipe, false)
-	var post := Vector3(1.12, 1.35, -1.46)
+	var post := Vector3(1.21, 1.56, -1.48)
+	rod(post, post + Vector3.BACK * 0.067, 0.069, bark)
 	rod(post, post + Vector3.BACK * 0.16, 0.024, brass)
-	rod(post + Vector3.BACK * 0.16, post + Vector3(0, 0.087, 0.19), 0.023, brass)
+	rod(post + Vector3.BACK * 0.16, post + Vector3(0, 0.10, 0.24), 0.023, brass)
 
 
 func arrange(hung: bool, packed: bool) -> void:

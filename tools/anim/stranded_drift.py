@@ -30,11 +30,11 @@ for sec, x, height, z, roll, pitch, yaw in [
     (6.29,-2.24,.21,.66,-1.44,-.09,-.13),
     (6.65,-1.68,.49,.53,-1.34,.15,-.12),
     (6.91,-1.06,.81,.5,-1.21,.11,-.09),
-    (7.32,-.18,.76,.14,-1.13,.21,-.02),
-    (7.49,.065,.755,.05,-1.36,.12,.08),
-    (7.77,-.033,.731,.015,-1.19,.04,.06),
-    (8.04,.011,.73,0,-1.275,.07,.04),
-    (8.28,0,.728,0,-1.25,.06,.04),(9,0,.728,0,-1.25,.06,.04)
+    (7.32,-.18,.79,.14,-1.29,.21,-.02),
+    (7.49,.065,.79,.05,-1.68,.12,.08),
+    (7.77,-.033,.766,.015,-1.43,.04,.06),
+    (8.04,.011,.76,0,-1.57,.07,.04),
+    (8.28,0,.754,0,-1.535,.06,.04),(9,0,.754,0,-1.535,.06,.04)
 ]:
     rig.location = x,-z,height
     rig.rotation_euler = pitch,-roll,yaw
@@ -43,6 +43,24 @@ for sec, x, height, z, roll, pitch, yaw in [
 for curve in rig.animation_data.action.fcurves:
     for key in curve.keyframe_points:
         key.handle_left_type = key.handle_right_type = 'AUTO_CLAMPED'
+    if curve.data_path != "location":
+        continue
+    keys = curve.keyframe_points
+    if curve.array_index == 0:
+        # Same speed as the cutter right through release.
+        keys[0].interpolation = 'LINEAR'
+        keys[1].handle_right_type = 'FREE'
+        keys[1].handle_right = (69, -6.155)
+    elif curve.array_index == 2:
+        # Ballistic until the water catches the cage, then absorb over three frames.
+        for index, velocity in [(1, 0), (2, -2.07), (3, -4.52)]:
+            key = keys[index]
+            key.handle_left_type = key.handle_right_type = 'FREE'
+            for side, other in [('left', index - 1), ('right', index + 1)]:
+                dx = (keys[other].co.x - key.co.x) / 3
+                setattr(key, 'handle_' + side, (key.co.x + dx, key.co.y + dx*velocity/30))
+    curve.update()
+
 out = ['[gd_resource type="Animation" format=3]', '', '[resource]', 'length = 9.0']
 for i, prop in enumerate(("position","rotation")):
     values = []

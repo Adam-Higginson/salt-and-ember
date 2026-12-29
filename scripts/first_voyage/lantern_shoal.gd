@@ -12,6 +12,7 @@ var lantern := Node3D.new()
 var cutter := FarShip.new()
 var glass := Camera3D.new()
 var elapsed: float = 0.0
+var _shade := Decal.new()
 var _sea: Sea
 var _wash := ShaderMaterial.new()
 var _impact: bool = false
@@ -34,6 +35,19 @@ func build() -> void:
 	_wash.shader = preload("res://shaders/ledge_wash.gdshader")
 	var water := piece(Vector3(REST.x - 0.55, 0.08, REST.z), wash, _wash)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Soft contact beneath the two brass rims on the actual ledge.
+	var shadow := GradientTexture2D.new()
+	shadow.fill = GradientTexture2D.FILL_RADIAL
+	shadow.fill_from = Vector2(0.5, 0.5)
+	shadow.fill_to = Vector2(1.0, 0.5)
+	shadow.gradient = Gradient.new()
+	shadow.gradient.colors = PackedColorArray([Color(0.04, 0.025, 0.02, 0.88), Color(0, 0, 0, 0)])
+	_shade.texture_albedo = shadow
+	_shade.size = Vector3(0.84, 0.15, 0.43)
+	_shade.position = REST - Vector3.UP * 0.055
+	_shade.distance_fade_enabled = false
+	_shade.hide()
+	add_child(_shade)
 	add_child(lantern)
 	# Only the companion's metalwork and panes. No face, flame, or spirit controller.
 	var shell := SHELL.instantiate() as Node3D
@@ -91,12 +105,16 @@ func settle(seen: bool) -> void:
 
 
 func _sample(seconds: float) -> void:
+	_shade.visible = lantern.visible and seconds >= 7.22
 	var offset: Vector3 = DRIFT.value_track_interpolate(0, seconds)
 	lantern.position = Vector3(REST.x, 0, REST.z) + offset
 	# Ride the real sea between impact and the last breaking wave.
 	var afloat: float = smoothstep(2.83, 3.1, seconds) * (1.0 - smoothstep(6.24, 6.82, seconds))
 	var surface: float = _sea.height_at(Vector2(lantern.position.x, lantern.position.z))
-	lantern.position.y += afloat * (surface + 0.045)
+	# The baked height includes a swell. Keep a little of its heave without
+	# adding a second full wave on top of the simulated surface.
+	var riding: float = surface + 0.11 + (offset.y - 0.15) * 0.4
+	lantern.position.y = lerpf(offset.y, riding, afloat)
 	_wash.set_shader_parameter("arrival", 1.0 - smoothstep(0.15, 0.84, absf(seconds - 6.99)))
 	lantern.rotation = DRIFT.value_track_interpolate(1, seconds)
 
