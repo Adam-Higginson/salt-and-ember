@@ -448,14 +448,22 @@ func _porch_colours(foot: Vector3, high: float, wide: float) -> void:
 	for along: float in [0.19, wide * 0.5 + 0.13, wide + 0.075]:
 		var loop: MeshInstance3D = ring(top + out * along - Vector3.UP * 0.063, 0.108, 0.016, ROPE)
 		loop.quaternion = Quaternion(Vector3.UP, out)
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_texture = BAY_FLAG
-	cloth.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cloth.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	cloth.roughness = 0.94
-	cloth.backlight_enabled = true
-	cloth.backlight = Color("345956")
+	# The two embroidered eyelets in bay_flag.svg take short turns around the mast.
+	var front: Vector3 = Vector3.BACK.rotated(Vector3.UP, BayFrame.FACING)
+	for v: float in [80.0 / 480.0, 371.0 / 480.0]:
+		var eye: Vector3 = top + out * (0.13 + wide * 0.052) \
+				- Vector3.UP * (0.065 + wide * 0.65 * v)
+		var collar: Vector3 = top - Vector3.UP * (top.y - eye.y)
+		ring(collar, 0.09, 0.014, ROPE)
+		for side: float in [-1.0, 1.0]:
+			rod(collar + front * (side * 0.087), eye + front * (0.025 + side * 0.009),
+					0.011, ROPE)
+		ring(eye + front * 0.035, 0.022, 0.006, brass).quaternion = Quaternion(Vector3.UP, front)
+	var cloth := ShaderMaterial.new()
+	cloth.shader = preload("res://shaders/den_colours.gdshader")
+	cloth.set_shader_parameter(&"emblem", BAY_FLAG)
+	cloth.set_shader_parameter(&"canvas", preload("res://assets/placeholder/ship/cloth_paint.png"))
+	cloth.set_shader_parameter(&"relief", preload("res://assets/placeholder/ship/cloth_relief.png"))
 	var sail := SurfaceTool.new()
 	sail.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for row: int in 16:
@@ -463,15 +471,16 @@ func _porch_colours(foot: Vector3, high: float, wide: float) -> void:
 			for k: int in [0, 1, 2, 1, 3, 2]:
 				var u: float = (col + k % 2) / 32.0
 				var v: float = (row + (k >> 1)) / 16.0
-				var fold: float = sin(u * 16.0 + v * 1.3) * 0.05 + sin(u * 31.0 - v) * 0.017
-				var drop: float = v * wide * 0.65 + 0.018 * sin(u * TAU) ** 2
-				var billow: float = fold * (0.18 + v) + u * v * v * 0.27
+				var fold: float = 0.068 * sin(u * 13.7 + v * 1.6) + 0.023 * sin(u * 29.0 - v)
+				var pull: float = sin(u * TAU) ** 2
+				var drop: float = v * wide * 0.65 + 0.044 * pull * (1.0 - v)
+				var billow: float = fold * (0.26 + v) + u * v * v * 0.23
 				sail.set_uv(Vector2(u, v))
-				sail.set_color(Color.WHITE * (0.88 + 1.9 * fold))
+				sail.set_color(Color.WHITE * (0.94 + 2.55 * fold))
 				sail.add_vertex(Vector3(u * wide, -drop + billow * 0.27, billow))
 	sail.index()
 	sail.generate_normals()
-	cloth.vertex_color_use_as_albedo = true
+	sail.generate_tangents()
 	piece(top + out * 0.13 - Vector3.UP * 0.065, sail.commit(), cloth).rotation.y = BayFrame.FACING
 
 
