@@ -269,6 +269,19 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 		await physics_ticks(runner, 2)
 	assert_bool(herb.is_pickable()).is_true()
 	assert_bool(walk.days.pages.written.has(DayPages.THYME)).is_true()
+	# The twins can walk around the bean row to the watering can without
+	# jumping, even with Tess at her post and Clem waiting by the trellis.
+	supper._rejoin(supper.Garden.BEANS)
+	walk._place(Vector3(-24.22, 25.39, 56.08))
+	walk.player.camera_rig.look_along(Vector3.RIGHT)
+	walk.player.camera_rig.reframe()
+	await physics_ticks(runner, 16)
+	await self.walk(runner, "move_up", 72)
+	walk.player.camera_rig.look_along(Vector3.FORWARD)
+	walk.player.camera_rig.reframe()
+	await self.walk(runner, "move_up", 56)
+	assert_bool(supper.garden.nearest(walk.player) == herb).is_true()
+	assert_bool(supper._can_talk()).is_false()
 	for plant: Gatherable3D in supper.garden.crops:
 		if plant != herb:
 			assert_bool(plant.is_pickable()).is_false()

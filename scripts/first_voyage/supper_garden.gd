@@ -13,7 +13,9 @@ const BEDS: Dictionary[StringName, PackedScene] = {
 	&"bean_shoots": preload("res://assets/placeholder/crops/tess/shoots.glb"),
 }
 const BUSH = preload("res://scenes/prototype/first_voyage/supper_thyme.tscn")
-const TESS := Vector3(-21.35, 25.18, 55.0)
+# Stand on the path above the bed, leaving the narrow end of the bean row
+# clear for a child walking round to the watering can.
+const TESS := Vector3(-20.2, 26.22, 56.6)
 const BEANS := Vector3(-24.72, 25.18, 55.56)
 const THYME: Item = preload("res://data/items/thyme.tres")
 const TOMATO: Item = preload("res://data/items/tomato.tres")
@@ -84,7 +86,7 @@ func tend(village: VillageDay) -> void:
 	village.lend(&"Tess", self)
 	tess.set_present(true)
 	tess.global_position = TESS
-	tess.face_towards(Vector3(-20.3, 25.3, 55.25))
+	tess.face_towards(BEANS)
 	tess.snap_turn()
 	tess.reset_physics_interpolation()
 
