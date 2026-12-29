@@ -1,5 +1,5 @@
 extends "res://scripts/first_voyage/bay_joinery.gd"
-## A thing can only be in one place. Move the actual model from the shore to the shelf.
+## A thing can only be in one place. Move each find from the shore to its new home.
 signal viewing(active: bool)
 
 const Prize = preload("res://scripts/first_voyage/voyage_prize.gd")
@@ -13,12 +13,12 @@ const BRASS_FOUND: Array[int] = [1, 2, 3, 4]
 const LABELS: Array[String] = ["pearl shell", "sea glass", "compass", "moon shell"]
 const TALES: Array[String] = ["It’s still got both halves!", "Hold it up to the light!",
 		"Look where it’s pointing. That’s Gull’s Rest!"]
-const SHELF := Vector3(0.12, 1.04, -1.135)
+const Treasures = preload("res://scripts/first_voyage/den_treasures.gd")
+const PROJECT := ["Hang our shell chime", "Finish our sea-glass window",
+		"Mount our compass by the telescope", "Light our moon shell"]
 const PLACES: Array[Vector2] = [Vector2(-1.9, 23.6), Vector2(0.42, 31.5), Vector2(-2.66, -1.05)]
 var _pearl := MeshInstance3D.new()
-var _pearl_shade: MeshInstance3D
-var _glass_light: OmniLight3D
-var _shell_light: OmniLight3D
+var _home := Treasures.new()
 var _surf := AudioStreamPlayer.new()
 var carried: int = 0
 var displayed: int = 0
@@ -29,7 +29,7 @@ var _lights: Array[Node3D] = []
 var _rest: Array[Transform3D] = []
 var close_up := Camera3D.new()
 var _view_time: float = 0.0
-var _focus: float = 0.0
+var _focus: int = 1
 var _settling: float = 0.0
 var _back: Camera3D
 var _reach: Tween
@@ -37,40 +37,22 @@ var _time: float = 0.0
 
 
 func setup(den: Node3D, terrain: Terrain3D) -> void:
-	var stand := Joinery.new()
-	add_child(stand)
-	stand.global_transform = den.global_transform.translated_local(SHELF)
-	ledge = stand
-	Art.place(stand, Art.SHELF)
-	var flag: Node3D = den.get_node(^"OurFlag") as Node3D
-	flag.position = Vector3(0.12, 1.67, -1.06)
-	flag.scale = Vector3.ONE * 0.735
-	stand.solid(Vector3(0, -0.51, 0), Vector3(1.52, 1.02, 0.36))
-	stand.light_at(Vector3(-0.51, 0.51, 0.17), 0.33, 1.14)
-	stand.light_at(Vector3(0.54, 0.46, 0.21), 0.32, 1.08)
-	Art.place(stand, Art.STONE).position = Vector3(-0.47, 0.0, 0)
-	_shade(stand, -0.47)
+	add_child(_home)
+	_home.global_transform = den.global_transform
+	_home.observer = (den.get_parent() as HomeWaters).walk.player
+	_home.build()
+	ledge = _home.spot("WorkingPlace", Vector3(-0.51, 1.04, -1.06))
 	_pearl.mesh = ReefKit.mesh("sea_pearl_shell")
 	_pearl.material_override = Prize.nacre()
-	_pearl.scale = Vector3.ONE * 0.18
-	_pearl.position = Vector3(0.57, 0.05, 0.0)
+	_pearl.scale = Vector3.ONE * 0.32
+	_pearl.position = Vector3(0, 0.07, 0.0)
 	_pearl.hide()
-	stand.add_child(_pearl)
-	_pearl_shade = _shade(stand, _pearl.position.x)
-	_pearl_shade.hide()
-	_glass_light = stand.light_at(Vector3(_slot(1), 0.12, 0.07), 0.18, 0.48)
-	_glass_light.light_color = Color("56ead2")
-	_glass_light.hide()
-	_shell_light = stand.light_at(_pearl.position + Vector3(0, 0.08, 0.06), 0.32, 0.65)
-	_shell_light.light_color = Color("ffe0a8")
-	_shell_light.hide()
+	_home.pearl.add_child(_pearl)
 	_surf.stream = preload("res://assets/audio/sea/open_swell.wav")
 	_surf.volume_db = -22.0
 	add_child(_surf)
-	stand.add_child(close_up)
-	close_up.position = Vector3(0.03, 0.55, 1.78)
-	close_up.look_at(stand.to_global(Vector3(0, 0.165, 0)))
-	close_up.fov = 44.0
+	_home.add_child(close_up)
+	close_up.near = 0.04
 	for i: int in PLACES.size():
 		var p: Vector2 = PLACES[i]
 		var at: Vector3 = BayFrame.point(p.x, p.y, 0)
@@ -132,13 +114,12 @@ func _reveal(player: Player3D, placed: int) -> void:
 	if player.is_walking or not player.controls_enabled or player.global_position.distance_to(
 			ledge.global_position) > 1.96:
 		return
-	_focus = 0.0
-	if placed != 0:
-		for i: int in 4:
-			if placed == 1 << i:
-				_focus = _pearl.position.x if i == 3 else _slot(i)
+	_focus = 1
+	for i: int in 4:
+		if placed == 1 << i:
+			_focus = i
 	_settling = 0.0
-	_frame_shelf(0.0)
+	_frame_work(0.0)
 	_back = get_viewport().get_camera_3d()
 	close_up.make_current()
 	viewing.emit(true)
@@ -147,24 +128,25 @@ func _reveal(player: Player3D, placed: int) -> void:
 		_surf.play()
 
 
-# Start on the new arrival, then let the other finds come into the frame.
-func _frame_shelf(age: float) -> void:
-	var detail: float = 1.0 - smoothstep(0.38, 2.48, age)
-	var focus: float = _focus * detail
-	close_up.position = Vector3(0.03 + focus * 0.72, 0.54, 1.68 - detail * 0.36)
-	close_up.look_at(ledge.to_global(Vector3(focus, 0.169, 0)))
-	close_up.fov = 40.0 - detail * 9.0
-
-
-func _slot(index: int) -> float:
-	return -0.19 + 0.25 * index
+# Start close enough to see the colours in a shard or the compass needle settling.
+func _frame_work(age: float) -> void:
+	var detail: float = smoothstep(0.38, 2.48, age)
+	var point: Vector3 = Treasures.STATIONS[_focus]
+	var offset := Vector3(-0.23, 0.14, 1.14)
+	if _focus == 2:
+		offset = Vector3(0.1, 0.72, -0.47)
+	elif _focus == 1:
+		offset.x = 0.39
+	close_up.position = point + offset * (1.0 + 0.74 * detail)
+	close_up.look_at(_home.to_global(point))
+	close_up.fov = 40.0 + detail * 12.0
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	if _view_time > 0:
 		_view_time -= delta
-		_frame_shelf(3.1 - _view_time)
+		_frame_work(3.1 - _view_time)
 		if _view_time <= 0:
 			lower()
 	for i: int in _lights.size():
@@ -173,7 +155,7 @@ func _process(delta: float) -> void:
 			star.rotation.y += delta
 			star.scale = Vector3.ONE * (0.08 + pow(maxf(0, cos(_time * 2.8 + i)), 6) * 0.95)
 	if needle != null:
-		# Keep the same bearing even when the case is turned to sit on the ledge.
+		# Keep the same bearing even when the case is turned to sit on the rail.
 		_settling += delta
 		var compass := needle.get_parent() as Node3D
 		var toward: Vector3 = (DayRowing.ISLAND - compass.global_position).slide(Vector3.UP)
@@ -193,15 +175,14 @@ func target(feet: Vector3) -> int:
 	return -1
 
 
-# The same side of the ledge chooses the same object for the prompt and the reach.
+# Match the prompt to the piece the player is about to install.
 func _nearest_slot(feet: Vector3) -> int:
-	var x: float = ledge.to_local(feet).x
 	var closest: int = -1
 	var distance: float = INF
 	for i: int in LABELS.size():
 		if not (carried & (1 << i)):
 			continue
-		var gap: float = absf(x - (_pearl.position.x if i == 3 else _slot(i)))
+		var gap: float = _home.to_local(feet).distance_to(Treasures.STATIONS[i])
 		if gap < distance:
 			closest = i
 			distance = gap
@@ -215,8 +196,8 @@ func action(index: int, feet: Vector3 = Vector3.ZERO) -> String:
 		return "Pick up " + TITLES[index]
 	var slot: int = _nearest_slot(feet)
 	if slot >= 0:
-		return "Put the %s on our shelf" % LABELS[slot]
-	return "Look at our finds" if displayed else "Look at Clem’s stone"
+		return PROJECT[slot]
+	return "Look through our window" if displayed & 2 else "Look at Clem’s sea glass"
 
 
 func take(index: int) -> void:
@@ -272,15 +253,33 @@ func restore(bag: int, shelf: int) -> void:
 
 func _arrange() -> void:
 	_pearl.visible = (displayed & 8) != 0
-	_pearl_shade.visible = _pearl.visible
-	_shell_light.visible = _pearl.visible
-	_glass_light.visible = (displayed & 2) != 0
+	_home.decorate(displayed)
 	for i: int in _models.size():
 		var model: Node3D = _models[i]
 		model.visible = not (carried & (1 << i))
 		_lights[i].visible = not ((displayed | carried) & (1 << i))
 		model.transform = _rest[i]
 		if displayed & (1 << i):
-			model.global_transform = ledge.global_transform.translated_local(
-					Vector3(_slot(i), 0.004, 0))
-			model.scale = Vector3.ONE * [0.77, 0.96, 0.82][i]
+			model.global_transform = _home.global_transform.translated_local(Treasures.STATIONS[i])
+			match i:
+				0:
+					model.rotate_object_local(Vector3.RIGHT, 1.16)
+					model.scale = Vector3.ONE * 0.66
+				1:
+					# The polished glass is the window now.
+					model.hide()
+				2:
+					model.rotate_object_local(Vector3.UP, PI)
+					model.scale = Vector3.ONE * 1.15
+
+
+func progress(flower: bool, planks: bool, sail: bool, net: bool, bought: bool) -> void:
+	_home.progress(flower, planks, sail, net, bought)
+
+
+func at_workbench(feet: Vector3) -> bool:
+	return _home.at_workbench(feet)
+
+
+func at_hammock(feet: Vector3) -> bool:
+	return _home.at_hammock(feet)

@@ -181,9 +181,15 @@ func _furnish(shelter: Node3D) -> void:
 	tin.position = Vector3(-0.43, 0.32, -1.12)
 	for child: Node in shelter.get_node("TreasureTin").get_children():
 		if child is MeshInstance3D:
-			tin.add_child(child.duplicate())
+			var lid: MeshInstance3D = child.duplicate() as MeshInstance3D
+			lid.material_override = brass
+			tin.add_child(lid)
 	var mug: Node3D = shelter.get_node("CupNeat").duplicate() as Node3D
 	add_child(mug)
+	if mug is MeshInstance3D:
+		(mug as MeshInstance3D).material_override = sea
+	for part: Node in mug.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).material_override = sea
 	mug.position = Vector3(0.83, 0.08, -0.82)
 	var port: Vector3 = Vector3(-1.34,1.38,-1.48)
 	rod(port,port+Vector3.BACK*0.05,0.41,glow)
