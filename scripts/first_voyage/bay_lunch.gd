@@ -227,6 +227,7 @@ func snapshot() -> Dictionary:
 
 
 func restore(state: Dictionary) -> void:
+	_tool.cancel_scoop()
 	net_taken = _player.toolbar.has_tool(NetFishing.TOOL.id)
 	caught = state.get("caught", false)
 	learned = state.get("learned", false)

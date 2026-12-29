@@ -1255,7 +1255,9 @@ func _save() -> void:
 	for point: Vector3 in _walker.remaining():
 		route.append([point.x, point.y, point.z])
 	var pos: Vector3 = clem.global_position
-	book.sections[SECTION] = {"hands": player.toolbar.to_dict(), "picked": garden.harvest(),
+	var health: Hearts = (player.get_node(^"Duellist") as Duellist).hearts
+	book.sections[SECTION] = {"halves": health.halves,
+			"hands": player.toolbar.to_dict(), "picked": garden.harvest(),
 			"invited": garden.invited, "leg": _leg, "feet": [pos.x, pos.y, pos.z],
 			"prizes": _prizes.duplicate(), "frog_coins": pool.pocketed,
 			"lunch": lunch.snapshot(), "fed": wreck.fed, "stock_unread": notes.stock_unread,
@@ -1306,6 +1308,9 @@ func _load_checkpoint() -> bool:
 	var hands: Dictionary = state.get("hands", {})
 	garden.restore(invited, picked)
 	player.toolbar.restore(hands)
+	var health: Hearts = (player.get_node(^"Duellist") as Duellist).hearts
+	var halves: int = state.get("halves", health.max_halves)
+	health.restore(halves)
 	var feet: Array = state.get("feet", [])
 	if not morning and feet.size() == 3:
 		clem.global_position = _position_of(feet)

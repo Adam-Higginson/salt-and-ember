@@ -72,9 +72,13 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	supper.notes.stock_unread = true
 	supper._write(DayPages.LUNCH)
 	supper._write(DayPages.STICK)
+	var health: Hearts = (walk.player.get_node(^"Duellist") as Duellist).hearts
+	var kept_health: int = health.halves
+	health.hurt()
 	supper.lunch.simmering = false
 	supper.notes.stock_unread = false
 	assert_bool(supper._load_checkpoint()).is_true()
+	assert_int(health.halves).is_equal(kept_health)
 	assert_bool(supper.wood.given).is_true()
 	assert_bool(supper.player.toolbar.has_tool(supper.wood.STICK.id)).is_true()
 	assert_bool(supper.lunch.simmering).is_true()

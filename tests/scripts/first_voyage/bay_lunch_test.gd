@@ -32,6 +32,13 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	run._place(lunch.fishing - Vector3(BayFrame.RIGHT.x, 0, BayFrame.RIGHT.y) * NetFishing.AHEAD)
 	player.face_towards(lunch.fishing)
 	assert_bool(net.is_by_water()).is_true()
+	var before_catch: Dictionary = lunch.snapshot()
+	net.scoop()
+	net._physics_process(NetFishing.DIPS * 0.5)
+	lunch.restore(before_catch)
+	net._physics_process(NetFishing.SECONDS + NetFishing.ADMIRE)
+	assert_bool(gear.has_item(NetFishing.HERRING.id)).is_false()
+	assert_bool(lunch.caught).is_false()
 	net.scoop()
 	# Only advance the net's wind-up and handoff, not an entire island day.
 	net._physics_process(NetFishing.SECONDS + NetFishing.ADMIRE)
@@ -54,6 +61,14 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	assert_bool(lunch.cooked).is_true()
 	assert_str(lunch.action()).is_empty()
 	assert_int(gear.size()).is_equal(had - 1)
+	# Loading during the raised-net pose must cancel a pending handoff too.
+	var before_load: int = gear.size()
+	net._swing = NetFishing.DIPS
+	net._dipped = true
+	net._caught = 1
+	lunch.restore(lunch.snapshot())
+	net._physics_process(NetFishing.SECONDS + NetFishing.ADMIRE)
+	assert_int(gear.size()).is_equal(before_load)
 	# An unreachable fish must not monopolise the crab’s attention.
 	var far: Smell = Smell.lay(run.world, wreck.guard.global_position + Vector3.RIGHT * (
 			wreck.guard.leash + 0.1), ItemInstance.new(NetFishing.HERRING))
