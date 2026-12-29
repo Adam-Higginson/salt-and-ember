@@ -12,6 +12,28 @@ const MODEL_OAK: String = "res://assets/third_party/tripo/great_mooring/oak.glb"
 const MODEL_LANTERN: String = "res://assets/third_party/tripo/great_mooring/lantern.glb"
 const MODEL_VALVE: String = "res://assets/third_party/tripo/great_mooring/valve.glb"
 const MODEL_PILLAR: String = "res://assets/third_party/tripo/great_mooring/pillar.glb"
+const MODEL_HUB: String = "res://assets/third_party/tripo/great_mooring/hub.glb"
+const MODEL_BUCKET: String = "res://assets/third_party/tripo/great_mooring/bucket.glb"
+const MODEL_SPOKE: String = "res://assets/third_party/tripo/great_mooring/spoke.glb"
+const MODEL_ARCH: String = "res://assets/third_party/tripo/great_mooring/arch.glb"
+const MODEL_DECK: String = "res://assets/third_party/tripo/great_mooring/deck.glb"
+const MODEL_RAIL: String = "res://assets/third_party/tripo/great_mooring/rail.glb"
+const MODEL_GATE: String = "res://assets/third_party/tripo/great_mooring/gate.glb"
+const MODEL_CRATE: String = "res://assets/third_party/tripo/great_mooring/crate.glb"
+const MODEL_PULLEY: String = "res://assets/third_party/tripo/great_mooring/pulley.glb"
+const MODEL_SLAB: String = "res://assets/third_party/tripo/great_mooring/slab.glb"
+const MODEL_BENCH: String = "res://assets/third_party/tripo/great_mooring/bench.glb"
+const MODEL_LINK: String = "res://assets/third_party/tripo/great_mooring/link.glb"
+const MODEL_JAW: String = "res://assets/third_party/tripo/great_mooring/jaw.glb"
+const MODEL_ROOT: String = "res://assets/third_party/tripo/great_mooring/root.glb"
+const MODEL_WALL: String = "res://assets/third_party/tripo/great_mooring/wall.glb"
+const MODEL_BARREL: String = "res://assets/third_party/tripo/great_mooring/barrel.glb"
+const MODEL_PLATE: String = "res://assets/third_party/tripo/great_mooring/plate.glb"
+const MODEL_BASKET: String = "res://assets/third_party/tripo/great_mooring/basket.glb"
+const MODEL_FISH: String = "res://assets/third_party/tripo/great_mooring/fish.glb"
+const MODEL_BOWL: String = "res://assets/third_party/tripo/great_mooring/bowl.glb"
+const MODEL_GRILLE: String = "res://assets/third_party/tripo/great_mooring/grille.glb"
+const MODEL_SHELF: String = "res://assets/third_party/tripo/great_mooring/shelf.glb"
 const OAK: Color = Color("a27252")
 const END: Color = Color("6f4938")
 const BOARD: Color = Color("cc9968")
@@ -22,6 +44,8 @@ const GOLD: Color = Color("e7a646")
 const GLOW: Color = Color("ffb658")
 
 var _groups: Dictionary[Color, Array] = {}
+var _wet_surfaces: Dictionary[String, StandardMaterial3D] = {}
+var _kit: Dictionary[String, PackedScene] = {}
 var _solid: StaticBody3D
 
 
@@ -162,6 +186,9 @@ func coating(color: Color) -> Material:
 
 ## Clusters drape over the local front edge. Leaves share the static room batches.
 func moss(at: Vector3, width: float, drop: float, axes: Basis = Basis.IDENTITY) -> void:
+	if fit(MODEL_ROOT, at - Vector3.UP * drop * 0.37,
+			Vector3(width, drop, clampf(width * 0.29, 0.17, 0.57)), axes):
+		return
 	var leaf: Color = Color("7d933b")
 	var shade: Color = Color("4b6229")
 	var count: int = maxi(3, ceili(width * 8))
@@ -223,3 +250,58 @@ func prop(path: String, at: Vector3, dimensions: Vector3, yaw: float = 0.0,
 				mesh.material_override = metal
 	parent.add_child(model)
 	return model
+
+
+## Fit a static mesh in the caller's local frame. Studio exports face +X.
+## Use the imported bounds so changing texture or mesh detail keeps joints aligned.
+func fit(path: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY,
+		parent: Node3D = self) -> Node3D:
+	var scene: PackedScene = _kit[path] if _kit.has(path) else null
+	if not scene:
+		if not ResourceLoader.exists(path):
+			return null
+		scene = load(path) as PackedScene
+		if not scene:
+			return null
+		_kit[path] = scene
+	var model: Node3D = scene.instantiate() as Node3D
+	var frame: Basis = Basis.IDENTITY
+	if path in [MODEL_HUB, MODEL_BUCKET, MODEL_ARCH, MODEL_RAIL, MODEL_GATE, MODEL_PULLEY,
+			MODEL_SLAB, MODEL_BENCH, MODEL_LINK, MODEL_JAW, MODEL_ROOT, MODEL_WALL,
+			MODEL_PLATE, MODEL_BASKET, MODEL_FISH, MODEL_GRILLE, MODEL_SHELF]:
+		frame = Basis(Vector3.UP, -PI / 2.0)
+	var bounds: AABB = AABB()
+	var first: bool = true
+	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if path in [MODEL_DECK, MODEL_SLAB]:
+			_dampen(mesh, path)
+		var pose: Transform3D = mesh.transform
+		var ancestor: Node = mesh.get_parent()
+		while ancestor != model:
+			if ancestor is Node3D:
+				pose = (ancestor as Node3D).transform * pose
+			ancestor = ancestor.get_parent()
+		var box: AABB = Transform3D(frame, Vector3.ZERO) * pose * mesh.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+	if bounds.size[bounds.size.min_axis_index()] < 0.0001:
+		model.free()
+		return null
+	var stretch: Basis = axes.scaled_local(size / bounds.size)
+	model.transform = Transform3D(stretch * frame, at - stretch * bounds.get_center())
+	parent.add_child(model)
+	return model
+
+
+## One wet finish per surface in each room, shared across repeated panels.
+func _dampen(mesh: MeshInstance3D, path: String) -> void:
+	if not _wet_surfaces.has(path):
+		var dry: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+		if not dry:
+			return
+		var wet: StandardMaterial3D = dry.duplicate() as StandardMaterial3D
+		wet.albedo_color = Color("a6b7cf") if path == MODEL_DECK else Color("909fb1")
+		wet.roughness = 0.48 if path == MODEL_DECK else 0.57
+		_wet_surfaces[path] = wet
+	mesh.material_override = _wet_surfaces[path]

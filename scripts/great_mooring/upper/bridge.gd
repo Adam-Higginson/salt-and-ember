@@ -21,7 +21,8 @@ func build() -> void:
 	block(Vector3.DOWN * 5.8, Vector3(22, 0.4, 24), WATER)
 	lamp(Vector3(0, -3.2, 0), SPLASH, 15.0, 4.2)
 	for side: float in [-1.0, 1.0]:
-		block(Vector3(0, -3, side * 9.1), Vector3(22, 6, 6.2), STONE, Basis.IDENTITY, true)
+		barrier(Vector3(0, -3, side * 9.1), Vector3(22, 6, 6.2))
+		block(Vector3(0, -3.06, side * 9.1), Vector3(22, 5.88, 6.2), STONE)
 		_pier(side)
 		_cascade(side)
 		barrier(Vector3(6.48 * side, 1, 0), Vector3(9.18, 8, 12.3))
@@ -38,39 +39,56 @@ func build() -> void:
 		var z: float = (i - 11.5) * 0.5
 		var plank: MeshInstance3D = piece(Vector3(0, -0.12, z),
 				Vector3(4.0 + sin(i) * 0.14, 0.24, 0.453), Color("543635") if i % 3 else END)
+		# Each plank and its lashing fall from a separate pivot.
+		var across: Basis = Basis(Vector3.BACK, PI * (0.5 if i % 2 else -0.5))
+		var size: Vector3 = Vector3(0.24, 4.0 + sin(i) * 0.14, 0.453)
+		if fit(MODEL_SPOKE, Vector3.ZERO, size, across, plank):
+			plank.mesh = null
 		_boards.append(plank)
 		for side: float in [-1.0, 1.0]:
 			_lashing(plank, i, side)
 
 
 func _pier(side: float) -> void:
-	for i: int in 13:
-		var at: Vector3 = Vector3(0, -0.042, side * (6.24 + i * 0.48))
-		block(at, Vector3(21.6, 0.117, 0.465), Color("4b3435"))
+	if not floorboards(Vector3(0, 0.016, side * 9.12), 21.6, 6.24, 2):
+		for i: int in 13:
+			var at: Vector3 = Vector3(0, -0.042, side * (6.24 + i * 0.48))
+			block(at, Vector3(21.6, 0.117, 0.465), Color("4b3435"))
 	var face: Basis = Basis(Vector3.UP, PI if side > 0.0 else 0.0)
+	for i: int in 4:
+		var pier: Vector3 = Vector3((i - 1.5) * 5.5, -3.08, side * 6.06)
+		fit(MODEL_WALL, pier, Vector3(5.52, 5.94, 0.48), face)
 	for x: float in [-1.0, 1.0]:
 		var lamp_foot: Vector3 = Vector3(x * 1.96, 0, side * 6.15)
-		block(lamp_foot + Vector3.UP * 0.64, Vector3(0.41, 1.28, 0.41), OAK)
-		for h: float in [0.13, 1.23]:
-			var cap: Vector3 = lamp_foot + Vector3.UP * h
-			block(cap, Vector3(0.48, 0.23, 0.48), IRON)
-			for edge: float in [-1, 1]:
-				block(cap + Vector3(0, 0, edge * 0.25), Vector3.ONE * 0.068, GOLD)
+		var base: Vector3 = lamp_foot + Vector3.UP * 0.66
+		if not fit(MODEL_OAK, base, Vector3(0.47, 1.34, 0.47)):
+			block(lamp_foot + Vector3.UP * 0.64, Vector3(0.41, 1.28, 0.41), OAK)
+			for h: float in [0.13, 1.23]:
+				var cap: Vector3 = lamp_foot + Vector3.UP * h
+				block(cap, Vector3(0.48, 0.23, 0.48), IRON)
+				for edge: float in [-1, 1]:
+					block(cap + Vector3(0, 0, edge * 0.25), Vector3.ONE * 0.068, GOLD)
 		_lamp(lamp_foot + Vector3.UP * 1.59, 7.0)
-		for h: float in [0.39, 0.89]:
-			block(Vector3(x * 6.38, h, side * 6.15), Vector3(8.73, 0.13, 0.13), OAK)
-		for i: int in 4:
-			var post: Vector3 = lamp_foot + Vector3.RIGHT * x * (0.51 + 2.24 * i)
-			block(post + Vector3.UP * 0.52, Vector3(0.21, 1.05, 0.24), END)
-			block(post + Vector3.UP * 0.064, Vector3(0.27, 0.14, 0.31), IRON)
+		var rail: Vector3 = lamp_foot + Vector3(2.3 * x, 0.51, 0)
+		if fit(MODEL_RAIL, rail, Vector3(4.4, 1.05, 0.24), face):
+			fit(MODEL_RAIL, rail + Vector3.RIGHT * x * 4.32, Vector3(4.4, 1.05, 0.24), face)
+			fit(MODEL_FERN, rail + Vector3(0, -0.33, side * 0.22), Vector3(0.73, 0.57, 0.47))
+		else:
 			for h: float in [0.39, 0.89]:
-				block(post + Vector3(0, h, 0.12), Vector3.ONE * 0.056, IRON)
-			moss(post - Vector3.BACK * side * 0.16, 0.47, 0.76, face)
-			moss(post + Vector3(0, 0.17, side * 0.16), 0.39, 0.18)
+				block(Vector3(x * 6.38, h, side * 6.15), Vector3(8.73, 0.13, 0.13), OAK)
+			for i: int in 4:
+				var post: Vector3 = lamp_foot + Vector3.RIGHT * x * (0.51 + 2.24 * i)
+				block(post + Vector3.UP * 0.52, Vector3(0.21, 1.05, 0.24), END)
+				block(post + Vector3.UP * 0.064, Vector3(0.27, 0.14, 0.31), IRON)
+				for h: float in [0.39, 0.89]:
+					block(post + Vector3(0, h, 0.12), Vector3.ONE * 0.056, IRON)
+				moss(post - Vector3.BACK * side * 0.16, 0.47, 0.76, face)
+				moss(post + Vector3(0, 0.17, side * 0.16), 0.39, 0.18)
 		var wall: Vector3 = Vector3(x * 4.11, 4.31, side * 11.83)
 		moss(wall, 1.18, 0.94, face)
 		block(Vector3(x * 4.9, 6.4, side * 10.0), Vector3(0.51, 0.54, 0.83), IRON)
-	block(Vector3(0, 6.4, side * 10.0), Vector3(17.2, 0.43, 0.64), END)
+	var lintel: Vector3 = Vector3(0, 6.4, side * 10.0)
+	timber(lintel + Vector3.LEFT * 8.6, lintel + Vector3.RIGHT * 8.6, 0.43, 0.64, END)
 
 
 func _lashing(plank: MeshInstance3D, i: int, side: float) -> void:
@@ -137,6 +155,9 @@ func _safety_bar() -> void:
 	add_child(_brake)
 	var bar: MeshInstance3D = piece(Vector3(0, 0.94, 6.32), Vector3(4, 0.2, 0.26), GOLD)
 	bar.reparent(_brake, false)
+	var across: Basis = Basis(Vector3.BACK, PI * 0.5)
+	if fit(MODEL_SPOKE, Vector3.ZERO, Vector3(0.2, 4, 0.26), across, bar):
+		bar.mesh = null
 	var surface: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
 	box.size = Vector3(4, 3, 0.25)
@@ -144,8 +165,11 @@ func _safety_bar() -> void:
 	surface.shape = box
 	_brake.add_child(surface)
 	_press = piece(FAR_PIER, Vector3(2.4, 0.14, 1.6), GOLD)
-	for side: float in [-1.0, 1.0]:
-		block(FAR_PIER + Vector3.RIGHT * side * 0.94, Vector3(0.09, 0.16, 1.5), IRON)
+	if fit(MODEL_PLATE, Vector3.ZERO, Vector3(2.4, 0.14, 1.6), Basis.IDENTITY, _press):
+		_press.mesh = null
+	else:
+		for side: float in [-1.0, 1.0]:
+			block(FAR_PIER + Vector3.RIGHT * side * 0.94, Vector3(0.09, 0.16, 1.5), IRON)
 
 
 func arrived() -> void:

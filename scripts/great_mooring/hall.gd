@@ -61,6 +61,11 @@ func _arcade(upper: bool) -> void:
 			moss(lip + axes.x * 0.47, 1.72, 0.63, axes)
 		if not upper and i in [0, 1, 2, 7, 17, 23]:
 			continue
+		var bottom: float = floor_y if upper else -2.95
+		var height: float = crown - bottom - 0.33
+		if fit(MODEL_ARCH, wall + Vector3.UP * (bottom + height * 0.5),
+				Vector3(length + 0.14, height, 1.52), axes):
+			continue
 		var arch: MeshInstance3D = MeshInstance3D.new()
 		arch.mesh = arch_mesh
 		arch.transform = Transform3D(axes, wall + Vector3.UP * spring)
@@ -92,6 +97,8 @@ func _arcade(upper: bool) -> void:
 func _railing(axes: Basis, lip: Vector3, step: float) -> void:
 	var length: float = 2.0 * 18.83 * tan(step * 0.5)
 	var centre: Vector3 = lip - axes.z * 0.28
+	if fit(MODEL_RAIL, centre + Vector3.UP * 0.51, Vector3(length + 0.11, 1.1, 0.18), axes):
+		return
 	for i: int in 2:
 		var base: Vector3 = centre - axes.x * length * i * 0.5
 		block(base + Vector3.UP * 0.51, Vector3(0.12, 1.04, 0.12), END, axes)
@@ -128,12 +135,13 @@ func _entrance() -> void:
 		_lamp(Vector3(side * 4.28, 2.45, 22.6), 5.0)
 	block(Vector3(0, 5.9, 23.2), Vector3(11, 0.8, 8), END, Basis.IDENTITY, true)
 	block(Vector3(0, 2.75, 27.1), Vector3(10, 5.5, 0.55), OAK, Basis.IDENTITY, true)
-	for i: int in 13:
-		block(Vector3((i - 6) * 0.34, 2.73, 26.82), Vector3(0.33, 5.5, 0.09), END)
-	for h: float in [0.95, 3.12, 4.8]:
-		block(Vector3(0, h, 26.73), Vector3(4.4, 0.21, 0.13), IRON)
-		for i: int in 6:
-			block(Vector3((i - 2.5) * 0.72, h, 26.65), Vector3(0.07, 0.07, 0.05), GOLD)
+	if not fit(MODEL_GATE, Vector3(0, 2.75, 26.77), Vector3(4.48, 5.5, 0.29), Basis(Vector3.UP, PI)):
+		for i: int in 13:
+			block(Vector3((i - 6) * 0.34, 2.73, 26.82), Vector3(0.33, 5.5, 0.09), END)
+		for h: float in [0.95, 3.12, 4.8]:
+			block(Vector3(0, h, 26.73), Vector3(4.4, 0.21, 0.13), IRON)
+			for i: int in 6:
+				block(Vector3((i - 2.5) * 0.72, h, 26.65), Vector3(0.07, 0.07, 0.05), GOLD)
 	ring(Vector3(0, 1.88, 26.63), 0.24, Vector3.FORWARD)
 
 
@@ -143,11 +151,13 @@ func _routes() -> void:
 	for s: float in [-1.0, 1.0]:
 		block(lift.z * 19.8 + lift.x * s * 2 + Vector3.UP, Vector3(0.42, 16, 0.42), IRON, lift)
 		var jib: Vector3 = lift.z * 19.6 + lift.x * s * 1.05 + Vector3.UP * 5.26
-		drum(jib, 0.54, 0.27, END, -lift.z)
-		drum(jib - lift.z * 0.15, 0.17, 0.12, GOLD, -lift.z)
-	for i: int in 9:
-		block(lift.z * 19.8 + lift.x * (i - 4) * 0.44 + Vector3.UP * 1.6,
-				Vector3(0.13, 3.2, 0.13), IRON, lift)
+		if not fit(MODEL_PULLEY, jib, Vector3(1.09, 1.32, 0.62), lift):
+			drum(jib, 0.54, 0.27, END, -lift.z)
+			drum(jib - lift.z * 0.15, 0.17, 0.12, GOLD, -lift.z)
+	if not fit(MODEL_GRILLE, lift.z * 19.8 + Vector3.UP * 1.6, Vector3(3.96, 3.2, 0.27), lift):
+		for i: int in 9:
+			block(lift.z * 19.8 + lift.x * (i - 4) * 0.44 + Vector3.UP * 1.6,
+					Vector3(0.13, 3.2, 0.13), IRON, lift)
 	for h: float in [0.24, 3.2, 5.0]:
 		block(lift.z * 19.8 + Vector3.UP * h, Vector3(4.4, 0.32, 0.44), END, lift)
 	_lamp(lift.z * 19.1 + Vector3.UP * 4.95, 5.0)
@@ -157,8 +167,11 @@ func _routes() -> void:
 func _aqueduct() -> void:
 	block(Vector3(-10.5, 14.13, -1.5), Vector3(22, 0.42, 3.2), END)
 	for side: float in [-1.0, 1.0]:
-		for h: float in [14.55, 15.19]:
-			block(Vector3(-10.5, h, -1.5 + side * 1.53), Vector3(22, 0.63, 0.23), OAK)
+		for panel: int in 8:
+			var at: Vector3 = Vector3(-20.125 + panel * 2.75, 14.87, -1.5 + side * 1.53)
+			if fit(MODEL_BUCKET, at, Vector3(2.78, 1.27, 0.23)):
+				continue
+			block(at, Vector3(2.75, 1.27, 0.23), OAK)
 		block(Vector3(-10.5, 15.56, -1.5 + side * 1.53), Vector3(22, 0.13, 0.3), BOARD)
 	for i: int in 9:
 		var x: float = -20.5 + i * 2.55
@@ -168,7 +181,8 @@ func _aqueduct() -> void:
 			for h: float in [14.17, 15.46]:
 				block(Vector3(x, h, -1.5 + side * 1.77), Vector3(0.09, 0.09, 0.05), GOLD)
 	for z: float in [-3, 0]:
-		block(Vector3(-10.3, 5.6, z), Vector3(0.83, 16.5, 0.82), END)
+		if not fit(MODEL_SPOKE, Vector3(-10.3, 5.6, z), Vector3(0.93, 16.5, 0.93)):
+			block(Vector3(-10.3, 5.6, z), Vector3(0.83, 16.5, 0.82), END)
 		for h: float in [-0.52, 0.4, 1.26]:
 			block(Vector3(-10.3, h, z), Vector3(1.14, 0.21, 1.18), IRON)
 		for side: float in [-1.0, 1.0]:

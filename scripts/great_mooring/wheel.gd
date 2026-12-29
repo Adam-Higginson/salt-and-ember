@@ -43,7 +43,9 @@ func _course(foot: Vector3, course: int) -> void:
 		var x: float = (j + 0.5) * span_x - width * 0.5
 		var offset: float = sin(course * 3.1 + j * 1.7) * 0.028
 		var at: Vector3 = foot + Vector3(x, y, offset)
-		block(at, Vector3(span_x - 0.016, 0.918, depth), STONE)
+		var stone: Vector3 = Vector3(span_x - 0.016, 0.918, depth)
+		if not fit(MODEL_SLAB, at, stone):
+			block(at, stone, STONE)
 	block(foot + Vector3.UP * y, Vector3(width - 0.16, 0.96, depth - 0.16), DARK)
 
 
@@ -51,12 +53,15 @@ func _bearing(foot: Vector3, facing: Basis) -> void:
 	# The iron bearing carries the axle through the gap between the two cheeks.
 	for edge: float in [-1.0, 1.0]:
 		var pier: Vector3 = foot + facing.x * edge * 1.21
-		block(pier, Vector3(0.58, 1.94, 1.75), STONE, facing)
+		if not fit(MODEL_WALL, pier, Vector3(1.78, 2.0, 0.62),
+				facing * Basis(Vector3.UP, PI / 2.0)):
+			block(pier, Vector3(0.58, 1.94, 1.75), STONE, facing)
 		block(pier + facing.z * 0.88, Vector3(0.22, 1.04, 0.1), IRON, facing)
 		for h: float in [-0.36, 0.36]:
 			block(pier + facing.z * 0.955 + Vector3.UP * h, Vector3.ONE * 0.11, END)
-	block(foot + Vector3.UP * 1.14, Vector3(2.95, 0.38, 1.84), STONE)
-	block(foot + Vector3.UP * 1.38, Vector3(2.76, 0.12, 1.77), STONE)
+	if not fit(MODEL_SLAB, foot + Vector3.UP * 1.19, Vector3(3.01, 0.52, 1.92)):
+		block(foot + Vector3.UP * 1.14, Vector3(2.95, 0.38, 1.84), STONE)
+		block(foot + Vector3.UP * 1.38, Vector3(2.76, 0.12, 1.77), STONE)
 	for i: int in [0, 2, 3, 6]:
 		var h: float = -0.97 - i * 0.94
 		var edge: float = 0.93 + i * 0.05

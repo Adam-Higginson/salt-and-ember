@@ -4,6 +4,7 @@ extends "res://scripts/great_mooring/upper/works.gd"
 const BEAM: Shader = preload("res://shaders/great_mooring/sunbeam.gdshader")
 const DAY: Vector3 = Vector3(-3, 0, 10.7)
 const Grotto = preload("res://scripts/great_mooring/grotto.gd")
+const SHORE_CRAB: String = "res://assets/third_party/meshy/crab/crab.glb"
 const POOLS: Color = Color("56aba8")
 
 
@@ -79,10 +80,17 @@ func _crossing(cave: Grotto) -> void:
 		var axes: Basis = Basis(Vector3.UP, sin(i * 2.6) * 0.45)
 		var at: Vector3 = Vector3(center, -0.14 + cos(i) * 0.019, z)
 		var slab: Vector3 = Vector3(3.34 + cos(i) * 0.48, 0.3, 1.54)
-		cave.rock(at, slab, Color("626971") if i % 3 != 0 else Color("535e66"), axes, 0.075)
+		# Alternate the exposed chipped edge, preserving the original top height.
+		var turn: Basis = axes * Basis(Vector3.UP, PI if i % 2 else 0.0)
+		if not fit(MODEL_SLAB, at, slab, turn):
+			var tint: Color = Color("626971") if i % 3 != 0 else Color("535e66")
+			cave.rock(at, slab, tint, axes, 0.075)
 	for i: int in 8:
 		var z: float = -3.8 + 1.86 * i
-		cave.rock(Vector3(-5.86, -0.16, z), Vector3(1.38, 0.29, 1.4), STONE)
+		var rock: Vector3 = Vector3(-5.86, -0.16, z)
+		var edge: Vector3 = Vector3(1.38, 0.29, 1.4)
+		if not fit(MODEL_BASALT, rock, edge, Basis(Vector3.UP, i * 2.4)):
+			cave.rock(rock, edge, STONE)
 	# Dark cobbles show through the moving shallows.
 	for i: int in 90:
 		var at: Vector3 = Vector3(cave.rng.randf_range(-6, 6), -0.73, cave.rng.randf_range(-11, 11))
@@ -104,11 +112,21 @@ func _cliffs(cave: Grotto) -> void:
 						Vector3(4.4, 6.8, 5.52), Color("1f2b39"), tilt)
 				cave.rock(Vector3(0, 9.1, z), Vector3(12, 2.65, 5.42), Color("152636"), tilt.slerp(
 						Basis.IDENTITY, 0.87))
+		# Overhanging shelves catch the waterfall before it clears the cave lip.
+		for i: int in 4:
+			var shelf: Vector3 = Vector3(side * 6.6, 6.5 + 0.42 * cos(i), i * 5.4 - 7.6)
+			var slope: Basis = Basis(Vector3.BACK, 1.93 * side)
+			fit(MODEL_BASALT, shelf, Vector3(5.2, 5.8, 6.9), slope)
 		for i: int in 3:
 			var at: Vector3 = Vector3(side * (4.23 + 2.4 * i), 3.74, -12.07)
-			cave.rock(at, Vector3(3.72, 9.64, 3.9), DARK)
+			var face: Basis = Basis(Vector3.UP, side * i * 1.8)
+			var size: Vector3 = Vector3(3.72, 9.64, 3.9)
+			if not fit(MODEL_BASALT, at, size, face):
+				cave.rock(at, size, DARK)
 		cave.rock(Vector3(side * 1.78, 6.73, -11.6), Vector3(5.5, 3.85, 4.6), DARK)
-		cave.fern(Vector3(side * 2.82, 4.93, -10.34), 1.57)
+		var plant: Vector3 = Vector3(side * 2.82, 4.93, -10.34)
+		if not fit(MODEL_FERN, plant + Vector3.UP * 0.5, Vector3(2, 1.35, 1.74)):
+			cave.fern(plant, 1.57)
 		moss(Vector3(side * 2.75, 5.38, -9.84), 1.87, 1.32)
 
 
@@ -120,9 +138,12 @@ func _roof(cave: Grotto) -> void:
 		var at: Vector3 = Vector3(x, 7.93 - absf(x) * 0.23 + smoothstep(-3, 4, z) * 1.98, z)
 		var axes: Basis = Basis(Vector3.BACK, cave.rng.randf_range(-0.57, 0.55))
 		axes = axes.rotated(Vector3.UP, cave.rng.randf_range(-1.1, 1.1))
-		var size: Vector3 = Vector3(2.95, cave.rng.randf_range(1.1, 2.95), 3.65)
+		var size: Vector3 = Vector3(2.95, cave.rng.randf_range(1.1, 2.26), 3.65)
 		cave.rock(at, size, Color("1e2e3a"), axes, 0.21, 8)
 		if i % 5 != 0:
+			continue
+		var turn: Basis = Basis(Vector3.UP, z) * Basis(Vector3.BACK, -1.39 + 0.2 * sin(x))
+		if fit(MODEL_ROOT, at + Vector3.DOWN * 1.38, Vector3(3.51, 1.35, 0.77), turn):
 			continue
 		var start: Vector3 = at
 		for j: int in 11:
@@ -144,7 +165,10 @@ func _bank(cave: Grotto, at: Vector3, side: float) -> void:
 	cave.rock(foot + Vector3.UP * 0.47, Vector3(3.85, 1.78, 1.9), Color("435565"))
 	cave.rock(foot + Vector3.UP * 1.35, Vector3(3.41, 0.14, 1.74), Color("56672f"))
 	var root: Vector3 = foot + Vector3(-side * 1.12, 1.39, 0)
-	cave.fern(root, cave.rng.randf_range(0.84, 1.78))
+	var h: float = cave.rng.randf_range(0.84, 1.78)
+	var turn: Basis = Basis(Vector3.UP, at.z * 2.3)
+	if not fit(MODEL_FERN, root + Vector3.UP * h * 0.38, Vector3(1.83, h, 1.56), turn):
+		cave.fern(root, h)
 	moss(root - Vector3.RIGHT * side * 0.56, 0.72, 0.34, Basis(Vector3.UP, -side * PI / 2))
 	cave.rock(foot + Vector3(-side * 1.64, -0.03, 0), Vector3(0.66, 0.84, 1.36),
 			Color("465969"), Basis.IDENTITY, 0.09, 7)
@@ -181,13 +205,17 @@ func tick(_delta: float) -> void:
 
 func _creel(at: Vector3) -> void:
 	var centre: Vector3 = at + Vector3.UP * 0.07
-	drum(centre, 0.44, 1.08, END, Vector3.RIGHT)
-	for i: int in 16:
-		var axes: Basis = Basis(Vector3.RIGHT, TAU * i / 16)
-		block(centre + axes.y * 0.446, Vector3(1.11, 0.054, 0.168), BOARD, axes)
-	for x: float in [-0.46, -0.28, 0.28, 0.46]:
-		drum(centre + Vector3.RIGHT * x, 0.49, 0.059, IRON, Vector3.RIGHT)
+	var roll: Basis = Basis(Vector3.BACK, PI * 0.5)
+	if not fit(MODEL_BARREL, centre, Vector3(0.98, 1.11, 0.98), roll):
+		drum(centre, 0.44, 1.08, END, Vector3.RIGHT)
+		for i: int in 16:
+			var axes: Basis = Basis(Vector3.RIGHT, TAU * i / 16)
+			block(centre + axes.y * 0.446, Vector3(1.11, 0.054, 0.168), BOARD, axes)
+		for x: float in [-0.46, -0.28, 0.28, 0.46]:
+			drum(centre + Vector3.RIGHT * x, 0.49, 0.059, IRON, Vector3.RIGHT)
 	var crab: Vector3 = at + Vector3(-0.72, 0.13, -0.7)
+	if fit(SHORE_CRAB, crab, Vector3(0.64, 0.28, 0.48), Basis(Vector3.UP, 0.56)):
+		return
 	var shell_color: Color = Color("e25a26")
 	drum(crab, 0.18, 0.17, shell_color)
 	for s: float in [-1.0, 1.0]:

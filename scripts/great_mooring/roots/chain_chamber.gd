@@ -29,7 +29,7 @@ func build() -> void:
 	haze(Vector3(0, -2.3, -2.24), Vector2(16, 11), 0.62)
 	_arcades()
 	arch(LIFT)
-	block(Vector3(0, -0.6, 6.5), Vector3(24, 1.2, 13), STONE, Basis.IDENTITY, true)
+	landing(Vector3(0, -0.6, 6.5), Vector3(24, 1.2, 13), STONE)
 	block(Vector3(0, 0.3, 0), Vector3(24, 0.6, 0.45), DARK, Basis.IDENTITY, true)
 	lamp(Vector3(0, 8, -2), Color("9bd7e2"), 21, 3)
 	lamp(Vector3(0, 0.82, -4), VEIN, 12, 5)
@@ -40,31 +40,44 @@ func build() -> void:
 		var base: Vector3 = Vector3(7 * side, 0, -5)
 		prop(MODEL_BASALT, Vector3(11.5 * side, 0, 8.5), Vector3(3.5, 3.7, 4.2), side)
 		prop(MODEL_FERN, Vector3(10.41 * side, 0.62, 9.33), Vector3.ONE * 1.6, side)
-		block(base, Vector3(3.4, 38, 3.4), SLATE)
-		for j: int in 5:
-			var plinth: Vector3 = base + Vector3.UP * (0.51 + 0.5 * j)
-			var w: float = 4.32 - 0.14 * j
-			block(plinth, Vector3(w, 0.48, w), DARK)
-		for s: float in [-1, 1]:
-			block(base + Vector3(s * 1.38, 9.8, 1.67), Vector3(0.42, 14.1, 0.41), STONE)
-		moss(base + Vector3(side, 3.12, 2.04), 1.26, 0.91)
-		var jaw: Node3D = chunk(self, Vector3(4.6 * side, 1.5, -5), Vector3(4, 1, 2), IRON)
+		if not _buttress(base):
+			block(base, Vector3(3.4, 38, 3.4), SLATE)
+			for j: int in 5:
+				var plinth: Vector3 = base + Vector3.UP * (0.51 + 0.5 * j)
+				var w: float = 4.32 - 0.14 * j
+				block(plinth, Vector3(w, 0.48, w), DARK)
+			for s: float in [-1, 1]:
+				block(base + Vector3(s * 1.38, 9.8, 1.67), Vector3(0.42, 14.1, 0.41), STONE)
+			moss(base + Vector3(side, 3.12, 2.04), 1.26, 0.91)
+		var jaw: Node3D = Node3D.new()
+		add_child(jaw)
+		jaw.position = Vector3(4.6 * side, 1.5, -5)
 		_jaw_casting(jaw, side)
 		_jaws.append(jaw)
 		var lever: Vector3 = LEFT if i == 0 else RIGHT
-		block(lever + Vector3.UP * 0.4, Vector3(0.8, 0.8, 0.8), DARK, Basis.IDENTITY, true)
+		var plinth_at: Vector3 = lever + Vector3.UP * 0.4
+		var plinth_size: Vector3 = Vector3.ONE * 0.8
+		barrier(plinth_at, plinth_size)
+		if not fit(MODEL_SLAB, plinth_at, plinth_size):
+			block(plinth_at, plinth_size, DARK)
 		block(lever + Vector3.UP * 0.8, Vector3(0.87, 0.07, 0.87), PATINA)
 		for s: float in [-1, 1]:
 			block(lever + Vector3(0.33 * s, 0.4, 0.39), Vector3(0.11, 0.78, 0.09), IRON)
 			drum(lever + Vector3(0.33 * s, 0.68, 0.46), 0.045, 0.075, GOLD, Vector3.BACK)
 		moss(lever + Vector3(0.25, 0.17, 0.44), 0.4, 0.15)
-		var handle: Node3D = chunk(self, lever + Vector3.UP, Vector3(0.14, 1.2, 0.14), IRON)
+		var handle: Node3D = Node3D.new()
+		add_child(handle)
+		handle.position = lever + Vector3.UP
+		var shaft_size: Vector3 = Vector3(0.14, 1.2, 0.14)
+		if not fit(MODEL_SPOKE, Vector3.ZERO, shaft_size, Basis.IDENTITY, handle):
+			chunk(handle, Vector3.ZERO, shaft_size, IRON)
 		chunk(handle, Vector3.UP * 0.6, Vector3(0.55, 0.21, 0.21), GOLD)
 		handle.rotation.x = -0.55
 		_handles.append(handle)
-		block(lever + Vector3(side * 1.5, 0.61, -2), Vector3(0.29, 1.23, 0.29), END)
+		pile(lever + Vector3(side * 1.5, 0.61, -2), Vector3(0.29, 1.23, 0.29))
 		_lamp(lever + Vector3(side * 1.5, 1.64, -2), 8)
-	drum(WINCH + Vector3.UP * 0.62, 0.45, 1.25, END)
+	if not fit(MODEL_BARREL, WINCH + Vector3.UP * 0.62, Vector3(0.95, 1.25, 0.95)):
+		drum(WINCH + Vector3.UP * 0.62, 0.45, 1.25, END)
 	for y: float in [0.11, 1.03]:
 		drum(WINCH + Vector3.UP * y, 0.49, 0.14, PATINA)
 		for j: int in 10:
@@ -77,8 +90,10 @@ func build() -> void:
 	_capstan.position = WINCH + Vector3.UP * 1.25
 	for i: int in 6:
 		var spoke: Vector3 = Vector3.BACK.rotated(Vector3.UP, PI * i / 3)
-		var arm: Node3D = chunk(_capstan, spoke * 0.46, Vector3(0.11, 0.14, 0.92), END)
-		arm.rotation.y = PI * i / 3
+		var axes: Basis = Basis(Vector3.UP, PI * i / 3) * Basis(Vector3.RIGHT, PI / 2)
+		if not fit(MODEL_SPOKE, spoke * 0.46, Vector3(0.11, 0.92, 0.14), axes, _capstan):
+			var arm: Node3D = chunk(_capstan, spoke * 0.46, Vector3(0.11, 0.14, 0.92), END)
+			arm.rotation.y = PI * i / 3
 		chunk(_capstan, spoke * 0.92, Vector3(0.15, 0.32, 0.15), GOLD)
 	for i: int in STEPS:
 		var light: MeshInstance3D = chunk(self, Vector3(-0.36 + i * 0.36, 0.86, 3.33),
@@ -121,7 +136,7 @@ func tick(_delta: float) -> void:
 		_queued_turn = false
 	if done("restored"):
 		return
-	var tapped: bool = _height < STEPS and use(WINCH, "Turn windlass · hold or tap")
+	var tapped: bool = _height < STEPS and use(WINCH, "Turn windlass Ãƒâ€šÃ‚Â· hold or tap")
 	if _turn and _turn.is_running():
 		if tapped and _turn.get_total_elapsed_time() >= 0.45:
 			_queued_turn = true
@@ -214,16 +229,27 @@ func _make_chain() -> void:
 	_chain = Node3D.new()
 	add_child(_chain)
 	_chain.position = Vector3(0, 0, -5)
-	var iron: ArrayMesh = _forged_link()
+	var iron: ArrayMesh
 	for i: int in range(-4, 6):
-		var link: MeshInstance3D = MeshInstance3D.new()
-		link.mesh = iron
+		var link: Node3D = Node3D.new()
 		_chain.add_child(link)
+		# The forged mesh has thicker crowns than the fallback. At 5.77 m the
+		# crossing inner faces touch at the same 3.9 m pitch in both orientations.
+		var forged: Node3D = fit(MODEL_LINK, Vector3.ZERO, Vector3(3.2, 5.77, 0.8),
+				Basis.IDENTITY, link)
+		if not forged:
+			if not iron:
+				iron = _forged_link()
+			var fallback: MeshInstance3D = MeshInstance3D.new()
+			fallback.mesh = iron
+			link.add_child(fallback)
 		link.position.y = -1.5 + i * 3.9
 		link.rotation.y = deg_to_rad(25.0) + (PI / 2 if i % 2 != 0 else 0.0)
 		if i == 0:
+			var centre: float = 1.08 if forged else 1.2
+			var radius: float = 0.64 if forged else 0.53
 			for side: float in [-1.0, 1.0]:
-				drum(Vector3.RIGHT * side * 1.2, 0.53, 0.34, GOLD, Vector3.UP, link)
+				drum(Vector3.RIGHT * side * centre, radius, 0.34, GOLD, Vector3.UP, link)
 			_fracture = Node3D.new()
 			link.add_child(_fracture)
 			_fracture.hide()
@@ -262,7 +288,26 @@ func _forged_link() -> ArrayMesh:
 	return tool.commit()
 
 
+func _buttress(base: Vector3) -> bool:
+	if not fit(MODEL_PILLAR, base + Vector3.DOWN * 2, Vector3(4.4, 10, 4.4)):
+		return false
+	for tier: int in 4:
+		var at: Vector3 = base + Vector3.UP * (4.9 + 4.0 * tier)
+		if not fit(MODEL_WALL, at, Vector3(3.4, 4.1, 3.4)):
+			block(at, Vector3(3.4, 4.1, 3.4), SLATE)
+	return true
+
+
 func _jaw_casting(jaw: Node3D, side: float) -> void:
+	# Preserve the two brass sight lines and the inner contact plane in either skin.
+	var extent: Vector3 = Vector3(6.6, 2.44, 4.52)
+	var centre: Vector3 = Vector3.RIGHT * side * 1.3
+	var facing: Basis = Basis.IDENTITY.scaled(Vector3(side, 1, 1))
+	if fit(MODEL_JAW, centre, extent, facing, jaw):
+		chunk(jaw, centre + Vector3.BACK * 2.1, Vector3(6.6, 0.28, 0.4), GOLD)
+		chunk(jaw, Vector3(-side * 1.87, 0, 0), Vector3(0.32, 0.28, 4.6), GOLD)
+		return
+	chunk(jaw, Vector3.ZERO, Vector3(4, 1, 2), IRON)
 	relief(Vector3(0, 0, 2.27), [Vector2(side * 4.6, -1.22), Vector2(side * 0.1, -1.22),
 			Vector2(-side * 0.72, -0.88), Vector2(-side * 2, -0.74),
 			Vector2(-side * 2, 0.79), Vector2(-side * 0.78, 0.98),
@@ -282,10 +327,12 @@ func _arcades() -> void:
 		for tier: float in [0.0, 6.4]:
 			for i: int in 8:
 				var origin: Vector3 = Vector3(side * 11.99, tier, -12.3 + i * 3.47)
-				var archway: MeshInstance3D = MeshInstance3D.new()
-				archway.mesh = aperture
-				archway.transform = Transform3D(turn, origin + Vector3.UP * 3.8)
-				add_child(archway)
+				var middle: Vector3 = origin + Vector3.UP * 2.82
+				if not fit(MODEL_ARCH, middle, Vector3(3.52, 5.7, 0.96), turn):
+					var archway: MeshInstance3D = MeshInstance3D.new()
+					archway.mesh = aperture
+					archway.transform = Transform3D(turn, origin + Vector3.UP * 3.8)
+					add_child(archway)
 				var pier: Vector3 = origin + turn.x * 1.735
 				block(pier, Vector3(0.88, 10, 0.9), SLATE, turn)
 				block(pier + Vector3.UP * 3.71, Vector3(1.04, 0.36, 1.05), STONE, turn)

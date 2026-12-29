@@ -43,12 +43,14 @@ func build() -> void:
 
 func _boss(outward: Vector3) -> void:
 	# The shaft steps down twice from the spoked hub to the fixed stone bearing.
-	drum(outward * 1.97, 2.02, 0.55, END, outward)
-	drum(outward * 2.36, 2.25, 0.31, IRON, outward)
-	drum(outward * 2.54, 1.47, 0.43, IRON, outward)
-	drum(outward * 2.78, 1.41, 0.09, END, outward)
-	drum(outward * 2.9, 1.26, 0.2, IRON, outward)
-	drum(outward * 3.03, 0.9, 0.1, IRON, outward)
+	var facing: Basis = Basis.looking_at(-outward)
+	if not fit(MODEL_HUB, outward * 2.39, Vector3(4.44, 4.44, 1.45), facing):
+		drum(outward * 1.97, 2.02, 0.55, END, outward)
+		drum(outward * 2.36, 2.25, 0.31, IRON, outward)
+		drum(outward * 2.54, 1.47, 0.43, IRON, outward)
+		drum(outward * 2.78, 1.41, 0.09, END, outward)
+		drum(outward * 2.9, 1.26, 0.2, IRON, outward)
+		drum(outward * 3.03, 0.9, 0.1, IRON, outward)
 	drum(outward * 6.56, 0.94, 2.22, IRON, outward)
 	drum(outward * 7.6, 1.0, 0.19, IRON, outward)
 	drum(outward * 7.74, 0.88, 0.10, END, outward)
@@ -56,8 +58,9 @@ func _boss(outward: Vector3) -> void:
 
 
 func _spoke(face: Vector3, outward: Vector3, axes: Basis) -> void:
-	block(face + axes.y * 5.45, Vector3(0.8, 7.7, 0.45), OAK, axes)
-	block(face + axes.y * 2.25, Vector3(0.89, 0.58, 0.54), END, axes)
+	if not fit(MODEL_SPOKE, face + axes.y * 5.56, Vector3(0.86, 8.04, 0.53), axes):
+		block(face + axes.y * 5.45, Vector3(0.8, 7.7, 0.45), OAK, axes)
+		block(face + axes.y * 2.25, Vector3(0.89, 0.58, 0.54), END, axes)
 	var joint: Vector3 = face + axes.y * 9.7
 	block(joint + outward * 0.30, Vector3(1.10, 1.13, 0.15), IRON, axes)
 	block(joint + outward * 0.38, Vector3(0.34, 0.34, 0.045), END, axes)
@@ -88,9 +91,11 @@ func _bucket(axes: Basis) -> void:
 	# the next pocket and lets the water spill back over the edge.
 	block(axes.y * 9.22, Vector3(1.86, 0.15, 3.7), END, axes)
 	var lip: Basis = axes * Basis(Vector3.BACK, -0.23)
-	for plank: int in 3:
-		var at: Vector3 = axes.y * 9.79 + lip.y * (plank - 1) * 0.423
-		block(at, Vector3(0.17, 0.42, 3.71), OAK if plank != 0 else END, lip)
+	var blade: Basis = lip * Basis(Vector3.UP, PI / 2.0)
+	if not fit(MODEL_BUCKET, axes.y * 9.79, Vector3(3.8, 1.32, 0.21), blade):
+		for plank: int in 3:
+			var at: Vector3 = axes.y * 9.79 + lip.y * (plank - 1) * 0.423
+			block(at, Vector3(0.17, 0.42, 3.71), OAK if plank != 0 else END, lip)
 	var nose: Vector3 = axes.y * 9.79 + lip.y * 0.635
 	block(nose, Vector3(0.21, 0.11, 4.4), BOARD, lip)
 	for side: float in [-1.0, 1.0]:

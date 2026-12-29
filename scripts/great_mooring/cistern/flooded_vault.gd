@@ -26,25 +26,32 @@ func build() -> void:
 	if done("hoist"):
 		# The service hoist has unlatched the overflow. With all three
 		# jets open the header has enough force to shut them together.
+		fit(MODEL_PULLEY, OVERFLOW + Vector3.UP * 1.19, Vector3(0.77, 1.07, 0.55))
 		ring(OVERFLOW, 0.88, Vector3.BACK)
 		block(Vector3(-8, 0.025, 8), Vector3(1.9, 0.05, 1.2), GOLD)
 		_lamp(OVERFLOW + Vector3.UP * 1.3, 7)
 		span(OVERFLOW, Vector3(-5.5, 6, -4), 0.23, 0.23, GOLD)
 	for i: int in 2:
 		var header: Vector3 = Vector3((i - 0.5) * 5.5, 6, -4)
+		fit(MODEL_HUB, header, Vector3(0.55, 0.55, 0.37))
 		block(header, Vector3(5.5, 0.2, 0.2), GOLD)
 		for side: float in [-1, 1]:
 			span(header, header + Vector3(2.75 * side, -2.45, 0), 0.12, 0.12, GOLD)
 	block(Vector3.DOWN * 3.5, Vector3(19, 0.2, 22), DEEP)
 	_flood = piece(Vector3(19, 0.23, 15.5), Color("17778d"), Vector3(0, 0.035, -3.75), self)
 	for side: float in [-1, 1]:
-		block(Vector3(side * 5.65, 0, 4.05), Vector3(7.7, 0.45, 0.38), STONE)
+		for j: int in 3:
+			var curb: Vector3 = Vector3(side * (5.65 + (j - 1) * 2.566), 0, 4.05)
+			if not fit(MODEL_SLAB, curb, Vector3(2.566, 0.45, 0.38)):
+				block(curb, Vector3(2.566, 0.45, 0.38), STONE)
 		for j: int in 3:
 			var foot: Vector3 = Vector3(side * 8.25, 0, 1 - 5 * j)
 			prop(MODEL_PILLAR, foot + Vector3.UP * 0.15, Vector3(2.35, 1.83, 2.35))
-			span(foot + Vector3.DOWN, foot + Vector3(-side * 1.6, 4, 0), 1.2, 1.12, STONE)
+			_rib(foot + Vector3.DOWN, foot + Vector3(-side * 1.6, 4, 0), 1.2, 1.12, STONE)
 			block(foot + Vector3(-side * 1.6, 4, 0), Vector3(1.5, 0.4, 1.5), END)
-			moss(foot + Vector3(-side * 0.45, 0.51, 0.56), 0.8, 0.38)
+			var growth: Vector3 = foot + Vector3(-side * 0.45, 0.61, 0.56)
+			if not fit(MODEL_FERN, growth, Vector3(1.16, 1.28, 0.92)):
+				moss(growth, 0.8, 0.38)
 	if done("drained"):
 		_open.fill(true)
 		_flood.position.y = -3.4
@@ -52,7 +59,9 @@ func build() -> void:
 	for i: int in 3:
 		var hook: Vector3 = _valve_point(i)
 		drum(hook + Vector3.UP * 2.8, 0.47, 4.75, IRON, Vector3.UP, _valves)
-		drum(hook + Vector3.UP * 0.76, 0.64, 0.45, IRON, Vector3.UP, _valves)
+		if not fit(MODEL_HUB, hook + Vector3.UP * 0.82, Vector3(1.35, 1.35, 0.68),
+				Basis(Vector3.RIGHT, PI / 2), _valves):
+			drum(hook + Vector3.UP * 0.76, 0.64, 0.45, IRON, Vector3.UP, _valves)
 		for height: float in [0.55, 0.94, 2.47, 4.25]:
 			drum(hook + Vector3.UP * height, 0.65 if height < 1 else 0.52, 0.095,
 					OAK if height > 1 else GOLD, Vector3.UP, _valves)
@@ -74,10 +83,11 @@ func build() -> void:
 			foam.rotation = Vector3(0.05, -angle, -0.18 - 0.15 * sin(k * 3.2))
 		ring(hook, 0.72, Vector3.BACK, _valves)
 		_jets.append(piece(Vector3(0.75, 5, 0.75), COLD, hook + Vector3(0, -2, -0.9), self))
-		_seals.append(piece(Vector3(1.45, 0.17, 0.32), GLOW, hook + Vector3.UP * 1.6, self))
+		_seals.append(piece(Vector3(1.1, 0.14, 0.16), GLOW, hook + Vector3(0, 1.6, 0.46), self))
 		block(_post(i), Vector3(1.8, 0.05, 0.85), GOLD)
 		var stand: Vector3 = _post(i) + Vector3(1.55, 0.26, -1)
-		block(stand, Vector3(0.58, 0.52, 0.58), DARK)
+		if not fit(MODEL_PILLAR, stand, Vector3(0.67, 0.52, 0.67)):
+			block(stand, Vector3(0.58, 0.52, 0.58), DARK)
 		block(stand + Vector3.UP * 0.24, Vector3(0.64, 0.06, 0.64), IRON)
 		_lamp(stand + Vector3.UP * 0.58, 5)
 	_update_jets()

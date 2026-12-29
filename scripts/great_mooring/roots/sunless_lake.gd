@@ -28,10 +28,10 @@ func build() -> void:
 	spawn = Vector3(0, 0.05, 24)
 	arch(Vector3(0, 0, -26))
 	for s: float in [-1.0, 1.0]:
-		block(Vector3(0, -0.4, 25 * s), Vector3(7, 0.8, 8), OAK, Basis.IDENTITY, true)
+		landing(Vector3(0, -0.4, 25 * s), Vector3(7, 0.8, 8), OAK, true)
 		for side: float in [-1.0, 1.0]:
 			var post: Vector3 = Vector3(side * 3, 0, s * 21.5)
-			drum(post, 0.22, 3, END)
+			pile(post, Vector3(0.44, 3, 0.44))
 			_lamp(post + Vector3.UP * 1.8, 10)
 	for point: Vector2 in ROCKS:
 		var column: Vector3 = Vector3(point.x, 0, point.y)
@@ -170,9 +170,28 @@ func _mist() -> void:
 	# The paired lamps must read behind the darker pillars even without the shortcut.
 	for side: float in [-1, 1]:
 		block(Vector3(side * 3, 2.55, -21.5), Vector3(0.6, 1.05, 0.6), GLOW)
-		span(Vector3(side * 3, 3.2, -21.5), Vector3(side * 3, 6, -21.5),
-				0.24, 0.24, END)
+		pile(Vector3(side * 3, 4.6, -21.5), Vector3(0.24, 2.8, 0.24))
+		_beacon(Vector3(side * 3, 2.65, -21.5), Vector3(0.91, 1.88, 0.91))
+		_beacon(Vector3(side * 3, 5.51, -21.5), Vector3(0.64, 1.27, 0.64))
 		block(Vector3(side * 3, 5.45, -21.5), Vector3(0.4, 0.7, 0.4), GLOW)
+
+
+func _beacon(at: Vector3, size: Vector3) -> bool:
+	var model: Node3D = fit(MODEL_LANTERN, at, size)
+	if not model:
+		return false
+	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		var glass: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+		if glass:
+			glass = glass.duplicate() as StandardMaterial3D
+			glass.emission_enabled = true
+			glass.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			glass.emission_texture = glass.albedo_texture
+			glass.emission = Color("ffb75c")
+			glass.emission_energy_multiplier = 3.8
+			mesh.material_override = glass
+	return true
 
 
 func _buoys() -> void:
@@ -180,9 +199,11 @@ func _buoys() -> void:
 	for point: Vector2 in [Vector2(-1, 13), Vector2(-3.55, 6), Vector2(-3.6, 0),
 			Vector2(-0.5, -5), Vector2(1.25, -10), Vector2(1.25, -15)]:
 		var at: Vector3 = Vector3(point.x, -0.44, point.y)
-		taper(at, 0.37, 0.22, 0.22, OAK)
+		if not fit(MODEL_BARREL, at + Vector3.DOWN * 0.08, Vector3(0.72, 0.39, 0.72)):
+			taper(at, 0.37, 0.22, 0.22, OAK)
 		hoop(at + Vector3.UP * 0.11, 0.36, 0.054, GOLD)
 		drum(at + Vector3.UP * 0.23, 0.134, 0.24, GLOW)
-		taper(at + Vector3.UP * 0.38, 0.058, 0.18, 0.09, IRON)
-		hoop(at + Vector3.UP * 0.45, 0.075, 0.02, GOLD, Vector3.BACK)
+		if not _beacon(at + Vector3.UP * 0.29, Vector3(0.44, 0.54, 0.44)):
+			taper(at + Vector3.UP * 0.38, 0.058, 0.18, 0.09, IRON)
+			hoop(at + Vector3.UP * 0.45, 0.075, 0.02, GOLD, Vector3.BACK)
 		lamp(at + Vector3.UP * 0.47, GLOW, 3.4, 3.5)

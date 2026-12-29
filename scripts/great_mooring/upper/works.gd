@@ -14,11 +14,34 @@ var _shutter: MeshInstance3D
 var _bolts: Dictionary[String, MeshInstance3D] = {}
 
 
+## Beams run along the upright timber's local Y axis.
+func timber(a: Vector3, b: Vector3, width: float, depth: float, tint: Color) -> void:
+	var axes: Basis = Basis(Quaternion(Vector3.UP, (b - a).normalized()))
+	if not fit(MODEL_SPOKE, a.lerp(b, 0.5), Vector3(width, a.distance_to(b), depth), axes):
+		span(a, b, width, depth, tint)
+
+
+## Keep the collider continuous under the joins and the original top height.
+func floorboards(centre: Vector3, width: float, length: float, rows: int) -> bool:
+	var size: Vector3 = Vector3(width / 4.0, 0.12, length / rows)
+	for row: int in rows:
+		for col: int in 4:
+			var x: float = (col - 1.5) * size.x
+			var z: float = (row + 0.5) * size.z - length * 0.5
+			var turn: Basis = Basis(Vector3.UP, PI if (row + col) % 2 else 0.0)
+			if not fit(MODEL_DECK, centre + Vector3(x, -0.06, z), size, turn):
+				return false
+	return true
+
+
 func workshop() -> void:
 	shell()
-	block(Vector3.DOWN * 0.26, Vector3(22, 0.5, 24), DARK, Basis.IDENTITY, true)
-	for i: int in 48:
-		block(Vector3(0, -0.04, (i - 23.5) * 0.5), Vector3(22, 0.08, 0.49), BOARD)
+	# The fitted boards are bevelled. Keep the backing below their lowest point.
+	barrier(Vector3.DOWN * 0.26, Vector3(22, 0.5, 24))
+	block(Vector3.DOWN * 0.38, Vector3(22, 0.5, 24), END)
+	if not floorboards(Vector3.ZERO, 22, 24, 8):
+		for i: int in 48:
+			block(Vector3(0, -0.04, (i - 23.5) * 0.5), Vector3(22, 0.08, 0.49), BOARD)
 	for s: float in [-1.0, 1.0]:
 		portal(s * 11.0)
 		for i: int in 6:
@@ -38,12 +61,14 @@ func workshop() -> void:
 				var wall: Basis = Basis(Vector3.UP, -s * PI * 0.5)
 				moss(beam + Vector3(-s * 0.34, 0.54, 0), 0.56, 0.48, wall)
 				moss(beam + Vector3(-s * 0.34, 4.42, 0), 0.42, 0.54, wall)
-			span(beam + Vector3.UP * 4.3, beam + Vector3(-s * 2.9, 7.2, 0), 0.42, 0.42, OAK)
+			timber(beam + Vector3.UP * 4.3, beam + Vector3(-s * 2.9, 7.2, 0), 0.42, 0.42, OAK)
 		for lane: float in [-1.0, 1.0]:
 			block(Vector3(s * 4, 0, lane * 8.1), Vector3(0.08, 0.02, 7.5), BOARD)
 	_threshold = piece(DOOR + Vector3(0, 1.95, -1.13), Vector3(3.6, 3.9, 0.18), GLOW)
 	_threshold.visible = both()
 	_gate = piece(DOOR + Vector3(0, 2, -0.82), Vector3(3.7, 4, 0.55), IRON)
+	if fit(MODEL_GATE, Vector3.ZERO, Vector3(3.7, 4, 0.55), Basis.IDENTITY, _gate):
+		_gate.mesh = null
 	for key: String in ["sluices", "balance"]:
 		var side: float = -1.0 if key == "sluices" else 1.0
 		var x: float = side * (3.1 if done(key) else 1.45)
@@ -62,8 +87,10 @@ func _service_walk() -> void:
 	var side: float = 1.0 if room_id == 3 else -1.0
 	var crown: Vector3 = Vector3(8.65 * side, 2, 0)
 	_passage = crown + Vector3.RIGHT * side * 1.58
-	block(crown + Vector3.DOWN, Vector3(3.35, 2, 3.6), STONE, Basis.IDENTITY, true)
-	block(crown, Vector3(3.35, 0.05, 3.6), BOARD)
+	barrier(crown + Vector3.DOWN, Vector3(3.35, 2, 3.6))
+	block(crown + Vector3.DOWN * 1.07, Vector3(3.35, 1.86, 3.6), STONE)
+	if not fit(MODEL_DECK, crown - Vector3.UP * 0.055, Vector3(3.35, 0.16, 3.6)):
+		block(crown, Vector3(3.35, 0.05, 3.6), BOARD)
 	for end: float in [-1.0, 1.0]:
 		var high: Vector3 = crown + Vector3.BACK * end * 1.8
 		var low: Vector3 = high + Vector3(0, -2.05, end * 5.7)
@@ -72,33 +99,47 @@ func _service_walk() -> void:
 		var centre: Vector3 = high.lerp(low, 0.5)
 		# A single smooth collider under the treads avoids catching a foot on each board.
 		barrier(centre - slope.y * 1.2, Vector3(3.35, 2.4, length), slope)
+		var deck_size: Vector3 = Vector3(3.35, 0.17, length)
+		var clad: Node3D = fit(MODEL_DECK, centre - slope.y * 0.085, deck_size, slope)
 		for i: int in 14:
 			var tread: Vector3 = high.lerp(low, (i + 0.5) / 14.0)
-			block(tread - slope.y * 0.085, Vector3(3.35, 0.17, length / 14.0 - 0.01), BOARD, slope)
-			var depth: float = maxf(tread.y - 0.14, 0.05)
+			if not clad:
+				var size: Vector3 = Vector3(3.35, 0.17, length / 14.0 - 0.01)
+				block(tread - slope.y * 0.085, size, BOARD, slope)
+			var depth: float = maxf(tread.y - 0.18, 0.01)
 			block(Vector3(tread.x, depth / 2, tread.z), Vector3(3.3, depth, 0.41), STONE)
 		var edge: Vector3 = Vector3.RIGHT * side * 1.5
 		var kerb: Vector3 = -edge + slope.y * 0.08
 		span(high + kerb, low + kerb, 0.27, 0.17, STONE)
-		span(high + edge + Vector3.UP, low + edge + Vector3.UP, 0.14, 0.14, END)
-		for fraction: float in [0.0, 0.5, 1.0]:
-			block(high.lerp(low, fraction) + edge + Vector3.UP * 0.5, Vector3(0.2, 1.1, 0.2), END)
+		var rail_axes: Basis = slope * Basis(Vector3.UP, PI * 0.5)
+		var mid: Vector3 = centre + edge + slope.y * 0.51
+		if not fit(MODEL_RAIL, mid, Vector3(length, 1.1, 0.2), rail_axes):
+			span(high + edge + Vector3.UP, low + edge + Vector3.UP, 0.14, 0.14, END)
+			for fraction: float in [0.0, 0.5, 1.0]:
+				block(high.lerp(low, fraction) + edge + Vector3.UP * 0.5, Vector3(0.2, 1.1, 0.2), END)
 		var top: Vector3 = high - edge + Vector3.UP
-		span(top, top - Vector3.BACK * end * 1.84, 0.13, 0.11, OAK)
-		block(top + Vector3.DOWN * 0.45, Vector3(0.15, 1.06, 0.15), END)
+		var guard: Vector3 = top - Vector3.BACK * end * 0.92 - Vector3.UP * 0.45
+		if not fit(MODEL_RAIL, guard, Vector3(1.84, 1.06, 0.15), Basis(Vector3.UP, PI / 2)):
+			span(top, top - Vector3.BACK * end * 1.84, 0.13, 0.11, OAK)
+			block(top + Vector3.DOWN * 0.45, Vector3(0.15, 1.06, 0.15), END)
 		var jamb: Vector3 = _passage + Vector3.BACK * end * 1.75
-		block(jamb + Vector3.UP * 1.9, Vector3(0.6, 4.0, 0.46), END)
+		timber(jamb, jamb + Vector3.UP * 4, 0.6, 0.46, END)
 		_lamp(jamb + Vector3(-side * 0.5, 2.35, 0), 6)
 		_lamp(low + edge + Vector3.UP * 1.3, 5)
 	# The door is an interaction. Stop the orbit camera inside the frame.
 	barrier(_passage + Vector3.UP * 2.0, Vector3(0.7, 5.0, 4.15))
-	block(_passage + Vector3.UP * 3.9, Vector3(0.6, 0.56, 4.15), OAK)
-	block(_passage + Vector3(side * 0.29, 1.8, 0), Vector3(0.14, 3.6, 3.1), Color("14232d"))
+	var cap: Vector3 = _passage + Vector3.UP * 3.9
+	timber(cap + Vector3.FORWARD * 2.08, cap + Vector3.BACK * 2.08, 0.6, 0.56, OAK)
+	block(_passage + Vector3(side * 0.29, 1.8, 0), Vector3(0.14, 3.6, 3.1), Color("0d1a18"))
 	_shutter = piece(_passage + Vector3.UP * 1.8, Vector3(0.17, 3.6, 3.1), IRON)
-	for h: float in [-1.51, 0.0, 1.51]:
-		fix_to(_shutter, Vector3(-side * 0.094, h, 0), Vector3(0.09, 0.21, 3.14), END)
-		for z: float in [-1.32, 1.32]:
-			fix_to(_shutter, Vector3(-side * 0.15, h, z), Vector3.ONE * 0.09, GOLD)
+	var across: Basis = Basis(Vector3.UP, -side * PI / 2)
+	if fit(MODEL_GATE, Vector3.ZERO, Vector3(3.1, 3.6, 0.17), across, _shutter):
+		_shutter.mesh = null
+	else:
+		for h: float in [-1.51, 0.0, 1.51]:
+			fix_to(_shutter, Vector3(-side * 0.094, h, 0), Vector3(0.09, 0.21, 3.14), END)
+			for z: float in [-1.32, 1.32]:
+				fix_to(_shutter, Vector3(-side * 0.15, h, z), Vector3.ONE * 0.09, GOLD)
 	if done("sluices") or done("balance"):
 		_shutter.position.y += 3.8
 	if previous == 7 - room_id:
@@ -110,11 +151,21 @@ func shell() -> void:
 	for side: float in [-1.0, 1.0]:
 		block(Vector3(11.4 * side, 0, 0), Vector3(1, 28, 25), DARK, Basis.IDENTITY, true)
 		block(Vector3(0, 0, 12.4 * side), Vector3(22, 28, 1), DARK, Basis.IDENTITY, true)
+		# Wall panels stop behind the jambs so the recessed openings stay dark.
+		for x: float in [-1.0, 1.0]:
+			var wall_at: Vector3 = Vector3(x * 6.54, 4.2, side * 11.9)
+			var across: Basis = Basis(Vector3.UP, PI if side > 0 else 0.0)
+			fit(MODEL_WALL, wall_at, Vector3(8.9, 8.6, 0.65), across)
+		var above: Vector3 = Vector3(0, 6.51, side * 11.9)
+		fit(MODEL_WALL, above, Vector3(4.25, 4.16, 0.66), Basis(Vector3.UP, PI if side > 0 else 0.0))
+		for i: int in 3:
+			var wall_at: Vector3 = Vector3(side * 10.91, 4.2, (i - 1) * 8.0)
+			fit(MODEL_WALL, wall_at, Vector3(8.1, 8.6, 0.64), Basis(Vector3.UP, -side * PI / 2))
 		for i: int in 5:
 			block(Vector3(side * 10.8, 2, i * 5 - 10), Vector3(0.6, 13, 1.7), STONE)
 	if room_id != 5:
 		for z: int in range(-10, 11, 4):
-			block(Vector3(0, 7.5, z), Vector3(22, 0.6, 0.6), END)
+			timber(Vector3(-11, 7.5, z), Vector3(11, 7.5, z), 0.6, 0.6, END)
 	block(Vector3.UP * 10, Vector3(24, 1, 26), DARK)
 	lamp(Vector3(0, 6, 2), Color("a7d9ff"), 23.0, 3.6)
 
@@ -123,11 +174,14 @@ func portal(z: float) -> void:
 	var facing: float = -signf(z)
 	for s: float in [-1.0, 1.0]:
 		var post: Vector3 = Vector3(s * 2.18, 0, z)
-		block(post + Vector3.UP * 2.25, Vector3(0.66, 4.5, 0.6), END)
+		if not fit(MODEL_OAK, post + Vector3.UP * 2.25, Vector3(0.66, 4.5, 0.6)):
+			block(post + Vector3.UP * 2.25, Vector3(0.66, 4.5, 0.6), END)
 		_lamp(post + Vector3(0, 2.4, facing * 0.55), 7.5)
-		span(post + Vector3.UP * 3, post + Vector3(-s * 1.3, 4.4, 0), 0.27, 0.28, BOARD)
-	block(Vector3(0, 4.5, z), Vector3(5.6, 0.46, 0.75), OAK)
-	block(Vector3(0, 2.1, z - facing * 0.8), Vector3(3.85, 4.3, 0.14), Color("131b26"))
+		timber(post + Vector3.UP * 3, post + Vector3(-s * 1.3, 4.4, 0), 0.27, 0.28, BOARD)
+	timber(Vector3(-2.8, 4.5, z), Vector3(2.8, 4.5, z), 0.46, 0.75, OAK)
+	block(Vector3(0, 2.1, z - facing * 0.8), Vector3(3.85, 4.3, 0.14), Color("0c1615"))
+	if fit(MODEL_DECK, Vector3(0, -0.04, z + facing * 0.9), Vector3(3.78, 0.14, 2.35)):
+		return
 	for i: int in 4:
 		block(Vector3(0, 0, z + facing * i * 0.6), Vector3(3.78, 0.06, 0.55), BOARD)
 

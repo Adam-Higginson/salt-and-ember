@@ -31,19 +31,21 @@ var _tripped: bool = false
 func build() -> void:
 	follow = false
 	grotto(15, 15, -0.37)
-	block(Vector3(0, -0.5, 7), Vector3(21, 1, 12), STONE, Basis.IDENTITY, true)
-	block(Vector3(0, -0.5, -5), Vector3(4.3, 1, 12), SLATE, Basis.IDENTITY, true)
-	block(Vector3(0, -0.5, -12), Vector3(11, 1, 4), STONE, Basis.IDENTITY, true)
+	landing(Vector3(0, -0.5, 7), Vector3(21, 1, 12), STONE)
+	landing(Vector3(0, -0.5, -5), Vector3(4.3, 1, 12), SLATE)
+	landing(Vector3(0, -0.5, -12), Vector3(11, 1, 4), STONE)
 	for s: float in [-1.0, 1.0]:
 		barrier(Vector3(s * 2, 0.5, -6), Vector3(0.25, 1.0, 8))
-		for i: int in 4:
-			var post: Vector3 = Vector3(s * 2, 0.49, -9.87 + i * 2.58)
-			block(post, Vector3(0.25, 0.98, 0.25), SLATE)
-			block(post + Vector3.UP * 0.44, Vector3(0.27, 0.09, 0.27), PATINA)
-		block(Vector3(s * 2, 0.82, -6), Vector3(0.14, 0.12, 8), END)
+		var handrail: Vector3 = Vector3(s * 2, 0.5, -6)
+		if not fit(MODEL_RAIL, handrail, Vector3(8, 1, 0.25), Basis(Vector3.UP, PI / 2)):
+			for i: int in 4:
+				var post: Vector3 = Vector3(s * 2, 0.49, -9.87 + i * 2.58)
+				block(post, Vector3(0.25, 0.98, 0.25), SLATE)
+				block(post + Vector3.UP * 0.44, Vector3(0.27, 0.09, 0.27), PATINA)
+			block(Vector3(s * 2, 0.82, -6), Vector3(0.14, 0.12, 8), END)
 		for i: int in 9:
 			block(Vector3(s * 2, 0.045, -9.5 + i * 1.22), Vector3(0.25, 0.1, 1.2), STONE)
-		block(Vector3(9 * s, 0.75, 7), Vector3(0.33, 1.55, 0.33), END)
+		pile(Vector3(9 * s, 0.75, 7), Vector3(0.33, 1.55, 0.33))
 		_lamp(Vector3(9 * s, 2, 7), 7)
 	lamp(Vector3(0, 3.8, 5.8), Color("ffb76e"), 9, 3.2)
 	arch(DOOR)
@@ -59,20 +61,23 @@ func build() -> void:
 
 
 func _feeding_bowl() -> void:
-	taper(NET + Vector3.UP * 0.49, 0.87, 0.94, 1.04, SLATE)
-	hoop(NET + Vector3.UP, 0.89, 0.09, LICHEN)
-	moss(NET + Vector3(0.24, 0.41, 0.92), 0.65, 0.38)
-	for s: float in [-1, 1]:
-		for row: int in 4:
-			var y: float = 1.05 + row * 0.075
-			block(NET + Vector3(0, y, s * 0.48), Vector3(1.32, 0.066, 0.066), OAK)
-			block(NET + Vector3(s * 0.63, y, 0), Vector3(0.066, 0.066, 0.96), BOARD)
-		for i: int in 9:
-			block(NET + Vector3(i * 0.15 - 0.6, 1.16, s * 0.5), Vector3(0.036, 0.31, 0.04), BOARD)
-	taper(PAN + Vector3.UP * 0.12, 0.87, 0.74, 0.24, IRON)
-	taper(PAN + Vector3.UP * 0.3, 1.02, 0.78, 0.22, PATINA)
-	hoop(PAN + Vector3.UP * 0.46, 1.074, 0.14, GOLD)
-	drum(PAN + Vector3.UP * 0.413, 0.928, 0.008, END)
+	if not fit(MODEL_PILLAR, NET + Vector3.UP * 0.44, Vector3(1.9, 1.13, 1.9)):
+		taper(NET + Vector3.UP * 0.49, 0.87, 0.94, 1.04, SLATE)
+		hoop(NET + Vector3.UP, 0.89, 0.09, LICHEN)
+		moss(NET + Vector3(0.24, 0.41, 0.92), 0.65, 0.38)
+	if not fit(MODEL_BASKET, NET + Vector3.UP * 1.15, Vector3(1.4, 0.33, 1.08)):
+		for s: float in [-1, 1]:
+			for row: int in 4:
+				var y: float = 1.05 + row * 0.075
+				block(NET + Vector3(0, y, s * 0.48), Vector3(1.32, 0.066, 0.066), OAK)
+				block(NET + Vector3(s * 0.63, y, 0), Vector3(0.066, 0.066, 0.96), BOARD)
+			for i: int in 9:
+				block(NET + Vector3(i * 0.15 - 0.6, 1.16, s * 0.5), Vector3(0.036, 0.31, 0.04), BOARD)
+	if not fit(MODEL_BOWL, PAN + Vector3.UP * 0.237, Vector3(2.15, 0.51, 2.15)):
+		taper(PAN + Vector3.UP * 0.12, 0.87, 0.74, 0.24, IRON)
+		taper(PAN + Vector3.UP * 0.3, 1.02, 0.78, 0.22, PATINA)
+		hoop(PAN + Vector3.UP * 0.46, 1.074, 0.14, GOLD)
+		drum(PAN + Vector3.UP * 0.413, 0.928, 0.008, END)
 	lamp(PAN + Vector3.UP * 2, GLOW, 7, 2)
 	# One brass pipe connects the pressure bowl to the portcullis.
 	span(PAN, PAN + Vector3.FORWARD * 3, 0.18, 0.18, GOLD)
@@ -80,14 +85,15 @@ func _feeding_bowl() -> void:
 	_bait = Node3D.new()
 	add_child(_bait)
 	_bait.position = NET + Vector3.UP * 1.24
-	for i: int in 3:
-		var fish: Vector3 = Vector3(0, 0, (i - 1) * 0.35)
-		var sprat: MeshInstance3D = taper(fish, 0.043, 0.13, 0.63, LICHEN, _bait)
-		sprat.rotation.z = PI * 0.5
-		var tail: MeshInstance3D = taper(fish + Vector3.LEFT * 0.4, 0.16, 0.03, 0.19, SLATE, _bait)
-		tail.rotation.z = PI * 0.5
-		drum(fish + Vector3.RIGHT * 0.32, 0.118, 0.16, STONE, Vector3.RIGHT, _bait)
-		drum(fish + Vector3(0.32, 0.104, 0), 0.031, 0.045, IRON, Vector3.UP, _bait)
+	if not fit(MODEL_FISH, Vector3.ZERO, Vector3(1.22, 0.25, 0.89), Basis.IDENTITY, _bait):
+		for i: int in 3:
+			var fish: Vector3 = Vector3(0, 0, (i - 1) * 0.35)
+			var sprat: MeshInstance3D = taper(fish, 0.043, 0.13, 0.63, LICHEN, _bait)
+			sprat.rotation.z = PI * 0.5
+			var tail: MeshInstance3D = taper(fish + Vector3.LEFT * 0.4, 0.16, 0.03, 0.19, SLATE, _bait)
+			tail.rotation.z = PI * 0.5
+			drum(fish + Vector3.RIGHT * 0.32, 0.118, 0.16, STONE, Vector3.RIGHT, _bait)
+			drum(fish + Vector3(0.32, 0.104, 0), 0.031, 0.045, IRON, Vector3.UP, _bait)
 	if done("fed"):
 		_bait.position = PAN + Vector3.UP * 0.62
 	elif done("fish"):
@@ -97,15 +103,18 @@ func _feeding_bowl() -> void:
 func _spillways() -> void:
 	for i: int in 2:
 		var handle: Vector3 = Vector3(9 - 5 * i, 3, -1.7)
-		block(handle + Vector3.UP * 1.5, Vector3(1.45, 10, 1.5), DARK)
+		_shaft(handle + Vector3.UP * 1.5, Vector3(1.45, 10, 1.5), DARK)
 		block(handle + Vector3(0, 0.53, 0.9), Vector3(0.43, 0.74, 0.28), PATINA)
 		block(handle + Vector3(0, 0.59, 1.06), Vector3(0.23, 0.23, 0.14), GOLD)
 		hoop(handle + Vector3.BACK * 1.12, 0.65, 0.152, GOLD, Vector3.BACK)
 		block(RINGS[i], Vector3(1.86, 0.064, 1.86), IRON)
-		block(RINGS[i], Vector3(1.8, 0.076, 1.8), GOLD)
-		for sx: float in [-0.75, 0.75]:
-			for sz: float in [-0.75, 0.75]:
-				drum(RINGS[i] + Vector3(sx, 0.04, sz), 0.075, 0.03, PATINA)
+		# The low side of the casting must clear the iron backing all around.
+		var plate: Vector3 = RINGS[i] + Vector3.UP * 0.072
+		if not fit(MODEL_PLATE, plate, Vector3(1.8, 0.09, 1.8)):
+			block(RINGS[i], Vector3(1.8, 0.076, 1.8), GOLD)
+			for sx: float in [-0.75, 0.75]:
+				for sz: float in [-0.75, 0.75]:
+					drum(RINGS[i] + Vector3(sx, 0.04, sz), 0.075, 0.03, PATINA)
 		lamp(handle + Vector3.BACK * 2, Color("f6bc78"), 6, 1.9)
 		var water: MeshInstance3D = chunk(self, handle + Vector3.DOWN * 2.3,
 				Vector3(1.65, 5.1, 1.6), COLD)
@@ -169,11 +178,13 @@ func _maw() -> void:
 	shell.shape = box
 	shell.position = Vector3(0, 2, -1.45)
 	_teeth.add_child(shell)
-	for i: int in range(-3, 4):
-		var x: float = i * 0.62
-		var tooth: Vector3 = Vector3(x, 2.02 + 0.05 * sin(i * 4.5), -1.45)
-		taper(tooth, 0.29, 0.055, 3.98, Color("645b51"), _teeth)
-		taper(tooth + Vector3.UP * 1.63, 0.31, 0.265, 0.68, SLATE, _teeth)
+	var mouth: Vector3 = Vector3(0, 2, -1.45)
+	if not fit(MODEL_GRILLE, mouth, Vector3(4.34, 4, 0.62), Basis.IDENTITY, _teeth):
+		for i: int in range(-3, 4):
+			var x: float = i * 0.62
+			var tooth: Vector3 = Vector3(x, 2.02 + 0.05 * sin(i * 4.5), -1.45)
+			taper(tooth, 0.29, 0.055, 3.98, Color("645b51"), _teeth)
+			taper(tooth + Vector3.UP * 1.63, 0.31, 0.265, 0.68, SLATE, _teeth)
 	_flanks()
 
 
@@ -183,23 +194,44 @@ func _flanks() -> void:
 		for j: int in 5:
 			var centre: Vector3 = Vector3((4.4 + j * 1.18) * s, 0, -2.75 - j * 0.52)
 			var height: float = (3.84 - j * 0.41) if s < 0 else 2.17 + 0.38 * sin(j * 4.13)
-			relief(centre, [Vector2(-1.1, -1), Vector2(-0.9, height * 0.81),
-					Vector2(0.17, height), Vector2(0.79, height * 0.91),
-					Vector2(1.1, 0.35), Vector2(1.17, -1)], 4.7, SLATE if j % 2 != 0 else DARK)
-			if j % 2 == 0:
-				moss(centre + Vector3(0.2, height - 0.1, 0.04), 1, 0.67)
-		for j: int in 5:
-			var x: float = (2.36 + j * 0.09) * s
-			var h: float = 0.4 + absf(sin(j * 4.13 + s)) * 1.23
-			block(Vector3(x + 0.025 * s, h * 0.5, -0.528), Vector3(0.085, h, 0.041), LICHEN,
-					Basis(Vector3.BACK, s * 0.12))
-		moss(Vector3(s * 2.77, 1.98, -0.5), 0.55, 0.33)
+			var rock: Vector3 = centre + Vector3(0, (height - 1) * 0.5, -2)
+			var turn: Basis = Basis(Vector3.UP, PI * (j % 2))
+			if not fit(MODEL_BASALT, rock, Vector3(3.2, height + 1, 4.3), turn):
+				relief(centre, [Vector2(-1.1, -1), Vector2(-0.9, height * 0.81),
+						Vector2(0.17, height), Vector2(0.79, height * 0.91),
+						Vector2(1.1, 0.35), Vector2(1.17, -1)], 4.7, SLATE if j % 2 != 0 else DARK)
+				if j % 2 == 0:
+					moss(centre + Vector3(0.2, height - 0.1, 0.04), 1, 0.67)
+		var cheek: Vector3 = Vector3(s * 2.96, 1.42, -1.14)
+		if not fit(MODEL_PILLAR, cheek, Vector3(1.72, 4.25, 1.8)):
+			for j: int in 5:
+				var x: float = (2.36 + j * 0.09) * s
+				var h: float = 0.4 + absf(sin(j * 4.13 + s)) * 1.23
+				block(Vector3(x + 0.025 * s, h * 0.5, -0.528), Vector3(0.085, h, 0.041), LICHEN,
+						Basis(Vector3.BACK, s * 0.12))
+			moss(Vector3(s * 2.77, 1.98, -0.5), 0.55, 0.33)
 		for j: int in 4:
 			var anchor: Vector3 = Vector3(11.5 * s, 0, 8.2 - j * 5.85)
 			var turn: Basis = Basis(Vector3.BACK, -0.055 * s)
-			block(anchor, Vector3(1.46, 29, 2.15), SLATE, turn)
+			_shaft(anchor, Vector3(1.46, 29, 2.15), SLATE, turn)
 			block(anchor + Vector3.UP * 3.91, Vector3(1.95, 0.37, 2.5), DARK, turn)
 			lamp(anchor + Vector3(-s * 1.5, 2.8, 0), VEIN, 6.1, 1.62)
+
+
+func _shaft(at: Vector3, size: Vector3, tint: Color, turn: Basis = Basis.IDENTITY) -> void:
+	if not ResourceLoader.exists(MODEL_WALL):
+		block(at, size, tint, turn)
+		return
+	# The towers are mostly drowned. Start the first course just below the water.
+	var bottom: float = at.y - size.y * 0.5
+	var start: float = maxf(bottom, -1)
+	var height: float = at.y + size.y * 0.5 - start
+	var courses: int = ceili(height / 3.25)
+	var pitch: float = height / courses
+	var axis: Basis = turn * Basis(Vector3.BACK, PI / 2)
+	for i: int in courses:
+		var offset: float = start + (i + 0.5) * pitch - at.y
+		fit(MODEL_WALL, at + turn.y * offset, Vector3(pitch + 0.08, size.x, size.z), axis)
 
 
 func _pressure() -> void:
@@ -244,7 +276,7 @@ func tick(delta: float) -> void:
 	if not done("fish") and use(NET, "Take a handful of sprats"):
 		mark("fish")
 		_bait.hide()
-		say("The eyes follow the sprats. There’s a dish by the water.")
+		say("The eyes follow the sprats. ThereÃ¢â‚¬â„¢s a dish by the water.")
 	if use(PAN, "Bait the feeding dish" if done("fish") else "Inspect the dish"):
 		if done("fish"):
 			_bait.position = PAN + Vector3.UP * 0.62

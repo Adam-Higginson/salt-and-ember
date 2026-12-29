@@ -15,6 +15,8 @@ func build() -> void:
 	# Dark, recessed backing. The planks extend just under the arch stones.
 	block(Vector3(0, 3.05, -1.59), Vector3(6.6, 6.3, 0.42), DARK)
 	barrier(Vector3(0, 2.5, -1.49), Vector3(4.5, 5, 0.5))
+	# Retain the rounded plank tops behind the fitted leaf under the arch.
+	fit(MODEL_GATE, Vector3(0, 1.84, -1.13), Vector3(3.94, 3.72, 0.38))
 	var width: float = 2.0 * OPENING / 13.0
 	for i: int in 13:
 		var x: float = (i - 6) * width
@@ -25,19 +27,23 @@ func build() -> void:
 		block(Vector3(x + width * 0.45, top * 0.5, -1.054),
 				Vector3(0.028, top, 0.025), Color("391f19"))
 
-	var arch: MeshInstance3D = MeshInstance3D.new()
-	arch.mesh = arch_stones(OPENING, 0.78, 1.88, 13)
-	arch.position = Vector3(0, SPRING, 0.8)
-	add_child(arch)
+	var dressed: bool = fit(MODEL_ARCH, Vector3(0, 3.07, -0.13),
+			Vector3(5.74, 6.17, 1.96)) != null
+	if not dressed:
+		var arch: MeshInstance3D = MeshInstance3D.new()
+		arch.mesh = arch_stones(OPENING, 0.78, 1.88, 13)
+		arch.position = Vector3(0, SPRING, 0.8)
+		add_child(arch)
 	for side: float in [-1.0, 1.0]:
 		var x: float = side * (OPENING + 0.39)
-		var course: float = SPRING / 6.0
-		for i: int in 6:
-			var centre: Vector3 = Vector3(x, course * (i + 0.5), -0.14)
-			var depth: float = 1.88 + sin(i * 12.7 + side) * 0.04
-			block(centre, Vector3(0.78, course - 0.013, depth), STONE)
-		block(Vector3(x, SPRING, -0.14), Vector3(0.94, 0.14, 1.99), STONE)
-		block(Vector3(x, 0.21, -0.14), Vector3(0.91, 0.42, 1.99), STONE)
+		if not dressed:
+			var course: float = SPRING / 6.0
+			for i: int in 6:
+				var centre: Vector3 = Vector3(x, course * (i + 0.5), -0.14)
+				var depth: float = 1.88 + sin(i * 12.7 + side) * 0.04
+				block(centre, Vector3(0.78, course - 0.013, depth), STONE)
+			block(Vector3(x, SPRING, -0.14), Vector3(0.94, 0.14, 1.99), STONE)
+			block(Vector3(x, 0.21, -0.14), Vector3(0.91, 0.42, 1.99), STONE)
 		barrier(Vector3(x, 2.65, -0.14), Vector3(0.78, 5.3, 1.87))
 		block(Vector3(side * 3.2, 3.01, -0.53), Vector3(0.93, 6.18, 2.28), DARK)
 		# Bracket holds the lamp out past the face of the arch.
