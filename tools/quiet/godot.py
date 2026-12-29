@@ -61,10 +61,11 @@ def start(words, show=False, **options):
     if hides(show):
         try:
             return Hidden(words, **options)
+        except FileNotFoundError:
+            raise
         except OSError as why:
-            if isinstance(why, FileNotFoundError):
-                raise
-            print("quiet: can't hide the game, so its window will show (%s)" % why, file=sys.stderr)
+            # Never shown instead: a window in the user's way is theirs to choose.
+            sys.exit("quiet: can't hide the game, so it wasn't started (%s). QUIET=0 shows its window." % why)
     return subprocess.Popen(words, **options)
 
 

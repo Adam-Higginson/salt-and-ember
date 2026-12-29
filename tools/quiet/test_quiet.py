@@ -48,6 +48,16 @@ class ChoiceTest(unittest.TestCase):
             self.assertNotEqual(self.GAME + ["--", "--headless"],
                                 quiet.command(self.GAME + ["--", "--headless"]))
 
+    def test_a_game_that_cannot_be_hidden_is_not_shown_instead(self):
+        with on("nt"), mock.patch.object(quiet, "Hidden", side_effect=OSError("no station")), \
+                mock.patch.object(quiet.subprocess, "Popen") as shown:
+            with self.assertRaises(SystemExit) as stopped:
+                quiet.start(self.GAME)
+            shown.assert_not_called()
+            self.assertIn("QUIET=0", str(stopped.exception))
+            quiet.start(self.GAME, show=True)
+            shown.assert_called_once()
+
     def test_vsync_is_off_and_only_a_game_on_the_real_clock_rests(self):
         self.assertEqual([quiet.NO_VSYNC] + quiet.REST, quiet.flags_for(self.GAME))
         self.assertEqual([quiet.NO_VSYNC], quiet.flags_for(self.GAME + ["--write-movie", "a.avi"]))
