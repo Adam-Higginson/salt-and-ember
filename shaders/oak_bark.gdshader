@@ -23,6 +23,7 @@ uniform float sunlit : hint_range(0.0, 2.0) = 0.0;
 /// Our own oak (tools/props/bay_oak.py) has no painting to ink, so its bark is drawn here in long
 /// plates. Its colour is red for how open to the light it is and green for its moss.
 uniform bool drawn = false;
+uniform bool close_moss = false;
 uniform vec3 plate_dark : source_color = vec3(0.27, 0.21, 0.19);
 uniform vec3 plate_light : source_color = vec3(0.5, 0.41, 0.33);
 
@@ -100,8 +101,28 @@ void fragment() {
 		settles = mossy + (COLOR.g - 0.5) * 0.3;
 	}
 	float top = normalize(faces).y;
-	float moss = smoothstep(0.52, 0.66, top * 0.6 + dabs * 0.5 + (settles - 0.6)) * step(0.01, mossy);
-	wood = mix(wood, mix(moss_dark, moss_light, smoothstep(0.35, 0.7, dabs)), moss * 0.92);
+	float cover = top * 0.6 + dabs * 0.5 + (settles - 0.6);
+	float moss = smoothstep(0.52, 0.66, cover) * step(0.01, mossy);
+	vec3 cushion = mix(moss_dark, moss_light, smoothstep(0.35, 0.7, dabs));
+	if (close_moss) {
+		// Break up broad patches into painted tufts. Fade small marks before they shimmer.
+		float pixel = length(fwidth(stands));
+		float detail = 1.0 - smoothstep(0.018, 0.065, pixel);
+		float tufts = noise(stands * vec3(14.0, 24.0, 14.0));
+		float fleck = noise(stands * vec3(43.0, 64.0, 43.0));
+		float stroke = tufts * 0.68 + fleck * 0.32;
+		float edge = cover + (stroke - 0.5) * 0.30;
+		float pad = smoothstep(0.584, 0.606, edge);
+		float value = dabs * 0.56 + stroke * 0.44;
+		float tone = 0.16 + 0.38 * smoothstep(0.415, 0.45, value)
+				+ 0.46 * smoothstep(0.55, 0.58, value);
+		vec3 tuft = mix(moss_dark, moss_light, tone);
+		tuft *= 0.78 + 0.22 * smoothstep(0.58, 0.65, edge);
+		tuft += vec3(0.065, 0.055, 0.012) * smoothstep(0.67, 0.71, stroke);
+		cushion = mix(cushion, tuft, detail);
+		moss = mix(moss, pad * step(0.01, mossy), detail);
+	}
+	wood = mix(wood, cushion, moss * 0.92);
 	ALBEDO = mix(wood, art, leaf);
 	float caught = smoothstep(0.05, 0.6, dot(normalize(faces), normalize(sunward)) + (dabs - 0.5) * 0.7);
 	EMISSION = wood * sun_color * caught * sunlit * (1.0 - leaf);

@@ -103,6 +103,7 @@ func _grow_fork() -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/oak_bark.gdshader")
 	paint.set_shader_parameter(&"drawn", true)
+	paint.set_shader_parameter(&"close_moss", true)
 	paint.set_shader_parameter(&"sunlit", 0.43)
 	paint.set_shader_parameter(&"mossy", 0.71)
 	paint.set_shader_parameter(&"plate_dark", Color("392726"))
