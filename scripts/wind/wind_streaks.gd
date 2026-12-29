@@ -112,19 +112,24 @@ func spawn(centre: Vector3) -> void:
 	var wind: WindModel = WindModel.shared
 	if _streaks.size() >= MAX_STREAKS or wind.push() < CALM:
 		return
+	var flat: Vector3 = wind.direction3()
+	var start: Vector3 = centre + Vector3(
+			_rng.randf_range(-extent.x, extent.x),
+			_rng.randf_range(-extent.y * 0.5, extent.y * 1.5),
+			_rng.randf_range(-extent.z, extent.z))
+	# None is let loose that would blow through a house.
+	var reach: float = length * 1.2 + drift_speed * wind.push() * life_seconds * 1.2
+	if is_inside_tree() and RoomFloor.is_crossed(get_tree(), start, start + flat * reach,
+			curl_size):
+		return
 	var node: MeshInstance3D = _free.pop_back() if not _free.is_empty() else _new_node()
 	var curls: bool = _rng.randf() < curl_chance
 	node.mesh = build_ribbon(length * _rng.randf_range(0.7, 1.2),
 			_rng.randf_range(0.2, 0.55) if curls else -1.0, curl_size,
 			0.22, SEGMENTS)
-	var flat: Vector3 = wind.direction3()
 	# x along the wind, y up, z across it.
 	node.transform = Transform3D(
-			Basis(flat, Vector3.UP, flat.cross(Vector3.UP)),
-			centre + Vector3(
-					_rng.randf_range(-extent.x, extent.x),
-					_rng.randf_range(-extent.y * 0.5, extent.y * 1.5),
-					_rng.randf_range(-extent.z, extent.z)))
+			Basis(flat, Vector3.UP, flat.cross(Vector3.UP)), start)
 	node.set_instance_shader_parameter(&"life", 0.0)
 	node.set_instance_shader_parameter(&"opacity", opacity * _rng.randf_range(0.7, 1.0))
 	node.visible = true

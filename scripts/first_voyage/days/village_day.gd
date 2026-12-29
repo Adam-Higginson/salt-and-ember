@@ -17,6 +17,8 @@ extends Node3D
 
 ## Somebody has begun a new part of their day.
 signal moved_on(who: StringName, block: DayBlock)
+## Everybody has been put where the clock says, all at once: a loaded voyage, or a sleep.
+signal settled
 
 enum Where { ABOUT, GOING_IN, INSIDE, COMING_OUT, LENT }
 
@@ -109,6 +111,7 @@ func settle() -> void:
 		if who.where != Where.LENT:
 			_stand(who, who.plan.at(clock.now()))
 	_last_minute = clock.now()
+	settled.emit()
 
 
 ## Gives [param who] to [param source]: the boat, a story, somebody's quest. The timetable leaves
@@ -249,14 +252,18 @@ func _enrol(plan: DayPlan) -> void:
 	residents[who.name] = who
 
 
-# A post drawn a little off the ground stands on it all the same.
+# A post drawn a little off the ground stands on it all the same. In a room built into the hill
+# the ground is the room's floor, whatever the hill does over it.
 func _set_on_the_ground(block: DayBlock) -> void:
 	var terrain: Terrain3D = _world.get_node(^"Island/Terrain") as Terrain3D
 	var spots: Array[Node] = block.get_children()
 	spots.append(block)
 	for node: Node in spots:
 		var spot: Node3D = node as Node3D
-		var ground: float = GroundSnap.height_at(terrain, spot.global_position.x, spot.global_position.z)
+		var ground: float = RoomFloor.height_at(get_tree(), spot.global_position)
+		if is_nan(ground):
+			ground = GroundSnap.height_at(terrain, spot.global_position.x,
+					spot.global_position.z)
 		if is_finite(ground) and absf(ground - spot.global_position.y) < 1.2:
 			spot.global_position.y = ground
 
@@ -356,7 +363,9 @@ func _hands_are_free(who: Resident, delta: float) -> bool:
 # Tells the routine where they belong for [param block].
 func _belongs(who: Resident, block: DayBlock) -> void:
 	who.routine.move_home(_post(who, block))
-	who.routine.home_animation = who.idle if block.clip == &"" or block.indoors else block.clip
+	# A seat is taken at the stop, so that they get there on their feet.
+	var stands: bool = block.clip == &"" or block.indoors or block.clip in CrewAnimator.SEATED
+	who.routine.home_animation = who.idle if stands else block.clip
 	who.routine.errand = null
 	# A round, even an empty one, is what puts them on the footpaths.
 	who.routine.stops = block
@@ -411,7 +420,11 @@ func _stand(who: Resident, block: DayBlock) -> void:
 	who.body.global_rotation.y = post.basis.get_euler().y
 	who.body.snap_turn()
 	who.body.reset_physics_interpolation()
-	who.routine.start_over(true)
+	var seat: IslanderStop = block.get_node_or_null(^"Company") as IslanderStop
+	if seat != null and block.clip in CrewAnimator.SEATED:
+		who.routine.start_at(seat)
+	else:
+		who.routine.start_over(true)
 
 
 # --- The front door ---

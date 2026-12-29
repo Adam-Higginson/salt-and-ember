@@ -182,6 +182,42 @@ func test_they_get_off_their_knees_to_talk_and_go_down_again_after() -> void:
 	assert_str(player.current_animation).is_equal("tend_Down")
 
 
+func test_somebody_in_a_seat_stays_in_it_to_talk() -> void:
+	var animator: CrewAnimator = _animator()
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+	_add_seat(player)
+
+	animator.set_idle(&"Sitting_Talking")
+	assert_str(player.current_animation).is_equal("Sitting_Enter")
+	await get_tree().create_timer(0.3).timeout
+	animator.hear_start(animator.crewmate)
+	assert_str(player.current_animation).is_equal("Sitting_Talking")
+	assert_bool(animator.is_seated()).is_true()
+	animator.hear_end()
+
+	# Nor does the body swing round under them to face you.
+	assert_bool(animator.crewmate.keeps_seat).is_true()
+
+	animator.set_idle(IDLE)
+	assert_str(player.current_animation).is_equal("Sitting_Exit")
+	await get_tree().create_timer(0.3).timeout
+	assert_bool(animator.is_seated()).is_false()
+	assert_bool(animator.crewmate.keeps_seat).is_false()
+
+
+func test_somebody_placed_in_a_seat_is_sitting_already() -> void:
+	var animator: CrewAnimator = _animator()
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+	_add_seat(player)
+
+	animator.set_idle(&"Sitting_Talking")
+	animator.skip_getting_down()
+
+	assert_str(player.current_animation).is_equal("Sitting_Talking")
+	assert_bool(animator.is_seated()).is_true()
+	assert_bool(animator.is_directed()).is_false()
+
+
 func test_somebody_put_elsewhere_by_the_story_stands_there_at_once() -> void:
 	var animator: CrewAnimator = _animator()
 	var player: AnimationPlayer = _dress_with_stand_in(animator)
@@ -295,6 +331,13 @@ func _animator() -> CrewAnimator:
 
 
 # A job done on the knees, with its ways down and up.
+func _add_seat(player: AnimationPlayer) -> void:
+	for clip: StringName in [&"Sitting_Talking", &"Sitting_Enter", &"Sitting_Exit"]:
+		var animation: Animation = Animation.new()
+		animation.length = 1.0 if clip == &"Sitting_Talking" else 0.1
+		player.get_animation_library(&"").add_animation(clip, animation)
+
+
 func _add_kneeling_job(player: AnimationPlayer) -> void:
 	for clip: StringName in [&"tend", &"tend_Down", &"tend_Up"]:
 		var animation: Animation = Animation.new()

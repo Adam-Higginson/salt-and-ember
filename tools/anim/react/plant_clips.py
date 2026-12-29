@@ -42,6 +42,8 @@ ARMS = {side: (side + "UpperArm", side + "LowerArm", side + "Hand") for side in 
 STIFFENS, WRIST = 58, 70
 # The end of a clip is smoothed over this many seconds, each frame with those within SMOOTH frames of it.
 SETTLES, SMOOTH = .4, 4
+# What a file made on other bones calls the library's: {"pelvis": "Hips"}. It is written out under its own names.
+CALLED = {}
 
 
 def steps(track, side):
@@ -150,6 +152,8 @@ def plant(said, clip, style, source, out):
     for track in list(rig.animation_data.nla_tracks):
         rig.animation_data.nla_tracks.remove(track)
     rig.animation_data.action = action
+    for name, theirs in CALLED.items():
+        rig.data.bones[theirs].name = name
     bones, frames = rig.data.bones, said["clips"][clip]
     size = said["bones"]["Hips"]["rest"][1] / bones["pelvis"].head_local.z
     track, start = R.tracks(R.CLIPS[clip](style))["feet"], frames[0]
@@ -190,6 +194,8 @@ def plant(said, clip, style, source, out):
         rig.pose.bones[name].rotation_mode = "QUATERNION"
         rig.pose.bones[name].rotation_quaternion = turn
         rig.pose.bones[name].keyframe_insert("rotation_quaternion", frame=frame)
+    for name, theirs in CALLED.items():
+        rig.data.bones[name].name = theirs
     scene.frame_start, scene.frame_end = 0, last
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, clip + ".glb"), export_format="GLB", export_animations=True,
                               export_frame_range=True, export_force_sampling=True,

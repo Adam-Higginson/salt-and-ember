@@ -1,0 +1,42 @@
+# Nell across the bar of the Needle & Net, in First Voyage (#1154). InnTalk picks the section by
+# the hour. Nothing here is a shop, a quest or news.
+
+~ start
+nell: Morning, love. You've brought half the beach in with you.
+- (Who's coming in tonight?) -> tonight
+- (I'm just looking.) -> looking
+
+~ tonight
+nell: Kit and Fern, once the net's put by. Bea looks in after her walk.
+nell: There's always a bowl over. Sit where you like.
+-> END
+
+~ looking
+nell: Look all you like. There's a window at the top of the stairs you can see the boats from.
+-> END
+
+~ afternoon
+nell: Listen to that. I can tell how Kit's day is going by the needle.
+- (How is it going?) -> going
+- (I'll go and see.) -> see
+
+~ going
+nell: Slowly. Fern will be down soon, and then it won't matter.
+-> END
+
+~ see
+nell: Go on, then. Take your time over it. Kit likes the company.
+-> END
+
+~ bowls
+nell: One for Kit, one for Fern. Bea says she won't stop, and then she stops.
+- (Is one of them mine?) -> yours
+- (I'll leave you to it.) -> leave
+
+~ yours
+nell: The one in the window, love. It's always out.
+-> END
+
+~ leave
+nell: I'm away home at five. Don't mind that. The door stays open and so does the pot.
+-> END

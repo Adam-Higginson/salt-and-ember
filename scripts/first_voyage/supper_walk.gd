@@ -47,6 +47,8 @@ func begin_walk() -> void:
 	_room = world.get_node(^"NellsCottage") as Node3D
 	_actors = world.get_node(^"Story/ActorCues") as ActorCues
 	_nell = _actors.find_actor("nell") as Crewmate
+	days.village.lend(&"Nell", self)
+	_nell.set_present(false)
 	for path: String in ["Story/ShotCues", "Story/ActorCues", "Story/WaitCues",
 			"Story/FadeCues", "Errand/KnifeGift"]:
 		world.get_node(path).process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -344,6 +346,7 @@ func _load_checkpoint() -> bool:
 	garden.tess.head.hush(true)
 	var state: Dictionary = book.section(SECTION)
 	days.village.lend(RowingMate.WHO, self)
+	days.village.lend(&"Nell", self)
 	clem.set_present(true)
 	garden.tend(days.village)
 	var invited: bool = state.get("invited", false)

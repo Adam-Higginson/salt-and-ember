@@ -28,6 +28,18 @@ Everybody has work, a midday meal in company, an evening and a door to go in at.
 
 If Clem isn't by the boat you can still row, alone.
 
+## The Needle & Net
+
+A small inn on the quay, one frontage towards the cove from the bakery, where the boards to the cove used to begin. The quay carries on past it and a short footbridge joins the cove path. Its door is always open and its fire always in. It is somewhere to be, for now: no rooms to let, no trading, no quests, no XP and no journal page.
+
+- **Downstairs:** the bay window with its bench and a place set for one more, the bar, the pantry, the hearth, and the table beside it. **Upstairs:** a landing and one guest room under the rafters.
+- **Nell** minds the bar from 9 am to 5 pm. She walks over from her cottage, fetches things from the pantry, and sets out the supper bowls in the afternoon. You can talk to her across the counter. She hears you out before she goes home.
+- **Supper:** Kit and Fern come from their talk on the quay at about 6 pm and Bea after her walk. They sit at the table by the fire and go home at 7.10 (Fern), 7.15 (Kit) and 8.20 pm (Bea). You can see them through the window from the quay.
+- The sea and wind are hushed indoors, and the fire, crockery and voices are fainter upstairs.
+- **It looks used:** oilskins on the hooks, boots drying on the hearth, a net half mended, tallies on the slate, plaster fallen by the door, sand trodden in, and a guest's things about the room upstairs. The kettle steams over a log fire.
+- **Late in the day** the low sun comes in through the bay and the door and lies across the flags, from about 5.30 pm until dusk.
+- Saving works on both floors. Who is in comes from the clock, so nothing else about it is kept.
+
 ## After dark
 
 The gulls go out to roost and the bees go home; crickets and the owls take over. While the bees sleep nobody minds the comb, so the wax can be had without berries. When the lamps are lit the lantern fish come up from the deep and glow off the end of the jetty. Swim with them gently and they lead you to the drowned lanterns; they keep just ahead of a quick swimmer, don't mind you stopping to look, and stay as long as you do. They are the only gold fish: the others lose their silver in the dark. Nobody sends you: Clem may notice the light from the jetty at dusk.

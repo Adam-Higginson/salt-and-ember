@@ -191,8 +191,12 @@ func _walkable_height(point: Vector3, ground: float) -> float:
 
 
 # The island's ground height at [param point] (world), or NAN where there's
-# no ground to follow (no terrain, or off its edge). Tests stand in their own.
+# no ground to follow (no terrain, or off its edge). A room built into the hill
+# ([RoomFloor]) has its own. Tests stand in their own.
 func _ground_height(point: Vector3) -> float:
+	var indoors: float = RoomFloor.height_at(get_tree(), point)
+	if not is_nan(indoors):
+		return indoors
 	if _terrain == null:
 		_terrain = get_tree().get_first_node_in_group(GroundSnap.GROUND_GROUP) as Terrain3D
 	if _terrain == null:

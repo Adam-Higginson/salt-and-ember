@@ -9,6 +9,10 @@ const LookoutLight = preload("res://scripts/first_voyage/lookout_light.gd")
 const WestBay = preload("res://scripts/first_voyage/west_bay.gd")
 const GullIsland = preload("res://scripts/first_voyage/gulls_rest.gd")
 const Hut = preload("res://scripts/first_voyage/hut.gd")
+const Inn = preload("res://scripts/first_voyage/inn/needle_and_net.gd")
+const InnTalk = preload("res://scripts/first_voyage/inn/inn_talk.gd")
+const INN: PackedScene = preload(
+		"res://scenes/prototype/first_voyage/inn/needle_and_net.tscn")
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
@@ -33,6 +37,8 @@ var outing: Outing = Outing.new()
 var discovery: Discovery = Discovery.new()
 var gull: GullIsland = GullIsland.new()
 var hut: Hut = Hut.new()
+var inn: Inn
+var inn_talk: InnTalk = InnTalk.new()
 var rowing: DayRowing
 var hull: VoyageHullRepair
 var _rings: Rings
@@ -96,6 +102,9 @@ func _ready() -> void:
 	var bay: WestBay = WestBay.new()
 	world.add_child(bay)
 	bay.setup(world)
+	inn = INN.instantiate() as Inn
+	world.add_child(inn)
+	inn.setup(world)
 	_build_boat()
 	await get_tree().physics_frame
 	# Keep the bridge threshold clear of the net, post and lamp.
@@ -131,6 +140,9 @@ func _ready() -> void:
 	var sunlight := LookoutLight.new()
 	den.add_child(sunlight)
 	sunlight.setup(bay.get_node(^"BayPlanting/hut_oak") as Node3D, den.nest, days.sky)
+	inn.follow(days.sky, days.village)
+	world.add_child(inn_talk)
+	inn_talk.setup(world, days, inn.public_floor)
 	home.days.follow(days)
 	var trail: Trail = Trail.new()
 	world.add_child(trail)
@@ -329,6 +341,7 @@ func _process(delta: float) -> void:
 	if not _ready_to_play:
 		return
 	home.show_carried()
+	notes.talking = inn_talk.is_talking()
 	if home.jo.is_open():
 		notes.prompt.text = ""
 		notes.objective.text = ""
@@ -379,6 +392,8 @@ func _action() -> String:
 		return "Lift the lens from the brass frame"
 	if days.rest.is_on_the_spot():
 		return days.rest.prompt()
+	if not inn_talk.prompt().is_empty():
+		return inn_talk.prompt()
 	if not hut.prompt().is_empty():
 		return hut.prompt()
 	if not _home_action().is_empty():
@@ -402,7 +417,7 @@ func _home_action() -> String:
 
 
 func _input(event: InputEvent) -> void:
-	if not _ready_to_play or home.jo.is_open():
+	if not _ready_to_play or home.jo.is_open() or inn_talk.is_talking():
 		return
 	if hut.viewing():
 		if event.is_action_pressed("interact") or event.is_action_pressed("menu_back"):
@@ -462,6 +477,8 @@ func _use() -> void:
 		_record_discovery()
 	elif days.rest.is_on_the_spot():
 		days.rest.use()
+	elif not inn_talk.prompt().is_empty():
+		inn_talk.use()
 	elif not hut.prompt().is_empty():
 		hut.use()
 	elif not _home_action().is_empty():
@@ -528,6 +545,9 @@ func _load_checkpoint() -> bool:
 	days.unpack(book, course)
 	_restore_boat(data)
 	home.unpack()
+	# The story's own schedules put people where they start as its flags come back (Fern, in the
+	# garden): the hour has them after that.
+	days.village.settle()
 	if not _aboard():
 		_place(safe)
 	supplies.refresh()

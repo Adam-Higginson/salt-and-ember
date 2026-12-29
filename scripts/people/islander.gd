@@ -234,6 +234,16 @@ func start_over(on_round: bool = true) -> void:
 	_settle(Place.HOME)
 
 
+## Starts the round at [param stop], already doing what's done there: somebody has just put
+## them on it, unseen.
+func start_at(stop: IslanderStop) -> void:
+	start_over(true)
+	_to = stop
+	_settle(Place.ERRAND)
+	if animator != null:
+		animator.skip_getting_down()
+
+
 ## Has them walk home now, and stay there until [method start_over].
 func stay_home() -> void:
 	_resting = true

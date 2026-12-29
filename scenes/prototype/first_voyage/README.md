@@ -80,7 +80,7 @@ This local prototype uses the reef, clawshot and mill crossing in one copy of th
 
 ## Handoff for the parallel prototypes
 
-The runtime island adds TwinsDen and WestBay under the world in island.gd. The terrain cut stays in memory. Keep the campaign terrain and old rowing lab untouched. The standalone island uses the first_voyage_bay_shelf checkpoint.
+The runtime island adds TwinsDen and WestBay under the world in island.gd. The terrain cut stays in memory. Keep the campaign terrain and old rowing lab untouched. The standalone island uses the first_voyage_needle_net checkpoint.
 
 TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arrival, plot, stove and water_butt markers. The porch_light is a light. These mark possible homes for discoveries, weather, sleep and future cooking. The lens and spyglass work now. The Shelf uses the village clock for mornings, light and Jo’s hours. The logbook keeps the clock, purse, carried goods and placed objects together.
 

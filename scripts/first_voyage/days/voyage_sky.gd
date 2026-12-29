@@ -23,6 +23,8 @@ var brush_seconds: float = 0.25
 var dark: float = 0.0
 ## How far the lamps are lit, 0 to 1.
 var lamps: float = 0.0
+## The minute of the day it is showing.
+var minute_shown: float = 0.0
 var evening: EveningLight
 
 var _world: ReefWaters
@@ -89,6 +91,7 @@ func show_time(minute: float, delta: float, at_once: bool = false) -> void:
 	if not at_once and _since < brush_seconds:
 		return
 	_since = 0.0
+	minute_shown = minute
 	var where: Vector2 = DAY.at(minute)
 	var from: int = int(where.x)
 	var here: SkyHour = DAY.hours[from]
