@@ -6,7 +6,8 @@ const DOOR: Vector3 = Vector3(0, 0, -10.6)
 const HALL: Vector3 = Vector3(0, 0, 10.6)
 const SPLASH: Color = Color("86dae3")
 
-var _workshop_deck_material: ShaderMaterial
+var _deck_finishes: Dictionary[String, ShaderMaterial] = {}
+var _entry_pitch: float
 var _entry_zoom: float
 var _entry_view: Vector3
 var _threshold: MeshInstance3D
@@ -27,37 +28,43 @@ func _exit_tree() -> void:
 		rig.zoom = _entry_zoom
 	rig.height = _entry_view.y
 	rig._own_fov = _entry_view.z
-	if is_equal_approx(rig.pitch, deg_to_rad(-5.0)):
+	if is_equal_approx(rig.pitch, _entry_pitch):
 		rig.pitch = _entry_view.x
 
 
 func frame_workshop() -> void:
-	if previous in [0, 2]:
+	if previous in [0, 2] or room_id == 5:
 		var rig: CameraRig = player.camera_rig
 		_entry_view = Vector3(rig.pitch, rig.height, rig._own_fov)
 		_entry_zoom = rig.zoom
 		rig.zoom = 5.24
 		rig.height = 1.65 if room_id == 3 else 1.96
-		rig.pitch = deg_to_rad(-5.0)
+		_entry_pitch = deg_to_rad(-11.0 if room_id == 5 else -5.0)
+		rig.pitch = _entry_pitch
 		rig._own_fov = 55.0 if room_id == 3 else 51.0
+		if room_id == 5:
+			rig._own_fov = 54.0
 
 
 func _dampen(mesh: MeshInstance3D, path: String) -> void:
-	if path != MODEL_DECK or room_id not in [3, 4]:
+	if path not in [MODEL_DECK, MODEL_CROSS_PLANK]:
 		super._dampen(mesh, path)
 		return
-	if not _workshop_deck_material:
+	if not _deck_finishes.has(path):
 		var oak: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
 		if not oak:
 			return
 		var paint: ShaderMaterial = Finish.surface(BOARD) as ShaderMaterial
-		_workshop_deck_material = ShaderMaterial.new()
-		_workshop_deck_material.shader = preload("res://shaders/great_mooring/sluice_deck.gdshader")
-		_workshop_deck_material.set_shader_parameter(&"spill", 1.0 if room_id == 3 else 0.0)
-		_workshop_deck_material.set_shader_parameter(&"paint", oak.albedo_texture)
-		_workshop_deck_material.set_shader_parameter(&"relief", oak.normal_texture)
-		_workshop_deck_material.set_shader_parameter(&"wash", paint.get_shader_parameter(&"brush"))
-	mesh.material_override = _workshop_deck_material
+		var finish: ShaderMaterial = ShaderMaterial.new()
+		finish.shader = preload("res://shaders/great_mooring/sluice_deck.gdshader")
+		finish.set_shader_parameter(&"plank", 1.0 if path == MODEL_CROSS_PLANK else 0.0)
+		finish.set_shader_parameter(&"crossing", 1.0 if room_id == 5 else 0.0)
+		finish.set_shader_parameter(&"spill", 1.0 if room_id == 3 else 0.0)
+		finish.set_shader_parameter(&"paint", oak.albedo_texture)
+		finish.set_shader_parameter(&"relief", oak.normal_texture)
+		finish.set_shader_parameter(&"wash", paint.get_shader_parameter(&"brush"))
+		_deck_finishes[path] = finish
+	mesh.material_override = _deck_finishes[path]
 
 
 ## Beams run along the upright timber's local Y axis.

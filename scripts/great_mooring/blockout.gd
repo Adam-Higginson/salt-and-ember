@@ -23,6 +23,9 @@ const MODEL_SLUICE_ROLLER: String = "res://assets/third_party/tripo/great_moorin
 const MODEL_SLUICE_HEADER: String = "res://assets/third_party/tripo/great_mooring/sluicebeam.glb"
 const MODEL_SLUICE_STAND: String = "res://assets/third_party/tripo/great_mooring/sluicestand.glb"
 const MODEL_GATE: String = "res://assets/third_party/tripo/great_mooring/gate.glb"
+const MODEL_CROSS_PLANK: String = "res://assets/third_party/tripo/great_mooring/crossplank.glb"
+const MODEL_CROSS_POST: String = "res://assets/third_party/tripo/great_mooring/crosspost.glb"
+const MODEL_MOSS: String = "res://assets/third_party/tripo/great_mooring/crossmoss.glb"
 const MODEL_WEIGHT: String = "res://assets/third_party/tripo/great_mooring/balancesinker.glb"
 const MODEL_TRACK: String = "res://assets/third_party/tripo/great_mooring/balancetrack.glb"
 const MODEL_BALLAST: String = "res://assets/third_party/tripo/great_mooring/balancecase.glb"
@@ -297,13 +300,13 @@ func fit(path: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY,
 			MODEL_SLAB, MODEL_BENCH, MODEL_LINK, MODEL_JAW, MODEL_ROOT, MODEL_WALL,
 			MODEL_PLATE, MODEL_BASKET, MODEL_FISH, MODEL_GRILLE, MODEL_SHELF,
 			MODEL_SLUICE_LEAF, MODEL_SLUICE_HEADER, MODEL_SLUICE_ROLLER, MODEL_SLUICE_STAND,
-			MODEL_WEIGHT, MODEL_BALLAST, MODEL_PAN]:
+			MODEL_WEIGHT, MODEL_BALLAST, MODEL_PAN, MODEL_MOSS, MODEL_CROSS_PLANK]:
 		frame = Basis(Vector3.UP, -PI / 2.0)
 	var bounds: AABB = AABB()
 	var first: bool = true
 	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = child as MeshInstance3D
-		if path in [MODEL_DECK, MODEL_SLAB, MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF]:
+		if path in [MODEL_DECK, MODEL_SLAB, MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF, MODEL_CROSS_PLANK]:
 			_dampen(mesh, path)
 		var pose: Transform3D = mesh.transform
 		var ancestor: Node = mesh.get_parent()

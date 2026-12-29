@@ -3,6 +3,7 @@ extends "res://scripts/great_mooring/upper/works.gd"
 
 const FAR_PIER: Vector3 = Vector3(0.6, 0, -8.2)
 
+var _hemp: ShaderMaterial
 var _boards: Array[MeshInstance3D] = []
 var _deck: StaticBody3D
 var _broken: bool = false
@@ -15,7 +16,7 @@ var _brake: StaticBody3D
 
 func build() -> void:
 	shell()
-	spawn.z = 8.5
+	spawn.z = 7.85
 	portal(11)
 	portal(-11)
 	block(Vector3.DOWN * 5.8, Vector3(22, 0.4, 24), WATER)
@@ -42,11 +43,15 @@ func build() -> void:
 		# Each plank and its lashing fall from a separate pivot.
 		var across: Basis = Basis(Vector3.BACK, PI * (0.5 if i % 2 else -0.5))
 		var size: Vector3 = Vector3(0.24, 4.0 + sin(i) * 0.14, 0.453)
-		if fit(MODEL_SPOKE, Vector3.ZERO, size, across, plank):
+		var turn: Basis = Basis(Vector3.UP, PI if i % 2 else 0.0)
+		var board: Vector3 = Vector3(size.y, size.x, 0.492)
+		if fit(MODEL_CROSS_PLANK, Vector3.ZERO, board, turn, plank) or fit(
+				MODEL_SPOKE, Vector3.ZERO, size, across, plank):
 			plank.mesh = null
 		_boards.append(plank)
-		for side: float in [-1.0, 1.0]:
-			_lashing(plank, i, side)
+		if i % 4 == 0:
+			for side: float in [-1.0, 1.0]:
+				_lashing(plank, i, side)
 
 
 func _pier(side: float) -> void:
@@ -61,14 +66,15 @@ func _pier(side: float) -> void:
 	for x: float in [-1.0, 1.0]:
 		var lamp_foot: Vector3 = Vector3(x * 1.96, 0, side * 6.15)
 		var base: Vector3 = lamp_foot + Vector3.UP * 0.66
-		if not fit(MODEL_OAK, base, Vector3(0.47, 1.34, 0.47)):
+		var size: Vector3 = Vector3(0.47, 1.34, 0.47)
+		if not fit(MODEL_CROSS_POST, base, size) and not fit(MODEL_OAK, base, size):
 			block(lamp_foot + Vector3.UP * 0.64, Vector3(0.41, 1.28, 0.41), OAK)
 			for h: float in [0.13, 1.23]:
 				var cap: Vector3 = lamp_foot + Vector3.UP * h
 				block(cap, Vector3(0.48, 0.23, 0.48), IRON)
 				for edge: float in [-1, 1]:
 					block(cap + Vector3(0, 0, edge * 0.25), Vector3.ONE * 0.068, GOLD)
-		_lamp(lamp_foot + Vector3.UP * 1.59, 7.0)
+		_lamp(lamp_foot + Vector3.UP * 1.59, 6.0, 0.97)
 		var rail: Vector3 = lamp_foot + Vector3(2.3 * x, 0.51, 0)
 		if fit(MODEL_RAIL, rail, Vector3(4.4, 1.05, 0.24), face):
 			fit(MODEL_RAIL, rail + Vector3.RIGHT * x * 4.32, Vector3(4.4, 1.05, 0.24), face)
@@ -85,49 +91,96 @@ func _pier(side: float) -> void:
 				moss(post - Vector3.BACK * side * 0.16, 0.47, 0.76, face)
 				moss(post + Vector3(0, 0.17, side * 0.16), 0.39, 0.18)
 		var wall: Vector3 = Vector3(x * 4.11, 4.31, side * 11.83)
-		moss(wall, 1.18, 0.94, face)
-		block(Vector3(x * 4.9, 6.4, side * 10.0), Vector3(0.51, 0.54, 0.83), IRON)
+		fit(MODEL_MOSS, wall + face.z * 0.42, Vector3(1.7, 0.85, 0.46), face)
+		fit(MODEL_MOSS, Vector3(x * 5.38, -0.25, side * 5.83), Vector3(2.84, 1.1, 0.65), face)
+		fit(MODEL_MOSS, lamp_foot + Vector3(x * 0.32, 0.02, side * 0.13),
+				Vector3(0.74, 0.32, 0.62), face)
+		var shoe: Vector3 = Vector3(x * 4.9, 6.4, side * 10.0)
+		timber(shoe, shoe + Vector3(0, -1.46, side * 1.86), 0.4, 0.44, OAK)
+		block(shoe, Vector3(0.51, 0.54, 0.83), IRON)
 	var lintel: Vector3 = Vector3(0, 6.4, side * 10.0)
-	timber(lintel + Vector3.LEFT * 8.6, lintel + Vector3.RIGHT * 8.6, 0.43, 0.64, END)
+	if not fit(MODEL_SLUICE_HEADER, lintel, Vector3(17.2, 0.67, 0.81)):
+		timber(lintel + Vector3.LEFT * 8.6, lintel + Vector3.RIGHT * 8.6, 0.43, 0.64, END)
+	fit(MODEL_SLUICE_HEADER, lintel - Vector3.UP * 0.65, Vector3(16.3, 0.49, 0.7))
+	if side < 0:
+		lamp(FAR_PIER + Vector3(0, 2.2, 0.96), Color("ffcf73"), 5.5, 3.25)
+		lamp(Vector3(1.25, 2.05, -2.4), Color("ffb763"), 6.9, 1.6)
+		lamp(Vector3(-2.6, 2.6, 1.3), Color("99cddd"), 7.8, 1.55)
+		lamp(Vector3(2.2, 6.1, -8.3), Color("ffc879"), 8.5, 2.1)
 
 
 func _lashing(plank: MeshInstance3D, i: int, side: float) -> void:
-	# Keep a cut of the rope attached to each falling board.
-	var rope: Color = Color("b18a53")
+	# Each knot carries the full handrail to the next upright when its board falls.
 	var x: float = side * 1.86
 	var h: float = 1.32 - sin(i * PI / 24.0) * 0.43
-	var next: float = 1.32 - sin((i + 1) * PI / 24.0) * 0.43
-	var cord: MeshInstance3D = fix_to(plank, Vector3(x, (h + next) * 0.5, 0),
-			Vector3(0.046, 0.046, 0.507), rope)
-	cord.rotation.x = atan2(h - next, 0.5)
-	if i % 4 == 0:
-		fix_to(plank, Vector3(x, h, -0.23), Vector3(0.075, 0.082, 0.15), rope)
-		fix_to(plank, Vector3(x, h * 0.5, -0.198), Vector3(0.028, h, 0.028), rope)
-		fix_to(plank, Vector3(x, 0.125, -0.14), Vector3(0.143, 0.05, 0.13), IRON)
-	fix_to(plank, Vector3(x, 0.124, 0.038), Vector3(0.059, 0.019, 0.059), IRON)
+	var next: float = 1.32 - sin((i + 4) * PI / 24.0) * 0.43
+	var start: Vector3 = Vector3(x, h, -0.25)
+	var end: Vector3 = Vector3(x, next, 1.75)
+	_rope(plank, start, end, 0.043)
+	_rope(plank, start, Vector3(x, 0.12, -0.155), 0.026)
+	_rope(plank, start - Vector3.BACK * 0.072, start + Vector3.BACK * 0.072, 0.072)
+	fix_to(plank, Vector3(x, 0.125, -0.14), Vector3(0.143, 0.05, 0.13), IRON)
+
+
+func _rope(plank: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
+	if not _hemp:
+		_hemp = ShaderMaterial.new()
+		_hemp.shader = preload("res://shaders/great_mooring/hemp.gdshader")
+	var rope: CylinderMesh = CylinderMesh.new()
+	rope.radial_segments = 10
+	rope.height = 1.0
+	rope.bottom_radius = radius
+	rope.top_radius = radius
+	rope.material = _hemp
+	var strand: MeshInstance3D = MeshInstance3D.new()
+	strand.mesh = rope
+	var axis: Vector3 = b - a
+	strand.basis = Basis(Quaternion(Vector3.UP, axis.normalized()))
+	strand.scale.y = axis.length() + 0.008
+	strand.position = a.lerp(b, 0.5)
+	plank.add_child(strand)
 
 
 func _cascade(side: float) -> void:
-	var water: Color = Color("57c8df")
+	var falls: QuadMesh = QuadMesh.new()
+	falls.size = Vector2(14.8, 17.0)
+	falls.subdivide_width = 76
+	falls.subdivide_depth = 46
+	var veil: ShaderMaterial = ShaderMaterial.new()
+	veil.shader = preload("res://shaders/great_mooring/crossing_falls.gdshader")
+	veil.set_shader_parameter(&"side", side)
+	var paint: ShaderMaterial = Finish.surface(STONE) as ShaderMaterial
+	veil.set_shader_parameter(&"wash", paint.get_shader_parameter(&"brush"))
+	falls.material = veil
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = falls
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view.position = Vector3(8.64 * side, 2.3, 0)
+	view.rotation.y = -side * PI / 2
+	view.extra_cull_margin = 2.4
+	add_child(view)
+	for i: int in 4:
+		var plume: QuadMesh = QuadMesh.new()
+		plume.size = Vector2(5.2, 5.2 + sin(i * 4.7 + side))
+		var spray: ShaderMaterial = ShaderMaterial.new()
+		spray.shader = preload("res://shaders/great_mooring/crossing_spray.gdshader")
+		spray.set_shader_parameter(&"wash", paint.get_shader_parameter(&"brush"))
+		plume.material = spray
+		var mist: MeshInstance3D = MeshInstance3D.new()
+		mist.mesh = plume
+		mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mist.position = Vector3(side * (6.1 + 0.29 * sin(i)), -1.7, i * 3.25 - 4.86)
+		mist.rotation.y = -side * 1.12
+		add_child(mist)
 	var turn: Basis = Basis(Vector3.UP, -side * PI * 0.42)
 	haze(Vector3(6.3 * side, -1.39, 0), Vector2(14, 9), 0.56, turn)
-	for i: int in 9:
-		var z: float = i * 1.57 - 6.28
-		var x: float = side * (8.78 + sin(i * 4.2) * 0.46)
-		var slope: Basis = Basis(Vector3.BACK, -side * (0.071 + cos(i) * 0.038))
-		block(Vector3(x, 2.12, z), Vector3(1.64, 16.8, 1.73), water, slope)
-		var height: float = -5.27 + 0.13 * sin(i * 2.1)
-		block(Vector3(x - side * 0.71, height, z), Vector3(4.35, 0.5, 1.94), SPLASH)
-		if i > 0 and i < 8:
-			var mist: Vector3 = Vector3(x - side * 0.81, -3.54, z)
-			var spray: Basis = Basis(Vector3.BACK, -side * (0.28 + sin(i) * 0.13))
-			block(mist, Vector3(0.69, 4.1 + sin(i * 4.2), 1.73), water, spray)
+	block(Vector3(6.86 * side, -5.37, 0), Vector3(4.3, 0.55, 12), SPLASH)
 	if DisplayServer.get_name() == "headless":
 		return
 	var jet: CPUParticles3D = CPUParticles3D.new()
 	var bead: SphereMesh = SphereMesh.new()
-	bead.radius = 0.039
-	bead.height = 0.097
+	bead.radius = 0.016
+	bead.height = 0.044
 	bead.radial_segments = 6
 	bead.rings = 3
 	var sheen: StandardMaterial3D = StandardMaterial3D.new()
@@ -142,9 +195,9 @@ func _cascade(side: float) -> void:
 	jet.direction = Vector3(-side * 0.39, 1, 0)
 	jet.gravity = Vector3.DOWN * 10.0
 	jet.initial_velocity_min = 4.7
-	jet.initial_velocity_max = 11.8
+	jet.initial_velocity_max = 10.8
 	jet.spread = 26
-	jet.amount = 410
+	jet.amount = 640
 	jet.lifetime = 1.69
 	jet.preprocess = jet.lifetime
 	add_child(jet)
@@ -173,6 +226,7 @@ func _safety_bar() -> void:
 
 
 func arrived() -> void:
+	frame_workshop()
 	# Clem starts just over the threshold and steps on the far brake for us.
 	clem.global_position = Vector3(-0.6, 0, 5.55)
 	clem.reset_physics_interpolation()
@@ -190,7 +244,7 @@ func tick(delta: float) -> void:
 		return
 	if not _clear and clem.global_position.z < -7.45:
 		_clear = true
-		create_tween().tween_property(_press, "position:y", -0.05, 0.2)
+		create_tween().tween_property(_press, "position:y", -0.014, 0.2)
 		_brake.collision_layer = 0
 		_brake.collision_mask = 0
 		create_tween().tween_property(_brake, "position:y", -1.3, 0.3)
@@ -201,7 +255,8 @@ func tick(delta: float) -> void:
 	if not _strained and player.global_position.z < 4.5:
 		_strained = true
 		player.camera_rig.shake(0.06, Vector3.RIGHT)
-		for i: int in [8, 12, 15]:
+		# Tilt the loose boards between knots so the tensioned rope stays continuous.
+		for i: int in [7, 11, 15]:
 			create_tween().tween_property(_boards[i], "rotation:z", 0.09, 0.2)
 	if player.global_position.z < 1.15:
 		_break_span()
@@ -216,8 +271,11 @@ func _break_span() -> void:
 	_deck.collision_mask = 0
 	for plank: MeshInstance3D in _boards:
 		var delay: float = absf(plank.position.z) * 0.045
-		var twist: float = sin(plank.position.z * 7.0)
+		var twist: float = sin(plank.position.z * 4.31 + 0.72)
+		var drift: float = cos(plank.position.z * 2.78)
 		var tumble: Tween = create_tween().set_parallel()
 		tumble.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tumble.tween_property(plank, "position:y", -6.1, 0.65).set_delay(delay)
-		tumble.tween_property(plank, "rotation:z", twist * 2.0, 0.62).set_delay(delay)
+		tumble.tween_property(plank, "rotation:z", twist * 1.62, 0.62).set_delay(delay)
+		tumble.tween_property(plank, "rotation:x", drift * 1.14, 0.54).set_delay(delay)
+		tumble.tween_property(plank, "position:x", drift * 0.72, 0.64).set_delay(delay)
