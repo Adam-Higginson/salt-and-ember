@@ -58,3 +58,54 @@ nell: Start with the herring on the board. Take your time.
 @shot behind cut
 @fade in 0.6
 -> END
+
+~ counting
+@face twin player
+twin: Six went past the point. I waited for the little one.
+- Still waiting? -> listening
+
+~ listening
+twin: I thought if I kept looking, someone on board might see our window.
+-> END
+
+~ needle
+@face twin player
+twin: Your compass did it again. Right when the bell rang.
+- Which way? -> pointing
+
+~ pointing
+twin: Out to sea. Same as before.
+-> END
+
+~ goodnight
+@fade out 0.42
+@place player upstairs_player
+@place twin upstairs_twin
+@face player twin
+@face twin player
+@shot upstairs_3_twins cut
+@fade in 0.52
+twin: Still thinking about that boat?
+- Which half? -> tomorrow
+
+~ tomorrow
+twin: The dry half. I thought I might borrow it.
+- Mine’s the half that leaks. -> afloat
+
+~ afloat
+twin: Let’s fix it tomorrow. I’ll be down at our beach whenever you fancy it.
+@fade out 1.15
+-> END
+
+~ morning_door
+@fade out 0.45
+@place player nells_step_out
+@hide nells_cottage
+@shot behind cut
+@fade in 0.6
+-> END
+
+~ returning
+narrator: You have a saved voyage here.
+- Continue where I left off. -> END
+- Start here and replace my save. -> END

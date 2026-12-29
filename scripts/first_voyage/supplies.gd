@@ -1,5 +1,6 @@
 extends Node3D
 ## Optional stops. All three work before the boat has been seen.
+signal picked_up(item: StringName)
 signal acquired
 signal changed
 
@@ -233,6 +234,7 @@ func use() -> void:
 		_greet(who)
 	elif here.distance_to(BASKET) < 2.6 and not _book.berries:
 		_book.berries = true
+		picked_up.emit(&"blackberries")
 		_fruit.hide()
 		_notes.tell("A handful of sweet berries. The bees are just downhill.")
 		changed.emit()
@@ -343,6 +345,7 @@ func _gather(item: String) -> void:
 	if _book.collect(item):
 		refresh()
 		_notes.tell(_book.kept_words(item))
+		picked_up.emit(StringName(item))
 		acquired.emit()
 
 

@@ -50,3 +50,75 @@ narrator: You found a *Brass Compass*! The needle keeps turning towards the fog.
 narrator: You got *Fish Scraps*! Hold {button:use_tool} to aim. Release to throw.
 @put_away
 -> END
+
+~ fillet
+@hold_up herring_fillet close
+narrator: Your first *Herring Fillet*. Ready for Nell’s pot.
+@put_away
+-> END
+
+~ bay_coin
+@hold_up bay_coin close
+narrator: You found *brass* to spend in the village.
+@put_away
+-> END
+
+~ crab_button
+@hold_up crab_button close
+narrator: A *Crab Button*! What did the gull want with it?
+@put_away
+-> END
+
+~ wax
+@hold_up wax close
+narrator: You gathered *Beeswax*. It still smells of honey.
+@put_away
+-> END
+
+~ pitch
+@hold_up pitch close
+narrator: You got *Pitch*. Sticky enough to seal a seam.
+@put_away
+-> END
+
+~ resin
+@hold_up resin close
+narrator: A lump of *Pine Resin*. Still warm from the sun.
+@put_away
+-> END
+
+~ sea_glass
+@hold_up sea_glass close
+narrator: You found *Sea Glass*, worn smooth by the tide.
+@put_away
+-> END
+
+~ blackberries
+@hold_up blackberries close
+narrator: You picked *Blackberries*. Mind the juice!
+@put_away
+-> END
+
+~ amber_bee
+@hold_up amber_bee close
+narrator: A bee caught in *Amber*. You can see every little leg.
+@put_away
+-> END
+
+~ glass_float
+@hold_up glass_float close
+narrator: A *Glass Float*. A long way from its net.
+@put_away
+-> END
+
+~ voyage_lens
+@hold_up tide_glass close
+narrator: A *Lens*! Just the size of the empty frame at our hut.
+@put_away
+-> END
+
+~ launchers
+@hold_up chain_launchers close
+narrator: You got the *Chain Launchers*! Look for a place to hook on.
+@put_away
+-> END

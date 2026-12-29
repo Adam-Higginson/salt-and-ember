@@ -31,6 +31,11 @@ func _prepare(world: ReefWaters) -> void:
 	voyage.book.prefix = "user://first_voyage_supper"
 
 
+func _lower() -> void:
+	(voyage as SupperRun).spotted = watch_state.found
+	await super()
+
+
 func _pan(amount: Vector2) -> void:
 	_target = (_target + amount / _zoom).clamp(Vector2(-36, -3), Vector2(28, 9))
 

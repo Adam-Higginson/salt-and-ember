@@ -159,6 +159,15 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(supper.board.cut_with(walk.player, OakOpening.SupperRun.Family.KNIFE)).is_true()
 	var progress: Vector2i = supper.board.cut_progress()
 	assert_int(progress.x).is_greater(0)
+	# Simulate returning at handback. An automatic opening page must not
+	# overwrite the cut while the player decides which voyage to play.
+	supper.board.stop_chopping()
+	supper.inside = false
+	supper._offer_resume()
+	assert_bool(supper.talk.is_active()).is_true()
+	await _read_gift(runner, supper)
+	assert_bool(supper.inside).is_true()
+	assert_bool(supper.board.cut_progress() == progress).is_true()
 	assert_bool(supper._load_checkpoint()).is_true()
 	await physics_ticks(runner, 5)
 	assert_bool(supper.inside).is_true()
@@ -188,7 +197,12 @@ func _finish_supper(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> vo
 		await physics_ticks(runner, 12)
 	walk.board.stop_chopping()
 	await physics_ticks(runner, 6)
-	await walk._use()
+	walk._use()
+	assert_bool(walk.talk.is_active()).is_true()
+	var gifts: ChestCues = walk.world.get_node(^"Errand/GiftCues") as ChestCues
+	assert_object(gifts.treasure()).is_not_null()
+	await _read_gift(runner, walk)
+	assert_object(gifts.treasure()).is_null()
 	assert_bool(walk.player.toolbar.has_item(&"herring_fillet")).is_true()
 	var hearth: Vector3 = walk.supper.range_area.global_position
 	hearth.y = cook.global_position.y
@@ -250,6 +264,31 @@ func _finish_supper(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> vo
 	assert_bool(walk.supper.learned_song()).is_true()
 	assert_bool(walk.days.pages.written.has(DayPages.SONG)).is_true()
 	assert_bool(walk.outing.active).is_false()
+	var night: int = walk.days.clock.day()
+	var bed: Node3D = walk._room.get_node(^"Upstairs/Marks/upstairs_player") as Node3D
+	walk._place(bed.global_position)
+	await physics_ticks(runner, 8)
+	assert_bool(walk._by_bed()).is_true()
+	await _through_door(runner, walk)
+	await physics_ticks(runner, 135)
+	assert_bool(walk.morning).is_true()
+	assert_bool(walk.player.controls_enabled).is_true()
+	assert_bool(walk._load_checkpoint()).is_true()
+	assert_bool(walk.morning).is_true()
+	assert_int(walk.days.clock.day()).is_equal(night + 1)
+	assert_bool(walk.days.clock.is_paused()).is_false()
+	assert_bool(walk.days.pages.written.has(DayPages.MORNING)).is_true()
+	var door: Node3D = walk._room.get_node(^"KitchenDoorway") as Node3D
+	walk._place(door.global_position)
+	await physics_ticks(runner, 5)
+	await _through_door(runner, walk)
+	assert_bool(walk._free_roam()).is_true()
+	assert_bool(walk._load_checkpoint()).is_true()
+	assert_bool(walk._free_roam()).is_true()
+	assert_bool(walk.days.village.is_lent(&"Nell")).is_false()
+	assert_bool(walk.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
+	assert_bool(walk.wreck.guard.armed_day).is_true()
+	assert_int(walk.finds.displayed).is_equal(1)
 
 
 func _through_door(runner: GdUnitSceneRunner, supper: OakOpening.SupperRun) -> void:

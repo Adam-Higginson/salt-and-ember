@@ -37,10 +37,19 @@
     bends before the ship’s bell sounds. Advance Clem’s line and check Gran’s
     song in the journal after a reload.
 
-The evening clock stays still. The rehearsal ends after the bell.
-Quitting at the table returns to the last kitchen checkpoint. Running the scene starts
-the opening again. Its checkpoints use a separate supper slot. Load from
-free play after lowering the glass.
+12. Look out of the kitchen window with Clem or take the stairs straight up.
+    Use the window bed. Check that the next morning starts upstairs, the
+    journal gives directions and you can walk outside and explore freely.
+    Find a repair material and patch the boat. The launchers become available then.
+13. Quit after a cut, then run the scene again. After the glass and Nell’s call,
+    choose to continue. Finish supper, sleep, leave the house and reload again.
+
+The separate supper slot offers a fresh start or a return at handback. The
+afternoon runs for about fourteen and a half active minutes until the supper
+bell. You can also go straight to Tess. Try taking the shell by the jetty,
+glass by the waterfall or compass in the wreck back to the den before supper.
+Check the overhead reveal and reload after placing a find on the shelf.
+Quitting at the table returns to the last kitchen checkpoint.
 
 ## From the opening to the first step
 

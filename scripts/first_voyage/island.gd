@@ -163,12 +163,16 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_ready_to_play = not opening
 	if opening:
-		days.go_to(17 * 60)
+		days.go_to(_opening_time())
 		days.clock.pause(self)
 		days.village.lend(RowingMate.WHO, self)
 		player.controls_enabled = false
 		notes.hide()
 	island_ready.emit()
+
+
+func _opening_time() -> int:
+	return 17 * 60
 
 
 func begin_walk() -> void:
@@ -218,16 +222,20 @@ func _on_guidance_ended() -> void:
 
 
 # A restored split is also the point where the launcher becomes available.
+func _grapple_available() -> bool:
+	return hull.is_discovered()
+
+
 func _sync_tools() -> void:
 	var belt: Toolbar = player.toolbar
-	if hull.is_discovered():
+	if _grapple_available():
 		belt.add_tool(Grapple.TOOL)
 	else:
 		for i: int in Toolbar.SLOT_COUNT:
 			var item: HandTool = belt.get_tool(i)
 			if item != null and item.id == Grapple.TOOL.id:
 				belt.set_tool(i, null)
-	grapple.visible = hull.is_discovered() and not _aboard()
+	grapple.visible = _grapple_available() and not _aboard()
 
 
 # The normal follow camera puts the player's back directly over the seam.
@@ -668,7 +676,7 @@ func _crew(aboard: bool) -> void:
 	if book.visited:
 		_rings.answer(rowing.boat if aboard else null)
 	world.swimmer.set_physics_process(not aboard)
-	grapple.visible = hull.is_discovered() and not aboard
+	grapple.visible = _grapple_available() and not aboard
 	days.mate.place()
 	_return_time = 0.0
 
@@ -754,6 +762,7 @@ func _use_boat() -> void:
 		_clem_says(hints[_suggestion])
 		_suggestion = (_suggestion + 1) % hints.size()
 	elif hull.apply_patch(book.stores[0]):
+		_sync_tools()
 		book.stores.pop_front()
 		if days.mate.is_here():
 			clem.head.say_now("It’s holding!")

@@ -5,6 +5,7 @@ extends Node3D
 signal changed
 ## A thing that's there only once has been found.
 signal found(id: String)
+signal picked_up(item: StringName)
 
 const Lookout = preload("res://scripts/first_voyage/lookout_finds.gd")
 const Belongings = preload("res://scripts/first_voyage/home_shelf/belongings.gd")
@@ -157,6 +158,8 @@ func use() -> void:
 	if coins != null:
 		var had: int = Game.pockets.coins
 		coins.pick_up(_player)
+		if Game.pockets.coins > had:
+			picked_up.emit(&"bay_coin")
 		_notes.tell("Coins. %d of them." % (Game.pockets.coins - had))
 		changed.emit()
 		return
@@ -173,6 +176,7 @@ func use() -> void:
 	_taken[near.id] = _days.morning_day()
 	refresh()
 	_notes.tell(near.words, 5.0)
+	picked_up.emit(near.item)
 	if not near.comes_back:
 		found.emit(near.id)
 	changed.emit()

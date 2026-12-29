@@ -144,6 +144,7 @@ var _film_speaker: Crewmate = null
 var skipped_cues: PackedStringArray = PackedStringArray()
 # The flags a preview reads and writes; null when the talk is for real.
 var _preview: DialogueState = null
+var _preview_gift: bool = false
 var _dropping: bool = false
 # The copy the last talk ran on, if it was a preview: kept after it ends.
 var _last_preview: DialogueState = null
@@ -408,6 +409,18 @@ func preview(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Stri
 		return false
 	drop()
 	return _start(tree, player, speaker, from, false, state)
+
+
+## Show a named item already earned in a standalone voyage. Unnamed chest cues,
+## rewards and campaign history remain disabled, just as in an ordinary preview.
+func preview_gift(tree: DialogueTree, player: Player3D, from: StringName) -> bool:
+	if _active:
+		return false
+	_preview_gift = true
+	if _start(tree, player, null, from, false, DialogueState.new(), false):
+		return true
+	_preview_gift = false
+	return false
 
 
 ## Whether what's under way is a preview (see [method preview]).
@@ -799,7 +812,9 @@ func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 	if cue_name == SKIP_TO_CUE:
 		_skip_reaches = StringName(args[0])
 		return
-	if _preview != null and not PREVIEW_CUES.has(cue_name):
+	var gift: bool = _preview_gift and (cue_name == &"put_away"
+			or (cue_name == &"hold_up" and not args.is_empty()))
+	if _preview != null and not gift and not PREVIEW_CUES.has(cue_name):
 		skipped_cues.append(("%s %s" % [cue_name, " ".join(args)]).strip_edges())
 		return
 	if cue_name == &"watch" and not args.is_empty():
@@ -860,6 +875,7 @@ func _on_finished() -> void:
 	var was_preview: bool = _preview != null
 	var counts: bool = not was_preview and not _dropping
 	_preview = null
+	_preview_gift = false
 	CrashTrail.note("talk over %s" % _tree_id)
 	if counts:
 		# And which parts were heard, so a quest can wait for one: talked.heron.news.

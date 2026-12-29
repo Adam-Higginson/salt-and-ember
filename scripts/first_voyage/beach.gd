@@ -1,6 +1,7 @@
 extends Node3D
 ## The split crate on the west beach. The guard follows its own eyes, ears and nose.
 
+signal picked_up(item: StringName)
 signal changed
 
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
@@ -84,8 +85,10 @@ func use() -> void:
 		_book.beach_done = true
 		_tin.hide()
 		if _book.collect("pitch"):
+			picked_up.emit(&"pitch")
 			_notes.tell(_book.kept_words("pitch"))
 		elif Belongings.give(_player, &"sea_glass"):
+			picked_up.emit(&"sea_glass")
 			_notes.tell("No more pitch. A piece of sea glass, though, right at the bottom.")
 		changed.emit()
 	else:

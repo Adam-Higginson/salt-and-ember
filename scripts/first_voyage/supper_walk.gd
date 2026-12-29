@@ -1,6 +1,7 @@
 extends "res://scripts/first_voyage/island.gd"
 ## From the oak to supper. The player can take any shortcut or stay in the garden.
 
+const Prize = preload("res://scripts/first_voyage/voyage_prize.gd")
 const Wreck = preload("res://scripts/first_voyage/bay_wreck.gd")
 const Finds = preload("res://scripts/first_voyage/bay_finds.gd")
 const Coast = preload("res://scripts/first_voyage/west_bay.gd")
@@ -14,8 +15,13 @@ const SECTION := "supper_walk"
 
 enum Leg { RAIL, STAIRS, WOOD, GARDEN, HOME, STEP }
 
+var spotted: bool = false
+var morning: bool = false
+var _sleeping: bool = false
+var _upstairs: bool = false
 var wreck := Wreck.new()
 var finds := Finds.new()
+var _prizes: Array[StringName] = []
 var _presenting: bool = false
 var _bell: bool = false
 var _stop: int = 0
@@ -36,6 +42,14 @@ var _door: Vector3
 var _linger: float = 0.0
 var _hud: Hud3D
 var _detector: InteractionDetector3D
+
+
+func _opening_time() -> int:
+	return 16 * 60 + 30
+
+
+func _grapple_available() -> bool:
+	return hull.is_repaired()
 
 
 func begin_walk() -> void:
@@ -70,12 +84,35 @@ func begin_walk() -> void:
 	world.add_child(finds)
 	finds.setup(world.get_node(^"TwinsDen") as Node3D, world.get_node(^"Island/Terrain") as Terrain3D)
 	finds.viewing.connect(_shelf_view)
+	home.finds.picked_up.connect(_earned)
+	supplies.picked_up.connect(_earned)
+	shore.picked_up.connect(_earned)
+	mill.changed.connect(_earned.bind(&"resin"))
 	_outbound = _coast_path()
-	days.go_to(16 * 60 + 30)
 	_afternoon()
 	_ready_to_play = true
 	player.controls_enabled = true
 	notes.show()
+	_offer_resume()
+
+
+func _offer_resume() -> void:
+	var path: String = "%s_%d.save" % [book.prefix, VoyageSlots.current]
+	if FileAccess.file_exists(path) and SaveGame.read(path).get("island") == 1:
+		# No opening page or periodic save until the old voyage has been accounted for.
+		_ready_to_play = false
+		days.clock.pause(self)
+		if talk.preview(DialogueLibrary.find(&"supper_kitchen"), player, null,
+				&"returning", DialogueState.new()):
+			await talk.choice_made
+			var resume: bool = talk.selected_choice() == 0
+			await talk.set_aside
+			_ready_to_play = true
+			if resume and _load_checkpoint():
+				notes.tell("Back where we left off.")
+				return
+		_ready_to_play = true
+		_afternoon()
 	_write(DayPages.SUPPER)
 
 
@@ -195,7 +232,22 @@ func _physics_process(delta: float) -> void:
 		finds.lower()
 	if not player.controls_enabled:
 		return
+	if morning:
+		# A swimmer needs both hands. Wait for solid footing, including after a dive.
+		if not _prizes.is_empty() and not _presenting and not talk.is_active() \
+				and not supplies.mixing and not grapple.is_busy() and not _aboard() \
+				and not world.swimmer.is_swimming() and player.is_on_floor():
+			var prize: StringName = _prizes.pop_front()
+			_save()
+			_present(prize)
+		return
 	var here: Vector3 = player.global_position
+	if inside and supper.served():
+		if not _upstairs and _room.to_local(here).y > 3.32:
+			_upstairs = true
+			_rejoin(_room.to_global(Vector3(-0.94, 3.63, -2.39)))
+			clem.head.say_now("I saved you the window bed.")
+		return
 	var distance: float = here.distance_to(clem.global_position)
 	if not _bell and days.clock.minutes() >= BELL:
 		_bell = true
@@ -264,20 +316,38 @@ func _can_talk() -> bool:
 			plant.global_position)
 
 
+func _free_roam() -> bool:
+	return morning and not inside
+
+
+func _by_bed() -> bool:
+	return player.global_position.distance_to(_room.to_global(Vector3(-2.07, 3.63, -2.39))) < 1.55
+
+
 func _action() -> String:
+	if _free_roam() and (_aboard() or world.swimmer.is_swimming() or grapple.is_busy()):
+		return super()
 	if not _ready_to_play or not player.controls_enabled or notes.page.visible:
 		return ""
 	if inside:
+		if supper.served() and not morning:
+			if _by_bed():
+				return "Sleep until morning"
+			if not _upstairs and player.global_position.distance_to(clem.global_position) < 1.8:
+				return "Look out with Clem"
+			return ""
 		if _near_exit():
 			return "Go outside"
 		return supper.kitchen_action()
-	if _at_step():
+	if not morning and _at_step():
 		return "Go inside"
 	var find: int = finds.target(player.global_position)
 	if find >= 0:
 		return finds.action(find)
 	if not wreck.action().is_empty():
 		return wreck.action()
+	if morning:
+		return super()
 	if _can_talk():
 		return garden.tess.prompt()
 	var plant: Gatherable3D = garden.nearest(player)
@@ -360,7 +430,9 @@ func _present(section: StringName) -> void:
 	gifts.above_hands = 0.14
 	guard.process_mode = Node.PROCESS_MODE_DISABLED
 	notes.tell("", 0.0)
-	if talk.play(&"supper_garden", player, section, false):
+	clem.head.hush(true)
+	_nell.head.hush(true)
+	if talk.preview_gift(DialogueLibrary.find(&"supper_garden"), player, section):
 		var treasure: Node3D = gifts.treasure()
 		if treasure != null:
 			# Let the hands pass the face before the prize blooms above them.
@@ -370,23 +442,108 @@ func _present(section: StringName) -> void:
 			reveal.tween_callback(treasure.show)
 			reveal.tween_property(treasure, "scale", Vector3.ONE, 0.22).from(
 					Vector3.ONE * 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		if section == &"glass" and treasure != null:
-			# The sea glass gets its colour from its shoreline shader.
-			var model: Node = gifts.treasure().get_node(^"Turn/Model")
-			for part: Node in model.find_children("*", "MeshInstance3D", true, false):
-				var gem := ShaderMaterial.new()
-				gem.shader = preload("res://shaders/tideline_stone.gdshader")
-				(part as MeshInstance3D).material_override = gem
-		await talk.ended
+			Prize.dress(treasure, section, gull._glass)
+		await talk.set_aside
 	gifts.above_hands = height
 	guard.process_mode = previous
 	_presenting = false
 
 
+func _night() -> void:
+	days.go_to(21 * 60)
+	_walker.stop()
+	clem.global_transform = (_room.get_node(^"Marks/kitchen_window") as Node3D).global_transform
+	clem.reset_physics_interpolation()
+	notes.tell("Our room’s upstairs, past the landing.", 6.0)
+
+
+func _after_supper() -> void:
+	var chapter: StringName = &"counting" if spotted else &"listening"
+	if (finds.displayed | finds.carried) & 4:
+		chapter = &"needle"
+	if morning:
+		if not _near_exit():
+			return
+		chapter = &"morning_door"
+	elif _by_bed():
+		chapter = &"goodnight"
+	notes.tell("", 0.0)
+	clem.head.hush(true)
+	if not talk.preview(DialogueLibrary.find(&"supper_kitchen"), player, null,
+			chapter, DialogueState.new()):
+		return
+	await talk.set_aside
+	if chapter == &"morning_door":
+		inside = false
+		_hud.hint_held = false
+		_detector.focused = null
+		_detector.clear_busy()
+		safe = player.global_position
+		_save()
+	elif chapter == &"goodnight":
+		await _wake()
+
+
+func _wake() -> void:
+	_sleeping = true
+	player.controls_enabled = false
+	morning = true
+	_in_kitchen(false)
+	days.clock.wait_until(8 * 60)
+	days.clock.real_minutes_per_day = 30.0
+	days.village.give_back(RowingMate.WHO, self)
+	days.village.give_back(&"Nell", self)
+	days.village.give_back(&"Tess", garden)
+	days.go_to(8 * 60)
+	days.clock.resume(self)
+	wreck.guard.armed_day = true
+	_place(_room.to_global(Vector3(-2.07, 3.63, -2.39)))
+	player.camera_rig.look_along(Vector3.BACK)
+	player.camera_rig.reframe()
+	var fade: ScreenFade = world.get_node(^"StewFade") as ScreenFade
+	await get_tree().create_timer(0.7, false).timeout
+	await fade.fade_in(1.2)
+	_sleeping = false
+	player.controls_enabled = true
+	safe = player.global_position
+	_write(DayPages.MORNING)
+	notes.tell("Clem’s gone down to the beach. The day is yours.", 5.0)
+	_save()
+
+
+func _earned(item: StringName) -> void:
+	if _ready_to_play and morning:
+		_prizes.append(item)
+
+
+func _use_boat() -> void:
+	var patched: bool = hull.is_repaired()
+	super()
+	if not patched and hull.is_repaired() and player.toolbar.has_tool(Grapple.TOOL.id):
+		_earned(&"launchers")
+
+
+func _goal() -> String:
+	return super() if hull.is_discovered() else ""
+
+
 func _use() -> void:
+	if inside and supper.served():
+		await _after_supper()
+		return
+	if _free_roam() and (_aboard() or world.swimmer.is_swimming()):
+		super()
+		return
 	if inside and not _near_exit():
+		var had_fillet: bool = player.toolbar.has_item(Family.FILLET.id)
 		await supper.use_kitchen()
+		if not had_fillet and player.toolbar.has_item(Family.FILLET.id):
+			safe = player.global_position
+			_save()
+			await _present(&"fillet")
+			return
 		if supper.served():
+			_night()
 			safe = player.global_position
 			if supper.learned_song():
 				days.pages.write(DayPages.GRAN)
@@ -398,7 +555,7 @@ func _use() -> void:
 			safe = player.global_position
 			_save()
 		return
-	if inside or _at_step():
+	if inside or (not morning and _at_step()):
 		_doorway()
 		return
 	var find: int = finds.target(player.global_position)
@@ -423,6 +580,12 @@ func _use() -> void:
 		else:
 			player.reach_out()
 			notes.tell(result)
+		return
+	if morning:
+		var lens: bool = book.lens_found
+		super()
+		if not lens and book.lens_found:
+			_earned(&"voyage_lens")
 		return
 	if _can_talk():
 		notes.tell("", 0.0)
@@ -458,8 +621,13 @@ func _use() -> void:
 	await _present(&"gran")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _ready_to_play:
+		return
+	if _free_roam():
+		super(delta)
+		notes.talking = notes.talking or _presenting
+		home._carried.hide()
 		return
 	notes.badge.visible = book.unread and not notes.page.visible \
 			and not talk.is_active() and not supper.at_table()
@@ -484,7 +652,7 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _ready_to_play or _presenting or talk.is_active() or get_tree().paused or supper.busy():
+	if not _ready_to_play or _sleeping or _presenting or talk.is_active() or get_tree().paused or supper.busy():
 		return
 	if finds.close_up.current and event.is_pressed() and not event is InputEventMouseMotion:
 		finds.lower()
@@ -496,7 +664,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _save() -> void:
-	if not _ready_to_play or talk == null or talk.is_active() or supper.busy():
+	if not _ready_to_play or _sleeping or talk == null or talk.is_active() or supper.busy():
 		return
 	var route: Array = []
 	for point: Vector3 in _walker.remaining():
@@ -504,8 +672,10 @@ func _save() -> void:
 	var pos: Vector3 = clem.global_position
 	book.sections[SECTION] = {"hands": player.toolbar.to_dict(), "picked": garden.harvest(),
 			"invited": garden.invited, "leg": _leg, "feet": [pos.x, pos.y, pos.z],
+			"prizes": _prizes.duplicate(),
 			"broken": wreck.broken, "defeated": wreck.defeated,
 			"carried": finds.carried, "displayed": finds.displayed,
+			"spotted": spotted, "morning": morning, "upstairs": _upstairs,
 			"bell": _bell, "stop": _stop, "idle": _idle,
 			"route": route, "linger": _linger, "inside": inside,
 			"meal": supper.meal_snapshot() if board != null else {},
@@ -521,17 +691,24 @@ func _load_checkpoint() -> bool:
 	clem.head.hush(true)
 	garden.tess.head.hush(true)
 	var state: Dictionary = book.section(SECTION)
-	days.village.lend(RowingMate.WHO, self)
-	days.village.lend(&"Nell", self)
-	clem.set_present(true)
-	garden.tend(days.village)
+	_prizes.clear()
+	for prize: Variant in state.get("prizes", []):
+		_prizes.append(StringName(str(prize)))
+	morning = state.get("morning", false)
+	spotted = state.get("spotted", false)
+	_upstairs = state.get("upstairs", false)
+	if not morning:
+		days.village.lend(RowingMate.WHO, self)
+		days.village.lend(&"Nell", self)
+		clem.set_present(true)
+		garden.tend(days.village)
 	var invited: bool = state.get("invited", false)
 	var picked: Array = state.get("picked", [])
 	var hands: Dictionary = state.get("hands", {})
 	garden.restore(invited, picked)
 	player.toolbar.restore(hands)
 	var feet: Array = state.get("feet", [])
-	if feet.size() == 3:
+	if not morning and feet.size() == 3:
 		clem.global_position = _position_of(feet)
 	_linger = state.get("linger", 0.0)
 	var route := PackedVector3Array()
@@ -546,8 +723,9 @@ func _load_checkpoint() -> bool:
 	finds.restore(bag, shelf)
 	var broken: bool = state.get("broken", false)
 	var dead: bool = state.get("defeated", false)
-	wreck.restore(broken, dead, false)
-	_travel(stage as Leg, route)
+	wreck.restore(broken, dead, morning)
+	if not morning:
+		_travel(stage as Leg, route)
 	var saved_board: Dictionary = state.get("board", {})
 	if not saved_board.is_empty():
 		var meal: Dictionary = state.get("meal", {})
@@ -558,8 +736,16 @@ func _load_checkpoint() -> bool:
 	elif board != null:
 		board = null
 	inside = state.get("inside", false)
-	_afternoon()
 	_room.visible = inside
+	if morning:
+		days.clock.real_minutes_per_day = 30.0
+		days.clock.resume(self)
+		_hud.hint_held = false
+		_detector.focused = null
+		_detector.clear_busy()
+		_sync_tools()
+		return true
+	_afternoon()
 	_nell.set_present(inside)
 	_in_kitchen(inside)
 	if inside:
