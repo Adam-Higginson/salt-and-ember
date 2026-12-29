@@ -4,6 +4,7 @@ extends "res://scripts/great_mooring/blockout.gd"
 
 const Wheel = preload("res://scripts/great_mooring/wheel.gd")
 const WHEEL: String = "res://assets/third_party/tripo/great_mooring/millwheel.glb"
+const WORN_OAK: Shader = preload("res://shaders/great_mooring/worn_oak.gdshader")
 const PADDLES: int = 32
 const SPOKES: int = 12
 const CHEEK_Z: float = 2.04
@@ -22,8 +23,11 @@ func build() -> void:
 	drum(Vector3.ZERO, 0.82, 15.76, IRON, Vector3.BACK)
 	# The lift room has its own cradle clearances and keeps its existing wheel.
 	var mill: Wheel = get_parent() as Wheel
-	if mill and mill.hall_assembly and prop(WHEEL, Vector3.ZERO, Vector3.ONE * 20.82, -PI / 2.0):
-		return
+	if mill and mill.hall_assembly:
+		var rotor: Node3D = prop(WHEEL, Vector3.ZERO, Vector3.ONE * 20.82, -PI / 2.0)
+		if rotor:
+			_weather(rotor)
+			return
 	var rim: ArrayMesh = _turned_rim()
 	var pins: SurfaceTool = SurfaceTool.new()
 	pins.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -45,6 +49,22 @@ func build() -> void:
 	add_child(trim)
 	for i: int in PADDLES:
 		_bucket(Basis(Vector3.BACK, TAU * i / PADDLES))
+
+
+func _weather(rotor: Node3D) -> void:
+	var paint: ShaderMaterial = Finish.surface(BOARD) as ShaderMaterial
+	for child: Node in rotor.find_children("*", "MeshInstance3D", true, false):
+		var timber: MeshInstance3D = child as MeshInstance3D
+		var oak: StandardMaterial3D = timber.get_active_material(0) as StandardMaterial3D
+		if not oak or not oak.albedo_texture:
+			continue
+		var worn: ShaderMaterial = ShaderMaterial.new()
+		worn.shader = WORN_OAK
+		worn.set_shader_parameter(&"paint", oak.albedo_texture)
+		worn.set_shader_parameter(&"relief", oak.normal_texture)
+		worn.set_shader_parameter(&"finish_map", oak.roughness_texture)
+		worn.set_shader_parameter(&"wash", paint.get_shader_parameter(&"brush"))
+		timber.material_override = worn
 
 
 func _boss(outward: Vector3) -> void:
