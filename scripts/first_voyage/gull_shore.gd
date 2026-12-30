@@ -116,13 +116,21 @@ func _bluffs() -> void:
 func _pine() -> void:
 	var painter := Bay.new()
 	add_child(painter)
-	var bark := painter._bark(Color(1.22, 1.25, 1.23), 0.22, 1.08)
+	var bark := painter._bark(Color(1.22, 1.25, 1.23), 0.32, 1.08)
 	var tree := painter._traced(Bay.OAK_BENT, Vector2.ZERO, 1.04, 0.43, bark)
 	var foot := anchor(^"PineFoot")
 	tree.position = foot + Vector3(0.12, -1.36, 0)
 	tree.rotation = Vector3(-0.085, -0.21, -0.29)
 	tree.scale = Vector3(0.72, 0.378, 0.49)
 	bark.set_shader_parameter(&"sunward", Vector3(-0.72, 0.81, 0.6))
+	bark.set_shader_parameter(&"plate_light", Color("aa896a"))
+	bark.set_shader_parameter(&"plate_dark", Color("392729"))
+	bark.set_shader_parameter(&"sun_color", Color("ffdeb8"))
+	bark.set_shader_parameter(&"close_moss", true)
+	bark.set_shader_parameter(&"inking", 1.0)
+	# OakForks includes the wind oak's bent trunk. Keep its original leaf
+	# markers and the camera guard around the unchanged foot.
+	(tree.get_node(^"Wood") as MeshInstance3D).hide()
 	var forks := _coast.get_node(^"OakForks") as MeshInstance3D
 	forks.material_override = bark
 	forks.show()
@@ -136,9 +144,9 @@ func _pine() -> void:
 func _shape_crown(tree: Node3D) -> void:
 	var sprays := tree.get_node(^"Sprays") as MultiMeshInstance3D
 	var paint := sprays.material_override as ShaderMaterial
-	paint.set_shader_parameter(&"shade_color", Color("262419"))
-	paint.set_shader_parameter(&"leaf_color", Color("394e1c"))
-	paint.set_shader_parameter(&"gold_color", Color("ba9a33"))
+	paint.set_shader_parameter(&"shade_color", Color("211b19"))
+	paint.set_shader_parameter(&"leaf_color", Color("31401a"))
+	paint.set_shader_parameter(&"gold_color", Color("a88928"))
 	var source := sprays.multimesh
 	var crown := MultiMesh.new()
 	crown.transform_format = source.transform_format
@@ -160,13 +168,20 @@ func _shape_crown(tree: Node3D) -> void:
 		p.y += 0.49 * pad + 0.19 * sin(p.z * 3.81 + p.x * 3.01)
 		p.y -= 1.05 * smoothstep(4.25, 5.36, p.x)
 		p.y += 1.78 * smoothstep(5.36, 8.0, p.x)
-		p.y += 0.36 * (1.0 - tip) - 0.21
+		# Lift the centre pad above the new elbow and shelter the low tips.
+		var reach := smoothstep(4.25, 7.55, p.x)
+		var crest := 1.0 - smoothstep(0.0, 1.94, absf(p.x - 1.54))
+		p.y += 0.61 - 0.36 * tip + 0.94 * crest - 1.49 * reach
+		p.y += 0.15 * sin(p.x * 3.2 + p.z) - 0.25 * cos(p.z * 2.5 + p.x * 0.67)
+		p.y += (0.31 * smoothstep(3.34, 4.8, p.x) + 0.79 * smoothstep(4.0, 5.3, p.x)) * (1.0 - reach)
+		p.x -= 0.36 + 0.53 * reach
 		leaf.origin = p
-		leaf.basis = leaf.basis.scaled(Vector3.ONE * 0.78)
+		leaf.basis = leaf.basis.scaled(Vector3.ONE * 0.8112)
 		crown.set_instance_transform(kept, leaf)
 		# The spray shader stores its lighting normal in RGB. Turn the low tips away from the sun.
 		var light := source.get_instance_custom_data(i)
 		light.g = lerpf(light.g, 0.33, 0.44 * tip)
+		light.g = lerpf(light.g, 0.34, 0.26 * reach)
 		crown.set_instance_custom_data(kept, light)
 		kept += 1
 	crown.visible_instance_count = kept

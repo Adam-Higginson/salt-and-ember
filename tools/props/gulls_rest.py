@@ -385,6 +385,80 @@ def bridge():
     mesh('Buttress',vs,fs,True)
 
 
+def oak_frame():
+    foot = bpy.data.objects['PineFoot'].location
+    return (Matrix.Translation(foot + Vector((.12,0,-1.36))) @ Matrix.Rotation(-.21,4,'Z')
+            @ Matrix.Rotation(-.085,4,'X') @ Matrix.Rotation(.29,4,'Y')
+            @ Matrix.Diagonal((.72,.49,.378,1)))
+
+
+def bend_limb(p):
+    p.z += .98*smooth(-.58,1.41,p.x) + .045*sin(8*p.x)*smooth(-.52,.2,p.x)
+
+
+def wind_oak():
+    # Fit the bay oak to this headland. Bend its wood and the hand-laid
+    # forks together. Keep the original leaf markers and wind in Godot.
+    original = ROOT / "assets/placeholder/bay/wind_oak.glb"
+    bpy.ops.import_scene.gltf(filepath=str(original))
+    bpy.data.objects.remove(bpy.data.objects["Leaves"], do_unlink=True)
+    wood = bpy.data.objects["Wood"]
+    forks = bpy.data.objects["OakForks"]
+    tree = oak_frame()
+    mesh = wood.data
+    pigment = mesh.color_attributes.new(name="Pigment", type="FLOAT_COLOR", domain="POINT")
+    for corner, tone in zip(mesh.loops, mesh.color_attributes["Color"].data):
+        pigment.data[corner.vertex_index].color = tone.color
+    mesh.color_attributes.remove(mesh.color_attributes["Color"])
+    mesh.color_attributes.active_color = pigment
+    if mesh.has_custom_normals:
+        bpy.context.view_layer.objects.active = wood
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    # Sweep the low lateral limb back into the elbow. Follow connected
+    # vertices so the branch rising directly behind it keeps its thickness.
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    todo = set(bm.verts)
+    while todo:
+        stack = [todo.pop()]
+        limb = []
+        while stack:
+            v = stack.pop()
+            limb.append(v)
+            for edge in v.link_edges:
+                other = edge.other_vert(v)
+                if other in todo:
+                    todo.remove(other)
+                    stack.append(other)
+        low = max(v.co.z for v in limb) < 9.
+        for v in limb:
+            v.co = tree @ v.co
+            if low:
+                bend_limb(v.co)
+    bm.to_mesh(mesh)
+    bm.free()
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in [wood, forks]:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = forks
+    bpy.ops.object.join()
+    forks.data.update()
+    pigment = forks.data.color_attributes["Pigment"].data
+    for vertex in forks.data.vertices:
+        p = vertex.co
+        lift = smooth(3.78,4.8,p.z)*(1-smooth(5.05,6.49,p.z))*(1-smooth(1.43,4.92,p.x))
+        p.z += lift*(.54 + .064*sin(4.6*p.x-p.y))
+        p.x += lift*.047
+        # Roughen the ridges of weathered wood, fading out on fine tips.
+        ridges = n(p.x*4.2, p.y*7.1, p.z*4.8)
+        dot = pigment[vertex.index]
+        value = dot.color[0]
+        grain = n(12*p.x, 12*p.y, 8*p.z)
+        dot.color[0] = min(1.,value*(.99+.56*ridges+.41*grain))
+        vertex.co += vertex.normal * (.024*ridges*(1.-smooth(4.88,6.04,p.z)))
+    forks.data.update()
+
+
 def timber():
     # Irregular taper and broken forks along the length of each trunk.
     logs=[
@@ -485,16 +559,31 @@ def timber():
         [(3.95,1.,11.97,.112),(4.86,.63,11.45,.087),(5.56,.44,11.54,.068),
          (5.8,.38,11.92,.049),(6.55,.34,12.25,.025),(6.96,.15,12.98,.009)],
         [(6.5,1.3,12.84,.078),(6.92,1.24,12.93,.062),(7.47,1.11,12.77,.04),
-         (7.93,1.02,12.95,.011)]
+         (7.93,1.02,12.95,.011)],
+        [(4.12,1.12,10.51,.058),(4.5,1.45,10.53,.044),(4.98,1.44,10.31,.041),
+         (5.64,1.38,10.58,.035),(6.2,1.2,10.69,.019),(6.83,1.23,11.41,.005)],
+        [(5.43,1.36,10.74,.046),(5.84,1.17,10.52,.034),(6.11,1.21,10.78,.028),
+         (6.48,1.25,10.8,.016),(6.96,1.19,11.16,.008)],
+        [(1.36,.64,10.56,.092),(.95,.78,10.39,.074),(.29,.91,10.65,.058),
+         (.13,.96,11.22,.042),(-.55,.99,11.86,.014)],
+        [(5.23,1.36,10.59,.06),(5.82,1.24,10.73,.057),(6.06,1.35,11.09,.05),
+         (6.46,1.33,11.24,.033),(7.15,1.23,11.96,.017),(7.51,1.31,12.45,.008)],
+        [(6.21,1.22,10.96,.035),(6.62,1.14,11.16,.024),(6.96,1.28,11.26,.019),
+         (7.38,1.26,11.72,.009)],
+        [(4.1,1.2,10.47,.068),(4.66,1.3,10.11,.041),(5.14,1.32,10.33,.028),
+         (5.34,1.37,10.72,.018),(5.66,1.52,10.82,.006)],
+        [(1.49,.5,9.27,.17),(1.36,.48,9.52,.137),(1.09,.57,9.92,.116),
+         (.96,.64,10.39,.087),(.58,.67,10.51,.055),(.05,.68,11.32,.014)],
+        [(3.3,.87,10.24,.083),(3.66,.77,10.37,.063),(4.23,.69,10.17,.04),
+         (4.71,.76,10.46,.032),(5.24,.65,11.41,.008)]
     ]
-    foot = bpy.data.objects['PineFoot'].location
-    tree = (Matrix.Translation(foot + Vector((.12,0,-1.36))) @ Matrix.Rotation(-.21,4,'Z')
-            @ Matrix.Rotation(-.085,4,'X') @ Matrix.Rotation(.29,4,'Y')
-            @ Matrix.Diagonal((.72,.49,.378,1)))
+    tree = oak_frame()
     for branch in forks:
         twig = []
         for x,z,y,r in branch:
             pos = tree @ point(x,z,y)
+            if branch[0][2] < 8.:
+                bend_limb(pos)
             twig.append((pos.x,-pos.y,pos.z,r*.67))
         logs.append(twig)
     vs,fs,colors=[],[],[]
@@ -542,8 +631,8 @@ def timber():
                     shade *= .94 + .31*flake
                     shade *= .58 + .42*smooth(.29,.84,p.z)
                 if idx >= first_fork:
-                    bark.append((i/16, strips, along*.84))
-                    shade = .68 + .18*cos(a*5) + .12*sin(3*a+grain)
+                    bark.append((i/16, strips*2, along*1.48))
+                    shade = .67 + .23*cos(a*5) + .17*sin(3*a+grain)
                 colors.append((min(1.,shade),shade*.61,shade*.33))
             if j:
                 stitch(fs,k-16,16)
@@ -818,6 +907,7 @@ planting()
 contact_shade()
 bladderwrack()
 roosts()
+wind_oak()
 MASTER.parent.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(MASTER))
 bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', export_yup=True,
