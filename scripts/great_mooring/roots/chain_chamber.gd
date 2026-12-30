@@ -29,6 +29,7 @@ const OPEN: float = 9.0
 const SHUT: float = 6.8
 const DEPTH: float = 17.0
 ## Beats after the jaws meet, in seconds: the hush, then the answer from below.
+const SUNBEAM: Shader = preload("res://shaders/great_mooring/sunbeam.gdshader")
 const HUSH: float = 1.5
 const LAMP_GAP: float = 0.24
 
@@ -53,6 +54,9 @@ var _lamps: Array[OmniLight3D] = []
 var _panes: Dictionary[OmniLight3D, StandardMaterial3D] = {}
 var _tilt: Tween
 var _awake: bool = false
+
+var _sun: ShaderMaterial
+var _dim_rock: BaseMaterial3D
 
 @onready var _shaft: SpotLight3D = $Light/Shaft
 @onready var _spill: OmniLight3D = $Light/Spill
@@ -133,12 +137,16 @@ func build() -> void:
 
 # The hoist's shaft goes on up as a pillar of rock, so its top stays a surprise.
 func _shaft_rock() -> void:
+	_beams()
 	for side: Vector3 in [Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
 		var axes: Basis = Basis.looking_at(-side, Vector3.UP)
 		for course: int in 2:
 			var at: Vector3 = Vector3(10, 9.4 + course * 9.0, 2) + side * (3.0 + 0.4 * course)
 			var turn: Basis = axes * Basis(Vector3.UP, PI if side.z == 0.0 else 0.0)
-			if not fit(MODEL_POOL_CLIFF, at, Vector3(7.0, 11.5, 2.4), turn):
+			var rock: Node3D = fit(MODEL_POOL_CLIFF, at, Vector3(7.0, 11.5, 2.4), turn)
+			if rock:
+				_shade(rock)
+			else:
 				block(at, Vector3(6.0, 9.0, 2.0), SLATE, axes)
 		# What grows on it hides where the pillar's foot meets the oak.
 		for i: int in 3:
@@ -299,6 +307,7 @@ func _look_round(seconds: float) -> void:
 
 
 func tick(_delta: float) -> void:
+	_sun.set_shader_parameter(&"flash", _shaft.light_energy / _shaft_full)
 	if _tilt and not look.is_on():
 		_end_look()
 	# Clem keeps to the near side: the gap is the player's to cross.
@@ -369,6 +378,45 @@ func _wind() -> void:
 	brighten.tween_property(_spill, "light_energy", _spill_full * _share(_height), 0.9)
 	if _height == STEPS:
 		_turning = false
+
+
+# The sun's own path from the hole in the roof to the landing, in three slants.
+func _beams() -> void:
+	_sun = ShaderMaterial.new()
+	_sun.shader = SUNBEAM
+	_sun.set_shader_parameter(&"colour", Color(1.0, 0.74, 0.44))
+	_sun.set_shader_parameter(&"energy", 0.46)
+	_sun.set_shader_parameter(&"fade", 1.5)
+	var hole: Vector3 = Vector3(13, 27.5, -15)
+	for i: int in 3:
+		var foot: Vector3 = [Vector3(-1.5, -1, -4), Vector3(3.5, -1, -7), Vector3(-6, -1, -9)][i]
+		var tube: CylinderMesh = CylinderMesh.new()
+		tube.top_radius = 1.5
+		tube.bottom_radius = 3.1 - 0.6 * i
+		tube.height = hole.distance_to(foot)
+		tube.cap_top = false
+		tube.cap_bottom = false
+		tube.radial_segments = 32
+		tube.material = _sun
+		var ray: MeshInstance3D = MeshInstance3D.new()
+		ray.mesh = tube
+		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ray)
+		ray.transform = Transform3D(Basis(Quaternion(Vector3.UP, (hole - foot).normalized())),
+				(hole + foot) / 2.0)
+
+
+# This rock was painted for daylight. Down here it's in shadow.
+func _shade(rock: Node3D) -> void:
+	for child: Node in rock.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if not _dim_rock:
+			var paint: BaseMaterial3D = mesh.get_active_material(0) as BaseMaterial3D
+			if not paint:
+				return
+			_dim_rock = paint.duplicate() as BaseMaterial3D
+			_dim_rock.albedo_color = Color(0.62, 0.58, 0.62)
+		mesh.material_override = _dim_rock
 
 
 func _click() -> void:
@@ -483,7 +531,7 @@ func _catch_lamp(light: OmniLight3D) -> void:
 func _kindle(light: OmniLight3D, amount: float) -> void:
 	light.light_energy = 3.6 * amount
 	if _panes.has(light):
-		_panes[light].emission_energy_multiplier = 3.2 * amount
+		_panes[light].emission_energy_multiplier = 5.0 * amount
 
 
 # Every lantern here starts cold, the lift's included. See _wake.
@@ -558,17 +606,22 @@ func _make_chain() -> void:
 
 # One brass band round both sides of the link, riveted, to sit in the jaws.
 func _collar(link: Node3D, reach: float) -> void:
-	var band: CylinderMesh = CylinderMesh.new()
-	band.radial_segments = 48
-	band.top_radius = reach
-	band.bottom_radius = reach
-	band.height = 0.5
-	band.material = Finish.surface(GOLD, false)
-	var view: MeshInstance3D = MeshInstance3D.new()
-	view.mesh = band
-	link.add_child(view)
+	# Open in the middle: an outside, an inside, and a rolled lip over each edge.
+	for inside: bool in [false, true]:
+		var band: CylinderMesh = CylinderMesh.new()
+		band.radial_segments = 48
+		band.top_radius = reach - (0.13 if inside else 0.0)
+		band.bottom_radius = band.top_radius
+		band.height = 0.5
+		band.cap_top = false
+		band.cap_bottom = false
+		band.flip_faces = inside
+		band.material = Finish.surface(GOLD, false)
+		var view: MeshInstance3D = MeshInstance3D.new()
+		view.mesh = band
+		link.add_child(view)
 	for y: float in [-0.25, 0.25]:
-		hoop(Vector3.UP * y, reach + 0.05, 0.16, GOLD, Vector3.UP, link)
+		hoop(Vector3.UP * y, reach + 0.05, 0.23, GOLD, Vector3.UP, link)
 	for i: int in 16:
 		var out: Vector3 = Vector3.BACK.rotated(Vector3.UP, TAU * i / 16.0)
 		drum(out * reach, 0.065, 0.09, PATINA, out, link)

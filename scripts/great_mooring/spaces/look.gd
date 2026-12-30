@@ -93,7 +93,9 @@ func _physics_process(delta: float) -> void:
 	_left -= delta
 	var pushed: bool = Input.get_vector(&"move_left", &"move_right", &"move_up",
 			&"move_down").length() > 0.4
-	_let_go = _let_go or not pushed
+	# In a look that keeps them a while, a stick pushed early has to be pushed again.
+	var early: bool = _kept > GRACE and _age <= _kept
+	_let_go = not pushed or _let_go and not early
 	var asked: bool = _let_go and pushed
 	for press: StringName in [&"interact", &"ui_accept", &"jump", &"lock_on"]:
 		asked = asked or Input.is_action_just_pressed(press)

@@ -306,8 +306,8 @@ fov = 66.0
 
 [node name="Answer" type="Camera3D" parent="Shots"]
 editor_description = "The lanterns climbing the walls. It starts here and rises a little with them. Any move or press gives the camera back."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 3.0, 13.2)
-fov = 68.0
+transform = Transform3D(0.9164, -0.07855, -0.3925, 0, 0.9806, -0.1962, 0.4003, 0.1798, 0.8986, -6.4, 2.2, 7.4)
+fov = 72.0
 
 [node name="Lamps" type="Node3D" parent="."]
 editor_description = "A lantern hangs at each of these. They catch from the lowest to the highest."

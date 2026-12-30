@@ -14,8 +14,8 @@ varying vec2 at;
 
 float height(vec2 p) {
 	float t = TIME * 0.012;
-	float still = texture(noise, p * vec2(0.035, 0.06) + vec2(t, -t * 0.7)).r;
-	still += 0.5 * texture(noise, p * vec2(0.09, 0.16) - vec2(t * 1.3, t)).r;
+	float still = texture(noise, p * vec2(0.02, 0.05) + vec2(t, -t * 0.7)).r;
+	still += 0.5 * texture(noise, p * vec2(0.05, 0.14) - vec2(t * 1.3, t)).r;
 	float r = length(p - centre);
 	float ring = sin(r * 4.2 - TIME * 2.4) * exp(-r * 0.24) * smoothstep(1.0, 3.0, r);
 	return still * 0.32 + ring * 0.075 * stir;
@@ -31,10 +31,12 @@ void fragment() {
 	vec3 n = normalize(vec3(h - height(at + vec2(e, 0.0)), e, h - height(at + vec2(0.0, e))));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float r = length(at - centre);
-	float crest = smoothstep(0.004, 0.06, n.x * n.x + n.z * n.z);
-	float pool = exp(-r * r * 0.011);
+	// Broad soft folds, with a thin bright line only where one turns over.
+	float slope = length(n.xz);
+	float crest = smoothstep(0.1, 0.4, slope) * 0.35 + smoothstep(0.3, 0.42, slope) * 0.4;
+	float pool = exp(-r * r * 0.03) + 0.12 * exp(-r * r * 0.004);
 	ALBEDO = deep;
-	EMISSION = glow * pool * (0.13 + 0.5 * crest) * (0.7 + 0.5 * stir);
+	EMISSION = glow * pool * (0.12 + 0.55 * crest) * (0.7 + 0.5 * stir);
 	ROUGHNESS = 0.16;
 	SPECULAR = 0.6;
 }

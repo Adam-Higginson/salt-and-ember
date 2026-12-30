@@ -107,6 +107,18 @@ func test_a_fall_puts_you_back_in_the_same_room() -> void:
 	assert_str(trial.space).is_equal("nest")
 
 
+func test_missing_the_chain_chambers_gap_puts_you_back_on_its_own_floor() -> void:
+	await open("chamber")
+	if not await go_to([in_space("chamber", Vector3(-3, 0, 6))], "the gap", 0.4):
+		return
+	await walk_to_3d(runner, player, in_space("chamber", Vector3(-6, 0, 6)), 60, 0.3)
+	await until(func() -> bool: return player.global_position.y < -9.6, "the fall")
+	await until(func() -> bool: return player.is_on_floor() and player.controls_enabled, "the way back")
+	assert_str(trial.space).is_equal("chamber")
+	assert_float(player.global_position.y).is_greater(-9.2)
+	assert_float((trial.spaces["chamber"] as Chamber).here().x).is_greater(Chamber.GAP.y)
+
+
 func test_moving_takes_the_camera_back_from_the_first_look() -> void:
 	await open("chamber")
 	assert_object(player.camera_rig.held_shot()).is_not_null()

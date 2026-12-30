@@ -43,15 +43,15 @@ void fragment() {
 	float broad = wash(0.03);
 	float mid = wash(0.1);
 	float fine = wash(0.34);
-	float worn = smoothstep(0.02, 0.24, light) * 0.42 + broad * 0.52 + mid * 0.36 - 0.12;
+	float worn = smoothstep(0.02, 0.24, light) * 0.42 + broad * 0.4 + mid * 0.2 + 0.02;
 	vec3 paint = mix(pit, rust, smoothstep(0.24, 0.66, worn));
 	paint = mix(paint, flake, smoothstep(0.58, 0.86, worn + (fine - 0.5) * 0.18) * 0.6);
 	paint *= 0.72 + 0.56 * mid;
 
 	// Moss sits on what faces the sky and creeps down the damp side.
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float damp = smoothstep(0.1, 0.75, up + (broad - 0.5) * 1.6 + (fine - 0.5) * 0.7);
-	paint = mix(paint, moss * (0.62 + 0.8 * fine), damp * 0.78);
+	float damp = smoothstep(0.1, 0.75, up + (broad - 0.5) * 0.8 + (fine - 0.5) * 0.35);
+	paint = mix(paint, moss * (0.62 + 0.8 * fine), damp * 0.7);
 	float crust = smoothstep(0.66, 0.76, mid + (fine - 0.5) * 0.45) * smoothstep(0.3, -0.5, up);
 	paint = mix(paint, salt, crust * 0.22);
 
