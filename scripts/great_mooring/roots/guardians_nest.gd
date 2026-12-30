@@ -195,7 +195,7 @@ func _go_by() -> void:
 	swell.tween_property(voice, "volume_db", 2.0, 0.5)
 	swell.tween_property(voice, "volume_db", -40.0, 1.1)
 	# What it weighs, heard over the water: a drag of something heavy, and after it is gone.
-	knock(preload("res://assets/audio/briar/fight/rumble_1.ogg"), inside(Vector3(11.2, -7.6, 104.0)), 6.0, 0.45)
+	knock(preload("res://assets/audio/briar/fight/rumble_1.ogg"), inside(Vector3(11.2, -7.6, 104.0)), -1.0, 0.45)
 	var glide: Tween = create_tween()
 	glide.tween_property(shape, "position", inside(Vector3(1.0, -8.3, 106.2)), PASSES_IN)
 	glide.tween_callback(shape.queue_free)

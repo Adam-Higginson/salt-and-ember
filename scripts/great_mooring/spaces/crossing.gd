@@ -242,7 +242,11 @@ func _worn_flight(rock: Cave) -> void:
 			var right: float = 37.1 if part == 2 else 29.55 + 7.4 * (part + 1) / 3.0 + 0.55 * sin(i * 2.6 + part * 1.9)
 			var sunk: float = 0.045 * sin(i * 3.1 + part * 2.3)
 			var front: float = 0.22 * sin(i * 1.7 + part * 2.9)
-			rock.ledge(back * Vector3(left, (from.y + to.y) * 0.5 + sunk, from.z + 0.3),
+			var high: float = (from.y + to.y) * 0.5 + sunk
+			# One just awash shows only its rim, like a frame lying in the water.
+			if absf(high - SURFACE) < 0.16:
+				high = SURFACE + (0.16 if part == i % 3 else -0.22)
+			rock.ledge(back * Vector3(left, high, from.z + 0.3),
 					back * Vector3(right, BED - 0.3, to.z - 0.1 + front))
 			left = right - 0.03
 		# The nosing has broken at the ends, where nobody treads.
@@ -261,10 +265,10 @@ func _heaps(rock: Cave) -> void:
 			[Vector3(24.85, -1.3, 82.05), 0.62], [Vector3(25.0, -1.22, 82.85), 0.27],
 			[Vector3(24.95, -1.28, 86.0), 0.46], [Vector3(25.05, -1.2, 85.45), 0.2],
 			[Vector3(22.7, -1.35, 81.5), 0.55],
-			# Where the water meets the steps.
-			[Vector3(30.6, -3.3, 81.45), 0.4], [Vector3(31.35, -3.25, 81.2), 0.24],
-			[Vector3(33.9, -3.28, 81.5), 0.3], [Vector3(35.6, -3.32, 81.25), 0.42],
-			[Vector3(36.3, -3.25, 81.6), 0.26]]:
+			# Where the water meets the steps, sunk so that boots go over them.
+			[Vector3(30.6, -3.5, 81.45), 0.4], [Vector3(31.35, -3.36, 81.2), 0.24],
+			[Vector3(33.9, -3.42, 81.5), 0.3], [Vector3(35.6, -3.54, 81.25), 0.42],
+			[Vector3(36.3, -3.37, 81.6), 0.26]]:
 		var at: Vector3 = heap[0]
 		var size: float = heap[1]
 		var turn: float = at.x * 5.0 + at.z * 3.0
