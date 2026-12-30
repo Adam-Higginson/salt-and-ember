@@ -25,6 +25,7 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	_check_dive(run)
 	assert_bool(run.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
 	assert_bool(run.days.pages.written.has(DayPages.CHART)).is_true()
+	assert_bool(run.days.pages.written.has(DayPages.TIDEGLASS)).is_false()
 	var den := run.room.get_parent() as Film.Morning.Hut.Den
 	for tread: Vector3 in den.nest.stair_line:
 		assert_bool(run._within_den(den.to_global(tread))).is_true()
@@ -259,6 +260,23 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 		var probe := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.2,
 				feet - Vector3.UP * 0.18, IslandPiece.SOLID_LAYER)
 		assert_bool(run.world.get_world_3d().direct_space_state.intersect_ray(probe).is_empty()).is_false()
+	# The player can stay beside the boat. Clem has a route without needing a leader.
+	var landing := run.player.global_position
+	var start := run.clem.global_position
+	await physics_ticks(runner, 160)
+	assert_float(run.clem.global_position.distance_to(start)).is_greater(0.6)
+	var purse := Game.pockets.coins
+	run._place(run.strand.WRECK_FIND + Vector3.UP * 0.08)
+	await physics_ticks(runner, 8)
+	assert_int(Game.pockets.coins).is_equal(purse + 1)
+	assert_bool(run.days.pages.written.has(DayPages.TIDEGLASS)).is_true()
+	assert_bool(run._load_checkpoint()).is_true()
+	run._place(run.strand.WRECK_FIND + Vector3.UP * 0.08)
+	await physics_ticks(runner, 8)
+	assert_int(Game.pockets.coins).is_equal(purse + 1)
+	assert_bool(run.days.pages.written.has(DayPages.TIDEGLASS)).is_true()
+	run._place(landing)
+	await physics_ticks(runner, 6)
 	run._use()
 	assert_bool(run.rowing.aboard).is_true()
 	assert_bool(run._homeward).is_true()

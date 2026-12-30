@@ -42,6 +42,15 @@ oars adds the rowing page. The heading follows the bow while you look around.
 Rays on the sand, the old arch and the shape beyond the reef are there to
 notice if you look down. You can row straight past them.
 
+Green Tideglass catches the light on optional detours, from the lookout
+and fallen oak to the flooded passage and Gull’s Rest. Touch a piece to
+pocket one coin. The first goes in the journal. Pieces stay found across
+visits and saves. There is no collection target or craft XP.
+
+At the sand landing Clem wanders between the half-buried wreck and the
+rock pools. Stop and talk, explore separately or take the oars straight
+away. The twins can leave even if neither has found anything.
+
 ## The Needle & Net
 
 A small inn on the quay, one frontage towards the cove from the bakery, where the boards to the cove used to begin. The quay carries on past it and a short footbridge joins the cove path. Its door is always open and its fire always in. It is somewhere to be, for now: no rooms to let, no trading, no quests, no XP and no journal page.

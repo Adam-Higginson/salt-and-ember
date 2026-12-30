@@ -14,10 +14,7 @@ const SHORE: Array[Vector2] = [
 @export var start_on_deck: bool = false
 
 @onready var _island: Island = $Cove
-@onready var _tuck: AudioStreamPlayer = $Tuck
-@onready var _delay: Timer = $Delay
-
-var _last_pitch: int = -1
+var _sound := preload("res://scripts/tideglass/tideglass_sound.gd").new()
 var _prefix: String
 var _slot: int
 var _played: float
@@ -52,7 +49,7 @@ func _ready() -> void:
 			Game.pockets.restore(purse)
 			var flags: Dictionary = save.get_value("trail", "flags", {})
 			Game.dialogue.restore(flags)
-	_delay.timeout.connect(_tuck.play.bind(0.0))
+	add_child(_sound)
 	var ground: IslandGround = $Cove/Ground
 	for i: int in SHORE.size():
 		var point: Vector2 = SHORE[i]
@@ -91,20 +88,7 @@ func _place(spot: Vector3, key: String) -> void:
 
 
 func _collect() -> void:
-	var tick: AudioStreamPlayer = AudioStreamPlayer.new()
-	tick.stream = preload("res://assets/audio/ui/brass.wav")
-	_last_pitch = (_last_pitch + randi_range(1, 3)) % 4
-	tick.pitch_scale = 1.23 + _last_pitch * 0.045
-	tick.volume_db = 3.0
-	add_child(tick)
-	tick.play()
-	var fade: Tween = tick.create_tween()
-	fade.tween_interval(0.095)
-	fade.tween_property(tick, "volume_db", -48.0, 0.12)
-	fade.tween_callback(tick.queue_free)
-	# A cluster lands together in one purse.
-	if _delay.is_stopped() and not _tuck.playing:
-		_delay.start()
+	_sound.strike()
 	var save: ConfigFile = ConfigFile.new()
 	var flags: Dictionary = {}
 	for child: Node in get_children():

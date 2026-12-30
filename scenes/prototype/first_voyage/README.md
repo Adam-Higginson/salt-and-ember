@@ -125,7 +125,15 @@ Scene. This local rehearsal has separate `first_voyage_lantern` slots. The
    Repeat looking straight ahead. Both routes lead to the same landing.
 10. Save afloat and reload. Check Clem, the course, and the option to return
     home while stopped. Row to the sandy inlet at Gull’s Rest, step ashore
-    and reboard. The lantern pickup and homecoming are still to come.
+    and reboard. The lantern stays on its ledge. Its hand pickup needs
+    a separate storyboard and Blender animation before staging.
+11. Look for green Tideglass near the telescope, oak log, hive meadow,
+    camp, flooded passage, broken hull, tidal arch and bluff. Pass close,
+    then touch it. Check for a single coin and the first journal note.
+    Save, reload and revisit. A collected piece must stay gone.
+12. Stand still on landing. Clem should wander over to the wreck and
+    across to the pools. Talk away from the berth, reload mid-walk and
+    take the oars again. Try leaving without picking anything up.
 
 ## Supper at the oak · previous rehearsal
 

@@ -38,6 +38,8 @@ var _previous: Camera3D
 var _on_wall: bool = false
 var _hill := PackedVector3Array()
 var _fork: int
+var strand := preload("res://scripts/first_voyage/strand.gd").new()
+var glass_trail := preload("res://scripts/first_voyage/shore_glass.gd").new()
 
 
 func _opening_page() -> StringName:
@@ -108,6 +110,12 @@ func _offer_resume() -> void:
 	var ground := world.get_node(^"Island/Terrain") as Terrain3D
 	GroundSnap.drop(jar.shown, ground, 0.0, true)
 	home.finds.add_source(jar)
+	world.add_child(strand)
+	strand.build()
+	world.add_child(glass_trail)
+	var den := room.get_parent() as Hut.Den
+	glass_trail.build(player, ground, den.nest, pool.to_global(pool._log_point(0.48)))
+	glass_trail.pocketed.connect(_pocket_glass)
 	apiary.hint.connect(_fire_hint)
 	apiary.harvested.connect(_gather.bind(&"wax"))
 	apiary.gathered.connect(_picked_heather)
@@ -115,6 +123,13 @@ func _offer_resume() -> void:
 	lunch.hot = apiary.lit
 	_gate()
 	super()
+
+
+func _pocket_glass() -> void:
+	if days.pages.written.has(DayPages.TIDEGLASS):
+		_save()
+	else:
+		_write(DayPages.TIDEGLASS)
 
 
 func _earned(item: StringName) -> void:
@@ -169,7 +184,9 @@ func _ramble(delta: float) -> void:
 		elif not _walker.is_walking:
 			clem.face_towards(player.global_position)
 		return
-	if not _aboard() and not rowing.at_island():
+	if rowing.at_island():
+		strand.explore(delta, _walker, clem, player)
+	elif not _aboard():
 		super(delta)
 
 
@@ -462,6 +479,8 @@ func _local_action() -> String:
 		return "Inspect the boat with Clem"
 	if hull.is_repaired() and rowing.can_recall():
 		return "Call the boat over"
+	if rowing.at_island() and _beside_clem():
+		return "Talk to Clem"
 	if _at_gate():
 		return "Check the wood gate"
 	if finds.at_workbench(here):
@@ -483,6 +502,13 @@ func _use() -> void:
 		_use_boat()
 		return
 	var action: String = _local_action()
+	if rowing.at_island() and action == "Talk to Clem":
+		_walker.pause_for(2.6, player.global_position)
+		if clem.global_position.x < -46:
+			clem.head.say_now("See that blue paint? There’s a whole boat under the sand.")
+		else:
+			clem.head.say_now("Look through the arch. The waves keep filling that little pool.")
+		return
 	if not action.is_empty() and stage == Stage.BEACH:
 		if action == wreck.action():
 			var result: String = wreck.use()
@@ -689,8 +715,15 @@ func _course() -> String:
 
 
 func _arrive() -> void:
-	super()
+	if rowing.at_island():
+		safe = player.global_position
+		player.camera_rig.look_along(Vector3.FORWARD)
+		strand.next_stop = 0
+		strand.pause = 1.3
+	else:
+		super()
 	clem.set_present(true)
+	_walker.follow_ground = false
 	_rejoin(player.global_position + Vector3.RIGHT * 0.85)
 
 
@@ -823,6 +856,7 @@ func _save() -> void:
 	if not _ready_to_play or _busy:
 		return
 	book.sections["stranded"] = {"stage": stage, "hung": hung, "tin": tinderbox,
+			"shore_stop": strand.next_stop,
 			"pulled": _pulled, "homeward": _homeward,
 			"fire": apiary.record(), "slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
 	super()
@@ -858,6 +892,12 @@ func _load_checkpoint() -> bool:
 	wreck.restore_timber(_has_part(1))
 	parts.refresh(hull.repairs.fitted)
 	clem.set_present(not _aboard())
+	if rowing.at_island():
+		var stop: int = saved.get("shore_stop", 0)
+		strand.next_stop = posmod(stop, strand.STOPS.size())
+		strand.pause = 1.3
+		_walker.follow_ground = false
+		_walker.speed = 1.36
 	_gate()
 	_afternoon()
 	return true
