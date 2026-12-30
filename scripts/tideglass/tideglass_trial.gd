@@ -69,12 +69,12 @@ func _collect() -> void:
 	tick.stream = preload("res://assets/audio/ui/brass.wav")
 	_last_pitch = (_last_pitch + randi_range(1, 3)) % 4
 	tick.pitch_scale = 1.23 + _last_pitch * 0.045
-	tick.volume_db = -2.0
+	tick.volume_db = 3.0
 	add_child(tick)
 	tick.play()
 	var fade: Tween = tick.create_tween()
-	fade.tween_interval(0.055)
-	fade.tween_property(tick, "volume_db", -48.0, 0.145)
+	fade.tween_interval(0.095)
+	fade.tween_property(tick, "volume_db", -48.0, 0.12)
 	fade.tween_callback(tick.queue_free)
 	# A cluster lands together in one purse.
 	if _delay.is_stopped() and not _tuck.playing:

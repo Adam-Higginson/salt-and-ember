@@ -42,7 +42,7 @@ void fragment() {
 		vec3 tint = mix(centre, vec3(0.001,0.047,0.065), smoothstep(0.06,0.73,edge));
 		ALBEDO = tint * 0.43;
 		EMISSION = tint * 0.58 + vec3(0.53,0.94,0.91)
-				* (sky * 0.34 + pow(edge, 5.0) * 0.65 + flash * 0.4)
+				* (sky * 0.24 + pow(edge, 5.0) * 0.65 + flash * 0.4)
 				+ vec3(1.0,0.96,0.75) * sun * 1.9;
 		ROUGHNESS = 0.21;
 	}
