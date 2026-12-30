@@ -63,12 +63,12 @@ void fragment() {
 	rock *= .71 + .58*fleck;
 	// Cool chips below a pale broken ridge, flecked with ochre.
 	float face = smoothstep(.18,.52,up.y-.63*up.x+.22*(fleck-.5));
-	rock *= mix(vec3(.85,.85,.96), vec3(1.19,1.09,.94), face);
+	rock *= mix(vec3(.85,.85,.96), vec3(1.16,1.09,.99), face);
 	float moss = smoothstep(.59,.85,vein*.69+fleck*.37-.12*abs(up.y-.5));
 	rock = mix(rock,vec3(.34,.22,.047),.31*moss);
 	rock *= .61 + .39*smoothstep(.004,.025+fwidth(stratum),seam);
 	rock += vec3(.24,.21,.17)*smoothstep(.41,.68,up.y)*smoothstep(.27,.49,seam);
-	rock *= mix(vec3(.39,.5,.66),vec3(1.),smoothstep(-.62,.47,up.y-up.x*.36));
+	rock *= mix(vec3(.45,.50,.69),vec3(1.),smoothstep(-.62,.47,up.y-up.x*.36));
 	vec3 paint = sand ? COLOR.rgb * (.62 + .35 * shift + .14*noise3(p*25.)) * smoothstep(-.49,.67,p.y) : rock * COLOR.rgb;
 	// A broken wet band on the exposed chalk, touched with ochre bladderwrack.
 	if (!sand && !wood && !wrack && !pinnacle) {
@@ -85,9 +85,9 @@ void fragment() {
 		paint = mix(paint, vec3(.24,.14,.018)*(.34+1.2*salt), wash*chips*.51);
 		paint += vec3(.51,.44,.32)*wash*smoothstep(.64,.83,salt)*smoothstep(.50,.68,fleck);
 		// Thin, ragged turf over the top edges of the chalk shelves.
-		float bank = smoothstep(1.28, 2.18, p.y) * smoothstep(.3,.77,up.y);
+		float bank = smoothstep(.92, 1.96, p.y) * smoothstep(.36,.83,up.y);
 		float tufts = smoothstep(.48,.73,salt*.43 + vein*.36 + .25*fleck);
-		paint = mix(paint, vec3(.36,.265,.043) * (.36 + fleck + .43*shift), bank*tufts);
+		paint = mix(paint, vec3(.19,.18,.031) * (.36 + fleck + .43*shift), bank*tufts);
 		paint += vec3(.13,.112,.092)*smoothstep(.32,.83,up.y)*fleck*(1.-bank*tufts);
 		if (split) {
 			float bedding = p.y - .37*p.x + .19*noise3(q*1.8) + .10*salt;
@@ -107,8 +107,23 @@ void fragment() {
 		vec3 milk = mix(art, vec3(value), .47) * vec3(1.26,1.21,1.17);
 		float plane = smoothstep(-.04,.28,up.y - up.x*.91 + .14*(fleck-.5));
 		paint = milk * mix(.59,1.11,crack) * (.84 + .28*fleck);
-		paint *= mix(vec3(.51,.55,.69), vec3(1.03,1.,.94), plane);
+		paint *= mix(vec3(.67,.70,.84), vec3(1.03,1.,.94), plane);
 		paint *= mix(vec3(.67,.64,.71), vec3(1.), smoothstep(.24,1.55,p.y));
+	}
+	// Planes of pale chalk broken by narrow slanting joints. Use the same
+	// grain on both the hand-cut shelves and the imported pinnacles.
+	if (!sand && !wood && !wrack) {
+		vec3 bed = vec3(p.x-.58*p.y+.26*p.z, p.y+.38*p.z, p.z+.31*p.x);
+		float facet = noise3(bed*vec3(4.9,2.9,4.3));
+		float lip = bed.x*1.36 + .26*facet + .095*fleck;
+		float joint = abs(fract(lip)-.5);
+		float cut_width = max(.01,fwidth(lip));
+		float gap = 1.-smoothstep(.006,.018+cut_width,joint);
+		float chip = smoothstep(.5,.65,facet+.34*(fleck-.5));
+		float dry = smoothstep(.17,.87,p.y) * smoothstep(-.5,.46,up.y);
+		paint *= 1.-.67*gap*smoothstep(.27,.61,facet)*dry;
+		paint += vec3(.136,.117,.105)*chip*dry*COLOR.rgb;
+		paint *= 1.-.23*dry*(1.-smoothstep(.29,.46,facet+.22*(fleck-.5)));
 	}
 	float wet = .061 + sin(2.*TIME + p.x*2.3 + p.z)*.043 + .15 * (vein-.6);
 	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
@@ -133,6 +148,7 @@ void fragment() {
 	ALBEDO = paint;
 	ROUGHNESS = .96;
 	EMISSION = paint * (sand ? vec3(.15,.112,.074) : vec3(.24,.196,.174));
+	if (!sand && !wood && !wrack) EMISSION *= vec3(.76,.82,.97);
 	if (sand && p.y < 0.) {
 		EMISSION += paint * vec3(.046,.076,.078) * (1. - smoothstep(.34,.85,-p.y));
 	}
@@ -148,12 +164,12 @@ void light() {
 		// Pale planes facing the open sea catch warm light reflected from the shelf.
 		if (!sand && !wood && !wrack) {
 			// Soft skylight on the open planes, warmer at the edges of the ridges.
-			float exposed = smoothstep(.16,.95,up.y-.81*up.x+.12*up.z);
+			float exposed = smoothstep(-.31,.86,up.y-.79*up.x+.29*up.z);
 			float sky_fill = smoothstep(.16,.70, (INV_VIEW_MATRIX * vec4(LIGHT,0.)).y);
 			DIFFUSE_LIGHT += LIGHT_COLOR * sky_fill * exposed * (.52 + .48*ATTENUATION)
-					* vec3(.326,.261,.245) / PI;
+					* vec3(.33,.306,.36) / PI;
 			float ridge = smoothstep(.16,.86,up.y-.88*up.x+.07*up.z);
-			float bounce = ((pinnacle || split) ? 1.61 : .37) * smoothstep(.5,1.85,p.y);
+			float bounce = ((pinnacle || split) ? 1.88 : .66) * smoothstep(.5,1.85,p.y);
 			// Preserve the grain when the sun strikes the seaward face directly.
 			bounce *= 1. - .94*sun;
 			warmth *= 1. - ((pinnacle || split) ? .57 : .13)*sun;

@@ -724,6 +724,8 @@ def planting():
         def spray(p):
             if -1.15 < -p.y < 6.94 and abs(p.x-stairs_x(-p.y)) < 1.04:
                 return
+            if name == 'Blossoms' and 2.3 < -p.y < 6.2 and abs(p.x-.21*sin(-3*p.y)) < .84:
+                return
             k=len(vs)
             vs.extend((p,p+Vector((.02,0,0)),p+Vector((0,.02,0))))
             fs.append((k,k+1,k+2))
@@ -782,7 +784,7 @@ def planting():
                 x,z=rand(-2.84,1.86),rand(3.22,6.63)
                 y=ground(x,z)
                 trail=abs(x-.21*sin(3*z))
-                if trail<.76+.18*n(x,z) or y<.72+.14*n(x,z):
+                if trail<.58+.21*n(x,z) or y<.63+.19*n(x,z):
                     continue
                 p,_,_,_=bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
                 if p is None or p.z<y:
@@ -795,6 +797,21 @@ def planting():
             p,normal,_,_=rim.ray_cast(point(x,z,7),Vector((0,0,-1)))
             if p is not None and normal.z>.62 and p.z>1.05:
                 spray(p)
+        # A ribbon of coastal thrift follows the lee of the chalk fins.
+        for i in range(490 if name == 'Tufts' else 37):
+            x = rand(-5.85,-.92)
+            z = 2.68+.36*sin(1.72*x)+.07*(x+3.4)+rand(-.49,.49)
+            y = ground(x,z)
+            p,normal,_,_ = bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
+            if p is None or p.z < y:
+                spray(point(x,z,y))
+            elif normal.z > .54:
+                spray(p)
+        if name == 'Tufts':
+            for i in range(240):
+                z = rand(2.8,4.93)
+                x = .21*sin(3*z)+rand(.51,1.01)*(-1 if i%2 else 1)
+                spray(point(x,z,ground(x,z)))
         rng.setstate(steppe)
         obj=mesh(name,vs,fs)
         obj.display_type='WIRE'
