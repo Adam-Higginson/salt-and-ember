@@ -43,7 +43,7 @@ const DEPTHS: Dictionary[String, float] = {
 const DEEP: Array[String] = ["nest", "chamber"]
 ## How far into a space you must be before it takes over from the last one.
 const OVER: float = 0.5
-const WADE: float = 0.55
+const WADE: float = 0.75
 const BLENDED: Array[StringName] = [
 	&"background_color", &"ambient_light_color", &"ambient_light_energy", &"tonemap_exposure",
 	&"ssao_radius", &"ssao_intensity", &"glow_intensity", &"fog_light_color", &"fog_light_energy",
@@ -186,6 +186,7 @@ func _prepare(one: Space, title: String, at: Transform3D) -> void:
 	one.flags = flags
 	one.recorded.connect(_save)
 	add_child(one)
+	one.add_child(one.look)
 
 
 func _all() -> Array[Space]:
@@ -248,6 +249,8 @@ func _start() -> void:
 		_clem.global_position = at + ahead.cross(Vector3.UP) * 1.0
 		_clem.reset_physics_interpolation()
 		_clem.face_towards(toward)
+	if preview == "saved":
+		spaces["chamber"].set(&"has_looked", space == "chamber")
 	_blend = 1.0 if space in DEEP else 0.0
 	_show_near()
 	_tint()
@@ -323,7 +326,7 @@ func _show_near() -> void:
 	for key: String in spaces:
 		var near: bool = key in seen
 		if key == "nest" and from == "mill":
-			near = _player.global_position.y < 3.0
+			near = _player.global_position.y < 3.0 or spaces["mill"].look.is_on()
 		elif key == "mill" and from == "nest":
 			near = _player.global_position.y > -8.0
 		if riding_high:

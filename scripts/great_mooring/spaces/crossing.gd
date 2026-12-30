@@ -159,6 +159,11 @@ func tick(delta: float) -> void:
 			clem.face_towards(player.global_position)
 			var at: Vector3 = player.global_position
 			if at.y > 5.0 and at.z < 81.6 and at.z > 75.8:
+				_stage = 7
+				_wait = 0.35
+				_crack()
+		7:
+			if _wait <= 0.0:
 				_drop_bridge()
 		3:
 			clem.face_towards(player.global_position)
@@ -180,6 +185,14 @@ func tick(delta: float) -> void:
 				slide_gate(_gate, 2.9, 1.6)
 				knock(Grapple.MISS_SOUND, _gate.position, 0.0, 0.55)
 				mark("culvert")
+
+
+# One board gives first: a moment to feel it going.
+func _crack() -> void:
+	knock(Grapple.MISS_SOUND, HEAD.lerp(TAIL, 0.5), 2.0, 0.8)
+	player.camera_rig.shake(0.05, Vector3.DOWN)
+	var board: StaticBody3D = _planks[_planks.size() / 2]
+	create_tween().tween_property(board, "position:y", board.position.y - 0.1, 0.12)
 
 
 func _drop_bridge() -> void:

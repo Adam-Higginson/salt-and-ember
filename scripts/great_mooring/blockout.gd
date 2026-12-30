@@ -57,10 +57,12 @@ var _groups: Dictionary[Color, Array] = {}
 var _wet_surfaces: Dictionary[String, StandardMaterial3D] = {}
 var _kit: Dictionary[String, PackedScene] = {}
 var _solid: StaticBody3D
+var _built: bool = false
 
 
 func _ready() -> void:
 	build()
+	_built = true
 	if _solid:
 		add_child(_solid)
 	for color: Color in _groups:
@@ -100,7 +102,7 @@ func barrier(at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY) -> void:
 		_solid = StaticBody3D.new()
 		# Joins the room once it is whole: every shape added to a body already in the
 		# world makes the physics rebuild all of it.
-		if is_node_ready():
+		if _built:
 			add_child(_solid)
 	var shape: BoxShape3D = BoxShape3D.new()
 	shape.size = size

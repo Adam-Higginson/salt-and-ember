@@ -102,6 +102,8 @@ func use(label: String) -> bool:
 
 ## Holds the aim on a ring until the hook has it, and fires.
 func hook_ring(at: Callable, what: String) -> bool:
+	if not await until(func() -> bool: return player.controls_enabled, "a free hand"):
+		return false
 	var before: Vector3 = player.global_position
 	var ring: Vector3
 	runner.simulate_action_press("lock_on")

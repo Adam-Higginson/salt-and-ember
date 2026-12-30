@@ -154,7 +154,8 @@ func _maw() -> void:
 	relief(Vector3(0, 0, -0.43), [Vector2(-2.65, 3.78), Vector2(-2.31, 4.19),
 		Vector2(0, 4.27), Vector2(2.25, 4.19), Vector2(2.54, 3.75), Vector2(0, 3.89)], 2, ridge)
 	drum(SPOUT, 0.48, 1.4, IRON, Vector3.BACK)
-	hoop(SPOUT + Vector3.BACK * 0.7, 0.52, 0.16, GOLD, Vector3.BACK)
+	# Dark iron: a gold ring here would look like one to hook.
+	hoop(SPOUT + Vector3.BACK * 0.7, 0.52, 0.2, IRON, Vector3.BACK)
 	drum(SPOUT + Vector3.BACK * 0.72, 0.35, 0.04, Color("11161c"), Vector3.BACK)
 	for s: float in [-1, 1]:
 		relief(Vector3(0, 0, -0.55), [Vector2(s * 2.13, -1), Vector2(s * 2.1, 3.48),

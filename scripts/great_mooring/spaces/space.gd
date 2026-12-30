@@ -6,6 +6,7 @@ const Map = preload("res://scripts/great_mooring/map_data.gd")
 const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
 const Room = preload("res://scripts/great_mooring/room.gd")
+const Look = preload("res://scripts/great_mooring/spaces/look.gd")
 const THICK: float = 0.5
 const DOOR_HEIGHT: float = 4.5
 
@@ -18,6 +19,8 @@ var pool_frame: Transform3D = Transform3D.IDENTITY
 ## Below this height in island metres, you are put back on the last safe floor.
 var fall_line: float = -INF
 var _bound: bool = false
+## The camera for a look at what something here has just done.
+var look: Look = Look.new()
 
 
 ## Each physics tick, whether or not the player is here.

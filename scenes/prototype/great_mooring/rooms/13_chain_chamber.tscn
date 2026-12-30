@@ -49,7 +49,11 @@ roughness = 1.0
 
 [sub_resource type="BoxMesh" id="BedMesh"]
 material = SubResource("BedMaterial")
-size = Vector3(26, 3, 17)
+size = Vector3(14.6, 3, 17)
+
+[sub_resource type="BoxMesh" id="FarBedMesh"]
+material = SubResource("BedMaterial")
+size = Vector3(1.8, 3, 17)
 
 [sub_resource type="Gradient" id="SoftDot"]
 offsets = PackedFloat32Array(0, 1)
@@ -215,8 +219,13 @@ mesh = SubResource("WaterMesh")
 
 [node name="Bed" type="MeshInstance3D" parent="."]
 editor_description = "What shows between the paving stones."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.62, 8.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.7, -1.62, 8.4)
 mesh = SubResource("BedMesh")
+
+[node name="FarBed" type="MeshInstance3D" parent="."]
+editor_description = "The same, beyond the gap."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.1, -1.62, 8.4)
+mesh = SubResource("FarBedMesh")
 
 [node name="Effects" type="Node3D" parent="."]
 
@@ -485,7 +494,7 @@ tint = Color(0.8, 0.66, 0.7, 1)
 shadow = false
 
 [node name="Cliff18" type="Node3D" parent="Rock"]
-transform = Transform3D(-0.6348, -0.1922, -0.7484, -0.0086, 0.9703, -0.2419, 0.7726, -0.1471, -0.6176, 19.2502, 20.1143, 4.0199)
+transform = Transform3D(-0.6348, -0.1922, -0.7484, -0.0086, 0.9703, -0.2419, 0.7726, -0.1471, -0.6176, 21.2502, 20.1143, 4.0199)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
 size = Vector3(15.5, 17, 5)
@@ -995,21 +1004,21 @@ size = Vector3(8, 6, 7)
 tint = Color(1.35, 1.14, 1.14, 1)
 
 [node name="Boulder3" type="Node3D" parent="Rock"]
-transform = Transform3D(0.2588, 0, -0.9659, 0, 1, 0, 0.9659, 0, 0.2588, 15.2, 3.4, 5.6)
+transform = Transform3D(0.2588, 0, -0.9659, 0, 1, 0, 0.9659, 0, 0.2588, 17.2, 3.4, 5.6)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
 size = Vector3(8, 10, 8)
 tint = Color(1.35, 1.14, 1.14, 1)
 
 [node name="Boulder4" type="Node3D" parent="Rock"]
-transform = Transform3D(-0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, -0.342, 16.6, 2, 12.5)
+transform = Transform3D(-0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, -0.342, 15, 2, 10.2)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
-size = Vector3(8, 8, 7)
+size = Vector3(5.5, 8, 4.6)
 tint = Color(1.35, 1.14, 1.14, 1)
 
 [node name="Boulder5" type="Node3D" parent="Rock"]
-transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, 13.4, 4.6, -2.6)
+transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, 13.4, 4.6, -3.8)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
 size = Vector3(9, 12, 5)
@@ -1051,10 +1060,10 @@ size = Vector3(10, 15, 4)
 tint = Color(1, 0.82, 0.74, 1)
 
 [node name="Behind4" type="Node3D" parent="Rock"]
-transform = Transform3D(-1, 0, 0, 0, 0.9945, -0.1045, -0, -0.1045, -0.9945, 13, 5, 20.4)
+transform = Transform3D(-1, 0, 0, 0, 0.9945, -0.1045, -0, -0.1045, -0.9945, 10.2, 5, 20.4)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
-size = Vector3(10, 15, 4)
+size = Vector3(9, 15, 4)
 tint = Color(1, 0.82, 0.74, 1)
 
 [node name="Side1" type="Node3D" parent="Rock"]
@@ -1106,10 +1115,10 @@ tint = Color(0.8, 0.66, 0.7, 1)
 shadow = false
 
 [node name="Side7" type="Node3D" parent="Rock"]
-transform = Transform3D(-0.1181, -0.1251, -0.9851, -0.0343, 0.992, -0.1219, 0.9924, 0.0194, -0.1215, 18.6, 4.5, 15.5)
+transform = Transform3D(-0.1181, -0.1251, -0.9851, -0.0343, 0.992, -0.1219, 0.9924, 0.0194, -0.1215, 18.2, 4.5, 9.4)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
-size = Vector3(11, 17, 4)
+size = Vector3(7, 17, 4)
 tint = Color(1, 0.82, 0.74, 1)
 shadow = false
 
@@ -1154,21 +1163,21 @@ tint = Color(0.8, 0.6, 0.72, 1)
 shadow = false
 
 [node name="Fern1" type="Node3D" parent="Green"]
-transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 8.2, 0.7, 15.6)
+transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 3.4, 0.7, 16.3)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/fern.glb"
 size = Vector3(2.2, 1.8, 2.2)
 tint = Color(0.75, 0.72, 0.55, 1)
 
 [node name="Fern2" type="Node3D" parent="Green"]
-transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, -5.4, 0.7, 16.2)
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, -2.4, 0.7, 16.4)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/fern.glb"
 size = Vector3(1.9, 1.5, 1.9)
 tint = Color(0.75, 0.72, 0.55, 1)
 
 [node name="Brow1" type="Node3D" parent="Rock"]
-transform = Transform3D(0.9976, 0.0698, 0, -0.0698, 0.9976, 0, 0, 0, 1, 11.2, 8.2, 0.6)
+transform = Transform3D(0.9976, 0.0698, 0, -0.0698, 0.9976, 0, 0, 0, 1, 11.2, 8.2, -3.4)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
 size = Vector3(11, 6, 6)
@@ -1306,28 +1315,28 @@ size = Vector3(15, 8, 4)
 tint = Color(0.92, 0.78, 0.72, 1)
 
 [node name="Root5" type="Node3D" parent="Roots"]
-transform = Transform3D(-0.2289, -0.2542, -0.9397, -0.7431, 0.6691, 0, 0.6288, 0.6983, -0.342, 14.5, 10.5, 2.5)
+transform = Transform3D(-0.2289, -0.2542, -0.9397, -0.7431, 0.6691, 0, 0.6288, 0.6983, -0.342, 15.5, 10.5, 2.5)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/root.glb"
 size = Vector3(9, 5, 3)
 tint = Color(0.92, 0.78, 0.72, 1)
 
 [node name="Fern3" type="Node3D" parent="Green"]
-transform = Transform3D(0.953, 0, -0.3031, 0, 1, 0, 0.3031, 0, 0.953, -9.6, 0.75, 8.6)
+transform = Transform3D(0.953, 0, -0.3031, 0, 1, 0, 0.3031, 0, 0.953, -11, 0.75, 13.2)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/fern.glb"
 size = Vector3(2.4, 1.92, 2.4)
 tint = Color(0.75, 0.72, 0.55, 1)
 
 [node name="Fern4" type="Node3D" parent="Green"]
-transform = Transform3D(-0.9843, 0, -0.1766, 0, 1, 0, 0.1766, 0, -0.9843, -10.6, 0.8, 5.6)
+transform = Transform3D(-0.9843, 0, -0.1766, 0, 1, 0, 0.1766, 0, -0.9843, -11.4, 0.8, 9.4)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/fern.glb"
 size = Vector3(1.9, 1.52, 1.9)
 tint = Color(0.75, 0.72, 0.55, 1)
 
 [node name="Fern5" type="Node3D" parent="Green"]
-transform = Transform3D(0.6049, 0, 0.7963, 0, 1, 0, -0.7963, 0, 0.6049, -9.9, 0.5, 2.2)
+transform = Transform3D(0.6049, 0, 0.7963, 0, 1, 0, -0.7963, 0, 0.6049, -11.3, 0.5, 1.1)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/fern.glb"
 size = Vector3(1.5, 1.2, 1.5)
@@ -1348,7 +1357,7 @@ size = Vector3(1, 0.8, 1)
 tint = Color(0.75, 0.72, 0.55, 1)
 
 [node name="Fern8" type="Node3D" parent="Green"]
-transform = Transform3D(-0.9844, 0, -0.1757, 0, 1, 0, 0.1757, 0, -0.9844, -6.4, 0.3, 0.7)
+transform = Transform3D(-0.9844, 0, -0.1757, 0, 1, 0, 0.1757, 0, -0.9844, -3.1, 0.3, 0.8)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/fern.glb"
 size = Vector3(0.9, 0.72, 0.9)
@@ -1362,7 +1371,7 @@ size = Vector3(2.2, 1.76, 2.2)
 tint = Color(0.75, 0.72, 0.55, 1)
 
 [node name="Fern10" type="Node3D" parent="Green"]
-transform = Transform3D(0.6534, 0, -0.757, 0, 1, 0, 0.757, 0, 0.6534, 13, 8.7, 4.4)
+transform = Transform3D(0.6534, 0, -0.757, 0, 1, 0, 0.757, 0, 0.6534, 14.4, 8.7, 4.4)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/fern.glb"
 size = Vector3(2.4, 1.92, 2.4)
@@ -1404,14 +1413,14 @@ size = Vector3(4.5, 2.2, 2.4)
 tint = Color(0.8, 0.78, 0.5, 1)
 
 [node name="Ivy4" type="Node3D" parent="Green"]
-transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 8, 5.3, 1.9)
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 6.1, 5.3, 1.9)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/crossmoss.glb"
 size = Vector3(2.8, 1.7, 1.2)
 tint = Color(0.8, 0.78, 0.5, 1)
 
 [node name="Ivy5" type="Node3D" parent="Green"]
-transform = Transform3D(0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, 0.342, 13, 7.4, 3)
+transform = Transform3D(0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, 0.342, 14.6, 7.4, 3)
 script = ExtResource("piece")
 model = "res://assets/third_party/tripo/great_mooring/crossmoss.glb"
 size = Vector3(4, 2.4, 3)

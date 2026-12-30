@@ -17,6 +17,8 @@ var _sunk: MeshInstance3D
 var _clem_on: bool = false
 var _free: bool = false
 var _turning: float = 0.0
+## The wheel pressed again while one was still going round, or none.
+var _queued: int = -1
 
 
 func build() -> void:
@@ -98,8 +100,15 @@ func tick(delta: float) -> void:
 		follow = false
 		send_clem([to_global(PLATE + Vector3(-1.0, 0, 0.6)), to_global(PLATE)])
 	for i: int in 2:
-		if not use(WHEELS[i] + Vector3.BACK * 0.6, "Turn", 1.9) or _turning > 0.0:
+		var asked: bool = use(WHEELS[i] + Vector3.BACK * 0.6, "Turn", 1.9)
+		if _turning > 0.0:
+			# A press while it is still going round is kept for when it stops.
+			if asked and _free:
+				_queued = i
 			continue
+		if not asked and _queued != i:
+			continue
+		_queued = -1
 		if _free:
 			_turn(i)
 		else:

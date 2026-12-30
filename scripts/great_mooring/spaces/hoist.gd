@@ -24,17 +24,27 @@ var _goal: float = TOP
 var _level: float = TOP
 var _shut: bool = true
 var _boarding: float = 0.0
+# Just ridden: nothing offers the way back until they have stepped off.
+var _fresh: bool = false
+var _ride: Camera3D
 
 
 func build() -> void:
 	_deck = float_deck(Vector3(SHAFT.x, TOP, SHAFT.z), Vector3(2.9, 0.3, 2.9))
 	_rails(_deck, true)
+	# Rides along above and behind, so the hall opens round the twins as they rise.
+	_ride = Camera3D.new()
+	_ride.fov = 74.0
+	_deck.add_child(_ride)
+	_ride.position = Vector3(-1.3, 3.3, 0.0)
+	_ride.basis = Basis.looking_at(Vector3(2.4, -2.0, 0))
 	# Closed walls through the rock, so the lit hall comes as a surprise.
 	for side: float in [-1.0, 1.0]:
 		mass(SHAFT + Vector3(side * 1.6, DOOR_TOP, -1.85), SHAFT + Vector3(side * 1.85, 2.5, 1.85), DARK)
 		mass(SHAFT + Vector3(-1.85, DOOR_TOP, side * 1.6), SHAFT + Vector3(1.85, 2.5, side * 1.85), DARK)
 		for back: float in [-1.0, 1.0]:
-			block(SHAFT + Vector3(side * 1.72, 0.7, back * 1.72), Vector3(0.24, 19.6, 0.24), IRON)
+			block(SHAFT + Vector3(side * 1.72, 0.7, back * 1.72), Vector3(0.12, 19.6, 0.12), IRON)
+	_headframe()
 	mass(SHAFT + Vector3(-1.6, -9.4, -1.6), SHAFT + Vector3(1.6, -9.3, 1.6), DARK)
 	block(SHAFT + Vector3.UP * 10.4, Vector3(3.8, 0.3, 3.8), IRON)
 	drum(SHAFT + Vector3.UP * 10.0, 0.5, 0.3, GOLD, Vector3.BACK)
@@ -52,6 +62,30 @@ func build() -> void:
 	_call = lever(CALL)
 	_lamp(SHAFT + Vector3(-2.2, FOOT + 2.5, 1.95), 8)
 	_lamp(SHAFT + Vector3(1.45, TOP + 2.6, -1.5), 8)
+
+
+# In the chamber the shaft comes out of a hanging shoulder of rock, on oak props.
+func _headframe() -> void:
+	# It stops short of the floor of the well above.
+	for side: Vector3 in [Vector3.LEFT, Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT]:
+		var axes: Basis = Basis.looking_at(-side, Vector3.UP)
+		for i: int in 3:
+			var high: float = 5.4 + 0.7 * sin(i * 3.1 + side.x * 2.0 + side.z)
+			var rock: Vector3 = SHAFT + side * 2.55 + axes.x * (i - 1) * 1.5
+			rock.y = DOOR_TOP - 0.25 * absf(sin(i * 5.0 + side.z)) + high * 0.5
+			fit(MODEL_BASALT, rock, Vector3(1.9, high, 1.3), axes * Basis(Vector3.UP, PI * (i % 2)))
+		if side != Vector3.RIGHT:
+			moss(SHAFT + side * 3.1 + axes.x * 0.6 + Vector3.UP * (DOOR_TOP + 0.5), 2.2, 0.9,
+					Basis.looking_at(-side, Vector3.UP))
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			var post: Vector3 = SHAFT + Vector3(x * 1.86, -7.0, z * 1.86)
+			if not fit(MODEL_OAK, post, Vector3(0.62, 4.2, 0.62)):
+				block(post, Vector3(0.42, 4.2, 0.42), OAK)
+			block(post + Vector3.DOWN * 1.75, Vector3(0.66, 0.24, 0.66), IRON)
+	for side: float in [-1.0, 1.0]:
+		block(SHAFT + Vector3(side * 1.86, DOOR_TOP - 0.1, 0), Vector3(0.44, 0.44, 4.4), OAK)
+		block(SHAFT + Vector3(0, DOOR_TOP - 0.1, side * 1.86), Vector3(4.4, 0.44, 0.44), OAK)
 
 
 # Low rails round the deck that hold the riders in while it moves.
@@ -121,6 +155,8 @@ func _arrive() -> void:
 	for shape: CollisionShape3D in _guard:
 		shape.set_deferred(&"disabled", true)
 	knock(Grapple.MISS_SOUND, _deck.position, 0.0, 0.6)
+	_let_go()
+	_fresh = is_aboard(player)
 	if _goal == TOP:
 		_set_grille(true, 0.7)
 	if has_clem:
@@ -129,6 +165,16 @@ func _arrive() -> void:
 		mark("clem_back")
 	if done("clem_back"):
 		companion.join()
+
+
+func _let_go() -> void:
+	if player.camera_rig.held_shot() == _ride:
+		player.camera_rig.release_shot()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(player) and player.camera_rig.held_shot() == _ride:
+		player.camera_rig.release_shot(true)
 
 
 func _set_grille(open: bool, seconds: float) -> void:
@@ -149,8 +195,10 @@ func offer(room: Node3D) -> void:
 				and space.use(space.to_local(_gate_side() + Vector3.UP * 0.02), "Open", 2.2):
 			_rattle()
 		return
+	if not is_aboard(player):
+		_fresh = false
 	if is_aboard(player):
-		if done("chain") and space.use(space.to_local(player.global_position),
+		if done("chain") and not _fresh and space.use(space.to_local(player.global_position),
 				"Ride up" if low else "Ride down"):
 			_boarding = 2.5
 			if space.follow:
@@ -188,6 +236,8 @@ func _move(goal: float) -> void:
 	knock(Grapple.CHAIN_SOUND, _deck.position, 0.0, 0.7)
 	if goal == FOOT:
 		_set_grille(false, 0.5)
+	if is_aboard(player) and player.camera_rig.held_shot() == null:
+		player.camera_rig.hold_shot(_ride)
 	for shape: CollisionShape3D in _guard:
 		shape.set_deferred(&"disabled", false)
 

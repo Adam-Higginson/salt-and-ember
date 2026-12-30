@@ -1,0 +1,90 @@
+extends Camera3D
+## A short look at what a machine has just done. The player stands still for it, so
+## nobody walks off a ledge unseeing, and any fresh press or push gives it back.
+## A stick that was already held when it began doesn't count.
+
+## Too soon to be an answer to what's on screen.
+const GRACE: float = 0.25
+
+var _player: Player3D
+var _shot: Node3D
+var _left: float = 0.0
+var _age: float = 0.0
+var _let_go: bool = false
+var _cut: Tween
+
+
+## Looks at [param at] from [param from], both in the world.
+func at_work(player: Player3D, from: Vector3, at: Vector3, seconds: float) -> bool:
+	if not _may_begin(player):
+		return false
+	_place(from, at)
+	return hold(player, self, seconds, true)
+
+
+## Cuts to a second view, [param after] seconds into this one.
+func then(after: float, from: Vector3, at: Vector3) -> void:
+	_cut = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_cut.tween_interval(after)
+	_cut.tween_callback(_place.bind(from, at))
+
+
+## Holds a camera that somebody else moves.
+func hold(player: Player3D, shot: Node3D, seconds: float, cut: bool = false) -> bool:
+	if not _may_begin(player):
+		return false
+	_player = player
+	_shot = shot
+	_left = seconds
+	_age = 0.0
+	_let_go = false
+	_player.controls_enabled = false
+	_player.camera_rig.hold_shot(shot, cut)
+	return true
+
+
+func is_on() -> bool:
+	return _shot != null
+
+
+func finish(cut: bool = false) -> void:
+	if _cut:
+		_cut.kill()
+		_cut = null
+	if _shot == null:
+		return
+	if is_instance_valid(_player):
+		_player.controls_enabled = true
+		if _player.camera_rig.held_shot() == _shot:
+			_player.camera_rig.release_shot(cut)
+	_shot = null
+
+
+func _place(from: Vector3, at: Vector3) -> void:
+	fov = 62.0
+	top_level = true
+	global_transform = Transform3D(Basis.looking_at(at - from), from)
+	reset_physics_interpolation()
+
+
+func _may_begin(player: Player3D) -> bool:
+	return _shot == null and player.controls_enabled and player.camera_rig.held_shot() == null
+
+
+func _physics_process(delta: float) -> void:
+	if _shot == null:
+		return
+	_age += delta
+	_left -= delta
+	var pushed: bool = Input.get_vector(&"move_left", &"move_right", &"move_up",
+			&"move_down").length() > 0.4
+	_let_go = _let_go or not pushed
+	var asked: bool = _let_go and pushed
+	for press: StringName in [&"interact", &"ui_accept", &"jump", &"lock_on"]:
+		asked = asked or Input.is_action_just_pressed(press)
+	if _left <= 0.0 or asked and _age > GRACE:
+		finish()
+
+
+func _exit_tree() -> void:
+	finish(true)

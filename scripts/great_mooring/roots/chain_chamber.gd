@@ -39,7 +39,8 @@ var _height: int = 0
 var _turn: Tween
 ## Clem has the right lever: 1 on the way, 2 holding it.
 var _clem_hold: int = 0
-var _looked: bool = false
+## The first look up the chain comes once, on walking in. A save made here has had it.
+var has_looked: bool = false
 var _capstan: Node3D
 var _turning: bool = false
 var _queued_turn: bool = false
@@ -118,9 +119,23 @@ func build() -> void:
 		_jaws.append(jaw)
 		_lever(LEFT if i == 0 else RIGHT, side)
 	_windlass()
+	_shaft_rock()
 	_make_chain()
 	for place: Node in $Lamps.get_children():
 		_lamp((place as Node3D).position, 9, 1.9)
+
+
+# The hoist's shaft goes on up as a pillar of rock, so its top stays a surprise.
+func _shaft_rock() -> void:
+	for side: Vector3 in [Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var axes: Basis = Basis.looking_at(-side, Vector3.UP)
+		for i: int in 6:
+			var course: int = i / 2
+			var high: float = 7.6 + 0.5 * sin(i * 3.7 + side.x)
+			var at: Vector3 = Vector3(10, 11.5 + course * 6.4, 2) + side * (2.75 + 0.3 * sin(i * 2.3)) \
+					+ axes.x * (1.3 if i % 2 else -1.3)
+			if not fit(MODEL_BASALT, at, Vector3(3.2, high, 1.7), axes * Basis(Vector3.UP, PI * (i % 2))):
+				block(at, Vector3(3.0, high, 1.5), SLATE, axes)
 
 
 # Old paving, each stone settled its own way over one flat collision plane.
@@ -129,9 +144,7 @@ func _floor() -> void:
 	barrier(Vector3(12.0 - near_side * 0.5, -0.6, DEPTH * 0.5), Vector3(near_side, 1.2, DEPTH))
 	var far_side: float = GAP.x + 12.0
 	barrier(Vector3(far_side * 0.5 - 12.0, -0.6, DEPTH * 0.5), Vector3(far_side, 1.2, DEPTH))
-	for edge: float in [GAP.x, GAP.y]:
-		var out: float = -0.2 if edge == GAP.x else 0.2
-		block(Vector3(edge + out, -0.8, DEPTH * 0.5), Vector3(0.4, 1.4, DEPTH), DARK)
+	_drop()
 	var row: int = 0
 	var z: float = 0.0
 	while z < DEPTH:
@@ -143,16 +156,37 @@ func _floor() -> void:
 			var turn: Basis = Basis(Vector3.UP, 0.022 * sin(row * 7.0 + col * 5.0)
 					+ PI * ((row + col) % 2))
 			var sunk: float = 0.03 * absf(sin(row * 3.3 + col * 8.1))
-			var middle: float = x + wide * 0.5
-			var over: bool = x + wide > GAP.x + 0.2 and x < GAP.y - 0.2
-			if not over and not fit(MODEL_SLAB, Vector3(middle, -0.09 - sunk, z + deep * 0.5),
-					Vector3(wide - 0.05, 0.2, deep - 0.05), turn):
-				block(Vector3(middle, -0.1, z + deep * 0.5), Vector3(wide - 0.05, 0.2, deep - 0.05),
-						STONE)
+			# Stones at the gap are cut short, some a little shorter than others.
+			var worn: float = 0.16 * absf(sin(row * 5.3))
+			for side: Vector2 in [Vector2(-14, GAP.x + worn), Vector2(GAP.y - worn, 14)]:
+				var from: float = maxf(x, side.x)
+				var length: float = minf(x + wide, side.y) - from
+				var middle: Vector3 = Vector3(from + length * 0.5, -0.1, z + deep * 0.5)
+				if length > 0.2 and not fit(MODEL_SLAB, middle + Vector3.UP * (0.01 - sunk),
+						Vector3(length - 0.05, 0.2, deep - 0.05), turn):
+					block(middle, Vector3(length - 0.05, 0.2, deep - 0.05), STONE)
 			x += wide
 			col += 1
 		z += deep
 		row += 1
+
+
+# The gap goes down a long way, with the light of the deep at the bottom of it.
+func _drop() -> void:
+	for i: int in 7:
+		var z: float = 1.0 + i * 2.6
+		for edge: float in [GAP.x, GAP.y]:
+			var out: float = -1.0 if edge == GAP.x else 1.0
+			var high: float = 10.0 + 1.6 * sin(i * 2.9 + edge)
+			var rock: Vector3 = Vector3(edge + out * (0.86 - 0.12 * sin(i * 4.7)), -0.2 - high * 0.5, z)
+			if not fit(MODEL_BASALT, rock, Vector3(1.9, high, 3.0),
+					Basis(Vector3.UP, PI * (i % 2))):
+				block(rock, Vector3(1.8, high, 2.7), SLATE if i % 2 == 0 else DARK)
+	block(Vector3((GAP.x + GAP.y) * 0.5, -6.2, DEPTH + 0.6), Vector3(7, 12, 1), DARK)
+	for z: float in [1.5, 7.0, 12.5]:
+		lamp(Vector3((GAP.x + GAP.y) * 0.5, -5.0, z), Color("2fc4cf"), 8.0, 3.4)
+	haze(Vector3((GAP.x + GAP.y) * 0.5, -5.6, 8.0), Vector2(5.4, 18), 0.8,
+			Basis(Vector3.RIGHT, -PI * 0.5))
 
 
 # A low broken kerb, so nothing hides the drop or the foot of the chain.
@@ -212,21 +246,22 @@ func _windlass() -> void:
 
 
 func arrived() -> void:
-	if _looked or done("clem_back"):
+	if has_looked or done("clem_back"):
 		return
-	_looked = true
+	has_looked = true
 	# Low, so the chain stands over the player from the first step.
 	player.camera_rig.pitch = deg_to_rad(3.0)
 	_look_up()
 
 
-## The first sight of the chain. The player keeps control: any move or press
-## takes the camera straight back, and still does what it was for.
+## The first sight of the chain. They stand and look, and any fresh press or push
+## gives the camera straight back.
 func _look_up() -> void:
-	var rig: CameraRig = player.camera_rig
 	var settled: Vector3 = _view.rotation
 	_view.rotation.x = settled.x + deg_to_rad(29.0)
-	rig.hold_shot(_view, true)
+	if not look.hold(player, _view, 4.2, true):
+		_view.rotation = settled
+		return
 	_tilt = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tilt.tween_interval(0.5)
 	_tilt.tween_property(_view, "rotation:x", settled.x, 2.9) \
@@ -239,14 +274,13 @@ func _end_look() -> void:
 	if _tilt:
 		_tilt.kill()
 		_tilt = null
-	if _is_looking():
-		player.camera_rig.release_shot()
+	look.finish()
 
 
 ## Steps back while the lanterns climb, with the same way out as the arrival.
 func _look_round(seconds: float) -> void:
 	_end_look()
-	player.camera_rig.hold_shot(_answer)
+	look.hold(player, _answer, seconds + 1.2)
 	_tilt = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tilt.tween_property(_answer, "rotation:x", _answer.rotation.x + deg_to_rad(11.0), seconds) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -254,25 +288,8 @@ func _look_round(seconds: float) -> void:
 	_tilt.tween_callback(_end_look)
 
 
-func _is_looking() -> bool:
-	return player.camera_rig.held_shot() in [_view, _answer]
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(player) and _is_looking():
-		player.camera_rig.release_shot(true)
-
-
-func _wants_control() -> bool:
-	if Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down").length() > 0.2:
-		return true
-	return player.camera_rig.is_steered() \
-			or Input.is_action_just_pressed(&"interact") \
-			or Input.is_action_just_pressed(&"ui_accept")
-
-
 func tick(_delta: float) -> void:
-	if _tilt and _wants_control():
+	if _tilt and not look.is_on():
 		_end_look()
 	# Clem keeps to the near side: the gap is the player's to cross.
 	follow = done("clem_back") and _clem_hold == 0 and here().x > GAP.y
@@ -283,6 +300,8 @@ func tick(_delta: float) -> void:
 	if done("chain"):
 		return
 	if _height < STEPS:
+		if use(LEFT + Vector3.BACK * 0.6, "Pull"):
+			_rattle()
 		_wind()
 		return
 	if _clem_hold == 0 and not (_turn and _turn.is_running()):
@@ -296,9 +315,18 @@ func tick(_delta: float) -> void:
 			clem.face_towards(to_global(LEFT))).set_delay(0.9)
 	if use(LEFT + Vector3.BACK * 0.6, "Pull"):
 		if _clem_hold < 2:
+			_rattle()
 			return
 		_seat_jaws(true)
 		mark("chain")
+
+
+# The jaws won't come until the collar is up and the other lever is held.
+func _rattle() -> void:
+	var shake: Tween = create_tween()
+	for turn: float in [-0.42, -0.62, -0.5, -0.55]:
+		shake.tween_property(_handles[0], "rotation:x", turn, 0.06)
+	knock(Grapple.MISS_SOUND, LEFT, -4.0, 1.3)
 
 
 func _wind() -> void:

@@ -172,7 +172,9 @@ func _cradle_works() -> void:
 	_arm.transform = Transform3D(Basis(Vector3.UP, WHEEL_YAW), WHEEL)
 	add_child(_arm)
 	for a: float in [LANE - 1.0, LANE + 0.95]:
-		chunk(_arm, Vector3(0, -3.0, a), Vector3(0.34, 11.0, 0.24), OAK)
+		# In lengths, so only what is right in front of the rider's camera fades.
+		for i: int in 10:
+			_fade(chunk(_arm, Vector3(0, -7.95 + i * 1.1, a), Vector3(0.34, 1.1, 0.24), OAK), 2.6)
 	chunk(_arm, Vector3(0, 2.7, LANE), Vector3(1.5, 1.3, 1.6), IRON)
 	drum(Vector3(0, -ARM, LANE), 0.09, 2.5, IRON, Vector3.BACK, _arm)
 	_cradle = float_deck(Vector3.ZERO, Vector3(3.4, 0.3, 2.3))
@@ -181,14 +183,19 @@ func _cradle_works() -> void:
 		for z: float in [-1.05, 1.05]:
 			var post: MeshInstance3D = piece(Vector3(0.05, 3.0, 0.05), IRON,
 					Vector3(x * 0.55, 1.4, z), _cradle)
-			# Fades out of the way when the camera comes up behind the rider.
-			post.visibility_range_begin = 2.6
-			post.visibility_range_begin_margin = 0.8
-			post.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			_fade(post, 2.6)
 			post.rotation.z = signf(x) * 0.55
 	_cradle_ring = GoldRing.make(Vector3(0, 2.3, 0), Vector3.ZERO, Vector3.LEFT, 5.0) as GoldRing
 	_cradle.add_child(_cradle_ring)
+	_fade(_cradle_ring.get_node(^"Band") as GeometryInstance3D, 3.0)
 	_place_cradle()
+
+
+# Fades out of the way when the camera comes up behind the rider.
+func _fade(view: GeometryInstance3D, nearest: float) -> void:
+	view.visibility_range_begin = nearest
+	view.visibility_range_begin_margin = 0.8
+	view.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
 func _loft() -> void:
@@ -256,7 +263,7 @@ func is_together() -> bool:
 func start() -> void:
 	_feed_wheel()
 	_wheel.restored_preview = true
-	slide_gate(_east, 4.2, 7.0)
+	slide_gate(_east, 4.2, 5.0)
 	var sink: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	sink.tween_property(_pool, "position:y", POOL_TOP, 11.0)
 	sink.tween_callback(_drained)
@@ -311,8 +318,13 @@ func _is_in_loft() -> bool:
 
 
 func run(delta: float) -> void:
-	if done("sluices") and _stream == null:
+	# The hall wakes as the player comes out into it, so nobody misses it.
+	if done("sluices") and _stream == null and _is_in_hall():
 		start()
+		if look.at_work(player, to_global(on_walk(SLUICE_WAY + 0.35, 17.0) + Vector3.UP * 4.0),
+				to_global(WHEEL), 5.0):
+			look.then(2.0, to_global(on_walk(EAST_WAY + 0.2, 12.5) + Vector3.UP * 3.0),
+					to_global(on_walk(EAST_WAY, 21.0) + Vector3.UP * 2.0))
 	if done("sluices"):
 		_turn_cradle(delta)
 	if is_together() or not done("culvert"):
@@ -324,10 +336,16 @@ func run(delta: float) -> void:
 		_keep_pace()
 
 
+func _is_in_hall() -> bool:
+	var at: Vector3 = here()
+	return Vector2(at.x, at.z).length() < 20.6 and at.y > -8.0
+
+
 func _turn_cradle(delta: float) -> void:
 	# It rests at the bottom and at the loft, for a hook on its way, and it stays at
 	# the loft for as long as somebody up there needs it to come down again.
-	var hauling: bool = launcher != null and launcher.is_flying()
+	var hauling: bool = launcher != null and (launcher.is_flying()
+			or launcher.is_aiming() and is_aboard())
 	if _rest > 0.0:
 		_cradle_ring.set_lit(true)
 		if not hauling:
@@ -340,7 +358,8 @@ func _turn_cradle(delta: float) -> void:
 		return
 	_cradle_ring.set_lit(false)
 	var before: float = _turned
-	_turned += delta * PACE
+	# With nobody to carry it is lighter, and comes round again sooner.
+	_turned += delta * PACE * (1.0 if is_aboard() or _is_in_loft() else 2.0)
 	if before < LOW_STOP and _turned >= LOW_STOP:
 		_turned = LOW_STOP
 		_rest = PAUSE
@@ -421,6 +440,8 @@ func tick(_delta: float) -> void:
 		_open_below(1.8)
 		mark("loft")
 		_lowering = true
+		look.at_work(player, to_global(on_walk(STAIR_WAY + 0.1, 10.5) + Vector3.UP * -4.0),
+				to_global(on_walk(STAIR_WAY, 17.0) + Vector3.UP * (LOW + 2.2)), 3.4)
 
 
 func _open_below(seconds: float) -> void:
