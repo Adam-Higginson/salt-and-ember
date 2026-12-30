@@ -306,7 +306,7 @@ func _process(_delta: float) -> void:
 		return
 	var skin: Array[Node] = body.find_children("*", "GeometryInstance3D", true, false)
 	if not skin.is_empty():
-		body.visible = (skin[0] as GeometryInstance3D).transparency < 0.2
+		body.visible = (skin[0] as GeometryInstance3D).transparency < 0.01
 		_clem_lamp.show_case(body.visible)
 
 
