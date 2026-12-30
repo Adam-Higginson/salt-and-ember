@@ -6,7 +6,8 @@ const STEPS: Dictionary[String, Array] = {
 	"mill": ["mill_shutter_disturbed"],
 	"sluices": ["mill_shutter_disturbed"],
 	"crossing": ["mill_shutter_disturbed", "sluices"],
-	"nest": ["mill_shutter_disturbed", "sluices", "parted", "launcher", "culvert", "loft", "stair"],
+	"nest": ["mill_shutter_disturbed", "sluices", "parted", "launcher", "culvert", "freed",
+			"loft", "stair"],
 }
 const DEEPER: Array[String] = ["nest", "clem_back", "chain"]
 
@@ -70,6 +71,27 @@ func test_every_place_you_can_stop_is_somewhere_you_can_go_on_from() -> void:
 		assert_int(held).override_failure_message("Launchers: " + where).is_equal(
 				1 if "launcher" in kept else 0)
 		assert_bool((trial.spaces["crossing"] as Crossing).chest.is_opened()).is_equal("launcher" in kept)
+
+
+func test_the_wheel_is_stuck_until_the_timber_is_pulled_and_stays_free() -> void:
+	await _load("mill", STEPS["nest"].slice(0, 5))
+	var hall: Mill = mill()
+	assert_bool(hall.is_stuck()).is_true()
+	var turned: float = hall._turned
+	await physics_ticks(runner, 60)
+	assert_float(hall._turned).is_equal(turned)
+	if not await pull_timber():
+		return
+	await until(func() -> bool: return not is_equal_approx(hall._turned, turned), "the wheel turning")
+	var kept: Array = trial.flags.keys()
+	assert_array(kept).contains(["freed"])
+	await _load("mill", kept)
+	assert_bool(mill().is_stuck()).is_false()
+	# A voyage from before there was any timber.
+	kept.erase("freed")
+	kept.append("loft")
+	await _load("mill", kept)
+	assert_bool(mill().is_stuck()).is_false()
 
 
 func test_clem_stays_up_on_the_walkway_until_the_hoist() -> void:

@@ -123,10 +123,12 @@ func _over_the_bridge() -> bool:
 
 func _up_to_the_loft() -> bool:
 	assert_str(trial.space).is_equal("mill")
+	var hall: Mill = mill()
+	if not await pull_timber():
+		return false
 	if not await go_to([in_space("mill", Mill.on_wheel(Vector3(-9, 0, 9.5))),
 			in_space("mill", Mill.on_wheel(Vector3(-2.2, 0, 8.6)))], "the cradle's stop"):
 		return false
-	var hall: Mill = mill()
 	if not await until(func() -> bool: return hall._rest > 3.0 and hall._turned < 1.0, "the cradle to come round", 1500):
 		return false
 	var ring: Callable = func() -> Vector3: return hall._cradle_ring.ring()

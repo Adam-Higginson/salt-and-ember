@@ -5,7 +5,7 @@ extends Node3D
 ## dead. You hang from it by that hand, and can climb up, drop, leap away, or aim and
 ## fire the other. Something light comes to you instead, and a big fish has to be fought
 ## in ([FishTug]). Something heavy ([HeavyBlock]) can be dragged by one hook while you hang
-## by the other. [HookAim] decides what it would
+## by the other, and something wedged ([LooseEnd]) pulled out. [HookAim] decides what it would
 ## catch, and [HookLauncher] is the gun, its hook and its chain.
 ##
 ## The player is moved with [method CharacterBody3D.move_and_slide] the whole way,
@@ -27,12 +27,16 @@ enum State {
 	FISHING,
 	## Hanging by one hook and dragging a [HeavyBlock] in with the other.
 	HEAVING,
+	## Hauling on a [LooseEnd] until it comes away.
+	TUGGING,
 	## The hook is on its way back.
 	BACK,
 }
 
 const TOOL: HandTool = preload("res://data/tools/chain_launchers.tres")
 const MARK: Shader = preload("res://shaders/hook_mark.gdshader")
+## How long the chain stays on what it has pulled loose.
+const TUG_FOLLOWS: float = 0.4
 const CLIPS: Dictionary[StringName, String] = {
 	&"Hook_Aim": "res://assets/placeholder/anims/hook/Hook_Aim.glb",
 	&"Hook_Yank": "res://assets/placeholder/anims/hook/Hook_Yank.glb",
@@ -164,6 +168,8 @@ var _clip: StringName = &""
 var _reselect: int = -1
 # Where the hook bit the heavy thing, in its own space.
 var _grip: Vector3 = Vector3.ZERO
+# Whether the loose thing has come away yet.
+var _yanked: bool = false
 var _reselect_in: int = 0
 var _spirit: LanternSpirit = null
 var _spirit_offset: Vector3 = Vector3.ZERO
@@ -286,6 +292,8 @@ func _physics_process(delta: float) -> void:
 			_tug.step(delta)
 		State.HEAVING:
 			_heave(delta)
+		State.TUGGING:
+			_tug_loose()
 		State.BACK:
 			if _guns[_firing].mode == HookLauncher.Mode.HOME:
 				_come_home()
@@ -318,7 +326,8 @@ func _process(delta: float) -> void:
 	var response: float = 13.0 if state == State.PULLING else 7.0
 	rig.rush = lerpf(rig.rush, goal, 1.0 - exp(-(response if goal > rig.rush else 12.0) * delta))
 	# Stay across from the firing hand until the links have pulled straight.
-	var watching: bool = state in [State.OUT, State.TAUT, State.HEAVING] and _hauling
+	var watching: bool = state in [State.OUT, State.TAUT, State.HEAVING,
+			State.TUGGING] and _hauling
 	var sighted: bool = is_aiming() or watching
 	rig.shoulder = move_toward(rig.shoulder, 1.0 if sighted else 0.0, delta * (6.0 if sighted else 4.5))
 	if _spirit != null:
@@ -382,7 +391,7 @@ func fire_at(caught: HookCatch) -> bool:
 	_firing = _next_gun()
 	var gun: HookLauncher = _guns[_firing]
 	_hauling = caught.kind in [HookCatch.Kind.LAND, HookCatch.Kind.HANG,
-			HookCatch.Kind.LINE, HookCatch.Kind.HEAVE]
+			HookCatch.Kind.LINE, HookCatch.Kind.HEAVE, HookCatch.Kind.TUG]
 	# Let the eye follow the outgoing links. Keep moving catches at their usual speed.
 	var rate: float = 0.72 if _hauling else 1.0
 	gun.quick = hook_speed * rate
@@ -512,6 +521,8 @@ func _fly_out(delta: float) -> void:
 		_take_fish()
 	elif _caught.kind == HookCatch.Kind.HEAVE:
 		_take_heavy()
+	elif _caught.kind == HookCatch.Kind.TUG:
+		_take_loose()
 	else:
 		_take_player()
 
@@ -600,6 +611,55 @@ func _heave(_delta: float) -> void:
 		_sound(STOP_SOUND, _guns[_firing].tip, 0.6)
 		player.camera_rig.shake(0.08, Vector3.DOWN)
 		_wind_back()
+
+
+# Feet planted if they're on the ground, and by the other arm if they're hanging.
+func _take_loose() -> void:
+	if not _caught.loose.is_loose() or not (_hanging or player.is_on_floor()):
+		_wind_back()
+		return
+	if not _hanging:
+		player.reset_motion()
+		_controls = player.take_controls()
+		player.set_physics_process(false)
+		_was_at = player.global_position
+		_flying = false
+		_held = true
+		_holding = _firing
+		player.face_towards(_caught.point)
+	_aim_button = &""
+	_yanked = false
+	_guns[_firing].hold(_caught.point, true)
+	_sound(_taut, _hand(), 0.9)
+	_sound(_winch, _hand(), 0.8)
+	player.camera_rig.shake(0.06, (_caught.point - _hand()).normalized())
+	_caught.loose.tugged.emit()
+	_enter(State.TUGGING)
+
+
+func _tug_loose() -> void:
+	if not is_instance_valid(_caught.loose):
+		_end_tug()
+		return
+	_guns[_firing].tip = _caught.loose.global_position
+	if not _yanked:
+		_guns[_firing].strain(1.0)
+		if _time >= _caught.loose.holds:
+			_yanked = true
+			_time = 0.0
+			if _pose != null:
+				_pose.recoil(_firing == 1)
+			HookLauncher.rumble(0.6, 1.0, 0.22)
+			player.camera_rig.shake(0.1, -(_caught.point - _hand()).normalized())
+			_caught.loose.give_way(player.global_position)
+	elif _time >= TUG_FOLLOWS:
+		_end_tug()
+
+
+func _end_tug() -> void:
+	if not _hanging:
+		_free_player()
+	_wind_back()
 
 
 func _on_fish_landed(item: Item) -> void:
@@ -756,7 +816,7 @@ func _swing_round(delta: float) -> void:
 func _leap() -> void:
 	var stick: Vector3 = player.stick_direction()
 	match state:
-		State.FISHING:
+		State.FISHING, State.TUGGING:
 			release(0.0)
 		State.PULLING:
 			release(keep, lift)
@@ -893,7 +953,7 @@ func _prompt() -> String:
 					if is_instance_valid(aim.food) else ""
 		HookCatch.Kind.LINE:
 			return "Hook the line"
-		HookCatch.Kind.HEAVE:
+		HookCatch.Kind.HEAVE, HookCatch.Kind.TUG:
 			return "Pull"
 		HookCatch.Kind.FISH:
 			return "Hook %s" % aim.fish.called()
@@ -909,7 +969,7 @@ func _show() -> void:
 		_mark.global_position = aim.point
 		_mark_look.set_shader_parameter(&"ember",
 				TO_YOU if aim.kind in [HookCatch.Kind.FETCH, HookCatch.Kind.FISH,
-						HookCatch.Kind.HEAVE] else TO_IT)
+						HookCatch.Kind.HEAVE, HookCatch.Kind.TUG] else TO_IT)
 		_mark_look.set_shader_parameter(&"holds",
 				0.0 if aim.kind == HookCatch.Kind.MISS else 1.0)
 	_aim_guns()
@@ -970,7 +1030,7 @@ func _elbow(side: int) -> Vector3:
 
 # The hand that's up: the one firing, or the one that would.
 func _aiming_gun() -> int:
-	return _firing if state == State.OUT else _next_gun()
+	return _firing if state in [State.OUT, State.HEAVING, State.TUGGING] else _next_gun()
 
 
 # How that hand is closed: clenched when it has your weight, and a finger on the trigger
@@ -1002,7 +1062,7 @@ func _strike_pose(delta: float) -> void:
 			return
 		if not _character.hands_placed.is_connected(_place_guns):
 			_character.hands_placed.connect(_place_guns)
-	var raised: bool = is_aiming() or state in [State.OUT, State.HEAVING]
+	var raised: bool = is_aiming() or state in [State.OUT, State.HEAVING, State.TUGGING]
 	_pose.amount = move_toward(_pose.amount, 1.0 if raised else 0.0, delta * 9.0)
 	var still: bool = player.travel.length() < 0.2 and not _hanging and player.is_on_floor()
 	_pose.braced = move_toward(_pose.braced, 1.0 if still else 0.0, delta * 6.0)
@@ -1014,7 +1074,7 @@ func _strike_pose(delta: float) -> void:
 	_pose.advance(delta, shapes)
 	if raised:
 		var sight: Vector3 = -player.camera_rig.camera.global_basis.z
-		if state in [State.OUT, State.HEAVING]:
+		if state in [State.OUT, State.HEAVING, State.TUGGING]:
 			sight = _caught.point - _hand()
 		_pose.up = rad_to_deg(sight.angle_to(Vector3.DOWN)) - 90.0
 	var lean: float = 0.0

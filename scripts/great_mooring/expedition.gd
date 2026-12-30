@@ -164,7 +164,7 @@ func _load() -> void:
 				"chamber", "end"]
 		var steps: Dictionary[String, Array] = {
 			"mill": [Door.DISTURBED], "crossing": ["sluices"], "well": ["parted", "launcher", "culvert"],
-			"nest": ["loft", "stair"], "chamber": ["nest", "sluice0", "sluice1"],
+			"nest": ["freed", "loft", "stair"], "chamber": ["nest", "sluice0", "sluice1"],
 			"end": ["clem_back", "chain"]}
 		for i: int in order.find(preview) + 1:
 			for key: String in steps.get(order[i], []):

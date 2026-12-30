@@ -15,6 +15,8 @@ enum Kind {
 	FISH,
 	## Something heavy, dragged towards you while you hang by the other hook.
 	HEAVE,
+	## Something light and stuck, that comes away towards you.
+	TUG,
 	## Nothing to hold on to: it flies out and comes back.
 	MISS,
 }
@@ -48,6 +50,7 @@ var along: float = 0.0
 var food: Smell = null
 ## The heavy thing it bit, whether or not you can drag it from where you are.
 var heavy: HeavyBlock = null
+var loose: LooseEnd = null
 var fish: TugCatch = null
 ## How much further off the middle of the view it still counts, in degrees: for things
 ## everybody has to be able to hook.

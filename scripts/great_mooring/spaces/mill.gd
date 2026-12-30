@@ -56,6 +56,15 @@ const COURSES: Array[Vector3] = [Vector3(6.2, 0.7, 4.9), Vector3(4.9, 0.5, 3.6),
 		Vector3(3.1, 0.8, 2.3), Vector3(3.15, 0.8, 2.35), Vector3(3.2, 0.8, 2.4), Vector3(3.7, 0.7, 2.8),
 		Vector3(4.2, 0.8, 3.2)]
 
+## What is left of the bridge comes down through the culvert and into the wheel: from in
+## among the buckets to the stone it is braced on, both on the wheel, and where it floats after.
+const JAM_IN: Vector3 = Vector3(-5.0, -5.0, 0.9)
+const JAM_OUT: Vector3 = Vector3(-12.1, -5.75, 2.9)
+const AFLOAT: Vector3 = Vector3(-7.9, POOL_TOP + 0.02, 4.35)
+## How often the current heaves at the wheel, and how far round the cradle hangs meanwhile.
+const HEAVES: float = 2.3
+const HELD_AT: float = 5.55
+
 var hoist: Node3D
 var _wheel: Wheel
 var _pool: Sea
@@ -87,6 +96,11 @@ var _is_lit: bool = false
 ## Each light that wakes with the wheel: how bright before, and after.
 var _sleepers: Dictionary[Node, Vector2] = {}
 var _shaft: ShaderMaterial
+var _jam: Node3D
+var _loose: LooseEnd
+var _jam_light: OmniLight3D
+var _is_jammed: bool = false
+var _heave: float = 0.0
 
 
 func build() -> void:
@@ -425,6 +439,11 @@ func restore() -> void:
 		_drained()
 	else:
 		_cradle_ring.set_lit(false)
+	if is_stuck():
+		_set_jammed(true)
+	elif done("freed"):
+		_wreck()
+		_float_wreck()
 	if done("chain"):
 		_light_up(0.0)
 	if done("loft"):
@@ -610,8 +629,12 @@ func run(delta: float) -> void:
 		if look.at_work(player, to_global(on_wheel(WHEEL_SHOT)), to_global(WHEEL + Vector3.UP * 0.8), 6.4):
 			look.then(GATE_WAITS - 0.2, to_global(on_walk(EAST_WAY + 0.2, 12.5) + Vector3.UP * 3.0),
 					to_global(on_walk(EAST_WAY, 21.0) + Vector3.UP * 2.0))
-	if done("sluices"):
-		_turn_cradle(delta)
+	if is_stuck() != _is_jammed:
+		_set_jammed(is_stuck())
+	if _is_jammed:
+		_strain(delta)
+	elif done("sluices"):
+		_turn_cradle(delta * _wheel.pace)
 	if is_together() or not done("culvert"):
 		return
 	if not _was_culvert:
@@ -619,6 +642,114 @@ func run(delta: float) -> void:
 		_come_from_pier()
 	if not (hoist as Hoist).has_clem:
 		_keep_pace()
+
+
+## Whether the bridge's timber has the wheel fast. Anybody who has been up to the loft got it
+## out, or did it before there was any.
+func is_stuck() -> bool:
+	return done("sluices") and done("parted") and not done("freed") and not done("loft")
+
+
+func _set_jammed(stuck: bool) -> void:
+	_is_jammed = stuck
+	if not stuck:
+		return
+	_wheel.restored_preview = false
+	_cradle_ring.set_lit(false)
+	_turned = HELD_AT
+	_place_cradle()
+	_wreck()
+	_loose = LooseEnd.new()
+	_loose.help = 3.0
+	_loose.position = _jam.basis.inverse() * (on_wheel(JAM_OUT) - _jam.position) + Vector3(0, 0, 0.45)
+	_jam.add_child(_loose)
+	_loose.set_ready(true)
+	_loose.pulled.connect(_come_free)
+	_loose.tugged.connect(func() -> void:
+		knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), on_wheel(JAM_OUT), 4.0, 1.2))
+	# Warm on the timber and the buckets it has caught, so that it is plain what is wrong.
+	_jam_light = lamp(on_wheel(Vector3(-7.6, -3.0, 4.6)), Color("ffbf78"), 9.0, 3.2)
+	var band: GoldRing = GoldRing.make(_loose.position, Vector3.ZERO, Vector3.BACK) as GoldRing
+	_jam.add_child(band)
+	# It looks like the others, and it is not one that carries anybody.
+	band.remove_from_group(Grip.GROUP)
+
+
+# The longest of the bridge's timbers, with two of its boards still pegged to it. Along +Z it
+# points out of the wheel.
+func _wreck() -> void:
+	_jam = Node3D.new()
+	var a: Vector3 = on_wheel(JAM_IN)
+	var b: Vector3 = on_wheel(JAM_OUT)
+	_jam.transform = Transform3D(Basis.looking_at(a - b), (a + b) * 0.5)
+	add_child(_jam)
+	var long: float = a.distance_to(b)
+	var pale: Color = BOARD.lightened(0.28)
+	for i: int in 3:
+		chunk(_jam, Vector3(0.16 * (i - 1), 0.03 * (i % 2), 0.16 * (i - 1)),
+				Vector3(0.17, 0.46 - 0.04 * i, long - 0.5 * absi(i - 1)), pale)
+	for i: int in 2:
+		var at: Vector3 = Vector3(0.1 - 0.3 * i, 0.29, 0.9 + i * 1.25)
+		var turn: Basis = Basis(Vector3.UP, PI / 2 + 0.22 - 0.5 * i) * Basis(Vector3.RIGHT, 0.1 * i)
+		if fit(MODEL_CROSS_PLANK, at, Vector3(0.36, 0.09, 1.7 - 0.5 * i), turn, _jam) == null:
+			chunk(_jam, at, Vector3(1.7 - 0.5 * i, 0.09, 0.36), pale)
+	# The stone it is braced on.
+	block(on_wheel(Vector3(-11.75, LOW + 0.42, 2.8)), Vector3(0.85, 0.95, 1.5), STONE,
+			Basis(Vector3.UP, WHEEL_YAW + 0.12), true)
+
+
+func _strain(delta: float) -> void:
+	var before: float = _heave
+	_heave += delta
+	if _heave >= HEAVES:
+		_heave = 0.0
+	_wheel.shudder(_heave)
+	if _groans:
+		_groans.volume_db = -30.0
+	_jam.rotation.z = 0.03 * exp(-4.0 * _heave) * sin(_heave * 19.0)
+	if before > _heave and here().y < 3.0 and _is_in_hall():
+		knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), on_wheel(JAM_IN), 3.0,
+				randf_range(0.55, 0.7))
+		splash(on_wheel(Vector3(-6.4, POOL_TOP, 1.0)), 0.8)
+
+
+# Out it comes, end over end, and the whole weight of water takes hold.
+func _come_free(_towards: Vector3) -> void:
+	mark("freed")
+	_is_jammed = false
+	for part: Node in _jam.get_children():
+		if part is GoldRing:
+			part.queue_free()
+	say(&"beam_cracks", on_wheel(JAM_IN), 5.0, 1.1)
+	create_tween().tween_property(_jam_light, "light_energy", 1.2, 3.0)
+	var home: Transform3D = _jam.transform
+	var goal: Transform3D = _afloat()
+	var out: Vector3 = home.basis.z.normalized()
+	var fly: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	fly.tween_property(_jam, "position", home.origin + out * 1.7 + Vector3.UP * 0.9, 0.24) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	fly.tween_method(_tumble.bind(home.origin + out * 1.7 + Vector3.UP * 0.9, home.basis, goal),
+			0.0, 1.0, 0.75)
+	fly.tween_callback(splash.bind(goal.origin, 1.5))
+	_wheel.restored_preview = true
+	_wheel.let_go()
+	knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), WHEEL, 6.0, 0.5)
+	say(&"maw_bursts", on_wheel(Vector3(-5, POOL_TOP, 0)), 1.0, 0.75)
+	if _groans:
+		create_tween().tween_property(_groans, "volume_db", 7.0, 3.0)
+
+
+func _tumble(share: float, from: Vector3, was: Basis, goal: Transform3D) -> void:
+	_jam.position = from.lerp(goal.origin, share) + Vector3.UP * 4.0 * share * (1.0 - share) * 0.8
+	_jam.basis = was.slerp(goal.basis, share) * Basis(Vector3.BACK, TAU * share)
+
+
+func _afloat() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, WHEEL_YAW + PI / 2 - 0.3), on_wheel(AFLOAT))
+
+
+func _float_wreck() -> void:
+	_jam.transform = _afloat()
 
 
 func _is_in_hall() -> bool:

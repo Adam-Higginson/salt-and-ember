@@ -66,6 +66,7 @@ func find(eye: Transform3D) -> HookCatch:
 	small.append_array(_line_spots())
 	small.append_array(_fish())
 	small.append_array(_grips())
+	small.append_array(_loose_ends())
 	for spot: HookCatch in small:
 		var off: float = maxf(0.0, _off(eye, spot.point) - spot.help)
 		if off < least and _is_clear(spot.point):
@@ -236,6 +237,21 @@ func _grips() -> Array[HookCatch]:
 		var grip: Grip = node as Grip
 		if grip != null and grip.is_visible_in_tree() and _is_in_reach(grip.ring()):
 			found.append(grip.caught(_player))
+	return found
+
+
+func _loose_ends() -> Array[HookCatch]:
+	var found: Array[HookCatch] = []
+	for node: Node in _player.get_tree().get_nodes_in_group(LooseEnd.GROUP):
+		var loose: LooseEnd = node as LooseEnd
+		if loose == null or not loose.is_loose() or not _is_in_reach(loose.global_position):
+			continue
+		var caught: HookCatch = HookCatch.new()
+		caught.kind = HookCatch.Kind.TUG
+		caught.loose = loose
+		caught.point = loose.global_position
+		caught.help = loose.help
+		found.append(caught)
 	return found
 
 

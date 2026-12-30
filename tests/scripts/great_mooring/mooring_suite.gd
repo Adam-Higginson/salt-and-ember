@@ -145,6 +145,23 @@ func hook_ring(at: Callable, what: String) -> bool:
 	return await until(landed, "carried to " + what, 400)
 
 
+## Pulls the bridge's timber out of the wheel from where the culvert comes out.
+func pull_timber() -> bool:
+	if not await until(func() -> bool: return player.controls_enabled, "a free hand"):
+		return false
+	runner.simulate_action_press("lock_on")
+	var sighted: Callable = func() -> bool:
+		_aim_at(mill()._loose.global_position)
+		return hook.aim != null and hook.aim.kind == HookCatch.Kind.TUG
+	if not await until(sighted, "the timber in the sights", 240):
+		runner.simulate_action_release("lock_on")
+		return false
+	await press(runner, "use_tool")
+	runner.simulate_action_release("lock_on")
+	return await until(func() -> bool: return trial.done("freed") and player.controls_enabled \
+			and not hook.is_busy(), "the timber out", 300)
+
+
 func _aim_at(at: Vector3) -> void:
 	var way: Vector3 = at - player.camera_rig.camera.global_position
 	player.camera_rig.yaw = CameraRig.yaw_along(way)

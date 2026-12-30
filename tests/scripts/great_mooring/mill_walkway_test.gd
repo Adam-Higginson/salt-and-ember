@@ -49,5 +49,6 @@ func test_the_wheel_waits_for_the_water() -> void:
 	assert_float(mill()._turned).is_equal(turned)
 	trial.get_parent().remove_child(trial)
 	await open("well")
+	trial.flags["freed"] = true
 	turned = mill()._turned
 	await until(func() -> bool: return not is_equal_approx(mill()._turned, turned), "the wheel turning")

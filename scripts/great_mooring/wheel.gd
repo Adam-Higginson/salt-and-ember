@@ -6,8 +6,12 @@ const PIER: String = "res://assets/third_party/tripo/great_mooring/bearingpier.g
 @export var hall_assembly: bool = false
 @export var restored_preview: bool = false
 
+## How much of its pace it has: it takes a while to get going.
+var pace: float = 1.0
+
 var _spray: Array[CPUParticles3D] = []
 var _last_angle: float = 0.0
+var _stuck_at: float = NAN
 
 @onready var _rotor: Node3D = $Rotor
 
@@ -16,7 +20,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	if restored_preview and (hall_assembly or OS.is_debug_build()):
-		_rotor.rotate_z(-delta * 0.19)
+		_rotor.rotate_z(-delta * 0.19 * pace)
 	var turning: bool = not is_equal_approx(_last_angle, _rotor.rotation.z)
 	_last_angle = _rotor.rotation.z
 	if turning and _spray.is_empty() and DisplayServer.get_name() != "headless":
@@ -24,6 +28,21 @@ func _physics_process(delta: float) -> void:
 	for jet: CPUParticles3D in _spray:
 		if jet.emitting != turning:
 			jet.emitting = turning
+
+
+## The current heaves at it and it can't go round. [param age] is the time since the last heave.
+func shudder(age: float) -> void:
+	if is_nan(_stuck_at):
+		_stuck_at = _rotor.rotation.z
+	_rotor.rotation.z = _stuck_at - 0.022 * exp(-4.0 * age) * sin(age * 19.0)
+
+
+## It can go round again, and starts from a standstill.
+func let_go() -> void:
+	_stuck_at = NAN
+	pace = 0.0
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_QUAD) \
+			.set_ease(Tween.EASE_IN).tween_property(self, "pace", 1.0, 3.2)
 
 
 func build() -> void:
