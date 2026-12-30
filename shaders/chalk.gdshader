@@ -48,11 +48,16 @@ void fragment() {
 	float stratum = p.x*.71 + p.z*.27 - p.y*.53 + .19*noise3(p*1.75) + .049*noise3(p*9.);
 	float seam = abs(fract(stratum)-.5);
 	float fleck = floor(noise3(p*vec3(22.,34.,18.))*6.)/6.;
-	rock *= .74 + .54*fleck;
+	rock *= .71 + .58*fleck;
+	// Cool chips below a pale broken ridge, flecked with ochre.
+	float face = smoothstep(.18,.52,up.y-.63*up.x+.22*(fleck-.5));
+	rock *= mix(vec3(.85,.85,.96), vec3(1.19,1.09,.94), face);
+	float moss = smoothstep(.59,.85,vein*.69+fleck*.37-.12*abs(up.y-.5));
+	rock = mix(rock,vec3(.34,.22,.047),.31*moss);
 	rock *= .61 + .39*smoothstep(.004,.025+fwidth(stratum),seam);
 	rock += vec3(.24,.21,.17)*smoothstep(.41,.68,up.y)*smoothstep(.27,.49,seam);
 	rock *= mix(vec3(.39,.5,.66),vec3(1.),smoothstep(-.62,.47,up.y-up.x*.36));
-	vec3 paint = sand ? COLOR.rgb * (.62 + .35 * shift + .14*noise3(p*25.)) * smoothstep(-.49,.67,p.y) : rock;
+	vec3 paint = sand ? COLOR.rgb * (.62 + .35 * shift + .14*noise3(p*25.)) * smoothstep(-.49,.67,p.y) : rock * COLOR.rgb;
 	float wet = .061 + sin(2.*TIME + p.x*2.3 + p.z)*.043 + .15 * (vein-.6);
 	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
 	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.38,.98,vein) * (sand ? .62 : .31));
@@ -67,12 +72,25 @@ void fragment() {
 	}
 	ALBEDO = paint;
 	ROUGHNESS = .96;
-	EMISSION = paint * vec3(.54,.35,.21);
+	EMISSION = paint * (sand ? vec3(.15,.112,.074) : vec3(.24,.196,.174));
 	if (sand && p.y < 0.) {
-		EMISSION += paint * vec3(.18,.48,.37) * (1. - smoothstep(.34,.85,-p.y));
+		EMISSION += paint * vec3(.069,.149,.135) * (1. - smoothstep(.34,.85,-p.y));
 	}
 	if (sand && p.y < .55) {
 		float lip = abs(p.y - (.042+.027*sin(p.x*2.+TIME*1.7+p.z)) );
-		EMISSION += vec3(1.,.95,.9)*(1.-smoothstep(.005,.033,lip))*smoothstep(.12,.86,vein);
+		EMISSION += vec3(.64,.62,.58)*(1.-smoothstep(.005,.033,lip))*smoothstep(.12,.86,vein);
+	}
+}
+
+void light() {
+	float incidence = dot(NORMAL, LIGHT);
+	float facing = max(0., incidence);
+	if (LIGHT_IS_DIRECTIONAL) {
+		float sun = smoothstep(.12, .52, incidence);
+		if (sand) sun *= .67;
+		vec3 warmth = mix(vec3(.64,.69,.88), vec3(1.53,1.29,1.), sun);
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * warmth * (.62*facing + .48*sun) / PI;
+	} else {
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * facing / PI;
 	}
 }

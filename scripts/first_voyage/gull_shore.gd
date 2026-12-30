@@ -102,37 +102,47 @@ func _places(path: NodePath) -> PackedVector3Array:
 
 
 func _grow() -> void:
-	if not ResourceLoader.exists(Bay.TUFTS[0]):
-		return
 	var points := _places(^"Tufts")
 	var blades := MultiMesh.new()
 	blades.transform_format = MultiMesh.TRANSFORM_3D
 	blades.use_colors = true
-	blades.mesh = ReefSchool.mesh_of(Bay.TUFTS[0])
+	blades.mesh = IslandGrass.patch_mesh(13, 0.85, 2, false)
 	blades.instance_count = points.size()
 	var patch := FastNoiseLite.new()
 	patch.frequency = 0.48
 	var foot := anchor(^"PineFoot")
 	for i: int in points.size():
 		var at := points[i]
-		var size := _rng.randf_range(0.155, 0.382) * (0.68 if at.x > 6.0 else 1.0)
+		var size := _rng.randf_range(0.131, 0.36) * (0.59 if at.x > 6.0 else 1.0)
 		if at.distance_to(foot) < 1.94:
 			size *= 0.39
 		var frame := Basis(Vector3.UP, _rng.randf_range(0, TAU))
 		frame = frame.scaled(Vector3(0.443, size, 0.443))
 		blades.set_instance_transform(i, Transform3D(frame, at - Vector3.UP * 0.052))
 		var gold := patch.get_noise_2d(at.x, at.z) * 0.64 + _rng.randf_range(0.25, 0.85)
-		blades.set_instance_color(i, Color("686125").lerp(Color("e6b64e"), gold))
+		blades.set_instance_color(i, Color("7c8039").lerp(Color("ffe7b4"), gold))
 	var tuft := MultiMeshInstance3D.new()
 	tuft.multimesh = blades
 	var paint := ShaderMaterial.new()
-	paint.shader = load("res://shaders/sea_oats.gdshader") as Shader
+	paint.shader = load("res://shaders/meadow_grass.gdshader") as Shader
+	paint.set_shader_parameter(&"blade_height", 1.10)
+	paint.set_shader_parameter(&"blade_width", 0.035)
+	paint.set_shader_parameter(&"body_color", Color("888037"))
+	paint.set_shader_parameter(&"tip_lush", Color("b4ac52"))
+	paint.set_shader_parameter(&"tip_dry", Color("f0cb79"))
+	paint.set_shader_parameter(&"gust_lean", 0.26)
+	paint.set_shader_parameter(&"clump_height", 0.22)
+	paint.set_shader_parameter(&"sheen", 0.22)
+	paint.set_shader_parameter(&"patch_size", 3.3)
+	paint.set_shader_parameter(&"glow", 0.41)
+	paint.set_shader_parameter(&"wind_lean", 0.28)
 	tuft.material_override = paint
 	add_child(tuft)
 	for p: Vector3 in _places(^"Blossoms"):
-		var h := _rng.randf_range(0.245, 0.48)
-		art(Bay.COW_PARSLEY, p - Vector3.UP * 0.06, Vector3(0.62, h, 0.585),
-				p.x * 3.1, Color(1.68, 0.83, 1.16))
+		var h := _rng.randf_range(0.24, 0.485)
+		art(Bay.COW_PARSLEY, p - Vector3.UP * 0.06, Vector3(0.69, h, 0.63),
+				p.x * 3.1, Color(1.63, 0.62, 0.99).lerp(Color(1.75, 1.28, 1.37),
+					smoothstep(-0.26, 0.54, patch.get_noise_2d(p.x * 1.9, p.z * 1.9))))
 
 
 # The exposed bedding planes narrow and shear together towards the summit.

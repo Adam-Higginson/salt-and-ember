@@ -177,6 +177,14 @@ def rocks():
             (10.12,7.85,1.64,3.62,3.34),(9.46,9.84,.99,2.61,2.3),
             (6.84,10.57,1.06,2.64,3.0),(5.74,11.88,.84,2.54,2.29)]:
         block(vs,fs,x,z,h,w,d,h+.95,rand(-.58,.38),.33,.25)
+    # Split shelves along the foot of the hill leave a sandy walk up the middle.
+    shelf_state = rng.getstate()
+    for x,z,h,w,d in [(-4.97,4.93,1.84,3.54,2.65),(-3.17,4.37,1.49,2.74,2.31),
+                      (-2.25,4.97,.94,1.95,1.67),(1.45,4.96,1.61,1.61,1.92),
+                      (1.94,5.62,1.21,1.24,1.52),(1.13,5.68,1.09,1.13,1.07),
+                      (4.68,5.51,1.8,1.85,2.43),(5.64,6.94,1.46,2.08,2.24)]:
+        block(vs,fs,x,z,h,w,d,h+.43,rand(-.51,.53),.13,.17,.127)
+    rng.setstate(shelf_state)
     for i in range(38):
         a = .02 + i*pi/39
         x,z = -10.78*cos(a),-10.42*sin(a)
@@ -369,8 +377,53 @@ def planting():
             p,normal,_,_=bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
             if p is not None and normal.z>.65 and p.z>.85 and n(x,z)>.025:
                 spray(p)
+        for _ in range(375 if name=="Tufts" else 34):
+            x,z=rand(.74,2.08),rand(3.97,5.48)
+            p,normal,_,_=bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
+            if p is not None and normal.z>.52 and p.z>ground(x,z):
+                spray(p)
         obj=mesh(name,vs,fs)
         obj.display_type='WIRE'
+
+
+def contact_shade():
+    """Bake nearby occlusion into pigment. Leave the sun to the game clock."""
+    solids = [o.data for o in bpy.context.scene.objects
+              if o.type == 'MESH' and o.name not in ('Tufts', 'Blossoms')]
+    vertices, faces = [], []
+    for data in solids:
+        start = len(vertices)
+        vertices.extend(v.co.copy() for v in data.vertices)
+        faces.extend(tuple(i + start for i in f.vertices) for f in data.polygons)
+    island = BVHTree.FromPolygons(vertices, faces)
+    # Cosine-weighted hemisphere, closest contacts dominate. In particular
+    # the treads shade the sand beneath them, and fissures stay cool at noon.
+    rays = []
+    for i in range(16):
+        a = i * 2.399963
+        r = sqrt((i + .5) / 16)
+        rays.append(Vector((r*cos(a), r*sin(a), sqrt(1-r*r))))
+    for data in solids:
+        paint = data.color_attributes.active_color
+        tinted = paint is not None
+        if not tinted:
+            paint = data.color_attributes.new(name="Pigment", type="FLOAT_COLOR", domain="POINT")
+            data.color_attributes.active_color = paint
+        for v, dot in zip(data.vertices, paint.data):
+            if v.co.z < -.7:
+                if not tinted:
+                    dot.color = (1, 1, 1, 1)
+                continue
+            pos = v.co + v.normal * .018
+            turn = v.normal.to_track_quat('Z', 'Y')
+            shade = 0.
+            for axis in rays:
+                distance = island.ray_cast(pos, turn @ axis, 1.62)[3]
+                if distance is not None:
+                    shade += (1 - distance / 1.62)**2
+            cavity = min(.88, shade / 16)
+            r, g, b = dot.color[:3] if tinted else (1, 1, 1)
+            dot.color = (r*(1-cavity), g*(1-.91*cavity), b*(1-.72*cavity), 1.)
 
 
 beach()
@@ -378,6 +431,7 @@ rocks()
 bridge()
 timber()
 planting()
+contact_shade()
 MASTER.parent.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(MASTER))
 bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', export_yup=True,
