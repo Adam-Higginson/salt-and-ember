@@ -245,7 +245,7 @@ func _worn_flight(rock: Cave) -> void:
 			var high: float = (from.y + to.y) * 0.5 + sunk
 			# One just awash shows only its rim, like a frame lying in the water.
 			if absf(high - SURFACE) < 0.16:
-				high = SURFACE + (0.16 if part == i % 3 else -0.22)
+				high = SURFACE + (0.14 if part == i % 3 else 0.09)
 			rock.ledge(back * Vector3(left, high, from.z + 0.3),
 					back * Vector3(right, BED - 0.3, to.z - 0.1 + front))
 			left = right - 0.03
