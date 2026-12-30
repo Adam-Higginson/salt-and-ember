@@ -577,6 +577,51 @@ def bladderwrack():
     mesh("Wrack",vs,fs,colors=pigment)
 
 
+def roosts():
+    """Bowls of sea grass woven through bent twigs on the two chalk perches."""
+    vs,fs,colors=[],[],[]
+    for name in ('ButtonNest','ArchNest'):
+        centre=bpy.data.objects[name].location.copy()
+        # The matted lining sinks into the crest. Keep the centre at foot level.
+        for radius,h in [(.13,-.22),(.29,-.068),(.32,.012),(.26,.075),(.18,.052),(.09,.036),(.001,.03)]:
+            k=len(vs)
+            for i in range(32):
+                a=tau*i/32
+                vs.append(centre+Vector((radius*cos(a),radius*sin(a),h+.007*sin(3*a))))
+                colors.append((.29,.154,.061))
+            if radius!=.13:
+                stitch(fs,k-32,32)
+        for i in range(128):
+            start=rand(0,tau)
+            arc=rand(.76,2.36)
+            width=rand(.005,.014)
+            radius=rand(.21,.341)
+            height=rand(.031,.113)-.081*smooth(.30,.34,radius)
+            if i>=92:
+                radius=rand(.245,.32)
+                height=rand(-.12,-.022)
+                width*=1.26
+            tint=rand(.47,1.)
+            for j in range(9):
+                t=j/8
+                a=start+arc*t
+                side=Vector((cos(a),sin(a),0))
+                lift=Vector((0,0,1))
+                r=radius+.018*sin(5*a+i)+(.048 if i%3 else .117)*t**5
+                p=centre+r*side+lift*(height+.024*sin(a*3+i)+.044*cos(i)*t)
+                k=len(vs)
+                for l in range(5):
+                    b=tau*l/5
+                    vs.append(p+width*(1.-.78*t**3)*(cos(b)*side+sin(b)*lift))
+                    light=tint*(.76+.24*sin(b))
+                    colors.append((.92*light,.56*light,.23*light))
+                if j:
+                    stitch(fs,k-5,5)
+                if j in (0,8):
+                    fs.append(tuple(range(k,k+5)))
+    mesh("NestReeds",vs,fs,True,colors)
+
+
 def contact_shade():
     """Bake nearby occlusion into pigment. Leave the sun to the game clock."""
     solids = [o.data for o in bpy.context.scene.objects
@@ -624,6 +669,7 @@ timber()
 planting()
 contact_shade()
 bladderwrack()
+roosts()
 MASTER.parent.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(MASTER))
 bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', export_yup=True,

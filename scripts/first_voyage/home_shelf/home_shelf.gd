@@ -47,9 +47,12 @@ func setup(world: ReefWaters, book: Logbook, notes: Notes, nest_from: Node3D,
 	for part: Node in [days, finds, shelf, clem, jo]:
 		add_child(part)
 	days.setup(world)
-	var nest: Node3D = NEST.instantiate() as Node3D
-	add_child(nest)
-	nest.global_position = site.global_position if site else nest_from.to_global(NEST_AT)
+	# The chalk island already has a woven nest at the supplied site.
+	var nest := site
+	if nest == null:
+		nest = NEST.instantiate() as Node3D
+		add_child(nest)
+		nest.global_position = nest_from.to_global(NEST_AT)
 	finds.setup(world, notes, days, nest.global_position)
 	shelf.boat_leaks = book.boat_leaks
 	shelf.setup(world, book, notes, days)

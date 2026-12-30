@@ -3,6 +3,7 @@ extends "res://scripts/first_voyage/bay_joinery.gd"
 const Bay = preload("res://scripts/first_voyage/bay_planting.gd")
 const COAST = preload("res://assets/placeholder/bay/gulls_rest.glb")
 const FINS := "res://assets/third_party/tripo/gull_chalk/model.glb"
+const LIGHT_GULL = preload("res://shaders/chalk_gull.gdshader")
 const CHALK = preload("res://shaders/chalk.gdshader")
 
 var _residents: Array[Gull] = []
@@ -39,7 +40,7 @@ func build(traveller: Node3D = null) -> void:
 				_surface(part, &"sand")
 			&"Wrack":
 				part.material_override = weed
-			&"DriftAndRoots":
+			&"DriftAndRoots", &"NestReeds":
 				part.material_override = wood
 			&"SplitChalk":
 				var pale := _stone.duplicate() as ShaderMaterial
@@ -66,6 +67,20 @@ func build(traveller: Node3D = null) -> void:
 	flock.spread = Vector2(1, 2)
 	flock.painted = true
 	add_child(flock)
+	_sea_light(flock)
+
+# Let sunlight reflected by the chalk reach the shaded side of the wings.
+# Only the painted rig has a feather texture. Keep the fallback intact.
+func _sea_light(birds: Node3D) -> void:
+	for child: Node in birds.find_children("*", "MeshInstance3D", true, false):
+		var part := child as MeshInstance3D
+		var coat := part.get_active_material(0) as StandardMaterial3D
+		if not coat or not coat.albedo_texture:
+			continue
+		var paint := ShaderMaterial.new()
+		paint.shader = LIGHT_GULL
+		paint.set_shader_parameter(&"feathers", coat.albedo_texture)
+		part.material_override = paint
 
 
 func anchor(path: NodePath) -> Vector3:
@@ -267,16 +282,10 @@ func _surface(face: MeshInstance3D, surface: StringName = &"rough_rock") -> void
 
 
 func _roost(at: Vector3) -> void:
-	var brush := colour("b07a3e", 0.24)
-	for i: int in 22:
-		var angle := TAU * i / 22
-		var out := Vector3(cos(angle), 0, sin(angle))
-		var centre := at + out * 0.29 + Vector3.UP * _rng.randf_range(-0.08, 0.045)
-		var twig := out.cross(Vector3.UP) * _rng.randf_range(0.14, 0.28)
-		rod(centre - twig, centre + twig + Vector3.UP * 0.055, 0.034, brush)
 	var bird := Gull.new()
 	bird.top_level = true
 	add_child(bird)
+	_sea_light(bird)
 	bird.rotation.y = 0.9
 	bird.seed_value = _rng.randi()
 	bird.sit_on(GullPerch.make(GullPerch.Kind.JETTY, self, at), Vector3.ZERO)
