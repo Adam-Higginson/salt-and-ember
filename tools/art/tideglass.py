@@ -2,6 +2,7 @@
 from math import cos, sin, tau, sqrt
 from pathlib import Path
 import bpy
+import numpy as np
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 segments = 64
@@ -46,34 +47,79 @@ lens = lathe("Glass", [(-1,.018),(-.965,.08),(-.70,.32),(-.45,.52),
     (-.20,.674),(.02,.74),(.24,.742),(.46,.695),(.67,.59),(.84,.42),
     (.96,.23),(1,.04)], material("Lagoon", (.03,.68,.43)), .44)
 sub = lens.modifiers.new("Tumbled", 'SUBSURF')
-sub.levels = sub.render_levels = 2
-lathe("Brass", [(-.15,.675),(-.15,.71),(-.14,.729),(-.12,.737),
-    (.04,.773),(.20,.783),(.218,.774),(.224,.753),(.224,.72)],
-    material("Honey", (.91,.49,.082), .72), .465)
+sub.levels = sub.render_levels = 1
 
-# Tapered wave in dark patina on each face. Each pair describes the two
-# edges of the curling line, traced from the left tail to the crest.
-ribbon = [((-.42,-.035),(-.42,-.036)),((-.29,-.02),(-.29,-.06)),
-    ((-.19,.044),(-.16,-.019)),((-.10,.129),(-.055,.041)),
-    ((.02,.164),(.012,.092)),((.114,.13),(.078,.085)),
-    ((.137,.072),(.093,.057)),((.102,.021),(.077,.046)),
-    ((.044,.035),(.044,.036))]
-tail = [((-.11,.021),(-.11,.02)),((-.035,-.002),(-.055,-.047)),
-    ((.041,-.032),(.018,-.084)),((.135,-.038),(.133,-.086)),
-    ((.26,.007),(.26,-.032)),((.39,.07),(.39,.069))]
-patina = material("Verdigris", (.064,.024,.008))
-patina.use_backface_culling = False
-for side in (-1, 1):
-    verts, faces = [], []
-    for strip in (ribbon, tail):
-        for i, pair in enumerate(strip):
-            j = len(verts)
-            for x,z in pair:
-                r = .781 + .14*(z-.04) - .34*(z-.04)**2
-                verts.append((side*x, -side*.465*sqrt(r*r-x*x), z))
-            if i:
-                faces.append((j-2,j-1,j+1,j))
-    surface("Wave", verts, faces, patina)
+# A single closed curling wave. The outline is a series of cubic strokes,
+# traced back along the inside of the curl to the other end of the breaker.
+def wave_outline():
+    start = (-.445, -.043)
+    points = []
+    for a, b, end in [
+        ((-.26, -.08), (-.19, .167), (.012, .167)),
+        ((.185, .167), (.175, -.019), (.052, .042)),
+        ((.122, .049), (.074, .135), (-.013, .082)),
+        ((-.045, .060), (-.06, .047), (-.075, .031)),
+        ((.102, -.113), (.232, .031), (.433, .081)),
+        ((.26, .018), (.097, -.204), (-.14, -.017)),
+        ((-.26, -.101), (-.36, -.092), (-.445, -.043)),
+    ]:
+        for t in np.arange(12) / 12:
+            u = 1-t
+            points.append(tuple(u**3*x + 3*u*u*t*y + 3*u*t*t*z + t**3*w
+                                for x, y, z, w in zip(start, a, b, end)))
+        start = end
+    return points
 
+
+def cut_depth(x, z):
+    # Signed distance to the cutting edge, with a sloping lip on each side.
+    outline = wave_outline()
+    inside = np.zeros_like(x, dtype=bool)
+    distance = np.ones_like(x)
+    for (a, b), (c, d) in zip(outline, outline[1:] + outline[:1]):
+        dx, dz = c-a, d-b
+        t = np.clip(((x-a)*dx + (z-b)*dz)/(dx*dx + dz*dz), 0, 1)
+        distance = np.minimum(distance, (x-a-t*dx)**2 + (z-b-t*dz)**2)
+        if dz:
+            inside ^= ((b > z) != (d > z)) & (x < a + (z-b)*dx/dz)
+    signed = np.sqrt(distance) * np.where(inside, -1, 1)
+    # A pair of tiny punches flanks the maker's mark.
+    punch = np.hypot(abs(x)-.51, z-.04) - .024
+    return np.clip(.28 - np.minimum(signed, punch)/.024, 0, 1)
+
+
+def smith_band():
+    # Put the dense samples on the two dies, keeping the return at each side light.
+    half = np.r_[np.linspace(-1, -.8, 9, endpoint=False), np.linspace(-.8, .8, 180,
+                 endpoint=False), np.linspace(.8, 1, 10)]
+    theta = np.arcsin(half[:-1])
+    angles = np.r_[theta, theta + tau/2]
+    heights = np.r_[-.164, -.161, -.15, -.132, np.linspace(-.12, .20, 47), .212, .23, .241, .244]
+    angle, z = np.meshgrid(angles, heights)
+    radius = .78 + .114*(z-.04) - .48*(z-.04)**2
+    flank = abs(z-.04)
+    # Rounded, burnished rims with a chased line just inside each one.
+    radius += np.interp(flank, [.15,.16,.172,.19,.201,.204], [0,-.008,.012,.013,0,-.018])
+    radius += .003 * np.sin(angle*23 + z*21) * np.sin(angle*15 - z*34)
+    radius -= .055 * cut_depth(radius*np.sin(angle)*np.sign(np.cos(angle)), z)
+    x = radius*np.sin(angle)
+    y = -.5*radius*np.cos(angle)
+    verts = list(zip(x.ravel(), y.ravel(), z.ravel()))
+    for height, r in [(.244, .68), (-.164, .65)]:
+        verts.extend((r*sin(a), -.5*r*cos(a), height) for a in angles)
+    n = len(angles)
+    faces = []
+    for j in range(0, len(verts), n):
+        for i in range(n):
+            a, b = j+i, j+(i+1)%n
+            faces.append((a, b, (b+n)%len(verts), (a+n)%len(verts)))
+    band = surface("Brass", verts, faces, material("Honey", (.76,.37,.064), .72))
+    # Retain the actual grooves and simplify broad areas of the curved metal.
+    simplify = band.modifiers.new("Planish", 'DECIMATE')
+    simplify.ratio = .23
+    simplify.use_collapse_triangulate = True
+
+
+smith_band()
 bpy.ops.export_scene.gltf(filepath=str(Path.cwd()/"assets/placeholder/tideglass.glb"),
     export_apply=True, export_format="GLB")

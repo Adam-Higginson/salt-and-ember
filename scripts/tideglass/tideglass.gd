@@ -6,6 +6,7 @@ signal collected
 const PAINT: Shader = preload("res://shaders/tideglass.gdshader")
 const FLIGHT: float = 0.21
 const RANGE: float = 1.22
+const FLECKS: float = 0.39
 const HOVER: float = 0.69
 
 @export var found_flag: StringName
@@ -19,6 +20,7 @@ var _spin: float
 var _surfaces: Array[MeshInstance3D] = []
 
 @onready var _drop: Node3D = $Drop
+@onready var _spark: MeshInstance3D = $Spark
 @onready var _shadow: MeshInstance3D = $Shade
 
 
@@ -44,6 +46,7 @@ func _refresh() -> void:
 	visible = not found_flag.is_empty() and not Game.dialogue.is_set(found_flag)
 	set_physics_process(visible)
 	_shadow.show()
+	_drop.show()
 	_drop.scale = Vector3.ONE
 	_flash(0.0)
 	_float()
@@ -54,6 +57,12 @@ func _float() -> void:
 	var angle: float = _time * TAU / 3.0
 	_drop.position = Vector3.UP * (HOVER + 0.038 * sin(swell))
 	_drop.rotation = Vector3(0.06, angle - 0.20 * sin(angle * 2.0), 0.075 * sin(swell - 0.55))
+	# One catch per revolution. Match the projected width as the lens turns.
+	var phase: float = fposmod(_time, 3.0) / 0.43
+	_spark.visible = phase < 1.0
+	if _spark.visible:
+		_spark.transform = _drop.transform
+		_spark.set_instance_shader_parameter(&"phase", phase - 1.0)
 	_shadow.scale = Vector3.ONE * (1.0 - 0.05 * sin(swell))
 
 
@@ -64,7 +73,14 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	if _flying >= 0.0:
 		_flying += delta
-		var t: float = minf(1.0, _flying / FLIGHT)
+		_spark.set_instance_shader_parameter(&"phase", minf(1.0, _flying / FLECKS))
+		if _flying >= FLIGHT:
+			_drop.hide()
+			if _flying >= FLECKS:
+				hide()
+				set_physics_process(false)
+			return
+		var t: float = _flying / FLIGHT
 		var hip: Vector3 = player.facing.cross(Vector3.UP) * 0.17
 		var pocket: Vector3 = player.global_position + Vector3.UP * 0.76 + hip
 		var pull: float = 1.0 - (1.0 - t) * (1.0 - t)
@@ -73,9 +89,6 @@ func _physics_process(delta: float) -> void:
 		_drop.rotation.y = _spin + t * 0.65 + t * t * 1.65
 		_drop.scale = Vector3.ONE * (1.0 - 0.96 * smoothstep(0.70, 1.0, t))
 		_flash(0.52 * sin(t * PI))
-		if t >= 1.0:
-			hide()
-			set_physics_process(false)
 		return
 	_float()
 	if player == null or not player.controls_enabled:
@@ -95,6 +108,9 @@ func _physics_process(delta: float) -> void:
 	_spin = _drop.rotation.y
 	_flying = 0.0
 	_shadow.hide()
+	_spark.position = _drop.position
+	_spark.set_instance_shader_parameter(&"phase", 0.0)
+	_spark.show()
 	Game.dialogue.set_flag(found_flag)
 	Game.pockets.earn(1)
 	collected.emit()

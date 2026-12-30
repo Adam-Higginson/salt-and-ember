@@ -3,19 +3,18 @@
 [ext_resource type="Script" path="res://scripts/tideglass/tideglass.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/tideglass.glb" id="2"]
 
-[sub_resource type="Gradient" id="fade"]
-colors = PackedColorArray(0.06, 0.09, 0.09, 0.72, 0.05, 0.07, 0.07, 0)
+[ext_resource type="Shader" path="res://shaders/tideglass_pool.gdshader" id="3"]
+[ext_resource type="Shader" path="res://shaders/tideglass_spark.gdshader" id="4"]
 
-[sub_resource type="GradientTexture2D" id="soft"]
-gradient = SubResource("fade")
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
+[sub_resource type="ShaderMaterial" id="shade"]
+shader = ExtResource("3")
 
-[sub_resource type="StandardMaterial3D" id="shade"]
-transparency = 1
-shading_mode = 0
-albedo_texture = SubResource("soft")
+[sub_resource type="ShaderMaterial" id="spark"]
+shader = ExtResource("4")
+
+[sub_resource type="QuadMesh" id="quad"]
+material = SubResource("spark")
+size = Vector2(0.86, 0.86)
 
 [sub_resource type="PlaneMesh" id="plane"]
 material = SubResource("shade")
@@ -31,3 +30,8 @@ position = Vector3(0, 0.69, 0)
 position = Vector3(0, 0.018, 0)
 cast_shadow = 0
 mesh = SubResource("plane")
+
+[node name="Spark" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("quad")
