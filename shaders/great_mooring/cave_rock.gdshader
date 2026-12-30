@@ -65,8 +65,11 @@ void fragment() {
 
 	// Water: in runs down a face, in pools on a floor.
 	float level = COLOR.g * smoothstep(0.75, 0.95, n.y);
-	float run = texture(stain, vec2((world.x + world.z) * 0.55, world.y * 0.045 + 0.2)).g;
-	float wet = smoothstep(0.062, 0.03, run) * (1.0 - level) * damp;
+	// Each face has its runs laid straight on to it, or they bend with every bulge.
+	vec2 run_at = w.x > w.z ? vec2(world.z, world.y) : vec2(world.x + 7.3, world.y);
+	float run = texture(stain, run_at * vec2(0.55, 0.045) + vec2(0.0, 0.2)).g;
+	float steep = smoothstep(0.55, 0.25, abs(n.y)) * smoothstep(0.05, 0.3, abs(w.x - w.z));
+	float wet = smoothstep(0.062, 0.03, run) * (1.0 - level) * damp * steep;
 	float pool = smoothstep(0.052, 0.036, wash) * level * damp;
 	paint *= mix(1.0, 0.5, max(wet, pool));
 
@@ -76,8 +79,8 @@ void fragment() {
 	paint = mix(paint, mix(moss_dark, moss_light, smoothstep(0.03, 0.07, tuft) * open), green);
 
 	ALBEDO = paint;
-	ROUGHNESS = mix(mix(0.92, 0.36, wet), mix(0.08, 0.25, swept), pool);
-	SPECULAR = mix(0.18, 0.5, max(wet, pool));
+	ROUGHNESS = mix(mix(0.92, 0.55, wet), mix(0.08, 0.25, swept), pool);
+	SPECULAR = mix(0.18, 0.5, max(wet * 0.4, pool));
 	// The painting's own relief, from the side that shows most.
 	vec2 at = w.y > max(w.x, w.z) ? p.xz : (w.x > w.z ? p.zy : p.xy);
 	vec2 dent = (texture(rock_normal, at).rg * 2.0 - 1.0) * (1.0 - pool) * 0.75;

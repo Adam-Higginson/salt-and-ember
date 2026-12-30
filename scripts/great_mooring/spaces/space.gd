@@ -223,7 +223,7 @@ func trail(rock: Cave, at: Vector3, drop: float, wide: float) -> void:
 		var share: float = [1.0, 0.62, 0.45][i]
 		var side: float = [0.0, 0.62, -0.7][i]
 		var top: Vector3 = rock.surface(hold + lie.x * wide * side + Vector3.UP * 0.2 * i)
-		moss(top - out * 0.12 + Vector3.UP * 0.35, wide * (0.6 + share * 0.4), drop * share, lie)
+		moss(top + out * 0.03 + Vector3.UP * 0.35, wide * (0.6 + share * 0.4), drop * share, lie)
 	for i: int in range(first, get_child_count()):
 		for child: Node in get_child(i).find_children("*", "MeshInstance3D", true, false):
 			var mesh: MeshInstance3D = child as MeshInstance3D

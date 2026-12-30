@@ -14,15 +14,13 @@ func build() -> void:
 	# A broken lip hangs over the water, and two rocks stand in the spray.
 	var here: Transform3D = mouth.into.affine_inverse()
 	for i: int in 6:
-		mouth.boulder(here * Vector3(-14.6 + i * 1.05, 13.35 - 0.28 * absf(sin(i * 2.3)), 30.9 + 0.2 * sin(i * 4.1)),
+		mouth.boulder(here * Vector3(-14.6 + i * 1.05, 12.95 - 0.2 * absf(sin(i * 2.3)), 30.9 + 0.2 * sin(i * 4.1)),
 				Vector3(0.75 + 0.25 * sin(i * 2.9), 0.55 + 0.2 * sin(i * 3.7), 0.6), 0.4 * sin(i * 1.7),
 				Vector2(0.15, 0.2) * sin(i * 5.3))
 	mouth.boulder(here * Vector3(-14.7, 10.6, 30.9), Vector3(0.8, 0.7, 0.7), 0.5, Vector2(0.2, 0.1))
 	mouth.boulder(here * Vector3(-9.2, 10.5, 30.8), Vector3(0.6, 0.45, 0.6), 1.9, Vector2(0.1, -0.2))
 	hew(mouth, 0.85, 0.9)
 	trail(mouth, Vector3(-14.9, 12.6, 31.6), 2.3, 1.5)
-	trail(mouth, Vector3(-14.9, 12.9, 34.6), 1.5, 1.2)
-	trail(mouth, Vector3(-9.1, 12.9, 33.0), 1.6, 1.3)
 	ferns([Vector4(-14.7, 10.4, 31.5, 1.5), Vector4(-14.2, 10.4, 32.3, 0.8), Vector4(-14.8, 10.4, 33.0, 0.5),
 			Vector4(-9.3, 10.4, 34.6, 1.3), Vector4(-9.5, 10.4, 35.5, 0.6)])
 	var rock: Cave = cave("falls", "", true, true, [10.4])
@@ -33,18 +31,27 @@ func build() -> void:
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.walk_ends = (back * Vector3(-7.5, 6, 45)).x
 	rock.arch(back * Vector3(-12, 10.4, 37.7), Vector3.RIGHT, 3.0, 2.6)
-	# The pool's bank, open where the player would look into it.
+	# The pool's bank, low where the player would look into it.
 	for i: int in 13:
 		var way: float = TAU * i / 13.0
-		if absf(angle_difference(way, 2.5)) < 0.5:
-			continue
 		var size: float = 0.34 + 0.16 * sin(i * 2.7)
+		var low: bool = absf(angle_difference(way, 2.5)) < 0.6
 		var bank: Vector3 = Vector3(-0.9 + cos(way) * 3.35, 6.0, 44.5 + sin(way) * 2.05)
-		rock.boulder(back * bank, Vector3(size * 1.7, size * 0.8, size * 1.3), way * 1.7,
+		rock.boulder(back * bank, Vector3(size * 1.7, 0.16 if low else size * 0.8, size * 1.3), way * 1.7,
 				Vector2(0.2 * sin(i * 3.3), 0.2 * sin(i * 1.9)))
+	# The spring's spout: a flat stone it runs off, and one each side.
+	rock.boulder(back * Vector3(3.2, 11.3, 44.6), Vector3(0.9, 0.3, 0.95), 0.1, Vector2(0.0, 0.08))
+	rock.boulder(back * Vector3(3.1, 11.6, 43.5), Vector3(0.8, 0.7, 0.55), 0.5, Vector2(0.2, 0.1))
+	rock.boulder(back * Vector3(3.2, 11.5, 45.8), Vector3(0.9, 0.55, 0.6), 2.1, Vector2(-0.1, 0.2))
+	# Broken rock round the crack the daylight comes through.
+	var crack: Vector3 = back * rock.surface(Vector3(-0.5, 20, 42.6))
+	for i: int in 9:
+		var way: float = TAU * i / 9.0 + 0.25 * sin(i * 2.9)
+		var size: float = 0.45 + 0.2 * sin(i * 3.7)
+		rock.boulder(crack + Vector3(cos(way) * (1.15 + 0.15 * sin(i * 5.1)), -0.12 + 0.1 * sin(i * 1.9),
+				sin(way) * (0.85 + 0.12 * sin(i * 4.3))), Vector3(size * 1.2, size * 0.8, size), way,
+				Vector2(0.3 * sin(i * 2.3), 0.3 * sin(i * 3.1)))
 	hew(rock, 0.4, 0.8)
-	trail(rock, Vector3(3.4, 11.8, 45), 3.6, 2.0)
-	trail(rock, Vector3(-14.4, 11.5, 47), 3.2, 1.8)
 	ferns([Vector4(-9.0, 6, 41.8, 0.6), Vector4(2.4, 6, 43.0, 1.5), Vector4(1.6, 6, 42.2, 0.8), Vector4(-5.6, 6, 43.4, 0.7),
 			Vector4(2.8, 6, 48.4, 0.9),
 			Vector4(-14.0, 6, 50.6, 1.2), Vector4(-8.6, 6, 50.9, 0.9), Vector4(-7.6, 6, 38.2, 1.2)])
@@ -69,7 +76,7 @@ func _kerb(rock: Cave) -> void:
 	for i: int in 9:
 		var at: Vector3 = Vector3(-9.9, 10.4, 38.2).lerp(Vector3(-9.9, 10.4, 41), i / 2.6) if i < 3 \
 				else TOP.lerp(FOOT, (i - 2.6) / 6.0) + Vector3(2.12, 0, 0)
-		var big: float = [0.62, 0.34, 0.5, 0.78, 0.36, 0.58, 0.3, 0.66, 0.42][i]
+		var big: float = [0.36, 0.28, 0.34, 0.38, 0.3, 0.56, 0.32, 0.66, 0.42][i]
 		rock.boulder(back * at - Vector3.UP * 0.1, Vector3(0.3 + big * 0.35, big, 0.55 + big * 0.5),
 				0.5 * sin(i * 1.9), Vector2(0.28 * sin(i * 2.7), 0.24 * sin(i * 4.1)))
 	# Fallen from the roof, out of the way of the walk to the shutter.
@@ -123,7 +130,7 @@ func _spring(rock: Cave) -> void:
 	hole.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), roof)
 	add_child(hole)
 	var foot: Vector3 = Vector3(-1.4, 6, 44.8)
-	_roof_light(roof, foot, 0.5)
+	_roof_light(roof + Vector3.UP * 0.3, foot, 0.5)
 	var ray: SpotLight3D = SpotLight3D.new()
 	add_child(ray)
 	ray.look_at_from_position(roof, foot, Vector3.BACK)
