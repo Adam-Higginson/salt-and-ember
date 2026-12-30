@@ -32,7 +32,7 @@ func build(traveller: Node3D = null) -> void:
 			continue
 		var part := child as MeshInstance3D
 		match part.name:
-			&"Tufts", &"Blossoms":
+			&"Tufts", &"Blossoms", &"OakForks":
 				part.hide()
 			&"Strand":
 				part.material_override = sand
@@ -87,12 +87,16 @@ func _bluffs() -> void:
 func _pine() -> void:
 	var painter := Bay.new()
 	add_child(painter)
-	var tree := painter._traced(Bay.OAK_BENT, Vector2.ZERO, 1.04, 0.59,
-			painter._bark(Color.WHITE, 0.18, 0.8))
+	var bark := painter._bark(Color(1.22, 1.25, 1.23), 0.22, 1.08)
+	var tree := painter._traced(Bay.OAK_BENT, Vector2.ZERO, 1.04, 0.43, bark)
 	var foot := anchor(^"PineFoot")
 	tree.position = foot + Vector3(0.12, -1.36, 0)
 	tree.rotation = Vector3(-0.085, -0.21, -0.29)
 	tree.scale = Vector3(0.72, 0.378, 0.49)
+	bark.set_shader_parameter(&"sunward", Vector3(-0.72, 0.81, 0.6))
+	var forks := _coast.get_node(^"OakForks") as MeshInstance3D
+	forks.material_override = bark
+	forks.show()
 	_shape_crown(tree)
 	painter._keep_the_camera_out(tree, foot)
 	solid(foot + Vector3(0.65, 0.78, 0), Vector3(0.62, 2.0, 0.61))
@@ -102,6 +106,10 @@ func _pine() -> void:
 # sprays and sweep their tips along the exposed forks above the landing.
 func _shape_crown(tree: Node3D) -> void:
 	var sprays := tree.get_node(^"Sprays") as MultiMeshInstance3D
+	var paint := sprays.material_override as ShaderMaterial
+	paint.set_shader_parameter(&"shade_color", Color("262419"))
+	paint.set_shader_parameter(&"leaf_color", Color("445621"))
+	paint.set_shader_parameter(&"gold_color", Color("9f912e"))
 	var source := sprays.multimesh
 	var crown := MultiMesh.new()
 	crown.transform_format = source.transform_format
@@ -115,11 +123,16 @@ func _shape_crown(tree: Node3D) -> void:
 		if p.y < 9.82 or p.x < -2.79 or (p.y < 10.91 and p.x > 2.8):
 			continue
 		var tip := smoothstep(2.4, 6.5, p.x)
-		p.x = 1.21 + p.x * 0.95 + 0.34 * tip
+		p.x = 0.85 + p.x * 0.97 + 0.31 * tip
 		p.y = 13.54 + (p.y - 12.75) * (0.86 - 0.2 * tip) + 0.13 * p.x - 0.51 * tip
-		p.y -= 0.74 * (1.0 - smoothstep(-0.6, 2.1, p.x))
+		p.y -= 0.21 * (1.0 - smoothstep(-0.6, 2.1, p.x))
+		# Round off separate pads, with open sky between the leeward forks.
+		var pad := sin(p.x * 2.58 + 0.62 * p.z) * cos(1.49 * p.z - 0.43 * p.x)
+		p.y += 0.46 * pad + 0.19 * sin(p.z * 3.81 + p.x * 3.01)
+		p.y -= 0.43 * smoothstep(3.6, 6.4, p.x)
+		p.y += 0.4 * (1.0 - tip)
 		leaf.origin = p
-		leaf.basis = leaf.basis.scaled(Vector3.ONE * 0.83)
+		leaf.basis = leaf.basis.scaled(Vector3.ONE * 0.715)
 		crown.set_instance_transform(kept, leaf)
 		crown.set_instance_custom_data(kept, source.get_instance_custom_data(i))
 		kept += 1

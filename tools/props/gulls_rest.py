@@ -321,22 +321,42 @@ def timber():
             h=.63+.042*(i%6)+(.19 if i%2 else -.17)*u+rand(-.085,.05)
             line.append((x,z,h,.066-.042*abs(u)))
         logs.append(line)
-    for i in range(7):
-        a=pi*i/6
-        root=[]
+    # The bay's windswept oak ends in an oblique cut above the crest.
+    # Splay its foot on every side, tucking each tip back into the ground.
+    first_fork = len(logs)
+    logs.append([(-.78,-2.78,2.87,.6),(-.78,-2.78,3.25,.53),
+                 (-.79,-2.77,3.58,.422),(-.63,-2.69,3.81,.266),(-.53,-2.65,3.94,.103),(-.41,-2.63,4.04,.034)])
+    for i in range(9):
+        a = tau*i/9 + .13*sin(3*i)
+        span = 1.38 + .49*sin(i*1.6) + .51*max(sin(a),0)
+        rise = .108*sin(5*a)
+        root = [(-.49,-2.66,3.99,.025),
+                (-.63+.22*cos(a),-2.71+.16*sin(a),3.82+rise,.111),
+                (-.72+.32*cos(a),-2.74+.26*sin(a),3.59+rise,.168)]
         for j in range(7):
-            x=-.62+cos(a)*.31*j+.1*sin(j*1.81+i)
-            z=-2.5+sin(a)*.42*j+.15*sin(2.2*j+i*2)
-            h=ground(x,z) + (.63 if j==0 else .21*sin(j*.84))-.19*(j==6)
-            root.append((x,z,h,(7-j)*.044))
+            t = j/6
+            bend = a+.21*sin(t*6+i)
+            x = -.76+(.45+t*span)*cos(bend)
+            z = -2.76+(.39+t*span)*sin(bend)
+            h = ground(x,z)+.21*(1-t)**3 + .086*sin(7*t+i) - .22*t*t
+            root.append((x,z,h,(.158+.048*sin(i*2))*(1-t)**1.4+.022))
         logs.append(root)
     # Wind oak fork marks use the tree's own right, forward and up axes.
     # Grow into the existing limbs, then run the forks through the same
     # tapered wood pass as the roots. Keep the other bays' oak unchanged.
-    first_fork = len(logs)
     forks = [
-        [(2.12,.60,7.61,.085),(2.46,.72,7.93,.068),(2.87,.71,8.05,.051),
-         (3.22,.63,8.66,.039),(3.67,.68,8.98,.008)],
+        # Exposed knees and return branches, sweeping back through the crown.
+        [(1.62,.44,7.26,.102),(2.1,.61,7.61,.083),(2.46,.76,7.92,.073),
+         (2.85,.79,8.03,.051),(3.09,.85,8.54,.027),(3.41,.96,8.73,.007)],
+        [(2.58,.62,9.97,.165),(2.12,.85,10.42,.137),(1.05,.81,10.59,.099),
+         (.54,.62,11.41,.085),(.53,.48,12.22,.053),(.05,.32,12.67,.011)],
+        [(1.05,.81,10.59,.107),(.63,.94,10.69,.076),(.39,1.1,11.23,.05),
+         (-.03,1.22,11.26,.042),(-.48,1.24,11.9,.009)],
+        [(2.41,.52,9.56,.17),(3.05,.91,9.81,.113),(3.66,1.08,9.68,.09),
+         (4.07,1.15,9.98,.068),(4.48,1.2,10.42,.039),(4.62,1.17,10.59,.022)],
+        [(2.53,.8,7.96,.046),(2.92,1.08,7.93,.021),(3.3,1.34,8.13,.005)],
+        [(3.66,1.08,9.68,.076),(4.15,1.63,9.79,.058),(4.56,1.82,9.52,.034),
+         (4.93,1.94,9.68,.024),(5.04,2.08,10.06,.008)],
         [(2.46,.4,10.84,.12),(2.05,.31,11.29,.105),(1.56,.13,11.42,.076),
          (1.21,.15,11.96,.061),(.67,.23,12.06,.039),(.38,.08,12.23,.011)],
         [(1.56,.13,11.42,.067),(1.28,-.14,11.48,.05),(.81,-.56,11.91,.042),
@@ -364,7 +384,11 @@ def timber():
             twig.append((pos.x,-pos.y,pos.z,r*.67))
         logs.append(twig)
     vs,fs,colors=[],[],[]
+    bark = []
     for idx,log in enumerate(logs):
+        if idx == first_fork:
+            mesh("DriftAndRoots",vs,fs,True,colors)
+            vs,fs,colors=[],[],[]
         if idx<8:
             log=[(x,z,y-.08+rand(-.14,.082),r) for x,z,y,r in log]
         path=[point(*p[:3]) for p in log]
@@ -376,7 +400,11 @@ def timber():
         ripple = .28 if idx >= first_fork else 1.
         path=[p+ripple*Vector((.022*sin(i*1.05),.031*cos(.74*i+idx),.028*sin(.96*i+idx))) for i,p in enumerate(path)]
         side=Vector((0,0,1))
+        along = 0.
+        strips = max(1,round(max(widths)*9))
         for j,p in enumerate(path):
+            if j:
+                along += (p-path[j-1]).length
             axis=(path[min(j+1,len(path)-1)]-path[max(0,j-1)]).normalized()
             side=(side-axis.dot(side)*axis).normalized()
             up=axis.cross(side)
@@ -387,13 +415,21 @@ def timber():
                 vs.append(p+(side*cos(a)+up*sin(a))*r)
                 shade=(.51 if idx>=21 else (.63 if 8<=idx<21 else 1.04))*(.77+.2*cos(a*5)+.17*sin(3*a+idx)+rand(-.09,.09))
                 if idx >= first_fork:
-                    shade *= .39
+                    bark.append((i/16, strips, along*.84))
+                    shade = .68 + .18*cos(a*5) + .12*sin(3*a+idx)
                 colors.append((min(1.,shade),shade*.61,shade*.33))
             if j:
                 stitch(fs,k-16,16)
             if j==0 or j==len(path)-1:
                 fs.append(tuple(range(k,k+16)))
-    mesh("DriftAndRoots",vs,fs,True,colors)
+    wood = mesh("OakForks",vs,fs,True,colors).data
+    # Unwrap each limb along its grain. Split UVs only where the ring wraps.
+    layer = wood.uv_layers.new(name="UVMap")
+    for face in wood.polygons:
+        seam = any(bark[k][0] == 15/16 for k in face.vertices)
+        for index in face.loop_indices:
+            u, strips, v = bark[wood.loops[index].vertex_index]
+            layer.data[index].uv = ((1. if seam and u == 0 else u)*strips,v)
 
 
 def planting():
