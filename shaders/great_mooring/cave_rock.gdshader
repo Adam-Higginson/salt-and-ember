@@ -4,7 +4,7 @@
 // that stand proud, water running down the faces and lying on the floor, and moss on
 // what faces up where there is daylight to feed it.
 // COLOR.r is how open a place is (0 in a hollow, 1 standing proud), COLOR.g is 1 on
-// a floor people walk on.
+// a floor people walk on. COLOR.b is the tone of the boulder it belongs to.
 shader_type spatial;
 
 uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -53,7 +53,12 @@ void fragment() {
 	vec3 paint = mix(shade, lit, plane);
 	// Neighbouring planes lean warm and cool, as a brush would have them.
 	paint *= mix(vec3(0.86, 0.92, 1.1), vec3(1.09, 1.0, 0.9), smoothstep(0.22, 0.34, dot(far_paint, vec3(0.33))));
-	paint = mix(hollow, paint, smoothstep(0.02, 0.62, open));
+	float tone = COLOR.b;
+	paint *= mix(1.0, mix(0.7, 1.22, tone), 1.0 - COLOR.g);
+	paint *= mix(vec3(1.0), mix(vec3(1.05, 0.96, 1.06), vec3(1.04, 1.0, 0.9), fract(tone * 7.0)), 1.0 - COLOR.g);
+	paint = mix(hollow, paint, smoothstep(0.18, 0.62, open));
+	// A stroke of light along whatever faces up.
+	paint *= 1.0 + 0.32 * smoothstep(0.15, 0.8, n.y) * (1.0 - COLOR.g) * open;
 
 	// Water: in runs down a face, in pools on a floor.
 	float level = COLOR.g * smoothstep(0.75, 0.95, n.y);

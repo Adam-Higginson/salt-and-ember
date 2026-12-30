@@ -13,7 +13,7 @@ const TRAVEL: float = 3.6
 ## Whether each spillway pours. The left starts shut.
 var pouring: Array[bool] = [false, true]
 var _leaves: Array[Node3D] = []
-var _falls: Array[MeshInstance3D] = []
+var _falls: Array[Waterfall] = []
 var _rush: Array[AudioStreamPlayer3D] = []
 var _hands: Array[Node3D] = []
 var _pawls: Array[Node3D] = []
@@ -26,15 +26,33 @@ var _queued: int = -1
 
 
 func build() -> void:
-	shell("sluices")
+	var rock: Cave = cave("sluices")
+	for side: float in [-1.0, 1.0]:
+		# The channels' banks, worn round by the water.
+		for i: int in 11:
+			rock.boulder(rock.into.affine_inverse() * Vector3(side * 6.7, 6.0, -5.6 + i * 1.25),
+					Vector3(0.42, 0.3 + 0.12 * sin(i * 2.9), 0.7), sin(i * 1.7) * 0.4)
+	hew(rock, 0.4, 0.75)
+	for side: float in [-1.0, 1.0]:
+		for i: int in 4:
+			fern(Vector3(side * (7.2 + 0.2 * sin(i * 2.0)), 6.0, -5.2 + i * 3.3 + side),
+					1.3 + 0.5 * sin(i * 2.7))
+		trail(rock, transform * Vector3(side * 7.9, 12.2, -2.0), 4.0, 2.0)
+		trail(rock, transform * Vector3(side * 7.9, 12.8, 3.5), 3.0, 1.6)
 	_sunk = plate(PLATE)
-	lamp(PLATE + Vector3.UP * 3.4, GLOW, 7, 2.2)
+	lamp(PLATE + Vector3.UP * 3.4, GLOW, 8, 2.6)
+	lamp(Vector3(0, 11, -4), Color("b3aec6"), 17, 4.0)
 	# The head tank stands over the back wall.
 	block(Vector3(0, 13.2, -6.2), Vector3(15, 1.4, 2.6), END)
 	for i: int in 2:
 		var at: Vector3 = SPILL[i]
-		block(at + Vector3(0, -0.02, 6.4), Vector3(1.9, 0.08, 15), Color("17778d"))
-		_falls.append(chunk(self, at + Vector3.UP * 3.3, Vector3(2.2, 6.6, 0.4), COLD))
+		block(at + Vector3(0, -0.02, 6.4), Vector3(1.9, 0.08, 15), Color("0c445b"))
+		# It hangs from its lip, so shutting the gate draws it up into the tank.
+		var fall: Waterfall = Waterfall.new()
+		fall.position = at + Vector3.UP * 6.8
+		add_child(fall)
+		fall.build([Vector2(0, -0.5), Vector2(0, 0.1), Vector2(0, 0.9)], 0.0, 6.7, 1.05, 11 + i)
+		_falls.append(fall)
 		_rush.append(drone(&"channel", at + Vector3.UP, QUIET, 34.0))
 		var leaf: Node3D = Node3D.new()
 		leaf.position = at + Vector3(0, 6.9, 0.1)
@@ -58,7 +76,7 @@ func build() -> void:
 
 
 func _wheel(at: Vector3) -> void:
-	block(at + Vector3.UP * 0.5, Vector3(0.6, 1.0, 0.5), DARK, Basis.IDENTITY, true)
+	block(at + Vector3.UP * 0.5, Vector3(0.6, 1.0, 0.5), END, Basis.IDENTITY, true)
 	var hand: Node3D = Node3D.new()
 	hand.position = at + Vector3(0, 1.2, 0.3)
 	add_child(hand)
@@ -66,12 +84,23 @@ func _wheel(at: Vector3) -> void:
 	for i: int in 3:
 		var spoke: MeshInstance3D = chunk(hand, Vector3.ZERO, Vector3(0.96, 0.07, 0.07), IRON)
 		spoke.rotation.z = PI * i / 3.0
+	drum(Vector3.ZERO, 0.13, 0.2, GOLD, Vector3.BACK, hand)
+	# Worn grips round the rim, like a ship's wheel.
+	for i: int in 6:
+		var out: Vector3 = Vector3.RIGHT.rotated(Vector3.BACK, TAU * i / 6.0)
+		drum(out * 0.6, 0.045, 0.26, OAK, out, hand)
 	_hands.append(hand)
 	# The pawl that bites the wheel until the plate goes down.
 	var pawl: Node3D = Node3D.new()
 	pawl.position = at + Vector3(0, 1.95, 0.32)
 	add_child(pawl)
-	chunk(pawl, Vector3.DOWN * 0.16, Vector3(0.16, 0.4, 0.16), IRON)
+	var tooth: MeshInstance3D = chunk(pawl, Vector3(0.05, -0.08, 0), Vector3(0.09, 0.34, 0.1), IRON)
+	tooth.rotation.z = 0.35
+	var arm: MeshInstance3D = chunk(pawl, Vector3(0.26, 0.09, -0.02), Vector3(0.42, 0.08, 0.08), IRON)
+	arm.rotation.z = 0.12
+	drum(Vector3(0.45, 0.11, -0.02), 0.07, 0.16, GOLD, Vector3.BACK, pawl)
+	# The post the pawl slides on.
+	drum(at + Vector3(0.45, 1.3, 0.24), 0.04, 2.6, IRON, Vector3.UP)
 	_pawls.append(pawl)
 	# A brass strip in the floor from the plate to the wheel.
 	span(PLATE + Vector3.UP * 0.02, at + Vector3(0, 0.02, 0.3), 0.14, 0.03, GOLD)

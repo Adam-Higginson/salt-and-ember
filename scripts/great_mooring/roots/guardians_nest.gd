@@ -23,7 +23,7 @@ const LOOSE: float = 0.45
 
 var _teeth: StaticBody3D
 var _bait: Node3D
-var _sluices: Array[MeshInstance3D] = []
+var _sluices: Array[Waterfall] = []
 var _shot: int = -1
 var _eyes: Array[MeshInstance3D] = []
 var _tell: Node3D
@@ -39,9 +39,10 @@ var _rings: Array[GoldRing] = []
 
 
 func build() -> void:
-	shell("stair", DARK, true, "wn")
-	shell("nest", DARK)
-	shell("root_way", DARK)
+	var den: Cave = cave("nest", "", true, true, [-9.0])
+	_den(den)
+	hew(den, 0.25, 0.7)
+	hew(cave("root_way"), 0.1, 0.6)
 	_stair()
 	block(Vector3.UP * -0.43, Vector3(21, 0.12, 26), SEA)
 	landing(Vector3(0, -0.5, 7), Vector3(21, 1, 12), STONE)
@@ -64,17 +65,44 @@ func build() -> void:
 	_spillways()
 	_maw()
 	_pressure()
+	for place: Vector4 in [Vector4(-9.2, 0, 11.8, 1.4), Vector4(-9.4, 0, 6.0, 1.1), Vector4(9.3, 0, 4.4, 1.2),
+			Vector4(9.2, 0, 9.4, 1.5), Vector4(-6.4, 0, 12.6, 0.9)]:
+		fern(Vector3(place.x, place.y, place.z), place.w)
 
 
 # From the well's floor down to the nest, with something moving at the bottom.
 func _stair() -> void:
-	mass(Vector3(9.6, -1.4, 91), Vector3(12.8, -1, 93.5), DARK)
-	flight(inside(Vector3(11.2, -1, 93.5)), inside(Vector3(11.2, -9, 103.9)), 3.2, SLATE)
+	var rock: Cave = cave("stair", "wn", true, true, [-7.5, -6.0, -4.5, -3.0, -1.5, 0.0])
+	crag(rock, Vector3(9.6, -1.4, 91), Vector3(12.8, -1, 93.5))
+	hewn_flight(rock, inside(Vector3(11.2, -1, 93.5)), inside(Vector3(11.2, -9, 103.9)), 3.2)
 	# Walls that meet the round wall of the well at its door.
-	mass(Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 104.3), DARK)
-	mass(Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5), DARK)
-	mass(Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91), DARK)
-	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 1.5)
+	crag(rock, Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 104.3))
+	crag(rock, Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5))
+	crag(rock, Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91))
+	# The rock comes down with the steps, close overhead all the way.
+	var back: Transform3D = rock.into.affine_inverse()
+	for i: int in 13:
+		var along: float = (i + 0.5) / 13.0
+		var over: Vector3 = Vector3(11.2, -1, 93.5).lerp(Vector3(11.2, -9, 103.9), along)
+		rock.boulder(back * inside(over + Vector3(0.35 * sin(i * 2.3), 4.9 + 0.2 * sin(i * 1.9), 0)),
+				Vector3(2.3, 0.95 + 0.15 * sin(i * 1.7), 1.25), 0.25 * sin(i * 3.1))
+	hew(rock, 0.15, 0.9)
+	# One small flame a long way down.
+	_lamp(inside(Vector3(12.3, -6.9, 105.2)), 6)
+	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.8)
+
+
+# Rock bulging down over the Maw's brow, and heaped round the walls.
+func _den(rock: Cave) -> void:
+	var back: Transform3D = rock.into.affine_inverse()
+	for i: int in 9:
+		var across: float = (i - 4) * 2.5
+		rock.boulder(back * Vector3(across, 10.2 + 0.4 * sin(i * 2.4), 1.0 + 0.9 * sin(i * 1.3)),
+				Vector3(1.9, 1.3, 2.2), sin(i * 3.1) * 0.5)
+	for side: float in [-1.0, 1.0]:
+		for i: int in 4:
+			rock.boulder(back * Vector3(side * 10.2, 0.2, 3.4 + i * 2.6),
+					Vector3(0.9, 0.9 + 0.4 * sin(i * 2.6 + side), 1.3), i * 1.4)
 
 
 func restore() -> void:
@@ -140,8 +168,10 @@ func _spillways() -> void:
 		var plate_at: Vector3 = PLATES[i] + Vector3.UP * 0.072
 		if not fit(MODEL_PLATE, plate_at, Vector3(1.8, 0.09, 1.8)):
 			block(PLATES[i], Vector3(1.8, 0.076, 1.8), GOLD)
-		var water: MeshInstance3D = chunk(self, hook + Vector3(0, -2.3, -0.7),
-				Vector3(1.65, 5.1, 1.0), COLD)
+		var water: Waterfall = Waterfall.new()
+		water.position = hook + Vector3(0, 0.3, -0.1)
+		add_child(water)
+		water.build([Vector2(0, -0.2), Vector2(0, 0.1), Vector2(0, 0.6)], 0.0, 3.5, 0.75, 21 + i)
 		water.visible = done("sluice%d" % i)
 		_sluices.append(water)
 
@@ -268,9 +298,9 @@ func _pressure() -> void:
 	add_child(_filling)
 	_tell = Node3D.new()
 	add_child(_tell)
-	for i: int in 16:
-		var axes: Basis = Basis(Vector3.UP, i * TAU / 16.0)
-		var stripe: MeshInstance3D = chunk(_tell, axes.z * RADIUS, Vector3(0.6, 0.1, 0.19), GLOW)
+	for i: int in 40:
+		var axes: Basis = Basis(Vector3.UP, i * TAU / 40.0)
+		var stripe: MeshInstance3D = chunk(_tell, axes.z * RADIUS, Vector3(0.22, 0.03, 0.07), GLOW)
 		stripe.basis = axes
 	_beam = chunk(self, SPOUT, Vector3(0.055, 0.055, 1), GLOW)
 	_jet = chunk(self, SPOUT, Vector3(0.6, 0.6, 1), COLD)

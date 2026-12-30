@@ -7,10 +7,11 @@ const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
 const Room = preload("res://scripts/great_mooring/room.gd")
 const Cave = preload("res://scripts/great_mooring/cave.gd")
+const FERN: String = "res://assets/placeholder/home_props/broad_fern.glb"
 const Sounds = preload("res://scripts/great_mooring/sounds.gd")
 const Look = preload("res://scripts/great_mooring/spaces/look.gd")
-const THICK: float = 0.5
 const HandsOn = preload("res://scripts/great_mooring/hands_on.gd")
+const THICK: float = 0.5
 const DOOR_HEIGHT: float = 4.5
 
 var launcher: Grapple
@@ -23,13 +24,15 @@ var pool_frame: Transform3D = Transform3D.IDENTITY
 var fall_line: float = -INF
 ## Set while a cave is being cut: the plain room goes to it.
 var _rock: Cave
+
+static var _leaf: StandardMaterial3D
 var _bound: bool = false
 ## The camera for a look at what something here has just done.
 var look: Look = Look.new()
+var _holds: Dictionary[Node3D, HandsOn] = {}
 
 
 ## Each physics tick, whether or not the player is here.
-var _holds: Dictionary[Node3D, HandsOn] = {}
 func run(_delta: float) -> void:
 	pass
 
@@ -61,7 +64,8 @@ static func half(key: String) -> Vector2:
 
 ## Like [method shell], but living rock. Give back what [method Cave.finish] wants, or
 ## use [method hew], once anything standing in it has been added.
-func cave(key: String, clear: String = "", floored: bool = true, roofed: bool = true) -> Cave:
+func cave(key: String, clear: String = "", floored: bool = true, roofed: bool = true,
+		walks: PackedFloat32Array = []) -> Cave:
 	var row: Array = Map.ROOMS[key]
 	var rock: Cave = Cave.new()
 	rock.half = half(key)
@@ -69,6 +73,7 @@ func cave(key: String, clear: String = "", floored: bool = true, roofed: bool = 
 	rock.top = row[7]
 	rock.into = transform.affine_inverse() * spot(key)
 	rock.open = clear
+	rock.walks = walks
 	for face: int in 4:
 		var across: bool = face < 2
 		var away: float = 1.0 if face % 2 == 0 else -1.0
@@ -203,6 +208,43 @@ func flight(a: Vector3, b: Vector3, width: float, tint: Color = STONE) -> void:
 				tint, Basis.looking_at(level.normalized()))
 
 
+## Green hanging down the rock nearest [param at] (island metres), [param drop] long.
+func trail(rock: Cave, at: Vector3, drop: float, wide: float) -> void:
+	var hold: Vector3 = rock.surface(inside(at))
+	var out: Vector3 = (rock.into.origin - hold).slide(Vector3.UP).normalized()
+	var lie: Basis = Basis.looking_at(-out)
+	# Never one alone: the longest in the middle, shorter ones either side.
+	for i: int in 3:
+		var share: float = [1.0, 0.62, 0.45][i]
+		var side: float = [0.0, 0.62, -0.7][i]
+		var top: Vector3 = rock.surface(hold + lie.x * wide * side + Vector3.UP * 0.2 * i)
+		moss(top + out * 0.1 + Vector3.UP * 0.3, wide * (0.6 + share * 0.4), drop * share, lie)
+
+
+## Ferns, each its place in island metres and how big it is.
+func ferns(places: Array[Vector4]) -> void:
+	for place: Vector4 in places:
+		fern(inside(Vector3(place.x, place.y, place.z)), place.w)
+
+
+## One fern, in this space's own metres, painted for the dark: its colours are in its leaves.
+func fern(at: Vector3, size: float) -> void:
+	var plant: Node3D = prop(FERN, at - Vector3.UP * 0.04, Vector3.ONE * size * 0.62, at.x * 3.1 + at.z)
+	if plant == null:
+		return
+	if _leaf == null:
+		_leaf = StandardMaterial3D.new()
+		_leaf.vertex_color_use_as_albedo = true
+		_leaf.albedo_color = Color(0.62, 0.7, 0.5)
+		_leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_leaf.roughness = 0.75
+		_leaf.metallic_specular = 0.2
+		_leaf.backlight_enabled = true
+		_leaf.backlight = Color(0.12, 0.17, 0.05)
+	for child: Node in plant.find_children("*", "MeshInstance3D", true, false):
+		(child as MeshInstance3D).material_override = _leaf
+
+
 ## A flight hewn out of the rock, no two treads alike.
 func hewn_flight(rock: Cave, a: Vector3, b: Vector3, width: float) -> void:
 	var level: Vector3 = (b - a).slide(Vector3.UP)
@@ -310,10 +352,32 @@ func lever(at: Vector3, axes: Basis = Basis.IDENTITY, metal: Color = GOLD) -> No
 	return handle
 
 
+## The machine's own way of moving it, with nobody's hands on it.
 func throw_lever(handle: Node3D, thrown: bool = true) -> void:
 	create_tween().tween_property(handle, "rotation:x",
 			HandsOn.SWING if thrown else -HandsOn.SWING, 0.28) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## The hands of [param whose]: the player's, or Clem's.
+func hands_of(whose: Node3D) -> HandsOn:
+	if not _holds.has(whose):
+		_holds[whose] = HandsOn.new(whose, look)
+		add_child(_holds[whose])
+	return _holds[whose]
+
+
+## Has [param whose] pull [param handle] over. [param moves] is called as it starts to go
+## and [param lands] as it stops, both at once if there are no hands to do it with.
+func pull_lever(whose: Node3D, handle: Node3D, moves: Callable,
+		lands: Callable = Callable()) -> void:
+	if hands_of(whose).pull(handle, moves, lands):
+		return
+	throw_lever(handle)
+	if moves.is_valid():
+		moves.call()
+	if lands.is_valid():
+		lands.call()
 
 
 ## A brass plate that sinks under whoever stands on it.
@@ -353,33 +417,11 @@ func stand_clem(at: Vector3, toward: Vector3) -> void:
 	companion.halt()
 	_bound = false
 	clem.set_present(true)
-## The machine's own way of moving it, with nobody's hands on it.
 	clem.directed = true
 	(clem.get_node(^"Walker") as GroundWalker).follow_ground = false
 	(clem.get_node(^"Reach") as Interactable3D).enabled = false
 	clem.global_position = at
 	clem.reset_physics_interpolation()
-## The hands of [param whose]: the player's, or Clem's.
-func hands_of(whose: Node3D) -> HandsOn:
-	if not _holds.has(whose):
-		_holds[whose] = HandsOn.new(whose, look)
-		add_child(_holds[whose])
-	return _holds[whose]
-
-
-## Has [param whose] pull [param handle] over. [param moves] is called as it starts to go
-## and [param lands] as it stops, both at once if there are no hands to do it with.
-func pull_lever(whose: Node3D, handle: Node3D, moves: Callable,
-		lands: Callable = Callable()) -> void:
-	if hands_of(whose).pull(handle, moves, lands):
-		return
-	throw_lever(handle)
-	if moves.is_valid():
-		moves.call()
-	if lands.is_valid():
-		lands.call()
-
-
 	clem.face_towards(toward)
 
 

@@ -8,7 +8,7 @@ uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap_anisotropic
 uniform sampler2D brush : filter_linear_mipmap, repeat_enable;
 uniform vec3 pit : source_color = vec3(0.15, 0.115, 0.11);
 uniform vec3 rust : source_color = vec3(0.37, 0.235, 0.17);
-uniform vec3 flake : source_color = vec3(0.60, 0.37, 0.22);
+uniform vec3 flake : source_color = vec3(0.47, 0.26, 0.15);
 uniform vec3 moss : source_color = vec3(0.29, 0.36, 0.13);
 uniform vec3 salt : source_color = vec3(0.66, 0.60, 0.52);
 uniform vec3 ember : source_color = vec3(1.0, 0.56, 0.2);
@@ -45,22 +45,22 @@ void fragment() {
 	float fine = wash(0.34);
 	float worn = smoothstep(0.02, 0.24, light) * 0.42 + broad * 0.4 + mid * 0.2 + 0.02;
 	vec3 paint = mix(pit, rust, smoothstep(0.24, 0.66, worn));
-	paint = mix(paint, flake, smoothstep(0.58, 0.86, worn + (fine - 0.5) * 0.18) * 0.6);
+	paint = mix(paint, flake, smoothstep(0.58, 0.86, worn + (fine - 0.5) * 0.18) * 0.28);
 	paint *= 0.72 + 0.56 * mid;
 
 	// Moss sits on what faces the sky and creeps down the damp side.
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float damp = smoothstep(0.1, 0.75, up + (broad - 0.5) * 0.8 + (fine - 0.5) * 0.35);
-	paint = mix(paint, moss * (0.62 + 0.8 * fine), damp * 0.7);
+	float damp = smoothstep(0.42, 0.95, up + (broad - 0.5) * 0.8 + (fine - 0.5) * 0.35);
+	paint = mix(paint, moss * (0.62 + 0.8 * fine), damp * 0.4);
 	float crust = smoothstep(0.66, 0.76, mid + (fine - 0.5) * 0.45) * smoothstep(0.3, -0.5, up);
-	paint = mix(paint, salt, crust * 0.22);
+	paint = mix(paint, salt, crust * 0.1);
 
 	NORMAL_MAP = texture(normal_texture, UV).rgb;
 	NORMAL_MAP_DEPTH = 0.8;
 	ALBEDO = paint;
-	ROUGHNESS = 0.94;
+	ROUGHNESS = 0.66;
 	METALLIC = 0.0;
-	SPECULAR = 0.18;
+	SPECULAR = 0.4;
 
 	if (split > 0.001) {
 		// One jagged line round the near bar, bright in the middle.
@@ -68,11 +68,20 @@ void fragment() {
 		float jag = abs(fract(round_bar * 0.62) - 0.5) * 1.5
 				+ abs(fract(round_bar * 1.9 + 0.3) - 0.5) * 0.34;
 		float gap = abs(at.y + 3.0 - jag - at.x * 0.25);
-		float side = smoothstep(0.25, 0.75, at.z);
-		float line = (1.0 - smoothstep(0.01, 0.03 + 0.09 * fine * mid, gap)) * side;
-		float halo = exp(-gap * 3.6) * side;
+		// One bar only, closing to a point at either side of it.
+		float along = clamp((at.x - 1.3) / 2.5, 0.0, 1.0);
+		float taper = sin(along * PI) * step(1.3, at.x);
+		float side = smoothstep(0.1, 0.5, at.z) * step(1.3, at.x);
+		// Two short cracks run off the big one.
+		float up_crack = abs(at.y + 3.0 - jag - at.x * 0.25 - (at.x - 2.2) * 1.5);
+		float low_crack = abs(at.y + 3.0 - jag - at.x * 0.25 + (at.x - 2.6) * 1.7);
+		float twigs = max((1.0 - smoothstep(0.0, 0.045, up_crack)) * smoothstep(2.9, 2.2, at.x) * step(2.2, at.x),
+				(1.0 - smoothstep(0.0, 0.04, low_crack)) * smoothstep(3.2, 2.6, at.x) * step(2.6, at.x));
+		float wide = 0.02 + (0.12 + 0.12 * fine) * taper;
+		float line = max(1.0 - smoothstep(wide * 0.5, wide, gap), twigs * 0.8) * side * step(0.02, taper);
+		float halo = exp(-gap * 2.2) * side * taper;
 		float beat = 0.86 + 0.14 * sin(TIME * TAU / 1.6);
 		ALBEDO = mix(ALBEDO, vec3(0.03, 0.01, 0.01), line * split);
-		EMISSION = ember * split * beat * (line * 4.0 + halo * 0.4);
+		EMISSION = ember * split * beat * (line * 3.4 + halo * 0.7);
 	}
 }

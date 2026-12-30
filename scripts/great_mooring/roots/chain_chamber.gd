@@ -73,6 +73,8 @@ var _dim_rock: BaseMaterial3D
 @onready var _shaft_full: float = _shaft.light_energy
 @onready var _spill_full: float = _spill.light_energy
 @onready var _warmth_full: float = _warmth.light_energy
+@onready var _key: SpotLight3D = $Light/ChainKey
+@onready var _key_full: float = _key.light_energy
 
 
 func _ready() -> void:
@@ -137,26 +139,29 @@ func build() -> void:
 	_shaft_rock()
 	_make_chain()
 	for place: Node in $Lamps.get_children():
-		_lamp((place as Node3D).position, 10, 2.4)
+		_lamp((place as Node3D).position, 10, 3.7)
 
 
 # The hoist's shaft goes on up as a pillar of rock, so its top stays a surprise.
 func _shaft_rock() -> void:
 	_beams()
-	for side: Vector3 in [Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
-		var axes: Basis = Basis.looking_at(-side, Vector3.UP)
-		for course: int in 2:
-			var at: Vector3 = Vector3(10, 9.4 + course * 9.0, 2) + side * (3.0 + 0.4 * course)
-			var turn: Basis = axes * Basis(Vector3.UP, PI if side.z == 0.0 else 0.0)
-			var rock: Node3D = fit(MODEL_POOL_CLIFF, at, Vector3(7.0, 11.5, 2.4), turn)
-			if rock:
-				_shade(rock)
-			else:
-				block(at, Vector3(6.0, 9.0, 2.0), SLATE, axes)
-		# What grows on it hides where the pillar's foot meets the oak.
-		for i: int in 3:
-			var hang: Vector3 = Vector3(10, 4.6 + 0.5 * sin(i * 2.7), 2) + side * 4.1 + axes.x * (i - 1) * 2.2
-			fit(MODEL_MOSS, hang, Vector3(2.9, 1.7 + 0.5 * (i % 2), 1.1), axes * Basis(Vector3.UP, PI))
+	var rock: Cave = Cave.new()
+	for course: int in 10:
+		for i: int in 11:
+			var way: float = TAU * i / 11.0 + course * 0.35
+			var out: float = 3.5 + 0.35 * sin(i * 2.3 + course * 1.7) + 0.16 * course
+			var at: Vector3 = Vector3(10, 5.2 + course * 2.0 + 0.5 * sin(i * 1.9), 2)
+			rock.boulder(at + Vector3.BACK.rotated(Vector3.UP, way) * out,
+					Vector3(1.35 + 0.3 * sin(i * 3.1), 1.5 + 0.5 * sin(i * 1.3 + course), 1.0),
+					way + 0.5 * sin(i * 2.7 + course))
+	add_child(rock.finish(0.9, 0.35))
+	# Roots find their way down it, no two the same length.
+	for i: int in 4:
+		var way: float = [-2.5, -1.5, -0.7, 0.5][i]
+		var lie: Basis = Basis(Vector3.UP, way + PI)
+		var long: float = [3.6, 1.8, 2.9, 1.5][i]
+		moss(Vector3(10, 5.6 + 0.4 * i, 2) + Vector3.BACK.rotated(Vector3.UP, way) * 4.6,
+				1.9 - 0.2 * i, long, lie)
 
 
 # Old paving, each stone settled its own way over one flat collision plane.
@@ -426,7 +431,7 @@ func _beams() -> void:
 	_sun.set_shader_parameter(&"colour", Color(1.0, 0.74, 0.44))
 	_sun.set_shader_parameter(&"energy", 0.46)
 	_sun.set_shader_parameter(&"fade", 1.5)
-	var hole: Vector3 = Vector3(13, 27.5, -15)
+	var hole: Vector3 = Vector3(5.5, 27.5, -15)
 	for i: int in 3:
 		var foot: Vector3 = [Vector3(-1.5, -1, -4), Vector3(3.5, -1, -7), Vector3(-6, -1, -9)][i]
 		var tube: CylinderMesh = CylinderMesh.new()
@@ -470,7 +475,7 @@ func _loosen() -> void:
 
 
 func _share(turns: int) -> float:
-	return 0.55 + 0.45 * float(turns) / STEPS
+	return 0.28 + 0.72 * float(turns) / STEPS
 
 
 func _shaft_at(turns: int) -> float:
@@ -480,6 +485,7 @@ func _shaft_at(turns: int) -> float:
 func _dim_shaft() -> void:
 	_shaft.light_energy = _shaft_at(0)
 	_spill.light_energy = _spill_full * _share(0)
+	_key.light_energy = _key_full * 0.6
 
 
 func _seat_jaws(animate: bool) -> void:
@@ -544,6 +550,7 @@ func _wake(animate: bool) -> void:
 		_set_split(1.0)
 		_stir(1.0)
 		_warmth.light_energy = _warmth_full
+		_key.light_energy = _key_full
 		for light: OmniLight3D in _lamps:
 			_kindle(light, 1.0)
 		return
@@ -556,6 +563,7 @@ func _wake(animate: bool) -> void:
 	for light: OmniLight3D in order:
 		rising.tween_callback(_catch_lamp.bind(light))
 		rising.tween_interval(LAMP_GAP)
+	create_tween().tween_property(_key, "light_energy", _key_full, 2.5)
 	create_tween().tween_property(_warmth, "light_energy", _warmth_full,
 			0.5 + LAMP_GAP * order.size()).set_trans(Tween.TRANS_SINE)
 
@@ -632,7 +640,8 @@ func _make_chain() -> void:
 			fallback.mesh = iron
 			link.add_child(fallback)
 		link.position.y = GRIP - STEPS * RISE + i * PITCH
-		link.rotation.y = deg_to_rad(25.0) + (PI / 2 if i % 2 != 0 else 0.0)
+		# Both ways round show their holes to anyone coming in.
+		link.rotation.y = deg_to_rad(50.0) - (PI / 2 if i % 2 != 0 else 0.0)
 		if i == 0:
 			var centre: float = 1.08 if forged else 1.2
 			var radius: float = 0.64 if forged else 0.53
@@ -740,8 +749,14 @@ func _jaw_casting(jaw: Node3D, side: float) -> void:
 	var centre: Vector3 = Vector3.RIGHT * side * 1.3
 	var facing: Basis = Basis.IDENTITY.scaled(Vector3(side, 1, 1))
 	if fit(MODEL_JAW, centre, extent, facing, jaw):
-		chunk(jaw, centre + Vector3.BACK * 2.1, Vector3(6.6, 0.28, 0.4), GOLD)
-		chunk(jaw, Vector3(-side * 1.87, 0, 0), Vector3(0.32, 0.28, 4.6), GOLD)
+		for child: Node in jaw.find_children("*", "MeshInstance3D", true, false):
+			var mesh: MeshInstance3D = child as MeshInstance3D
+			mesh.material_override = _rusted(mesh)
+		chunk(jaw, centre + Vector3.BACK * 2.1, Vector3(6.6, 0.1, 0.34), PATINA)
+		# Brass on the teeth alone: they are what bites.
+		for i: int in 5:
+			for y: float in [-0.52, 0.52]:
+				chunk(jaw, Vector3(-side * 1.92, y, (i - 2) * 0.92), Vector3(0.42, 0.42, 0.5), GOLD)
 		return
 	chunk(jaw, Vector3.ZERO, Vector3(4, 1, 2), IRON)
 	relief(Vector3(0, 0, 2.27), [Vector2(side * 4.6, -1.22), Vector2(side * 0.1, -1.22),

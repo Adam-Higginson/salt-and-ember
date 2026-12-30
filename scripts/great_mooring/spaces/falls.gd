@@ -9,14 +9,24 @@ const FOOT: Vector3 = Vector3(-12, 6, 49.4)
 
 
 func build() -> void:
-	hew(cave("mouth", "n"), 0.85, 0.9)
-	var rock: Cave = cave("falls")
+	var mouth: Cave = cave("mouth", "n")
+	hew(mouth, 0.85, 0.9)
+	for side: float in [-1.0, 1.0]:
+		trail(mouth, Vector3(-12 + side * 2.9, 12.6, 31.4), 2.2, 1.4)
+		trail(mouth, Vector3(-12 + side * 2.9, 12.8, 34.2), 1.4, 1.2)
+		ferns([Vector4(-12 + side * 2.6, 10.4, 31.6, 1.2), Vector4(-12 + side * 2.7, 10.4, 33.4, 0.8),
+				Vector4(-12 + side * 2.6, 10.4, 35.6, 0.9)])
+	var rock: Cave = cave("falls", "", true, true, [10.4])
 	crag(rock, Vector3(-14.5, 6, 37.5), Vector3(-9.5, 10.4, 41))
 	hewn_flight(rock, TOP, FOOT, 5.0)
 	_kerb(rock)
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.arch(back * Vector3(-12, 10.4, 37.7), Vector3.RIGHT, 3.0, 2.6)
 	hew(rock, 0.4, 0.8)
+	trail(rock, Vector3(3.4, 11.8, 45), 3.6, 2.0)
+	trail(rock, Vector3(-14.4, 11.5, 47), 3.2, 1.8)
+	ferns([Vector4(-9.0, 6, 41.8, 1.0), Vector4(2.9, 6, 44.4, 1.5), Vector4(2.8, 6, 48.4, 1.0),
+			Vector4(-14.0, 6, 50.6, 1.2), Vector4(-8.6, 6, 50.9, 0.9), Vector4(-7.6, 6, 38.2, 1.2)])
 	hew(cave("way_in"), 0.1, 0.5)
 	# Stone either side of the shutter.
 	for side: float in [-1.0, 1.0]:
@@ -36,13 +46,13 @@ func _kerb(rock: Cave) -> void:
 	var back: Transform3D = rock.into.affine_inverse()
 	for i: int in 16:
 		var at: Vector3 = Vector3(-9.9, 10.4, 37.9).lerp(Vector3(-9.9, 10.4, 41), i / 6.0) if i < 7 \
-				else TOP.lerp(FOOT, (i - 6.5) / 9.3) + Vector3(2.2, 0, 0)
+				else TOP.lerp(FOOT, (i - 6.5) / 9.3) + Vector3(2.12, 0, 0)
 		var wide: float = 0.34 + 0.12 * sin(i * 2.3)
-		rock.boulder(back * at, Vector3(wide * 0.9, 0.38 + 0.12 * sin(i * 5.1), wide * 1.3),
-				i * 1.9)
+		rock.boulder(back * at - Vector3.UP * 0.12, Vector3(wide, 0.4 + 0.1 * sin(i * 5.1), 0.72),
+				0.3 * sin(i * 1.9))
 	# Fallen from the roof, out of the way of the walk to the shutter.
 	for fallen: Vector4 in [Vector4(1.2, 47.6, 1.1, 0.4), Vector4(2.4, 46.4, 1.6, 2.0),
-			Vector4(-13.4, 49.6, 1.3, 1.1), Vector4(-12.3, 50.6, 0.7, 2.6), Vector4(2.6, 49.2, 0.8, 0.9)]:
+			Vector4(-6.6, 39.4, 1.2, 1.1), Vector4(2.6, 49.2, 0.8, 0.9)]:
 		rock.boulder(back * Vector3(fallen.x, 6.1, fallen.y), Vector3(1.0, 0.8, 0.9) * fallen.z, fallen.w)
 		barrier(Vector3(fallen.x, 6.4, fallen.y), Vector3(1.5, 1.2, 1.4) * fallen.z)
 
@@ -65,7 +75,7 @@ func _light() -> void:
 	sun.spot_angle = 24.0
 	sun.shadow_enabled = true
 	lamp(Vector3(-12, 12.0, 31.6), Color("bfe9f2"), 9, 2.2)
-	lamp(Vector3(-3, 10.4, 43), Color("8fa8a4"), 13, 1.5)
+	lamp(Vector3(-3, 10.4, 43), Color("b0abc0"), 16, 2.6)
 	_lamp(Vector3(-1.6, 8.6, 51.1), 9)
 	_lamp(Vector3(-6.4, 8.6, 51.1), 9)
 

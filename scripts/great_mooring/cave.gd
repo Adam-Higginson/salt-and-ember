@@ -9,7 +9,7 @@ const ROCK: Texture2D = preload("res://assets/placeholder/textures/terrain/rock_
 const RELIEF: Texture2D = preload("res://assets/placeholder/textures/terrain/rock_normal.webp")
 const STAIN: Texture2D = preload("res://assets/placeholder/textures/terrain/wet_rock_albedo.webp")
 ## How finely the rock is cut, in metres.
-const STEP: float = 0.42
+const STEP: float = 0.34
 ## Below this nothing leans in far enough to stand in front of somebody.
 const HEAD: float = 2.3
 ## How a square is cut in two, seen from either side.
@@ -26,6 +26,8 @@ var into: Transform3D
 var bend: float = 2.0
 ## Sides with no wall: "e", "w", "s" or "n".
 var open: String = ""
+## Heights people walk at besides the floor. The rock keeps back there too.
+var walks: PackedFloat32Array = []
 ## Doorways, as [middle, across, half width, half height].
 var doors: Array[Array] = []
 
@@ -33,7 +35,8 @@ var _cuts: SurfaceTool = SurfaceTool.new()
 
 static var _paint: ShaderMaterial
 static var _lumps: FastNoiseLite
-static var _grit: FastNoiseLite
+static var _rocks: FastNoiseLite
+static var _tones: FastNoiseLite
 
 
 static func material() -> ShaderMaterial:
@@ -52,11 +55,20 @@ func _init() -> void:
 		_lumps.seed = 1180
 		_lumps.frequency = 0.19
 		_lumps.fractal_octaves = 3
-		_grit = FastNoiseLite.new()
-		_grit.seed = 44
-		_grit.noise_type = FastNoiseLite.TYPE_CELLULAR
-		_grit.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
-		_grit.frequency = 0.42
+		# Boulders wedged together: the first says how far from a crack a place is,
+		# the second gives each boulder a tone of its own.
+		_rocks = FastNoiseLite.new()
+		_rocks.seed = 44
+		_rocks.noise_type = FastNoiseLite.TYPE_CELLULAR
+		_rocks.cellular_distance_function = FastNoiseLite.DISTANCE_EUCLIDEAN
+		_rocks.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+		_rocks.frequency = 0.27
+		_rocks.domain_warp_enabled = true
+		_rocks.domain_warp_fractal_type = FastNoiseLite.DOMAIN_WARP_FRACTAL_NONE
+		_rocks.domain_warp_amplitude = 0.8
+		_rocks.domain_warp_frequency = 0.3
+		_tones = _rocks.duplicate() as FastNoiseLite
+		_tones.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
 	_cuts.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_cuts.set_smooth_group(0)
 
@@ -68,18 +80,75 @@ func slab(at: Vector3, size: Vector3) -> void:
 			[Vector3(half.x, low, half.y), Vector3(-half.x, top, -half.y)])
 
 
+## Rock all round a round room: [param line] is its outline from the bottom up, each
+## point how far from the middle and how high. It stands [param lean] metres in from
+## there at most. [param gaps] are doors (their angle, half their width, bottom and
+## top), and [param hole] is a break in the roof: its x, z and radius.
+func turned(line: PackedVector2Array, lean: float, gaps: Array[Vector4] = [],
+		hole: Vector3 = Vector3.ZERO) -> void:
+	var step: float = STEP * 1.6
+	var rows: Array[Vector4] = []
+	var widest: float = 0.0
+	for i: int in line.size() - 1:
+		var way: Vector2 = line[i + 1] - line[i]
+		var inward: Vector2 = Vector2(-way.y, way.x).normalized()
+		var bits: int = maxi(1, ceili(way.length() / step))
+		for j: int in bits + (1 if i == line.size() - 2 else 0):
+			var at: Vector2 = line[i].lerp(line[i + 1], float(j) / bits)
+			rows.append(Vector4(at.x, at.y, inward.x, inward.y))
+			widest = maxf(widest, at.x)
+	var count: int = ceili(TAU * widest / step)
+	var grid: Array[Array] = []
+	for row: Vector4 in rows:
+		var ring: Array[Array] = []
+		for i: int in count:
+			var angle: float = TAU * i / count
+			var out: Vector3 = Vector3.BACK.rotated(Vector3.UP, angle)
+			var at: Vector3 = out * row.x + Vector3.UP * row.y
+			var clear: float = 1.0
+			for gap: Vector4 in gaps:
+				var along: float = maxf(absf(angle_difference(angle, gap.x)) * row.x - gap.y, 0.0)
+				var up: float = maxf(maxf(gap.z - row.y, row.y - gap.w), 0.0)
+				clear = minf(clear, smoothstep(0.1, 1.6, Vector2(along, up).length()))
+			var lump: float = _lump(into * at)
+			var push: Vector3 = (out * row.z + Vector3.UP * row.w) * lump * lean * clear
+			var open_here: float = lerpf(0.75, lump, clear)
+			ring.append([at + push, open_here, 0.0] as Array)
+		grid.append(ring)
+	for i: int in rows.size() - 1:
+		var under: Array[Array] = grid[i]
+		var over: Array[Array] = grid[i + 1]
+		for j: int in count:
+			var next: int = (j + 1) % count
+			var quad: Array[Array] = [under[j], under[next], over[next], over[j]]
+			var a: Vector3 = quad[0][0]
+			var b: Vector3 = quad[2][0]
+			var middle: Vector3 = (a + b) * 0.5
+			if hole.z > 0.0 and Vector2(middle.x - hole.x, middle.z - hole.y).length() < hole.z:
+				continue
+			var shut: bool = true
+			for gap: Vector4 in gaps:
+				var off: float = absf(angle_difference(TAU * (j + 0.5) / count, gap.x)) * rows[i].x
+				if off < gap.y + 0.1 and middle.y > gap.z - 0.05 and middle.y < gap.w + 0.1:
+					shut = false
+			if shut:
+				for k: int in INNER:
+					_corner(quad[k])
+
+
 ## Breaks up the square edge of an opening: rock grown over its jambs and its
 ## lintel. [param at] is the middle of its sill, [param across] the way along it.
 func arch(at: Vector3, across: Vector3, wide: float, tall: float, deep: float = 0.5) -> void:
 	var turn: float = atan2(-across.z, across.x)
-	var bits: int = ceili(tall / 0.8)
+	var bits: int = ceili(tall / 1.1)
 	for side: float in [-1.0, 1.0]:
 		for i: int in bits + 1:
-			var up: float = tall * i / bits
-			var fat: float = 0.36 + 0.16 * sin(i * 2.7 + side)
+			var up: float = tall * (i + 0.18 * sin(i * 5.3 + side * 2.0)) / bits
+			var fat: float = 0.3 + 0.1 * sin(i * 2.7 + side)
 			# Thicker towards the top, where nobody's head is.
 			boulder(at + across * side * (wide + 0.2 - 0.34 * smoothstep(2.0, tall, up)) + Vector3.UP * up,
-					Vector3(fat, 0.7, deep + fat * 0.4), turn + sin(i * 4.0) * 0.2)
+					Vector3(fat, 1.05 + 0.2 * sin(i * 3.3 + side), deep + 0.15 * sin(i * 1.9)),
+					turn + sin(i * 4.0) * 0.35)
 	var over: int = ceili(wide * 2.0 / 0.9)
 	for i: int in over + 1:
 		var off: float = lerpf(-wide, wide, float(i) / over)
@@ -120,6 +189,21 @@ func ledge(a: Vector3, b: Vector3) -> void:
 		return [p + way * push - Vector3.UP * 0.03 * lump * worn, 0.35 + 0.6 * lump, worn])
 
 
+## Where the rock really is behind a point of the plain wall or roof, both in the
+## space being built.
+func surface(at: Vector3) -> Vector3:
+	var p: Vector3 = into.affine_inverse() * at
+	var edge: Vector2 = Vector2(half.x - absf(p.x), half.y - absf(p.z))
+	if top - p.y < minf(edge.x, edge.y):
+		p.y = top
+	elif edge.x < edge.y:
+		p.x = half.x * signf(p.x)
+	else:
+		p.z = half.y * signf(p.z)
+	var made: Vector3 = _shape(p)[0]
+	return into * made
+
+
 func finish(growth: float, damp: float) -> MeshInstance3D:
 	_cuts.generate_normals()
 	_cuts.index()
@@ -132,12 +216,16 @@ func finish(growth: float, damp: float) -> MeshInstance3D:
 	return view
 
 
-# From 0 in a hollow to 1 where the rock stands out: broad swells, then beds of
-# rock that break off square, each a different depth.
+# From 0 in a crack to 1 where a boulder stands out.
 func _lump(at: Vector3) -> float:
 	var swell: float = _lumps.get_noise_3dv(at) * 0.5 + 0.5
-	var bed: float = _grit.get_noise_3d(at.x * 0.7, at.y * 1.9, at.z * 0.7) * 0.5 + 0.5
-	return clampf(swell * 0.68 + bed * 0.32, 0.0, 1.0)
+	var bulge: float = clampf((_rocks.get_noise_3dv(_bed(at)) + 1.0) * 1.6, 0.0, 1.0)
+	return clampf(swell * 0.3 + sqrt(bulge) * 0.72, 0.0, 1.0)
+
+
+# Boulders lie flatter than they are wide.
+func _bed(at: Vector3) -> Vector3:
+	return at * Vector3(0.85, 1.25, 0.85)
 
 
 # Where a point of the plain room goes, how open it is there and whether it's floor.
@@ -157,7 +245,7 @@ func _shape(p: Vector3) -> Array:
 		var along: float = maxf(absf(off.dot(across)) - wide, 0.0)
 		var up: float = maxf(absf(off.y) - tall, 0.0)
 		var away: float = off.dot(across.cross(Vector3.UP))
-		clear = minf(clear, smoothstep(0.04, 1.1, Vector3(along, up, away).length()))
+		clear = minf(clear, smoothstep(0.65, 1.9, Vector3(along, up, away).length()))
 	var wall: Vector2 = Vector2(half.x - absf(p.x), half.y - absf(p.z))
 	if ("e" if p.x > 0 else "w") in open:
 		wall.x = 99.0
@@ -180,9 +268,12 @@ func _shape(p: Vector3) -> Array:
 	if spoke.length() < 0.01:
 		return [p, 0.5, 0.0]
 	var high: float = smoothstep(HEAD - 0.8, HEAD + 1.0, p.y - low)
+	for walk: float in walks:
+		var over: float = p.y - walk
+		high = minf(high, 1.0 - smoothstep(-0.9, -0.1, over) * (1.0 - smoothstep(HEAD - 0.8, HEAD + 1.0, over)))
 	var round_off: float = maxf(spoke.length() - curve, 0.0) * lerpf(0.4, 1.0, high)
 	# Low down it is hollowed out behind the plain wall, never into the room.
-	var lean: float = lerpf(0.5, 1.0, high) * lump - lerpf(0.4, 0.05, high)
+	var lean: float = lerpf(0.72, 1.25, high) * lump - lerpf(0.6, 0.1, high)
 	var moved: Vector3 = p - spoke.normalized() * (round_off + lean) * clear
 	var foot: float = smoothstep(0.0, 0.7, p.y - low)
 	return [moved, clampf(lump * 1.15 - 0.1, 0.0, 1.0) * lerpf(0.45, 1.0, foot)
@@ -242,5 +333,5 @@ func _corner(made: Array) -> void:
 	var at: Vector3 = made[0]
 	var openness: float = made[1]
 	var worn: float = made[2]
-	_cuts.set_color(Color(openness, worn, 0.0))
+	_cuts.set_color(Color(openness, worn, _tones.get_noise_3dv(_bed(into * at)) * 0.5 + 0.5))
 	_cuts.add_vertex(at)

@@ -14,10 +14,10 @@
 
 [sub_resource type="Environment" id="HallAir"]
 background_mode = 1
-background_color = Color(0.055, 0.095, 0.13, 1)
+background_color = Color(0.06, 0.065, 0.1, 1)
 ambient_light_source = 3
-ambient_light_color = Color(0.58, 0.73, 0.89, 1)
-ambient_light_energy = 0.61
+ambient_light_color = Color(0.68, 0.67, 0.8, 1)
+ambient_light_energy = 0.36
 tonemap_mode = 2
 ssao_enabled = true
 ssao_radius = 1.0
@@ -30,12 +30,12 @@ glow_bloom = 0.04
 adjustment_enabled = true
 adjustment_saturation = 0.93
 fog_enabled = true
-fog_light_color = Color(0.2, 0.36, 0.46, 1)
+fog_light_color = Color(0.29, 0.3, 0.42, 1)
 fog_light_energy = 0.65
 fog_density = 0.005
 volumetric_fog_enabled = true
 volumetric_fog_density = 0.002
-volumetric_fog_albedo = Color(0.65, 0.81, 1, 1)
+volumetric_fog_albedo = Color(0.86, 0.84, 0.92, 1)
 
 [sub_resource type="Environment" id="DeepAir"]
 background_mode = 1

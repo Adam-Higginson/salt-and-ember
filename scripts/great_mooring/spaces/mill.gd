@@ -64,13 +64,18 @@ func build() -> void:
 	add_child(hall)
 	_wheel = hall.get_node(^"GreatWaterwheel") as Wheel
 	_pool = hall.get_node(^"Masonry/MillPool") as Sea
-	shell("to_sluices")
+	var gallery: OmniLight3D = hall.get_node(^"GalleryLight") as OmniLight3D
+	gallery.light_color = Color("a79fc6")
+	gallery.light_energy = 1.6
+	(hall.get_node(^"WheelFill") as OmniLight3D).light_energy = 3.6
+	(hall.get_node(^"Pool") as OmniLight3D).light_energy = 0.9
+	hew(cave("to_sluices"), 0.1, 0.5)
 	ring_wall(22.0, -3.8, 14.3, 1.6, 48, STONE, [
 		Vector4(0, 2.6, 0, 5.4), Vector4(SLUICE_WAY, 2.0, 0, 4.4),
 		Vector4(EAST_WAY, 2.0, 0, 4.4), Vector4(PIER_WAY, 1.6, 0, 3.9)])
 	# The ground round the well, and the hole the hoist comes up through.
 	ring_wall(19.2, -4.0, -3.5, 5.6, 48, DARK, [Vector4(HOIST_WAY, 1.8, -4.0, -3.5)])
-	ring_wall(16.8, BED - 0.5, -3.7, 0.6, 48, DARK, [
+	ring_wall(16.95, BED - 0.5, -3.7, 0.6, 48, DARK, [
 		Vector4(CULVERT_WAY, 1.6, LOW, -4.0), Vector4(STAIR_WAY, 1.35, LOW, -4.0)])
 	_roof()
 	_well_floor()
@@ -94,11 +99,57 @@ static func on_walk(way: float, radius: float = Deck.RADIUS) -> Vector3:
 	return Vector3.BACK.rotated(Vector3.UP, way) * radius
 
 
+# The mill was built into a cave: rock closes over the gallery, broken where the
+# daylight comes in, and stands behind the timbers all round the well.
 func _roof() -> void:
-	block(Vector3.UP * 16.0, Vector3(21, 0.5, 21), DARK)
-	for i: int in 24:
-		var axes: Basis = Basis(Vector3.UP, TAU * i / 24.0)
-		span(axes.z * 22.8 + Vector3.UP * 14.4, axes.z * 9.0 + Vector3.UP * 16.0, 6.1, 0.5, DARK)
+	var rock: Cave = Cave.new()
+	rock.turned([Vector2(21.6, 10.6), Vector2(21.0, 13.2), Vector2(18.0, 15.4), Vector2(11, 16.6),
+			Vector2(0.4, 17.0)], 2.3, [], Vector3(9.4, 6.6, 2.1))
+	rock.turned([Vector2(16.55, LOW - 0.1), Vector2(16.6, -5.0), Vector2(17.2, -3.9)], 0.75, [
+			Vector4(CULVERT_WAY, 1.6, LOW - 0.2, -4.0), Vector4(STAIR_WAY, 1.35, LOW - 0.2, -4.0),
+			Vector4(HOIST_WAY, 1.8, LOW - 0.2, -3.4)])
+	# Bedrock pushing through the masonry between the doors: angle, and how high.
+	for spot: Vector2 in [Vector2(0.39, 2.6), Vector2(1.28, 3.6), Vector2(2.4, 4.4),
+			Vector2(3.0, 3.0), Vector2(-2.5, 4.6), Vector2(-1.44, 2.8), Vector2(-0.5, 4.0)]:
+		for i: int in 7:
+			var up: float = spot.y * 1.45 * (1.0 - absf(i - 3) * 0.24)
+			var way: float = spot.x + 0.075 * (i - 3)
+			var at: Vector3 = on_walk(way, 18.5 + 0.35 * sin(i * 2.0 + spot.x))
+			rock.boulder(at + Vector3.UP * (up * 0.45 - 2.2),
+					Vector3(1.2 + 0.25 * sin(i * 1.7), up * 0.55 + 1.6, 1.05), way + 0.4 * sin(i * 3.3))
+	# Great shoulders of it hanging over the hall.
+	for i: int in 11:
+		var way: float = 1.2 + i * 0.52
+		rock.boulder(on_walk(way, 15.6 + 1.6 * sin(i * 2.1)) + Vector3.UP * (14.4 + 0.5 * sin(i * 1.3)),
+				Vector3(4.2 + sin(i * 1.7), 1.5 + 0.5 * sin(i * 2.9), 2.8), way + 0.3 * sin(i * 4.0))
+	hew(rock, 0.45, 0.8)
+	for spot: Vector3 in [Vector3(0.47, 12.2, 3.6), Vector3(-0.62, 12.4, 4.4), Vector3(2.35, 12.3, 4.0),
+			Vector3(-2.4, 12.2, 3.4), Vector3(1.45, 12.3, 3.0), Vector3(-1.5, 12.2, 3.2)]:
+		var lie: Basis = Basis(Vector3.UP, spot.x + PI)
+		for i: int in 3:
+			moss(on_walk(spot.x + 0.07 * (i - 1), 17.6) + Vector3.UP * (spot.y + 0.3 * (i % 2)),
+					1.6 - 0.3 * absi(i - 1), spot.z * (1.0 - 0.35 * absi(i - 1)), lie)
+	# Springs find their way out over the rocks.
+	for i: int in 2:
+		var way: float = [-0.56, 2.46][i]
+		var trickle: Waterfall = Waterfall.new()
+		trickle.position = on_walk(way, 17.7) + Vector3.UP * 5.9
+		trickle.rotation.y = way + PI
+		add_child(trickle)
+		trickle.build([Vector2(0, -0.5), Vector2(0, 0), Vector2(0, 0.5)], 0.0, 8.0, 0.32, 40 + i)
+	# The wheel is what the hall is for: warm, where all else is cool.
+	var sun: SpotLight3D = SpotLight3D.new()
+	sun.position = Vector3(9.0, 11.5, 11.0)
+	sun.light_color = Color("ffb877")
+	sun.light_energy = 16.0
+	sun.spot_range = 24.0
+	sun.spot_angle = 33.0
+	sun.light_specular = 0.2
+	add_child(sun)
+	sun.look_at_from_position(to_global(sun.position), to_global(WHEEL + Vector3.UP * 1.5))
+	_roof_light(Vector3(9.4, 17.6, 6.6), Vector3(-5.0, -2.0, 2.4), 0.42)
+	# Nothing above the crack but sky.
+	drum(Vector3(9.4, 18.4, 6.6), 3.4, 0.05, Color("fff1cf"))
 
 
 func _well_floor() -> void:
@@ -127,8 +178,8 @@ func _well_floor() -> void:
 			Vector3(POOL.x * 2, POOL_TOP - BED + 0.4, POOL.y * 2))
 	pools = [frame]
 	pool_frame = Transform3D(axes, on_wheel(Vector3.ZERO))
-	lamp(on_wheel(Vector3(-9, -3.4, 8.5)), Color("5fb7c4"), 15, 2.6)
-	lamp(on_wheel(Vector3(5, -3.4, -8.5)), Color("5fb7c4"), 15, 2.0)
+	lamp(on_wheel(Vector3(-9, -3.4, 8.5)), Color("8fa9b8"), 15, 2.2)
+	lamp(on_wheel(Vector3(5, -3.4, -8.5)), Color("8fa9b8"), 15, 1.6)
 	for side: float in [-1.0, 1.0]:
 		_lamp(on_walk(STAIR_WAY + side * 0.14, 16.2) + Vector3.UP * (LOW + 2.4), 8)
 

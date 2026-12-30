@@ -24,14 +24,14 @@ var _wait: float = 0.0
 
 
 func build() -> void:
-	shell("crossing", STONE, false)
-	shell("to_crossing")
-	shell("pier_way")
-	shell("culvert", DARK)
-	mass(Vector3(22, -4.9, 69), Vector3(37, -4.4, 93), DARK)
+	var rock: Cave = cave("crossing", "", false, true, [6.0, -1.0])
+	hew(cave("to_crossing"), 0.1, 0.5)
+	hew(cave("pier_way"), 0.1, 0.5)
+	hew(cave("culvert"), 0.2, 0.9)
+	crag(rock, Vector3(22, -4.9, 69), Vector3(37, -4.4, 93))
 	# The near ledge juts out over the pool. The far one is a solid pier.
-	mass(Vector3(22, 5.4, 85.5), Vector3(28.5, 6, 93))
-	mass(Vector3(22, -4.4, 69), Vector3(29, 6, 75.5))
+	crag(rock, Vector3(22, 5.4, 85.5), Vector3(28.5, 6, 93))
+	crag(rock, Vector3(22, -4.4, 69), Vector3(29, 6, 75.5))
 	for x: Vector2 in [Vector2(22, 24.1), Vector2(26.4, 28.5)]:
 		_parapet(Vector3(x.x, 6, 85.6), Vector3(x.y, 6, 85.6))
 	for x: Vector2 in [Vector2(22, 24.1), Vector2(26.4, 29)]:
@@ -40,11 +40,25 @@ func build() -> void:
 	_parapet(Vector3(28.9, 6, 69), Vector3(28.9, 6, 75.5))
 	_bridge()
 	# The bank, and the slope up to it from deep water.
-	mass(Vector3(29.5, -4.4, 83), Vector3(37, -2.6, 93))
-	flight(Vector3(33.25, -2.6, 83.1), Vector3(33.25, -4.4, 78.9), 7.4)
-	mass(Vector3(25, -4.4, 82), Vector3(29.5, -3.25, 87.5))
-	mass(Vector3(22, -4.4, 81.5), Vector3(25, -1, 86.5))
-	block(Vector3(29.5, SURFACE - 0.03, 84.25), Vector3(15, 0.06, 17.5), Color("17778d"))
+	crag(rock, Vector3(29.5, -4.4, 83), Vector3(37, -2.6, 93))
+	hewn_flight(rock, Vector3(33.25, -2.6, 83.1), Vector3(33.25, -4.4, 78.9), 7.4)
+	crag(rock, Vector3(25, -4.4, 82), Vector3(29.5, -3.25, 87.5))
+	crag(rock, Vector3(22, -4.4, 81.5), Vector3(25, -1, 86.5))
+	block(Vector3(29.5, SURFACE - 0.03, 84.25), Vector3(15, 0.06, 17.5), Color("0c445b"))
+	_strew(rock)
+	var back: Transform3D = rock.into.affine_inverse()
+	rock.arch(back * Vector3(22.2, 6, 88.9), Vector3.BACK, 2.0, 4.3)
+	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
+	hew(rock, 0.35, 0.85)
+	# Green round the crack the daylight comes through, and where it falls.
+	for i: int in 5:
+		trail(rock, Vector3(33.0 + 1.9 * sin(i * 1.26), 16.4, 86.4 + 1.9 * cos(i * 1.26)),
+				2.6 + 1.2 * sin(i * 1.7), 1.2)
+	trail(rock, Vector3(36.9, 12.5, 80), 5.5, 2.4)
+	trail(rock, Vector3(31, 11, 69.1), 5.0, 2.6)
+	ferns([Vector4(28.0, 6, 92.3, 1.3), Vector4(22.7, 6, 92.3, 1.1), Vector4(28.2, 6, 69.8, 1.2),
+			Vector4(30.6, -2.6, 91.6, 1.5), Vector4(36.0, -2.6, 90.8, 1.7), Vector4(35.9, -2.6, 88.0, 1.1),
+			Vector4(31.6, -2.6, 92.4, 1.1), Vector4(22.6, -1, 86.0, 0.9)])
 	pools = [AABB(Vector3(22, -4.6, 75.5), Vector3(15, SURFACE + 4.6, 17.5))]
 	_gate = bars(Vector3(22.05, -1, 84), Basis(Vector3.UP, PI / 2), 3.4, 3.0)
 	_ring = GoldRing.make(Vector3(23.5, 1.6, 84), LEDGE, Vector3.RIGHT, 5.0)
@@ -69,16 +83,34 @@ func build() -> void:
 	key.spot_range = 26
 	key.spot_angle = 13
 	key.shadow_enabled = true
-	lamp(Vector3(29, 11, 81), Color("7aa8c9"), 20, 2.4)
+	lamp(Vector3(29, 11, 81), Color("a39fc4"), 24, 5.2)
+	lamp(Vector3(33, 0.5, 88), Color("ffdca6"), 13, 2.6)
 	_lamp(Vector3(22.5, 8.8, 74.4), 9)
 	_lamp(Vector3(22.5, 8.8, 86.5), 9)
 	_lamp(Vector3(17, 1.4, 82.6), 6)
+
+
+# Rock under the near ledge, where it has broken away, and lying about the pool.
+func _strew(rock: Cave) -> void:
+	var back: Transform3D = rock.into.affine_inverse()
+	for i: int in 9:
+		rock.boulder(back * Vector3(22.6 + i * 0.72, 5.1 - 0.5 * absf(sin(i * 1.9)), 86.0 + sin(i * 2.6) * 0.3),
+				Vector3(0.75, 0.62, 0.8), i * 1.3)
+	for lump: Vector4 in [Vector4(36.2, -4.0, 77, 1.5), Vector4(35.4, -4.2, 74.5, 1.1),
+			Vector4(30.2, -4.0, 76.4, 1.0), Vector4(36.4, -2.4, 92.2, 1.2), Vector4(30.4, -2.5, 92.4, 0.9)]:
+		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.0, 1.1, 0.9) * lump.w, lump.x)
 
 
 func _parapet(a: Vector3, b: Vector3) -> void:
 	span(a + Vector3.UP * 0.95, b + Vector3.UP * 0.95, 0.14, 0.12, OAK)
 	span(a + Vector3.UP * 0.5, b + Vector3.UP * 0.5, 0.1, 0.1, OAK)
 	var axis: Vector3 = b - a
+	var posts: int = maxi(1, roundi(axis.length() / 1.7))
+	for i: int in posts + 1:
+		# Not one of them quite upright any more.
+		var foot: Vector3 = a.lerp(b, float(i) / posts)
+		span(foot - Vector3.UP * 0.1, foot + Vector3(0.05 * sin(i * 3.7 + a.x), 1.12, 0.05 * sin(i * 2.1 + a.z)),
+				0.15, 0.15, END)
 	barrier((a + b) * 0.5 + Vector3.UP, Vector3(0.14, 2, axis.length()),
 			Basis.looking_at(axis.normalized()))
 

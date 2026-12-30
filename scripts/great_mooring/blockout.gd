@@ -313,7 +313,7 @@ func fit(path: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY,
 	var first: bool = true
 	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = child as MeshInstance3D
-		if path in [MODEL_DECK, MODEL_SLAB, MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF, MODEL_CROSS_PLANK]:
+		if path in [MODEL_DECK, MODEL_SLAB, MODEL_ARCH, MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF, MODEL_CROSS_PLANK]:
 			_dampen(mesh, path)
 		var pose: Transform3D = mesh.transform
 		var ancestor: Node = mesh.get_parent()
@@ -340,10 +340,14 @@ func _dampen(mesh: MeshInstance3D, path: String) -> void:
 		if not dry:
 			return
 		var wet: StandardMaterial3D = dry.duplicate() as StandardMaterial3D
-		wet.albedo_color = Color("a6b7cf") if path == MODEL_DECK else Color("909fb1")
+		wet.albedo_color = Color("a6b7cf") if path == MODEL_DECK else Color("b39c8c")
 		wet.roughness = 0.48 if path == MODEL_DECK else 0.57
 		if path in [MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF]:
 			wet.albedo_color = Color("8595a1")
 			wet.roughness = 0.85
+		if path.begins_with(MODEL_ARCH):
+			# Its paint is very blue: warmed to the rock it stands in.
+			wet.albedo_color = Color("d9a27c")
+			wet.roughness = 0.8
 		_wet_surfaces[path] = wet
 	mesh.material_override = _wet_surfaces[path]

@@ -85,7 +85,10 @@ func _upper_walk() -> void:
 		var inward: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, angle)
 		var centre: Vector3 = -inward * (20.09 + sin(i * 4.1) * 0.18)
 		centre.y = 8.91
-		prop(ARCADE, centre, Vector3.ONE * 10.17, angle + PI / 2)
+		var bay: Node3D = prop(ARCADE, centre, Vector3.ONE * 10.17, angle + PI / 2)
+		if bay:
+			for part: Node in bay.find_children("*", "MeshInstance3D", true, false):
+				_dampen(part as MeshInstance3D, MODEL_ARCH + "/bay")
 		if i % 3 != 1:
 			var lantern: Vector3 = centre + inward * 1.72 + Vector3.DOWN * 0.25
 			_lamp(lantern, 5.4)
