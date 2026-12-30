@@ -516,6 +516,30 @@ func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float =
 	voice.play(from)
 
 
+## Drops and a ring where something goes into the water. Whoever calls it makes the sound.
+func splash(at: Vector3, size: float) -> void:
+	WaterSplash.make(self, to_global(at), size)
+	for part: Node in get_child(-1).get_children():
+		if part is AudioStreamPlayer3D:
+			part.queue_free()
+		elif part is CPUParticles3D:
+			# Seen from close by, so fine spray instead of a few fat drops.
+			var spray: CPUParticles3D = part as CPUParticles3D
+			spray.amount = int(40 + 50 * size)
+			spray.scale_amount_min = 0.1
+			spray.scale_amount_max = 0.38
+
+
+## The height of the water a place in the world is in.
+func water_top(world: Vector3) -> float:
+	var at: Vector3 = pool_frame.affine_inverse() * to_local(world + Vector3.UP * 0.5)
+	for pool: AABB in pools:
+		if pool.has_point(at):
+			at.y = pool.end.y
+			return to_global(pool_frame * at).y
+	return world.y
+
+
 ## Whether somebody whose feet are at [param world] is in deep water here.
 func is_in_water(world: Vector3) -> bool:
 	var at: Vector3 = pool_frame.affine_inverse() * to_local(world + Vector3.UP * 0.5)

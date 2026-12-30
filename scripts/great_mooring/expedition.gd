@@ -359,10 +359,14 @@ func _show_near() -> void:
 # Deep water breaks a fall, slows the legs and throws up a ring.
 func _splash() -> void:
 	var feet: Vector3 = _player.global_position
-	var wet: bool = false
+	var pool: Space = null
 	for one: Space in spaces.values():
-		wet = wet or one.visible and one.is_in_water(feet)
+		if one.visible and one.is_in_water(feet):
+			pool = one
+	var wet: bool = pool != null
 	if wet and not _wet:
+		var hard: float = clampf(absf(_player.velocity.y) / 9.0, 0.45, 1.5)
+		pool.splash(pool.to_local(Vector3(feet.x, pool.water_top(feet), feet.z)), hard)
 		_player.reset_motion()
 		current.knock(preload("res://assets/audio/reef/plunge_body.wav"), current.to_local(feet), 3.0, 0.9)
 		current.knock(preload("res://assets/audio/water/pot_dip.wav"), current.to_local(feet), 4.0, 0.6)

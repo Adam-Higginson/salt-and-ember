@@ -12,6 +12,8 @@ const STAMP: Vector3 = Vector3(27.4, 6, 73.6)
 const LIT_DOOR: Vector3 = Vector3(22.6, 6, 72)
 const LEDGE: Vector3 = Vector3(23.4, -1, 84)
 const SURFACE: float = -3.05
+## How long the bridge takes to reach the water, ahead of whoever was on it.
+const FALLS_IN: float = 1.0
 ## Waist deep, so that neither the player nor the camera goes under.
 const BED: float = -3.95
 const BLACK_WATER: Shader = preload("res://shaders/great_mooring/black_water.gdshader")
@@ -22,6 +24,7 @@ var chest: TreasureChest
 ## What still hangs from both ends once the bridge has gone.
 var _wreck: Node3D
 var _planks: Array[StaticBody3D] = []
+var _rails: Array[MeshInstance3D] = []
 var _head_chain: StaticBody3D
 var _gate: StaticBody3D
 var _plate: MeshInstance3D
@@ -251,7 +254,7 @@ func _bridge() -> void:
 			for j: int in 4:
 				chunk(plank, Vector3(0, -0.12, (j - 1.5) * 0.5), Vector3(2.3, 0.22, 0.44), BOARD)
 		for side: float in [-1.0, 1.0]:
-			chunk(plank, Vector3(side * 1.1, 0.9, 0), Vector3(0.07, 0.07, 2.02), OAK)
+			_rails.append(chunk(plank, Vector3(side * 1.1, 0.9, 0), Vector3(0.07, 0.07, 2.02), OAK))
 			var rail: BoxShape3D = BoxShape3D.new()
 			rail.size = Vector3(0.1, 1.8, 2.02)
 			var guard: CollisionShape3D = CollisionShape3D.new()
@@ -379,8 +382,18 @@ func _drop_bridge() -> void:
 		var fall: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD) \
 				.set_ease(Tween.EASE_IN)
 		var late: float = absf(i - 2.0) * 0.07
-		fall.tween_property(plank, "position:y", SURFACE - 1.2, 1.25).set_delay(late)
-		fall.tween_property(plank, "rotation", Vector3(0.7 * (i - 2), 0.3, 0.5 - 0.3 * i), 1.25) \
+		fall.tween_property(plank, "position:y", SURFACE - 1.2, FALLS_IN).set_delay(late)
+		fall.tween_property(plank, "rotation", Vector3(0.7 * (i - 2), 0.3, 0.5 - 0.3 * i), FALLS_IN) \
 				.set_delay(late)
+		fall.tween_callback(splash.bind(Vector3(plank.position.x, SURFACE, plank.position.z), 1.3)) \
+				.set_delay(late + FALLS_IN * 0.92)
+		# With nothing to hold it, each length of rail tips at once and drops on its board.
+		for side: int in 2:
+			var rail: MeshInstance3D = _rails[i * 2 + side]
+			var tip: float = (0.5 + 0.2 * sin(i * 2.3 + side)) * (1.0 if (i + side) % 2 else -1.0)
+			fall.tween_property(rail, "rotation", Vector3(tip, 0.25 * tip, 0.3 * tip), 0.22) \
+					.set_delay(late)
+			fall.tween_property(rail, "position:y", 0.2, 0.5).set_delay(late + 0.05)
 		fall.chain().tween_callback(plank.queue_free)
 	_planks.clear()
+	_rails.clear()

@@ -14,6 +14,8 @@ const GATE: float = 4.4
 const LIP: float = 4.0
 ## The water in a channel, over the floor.
 const STREAM: float = 0.06
+## Where the channel begins and ends, from its gate.
+const CHANNEL: Vector2 = Vector2(-1.1, 13.9)
 ## Where a pawl rests on its wheel's rim, over the wheel's foot, and how far up it lifts.
 const PAWL: float = 1.42
 const LIFTS: float = 0.65
@@ -92,7 +94,8 @@ func build() -> void:
 		var at: Vector3 = SPILL[i]
 		# A wet stone bed, and the water that is only in it while the gate is up.
 		block(at + Vector3(0, -0.02, 6.4), Vector3(1.9, 0.02, 15), DARK)
-		_streams.append(chunk(self, at + Vector3(0, STREAM, 6.4), Vector3(1.9, 0.08, 15), Color("0d394c")))
+		_streams.append(chunk(self, at + Vector3(0, STREAM, (CHANNEL.x + CHANNEL.y) * 0.5),
+				Vector3(1.9, 0.08, CHANNEL.y - CHANNEL.x), Color("0d394c")))
 		for side: float in [-1.0, 1.0]:
 			for j: int in 10:
 				block(at + Vector3(side * 1.08, 0.04 + 0.03 * sin(j * 2.7 + i), 0.2 + j * 1.45),
@@ -331,7 +334,6 @@ func _show(seconds: float) -> void:
 		var loud: float = POUR if pouring[i] else QUIET
 		var thick: Vector3 = Vector3.ONE if pouring[i] else Vector3(1, 0.001, 1)
 		var lit: float = 2.4 if pouring[i] else 0.4
-		var depth: float = SPILL[i].y + (STREAM if pouring[i] else -0.09)
 		if seconds <= 0.0:
 			_leaves[i].position.y = high
 			_rush[i].volume_db = loud
@@ -339,11 +341,11 @@ func _show(seconds: float) -> void:
 			_falls[i].visible = pouring[i]
 			_weeps[i].visible = not pouring[i]
 			_sprays[i].light_energy = lit
-			_streams[i].position.y = depth
+			_run_to(thick.y, i)
 			_streams[i].visible = pouring[i]
 			continue
 		_falls[i].visible = pouring[i] or _falls[i].scale.y > 0.01
-		_streams[i].show()
+		_streams[i].visible = pouring[i] or _streams[i].scale.z > 0.01
 		var slide: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 		slide.tween_property(_leaves[i], "position:y", high, seconds)
 		slide.tween_method(func(share: float) -> void: _rush[i].volume_db = linear_to_db(share),
@@ -356,7 +358,10 @@ func _show(seconds: float) -> void:
 		else:
 			slide.tween_method(_fall_to.bind(i), _falls[i].scale.y, 0.001, seconds)
 		slide.tween_property(_sprays[i], "light_energy", lit, seconds)
-		slide.tween_property(_streams[i], "position:y", depth, seconds)
+		# The channel fills from the gate, and the last of its water runs off down it.
+		_streams[i].position.y = SPILL[i].y + STREAM
+		slide.tween_method(_run_to.bind(i), _streams[i].scale.z, thick.y, seconds * 0.6) \
+				.set_delay(seconds * 0.5)
 		slide.chain().tween_callback(func() -> void:
 			_falls[i].visible = pouring[i]
 			_streams[i].visible = pouring[i]
@@ -367,3 +372,14 @@ func _show(seconds: float) -> void:
 func _fall_to(share: float, i: int) -> void:
 	_falls[i].scale.y = share
 	_falls[i].position.y = _lips[i] + _falls[i].foot().y * (1.0 - share)
+
+
+# How much of a channel has water in it: from the gate when it fills, to the far end
+# when it drains.
+func _run_to(share: float, i: int) -> void:
+	var from: float = SPILL[i].z + CHANNEL.x
+	var to: float = SPILL[i].z + CHANNEL.y
+	var full: float = maxf(share, 0.001)
+	_streams[i].scale.z = full
+	_streams[i].position.z = from + (to - from) * full * 0.5 if pouring[i] \
+			else to - (to - from) * full * 0.5

@@ -350,5 +350,9 @@ func _corner(made: Array) -> void:
 	var at: Vector3 = made[0]
 	var openness: float = made[1]
 	var worn: float = made[2]
-	_cuts.set_color(Color(openness, worn, _tones.get_noise_3dv(_bed(into * at)) * 0.5 + 0.5))
+	# Up to six corners share a point, so its tone is worked out once and kept with it.
+	if made.size() < 4:
+		made.append(_tones.get_noise_3dv(_bed(into * at)) * 0.5 + 0.5)
+	var tone: float = made[3]
+	_cuts.set_color(Color(openness, worn, tone))
 	_cuts.add_vertex(at)

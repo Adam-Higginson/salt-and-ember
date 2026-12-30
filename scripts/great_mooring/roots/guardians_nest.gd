@@ -541,6 +541,9 @@ func hooked(caught: HookCatch) -> void:
 			continue
 		if to_local(caught.point).distance_to(HOOKS[i]) < 1.2:
 			_sluices[i].show()
+			_sluices[i].scale.y = 0.02
+			create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN) \
+					.tween_property(_sluices[i], "scale:y", 1.0, 0.45)
 			say(&"lever", HOOKS[i], -6.0, 0.8)
 			drone(&"channel", HOOKS[i], -4.0, 26.0, _sluices[i])
 			mark("sluice%d" % i)
