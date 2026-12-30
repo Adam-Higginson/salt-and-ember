@@ -5,6 +5,7 @@ extends "res://scripts/great_mooring/blockout.gd"
 enum Phase { CLOSED, ALIGN, LIFT, OPEN, FALL, REVERSE }
 
 const Room = preload("res://scripts/great_mooring/room.gd")
+const Blend = preload("res://scripts/great_mooring/lift_blend.gd")
 const Pose = preload("res://scripts/great_mooring/lift_pose.gd")
 const Sound = preload("res://scripts/great_mooring/lift_sound.gd")
 const BAR: float = 0.38
@@ -13,6 +14,7 @@ const DROP: float = 0.55
 var phase: Phase = Phase.CLOSED
 var leaf: Node3D = Node3D.new()
 var elapsed: float = 0.0
+var _blends: Array[Blend] = []
 var _pose: Pose = Pose.new()
 var _sound: Sound = Sound.new()
 var _camera: Camera3D = Camera3D.new()
@@ -150,6 +152,12 @@ func offer(room: Room) -> void:
 	if absf(local.x) > 1.46:
 		return
 	var side: float = signf(local.z)
+	if _blends.is_empty() and absf(local.z) < 3.0:
+		for person: Node in [player, room.clem]:
+			var blend: Blend = Blend.new()
+			blend.watch(person)
+			if blend.body:
+				_blends.append(blend)
 	if not room.use(to_global(Vector3(0, 0, side * BAR)), "Lift door", 1.96):
 		return
 	_player = player
@@ -159,6 +167,9 @@ func offer(room: Room) -> void:
 	_side = side
 	_shoulder = -1.0 if to_local(_clem.global_position).x > 0.0 else 1.0
 	_spirit.follow_offset = Vector3(-_shoulder * side * 1.06, 1.72, 0.36)
+	for blend: Blend in _blends:
+		if is_instance_valid(blend):
+			blend.begin()
 	_pose.prepare(player)
 	_from = player.global_position
 	_stand = to_global(Vector3(0, 0.001, side * (BAR + Pose.REACH)))
@@ -223,6 +234,9 @@ func _physics_process(delta: float) -> void:
 			if elapsed >= DROP:
 				_stop.disabled = false
 				_sound.slam()
+				for blend: Blend in _blends:
+					if is_instance_valid(blend):
+						blend.lifting = false
 				for dust: CPUParticles3D in _dust:
 					dust.restart()
 				phase = Phase.CLOSED
@@ -251,5 +265,8 @@ func _release() -> void:
 
 
 func _exit_tree() -> void:
+	for blend: Blend in _blends:
+		if is_instance_valid(blend):
+			blend.queue_free()
 	if phase in [Phase.ALIGN, Phase.LIFT]:
 		_release()
