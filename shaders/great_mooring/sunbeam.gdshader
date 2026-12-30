@@ -7,6 +7,8 @@ uniform vec4 colour : source_color = vec4(0.6, 0.78, 1.0, 1.0);
 uniform float energy = 0.22;
 // How quickly it fades on the way down: higher fades sooner.
 uniform float fade = 1.3;
+// How far in from its sides a shaft starts to show.
+uniform float soft = 4.1;
 // How bright the lightning is right now, 0 to 1.
 uniform float flash = 0.0;
 
@@ -24,7 +26,7 @@ float noise(vec2 p) {
 
 void fragment() {
 	// Soft at the sides: full where the tube faces you, nothing at its edge.
-	float facing = pow(abs(dot(NORMAL, VIEW)), 4.1);
+	float facing = pow(abs(dot(NORMAL, VIEW)), soft);
 	// UV.y runs from the top of the tube (0) to the bottom (1).
 	// And nothing at all at either end, so the tube's rims never show.
 	float down = pow(max(1.0 - UV.y, 0.0), fade) * smoothstep(0.0, 0.06, UV.y);

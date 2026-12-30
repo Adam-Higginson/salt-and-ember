@@ -168,7 +168,7 @@ mesh = SubResource("HoleMesh")
 editor_description = "The shaft bounced off the landing, so the near side of the chain and the twins read."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 7, 2.5)
 light_color = Color(0.92, 0.8, 0.7, 1)
-light_energy = 5.0
+light_energy = 3.8
 light_volumetric_fog_energy = 0.0
 omni_range = 23.0
 
@@ -196,10 +196,18 @@ spot_angle = 34.0
 editor_description = "Off until the chain answers, then the lanterns' glow filling the cavern."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, -9)
 light_color = Color(1, 0.6, 0.3, 1)
-light_energy = 2.0
+light_energy = 1.4
 light_volumetric_fog_energy = 0.1
 omni_range = 34.0
 omni_attenuation = 0.7
+
+[node name="ChainHigh" type="OmniLight3D" parent="Light"]
+editor_description = "A little warmth on the links far up, so the first look has something to travel down."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 18, -3)
+light_color = Color(1, 0.78, 0.55, 1)
+light_energy = 4.0
+light_volumetric_fog_energy = 0.0
+omni_range = 13.0
 
 [node name="Cool" type="OmniLight3D" parent="Light"]
 editor_description = "Violet on the far rock, so the walls are dark and never flat black."
@@ -314,7 +322,7 @@ fov = 66.0
 
 [node name="Answer" type="Camera3D" parent="Shots"]
 editor_description = "The lanterns climbing the walls. It starts here and rises a little with them. Any move or press gives the camera back."
-transform = Transform3D(0.9164, -0.07855, -0.3925, 0, 0.9806, -0.1962, 0.4003, 0.1798, 0.8986, -6.4, 2.2, 7.4)
+transform = Transform3D(1, 0, 0, 0, 0.99452, 0.10453, 0, -0.10453, 0.99452, -1.6, 5.6, 4.4)
 fov = 72.0
 
 [node name="Lamps" type="Node3D" parent="."]

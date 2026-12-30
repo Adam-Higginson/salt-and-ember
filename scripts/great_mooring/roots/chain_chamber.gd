@@ -27,6 +27,8 @@ const PITCH: float = 3.9 * LINK
 const RISE: float = 1.2
 const GRIP: float = 2.6
 const JAW: float = 1.45
+## How far the lips of the jaws stand from the middle of the chain, before JAW.
+const BITE: float = 2.15
 const OPEN: float = 9.0
 const SHUT: float = 6.8
 const DEPTH: float = 17.0
@@ -137,6 +139,7 @@ func build() -> void:
 		_lever(LEFT if i == 0 else RIGHT, side)
 	_windlass()
 	_shaft_rock()
+	_roof_break()
 	_make_chain()
 	for place: Node in $Lamps.get_children():
 		_lamp((place as Node3D).position, 10, 3.7)
@@ -149,19 +152,20 @@ func _shaft_rock() -> void:
 	rock.into = Transform3D(Basis.IDENTITY, Vector3(10, 0, 2))
 	# From the top down, so that it is the outside of it which is rock.
 	rock.turned(PackedVector2Array([Vector2(5.0, 26), Vector2(4.2, 15), Vector2(3.6, 8),
-			Vector2(3.4, 5.9), Vector2(2.6, 5.3)]), 1.1)
+			Vector2(3.4, 5.9), Vector2(2.6, 5.3)]), 0.5)
 	add_child(rock.finish(0.55, 0.45))
 	# Split columns hang round it like the walls', each broken off at its own height.
 	for course: int in 3:
 		var count: int = 11 + 2 * course
 		for i: int in count:
 			var way: float = TAU * (i + 0.5 * course) / count + 0.12 * sin(i * 3.7 + course)
-			var high: float = 7.0 + 1.4 * sin(i * 2.3 + course * 1.9)
+			var high: float = 9.6 + 1.4 * sin(i * 2.3 + course * 1.9)
 			var low: float = 5.0 + course * 6.0 + 1.1 * absf(sin(i * 1.7 + course * 2.6))
-			var out: float = 3.7 + 0.3 * course + 0.3 * sin(i * 4.1 + course)
+			var out: float = 4.2 + 0.45 * course + 0.3 * sin(i * 4.1 + course)
 			var column: Node3D = fit(MODEL_BASALT, Vector3(10, low + high * 0.5, 2)
 					+ Vector3.BACK.rotated(Vector3.UP, way) * out,
-					Vector3(2.3, high, 1.7 + 0.3 * sin(i * 2.9)), Basis(Vector3.UP, way))
+					Vector3(2.3, high, 1.7 + 0.3 * sin(i * 2.9)),
+					Basis(Vector3.UP, way) * Basis(Vector3.RIGHT, 0.1))
 			if column:
 				_shade(column)
 	# Roots find their way down it, no two the same length.
@@ -171,6 +175,22 @@ func _shaft_rock() -> void:
 		var long: float = [3.6, 1.8, 2.9, 1.5][i]
 		moss(Vector3(10, 5.6 + 0.4 * i, 2) + Vector3.BACK.rotated(Vector3.UP, way) * 4.6,
 				1.9 - 0.2 * i, long, lie)
+
+
+# The hole in the roof goes through something: broken rock round it, and roots.
+func _roof_break() -> void:
+	var rock: Cave = Cave.new()
+	var hole: Transform3D = ($Light/Hole as Node3D).transform.orthonormalized()
+	for i: int in 13:
+		var way: float = TAU * i / 13.0 + 0.2 * sin(i * 3.1)
+		var out: Vector3 = Vector3(cos(way) * 4.3, sin(way) * 3.5, 0) * (1.0 + 0.1 * sin(i * 2.3))
+		rock.boulder(hole * (out + Vector3.BACK * 0.6 * sin(i * 1.7)),
+				Vector3(1.7 + 0.4 * sin(i * 4.1), 1.1 + 0.4 * sin(i * 1.3), 1.5), way)
+	add_child(rock.finish(0.7, 0.4))
+	for i: int in 3:
+		var at: Vector3 = hole * [Vector3(-3.4, 2.4, 1.2), Vector3(0.6, 3.6, 1.4), Vector3(3.6, 1.8, 1.0)][i]
+		var long: float = [5.5, 3.4, 4.6][i]
+		moss(at, 2.6, long, Basis(Vector3.UP, 0.4 * (i - 1)))
 
 
 # Old paving, each stone settled its own way over one flat collision plane.
@@ -228,7 +248,7 @@ func _drop() -> void:
 func _parapet() -> void:
 	for i: int in 13:
 		var x: float = -11.0 + i * 1.84
-		if x > GAP.x and x < GAP.y:
+		if x + 0.9 > GAP.x and x - 0.9 < GAP.y:
 			continue
 		var height: float = 0.5 - 0.16 * absf(sin(i * 2.3))
 		var at: Vector3 = Vector3(x, height * 0.5, 0.05 + 0.06 * sin(i * 5.1))
@@ -272,6 +292,10 @@ func _windlass() -> void:
 
 
 func arrived() -> void:
+	if _clem_hold > 0 and not done("chain") and not hands_of(clem).is_busy():
+		# Clem came away with the player, so the lever has to be taken again.
+		_clem_hold = 0
+		_handles[1].rotation.x = -HandsOn.SWING
 	if has_looked or done("clem_back"):
 		return
 	has_looked = true
@@ -344,9 +368,11 @@ func tick(_delta: float) -> void:
 		send_clem([to_global(RIGHT + Vector3.BACK * HandsOn.STAND)], 4.2)
 	elif _clem_hold == 1 and clem_got_there(to_global(RIGHT)):
 		_clem_hold = 2
-		pull_lever(clem, _handles[1], knock.bind(Grapple.MISS_SOUND, RIGHT, 0.0, 0.7))
-		create_tween().tween_callback(func() -> void:
-			clem.face_towards(to_global(LEFT))).set_delay(1.7)
+		# Held until the player's own lever is right over.
+		pull_lever(clem, _handles[1], knock.bind(Grapple.MISS_SOUND, RIGHT, 0.0, 0.7), Callable(),
+				func() -> bool: return _handles[0].rotation.x < HandsOn.SWING - 0.06)
+		if not hands_of(clem).is_busy():
+			clem.face_towards(to_global(LEFT))
 	if use(LEFT + Vector3.BACK * 0.6, "Pull"):
 		if _clem_hold < 2:
 			_rattle()
@@ -441,9 +467,10 @@ func _beams() -> void:
 	_sun.set_shader_parameter(&"colour", Color(1.0, 0.74, 0.44))
 	_sun.set_shader_parameter(&"energy", 0.46)
 	_sun.set_shader_parameter(&"fade", 1.5)
+	_sun.set_shader_parameter(&"soft", 8.0)
 	var hole: Vector3 = Vector3(5.5, 27.5, -15)
 	for i: int in 3:
-		var foot: Vector3 = [Vector3(-1.5, -1, -4), Vector3(3.5, -1, -7), Vector3(-6, -1, -9)][i]
+		var foot: Vector3 = [Vector3(-7, -1, -5), Vector3(-3, -1, -8), Vector3(-10.5, -1, -10)][i]
 		var tube: CylinderMesh = CylinderMesh.new()
 		tube.top_radius = 1.5
 		tube.bottom_radius = 3.1 - 0.6 * i
@@ -755,6 +782,39 @@ func _forged_link() -> ArrayMesh:
 	return tool.commit()
 
 
+# A lip over the collar and one under it, curved to go round it, with three teeth
+# in each. Shut, the two heads hold the band as two hands would.
+func _bite(jaw: Node3D, side: float) -> void:
+	var plan: Node3D = Node3D.new()
+	plan.rotation.x = PI / 2
+	jaw.add_child(plan)
+	var middle: float = -side * SHUT / JAW
+	var iron: StandardMaterial3D = StandardMaterial3D.new()
+	iron.albedo_color = Color("4a2f26")
+	iron.roughness = 0.8
+	iron.metallic_specular = 0.3
+	for y: float in [0.98, -0.46]:
+		var outline: Array[Vector2] = [Vector2(-side * 0.9, 2.2)]
+		for i: int in 9:
+			var way: float = deg_to_rad(58.0 - 14.5 * i)
+			outline.append(Vector2(middle + side * BITE * cos(way), BITE * sin(way)))
+		outline.append(Vector2(-side * 0.9, -2.2))
+		relief(Vector3(0, 0, -y), outline, 0.52, IRON, plan).material_override = iron
+		for i: int in 3:
+			var out: Vector3 = Vector3(side, 0, 0).rotated(Vector3.UP, 0.62 * (i - 1))
+			var tooth: CylinderMesh = CylinderMesh.new()
+			tooth.radial_segments = 6
+			tooth.top_radius = 0.09
+			tooth.bottom_radius = 0.3
+			tooth.height = 1.1
+			tooth.material = Finish.surface(PATINA, false)
+			var view: MeshInstance3D = MeshInstance3D.new()
+			view.mesh = tooth
+			view.transform = Transform3D(Basis(Quaternion(Vector3.UP, -out)),
+					Vector3(middle, y - 0.26, 0) + out * BITE)
+			jaw.add_child(view)
+
+
 func _jaw_casting(jaw: Node3D, side: float) -> void:
 	# Preserve the two brass sight lines and the inner contact plane in either skin.
 	var extent: Vector3 = Vector3(6.6, 2.44, 4.52)
@@ -764,11 +824,8 @@ func _jaw_casting(jaw: Node3D, side: float) -> void:
 		for child: Node in jaw.find_children("*", "MeshInstance3D", true, false):
 			var mesh: MeshInstance3D = child as MeshInstance3D
 			mesh.material_override = _rusted(mesh)
-		chunk(jaw, centre + Vector3.BACK * 2.1, Vector3(6.6, 0.1, 0.34), PATINA)
-		# Brass on the teeth alone: they are what bites.
-		for i: int in 5:
-			for y: float in [-0.52, 0.52]:
-				chunk(jaw, Vector3(-side * 1.92, y, (i - 2) * 0.92), Vector3(0.42, 0.42, 0.5), GOLD)
+		chunk(jaw, centre + Vector3(-side * 0.7, 0, 2.2), Vector3(2.4, 0.22, 0.16), PATINA)
+		_bite(jaw, side)
 		return
 	chunk(jaw, Vector3.ZERO, Vector3(4, 1, 2), IRON)
 	relief(Vector3(0, 0, 2.27), [Vector2(side * 4.6, -1.22), Vector2(side * 0.1, -1.22),

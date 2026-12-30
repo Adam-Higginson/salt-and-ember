@@ -7,14 +7,14 @@ uniform vec3 core : source_color = vec3(1.0, 0.86, 0.66);
 uniform vec3 rim : source_color = vec3(0.93, 0.60, 0.47);
 // Daylight on the broken lip.
 uniform vec3 lip : source_color = vec3(0.52, 0.27, 0.16);
-uniform float energy = 1.35;
+uniform float energy = 1.1;
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	// Broken rock: a few big bites, then small chips.
 	float angle = atan(p.y, p.x);
-	float bite = 0.10 * sin(angle * 3.0 + 0.7) + 0.07 * sin(angle * 5.0 + 2.1)
-			+ 0.035 * sin(angle * 11.0) + 0.02 * sin(angle * 23.0 + 1.3);
+	float bite = 0.1 * sin(angle * 2.0 + 0.7) + 0.55 * (texture(noise, p * 0.21).r - 0.5)
+			+ 0.3 * (texture(noise, p * 0.7 + 0.4).r - 0.5);
 	float edge = length(p) + bite;
 	float cloud = texture(noise, UV * vec2(0.45, 0.8) + TIME * 0.0015).r;
 	vec3 sky = mix(rim, core, smoothstep(0.3, 0.62, cloud + 0.25 * (0.5 - UV.y)));
