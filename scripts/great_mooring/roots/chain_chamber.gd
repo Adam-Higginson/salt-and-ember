@@ -56,6 +56,8 @@ var _queued_turn: bool = false
 # The last notch the chain has started on.
 var _hauled: int = 0
 var _teeth: Array[MeshInstance3D] = []
+var _winch_parts: Array[GeometryInstance3D] = []
+var _winch_gone: float = 0.0
 var _split_link: MeshInstance3D
 ## Every link, from the bottom up, to be warmed as the island answers.
 var _links: Array[MeshInstance3D] = []
@@ -123,6 +125,7 @@ func _process(_delta: float) -> void:
 	var now: float = Time.get_ticks_msec() * 0.001
 	_chain.position.x = CHAIN.x + sin(now * 41.0) * shiver
 	_chain.position.z = CHAIN.z + sin(now * 33.0 + 1.0) * shiver
+	_clear_the_view()
 
 
 func build() -> void:
@@ -329,9 +332,24 @@ func _thin(part: Node) -> void:
 	for one: Node in views:
 		var view: GeometryInstance3D = one as GeometryInstance3D
 		if view:
-			view.visibility_range_begin = 1.7
-			view.visibility_range_begin_margin = 0.7
-			view.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			_winch_parts.append(view)
+
+
+# All of it together, by whichever part is nearest: one part gone and the rest left standing
+# looks broken.
+func _clear_the_view() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if not camera or _winch_parts.is_empty():
+		return
+	var near: float = INF
+	for view: GeometryInstance3D in _winch_parts:
+		near = minf(near, view.global_position.distance_to(camera.global_position))
+	var gone: float = 1.0 - smoothstep(1.0, 1.9, near)
+	if is_equal_approx(gone, _winch_gone):
+		return
+	_winch_gone = gone
+	for view: GeometryInstance3D in _winch_parts:
+		view.transparency = gone
 
 
 func arrived() -> void:
