@@ -243,3 +243,22 @@ func _spaces() -> Array[Node3D]:
 	var all: Array[Node3D] = []
 	all.assign(trial.spaces.values())
 	return all
+
+
+func test_clem_steps_aside_instead_of_being_walked_through() -> void:
+	await open("sluices")
+	await physics_ticks(runner, 30)
+	var clem: Node3D = trial._clem
+	var from: Vector3 = player.global_position
+	var ahead: Vector3 = (in_space("sluices", Sluices.PLATE) - from).slide(Vector3.UP).normalized()
+	clem.global_position = from + ahead * 2.0
+	var nearest: Array[float] = [INF]
+	var measure: Callable = func() -> void:
+		nearest[0] = minf(nearest[0], (clem.global_position - player.global_position)
+				.slide(Vector3.UP).length())
+	get_tree().physics_frame.connect(measure)
+	await go_to([from + ahead * 4.0], "running at Clem")
+	get_tree().physics_frame.disconnect(measure)
+	assert_float(nearest[0]).override_failure_message(
+			"They came within %.2f m" % nearest[0]).is_greater(0.4)
+	assert_float(absf(clem.global_position.y - from.y)).is_less(0.5)

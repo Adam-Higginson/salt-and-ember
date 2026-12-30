@@ -52,9 +52,8 @@ func build() -> void:
 	_ride.position = Vector3(-1.3, 3.3, 0.0)
 	_ride.basis = Basis.looking_at(Vector3(2.4, -2.0, 0))
 	# Closed walls through the rock, so the lit hall comes as a surprise.
+	_shaft_walls()
 	for side: float in [-1.0, 1.0]:
-		mass(SHAFT + Vector3(side * 1.6, DOOR_TOP, -1.85), SHAFT + Vector3(side * 1.85, 2.5, 1.85), DARK)
-		mass(SHAFT + Vector3(-1.85, DOOR_TOP, side * 1.6), SHAFT + Vector3(1.85, 2.5, side * 1.85), DARK)
 		for back: float in [-1.0, 1.0]:
 			block(SHAFT + Vector3(side * 1.72, 0.7, back * 1.72), Vector3(0.12, 19.6, 0.12), IRON)
 	_headframe()
@@ -79,6 +78,46 @@ func build() -> void:
 	# The island has found its way in over the wall behind.
 	for root: Vector3 in [Vector3(-0.95, 3.1, 1.9), Vector3(0.75, 3.3, 1.5), Vector3(1.3, 2.5, 0.8)]:
 		moss(SHAFT + Vector3(-1.78, TOP + root.y, root.x), 1.0, root.z, Basis(Vector3.UP, PI / 2))
+
+
+# Darker the higher it goes. Oak ribs go by as you ride, and halfway up a lantern burns in a
+# niche, in the wall the riders face.
+func _shaft_walls() -> void:
+	var bands: Array[float] = [DOOR_TOP, -2.4, 0.0, 2.5]
+	for i: int in 3:
+		var low: float = bands[i]
+		var high: float = bands[i + 1]
+		var tint: Color = DARK.darkened(0.22 + 0.16 * i)
+		mass(SHAFT + Vector3(-1.85, low, -1.85), SHAFT + Vector3(-1.6, high, 1.85), tint)
+		for side: float in [-1.0, 1.0]:
+			mass(SHAFT + Vector3(-1.85, low, side * 1.6), SHAFT + Vector3(1.85, high, side * 1.85), tint)
+			if i == 1:
+				mass(SHAFT + Vector3(1.6, low, side * 0.5), SHAFT + Vector3(1.85, high, side * 1.85), tint)
+		if i != 1:
+			mass(SHAFT + Vector3(1.6, low, -1.85), SHAFT + Vector3(1.85, high, 1.85), tint)
+	var niche: Color = DARK.darkened(0.38)
+	mass(SHAFT + Vector3(2.3, -2.4, -0.7), SHAFT + Vector3(2.5, 0.0, 0.7), niche)
+	mass(SHAFT + Vector3(1.6, -2.4, -0.5), SHAFT + Vector3(2.4, -1.75, 0.5), niche)
+	mass(SHAFT + Vector3(1.6, -0.45, -0.5), SHAFT + Vector3(2.4, 0.0, 0.5), niche)
+	for side: float in [-1.0, 1.0]:
+		mass(SHAFT + Vector3(1.85, -2.4, side * 0.5), SHAFT + Vector3(2.4, 0.0, side * 0.7), niche)
+	_lamp(SHAFT + Vector3(1.98, -1.2, 0), 5.5, 0.62)
+	block(SHAFT + Vector3(1.98, -0.62, 0), Vector3(0.05, 0.36, 0.05), IRON)
+	# Clear of the deck by a finger or two.
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			block(SHAFT + Vector3(x * 1.6, -1.25, z * 1.6), Vector3(0.24, 7.5, 0.24), OAK)
+	for i: int in 5:
+		var up: float = DOOR_TOP + 1.15 + i * 1.45
+		for side: float in [-1.0, 1.0]:
+			block(SHAFT + Vector3(0, up, side * 1.59), Vector3(3.1, 0.26, 0.2), OAK)
+			if i == 2 and side > 0.0:
+				# Not across the lantern.
+				continue
+			block(SHAFT + Vector3(side * 1.59, up, 0), Vector3(0.2, 0.26, 3.1), OAK)
+			for end: float in [-1.0, 1.0]:
+				block(SHAFT + Vector3(end * 1.2, up, side * 1.485), Vector3(0.34, 0.12, 0.02), IRON)
+				block(SHAFT + Vector3(side * 1.485, up, end * 1.2), Vector3(0.02, 0.12, 0.34), IRON)
 
 
 # In the chamber the shaft comes out of a hanging shoulder of rock, on oak props.

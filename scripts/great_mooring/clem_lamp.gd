@@ -5,7 +5,7 @@ extends Node3D
 const Room = preload("res://scripts/great_mooring/room.gd")
 ## As big as the one on the player's belt.
 const SIZE: float = 0.2
-const APART: float = 2.6
+const APART: float = 2.3
 const TOGETHER: float = 0.7
 ## Off their left hip, in their own metres: left, up from the hips, and forward.
 const HIP: Vector3 = Vector3(0.19, -0.13, 0.02)
@@ -26,7 +26,8 @@ func hang_on(whose: Crewmate, builder: Room) -> void:
 	_light.light_color = Color("ffb566")
 	_light.omni_range = 5.5
 	_light.light_energy = TOGETHER
-	_light.position = Vector3(0, 0.1, 0)
+	# Out from the hip and below it, or it burns their own hand and shirt white.
+	_light.position = Vector3(0.24, -0.2, 0.1)
 	add_child(_light)
 
 

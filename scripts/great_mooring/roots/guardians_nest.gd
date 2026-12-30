@@ -749,7 +749,7 @@ func _jump() -> void:
 	var cut: Tween = lurch.create_tween()
 	cut.tween_interval(0.42)
 	cut.tween_callback(knock.bind(
-			preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), SPOUT, 0.0, 0.6))
+			preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), SPOUT, 6.0, 0.6))
 	cut.tween_property(lurch, "volume_db", -50.0, 0.15)
 	cut.tween_callback(lurch.queue_free)
 
@@ -861,6 +861,8 @@ func _clear() -> void:
 	if _warning > 0.0:
 		create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
 				.tween_method(_draw_back, smoothstep(0.0, 0.88, 1.0 - _warning / TELL), 0.0, 0.5)
+		# Or the spillways would stay hushed for it.
+		_warning = 0.0
 	mark("nest")
 	_tell.hide()
 	_beam.hide()

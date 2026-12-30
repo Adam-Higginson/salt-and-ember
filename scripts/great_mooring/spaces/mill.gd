@@ -146,12 +146,16 @@ func _roof() -> void:
 			Vector4(HOIST_WAY, 1.8, LOW - 0.2, -3.4)])
 	# Living rock over the squared ends of the wall either side of the black stair, or a slab of
 	# bricks is the first thing anybody sees of it.
+	var sill: Cave = Cave.new()
+	sill.dim = 0.7
 	for side: float in [-1.0, 1.0]:
 		for i: int in 5:
-			var out: float = 1.7 + 0.08 * sin(i * 2.7 + side)
-			well.boulder(on_walk(STAIR_WAY, 16.75 + 0.16 * sin(i * 2.2)) + on_walk(STAIR_WAY + PI * 0.5 * side, out)
+			var out: float = 1.98 + 0.08 * sin(i * 2.7 + side)
+			sill.boulder(on_walk(STAIR_WAY, 16.75 + 0.16 * sin(i * 2.2)) + on_walk(STAIR_WAY + PI * 0.5 * side, out)
 					+ Vector3.UP * (LOW + 0.3 + i * 0.72), Vector3(0.68, 0.98, 0.95),
 					i * 1.3 + side, Vector2(0.12 * side, 0.1 * sin(i * 2.0)))
+	# Dry: the streaks of wet rock smear over stones that are passed this close.
+	hew(sill, 0.1, 0.1)
 	hew(well, 0.45, 0.8)
 	# Bedrock pushing through the masonry between the doors: angle, and how high. It is kept
 	# dark, or it is the first thing anybody looks at.
@@ -235,6 +239,9 @@ func _well_floor() -> void:
 		block(on_wheel(Vector3((side * POOL.x + out) * 0.5, LOW - 0.9, 0)),
 				Vector3(absf(out - side * POOL.x), 1.8, POOL.y * 2), PAVING, axes, true)
 	block(on_wheel(Vector3(0, BED - 0.25, 0)), Vector3(POOL.x * 2, 0.5, POOL.y * 2), DARK, axes, true)
+	# A worn sill under the stair's gate, over the ragged ends of the strips.
+	block(on_walk(STAIR_WAY, 16.75) + Vector3.UP * (LOW - 0.21), Vector3(3.1, 0.5, 2.1), PAVING,
+			Basis(Vector3.UP, STAIR_WAY))
 	# The way up out of the water, by the black stair.
 	flight(on_wheel(Vector3(-11.6, LOW, 0)), on_wheel(Vector3(-8.2, BED, 0)), 5.0)
 	var frame: AABB = AABB(Vector3(-POOL.x, BED - 0.4, -POOL.y),

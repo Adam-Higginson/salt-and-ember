@@ -315,6 +315,8 @@ func _windlass() -> void:
 		drum(end, 0.07, 0.16, PATINA, Vector3.UP, _capstan)
 		drum(end + Vector3.DOWN * 0.19, HandsOn.GRIP, 0.34, PATINA, Vector3.UP, _capstan)
 		drum(end + Vector3.DOWN * 0.36, 0.03, 0.03, PATINA, Vector3.UP, _capstan)
+	# The first thing to do here, so the first thing to see: the rings across the water are bright.
+	lamp(WINCH + Vector3(0.9, 2.3, 1.3), Color("ffc07a"), 3.6, 2.6)
 	# Out of the way when the camera swings through it behind whoever is leaving.
 	for part: Node in get_children().slice(first):
 		_thin(part)

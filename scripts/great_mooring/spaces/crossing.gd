@@ -199,7 +199,10 @@ func build() -> void:
 	# The falls light the cave they come down in.
 	lamp(Vector3(35.0, 1.5, 80.8), Color("6fc3e0"), 11, 3.2)
 	(get_child(-1) as OmniLight3D).light_volumetric_fog_energy = 3.0
-	_lamp(Vector3(26.9, 7.7, 75.1), 7)
+	# Stood on the post at the bridge's end, and the other two hung from the rock.
+	_lamp(Vector3(26.4, 7.62, 75.4), 7)
+	_bracket(Vector3(22.95, 8.8, 74.75), Vector3(21.8, 9.1, 74.75))
+	_bracket(Vector3(22.5, 8.8, 86.5), Vector3(21.6, 9.1, 86.5))
 	_lamp(Vector3(22.95, 8.8, 74.75), 9)
 	_lamp(Vector3(22.5, 8.8, 86.5), 9)
 	_lamp(Vector3(17.3, 0.95, 82.95), 6)
@@ -208,6 +211,15 @@ func build() -> void:
 	drone(&"lapping", Vector3(29, -2.0, 80), -5.0, 34.0)
 	# Where the widest of the falls comes down.
 	drone(&"fall", Vector3(35.8, SURFACE + 0.6, 80.8), -1.0, 26.0)
+
+
+# The iron a lantern at [param at] hangs from, fixed at [param foot].
+func _bracket(at: Vector3, foot: Vector3) -> void:
+	var hook: Vector3 = at + Vector3.UP * 0.98
+	var knee: Vector3 = Vector3(foot.x, hook.y + 0.06, foot.z)
+	span(foot, knee, 0.07, 0.07, IRON)
+	span(knee, hook + Vector3.UP * 0.06, 0.06, 0.06, IRON)
+	span(hook + Vector3.UP * 0.06, hook + Vector3.DOWN * 0.06, 0.03, 0.03, IRON)
 
 
 # Rock under the near ledge, where it has broken away, and lying about the pool.

@@ -47,6 +47,8 @@ const DEPTHS: Dictionary[String, float] = {
 const WET: Array[String] = ["Falls", "Sluices", "Crossing"]
 ## How near Clem the lens can come before they are left out of the picture, in metres.
 const TOO_CLOSE: float = 0.85
+## How far to one side of the player's way Clem steps, in metres: clear of the camera behind too.
+const ROOM: float = 1.0
 const DEEP: Array[String] = ["nest", "chamber"]
 ## How far into a space you must be before it takes over from the last one.
 const OVER: float = 0.5
@@ -334,6 +336,7 @@ func _physics_process(delta: float) -> void:
 	_clem_lamp.burn(delta, _is_clem_away())
 	if current.follow and not _is_clem_away() and not hoist.is_moving() and not hoist.is_boarding():
 		_companion.step(delta, false)
+		_make_room(delta)
 	_action.visible = not current.prompt.is_empty() and _player.controls_enabled
 	if _action.visible:
 		_action.text = "%s   %s" % [InputGlyphs.name_of(&"interact"), current.prompt]
@@ -363,6 +366,42 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"quick_load") and not checkpoint_path.is_empty():
 		_reloading = true
 		get_tree().reload_current_scene.call_deferred()
+
+
+# Nothing keeps the twins apart, so that Clem can never block the way. Clem steps aside
+# instead of being walked through, and out of the way of the camera that comes after.
+func _make_room(delta: float) -> void:
+	var pace: Vector3 = _player.velocity.slide(Vector3.UP)
+	if absf(_clem.global_position.y - _player.global_position.y) > 0.6 or pace.length() < 0.5:
+		return
+	if _step_aside(_player.global_position, pace.normalized(), 1.9, delta):
+		return
+	var lens: Camera3D = get_viewport().get_camera_3d()
+	if lens:
+		_step_aside(lens.global_position, (-lens.global_basis.z).slide(Vector3.UP).normalized(),
+				2.4, delta)
+
+
+# Moves Clem off the line from [param from] along [param way], if they are on it and there
+# is floor beside it. Returns whether they are.
+func _step_aside(from: Vector3, way: Vector3, reach: float, delta: float) -> bool:
+	var off: Vector3 = (_clem.global_position - from).slide(Vector3.UP)
+	var side: Vector3 = way.cross(Vector3.UP)
+	var across: float = off.dot(side)
+	var ahead: float = off.dot(way)
+	if ahead < -0.3 or ahead > reach or absf(across) > ROOM:
+		return false
+	var step_by: Vector3 = side * (signf(across) if across != 0.0 else 1.0) \
+			* minf(ROOM - absf(across), 3.4 * delta)
+	var to: Vector3 = _clem.global_position + step_by
+	var over: Vector3 = to + step_by.normalized() * 0.25
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			over + Vector3.UP * 0.5, over + Vector3.DOWN * 0.4)
+	ray.exclude = [_player.get_rid(), _clem.get_rid()]
+	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty() \
+			and not _clem.test_move(_clem.global_transform.translated(Vector3.UP * 0.15), step_by):
+		_clem.global_position = to
+	return true
 
 
 # Across the bridge, or up on the walkway while the player is below: wherever the player
@@ -415,6 +454,9 @@ func _show_near() -> void:
 		var near: bool = key in seen
 		if key == "nest" and from == "mill":
 			near = _player.global_position.y < 3.0 or spaces["mill"].look.is_on()
+		elif key == "nest" and from == "crossing":
+			# The gate to the stair is in sight from the end of the culvert.
+			near = _player.global_position.y < 1.0 and _player.global_position.x < 21.0
 		elif key == "mill" and from == "nest":
 			near = _player.global_position.y > -8.0
 		if riding_high or hoist.is_seen_above and hoist.look.is_on():
