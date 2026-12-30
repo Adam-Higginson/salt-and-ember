@@ -2,6 +2,7 @@ extends Node3D
 ## Standalone room-by-room trial. Keep the campaign and its save slots untouched.
 
 const Room = preload("res://scripts/great_mooring/room.gd")
+const Door = preload("res://scripts/great_mooring/lift_door.gd")
 const Mill = preload("res://scripts/great_mooring/mill_visit.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
 const CHECKPOINT: String = "user://mooring_trial_v1.cfg"
@@ -24,6 +25,7 @@ const TITLES: Array[String] = [
 var current: Room
 var flags: Dictionary[String, bool] = {}
 var checkpoint_path: String = CHECKPOINT
+var _door: Door
 var _neighbour: Room
 var _notice: Label
 var _action: Label
@@ -86,6 +88,8 @@ func _physics_process(delta: float) -> void:
 	if _neighbour:
 		_cross_threshold()
 	current.advance(delta)
+	if _door:
+		_door.offer(current)
 	if current.follow:
 		_companion.step(delta, false)
 	_action.visible = not current.prompt.is_empty()
@@ -119,6 +123,9 @@ func _change() -> void:
 
 
 func _enter(id: int, prior: int) -> void:
+	if _door:
+		_door.free()
+		_door = null
 	if current:
 		_companion.halt()
 		current.free()
@@ -133,6 +140,10 @@ func _enter(id: int, prior: int) -> void:
 	current = _make_room(id, prior, linked)
 	if linked:
 		_neighbour = _make_room(3 - id, id, true)
+		_door = Door.new()
+		_door.name = "LiftDoor"
+		_door.position.z = 29.0
+		add_child(_door)
 	_show_title(id)
 	var start: Vector3 = current.to_global(current.spawn)
 	var aim: Vector3 = current.to_global(current.look)

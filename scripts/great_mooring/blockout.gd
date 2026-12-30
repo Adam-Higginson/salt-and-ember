@@ -4,6 +4,7 @@ extends Node3D
 
 const Finish = preload("res://scripts/great_mooring/finish.gd")
 const CURRENT: Shader = preload("res://shaders/great_mooring/current.gdshader")
+const MODEL_SHUTTER: String = "res://assets/third_party/tripo/great_mooring/liftshutter.glb"
 const MODEL_MAW: String = "res://assets/third_party/tripo/great_mooring/maw.glb"
 const MODEL_CLAW: String = "res://assets/third_party/tripo/great_mooring/claw.glb"
 const MODEL_BASALT: String = "res://assets/third_party/tripo/great_mooring/basalt.glb"
@@ -304,7 +305,7 @@ func fit(path: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY,
 			MODEL_PLATE, MODEL_BASKET, MODEL_FISH, MODEL_GRILLE, MODEL_SHELF,
 			MODEL_SLUICE_LEAF, MODEL_SLUICE_HEADER, MODEL_SLUICE_ROLLER, MODEL_SLUICE_STAND,
 			MODEL_WEIGHT, MODEL_BALLAST, MODEL_PAN, MODEL_MOSS, MODEL_CROSS_PLANK,
-			MODEL_POOL_RAIL, MODEL_POOL_GATE, MODEL_POOL_CLIFF]:
+			MODEL_POOL_RAIL, MODEL_POOL_GATE, MODEL_POOL_CLIFF, MODEL_SHUTTER]:
 		frame = Basis(Vector3.UP, -PI / 2.0)
 	var bounds: AABB = AABB()
 	var first: bool = true
