@@ -179,8 +179,12 @@ func _cradle_works() -> void:
 	_cradle.basis = Basis(Vector3.UP, WHEEL_YAW)
 	for x: float in [-1.6, 1.6]:
 		for z: float in [-1.05, 1.05]:
-			var post: MeshInstance3D = piece(Vector3(0.09, 3.0, 0.09), IRON,
+			var post: MeshInstance3D = piece(Vector3(0.05, 3.0, 0.05), IRON,
 					Vector3(x * 0.55, 1.4, z), _cradle)
+			# Fades out of the way when the camera comes up behind the rider.
+			post.visibility_range_begin = 2.6
+			post.visibility_range_begin_margin = 0.8
+			post.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			post.rotation.z = signf(x) * 0.55
 	_cradle_ring = GoldRing.make(Vector3(0, 2.3, 0), Vector3.ZERO, Vector3.LEFT, 5.0) as GoldRing
 	_cradle.add_child(_cradle_ring)
@@ -301,6 +305,11 @@ func is_aboard() -> bool:
 	return absf(on.x) < 1.9 and absf(on.z) < 1.4 and on.y > -0.3 and on.y < 1.4
 
 
+func _is_in_loft() -> bool:
+	var at: Vector3 = off_wheel(here()) - LOFT
+	return absf(at.x) < 2.4 and absf(at.z) < 2.6 and at.y > -0.5 and at.y < 3.0
+
+
 func run(delta: float) -> void:
 	if done("sluices") and _stream == null:
 		start()
@@ -316,13 +325,14 @@ func run(delta: float) -> void:
 
 
 func _turn_cradle(delta: float) -> void:
-	# It waits for a hook on its way, and for the rider it will take back down.
+	# It rests at the bottom and at the loft, for a hook on its way, and it stays at
+	# the loft for as long as somebody up there needs it to come down again.
 	var hauling: bool = launcher != null and launcher.is_flying()
 	if _rest > 0.0:
 		_cradle_ring.set_lit(true)
 		if not hauling:
 			_rest -= delta
-		if _lowering and _turned > 3.0:
+		if (_lowering or _is_in_loft()) and _turned > 3.0:
 			_rest = maxf(_rest, 0.1)
 			if is_aboard() and not hauling:
 				_rest = 0.0
@@ -334,9 +344,9 @@ func _turn_cradle(delta: float) -> void:
 	if before < LOW_STOP and _turned >= LOW_STOP:
 		_turned = LOW_STOP
 		_rest = PAUSE
-	elif _lowering and before < LOFT_STOP and _turned >= LOFT_STOP:
+	elif (is_aboard() or _is_in_loft()) and before < LOFT_STOP and _turned >= LOFT_STOP:
 		_turned = LOFT_STOP
-		_rest = 0.1
+		_rest = PAUSE
 	if _turned >= TAU:
 		_turned -= TAU
 	_place_cradle()

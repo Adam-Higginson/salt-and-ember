@@ -103,13 +103,13 @@ func _up_to_the_loft() -> bool:
 			in_space("mill", Mill.on_wheel(Vector3(-2.2, 0, 8.6)))], "the cradle's stop"):
 		return false
 	var hall: Mill = mill()
-	if not await until(func() -> bool: return hall._rest > 3.0, "the cradle to come round", 1500):
+	if not await until(func() -> bool: return hall._rest > 3.0 and hall._turned < 1.0, "the cradle to come round", 1500):
 		return false
 	var ring: Callable = func() -> Vector3: return hall._cradle_ring.ring()
 	if not await hook_ring(ring, "the cradle"):
 		return false
 	assert_bool(hall.is_aboard()).is_true()
-	if not await until(func() -> bool: return hall._turned > 3.55, "the ride up", 1200):
+	if not await until(func() -> bool: return is_equal_approx(hall._turned, Mill.LOFT_STOP), "the ride up", 1200):
 		return false
 	if not await hook_ring(func() -> Vector3: return hall._loft_ring.ring(), "the loft"):
 		return false

@@ -210,7 +210,8 @@ func _maw() -> void:
 func _flanks() -> void:
 	# Shattered stone slopes curl behind the sockets. Leave both spillways clear.
 	for s: float in [-1, 1]:
-		for j: int in 5:
+		# The way on to the roots goes round behind the right-hand rocks.
+		for j: int in (5 if s < 0 else 3):
 			var centre: Vector3 = Vector3((4.4 + j * 1.18) * s, 0, -2.75 - j * 0.52)
 			var height: float = (3.84 - j * 0.41) if s < 0 else 2.17 + 0.38 * sin(j * 4.13)
 			var rock: Vector3 = centre + Vector3(0, (height - 1) * 0.5, -2)

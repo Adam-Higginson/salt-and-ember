@@ -97,6 +97,8 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	chest_cues.player = _player
+	# The lantern's small talk is about the island and the ship.
+	$Story/Chatter.process_mode = Node.PROCESS_MODE_DISABLED
 	_air.environment = hall_air.duplicate() as Environment
 	var hud: CanvasLayer = CanvasLayer.new()
 	add_child(hud)

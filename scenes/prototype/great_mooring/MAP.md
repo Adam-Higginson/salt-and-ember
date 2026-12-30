@@ -21,7 +21,7 @@ chamber is 9 m below it. The summit is 49 m above the chamber.
 | Space | Floor | Inside, metres | Way on |
 |---|---:|---|---|
 | Behind the fall | 10.4 | 6 x 8, low | The mill stream's fall on Barley Mill's terrace |
-| 1 Falls cave | 10.4 down to 7 | 18 x 14 | Shutter passage, down to 6 |
+| 1 Falls cave | 10.4 down to 6 | 18 x 14 | Shutter passage, level with the hall |
 | 2 Mill Hall | 6 | 46 across, roof 14 to 16 up | Hub. Doors north, north-west and east; hoist west |
 | 3 Sluice room | 6 | 16 x 15 | Back to the hall |
 | 4 Crossing and pool | 6, pool bank -2.6, culvert ledge -1 | 15 x 24 | Culvert under the hall |
@@ -62,7 +62,8 @@ the well down. From then on the lower levels are kept dry by the wheel.
    the far pier, and its passage leads back to the hall's walkway. Its grating shuts behind them.
 6. **Wheel well.** Look up at the wheel turning overhead, and at Clem's lamp coming out on the walkway.
    The barred stair's chain runs up the wall to the loft. The cradle stops at the bottom for a few
-   seconds each time and a miss costs only that. Hook it, ride up past the walkway where Clem runs
+   seconds each time and a miss costs only that. It rests at the loft too, for a rider or for anybody
+   waiting up there. Hook it, ride up past the walkway where Clem runs
    alongside, and hook the gold ring from step 2. Pull the loft lever: the bars lift far below, and Clem
    holds the lamp out over the rail and points down at them. The cradle now waits at the loft, its ring
    lit, until you board, and lowers you beside the open stair. The walkway rail has one gate, which the
@@ -71,7 +72,7 @@ the well down. From then on the lower levels are kept dry by the wheel.
    This drop never counts as a fall. Clem goes to the hoist only once you are on the stair.
 7. **Black stair and nest.** The stair goes down in the dark, and something passes below. In the nest a
    carved stone maw blasts water at whatever moves. Hook two spillway rings between blasts to drain
-   it, or throw it the bait. Its teeth lift.
+   it (each ring carries you to the plate below it), or leave it the bait. Its teeth lift.
 8. **Chain chamber.** Alone, with the chain. The hoist's call lever is beside the shaft: it goes up and
    comes down with Clem, who was left at the top. Wind the collar up three turns together. Clem holds one
    jaw lever and looks at the other, across a gap. A gold ring hangs beside it, like every ring before:
