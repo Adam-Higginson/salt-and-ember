@@ -33,9 +33,11 @@ const BAIT := &"bay_bait"
 const CHART := &"our_chart"
 const TIDEGLASS := &"green_tideglass"
 const ROCKS := &"white_rocks"
+const BRASS := &"brass_lantern"
 const REPAIRS := &"three_repairs"
 const LEADS: Array[StringName] = [&"salvage", &"comb", &"fork"]
 const WORDS: Dictionary[StringName, String] = {
+	BRASS: "The brass lantern\n\nClem and I saw right\nthrough it. Empty.\nSo why did it feel\nso heavy when the last\nof the water ran out?",
 	TIDEGLASS: "Tideglass\n\nGreen as a bottle, with\na wave round its middle.\nI walked right into one!\nWorth a coin each.",
 	CHART: "Just us two\n\nClem saved a corner of\nthe chart for my gulls.\nDown the oak stairs,\ninside our den.",
 	ROCKS: "Gull’s Rest\n\nThe waves left a brass\nlantern on the rocks.\nJust right for our hook!\nFollow the stream to\nour red boat.",
@@ -104,7 +106,7 @@ func to_read() -> Array[StringName]:
 
 
 func spread(page: StringName) -> String:
-	if page in LEADS or page in [CHART, ROCKS, REPAIRS, TIDEGLASS]:
+	if page in LEADS or page in [CHART, ROCKS, BRASS, REPAIRS, TIDEGLASS]:
 		return PLAIN_SPREAD
 	if page in [FLOWERS, SMOKE, NET, BAIT, STICK, LUNCH, ARCH, MORNING, FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
 		return PLAIN_SPREAD

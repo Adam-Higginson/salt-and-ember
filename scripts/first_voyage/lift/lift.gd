@@ -25,7 +25,7 @@ var elapsed := 0.0
 
 func _ready() -> void:
 	add_child(cove)
-	cove.build()
+	_dress()
 	camera.near = 0.013
 	camera.attributes = focus
 	add_child(camera)
@@ -48,13 +48,19 @@ func _ready() -> void:
 			var mat := ShaderMaterial.new()
 			mat.shader = METAL
 			mat.set_shader_parameter("base",src.albedo_color)
-			mat.set_shader_parameter("pane","Glass" in mesh.name or "Glass" in src.resource_name)
+			if "Glass" in mesh.name or "Glass" in src.resource_name:
+				mat.shader = preload("res://scripts/first_voyage/lift/glass.gdshader")
+				mat.render_priority = 7
 			mesh.set_surface_override_material(i,mat)
 	add_child(runoff)
 	runoff.build()
 	runoff.pose_at = _foot
 	set_cast(play_as_girl)
 	sample(0.0)
+
+
+func _dress() -> void:
+	cove.build()
 
 
 func set_cast(girl: bool) -> void:
@@ -121,12 +127,12 @@ func sample(t: float) -> void:
 	cove.wash.set_shader_parameter("clock",t)
 	var close := t < 2.0
 	if palms:
-		warm.set_shader_parameter("grip",_bar(t))
+		warm.set_shader_parameter("grip",to_global(_bar(t)))
 		palms.set_surface_override_material(0,warm if close else body)
 	var target := _bar(t) + Vector3(0,-.057,.0) if close else Vector3(.07,.352,.233)
 	camera.position = Vector3(-.104,.38,1.088) if close else Vector3(-.782,.72,3.01)
 	camera.fov = 25.7 if close else 28.4 - .65*smoothstep(2.,6.95,t)
-	camera.look_at(target)
+	camera.look_at(to_global(target))
 	focus.dof_blur_far_enabled = true
 	focus.dof_blur_far_distance = camera.position.distance_to(target) + (.055 if close else .43)
 	focus.dof_blur_far_transition = .31 if close else 3.
