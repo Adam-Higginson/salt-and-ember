@@ -71,10 +71,10 @@ func slam() -> void:
 
 ## Something below takes hold of the other end.
 func answer() -> void:
-	_play(RUMBLE, 0.0, 0.62)
-	_play(_part, 8.0, 0.7)
-	_play(IRON_LOW, 0.0, 0.6)
-	_play(Sounds.clip(&"chain_wakes"), 7.0, 0.9, global_position, 0.4)
+	_play(RUMBLE, 5.0, 0.62)
+	_play(_part, 10.0, 0.7)
+	_play(IRON_LOW, 6.0, 0.6)
+	_play(Sounds.clip(&"chain_wakes"), 9.0, 0.9, global_position, 0.4)
 
 
 ## Far up in the dark the first link shifts, as someone small looks up at it.
