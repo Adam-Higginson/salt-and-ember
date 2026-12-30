@@ -88,6 +88,7 @@ func build() -> void:
 	_lamp(Vector3(22.5, 8.8, 74.4), 9)
 	_lamp(Vector3(22.5, 8.8, 86.5), 9)
 	_lamp(Vector3(17, 1.4, 82.6), 6)
+	drone(&"lapping", Vector3(29, -2.0, 80), -5.0, 34.0)
 
 
 # Rock under the near ledge, where it has broken away, and lying about the pool.
@@ -118,6 +119,7 @@ func _parapet(a: Vector3, b: Vector3) -> void:
 func _bridge() -> void:
 	for i: int in 5:
 		var plank: StaticBody3D = StaticBody3D.new()
+		plank.set_meta(&"step_surface", "wood")
 		plank.position = HEAD.lerp(TAIL, (i + 0.5) / 5.0)
 		var box: BoxShape3D = BoxShape3D.new()
 		box.size = Vector3(2.3, 0.3, 2.02)
@@ -214,15 +216,15 @@ func tick(delta: float) -> void:
 			_plate.position.y = move_toward(_plate.position.y, STAMP.y, 0.02)
 			if _wait <= 0.0:
 				_stage = 6
-				slide_gate(_gate, 2.9, 1.6)
+				haul_gate(_gate, 2.9)
 				say(&"stone_plate", STAMP, 0.0, 0.9)
-				say(&"gate_rises", _gate.position, 5.0, 1.3)
 				mark("culvert")
 
 
 # One board gives first: a moment to feel it going.
 func _crack() -> void:
 	say(&"beam_cracks", HEAD.lerp(TAIL, 0.5), 5.0)
+	knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), HEAD.lerp(TAIL, 0.5), 2.0, 1.1)
 	player.camera_rig.shake(0.05, Vector3.DOWN)
 	var board: StaticBody3D = _planks[_planks.size() / 2]
 	create_tween().tween_property(board, "position:y", board.position.y - 0.1, 0.12)

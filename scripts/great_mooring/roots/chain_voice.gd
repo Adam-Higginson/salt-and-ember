@@ -45,14 +45,15 @@ func _ready() -> void:
 
 ## One turn of the windlass. Each is lower and heavier than the last.
 func haul(turn: int) -> void:
-	_play(_run, -9.0 + turn, 0.92 - 0.09 * turn)
-	_play(_groan, -13.0 + 2.0 * turn, 1.02 - 0.08 * turn)
+	_play(_run, -5.0 + turn, 0.92 - 0.09 * turn)
+	_play(_groan, -5.0 + 2.0 * turn, 1.02 - 0.08 * turn)
 	_play(GRIT, -13.0, 0.8)
 
 
-func catch_tooth() -> void:
-	_play(TOOTH, -9.0, 0.78)
-	_play(IRON_LOW, -15.0, 0.7)
+## The pawl drops, there under your hands at [param at].
+func catch_tooth(at: Vector3) -> void:
+	_play(TOOTH, -2.0, 0.78, at)
+	_play(IRON_LOW, -10.0, 0.7, at)
 
 
 func close_jaws() -> void:
@@ -71,8 +72,14 @@ func slam() -> void:
 ## Something below takes hold of the other end.
 func answer() -> void:
 	_play(RUMBLE, 0.0, 0.62)
-	_play(_part, -5.0, 0.7)
-	_play(Sounds.clip(&"chain_wakes"), 6.0, 0.9)
+	_play(_part, 8.0, 0.7)
+	_play(IRON_LOW, 0.0, 0.6)
+	_play(Sounds.clip(&"chain_wakes"), 7.0, 0.9, global_position, 0.4)
+
+
+## Far up in the dark the first link shifts, as someone small looks up at it.
+func stir() -> void:
+	_play(_groan, -9.0, 0.7, global_position + Vector3.UP * 14.0)
 
 
 func settle() -> void:
@@ -91,15 +98,17 @@ func _ease_bed(db: float, seconds: float) -> void:
 	_fade.tween_property(_bed, ^"volume_db", db, seconds)
 
 
-func _play(stream: AudioStream, db: float, pitch: float, at: Vector3 = global_position) -> void:
+func _play(stream: AudioStream, db: float, pitch: float, at: Vector3 = global_position,
+		from: float = 0.0) -> void:
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	voice.stream = stream
 	voice.unit_size = 9.0
 	voice.max_distance = 70.0
 	voice.volume_db = db
 	voice.max_db = db + 3.0
+	voice.bus = &"MooringCavern"
 	voice.pitch_scale = pitch
 	add_child(voice)
 	voice.global_position = at
 	voice.finished.connect(voice.queue_free)
-	voice.play()
+	voice.play(from)

@@ -66,6 +66,7 @@ func piece(size: Vector3, color: Color, at: Vector3, holder: Node3D) -> MeshInst
 
 func float_deck(at: Vector3, size: Vector3) -> AnimatableBody3D:
 	var raft: AnimatableBody3D = AnimatableBody3D.new()
+	raft.set_meta(&"step_surface", "wood")
 	raft.position = at
 	var hull: BoxShape3D = BoxShape3D.new()
 	hull.size = size

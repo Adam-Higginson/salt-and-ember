@@ -316,8 +316,15 @@ func is_together() -> bool:
 func start() -> void:
 	_feed_wheel()
 	_wheel.restored_preview = true
-	slide_gate(_east, 4.2, 5.0)
-	say(&"gate_rises", _east.position, 6.0)
+	haul_gate(_east, 4.2, 6.0)
+	# The axle takes the weight, and the first water comes down the flume.
+	knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), WHEEL, 6.0, 0.6)
+	say(&"maw_bursts", on_wheel(Vector3(2, 10, 0)), 2.0, 0.7)
+	var draining: AudioStreamPlayer3D = drone(&"channel", Vector3(0, FLOODED, 6), 0.0, 60.0)
+	draining.pitch_scale = 0.7
+	var hush: Tween = create_tween()
+	hush.tween_property(draining, "volume_db", -40.0, 2.5).set_delay(9.0)
+	hush.tween_callback(draining.queue_free)
 	var sink: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	sink.tween_property(_pool, "position:y", POOL_TOP, 11.0)
 	sink.tween_callback(_drained)
@@ -340,7 +347,9 @@ func _feed_wheel() -> void:
 	var to: Vector3 = Vector3(5.1, 13.3, 4.6)
 	_stream = Node3D.new()
 	add_child(_stream)
-	drone(&"wheel_turns", on_wheel(Vector3(0, 2.0, 0)), 2.0, 60.0, _stream)
+	var turning: AudioStreamPlayer3D = drone(&"wheel_turns", on_wheel(Vector3(0, 2.0, 0)), -24.0,
+			60.0, _stream)
+	create_tween().tween_property(turning, "volume_db", 7.0, 1.5)
 	drone(&"channel", to, -5.0, 30.0, _stream)
 	var flat: MeshInstance3D = chunk(_stream, (from + to) * 0.5,
 			Vector3(2.2, 0.16, from.distance_to(to)), Color("17778d"))
@@ -499,14 +508,16 @@ func tick(_delta: float) -> void:
 
 # Once the lever is right over, so the look at the gate doesn't cut the pull short.
 func _loft_pulled() -> void:
-	say(&"gate_rises", _stair_bars.position, 5.0, 1.25)
-	_open_below(1.8)
+	_open_below(GATE_TIME)
 	_lowering = true
 	look.at_work(player, to_global(on_walk(STAIR_WAY + 0.1, 10.5) + Vector3.UP * -4.0),
 			to_global(on_walk(STAIR_WAY, 17.0) + Vector3.UP * (LOW + 2.2)), 3.4)
 
 
 func _open_below(seconds: float) -> void:
-	slide_gate(_stair_bars, 2.9, seconds)
+	if seconds > 0.0:
+		haul_gate(_stair_bars, 2.9)
+	else:
+		slide_gate(_stair_bars, 2.9, 0.0)
 	slide_gate(_rail, -1.15, seconds)
 	(_rail.get_child(0) as CollisionShape3D).set_deferred(&"disabled", true)

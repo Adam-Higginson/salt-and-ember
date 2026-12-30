@@ -12,7 +12,7 @@ const STAINS: Dictionary[Color, Color] = {
 	Color("cc9968"): Color("895f50"),
 	Color("78818a"): Color("776c70"),
 	Color("354354"): Color("453f4a"),
-	Color("3f3938"): Color("414048"),
+	Color("3f3938"): Color("5d4338"),
 	Color("e7a646"): Color("e59a37"),
 }
 

@@ -9,11 +9,16 @@ const EASE: float = 26.0
 ## Where each belongs: how loud in the high rooms, and in the deep ones.
 const LEVELS: Dictionary[StringName, Vector2] = {
 	&"hall_tone": Vector2(-4.0, SILENT),
-	&"deep_tone": Vector2(SILENT, -6.0),
-	&"drips": Vector2(-14.0, -3.0),
+	&"deep_tone": Vector2(SILENT, 0.0),
+	&"dread": Vector2(SILENT, -14.0),
+	&"drips": Vector2(-14.0, -10.0),
 }
 
+## Where everything that happens in here is played, so that the rock answers it.
+const CAVERN: StringName = &"MooringCavern"
+
 var _ceiling: AudioEffectHardLimiter
+var _echo: AudioEffectReverb
 var _layers: Dictionary[StringName, AudioStreamPlayer] = {}
 
 
@@ -22,6 +27,18 @@ func _ready() -> void:
 	_ceiling = AudioEffectHardLimiter.new()
 	_ceiling.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, _ceiling)
+	_echo = AudioEffectReverb.new()
+	_echo.room_size = 0.75
+	_echo.damping = 0.6
+	_echo.spread = 0.9
+	_echo.hipass = 0.12
+	_echo.predelay_msec = 45.0
+	_echo.wet = 0.2
+	AudioServer.add_bus()
+	var bus: int = AudioServer.bus_count - 1
+	AudioServer.set_bus_name(bus, CAVERN)
+	AudioServer.set_bus_send(bus, &"Master")
+	AudioServer.add_bus_effect(bus, _echo)
 	for title: StringName in LEVELS:
 		var stream: AudioStream = Sounds.loop(title)
 		if stream == null:
@@ -36,6 +53,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	var bus: int = AudioServer.get_bus_index(CAVERN)
+	if bus > 0:
+		AudioServer.remove_bus(bus)
 	for i: int in range(AudioServer.get_bus_effect_count(0) - 1, -1, -1):
 		if AudioServer.get_bus_effect(0, i) == _ceiling:
 			AudioServer.remove_bus_effect(0, i)
@@ -44,6 +64,9 @@ func _exit_tree() -> void:
 ## [param deep] is 0 in the high rooms and 1 at the bottom. A [param hushed]
 ## room holds its breath.
 func breathe(delta: float, deep: float, hushed: bool) -> void:
+	# The lower, the bigger the rock sounds.
+	_echo.room_size = lerpf(0.72, 0.9, deep)
+	_echo.wet = lerpf(0.18, 0.28, deep)
 	for title: StringName in _layers:
 		var levels: Vector2 = LEVELS[title]
 		var goal: float = SILENT if hushed else linear_to_db(

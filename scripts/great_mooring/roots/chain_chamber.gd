@@ -146,15 +146,24 @@ func build() -> void:
 func _shaft_rock() -> void:
 	_beams()
 	var rock: Cave = Cave.new()
-	for course: int in 10:
-		for i: int in 11:
-			var way: float = TAU * i / 11.0 + course * 0.35
-			var out: float = 3.5 + 0.35 * sin(i * 2.3 + course * 1.7) + 0.16 * course
-			var at: Vector3 = Vector3(10, 5.2 + course * 2.0 + 0.5 * sin(i * 1.9), 2)
-			rock.boulder(at + Vector3.BACK.rotated(Vector3.UP, way) * out,
-					Vector3(1.35 + 0.3 * sin(i * 3.1), 1.5 + 0.5 * sin(i * 1.3 + course), 1.0),
-					way + 0.5 * sin(i * 2.7 + course))
-	add_child(rock.finish(0.9, 0.35))
+	rock.into = Transform3D(Basis.IDENTITY, Vector3(10, 0, 2))
+	# From the top down, so that it is the outside of it which is rock.
+	rock.turned(PackedVector2Array([Vector2(5.0, 26), Vector2(4.2, 15), Vector2(3.6, 8),
+			Vector2(3.4, 5.9), Vector2(2.6, 5.3)]), 1.1)
+	add_child(rock.finish(0.55, 0.45))
+	# Split columns hang round it like the walls', each broken off at its own height.
+	for course: int in 3:
+		var count: int = 11 + 2 * course
+		for i: int in count:
+			var way: float = TAU * (i + 0.5 * course) / count + 0.12 * sin(i * 3.7 + course)
+			var high: float = 7.0 + 1.4 * sin(i * 2.3 + course * 1.9)
+			var low: float = 5.0 + course * 6.0 + 1.1 * absf(sin(i * 1.7 + course * 2.6))
+			var out: float = 3.7 + 0.3 * course + 0.3 * sin(i * 4.1 + course)
+			var column: Node3D = fit(MODEL_BASALT, Vector3(10, low + high * 0.5, 2)
+					+ Vector3.BACK.rotated(Vector3.UP, way) * out,
+					Vector3(2.3, high, 1.7 + 0.3 * sin(i * 2.9)), Basis(Vector3.UP, way))
+			if column:
+				_shade(column)
 	# Roots find their way down it, no two the same length.
 	for i: int in 4:
 		var way: float = [-2.5, -1.5, -0.7, 0.5][i]
@@ -279,6 +288,7 @@ func _look_up() -> void:
 	if not look.hold(player, _view, 4.2, true):
 		_view.rotation = settled
 		return
+	_voice.stir()
 	_tilt = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tilt.tween_interval(0.5)
 	_tilt.tween_property(_view, "rotation:x", settled.x, 2.9) \
@@ -459,13 +469,15 @@ func _shade(rock: Node3D) -> void:
 			if not paint:
 				return
 			_dim_rock = paint.duplicate() as BaseMaterial3D
-			_dim_rock.albedo_color = Color(0.62, 0.58, 0.62)
+			_dim_rock.albedo_color = Color(0.95, 0.84, 0.88)
+			_dim_rock.roughness = 0.95
+			_dim_rock.metallic_specular = 0.25
 		mesh.material_override = _dim_rock
 
 
 func _click() -> void:
 	_teeth[_height - 1].show()
-	_voice.catch_tooth()
+	_voice.catch_tooth(to_global(WINCH + Vector3.UP * CAPSTAN))
 	player.camera_rig.shake(0.025 + 0.012 * _height, Vector3.UP)
 
 

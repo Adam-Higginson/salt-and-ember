@@ -6,6 +6,8 @@ const Map = preload("res://scripts/great_mooring/map_data.gd")
 const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
 const Room = preload("res://scripts/great_mooring/room.gd")
+## As long as the recording takes to reach its stop.
+const GATE_TIME: float = 2.58
 const Cave = preload("res://scripts/great_mooring/cave.gd")
 const FERN: String = "res://assets/placeholder/home_props/broad_fern.glb"
 const Sounds = preload("res://scripts/great_mooring/sounds.gd")
@@ -325,14 +327,23 @@ func slide_gate(gate: StaticBody3D, height: float, seconds: float) -> void:
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
+## The same, heard: it grinds up and stops with a clank as the iron lands.
+func haul_gate(gate: StaticBody3D, height: float, volume: float = 5.0) -> void:
+	slide_gate(gate, height, GATE_TIME)
+	say(&"gate_rises", gate.position, volume, 0.95, 0.4)
+	knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), gate.position, volume - 3.0, 0.6)
+	get_tree().create_timer(GATE_TIME, false, true).timeout.connect(knock.bind(
+			preload("res://assets/audio/ship/door_knock_2.ogg"), gate.position, volume, 0.5))
+
+
 ## A long handle on a low block, the size [HandsOn] and its clip are made for. Returns the
 ## part that swings. You pull it from the side [param axes] calls back.
 func lever(at: Vector3, axes: Basis = Basis.IDENTITY, metal: Color = GOLD) -> Node3D:
 	var foot: Vector3 = at + Vector3.UP * HandsOn.PIVOT * 0.5
 	# Slimmer to walk into than to look at, so there is room to stand over it.
 	barrier(foot, Vector3(0.5, HandsOn.PIVOT, 0.2), axes)
-	block(foot + Vector3.DOWN * 0.05, Vector3(0.5, HandsOn.PIVOT - 0.1, 0.23), DARK, axes)
-	block(at + Vector3.UP * 0.06, Vector3(0.64, 0.12, 0.3), DARK, axes)
+	block(foot + Vector3.DOWN * 0.05, Vector3(0.5, HandsOn.PIVOT - 0.1, 0.23), END, axes)
+	block(at + Vector3.UP * 0.06, Vector3(0.64, 0.12, 0.3), IRON, axes)
 	var stand: Node3D = Node3D.new()
 	stand.transform = Transform3D(axes, at + Vector3.UP * HandsOn.PIVOT)
 	add_child(stand)
@@ -427,8 +438,9 @@ func stand_clem(at: Vector3, toward: Vector3) -> void:
 
 ## One of the game's own sounds, once, at a place in this space.
 ## One of the dungeon's own sounds, from a place in this space.
-func say(title: StringName, at: Vector3, volume: float = 0.0, pitch: float = 1.0) -> void:
-	knock(Sounds.clip(title), at, volume, pitch)
+func say(title: StringName, at: Vector3, volume: float = 0.0, pitch: float = 1.0,
+		from: float = 0.0) -> void:
+	knock(Sounds.clip(title), at, volume, pitch, from)
 
 
 ## A sound that goes on and on, heard [param reach] metres off.
@@ -446,7 +458,8 @@ func drone(title: StringName, at: Vector3, volume: float, reach: float,
 	return voice
 
 
-func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float = 1.0) -> void:
+func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float = 1.0,
+		from: float = 0.0) -> void:
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	voice.stream = stream
 	voice.volume_db = volume
@@ -454,10 +467,11 @@ func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float =
 	voice.unit_size = 12.0
 	# Close to, no louder than asked: the engine would lift them all to the same.
 	voice.max_db = minf(volume, 6.0)
+	voice.bus = &"MooringCavern"
 	voice.position = at
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
-	voice.play()
+	voice.play(from)
 
 
 ## Whether somebody whose feet are at [param world] is in deep water here.

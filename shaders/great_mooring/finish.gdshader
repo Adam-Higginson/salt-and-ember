@@ -142,7 +142,7 @@ void fragment() {
 		}
 	} else if (finish == IRON || finish == BRASS) {
 		bool brass = finish == BRASS;
-		polish = brass ? 0.47 : 0.36;
+		polish = brass ? 0.47 : 0.08;
 		rough = (brass ? 0.35 : 0.49) - wet * 0.15;
 		paint *= 1.0 + (stroke - 0.5) * 1.28 + (fleck - 0.5) * 0.94;
 		if (!brass) {
@@ -153,7 +153,7 @@ void fragment() {
 		vec3 reflection = reflect(-VIEW, NORMAL);
 		float band = reflection.y + (fleck - 0.5) * 0.16;
 		float glint = smoothstep(0.72, 0.92, band) + 0.8 * smoothstep(0.92, 0.99, -band);
-		shine += (brass ? vec3(0.55, 0.23, 0.046) : vec3(0.064, 0.089, 0.12))
+		shine += (brass ? vec3(0.55, 0.23, 0.046) : vec3(0.095, 0.08, 0.072))
 				* (0.13 + glint + grazing * 0.92);
 		float flash = dot(reflection, vec3(-0.47, 0.66, 0.58)) + (stroke - 0.5) * 0.09;
 		shine += vec3(1.0, 0.64, 0.24) * (brass ? 1.46 : 0.37) * smoothstep(0.92, 0.99, flash);
@@ -179,7 +179,7 @@ void fragment() {
 		NORMAL = normalize(NORMAL + bevel * 0.82);
 		float lip = max(rim.x, rim.y);
 		float chip = smoothstep(0.41, 0.68, fleck + (stroke - 0.5) * 0.65);
-		vec3 wear = finish == BRASS ? vec3(0.94, 0.63, 0.21) : vec3(0.26, 0.29, 0.31);
+		vec3 wear = finish == BRASS ? vec3(0.94, 0.63, 0.21) : vec3(0.33, 0.27, 0.23);
 		if (finish <= DECK) {
 			wear = vec3(0.29, 0.23, 0.19);
 		}

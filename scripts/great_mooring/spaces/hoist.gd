@@ -160,7 +160,8 @@ func _gate_side() -> Vector3:
 func _arrive() -> void:
 	for shape: CollisionShape3D in _guard:
 		shape.set_deferred(&"disabled", true)
-	_running.stop()
+	# Dies away in a breath: a hard stop would click.
+	create_tween().tween_property(_running, "volume_db", -40.0, 0.15)
 	say(&"stone_plate", _deck.position, -1.0, 0.7)
 	_let_go()
 	_fresh = is_aboard(player)
@@ -247,6 +248,7 @@ func _move(goal: float, by_hand: bool = false) -> void:
 	if not by_hand:
 		throw_lever(_call, goal == FOOT)
 	say(&"lever", CALL, -7.0)
+	_running.volume_db = -2.0
 	_running.play()
 	if goal == FOOT:
 		_set_grille(false, 0.5)

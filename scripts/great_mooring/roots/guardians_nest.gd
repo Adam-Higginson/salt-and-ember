@@ -17,7 +17,7 @@ const SPOUT: Vector3 = Vector3(0, 4.4, -0.4)
 const RADIUS: float = 1.95
 const TELL: float = 1.6
 const BURST: float = 0.4
-const LIFT_TIME: float = 1.05
+const LIFT_TIME: float = 2.2
 ## How far the teeth jump when the first spillway opens.
 const LOOSE: float = 0.45
 
@@ -352,8 +352,8 @@ func hooked(caught: HookCatch) -> void:
 				# Half the weight is off: the teeth jump, and stick.
 				create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
 						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
-						.tween_property(_teeth, "position:y", LOOSE, 0.45).set_delay(0.35)
-				get_tree().create_timer(0.35, false, true).timeout.connect(
+						.tween_property(_teeth, "position:y", LOOSE, 0.45).set_delay(0.9)
+				get_tree().create_timer(0.9, false, true).timeout.connect(
 						say.bind(&"teeth_rise", SPOUT, 0.0, 1.5))
 
 
@@ -429,3 +429,5 @@ func _clear() -> void:
 			.set_trans(Tween.TRANS_SINE)
 	opening.tween_property(_teeth, "position:y", 4.2, LIFT_TIME)
 	say(&"teeth_rise", SPOUT, 8.0)
+	get_tree().create_timer(LIFT_TIME, false, true).timeout.connect(knock.bind(
+			preload("res://assets/audio/combat/impactMetal_heavy_001.ogg"), SPOUT, 3.0, 0.5))

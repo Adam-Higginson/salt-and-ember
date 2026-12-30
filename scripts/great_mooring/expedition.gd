@@ -12,6 +12,7 @@ const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
 const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
 const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const Door = preload("res://scripts/great_mooring/lift_door.gd")
+const GroundContact = preload("res://scripts/player/ground_contact.gd")
 const Tones = preload("res://scripts/great_mooring/tones.gd")
 const Map = preload("res://scripts/great_mooring/map_data.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
@@ -41,6 +42,8 @@ const SEEN: Dictionary[String, Array] = {
 const DEPTHS: Dictionary[String, float] = {
 	"falls": 3.0, "mill": -4.0, "sluices": 3.0, "crossing": -6.0, "nest": -9.75, "chamber": -10.3,
 }
+## Where the stone underfoot is wet.
+const WET: Array[String] = ["Falls", "Sluices", "Crossing"]
 const DEEP: Array[String] = ["nest", "chamber"]
 ## How far into a space you must be before it takes over from the last one.
 const OVER: float = 0.5
@@ -167,6 +170,9 @@ func _build() -> void:
 	(spaces["mill"] as Mill).hoist = hoist
 	_tones = Tones.new()
 	add_child(_tones)
+	for step: Node in _player.find_children("*", "AudioStreamPlayer", true, false):
+		if step.get_parent() is GroundContact:
+			(step as AudioStreamPlayer).bus = Tones.CAVERN
 	door = Door.new()
 	door.name = "LiftDoor"
 	door.position = Vector3(-4, 6, 54)
@@ -189,6 +195,7 @@ func _prepare(one: Space, title: String, at: Transform3D) -> void:
 	one.launcher = _launcher
 	one.flags = flags
 	one.recorded.connect(_save)
+	one.set_meta(&"step_surface", "wet_rock" if title in WET else "stone")
 	add_child(one)
 	one.add_child(one.look)
 
@@ -280,7 +287,7 @@ func _physics_process(delta: float) -> void:
 	_return.bottom = DEPTHS[space]
 	_splash()
 	var deep: float = 1.0 if space in DEEP and _player.global_position.y < 0.0 else 0.0
-	_tones.breathe(delta, 1.0 if _player.global_position.y < 0.0 else 0.0,
+	_tones.breathe(delta, clampf(inverse_lerp(5.5, -9.0, _player.global_position.y), 0.0, 1.0),
 			(spaces["chamber"] as Chamber).is_hushed())
 	if not is_equal_approx(_blend, deep):
 		_blend = move_toward(_blend, deep, delta / 1.6)
@@ -349,7 +356,8 @@ func _splash() -> void:
 		wet = wet or one.visible and one.is_in_water(feet)
 	if wet and not _wet:
 		_player.reset_motion()
-		current.knock(preload("res://assets/audio/water/pot_dip.wav"), current.to_local(feet), 6.0, 0.6)
+		current.knock(preload("res://assets/audio/reef/plunge_body.wav"), current.to_local(feet), 3.0, 0.9)
+		current.knock(preload("res://assets/audio/water/pot_dip.wav"), current.to_local(feet), 4.0, 0.6)
 	if wet != _wet:
 		_player.wade_factor = WADE if wet else 1.0
 	_wet = wet

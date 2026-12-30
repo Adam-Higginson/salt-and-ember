@@ -7,6 +7,8 @@ const SETS: Dictionary[StringName, Array] = {
 			"res://assets/audio/grave/deep_water.ogg"],
 	&"hall_tone": ["res://assets/third_party/elevenlabs/mooring/hall_tone.ogg",
 			"res://assets/audio/grave/deep_water.ogg"],
+	&"dread": ["res://assets/audio/grave/deep_dread.ogg", ""],
+	&"lapping": ["res://assets/audio/reef/lapping.ogg", ""],
 	&"drips": ["res://assets/third_party/elevenlabs/mooring/drips.ogg", ""],
 	&"fall": ["res://assets/third_party/elevenlabs/home_stream/waterfall.ogg",
 			"res://assets/audio/reef/falls_below.ogg"],
