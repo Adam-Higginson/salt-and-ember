@@ -5,15 +5,57 @@ signal fish_taken
 var armed_day: bool = false
 var boards: Vector3
 var investigate: float = 0.0
+var guarding_timber: bool = false
+var washed: Smell
 var _stone: Vector3
 var _warned: bool = false
+
+
+## Restrict the faster, more possessive guard to the lantern rehearsal.
+func guard_timber() -> void:
+	guarding_timber = true
+	notice_seconds = 0.64
+	first_slam_delay = 0.32
+	sight_arc = 152.0
+	sight = 6.45
+	attack_reach = 2.28
+	windup_seconds = 0.96
+	commit_seconds = 0.28
+	opening_seconds = 0.83
+	cycle.windup_seconds = windup_seconds
+	cycle.commit_seconds = commit_seconds
+	cycle.opening_seconds = opening_seconds
+	chase_speed = 4.55
+	search_speed = 3.85
+	walk_speed = 4.5
+	leash = 7.15
+	lose_seconds = 1.2
+	distracted = 0.24
+	# The real thrown fish stays desirable even after a player has been spotted.
+	appetite = appetite.duplicate() as Appetite
+	appetite.tempted_in_a_fight = true
+	appetite.full_seconds = 0.5
+
+
+## A wave-flung minnow shows the trick, but is gone in one bite. A meal,
+## a clockwork decoy or a skilful stone skip draws the crab away for longer.
+func can_salvage() -> bool:
+	if is_dead() or not visible:
+		return true
+	if _flat(boards).length() < 2.2:
+		return false
+	return (is_eating() and not eating_sample()) or investigate > 0.0 or is_instance_valid(_toy)
+
+
+func eating_sample() -> bool:
+	return is_eating() and is_instance_valid(washed) and _meal == washed
 
 
 func distract(at: Vector3) -> void:
 	if is_dead() or is_eating() or mood == Mood.FIGHTING or not can_hear(at, 12):
 		return
 	_stone = at
-	investigate = 4.15
+	investigate = 5.6 if guarding_timber else 4.15
 	mood = Mood.WARY
 	_homing = false
 	alarm = STARES_AT + 0.08
@@ -41,7 +83,11 @@ func _fight(delta: float) -> void:
 			if not _walk_to(_stone, 0.65, search_speed):
 				_turn_to(_stone, delta)
 			return
-	if (distance > leash or feet.y < -0.55) and not _heard:
+	if guarding_timber and is_eating():
+		_heard = false
+		_eat(delta)
+		return
+	if (distance > leash or feet.y < -0.55) and (guarding_timber or not _heard):
 		if not is_eating() and not _is_mid_blow():
 			leave_be()
 			_heard = false
@@ -54,6 +100,27 @@ func _fight(delta: float) -> void:
 	super(delta)
 
 
+func _approach(delta: float, distance: float, seen: bool) -> void:
+	if not guarding_timber or not seen or cycle.state != CrabCycle.State.IDLE:
+		super(delta, distance, seen)
+		return
+	# Step across a runner's line to the plank, then commit to the usual
+	# telegraphed slam. No tracking or steering once the tell locks in.
+	if distance > attack_reach * 0.88:
+		var hero := _find_duellist().get_parent() as Player3D
+		var lead := hero.get_real_velocity().slide(Vector3.UP).limit_length(5.5) * 0.22
+		var cut := _heed + lead
+		if cut.distance_to(_post) > leash:
+			cut = _heed
+		var step := _flat(cut).normalized() * chase_speed
+		_turn_to(_heed, delta)
+		velocity.x = step.x
+		velocity.z = step.z
+		return
+	_circle = minf(_circle, 0.15)
+	super(delta, distance, seen)
+
+
 func _reachable_food(food: Smell) -> bool:
 	return food.global_position.distance_to(_post) <= leash and food.global_position.y >= -0.55
 
@@ -61,6 +128,8 @@ func _reachable_food(food: Smell) -> bool:
 func _go_to_food(who: Player3D) -> bool:
 	var tempted: bool = super(who)
 	if is_eating() and _meal.item.item == NetFishing.HERRING:
+		if guarding_timber:
+			_meal_seconds = 1.4 if eating_sample() else 9.0
 		fish_taken.emit()
 	return tempted
 
@@ -72,7 +141,7 @@ func _walk_to(goal: Vector3, close: float, pace: float = walk_speed) -> bool:
 
 
 func _on_attacked() -> void:
-	if lunge_reaches(boards):
+	if not guarding_timber and lunge_reaches(boards):
 		splintered.emit()
 	if armed_day:
 		super()
@@ -80,4 +149,4 @@ func _on_attacked() -> void:
 		var who: Player3D = _find_duellist().get_parent() as Player3D
 		var body := who.get_node(^"Model/Character") as CharacterModel
 		body.act(&"React_Hit", 0.0, 0.0, 1.73, CharacterModel.Pose.HURT, 0.26)
-		who.knock_back(Vector3.ZERO, 0.31)
+		who.knock_back(_flat(who.global_position).normalized() * 5.8 if guarding_timber else Vector3.ZERO, 0.31)

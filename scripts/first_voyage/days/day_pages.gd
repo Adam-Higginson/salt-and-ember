@@ -25,6 +25,7 @@ const RESTED: StringName = &"rested"
 const FISH: StringName = &"fish"
 const FOLLOWED: StringName = &"followed"
 const FLOWERS := &"bay_flowers"
+const SMOKE := &"bay_smoke"
 const NET := &"bay_net"
 const STICK := &"bay_stick"
 const LUNCH := &"bay_lunch"
@@ -37,14 +38,15 @@ const WORDS: Dictionary[StringName, String] = {
 	CHART: "Just us two\n\nClem saved a corner of\nthe chart for my gulls.\nDown the oak stairs,\ninside our den.",
 	ROCKS: "Gull’s Rest\n\nThe waves left a brass\nlantern on the rocks.\nJust right for our hook!\nFollow the stream to\nour red boat.",
 	REPAIRS: "Our red boat\n\nThe water came straight\nback in. Check the boards,\nthe seam and the fork\nthat holds the oar.",
-	&"salvage": "A split plank\n\nGood wood at the wreck.\nThe crab likes fish.\nTry the net by our pier.",
-	&"comb": "A leaking seam\n\nBeeswax will seal it.\nLook in the meadow\nbeyond the trees.",
+	&"salvage": "A split plank\n\nGood wood at the wreck.\nThe crab likes fish.\nOur net’s by the shrine.",
+	&"comb": "A leaking seam\n\nBeeswax will seal it.\nLook in the meadow\nbehind the crabs.",
 	&"fork": "The broken rowlock\n\nSpare in the sunken chest.\nFollow the striped fish.\nGran’s stock gives us\nlonger underwater.",
 	ARCH: "The hollow rock\n\nThe striped fish slipped\ndown the tunnel. I found\na moon shell in a chest\nby the drop. It’ll light\nour den at night.",
 	MORNING: "My half leaks\n\nClem’s going down to our\nbeach. Through the wood gate,\npast the den and down the\nsteps beside the falls.\nWe’ve got all day.",
 	FINDS: "Our den\n\nFit our finds at the den.\nThe shells sing or glow.\nThe glass goes in the\nwindow. Keep the brass\nfor Jo’s tomorrow.",
 	SUPPER: "Our window\n\nClem found green glass\nwhere the falls meet\nthe sand. Let’s finish\nour window. Ask Clem\nwhen it’s time for home.",
 	FLOWERS: "By the rail\n\nWe’ve got wildflowers\nat the den now. I hope\nthe butterflies find us.",
+	SMOKE: "Quiet bees\n\nGreen heather smokes\nover the fire. Hold it\nby the hive and wait\nfor the bees to settle.",
 	NET: "In the shallows\n\nWade up to a shoal and\nsweep the net. Herring\nfor us and one to throw\npast the crab.",
 	BAIT: "A hungry crab\n\nWhile it eats a fish\nwe can slip past it to\nthe wreck. A stick won’t\nscratch that shell.",
 	STICK: "One good swing\n\nBack away when it lifts\nits fist. Swing while\nits knuckles are stuck\nin the ground.",
@@ -102,7 +104,7 @@ func to_read() -> Array[StringName]:
 func spread(page: StringName) -> String:
 	if page in LEADS or page in [CHART, ROCKS, REPAIRS]:
 		return PLAIN_SPREAD
-	if page in [FLOWERS, NET, BAIT, STICK, LUNCH, ARCH, MORNING, FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
+	if page in [FLOWERS, SMOKE, NET, BAIT, STICK, LUNCH, ARCH, MORNING, FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:
 		return PLAIN_SPREAD
 	if SPREADS.has(page):
 		return SPREADS[page]

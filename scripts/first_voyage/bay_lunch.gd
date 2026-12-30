@@ -9,6 +9,9 @@ const STOCK: Reaction = preload("res://data/reactions/fish_stock.tres")
 const GOLD: float = 2.5
 const REACH: float = 1.85
 
+var fire: Node3D
+var net_available: bool = true
+var hot: bool = true
 var net: Vector3
 var fishing: Vector3
 var pot: Vector3
@@ -92,7 +95,7 @@ func _stand() -> void:
 
 
 func _fire() -> void:
-	var fire := FIRE.instantiate() as Node3D
+	fire = FIRE.instantiate() as Node3D
 	# Keep the painted flames, stones, glow, smoke and collision. CookFire's
 	# separate grilling interaction would silently intercept bait near the pot.
 	fire.set_script(null)
@@ -104,8 +107,12 @@ func _fire() -> void:
 	fire.add_child(stand)
 	for i: int in 3:
 		var side: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 3)
-		stand.rod(side * 0.35, side * 0.26 + Vector3.UP * 0.44, 0.027, stand.bark)
-	stand.ring(Vector3.UP * 0.44, 0.25, 0.028, stand.bark)
+		stand.rod(side * 0.54, -side * 0.07 + Vector3.UP * 1.54, 0.034, stand.bark)
+	for i: int in 5:
+		stand.ring(Vector3.UP * (1.31 + 0.022 * i), 0.066, 0.015, Joinery.ROPE)
+	stand.rod(Vector3.UP * 1.33, Vector3.UP * 0.9, 0.013, stand.bark)
+	for side: float in [-1.0, 1.0]:
+		stand.rod(Vector3.UP * 0.91, Vector3(side * 0.215, 0.63, 0), 0.012, stand.bark)
 	var kettle := POT.instantiate() as Node3D
 	kettle.position.y = 0.45
 	kettle.scale = Vector3.ONE * 1.65
@@ -177,9 +184,9 @@ func _fish_slot() -> int:
 
 func action() -> String:
 	var feet: Vector3 = _player.global_position
-	if not net_taken and feet.distance_to(net) < REACH:
+	if net_available and not net_taken and feet.distance_to(net) < REACH:
 		return "Take Tom’s net"
-	if cooked or feet.distance_to(pot) >= REACH:
+	if not hot or cooked or feet.distance_to(pot) >= REACH:
 		return ""
 	if not simmering:
 		return "Add a herring" if _fish_slot() >= 0 else "Look in the pot"
@@ -219,7 +226,7 @@ func hint() -> String:
 func use() -> String:
 	if action().is_empty():
 		return ""
-	if not net_taken and _player.global_position.distance_to(net) < REACH:
+	if net_available and not net_taken and _player.global_position.distance_to(net) < REACH:
 		if not _player.toolbar.add_tool(NetFishing.TOOL):
 			return "Make room for the net first."
 		net_taken = true

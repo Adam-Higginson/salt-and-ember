@@ -110,6 +110,8 @@ Garden Salad, Tomato Soup, Spicy Tomato Soup, Pan-fried Herring and Pan-seared C
 **Hunted, not bought (#109):** crab meat comes from crabs you hunt ashore (see Combat), seared in the frying pan on the hob for **Pan-seared Crab**. A level-1 crab's ★ meat, seared and caught at its golden moment, makes a ★★ dish. Until an island can be sailed to (#67), one ★ crab meat waits in the galley pantry, as if brought back from the shore.
 
 ## Storage
+
+Meadow honey from the island hives keeps in the cupboard.
 - The galley **pantry** (and later the hold) stores ingredients. Containers have a fixed number of slots, and each item uses one.
 - Use on a container while holding food it accepts (and there's room) puts it away. Interact opens a small panel showing its contents, and picking an item puts it on your toolbar if there's a free slot. The pantry's panel is a wooden cupboard: a weathered wood back, each row a plank shelf, and its name on a paper label (#207).
 - Browsing a container's panel pauses the game (the ship stops and cooking waits), like OoT's item screen. Esc or Close shuts it.

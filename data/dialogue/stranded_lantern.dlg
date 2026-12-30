@@ -83,12 +83,12 @@ twin: Look along this side with me. I’ll draw what we find.
 
 ~ timber
 twin: That plank’s split clean through. The wreck’s got good timber, if we can get past the crab.
-twin: It came running when I dropped my fish yesterday.
+twin: It came running when I dropped my fish yesterday. Did we leave our net by the shrine?
 -> END
 
 ~ wax
 twin: Here. Feel the gap between the boards? Beeswax would fill that.
-twin: Follow the bees up through the meadow.
+twin: Behind the crabs, in the meadow. You can hear the hives before you see them.
 -> END
 
 ~ rowlock
@@ -106,3 +106,32 @@ twin: I’ll hold her steady. Where shall we look?
 - Along the wet seam. -> END
 - Where the oar goes. -> END
 - Let’s come back later. -> END
+
+~ branch
+twin: That stump by our net just blinked at me.
+- Lend me that branch. -> branch_tip
+- I’ll come back. -> END
+
+~ branch_tip
+twin: Here. Step back when it raises its fist. You’ll get a swing while it’s stuck.
+-> END
+
+~ have_timber
+twin: Hold that plank up to the split. Look at that. Just the right length!
+-> END
+
+~ have_wax
+twin: Your wax will do it. Help me press it along this seam.
+-> END
+
+~ have_rowlock
+twin: See the little holes here? That brass fork you found slots right in.
+-> END
+
+~ fish
+twin: We need a plank from the wreck. Think that crab would follow a herring?
+-> END
+
+~ return_parts
+twin: Let’s take what we’ve found to the pier. I’ll hold her still while you fit it.
+-> END

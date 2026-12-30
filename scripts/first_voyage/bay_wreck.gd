@@ -1,6 +1,7 @@
 extends "res://scripts/first_voyage/bay_joinery.gd"
 ## Open on the seaward side. Slip behind, tempt the guard away, or let a slam open the bow.
 const Joinery = preload("res://scripts/first_voyage/bay_joinery.gd")
+const Salvage = preload("res://scripts/first_voyage/bay_salvage.gd")
 const Guard = preload("res://scripts/first_voyage/bay_guard.gd")
 const CRAB: PackedScene = preload("res://scenes/prototype/creatures/crab.tscn")
 const BAIT: Item = preload("res://data/items/bait_pinch.tres")
@@ -18,6 +19,14 @@ var guard: Guard
 var bow := Joinery.new()
 var defeated: bool = false
 var fed: bool = false
+var salvaged: bool = false
+var timber: Salvage
+var _sand: Array[CPUParticles3D] = []
+var _next_foot: int = 0
+var _step: float = 0.0
+var _sample: Node3D
+var _wash: Tween
+var _demonstrated: bool = false
 var broken: bool = false
 var bait: Vector3
 var stones: Vector3
@@ -86,6 +95,118 @@ func setup(world: Node3D, hero: Player3D) -> void:
 	_spawn()
 
 
+## The campaign still has a breakable bow and a crate of free scraps.
+## Here the plank can only be recovered while Rockclaw is looking away.
+func enable_salvage() -> void:
+	if timber != null:
+		return
+	timber = Salvage.new()
+	bow.add_child(timber)
+	timber.build(_hero)
+	timber.freed.connect(_freed)
+	for i: int in 4:
+		var grains := _hero._contact._emitter()
+		add_child(grains)
+		_sand.append(grains)
+	# Extend ThrownFood's sheltered-water behaviour to the wreck. A herring
+	# tossed just past the wet sand floats here instead of sinking out of sight.
+	var shallows := FishingCove.new()
+	shallows.terrain = get_parent().get_node(^"Island/Terrain") as Terrain3D
+	shallows.position = to_local(BayFrame.point(-3, 3.25, 0))
+	shallows.rotation.y = PI * 0.5
+	shallows.half_width = 5.6
+	shallows.reach = 4.6
+	shallows.level = 0.0
+	add_child(shallows)
+	guard.guard_timber()
+	restore_timber(false)
+
+
+func restore_timber(taken: bool) -> void:
+	salvaged = taken
+	timber.cancel()
+	timber.visible = not taken
+	_open(taken)
+	for board: MeshInstance3D in _boards:
+		board.hide()
+
+
+func _freed() -> void:
+	restore_timber(true)
+	_foley(CRACK[1], bow.global_position, 0, 0.82)
+
+
+func _near_plank() -> bool:
+	return timber != null and not salvaged and timber.nearby()
+
+
+func _can_skip() -> bool:
+	if timber != null and (salvaged or not _hero.toolbar.has_tool(NetFishing.TOOL.id)):
+		return false
+	return _hero.global_position.distance_to(stones) < 1.6 and not _flying
+
+
+func _pull() -> String:
+	if not guard.can_salvage():
+		return "It guards that plank. Throw a herring out to one side."
+	timber.start(guard)
+	_foley(CRACK[0], bow.global_position, -5, 0.72)
+	return ""
+
+
+func _scatter_sand(delta: float) -> void:
+	var motion := guard.get_real_velocity().slide(Vector3.UP)
+	if not guard.is_on_floor() or motion.length_squared() < 7.0 or not guard.visible:
+		return
+	_step -= delta
+	if _step > 0:
+		return
+	_step = 0.13
+	var lateral := motion.normalized().cross(Vector3.UP)
+	var at := guard.global_position + lateral * (-0.32 if _next_foot % 2 == 0 else 0.32)
+	if at.y < 0.07:
+		_splashes.splash(at, SeaSplashes.Shape.SHEET, Vector2(-motion.x, -motion.z).normalized(),
+				0.3, 0.37)
+	else:
+		_hero._contact._scatter(_sand[_next_foot], &"sand", at, motion, 1.0, false, false)
+	_next_foot = (_next_foot + 1) % _sand.size()
+
+
+func _show_fish() -> void:
+	if _demonstrated or salvaged or fed or defeated or not _hero.controls_enabled:
+		return
+	var gap := _hero.global_position.distance_to(guard.global_position)
+	if gap > 11.8 or gap < guard.sight or _has_bait() or guard.is_distracted():
+		return
+	var lens := get_viewport().get_camera_3d()
+	var finish := BayFrame.point(-1.1, 4.9, 0.12)
+	if lens == null or not lens.is_position_in_frustum(guard.global_position) \
+			or not lens.is_position_in_frustum(finish):
+		return
+	_demonstrated = true
+	var item := ItemInstance.new(NetFishing.HERRING)
+	_sample = Smell.show_food(item)
+	add_child(_sample)
+	var start := BayFrame.point(0.8, 5.1, 0.08)
+	_sample.global_position = start
+	_splash(start, 0)
+	_wash = create_tween()
+	_wash.tween_method(func(t: float) -> void:
+		_sample.global_position = start.lerp(finish, t) + Vector3.UP * sin(t * PI) * 0.66
+		_sample.rotation.z = 0.55 * cos(t * PI)
+	, 0.0, 1.0, 0.69)
+	_wash.tween_callback(func() -> void:
+		_splash(finish, 1)
+		guard.washed = Smell.on(_sample, item)
+		guard.washed.shows = false
+		guard.washed.taken.connect(_sample.queue_free))
+	_wash.tween_interval(7.0)
+	_wash.tween_callback(func() -> void:
+		if is_instance_valid(_sample) and not guard.eating_sample():
+			_sample.queue_free()
+			_demonstrated = false)
+
+
 func _spawn() -> void:
 	var base: Node3D = CRAB.instantiate() as Node3D
 	base.set_script(Guard)
@@ -110,10 +231,15 @@ func _spawn() -> void:
 	guard.fish_taken.connect(func() -> void: fed = true)
 	guard.died.connect(func() -> void: defeated = true)
 	add_child(guard)
+	if timber != null:
+		guard.guard_timber()
 	(guard._dial.mesh as QuadMesh).size = Vector2.ONE * 0.55
 
 
 func _process(delta: float) -> void:
+	if timber != null:
+		_show_fish()
+		_scatter_sand(delta)
 	if _winding > 0.0:
 		_winding = maxf(0.0, _winding - delta)
 		if _winding == 0.0:
@@ -167,6 +293,13 @@ func _open(value: bool) -> void:
 
 
 func restore(open: bool, dead: bool, morning: bool) -> void:
+	if timber != null:
+		timber.cancel()
+		_demonstrated = false
+		if _wash != null:
+			_wash.kill()
+		if is_instance_valid(_sample):
+			_sample.queue_free()
 	if _skip != null:
 		_skip.kill()
 	_flying = false
@@ -192,20 +325,26 @@ func _has_bait() -> bool:
 
 
 func action() -> String:
+	if _near_plank():
+		return "Pull the sound plank free"
 	if not guard.visible or guard.is_dead():
 		return ""
-	if _hero.global_position.distance_to(bait) < 1.65 and not _has_bait():
+	if timber == null and _hero.global_position.distance_to(bait) < 1.65 and not _has_bait():
 		return "Take fish scraps"
-	if _hero.global_position.distance_to(stones) < 1.6 and not _flying:
+	if _can_skip():
 		return "Skim a stone past the crab"
 	return ""
 
 
 func use() -> String:
-	if _hero.global_position.distance_to(bait) < 1.65 and not _has_bait():
+	if _near_plank():
+		return _pull()
+	if timber == null and _hero.global_position.distance_to(bait) < 1.65 and not _has_bait():
 		if _hero.toolbar.add(ItemInstance.new(BAIT)):
 			return "%s  Aim the scraps. Release to throw." % InputGlyphs.name_of(&"use_tool")
 		return "Your hands are full."
+	if not _can_skip():
+		return ""
 	_flying = true
 	_lob.show()
 	_hero.turn_towards(BayFrame.point(0.35, 5.32, 0.04), 0.27)

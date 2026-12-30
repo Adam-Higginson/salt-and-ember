@@ -4,16 +4,16 @@ const Room = preload("res://scripts/first_voyage/chart_room.gd")
 const Shoal = preload("res://scripts/first_voyage/lantern_shoal.gd")
 const Parts = preload("res://scripts/first_voyage/repair/boat_parts.gd")
 const Repairs = preload("res://scripts/first_voyage/repair/three_repairs.gd")
-const Joinery = preload("res://scripts/first_voyage/bay_joinery.gd")
-const GREEN := "res://assets/third_party/tripo/beehive/beehive_green.glb"
-const YELLOW := "res://assets/third_party/tripo/beehive/beehive_yellow.glb"
+const HoneyFinds = preload("res://scripts/first_voyage/home_shelf/island_finds.gd")
+const HONEY := preload("res://data/items/meadow_honey.tres")
+const Fire = preload("res://scripts/first_voyage/bay_fire.gd")
 const STORY := &"stranded_lantern"
 enum Stage { CHART, HORN, SIGHTED, BEACH }
 var stage := Stage.CHART
 var room := Room.new()
 var shoal := Shoal.new()
 var parts := Parts.new()
-var apiary := Joinery.new()
+var apiary := Fire.new()
 var hung: bool = false
 var tinderbox: bool = false
 var viewing: bool = false
@@ -30,6 +30,8 @@ var _last_landing := Vector3.INF
 var _close := Camera3D.new()
 var _previous: Camera3D
 var _on_wall: bool = false
+var _hill := PackedVector3Array()
+var _fork: int
 
 
 func _opening_page() -> StringName:
@@ -72,32 +74,56 @@ func begin_walk() -> void:
 	world.add_child(shoal)
 	shoal.build()
 	world.add_child(apiary)
-	var terrain := world.get_node(^"Island/Terrain") as Terrain3D
-	apiary.position = Vector3(-21, GroundSnap.height_at(terrain, -21, 93), 93)
-	for i: int in [-1, 0, 1]:
-		var x: float = apiary.position.x + i * 1.14
-		var y: float = GroundSnap.height_at(terrain, x, 93) - apiary.position.y
-		var at := Vector3(i * 1.14, y, 0)
-		var hive := apiary.art(GREEN if i == 0 else YELLOW, at, Vector3(0.96, 1.15, 0.95), i * -0.14)
-		if hive.model == null:
-			apiary.box(at + Vector3.UP * 0.5, Vector3(0.8, 1, 0.8), apiary.oak)
-		apiary.solid(at + Vector3.UP * 0.5, Vector3(0.87, 1, 0.87))
-	_grow(terrain)
 	super()
+
+
+# Install the interactions before the first journal entry triggers autosave.
+func _offer_resume() -> void:
+	wood.guard_net(lunch, home.finds)
+	wreck.enable_salvage()
+	wreck.timber.freed.connect(_gather.bind(&"timber"))
+	apiary.setup(world, player, lunch.fire)
+	var jar := HoneyFinds.Source.new("meadow_honey", HONEY.id,
+			apiary.to_global(Vector3(0.98, 0.35, -0.75)), "Take meadow honey",
+			"Wildflower honey for the pantry.", true)
+	jar.shown = ItemModel.build(ItemInstance.new(HONEY))
+	apiary.add_child(jar.shown)
+	jar.shown.global_position = jar.at
+	var ground := world.get_node(^"Island/Terrain") as Terrain3D
+	GroundSnap.drop(jar.shown, ground, 0.0, true)
+	home.finds.add_source(jar)
+	apiary.hint.connect(_fire_hint)
+	apiary.harvested.connect(_gather.bind(&"wax"))
+	apiary.gathered.connect(_picked_heather)
+	apiary.smoked.connect(_quiet_bees)
+	lunch.hot = apiary.lit
 	_gate()
+	super()
 
 
-func _grow(terrain: Terrain3D) -> void:
-	for i: int in 22:
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		var at := Vector3(side * (1.69 + 0.62 * sin(i * 1.57) + 0.68), 0, sin(i * 0.84) * 1.62)
-		var point: Vector3 = apiary.to_global(at)
-		at.y = GroundSnap.height_at(terrain, point.x, point.z) - apiary.global_position.y - 0.08
-		var flora: String = [Planting.COW_PARSLEY, Planting.FOXGLOVE, Planting.FERN_BANK][i % 3]
-		var shape := Vector3(0.64, 0.76 + 0.24 * cos(i), 0.64)
-		if i % 3 == 2:
-			shape = Vector3(1.65, 0.57, 1.34)
-		apiary.art(flora, at, shape, i * 1.4)
+func _earned(item: StringName) -> void:
+	if item == HONEY.id or item == &"blackberries":
+		_prizes.append(item)
+	else:
+		super(item)
+
+
+func _fire_hint(text: String) -> void:
+	notes.tell(text)
+
+
+func _picked_heather() -> void:
+	_prizes.append(&"heather")
+
+
+func _quiet_bees() -> void:
+	_write(DayPages.SMOKE)
+	if player.global_position.distance_to(clem.global_position) < 8:
+		clem.head.say_now("Listen. They’ve gone quiet!")
+
+
+func _has_part(bit: int) -> bool:
+	return ((hull.repairs.loose | hull.repairs.fitted) & bit) != 0
 
 
 func _gate() -> void:
@@ -129,6 +155,51 @@ func _ramble(delta: float) -> void:
 		return
 	if not _aboard() and not rowing.at_island():
 		super(delta)
+
+
+# Continue the bridge path in both directions. The shrine is a branch off
+# the hut trail. Join it at the fork so Clem never cuts across the ravine.
+func _coast_path() -> PackedVector3Array:
+	var path := super()
+	var hill := PackedVector3Array()
+	var ground := world.get_node(^"Island/Terrain") as Terrain3D
+	var trail := world.get_node(^"ShrineWood/TroddenGrass") as GrassPath
+	for i: int in range(trail.points.size() - 1, 2, -1):
+		var point := trail.to_global(trail.points[i])
+		point.y = GroundSnap.height_at(ground, point.x, point.z)
+		hill.append(point)
+	for i: int in range(5, 0, -1):
+		var mark: Vector2 = Planting.WOOD_PATH[i]
+		var point := BayFrame.point(mark.x, mark.y, 0)
+		point.y = GroundSnap.height_at(ground, point.x, point.z)
+		hill.append(point)
+	_fork = Planting.HUT_PATH.size() - 1 - Planting.HUT_PATH.find(Planting.WOOD_PATH[0])
+	_hill = hill
+	# Follow the inland side of the beach, outside the crab’s leash.
+	for step: Vector2 in [Vector2(-68, 62), Vector2(-68, 57), Vector2(-70, 53), Vector2(-71, 48)]:
+		path.append(Vector3(step.x, GroundSnap.height_at(ground, step.x, step.y), step.y))
+	return path
+
+
+func _follow_bay(delta: float) -> void:
+	# The hut and shrine paths share the bridge. Use the shrine branch only
+	# while one of the twins is up there, retaining the original den approach.
+	var fork := _outbound[_fork]
+	var shrine := false
+	for feet: Vector3 in [player.global_position, clem.global_position]:
+		if feet.y > fork.y and feet.distance_squared_to(_hill[-1]) < feet.distance_squared_to(fork):
+			shrine = true
+	if not shrine:
+		super(delta)
+		return
+	var coast := _outbound
+	var bank := _bank_end
+	_outbound = _hill.duplicate()
+	_outbound.append_array(coast.slice(_fork))
+	_bank_end += _hill.size() - _fork
+	super(delta)
+	_outbound = coast
+	_bank_end = bank
 
 
 func _within_den(here: Vector3) -> bool:
@@ -188,14 +259,14 @@ func _physics_process(delta: float) -> void:
 	if here.distance_to(wreck.bow.global_position) < 10 and not _ashore and here.distance_to(clem.global_position) < 9:
 		_ashore = true
 		clem.head.say_now("Past the wreck. See those white rocks? There’s our lantern.")
-	if wreck.fed and here.distance_to(wreck.bow.global_position) < 3.5:
-		_gather(&"timber")
 	if reef.chest.is_opened():
 		_gather(&"rowlock")
 
 
 func _gather(part: StringName) -> void:
 	if hull.repairs.gather(part):
+		if part == &"wax" or part == &"timber":
+			_prizes.append(&"wax" if part == &"wax" else &"sound_plank")
 		_slot = Repairs.PARTS.find(part)
 		notes.tell("Kept a %s for our boat." % Repairs.LABELS[Repairs.PARTS.find(part)])
 		_save()
@@ -336,8 +407,23 @@ func _local_action() -> String:
 			return "Hang our chart with Clem"
 	if stage < Stage.BEACH:
 		return "Talk to Clem" if _beside_clem() else ""
-	if here.distance_to(apiary.global_position) < 2.5 and not ((hull.repairs.loose | hull.repairs.fitted) & 2):
-		return "Take a scrap of beeswax"
+	if not world.swimmer.is_swimming() and not pool.active:
+		var fire_action := apiary.action(tinderbox, _has_part(2))
+		if not fire_action.is_empty():
+			return fire_action
+		if _has_part(2) and here.distance_to(apiary.global_position) < 3.0:
+			if home.finds.prompt() == "Take meadow honey":
+				return home.finds.prompt()
+		var wreck_action: String = wreck.action()
+		if not wreck_action.is_empty():
+			return wreck_action
+		if wood.nearby():
+			if not lunch.net_taken and lunch.net_available and not lunch.action().is_empty():
+				return lunch.action()
+			if not wood.given and (_beside_clem() or wood.by_stick()):
+				return "Ask Clem for a stick" if _beside_clem() else "Pick up a fallen stick"
+			if home.finds.prompt() == "Pick the blackberries":
+				return home.finds.prompt()
 	if rowing.can_board() and not world.swimmer.is_under():
 		if not hull.is_discovered():
 			return "Try to launch our boat"
@@ -370,6 +456,17 @@ func _use() -> void:
 		_use_boat()
 		return
 	var action: String = _local_action()
+	if not action.is_empty() and stage == Stage.BEACH:
+		if action == wreck.action():
+			var result: String = wreck.use()
+			if not result.is_empty():
+				notes.tell(result)
+			_save()
+			return
+		if action == apiary.action(tinderbox, _has_part(2)) and apiary.use(action):
+			lunch.hot = apiary.lit
+			_save()
+			return
 	match action:
 		"Look for the glint in the water", "Look at Gull’s Rest":
 			_watch()
@@ -408,18 +505,32 @@ func _use() -> void:
 				_offer_glass()
 			else:
 				_say(&"home")
-		"Take a scrap of beeswax":
-			_gather(&"wax")
+		"Ask Clem for a stick", "Pick up a fallen stick":
+			if _beside_clem() and await _say(&"branch") != 0:
+				return
+			if wood.give():
+				_write(DayPages.STICK)
+				_save()
+				await _present(&"branch")
+			else:
+				notes.tell("Make room for the stick first.")
+		"Take Tom’s net":
+			_use_lunch()
+		"Pick the blackberries", "Take meadow honey":
+			home.finds.use()
+			_save()
 		"Check the wood gate":
 			notes.tell("Tess opens the wood gate at supper. Back to the stream for now.")
 		"Check our repair supplies":
 			notes.tell(_lead())
 		"":
 			if _beside_clem():
-				if wood.nearby() and not wood.given:
-					_chat(&"stick")
-				elif not hull.is_discovered():
+				if not hull.is_discovered():
 					_say(&"path")
+				elif hull.repairs.loose:
+					_say(&"return_parts")
+				elif _interest == 0 and lunch.net_taken:
+					_say(&"fish")
 				else:
 					_say(&"fixed" if hull.is_repaired() else Repairs.PARTS[_interest if _interest >= 0 else _slot])
 			else:
@@ -513,7 +624,12 @@ func _inspect() -> void:
 		_interest = index
 		_busy = true
 		_look_in()
-		await _say(Repairs.PARTS[index])
+		var topic: StringName = Repairs.PARTS[index]
+		if kit.loose & (1 << index):
+			topic = [&"have_timber", &"have_wax", &"have_rowlock"][index]
+		elif index == 0 and lunch.net_taken:
+			topic = &"fish"
+		await _say(topic)
 		_busy = false
 		_write(DayPages.LEADS[index])
 	_next_fault(index)
@@ -557,6 +673,31 @@ func _evening_goal() -> String:
 		return "Gull’s Rest" + _bearing(DayRowing.ISLAND_BERTH)
 	if wood.active():
 		return wood.hint()
+	if wood.nearby() and not lunch.net_taken:
+		if wood.defeated:
+			return "Our net’s against the stump"
+		if not wood.given:
+			return "There’s a fallen stick on the path by the shrine"
+		if not (player.get_node(^"Duellist") as Duellist).stick_selected():
+			return "Select the stick to face the Stumpback"
+		return "Step towards the Stumpback when you’re ready"
+	if not _has_part(1) and player.global_position.distance_to(wreck.guard.global_position) < 11:
+		if wreck.timber.active:
+			return "Hold steady…"
+		if wreck.guard.can_salvage():
+			return "Pull the plank free while the way is clear"
+		if wreck.guard.is_eating() and not wreck.guard.eating_sample():
+			return "Too close to the plank. Try throwing farther out"
+		if wreck.guard.is_distracted():
+			return "Look where that fish has led it"
+		if not lunch.net_taken:
+			return "Our net’s by the shrine in the woods"
+		if player.toolbar.has_item(NetFishing.HERRING.id):
+			var held := player.toolbar.top()
+			if held and held.item == NetFishing.HERRING:
+				return lunch.hint()
+			return "Select a herring to distract the crab"
+		return lunch.fishing_goal()
 	if rowing.can_board():
 		return "" if not hull.is_repaired() else "She floats!"
 	return _lead()
@@ -566,7 +707,7 @@ func _save() -> void:
 	if not _ready_to_play or _busy:
 		return
 	book.sections["stranded"] = {"stage": stage, "hung": hung, "tin": tinderbox,
-			"slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
+			"fire": apiary.record(), "slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
 	super()
 
 
@@ -588,6 +729,10 @@ func _load_checkpoint() -> bool:
 	_at_chart = saved.get("at_chart", false)
 	room.arrange(hung, tinderbox)
 	shoal.settle(stage >= Stage.SIGHTED)
+	var fire_data: Dictionary = saved.get("fire", {})
+	apiary.restore(fire_data, _has_part(2))
+	lunch.hot = apiary.lit
+	wreck.restore_timber(_has_part(1))
 	parts.refresh(hull.repairs.fitted)
 	clem.set_present(not _aboard())
 	_gate()

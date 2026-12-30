@@ -1,6 +1,6 @@
 # First Voyage · Woodland Bay · local preview
 
-## The stranded lantern · phases 1 and 2
+## The stranded lantern · phases 1–4
 
 Open `scenes/prototype/first_voyage/supper_watch.tscn` and choose Run Current
 Scene. This local rehearsal has separate `first_voyage_lantern` slots. The
@@ -17,14 +17,23 @@ Scene. This local rehearsal has separate `first_voyage_lantern` slots. The
    on the way. It should stay shut. No clawshots or sunset deadline.
 4. Try launching from the pier. Look at one fault, open the journal and
    check that only the clue you learned is written there. Save and reload.
-   This is the end of the directed review.
-5. For repair testing only, wax comes straight from the meadow hives,
-   getting close to the wreck after feeding the crab yields timber, and
-   the existing underwater chest awards the rowlock alongside the shell.
-   Inspect and fit each at the pier. Try early gathering and different orders.
-   Each repair should persist. Rowing is the existing prototype beyond here.
-   The smoke puzzle, redesigned wreck and dive, lantern recovery, and new
-   supper handoff come in later phases.
+5. For the net, take the woodland fork above the bridge to the shrine.
+   Pick up the branch on the last bend or ask Clem. Try the grass and brambles.
+   With the stick selected, approach the Stumpback. Dodge the raised fist,
+   swing at the opening, then collect the net beside the stump. Try backing
+   out and coming back. Check the net is still yours after loading.
+6. Scoop a herring in the shallows near the pier. Throw it to the side of
+   Rockclaw, away from the wreck. Use the opening to pull out the plank.
+   A rushed approach can get you knocked back. Try a stone after finding the net.
+7. For wax, light the cold beach fire with the tinderbox. Gather green heather
+   beside it and hold it to the fire. Or carry a burning stick to the heather
+   growing inland of the crab. Swimming puts both out. Follow the bees to the
+   hives in the meadow behind the crab beach. Calm the swarm, check the
+   smoke entry and take the wax. The jar of honey is optional.
+8. Try these routes in either order, before or after inspecting the boat.
+   Save with a smoking bundle, reload and finish the harvest. Fit each part
+   and reload again. The existing dive still gives the rowlock alongside the
+   shell. The redesigned dive, lantern recovery and supper come later.
 
 ## Supper at the oak · previous rehearsal
 

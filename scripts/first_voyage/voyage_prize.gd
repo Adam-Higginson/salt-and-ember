@@ -29,6 +29,16 @@ static func dress(treasure: Node3D, section: StringName, lens: MeshInstance3D) -
 	var model: Node3D = turn.get_node(^"Model") as Node3D
 	var light: OmniLight3D = treasure.get_node(^"Light") as OmniLight3D
 	light.light_energy = 0.11 if section == &"amber_bee" else 0.22
+	if section == &"sound_plank":
+		var board := ThirdPartyModel.new()
+		board.path = preload("res://scripts/first_voyage/repair/boat_parts.gd").TREAD
+		board.fit_size = Vector3(0.67, 0.052, 0.17)
+		board.stretch = true
+		board.rotation.x = 0.78
+		turn.add_child(board)
+		if board.model:
+			model.hide()
+		return
 	if section == &"amber_bee":
 		# Let the bee read through the two overlapping pieces of amber.
 		for node: Node in model.find_children("*", "MeshInstance3D", true, false):

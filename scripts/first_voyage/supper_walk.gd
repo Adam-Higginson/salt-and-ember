@@ -306,7 +306,7 @@ func _follow_bay(delta: float) -> void:
 			_walker.walk_to_point(spot)
 			return
 	if swimming:
-		goal = _nearest_path(lunch.net)
+		goal = _nearest_path(lunch.fishing)
 	var walking: PackedVector3Array = _walker.remaining()
 	if not walking.is_empty() and _nearest_path(walking[-1]) == goal:
 		return
@@ -862,7 +862,8 @@ func _present(section: StringName) -> void:
 			Prize.dress(treasure, section, gull._glass)
 		await talk.set_aside
 	gifts.above_hands = height
-	guard.process_mode = previous
+	if is_instance_valid(guard):
+		guard.process_mode = previous
 	_presenting = false
 
 
@@ -946,6 +947,24 @@ func _goal() -> String:
 	return super() if hull.is_discovered() else ""
 
 
+func _use_lunch() -> void:
+	var had_net: bool = lunch.net_taken
+	var knew: bool = lunch.learned
+	var feedback: String = lunch.use()
+	if lunch.learned and not knew:
+		notes.stock_unread = true
+		notes.recipe_badge.flash()
+		_write(DayPages.LUNCH)
+	if lunch.net_taken and not had_net:
+		_write(DayPages.NET)
+		_save()
+		await _present(&"landing_net")
+		feedback = ""
+	if not feedback.is_empty():
+		notes.tell(feedback)
+	_save()
+
+
 func _use() -> void:
 	if not _at_step() and _beside_clem():
 		_chat(_topic())
@@ -1027,21 +1046,7 @@ func _use() -> void:
 			clem.head.say_now(Finds.TALES[find])
 		return
 	if not lunch.action().is_empty():
-		var had_net: bool = lunch.net_taken
-		var knew: bool = lunch.learned
-		var feedback: String = lunch.use()
-		if lunch.learned and not knew:
-			notes.stock_unread = true
-			notes.recipe_badge.flash()
-			_write(DayPages.LUNCH)
-		if lunch.net_taken and not had_net:
-			_write(DayPages.NET)
-			_save()
-			await _present(&"landing_net")
-			feedback = ""
-		if not feedback.is_empty():
-			notes.tell(feedback)
-		_save()
+		_use_lunch()
 		return
 	if morning and wood.nearby() and not wood.given:
 		if wood.give():
@@ -1295,6 +1300,8 @@ func _save() -> void:
 
 
 func _load_checkpoint() -> bool:
+	if _presenting:
+		talk.stop()
 	if board != null:
 		board.stop_chopping()
 	if not super._load_checkpoint():

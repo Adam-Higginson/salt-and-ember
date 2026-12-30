@@ -4,6 +4,10 @@ extends Node
 
 signal won
 
+const Lunch = preload("res://scripts/first_voyage/bay_lunch.gd")
+const Finds = preload("res://scripts/first_voyage/home_shelf/island_finds.gd")
+const Glade = preload("res://scripts/first_voyage/woodland_glade.gd")
+const Encounters = preload("res://scripts/night/night_encounters.gd")
 const STICK: HandTool = preload("res://data/tools/bay_stick.tres")
 const INVITE: float = 6.0
 const RING: float = 3.5
@@ -15,6 +19,8 @@ var enemy: Stumpback
 var _fighter: Duellist
 var _hero: Player3D
 var _ground: Terrain3D
+var _lunch: Lunch
+var _glade: Glade
 var _blows: int = 0
 var _fall_time: float = 0.0
 
@@ -38,8 +44,41 @@ func setup(world: Node3D, hero: Player3D) -> void:
 	restore(false, false)
 
 
+## In the lantern opening the net is on the far side of the little guardian.
+## Keep the net itself, including the pickup and its saved state, with lunch.
+func guard_net(lunch: Lunch, finds: Finds) -> void:
+	_lunch = lunch
+	centre = Encounters.CLEARING
+	centre.y = GroundSnap.height_at(_ground, centre.x, centre.z)
+	enemy.home = centre
+	var patch := GrassPath.new()
+	patch.points = PackedVector3Array([centre - Vector3.RIGHT, centre + Vector3.RIGHT])
+	patch.width = 3.1
+	patch.density_factor = 0.18
+	patch.height_factor = 0.15
+	patch.edge_fade = 0.8
+	add_child(patch)
+	_rest()
+	_lunch.net_available = defeated
+	_glade = Glade.new()
+	add_child(_glade)
+	_glade.setup(_ground, lunch, finds, _hero, _fighter)
+	_hero.toolbar.changed.connect(_check_stick)
+	_check_stick()
+
+
+func _check_stick() -> void:
+	given = _hero.toolbar.has_tool(STICK.id)
+	_glade.stick.visible = not given
+
+
+func by_stick() -> bool:
+	return _glade != null and not given \
+			and _hero.global_position.distance_to(_glade.stick.global_position) < 1.85
+
+
 func nearby() -> bool:
-	return _hero.global_position.distance_to(centre) <= INVITE and not defeated
+	return _hero.global_position.distance_to(centre) <= INVITE and (not defeated or _lunch != null)
 
 
 func active() -> bool:
@@ -76,7 +115,12 @@ func restore(had_stick: bool, won_already: bool) -> void:
 	# A missing tool can always be requested again. A fight in progress starts
 	# afresh so a load cannot leave the player under a descending fist.
 	defeated = won_already
+	if _lunch:
+		_lunch.net_available = defeated
+		_glade.reset_fruit()
 	given = _hero.toolbar.has_tool(STICK.id) or (had_stick and _hero.toolbar.add_tool(STICK))
+	if _glade:
+		_glade.stick.visible = not given
 	_fall_time = 0.0
 	enemy.visible = not defeated
 	_rest()
@@ -90,7 +134,7 @@ func _rest(reset_position: bool = true) -> void:
 	enemy.phase = Stumpback.Phase.SLEEP
 	if reset_position:
 		enemy.global_position = centre
-		enemy.rotation.y = BayFrame.FACING + PI
+		enemy.rotation.y = -2.1 if _lunch else BayFrame.FACING + PI
 	enemy.rig.hush()
 	enemy.rig.act(&"stand", 0.0, 0.0, 0.0)
 	enemy.reset_physics_interpolation()
@@ -150,7 +194,11 @@ func _answered(_attack: Stumpback.Attack, caught: bool) -> void:
 
 
 func _win() -> void:
+	if defeated:
+		return
 	defeated = true
+	if _lunch:
+		_lunch.net_available = true
 	_fighter.reset_woodland_duel(null)
 	var quality: float = maxf(0.0, 1.0 - _blows * 0.25)
 	Game.crafts.grant(Crafts.COMBAT, &"bay_sapling", quality, enemy.global_position + Vector3.UP)

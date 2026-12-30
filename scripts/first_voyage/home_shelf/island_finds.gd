@@ -118,6 +118,10 @@ func _on(ground: Terrain3D, spot: Vector2) -> Vector3:
 	return Vector3(spot.x, GroundSnap.height_at(ground, spot.x, spot.y), spot.y)
 
 
+func add_source(extra: Source) -> void:
+	_sources.append(extra)
+
+
 ## Whether [param source] has anything there now.
 func is_there(source: Source) -> bool:
 	if not _taken.has(source.id):

@@ -141,3 +141,27 @@ narrator: Clem gave you a *Wooden Stick*. Swing with {button:use_tool} after a m
 narrator: A *Landing Net*! Wade into the shallows and hold {button:use_tool}. Release when the fish light up.
 @put_away
 -> END
+
+~ heather
+@hold_up heather close
+narrator: Fresh *Heather*. The green tips are still damp.
+@put_away
+-> END
+
+~ sound_plank
+@hold_up firewood close
+narrator: A *Sound Plank*. Long enough to patch the split in our boat.
+@put_away
+-> END
+
+~ branch
+@hold_up bay_stick close
+narrator: A sturdy *Wooden Stick*. Swing with {button:use_tool} after a missed punch.
+@put_away
+-> END
+
+~ meadow_honey
+@hold_up meadow_honey close
+narrator: *Meadow Honey*. It smells like the flowers up on the bank.
+@put_away
+-> END
