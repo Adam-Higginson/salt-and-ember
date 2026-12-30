@@ -12,6 +12,8 @@ const TRAVEL: float = 3.6
 ## Where a pawl rests on its wheel's rim, over the wheel's foot, and how far up it lifts.
 const PAWL: float = 1.42
 const LIFTS: float = 0.4
+const FLAGS: Color = Color("3a4250")
+const PLANK: Color = Color("4a3a2e")
 
 ## Whether each spillway pours. The left starts shut.
 var pouring: Array[bool] = [false, true]
@@ -31,26 +33,38 @@ var _queued: int = -1
 
 func build() -> void:
 	var rock: Cave = cave("sluices")
+	var back: Transform3D = rock.into.affine_inverse()
 	for side: float in [-1.0, 1.0]:
 		# The channels' banks, worn round by the water.
 		for i: int in 11:
-			rock.boulder(rock.into.affine_inverse() * Vector3(side * 6.7, 6.0, -5.6 + i * 1.25),
+			rock.boulder(back * Vector3(side * 6.7, 6.0, -5.6 + i * 1.25),
 					Vector3(0.42, 0.3 + 0.12 * sin(i * 2.9), 0.7), sin(i * 1.7) * 0.4)
-	hew(rock, 0.4, 0.75)
+		# Shoulders of it leaning over the water, and lower ones between.
+		for i: int in 5:
+			var big: float = 1.5 + 0.5 * sin(i * 2.6 + side)
+			rock.boulder(back * Vector3(side * (8.2 + 0.2 * sin(i * 3.1)), 6.6 + big * 0.9, -5.0 + i * 2.7),
+					Vector3(0.95, big, 1.25), side * 0.2 + 0.3 * sin(i * 1.9), Vector2(0.1, side * 0.16))
+			rock.boulder(back * Vector3(side * 8.5, 10.9 + 0.5 * sin(i * 2.3), -4.6 + i * 2.6),
+					Vector3(1.3, 1.9, 1.7), side * 0.15 * sin(i * 1.3), Vector2(0.15 * sin(i * 4.0), side * 0.25))
+	rock.dim = 0.85
+	hew(rock, 0.4, 0.85)
+	_house()
 	for side: float in [-1.0, 1.0]:
 		for i: int in 4:
 			fern(Vector3(side * (7.2 + 0.2 * sin(i * 2.0)), 6.0, -5.2 + i * 3.3 + side),
 					1.3 + 0.5 * sin(i * 2.7))
-		trail(rock, transform * Vector3(side * 7.9, 12.2, -2.0), 4.0, 2.0)
-		trail(rock, transform * Vector3(side * 7.9, 12.8, 3.5), 3.0, 1.6)
 	_sunk = plate(PLATE)
 	lamp(PLATE + Vector3.UP * 3.4, GLOW, 8, 2.6)
-	lamp(Vector3(0, 11, -4), Color("b3aec6"), 17, 4.0)
+	lamp(Vector3(0, 11, -1), Color("7f8db8"), 17, 2.2)
 	# The head tank stands over the back wall.
 	block(Vector3(0, 13.2, -6.2), Vector3(15, 1.4, 2.6), END)
 	for i: int in 2:
 		var at: Vector3 = SPILL[i]
-		block(at + Vector3(0, -0.02, 6.4), Vector3(1.9, 0.08, 15), Color("0c445b"))
+		block(at + Vector3(0, -0.02, 6.4), Vector3(1.9, 0.08, 15), Color("0d394c"))
+		for side: float in [-1.0, 1.0]:
+			for j: int in 10:
+				block(at + Vector3(side * 1.08, 0.04 + 0.03 * sin(j * 2.7 + i), 0.2 + j * 1.45),
+						Vector3(0.36, 0.28, 1.38), FLAGS, Basis(Vector3.UP, 0.03 * sin(j * 3.3)))
 		# It hangs from its lip, so shutting the gate draws it up into the tank.
 		var fall: Waterfall = Waterfall.new()
 		fall.position = at + Vector3.UP * 6.8
@@ -69,14 +83,32 @@ func build() -> void:
 		_wheel(WHEELS[i])
 		# A brass cable from each wheel to what it moves.
 		var from: Vector3 = WHEELS[i] + Vector3(0, HandsOn.HUB, -0.3)
-		var high: Vector3 = Vector3(from.x, 12.2, -6)
-		span(from, high, 0.06, 0.06, GOLD)
-		span(high, Vector3(at.x, 12.2, -6), 0.06, 0.06, GOLD)
+		var high: Vector3 = Vector3(from.x, 12.2, -5.4)
+		links(from, high)
+		links(high, Vector3(at.x, 12.2, -5.4))
 		if i == 1:
-			span(high, Vector3(SPILL[0].x, 12.2, -5.9), 0.06, 0.06, GOLD)
+			links(high + Vector3.UP * 0.2, Vector3(SPILL[0].x, 12.4, -5.4), 0.3)
 	_lamp(Vector3(-1.9, 9.0, 7.1), 8)
 	_lamp(Vector3(1.9, 9.0, 7.1), 8)
 	_show(0.0)
+
+
+# The timber front of the head tank, wet flags in front of it and a lantern on each post.
+func _house() -> void:
+	block(Vector3(0, 5.965, 0.9), Vector3(8.2, 0.1, 13.0), FLAGS)
+	for i: int in 13:
+		var x: float = -3.6 + i * 0.6
+		var tall: float = 6.1 + 0.12 * sin(i * 2.3)
+		block(Vector3(x, 6.0 + tall * 0.5, -6.45 + 0.03 * sin(i * 4.1)), Vector3(0.56, tall, 0.12), PLANK)
+	for y: float in [7.1, 9.9]:
+		block(Vector3(0, y, -6.3), Vector3(7.6, 0.34, 0.2), END)
+	block(Vector3(0, 12.45, -5.75), Vector3(15.4, 0.85, 0.8), PLANK)
+	barrier(Vector3(0, 9, -6.45), Vector3(7.8, 6, 0.3))
+	for side: float in [-1.0, 1.0]:
+		block(Vector3(side * 3.9, 6.25, -5.95), Vector3(0.9, 0.5, 0.9), STONE, Basis.IDENTITY, true)
+		moss(Vector3(side * 3.9, 6.55, -5.45), 0.8, 0.5)
+		span(Vector3(side * 3.85, 10.0, -6.2), Vector3(side * 3.85, 10.0, -5.3), 0.09, 0.09, IRON)
+		_lamp(Vector3(side * 3.85, 9.35, -5.35), 9)
 
 
 func _wheel(at: Vector3) -> void:
@@ -107,7 +139,7 @@ func _wheel(at: Vector3) -> void:
 	drum(at + Vector3(0.45, 1.05, 0.22), 0.04, 2.1, IRON, Vector3.UP)
 	_pawls.append(pawl)
 	# A brass strip in the floor from the plate to the wheel.
-	span(PLATE + Vector3.UP * 0.02, at + Vector3(0, 0.02, 0.3), 0.14, 0.03, GOLD)
+	span(PLATE + Vector3.UP * 0.02, at + Vector3(0, 0.02, 0.3), 0.09, 0.03, OLD_BRASS)
 
 
 func restore() -> void:

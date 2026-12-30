@@ -88,6 +88,10 @@ func _wet_rim() -> void:
 	water.emission_enabled = true
 	water.emission = Color("acd2ee")
 	water.emission_energy_multiplier = 0.6
+	# One falling past the lens would fill the screen.
+	water.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	water.distance_fade_min_distance = 0.8
+	water.distance_fade_max_distance = 2.2
 	var bead: SphereMesh = SphereMesh.new()
 	bead.radius = 0.022
 	bead.height = 0.10

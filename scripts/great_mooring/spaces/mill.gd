@@ -39,6 +39,8 @@ const LOFT_LANDING: Vector3 = Vector3(14.5, 5.5, 3.2)
 const LOFT_LEVER: Vector3 = Vector3(16.3, 5.5, 3.2)
 ## The well has been under water for longer than anybody remembers.
 const PAVING: Color = Color("333c4a")
+## Where the spill off the flume meets the wheel.
+const RIM: float = 7.7
 const POOL: Vector2 = Vector2(11.5, 6.3)
 ## Where the lanterns hang over the walkway, in the order they catch: from the hoist round
 ## to the way out.
@@ -237,7 +239,7 @@ func _footings() -> void:
 					Vector2(0.2 * sin(i * 3.1 + j), 0.22 * sin(i + j * 2.7)))
 		barrier(on_wheel(corner + Vector3(signf(corner.x) * 0.5, 0.4, signf(corner.z) * 0.6)),
 				Vector3(1.9, 1.2, 1.6), axes)
-	fallen.dim = 0.7
+	fallen.dim = 0.55
 	hew(fallen, 0.2, 0.9)
 
 
@@ -411,6 +413,21 @@ func is_together() -> bool:
 	return not done("parted") or done("clem_back")
 
 
+# Dimmer than the island's own falls, which stand in daylight.
+func _spill(way: PackedVector2Array, from: float, to: float, half_width: float) -> void:
+	var fall: Waterfall = Waterfall.new()
+	_stream.add_child(fall)
+	fall.build(way, from, from - to, half_width, 71)
+	var curtains: GeometryInstance3D = fall.get_node(^"Curtains") as GeometryInstance3D
+	var dim: ShaderMaterial = curtains.material_override.duplicate() as ShaderMaterial
+	var looks: Dictionary[StringName, Variant] = {&"white_colour": Color(0.48, 0.6, 0.68),
+			&"shade_colour": Color(0.11, 0.26, 0.34), &"own_light": 0.03, &"through_light": 0.25,
+			&"tearing": 0.8}
+	for key: StringName in looks:
+		dim.set_shader_parameter(key, looks[key])
+	curtains.material_override = dim
+
+
 # 0 is asleep and 1 awake.
 func _wake_lights(share: float) -> void:
 	for one: Node in _sleepers:
@@ -475,14 +492,13 @@ func _feed_wheel() -> void:
 	var flat: MeshInstance3D = chunk(_stream, (from + to) * 0.5,
 			Vector3(2.2, 0.16, from.distance_to(to)), Color("17778d"))
 	flat.basis = Basis.looking_at((to - from).normalized())
-	# What the buckets don't catch goes straight on down, past the rim.
-	var spill: Waterfall = Waterfall.new()
-	_stream.add_child(spill)
+	# What the buckets don't catch bursts on the rim, and a thinner fall goes on down.
 	var over: PackedVector2Array = []
 	for x: float in [10.2, 9.7, 9.2]:
 		var at: Vector3 = on_wheel(Vector3(x, 0, 0.7))
 		over.append(Vector2(at.x, at.z))
-	spill.build(over, 13.2, 13.2 - POOL_TOP, 0.9, 71)
+	_spill(over, 13.2, RIM, 0.7)
+	_spill(over, RIM, POOL_TOP, 0.4)
 	var last: Vector3 = to
 	for i: int in range(1, 6):
 		var t: float = i / 5.0
