@@ -8,6 +8,9 @@ const RADIUS: float = 13.5
 const HALF: float = 1.8
 
 
+var open_entrance: bool = false
+
+
 func build() -> void:
 	for i: int in COUNT:
 		var a: Basis = Basis(Vector3.UP, TAU * i / COUNT)
@@ -45,7 +48,8 @@ func _bridge(index: int, end: float) -> void:
 		barrier(center + Vector3.DOWN * 0.24, Vector3(4.0, 0.48, end - start), axes)
 		for side: float in [-1.0, 1.0]:
 			barrier(center + Vector3(side * 1.99, 0.93, 0), Vector3(0.14, 1.94, 12.06))
-		barrier(axes.z * end + Vector3.UP * 1.5, Vector3(4.2, 3.0, 0.3), axes)
+		if not open_entrance:
+			barrier(axes.z * end + Vector3.UP * 1.5, Vector3(4.2, 3.0, 0.3), axes)
 		return
 	var panels: int = ceili((end - start) / 3.0)
 	var length: float = (end - start) / panels
@@ -61,7 +65,8 @@ func _bridge(index: int, end: float) -> void:
 			var p: Vector3 = axes.z * lerpf(start, end, float(i) / count)
 			var q: Vector3 = axes.z * lerpf(start, end, float(i + 1) / count)
 			_rail(p + offset, q + offset)
-	barrier(axes.z * end + Vector3.UP * 1.5, Vector3(4.2, 3.0, 0.3), axes)
+	if index != 0 or not open_entrance:
+		barrier(axes.z * end + Vector3.UP * 1.5, Vector3(4.2, 3.0, 0.3), axes)
 
 
 func _boards(at: Vector3, size: Vector3, axes: Basis, solid: bool = true) -> void:

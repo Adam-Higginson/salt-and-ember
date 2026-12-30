@@ -21,7 +21,10 @@ func _both_wings(first: int) -> void:
 	trial.preview_room = 1
 	var runner: GdUnitSceneRunner = scene_runner(trial)
 	await physics_ticks(runner, 4)
-	await _use(runner, Works.DOOR)
+	var mouth: Vector3 = trial.current.to_global(Works.DOOR + Vector3.BACK * 2)
+	place_player_3d(runner, mouth + Vector3.UP * 0.04)
+	await physics_ticks(runner, 4)
+	assert_bool(await walk_to_3d(runner, trial.current.player, Vector3(0, 0, 23))).is_true()
 	assert_int(trial.current.room_id).is_equal(2)
 	for wing: int in [first, 7 - first]:
 		var entrance: String = "To03" if wing == 3 else "To04"
@@ -87,7 +90,9 @@ func test_resume_after_reunion_can_secure_chain_and_leave() -> void:
 	assert_bool(trial.current.done("restored")).is_true()
 	await _use(runner, Vector3(10, 0, 1))
 	assert_int(trial.current.room_id).is_equal(2)
-	await _use(runner, Vector3(0, 0, 25))
+	place_player_3d(runner, Vector3(0, 0.04, 25))
+	await physics_ticks(runner, 4)
+	assert_bool(await walk_to_3d(runner, trial.current.player, Vector3(0, 0, 34))).is_true()
 	assert_int(trial.current.room_id).is_equal(1)
-	await _use(runner, Vector3(-3, 0, 10))
+	await _use(runner, trial.current.to_global(Vector3(-3, 0, 10)))
 	assert_bool(FileAccess.file_exists(path)).is_false()

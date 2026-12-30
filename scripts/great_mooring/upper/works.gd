@@ -244,6 +244,8 @@ func portal(z: float) -> void:
 		_lamp(post + Vector3(0, 2.4, facing * 0.55), 7.5)
 		timber(post + Vector3.UP * 3, post + Vector3(-s * 1.3, 4.4, 0), 0.27, 0.28, BOARD)
 	timber(Vector3(-2.8, 4.5, z), Vector3(2.8, 4.5, z), 0.46, 0.75, OAK)
+	if linked_entrance:
+		return
 	block(Vector3(0, 2.1, z - facing * 0.8), Vector3(3.85, 4.3, 0.14), Color("0c1615"))
 	if fit(MODEL_DECK, Vector3(0, -0.04, z + facing * 0.9), Vector3(3.78, 0.14, 2.35)):
 		return

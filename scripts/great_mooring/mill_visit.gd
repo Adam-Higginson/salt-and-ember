@@ -18,6 +18,8 @@ var _gates: Array[Vector3] = []
 
 func build() -> void:
 	var hall: Node3D = HALL.instantiate() as Node3D
+	hall.get_node(^"Masonry").set(&"open_entrance", linked_entrance)
+	hall.get_node(^"Walkway").set(&"open_entrance", linked_entrance)
 	add_child(hall)
 	for gate: String in ["From01", "To03", "To04", "LiftC"]:
 		var marker: Node3D = hall.get_node("Connections/" + gate) as Node3D
@@ -61,11 +63,16 @@ func _feed_wheel(wheel: Wheel) -> void:
 
 
 func _exit_tree() -> void:
+	release_view()
+
+
+func release_view() -> void:
 	if not _framed or not is_instance_valid(player):
 		return
 	var rig: CameraRig = player.camera_rig
 	if not is_instance_valid(rig):
 		return
+	_framed = false
 	rig._own_fov = _old_lens
 	rig.height = _old_view.y
 	if is_equal_approx(rig.zoom, ENTRY_ZOOM):
@@ -85,6 +92,10 @@ func arrived() -> void:
 		rig.height = 2.24
 		rig.pitch = deg_to_rad(ENTRY_PITCH)
 		rig.zoom = ENTRY_ZOOM
+	announce()
+
+
+func announce() -> void:
 	if _solo():
 		equip()
 		say("The old signal lamps look out over the lake.", 5.0)
@@ -103,7 +114,7 @@ func tick(_delta: float) -> void:
 	if _solo():
 		_visit_loft()
 		return
-	if use(_gates[0], "Behind the waterfall", 3.0):
+	if not linked_entrance and use(_gates[0], "Behind the waterfall", 3.0):
 		go(1)
 	if done("restored"):
 		return

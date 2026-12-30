@@ -10,6 +10,7 @@ var clem: Crewmate
 var previous: int
 var room_id: int
 var flags: Dictionary[String, bool] = {}
+var linked_entrance: bool = false
 var follow: bool = true
 var spawn: Vector3 = Vector3(0, 0.05, 8)
 var look: Vector3 = Vector3.ZERO
@@ -25,32 +26,14 @@ func _ready() -> void:
 	# The hall has its own skylight. The lake has its own distance fog.
 	if room_id == 2 or room_id == 11:
 		return
-	var world: WorldEnvironment = WorldEnvironment.new()
-	var air: Environment = Environment.new()
+	# A connected cave shares the hall sky and fog, but keeps its local lights.
 	var deep: bool = room_id >= 6
-	air.background_mode = Environment.BG_COLOR
-	air.background_color = Color("07131d")
-	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	air.ambient_light_color = Color("82accf") if deep else Color("9ab6df")
-	air.ambient_light_energy = 0.31 if deep else 0.33
-	air.tonemap_mode = Environment.TONE_MAPPER_ACES
-	air.ssao_enabled = true
-	air.ssao_radius = 1.35
-	air.ssao_intensity = 2.8
-	air.ssao_light_affect = 0.6
-	air.glow_enabled = true
-	air.glow_bloom = 0.05
-	air.glow_intensity = 0.38
-	air.fog_enabled = true
-	air.fog_light_color = Color("275169")
-	air.fog_light_energy = 0.7
-	air.fog_density = 0.011 if deep else 0.006
-	world.environment = air
-	add_child(world)
+	if not linked_entrance:
+		_add_environment(deep)
 	var key: SpotLight3D = SpotLight3D.new()
 	add_child(key)
 	key.position = Vector3(3.5, 6.8, -1)
-	key.look_at(Vector3(-0.4, 0, 5))
+	key.look_at(to_global(Vector3(-0.4, 0, 5)))
 	key.light_color = Color("ffdbab") if room_id < 6 or room_id == 8 else Color("9bd9ff")
 	key.light_energy = 4.0 if deep else 6.4
 	key.shadow_enabled = true
@@ -76,8 +59,33 @@ func _ready() -> void:
 	elif room_id >= 12:
 		key.light_energy = 1.8
 		key.light_color = Color("f6b97a")
-		air.ambient_light_energy = 0.23
 		lamp(Vector3(0, 4.6, -4), Color("ffb763"), 14, 3.2)
+
+
+func _add_environment(deep: bool) -> void:
+	var world: WorldEnvironment = WorldEnvironment.new()
+	var air: Environment = Environment.new()
+	air.background_mode = Environment.BG_COLOR
+	air.background_color = Color("07131d")
+	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	air.ambient_light_color = Color("82accf") if deep else Color("9ab6df")
+	air.ambient_light_energy = 0.31 if deep else 0.33
+	if room_id >= 12:
+		air.ambient_light_energy = 0.23
+	air.tonemap_mode = Environment.TONE_MAPPER_ACES
+	air.ssao_enabled = true
+	air.ssao_radius = 1.35
+	air.ssao_intensity = 2.8
+	air.ssao_light_affect = 0.6
+	air.glow_enabled = true
+	air.glow_bloom = 0.05
+	air.glow_intensity = 0.38
+	air.fog_enabled = true
+	air.fog_light_color = Color("275169")
+	air.fog_light_energy = 0.7
+	air.fog_density = 0.011 if deep else 0.006
+	world.environment = air
+	add_child(world)
 
 
 func advance(delta: float) -> void:

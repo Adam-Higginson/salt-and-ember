@@ -11,6 +11,9 @@ const CLIFF: String = "res://assets/third_party/tripo/great_mooring/millcliff.gl
 const UPPER_FLOOR: float = 6.55
 
 
+var open_entrance: bool = false
+
+
 func build() -> void:
 	MillPool.build(self)
 	for i: int in 32:
@@ -175,6 +178,11 @@ func _entrance() -> void:
 		forged_ring(hook, 0.221, Vector3.BACK)
 		_lamp(Vector3(side * 4.28, 2.45, 22.6), 5.0)
 	block(Vector3(0, 5.9, 23.2), Vector3(11, 0.8, 8), END, Basis.IDENTITY, true)
+	if open_entrance:
+		for side: float in [-1, 1]:
+			block(Vector3(side * 3.5, 2.75, 27.1), Vector3(3, 5.5, 0.55), OAK, Basis.IDENTITY, true)
+		block(Vector3(0, 4.95, 27.1), Vector3(4, 1.38, 0.55), OAK, Basis.IDENTITY, true)
+		return
 	block(Vector3(0, 2.75, 27.1), Vector3(10, 5.5, 0.55), OAK, Basis.IDENTITY, true)
 	if not fit(MODEL_GATE, Vector3(0, 2.75, 26.77), Vector3(4.48, 5.5, 0.29), Basis(Vector3.UP, PI)):
 		for i: int in 13:

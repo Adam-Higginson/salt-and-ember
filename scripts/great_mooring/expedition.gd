@@ -24,6 +24,7 @@ const TITLES: Array[String] = [
 var current: Room
 var flags: Dictionary[String, bool] = {}
 var checkpoint_path: String = CHECKPOINT
+var _neighbour: Room
 var _notice: Label
 var _action: Label
 var _title: Label
@@ -82,6 +83,8 @@ func _physics_process(delta: float) -> void:
 	_title_time -= delta
 	_notice.visible = _remaining > 0
 	_title.modulate.a = clampf(_title_time, 0, 1)
+	if _neighbour:
+		_cross_threshold()
 	current.advance(delta)
 	if current.follow:
 		_companion.step(delta, false)
@@ -123,23 +126,81 @@ func _enter(id: int, prior: int) -> void:
 	_player.show()
 	_player.reset_motion()
 	(_player.camera_rig.get_node("Camera3D") as Camera3D).make_current()
+	if _neighbour:
+		_neighbour.free()
+		_neighbour = null
+	var linked: bool = id in [1, 2] and (not flags.has("separated") or flags.has("restored"))
+	current = _make_room(id, prior, linked)
+	if linked:
+		_neighbour = _make_room(3 - id, id, true)
+	_show_title(id)
+	var start: Vector3 = current.to_global(current.spawn)
+	var aim: Vector3 = current.to_global(current.look)
+	_player.global_position = start
+	_player.face_towards(aim)
+	_player.camera_rig.look_along(aim - start)
+	_player.reset_physics_interpolation()
+	if current.follow:
+		_companion.join()
+		_clem.global_position = start + Vector3.LEFT
+		_clem.face_towards(aim)
+		_clem.reset_physics_interpolation()
+	else:
+		_clem.set_present(false)
+	current.arrived()
+	_save()
+
+
+func _make_room(id: int, prior: int, linked: bool) -> Room:
+	var room: Room
 	if id == 2:
-		current = Mill.new()
+		room = Mill.new()
 	else:
 		var path: String = "res://scenes/prototype/great_mooring/rooms/%s.tscn" % PATHS[id]
 		var scene: PackedScene = load(path) as PackedScene
-		current = scene.instantiate() as Room
-	current.room_id = id
-	current.previous = prior
-	current.player = _player
-	current.clem = _clem
-	current.flags = flags
+		room = scene.instantiate() as Room
+	room.room_id = id
+	room.previous = prior
+	room.player = _player
+	room.clem = _clem
+	room.flags = flags
 	var apart: bool = flags.has("separated") and not flags.has("restored")
 	var together: bool = id == 13 or (id <= 5 and not apart)
-	current.follow = together
-	current.travelled.connect(_request)
-	current.message_sent.connect(_say)
-	current.recorded.connect(_save)
+	room.follow = together
+	room.travelled.connect(_request)
+	room.message_sent.connect(_say)
+	room.recorded.connect(_save)
+	room.linked_entrance = linked
+	if linked and id == 1:
+		# Mill bridge end (+27) meets the far end of the cave tunnel (-16).
+		room.position.z = 43.0
+	add_child(room)
+	return room
+
+
+func _cross_threshold() -> void:
+	# Leave a margin at both ends so stopping or reversing inside never flips the save.
+	var z: float = _player.global_position.z
+	if current.room_id == 1 and z >= 27.0:
+		return
+	if current.room_id == 2 and z <= 31.0:
+		return
+	var old: Room = current
+	if old is Mill:
+		(old as Mill).release_view()
+	current = _neighbour
+	_neighbour = old
+	current.previous = old.room_id
+	_show_title(current.room_id)
+	# Cross on foot without applying the camera preset used for a fresh spawn.
+	if current is Mill:
+		(current as Mill).announce()
+	else:
+		current.arrived()
+	_save()
+
+
+func _show_title(id: int) -> void:
 	# Keep the counterweight instructions off the plate studs and controls.
 	_notice.position.y = 35.0 if id == 4 else 174.0
 	_title.text = TITLES[id]
@@ -147,20 +208,6 @@ func _enter(id: int, prior: int) -> void:
 	_remaining = 0
 	_action.hide()
 	_notice.hide()
-	add_child(current)
-	_player.global_position = current.spawn
-	_player.face_towards(current.look)
-	_player.camera_rig.look_along(current.look - current.spawn)
-	_player.reset_physics_interpolation()
-	if together:
-		_companion.join()
-		_clem.global_position = current.spawn + Vector3.LEFT
-		_clem.face_towards(current.look)
-		_clem.reset_physics_interpolation()
-	else:
-		_clem.set_present(false)
-	current.arrived()
-	_save()
 
 
 func _save() -> void:

@@ -17,8 +17,11 @@ func build() -> void:
 	block(Vector3.DOWN * 0.36, Vector3(22, 0.5, 24), WATER)
 	barrier(Vector3.DOWN * 0.28, Vector3(22, 0.56, 24))
 	portal(-11)
-	barrier(Vector3(0, 4.9, -12), Vector3(24, 12, 0.9))
-	block(Vector3(0, 4, -14), Vector3(26, 13, 1), Color("111c23"))
+	if linked_entrance:
+		_passage_to_mill()
+	else:
+		barrier(Vector3(0, 4.9, -12), Vector3(24, 12, 0.9))
+		block(Vector3(0, 4, -14), Vector3(26, 13, 1), Color("111c23"))
 	block(Vector3(0, 4.9, 12), Vector3(24, 12, 0.9), SPLASH, Basis.IDENTITY, true)
 	lamp(DAY + Vector3.UP * 4, Color("ffefba"), 16, 3.6)
 	lamp(Vector3(-6, 5, 1), Color("c3f5ff"), 22, 3.2)
@@ -35,6 +38,25 @@ func build() -> void:
 	_cascade(cave)
 	cave.bake(self)
 	_creel(Vector3(0.4, 0, 3.4))
+
+
+# The cave floor ends at -12. The mill bridge starts four metres beyond it.
+func _passage_to_mill() -> void:
+	barrier(Vector3(0, -0.25, -14), Vector3(4, 0.5, 4))
+	block(Vector3(0, -0.38, -14), Vector3(4, 0.48, 4), END)
+	for i: int in 2:
+		var at: Vector3 = Vector3(0, -0.07, -12.47 - i * 2.34)
+		if not fit(MODEL_DECK, at, Vector3(4.0, 0.14, 2.39)):
+			block(at, Vector3(4, 0.14, 2.39), OAK)
+	for side: float in [-1, 1]:
+		barrier(Vector3(side * 6.93, 3, -12), Vector3(10.14, 9, 1.2))
+		var wall: Vector3 = Vector3(side * 2.25, 2.1, -13.7)
+		block(wall, Vector3(0.72, 5.2, 5.1), DARK, Basis.IDENTITY, true)
+		fit(MODEL_WALL, wall, Vector3(5.14, 5.18, 0.88), Basis(Vector3.UP, side * PI / 2))
+		fit(MODEL_OAK, Vector3(side * 1.94, 2.18, -15.74), Vector3(0.49, 4.5, 0.52))
+		_lamp(Vector3(side * 1.59, 2.54, -15.48), 5.1, 0.69)
+	block(Vector3(0, 4.84, -13.65), Vector3(5, 1.04, 5.1), DARK, Basis.IDENTITY, true)
+	timber(Vector3(-2.24, 4.22, -15.74), Vector3(2.24, 4.22, -15.74), 0.43, 0.5, OAK)
 
 
 func _daylight() -> void:
@@ -80,6 +102,10 @@ func _crossing(cave: Grotto) -> void:
 		var axes: Basis = Basis(Vector3.UP, sin(i * 2.6) * 0.45)
 		var at: Vector3 = Vector3(center, -0.14 + cos(i) * 0.019, z)
 		var slab: Vector3 = Vector3(3.34 + cos(i) * 0.48, 0.3, 1.54)
+		if linked_entrance and i == 0:
+			# Tuck the rear edge of the last stone under the first board.
+			at.z = -10.59
+			slab.z = 1.78
 		# Alternate the exposed chipped edge, preserving the original top height.
 		var turn: Basis = axes * Basis(Vector3.UP, PI if i % 2 else 0.0)
 		if not fit(MODEL_SLAB, at, slab, turn):
@@ -131,7 +157,8 @@ func _cliffs(cave: Grotto) -> void:
 
 
 func _roof(cave: Grotto) -> void:
-	cave.rock(Vector3(0, 2.3, -11.73), Vector3(4.9, 5.4, 0.33), Color("101c25"))
+	if not linked_entrance:
+		cave.rock(Vector3(0, 2.3, -11.73), Vector3(4.9, 5.4, 0.33), Color("101c25"))
 	for i: int in 48:
 		var x: float = cave.rng.randf_range(-5, 5)
 		var z: float = cave.rng.randf_range(-11.2, 11.5)
@@ -197,9 +224,9 @@ func _cascade(cave: Grotto) -> void:
 
 
 func tick(_delta: float) -> void:
-	if use(DOOR, "Enter Mill Hall", 2.6):
+	if not linked_entrance and use(DOOR, "Enter Mill Hall", 2.6):
 		go(2)
-	if done("restored") and use(DAY, "Return to daylight", 3.0):
+	if done("restored") and use(to_global(DAY), "Return to daylight", 3.0):
 		go(0)
 
 
