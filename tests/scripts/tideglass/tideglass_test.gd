@@ -59,3 +59,27 @@ func test_sprinting_through_a_trail_collects_each_drop_once() -> void:
 	assert_int(Game.pockets.coins).is_equal(3)
 	Game.dialogue.reset()
 	Game.pockets.reset()
+
+
+func test_trial_isolates_the_ship_and_restores_the_active_voyage() -> void:
+	var original: String = VoyageSlots.prefix
+	var slot: int = VoyageSlots.current
+	var active: bool = VoyageSlots.being_played
+	var file: String = SaveGame.path
+	var autosave: String = VoyageSlots.file_of(slot, VoyageSlots.Kind.AUTO)
+	var scene: PackedScene = load("res://scenes/prototype/tideglass_trial.tscn") as PackedScene
+	var trial: Node = scene.instantiate()
+	auto_free(trial)
+	var runner: GdUnitSceneRunner = scene_runner(trial)
+	await physics_ticks(runner, 3)
+	var bunk: Interactable3D = trial.get_node("Cove/Ship/BunkRoom/Bedside/Reach") as Interactable3D
+	assert_bool(bunk.enabled).is_false()
+	assert_bool(VoyageSlots.being_played).is_false()
+	assert_str(VoyageSlots.prefix).is_not_equal(original)
+	assert_str(SaveGame.path).is_not_equal(file)
+	assert_str(VoyageSlots.file_of(slot, VoyageSlots.Kind.AUTO)).is_not_equal(autosave)
+	trial.get_parent().remove_child(trial)
+	assert_str(VoyageSlots.prefix).is_equal(original)
+	assert_int(VoyageSlots.current).is_equal(slot)
+	assert_str(SaveGame.path).is_equal(file)
+	assert_bool(VoyageSlots.being_played).is_equal(active)

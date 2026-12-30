@@ -18,9 +18,33 @@ const SHORE: Array[Vector2] = [
 @onready var _delay: Timer = $Delay
 
 var _last_pitch: int = -1
+var _prefix: String
+var _slot: int
+var _played: float
+var _playing: bool
+
+
+# The inherited ship can save outside the pause menu. Route every slot away
+# from real voyages before any of its nodes enter the tree.
+func _enter_tree() -> void:
+	_prefix = VoyageSlots.prefix
+	_slot = VoyageSlots.current
+	_played = VoyageSlots.seconds_played()
+	_playing = VoyageSlots.being_played
+	VoyageSlots.prefix = _prefix + "_tideglass_preview"
+	VoyageSlots.use(1)
+	VoyageSlots.being_played = false
+
+
+func _exit_tree() -> void:
+	VoyageSlots.prefix = _prefix
+	VoyageSlots.use(_slot, _played)
+	VoyageSlots.being_played = _playing
 
 
 func _ready() -> void:
+	var bunk: Interactable3D = $Cove/Ship/BunkRoom/Bedside/Reach
+	bunk.enabled = false
 	if resume_trail:
 		var save: ConfigFile = ConfigFile.new()
 		if save.load(CHECKPOINT) == OK:
