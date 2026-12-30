@@ -81,8 +81,8 @@ def ground(x, z):
     h += .47*exp(-.28*(x-3.8)**2-.44*(z-10.1)**2)
     # Ease the beach into the lee of the western spur. The exposed ledge
     # on the east remains in open water for the lantern's approach.
-    bay = sqrt((x+4.76)**2 + ((z-9.61)*1.19)**2) - 4.48 + .029*n(x,z)
-    front = 10.87+.44*x-z
+    bay = sqrt((x+4.76)**2 + ((z-9.61)*1.19)**2) - 3.05 + .029*n(x,z)
+    front = 10.87+.43*x-z
     bank = min(bay, front) - .31*max(0.,1.-abs(front-bay)/1.24)**2
     cover = smooth(-8.6,-4.87,x) * (1-smooth(1.34,3.28,x)) * smooth(2.91,5.17,z)
     strand = .188*bank + .022*n(1.3*x,1.3*z) + .086*smooth(.55,3.6,bank)
@@ -90,25 +90,37 @@ def ground(x, z):
     strand += .016*exp(-.52*(x+1.46)**2-1.17*(z-10.72)**2)
     h += (strand-h)*cover
     # A shallow crescent sweeps behind the bar where the twins step ashore.
-    inlet = sqrt((x+2.93)**2 + ((z-7.76)*2.52)**2) - 5.26
+    inlet = sqrt((x+2.93)**2 + ((z-7.76)*2.52)**2) - 4.34
     taper = smooth(2.27,5.12,z)*(1-smooth(8.59,10.25,z))*smooth(-5.74,-2.54,x)
     beach_height = .143*inlet + .009*n(1.3*x,1.3*z)
     beach_height = max(beach_height, -.108 + .027*x - .046*max(0.,-x)**2)
     h += (min(h,beach_height)-h)*taper
     h += .048*exp(-.43*(x-1.65)**2-.47*(z-9.42)**2)
+    # A low dune behind the waterline catches light from the boat.
+    h += .235*exp(-.093*(x-.39)**2-.41*(z-5.84)**2)
+    dune = smooth(-4.6,-.85,x)*(1-smooth(1.74,3.12,x))*smooth(5.,6.55,z)
+    dune *= 1-smooth(8.08,9.25,z-.26*min(x,0))
+    h += max(0.,.204+.009*n(x,z)-h)*dune
     # Grade the path up to the bluff without a steep lip at the head of the cove.
     path = (1-smooth(.55,1.64,abs(x)))*smooth(1.23,2.41,z)*(1-smooth(4.24,5.32,z))
     h += (.61*(5.58-z) + .014*n(x,z) - h)*path
     # A flat patch big enough for both twins, including the first stride.
     landing = sqrt((x-.42)**2 + ((z-9.35)*1.17)**2)
     h += (.12-h)*(1-smooth(.57,1.49,landing))
+    # Carry the walking surface under the steps, turning into the upper bank.
+    if 1.3 < x < 6.1 and -1.85 < z < 7.53:
+        edge = abs(x-stairs_x(z))
+        trail = (1-smooth(.48,1.25,edge))*smooth(-1.85,-.64,z)*(1-smooth(6.47,7.53,z))
+        rise = 6.55-z
+        tread = .354+.286*rise+.088*sin(.92*rise-2.46)
+        h += (tread-h)*trail
     if h < 0:
         edge = sqrt(((x+3.05)*.83)**2+((z-7.63)*1.26)**2)+.32*n(x,z)
         shallow = .74*h/(.74-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
         h += (shallow-h)*(1-smooth(3.7,7.36,edge))
         # Reef below the arch. Keep open water through the throat.
-        reef = smooth(5.72,7.64,x)*(1-smooth(9.2,11.6,x))*(1-smooth(3.3,6.2,abs(z-2.)))
-        h += (max(h,-.51+.14*n(x,z))-h)*reef
+        reef = smooth(5.72,7.32,x)*(1-smooth(9.2,11.6,x))*(1-smooth(3.3,6.2,abs(z-3.)))
+        h += (max(h,-.48+.094*n(x,z))-h)*reef
     return max(-3.8, h)-5.0*smooth(11.9,14.4,max(abs(x),abs(z)))
 
 
@@ -183,8 +195,30 @@ def block(verts, faces, x, z, top, w, depth, height, angle, lean=.22, tilt=.1, w
             faces.append(tuple(range(k,k+sides)))
 
 
+def chalk_step(verts, faces, x, z, top, width, depth, angle, tilt):
+    # Each worn nosing follows the bend, with a split corner and a planar top.
+    rim = [(-.51,-.29),(-.34,-.48),(.12,-.46),(.4,-.49),(.5,-.34),
+           (.51,.03),(.46,.38),(.34,.47),(.11,.48),(.07,.41),
+           (.025,.49),(-.26,.47),(-.45,.37),(-.51,.23)]
+    phase = rand(0,tau)
+    for j,(level,scale) in enumerate([(-.51,.89),(-.31,.97),(-.14,.99),
+                                      (-.061,1.),(-.017,.94),(0,.79)]):
+        start = len(verts)
+        for i,(u,v) in enumerate(rim):
+            radius = scale*(1.+.047*sin(phase+i*1.7)+rand(-.015,.015))
+            dx,dz = u*width*radius,v*depth*radius
+            q = dx*cos(angle)-dz*sin(angle)
+            r = dx*sin(angle)+dz*cos(angle)
+            y = top+level+tilt*q+rand(-.011,.011)
+            verts.append(point(x+q,z+r,y))
+        if j:
+            stitch(faces,start-len(rim),len(rim))
+        if j in (0,5):
+            faces.append(tuple(range(start,start+len(rim))))
+
+
 def stairs_x(z):
-    return 2.59+1.26*sin((6.55-z)*.475)
+    return 3.75-.17*exp(-1.7*(z-4.52)**2)+.72*cos((6.55-z)*.89) - .12*smooth(-.2,-1.8,z)
 
 
 def western_sill():
@@ -210,21 +244,21 @@ def rocks():
     for x,z,h,w,d in [(-8.98,5.6,1.5,3.4,3.7),(-6.93,4.7,1.71,3.6,3.6),
             (-5.13,3.93,2.07,3.45,3.6),(-3.65,3.54,1.61,2.98,2.72),
             (-9.64,7.31,1.04,2.6,2.8),(-11.04,3.18,2.42,2.73,3.8),
-            (-10.7,-1.12,2.2,3.7,3.1),(5.42,3.65,2.27,2.38,3.6),
-            (6.07,6.43,1.39,2.39,3.2),(6.56,8.66,1.35,2.38,3.55),
-            (11.01,7.85,1.49,2.45,3.08),(10.92,9.84,.99,2.46,2.3),
-            (6.59,10.72,1.17,2.64,3.38),(5.89,11.98,.88,2.54,2.29)]:
+            (-10.7,-1.12,2.2,3.7,3.1),(5.96,3.65,2.17,1.94,3.6),
+            (6.07,6.43,.89,2.39,3.2),(6.56,8.66,.52,2.38,3.55),
+            (11.01,7.85,.83,2.45,3.08),(10.92,9.84,.59,2.46,2.3),
+            (6.59,10.72,.58,2.64,3.38),(5.89,11.98,.88,2.54,2.29)]:
         block(vs,fs,x,z,h,w,d,h+.95,rand(-.58,.38),.33,.25)
     # Split shelves along the foot of the hill leave a sandy walk up the middle.
     shelf_state = rng.getstate()
     for x,z,h,w,d in [(-5.24,4.41,1.87,3.48,2.39),(-3.35,4.01,1.48,2.74,2.31),
                       (-2.21,4.39,1.15,2.18,1.67),(1.48,4.38,1.28,1.68,1.74),
                       (1.94,4.98,.79,1.24,1.25),(1.13,4.93,.65,1.13,1.07),
-                      (4.68,5.51,1.8,1.85,2.43),(5.64,6.94,1.46,2.08,2.24)]:
+                      (5.91,5.51,1.31,1.53,2.43),(6.12,6.94,.82,1.71,2.24)]:
         block(vs,fs,x,z,h,w,d,h+.43,rand(-.51,.53),.13,.17,.127)
     # The flowering rim rises out of the low slabs beside the inlet.
-    for x,z,h,w,d in [(7.32,11.16,1.28,2.78,2.35),(8.52,11.37,1.67,2.38,2.06),
-                      (8.91,10.14,1.42,2.55,2.19)]:
+    for x,z,h,w,d in [(7.32,11.16,.51,2.78,2.35),(8.52,11.37,.73,2.38,2.06),
+                      (8.91,10.14,.62,2.55,2.19)]:
         block(vs,fs,x,z,h,w,d,h+.78,rand(-.53,.46),.28,.39,.14)
     rng.setstate(shelf_state)
     for i in range(38):
@@ -236,7 +270,7 @@ def rocks():
         h=rand(.74,1.96)
         block(vs,fs,x,z,h,w,rand(1.9,3.4),h+1.52,a,.15,rand(-.2,.26))
     for i in range(7):
-        x,z=rand(4.33,5.85),rand(3.58,5.01)
+        x,z=rand(4.76,5.94),rand(3.58,5.01)
         block(vs,fs,x,z,ground(x,z)+.38,rand(1.18,1.83),1.46,1.15,rand(-.5,.5),.16,.19)
     mesh('Bluffs',vs,fs,True)
     vs,fs=[],[]
@@ -271,8 +305,8 @@ def rocks():
     for i in range(15):
         z=6.55-i*.52
         x=stairs_x(z)
-        block(vs,fs,x,z,ground(x,z)+.095,rand(1.34,1.71),.86,.48,
-              .52*cos((6.55-z)*.475),.05,rand(-.032,.032),.059)
+        chalk_step(vs,fs,x,z,ground(x,z)+.054,rand(1.38,1.78),.74,
+              -.54*sin((6.55-z)*.89),rand(-.032,.032))
     mesh('Treads',vs,fs,True)
     vs,fs=[],[]
     for i in range(340):
@@ -291,7 +325,7 @@ def rocks():
     # Apron of shell fragments cast up along the strand.
     shingle_state = rng.getstate()
     for x,z,h,w,d in [(3.02,13.55,.47,1.58,1.82),(4.41,13.15,.94,2.35,2.31),
-                      (5.74,12.45,1.24,2.53,2.39),(6.68,12.82,1.36,2.37,2.5),
+                      (5.74,12.45,.76,2.53,2.39),(6.68,12.82,.83,2.37,2.5),
                       (-6.39,7.41,.98,2.81,2.58),(-5.08,6.84,.71,2.32,1.86)]:
         block(vs,fs,x,z,h,w,d,h+.79,rand(-.71,.58),.23,.22,.11)
     small_state = rng.getstate()
@@ -300,7 +334,7 @@ def rocks():
     # Low, overlapping slabs turn the mouth towards the landing.
     for x,z,h,w,d in [(3.05,13.91,.24,1.38,1.12),(4.18,14.1,.69,1.76,1.61),
                       (5.41,13.27,.97,1.81,1.54),(6.48,13.36,.47,1.85,1.62),
-                      (7.23,12.84,.99,1.33,1.68),(-6.94,8.63,1.18,2.22,1.83)]:
+                      (7.23,12.84,.65,1.33,1.68),(-6.94,8.63,1.18,2.22,1.83)]:
         block(vs,fs,x,z,h,w,d,h+.69,rand(-.41,.42),.36,.21,.12)
     # The outer margin breaks into low half-submerged teeth.
     for x,z,h,w,d in [(6.93,13.94,.39,1.63,1.57),(7.43,14.38,.18,1.15,1.09),
@@ -349,14 +383,18 @@ def rocks():
 def arch_point(a,t):
     # A thick mass with a low scooped-out soffit, eroded back on the wave side.
     f=sin(a)
-    cx=8.27-3.28*cos(a)
+    cx=8.38-2.95*cos(a)
     c=cos(t)
-    r=(1.03+.41*(1-f))*signed(c,.64)
+    r=(1.02+.21*(1-f))*signed(c,.64)
     d=1.49+.19*sin(5*a)+.16*cos(7*a)
     z=3.38+d*signed(sin(t),.81)+.21*cos(6*a)
     x=cx-r*cos(a)+.12*sin(z*2.2+a)
-    y=-.91+(3.37+.56*signed(c,.61))*f**.78+.12*cos(a*5)
+    y=-.91+(3.55+.56*signed(c,.61))*f**.78+.12*cos(a*5)
     y+=.17*n(x*1.5,z*1.4,y)+.08*sin(9*a+t*2.0)+.05*n(x*4,z*5,y)
+    y -= .63*smooth(8.24,11.43,x)
+    y += .14*exp(-.84*(x-7.17)**2) - .21*smooth(7.04,9.07,x)*smooth(-.05,.8,c)
+    x += .22*smooth(1.65,.05,y)*sin(3.1*a)
+    z += .16*n(x*1.3,z,y*1.2)
     y+=.52*smooth(7.2,5,x) if x<7.2 else 0
     return point(x,z,y)
 
@@ -372,15 +410,22 @@ def bridge():
     top=max((p for p in vs if 7.91<p.x<8.76),key=lambda p:p.z)
     mark('ArchNest',(top.x,-top.y,top.z-.03))
     vs,fs=[],[]
-    for x,z,h,w,d in [(5.89,4.12,2.59,2.57,2.25),(6.36,3.62,2.94,2.12,2.89),
-                      (10.56,3.4,2.52,2.22,2.49),(11.22,4.53,1.69,1.65,2.14),
+    for x,z,h,w,d in [(6.11,4.12,2.59,2.21,2.25),(6.36,3.62,2.94,2.12,2.89),
+                      (10.37,3.4,2.57,2.5,2.49),(11.22,4.53,1.69,1.65,2.14),
                       (11.34,2.21,2.06,2.52,2.25),(11.45,5.06,.96,1.83,1.91)]:
         side=1 if x<8 else -1
         block(vs,fs,x,z,h,w,d,h+1.22,rand(-.42,.42),.15*side,.43*side,.09)
     shelf_state = rng.getstate()
     for x,z,h,w,d in [(6.68,-.86,.74,1.88,1.93),(7.04,-1.25,.61,1.12,1.28),
-                      (10.54,.45,.7,1.89,1.66),(10.16,-.35,.54,1.34,1.28)]:
+                      (10.54,.45,.59,1.89,1.66),(9.36,-.35,.4,1.34,1.28)]:
         block(vs,fs,x,z,h,w,d,h+1.52,rand(-.36,.52),.18,.14)
+    for x,z,h,w,d in [(9.26,-1.33,.54,1.96,1.53),(8.34,-1.42,.39,1.31,1.28),
+                      (10.32,-1.01,.72,1.84,1.54),(9.64,-.44,.24,1.25,1.21)]:
+        block(vs,fs,x,z,h,w,d,h+.76,rand(-.23,.31),.08,.14)
+    for x,z,h,w,d in [(6.18,4.32,2.39,1.73,1.48),(6.36,5.05,1.87,1.24,1.11),
+                      (10.56,4.88,1.56,1.78,1.38),(11.64,5.66,.94,1.83,1.53),
+                      (11.31,6.3,.51,1.4,1.44),(9.78,5.1,.57,1.24,1.01),(9.34,4.68,.36,1.08,.97),(10.01,4.14,2.18,1.23,1.08)]:
+        block(vs,fs,x,z,h,w,d,h+.8,rand(-.32,.55),.12,-.32,.13)
     rng.setstate(shelf_state)
     mesh('Buttress',vs,fs,True)
 
@@ -653,6 +698,8 @@ def planting():
     for name in ['Tufts','Blossoms']:
         vs,fs=[],[]
         def spray(p):
+            if -1.15 < -p.y < 6.94 and abs(p.x-stairs_x(-p.y)) < 1.04:
+                return
             k=len(vs)
             vs.extend((p,p+Vector((.02,0,0)),p+Vector((0,.02,0))))
             fs.append((k,k+1,k+2))
@@ -735,7 +782,7 @@ def bladderwrack():
     vs,fs,pigment=[],[],[]
     west=BVHTree.FromObject(bpy.data.objects["WesternSill"],bpy.context.evaluated_depsgraph_get())
     shingle = [(4.16,13.98,.74,.51),(3.41,13.68,.45,.38),
-               (5.47,12.58,.96,.46),(6.84,12.9,.96,.36),
+               (5.47,12.58,.67,.46),(6.84,12.9,.58,.36),
                (-6.45,7.64,.82,.66),(-5.02,6.94,.67,.36),
                (-7.37,7.25,.75,.47),(-8.97,7.41,.82,.56)]
     sill = [(-6.8,9.92,.79,.54),(-5.72,9.45,.45,.37)]
