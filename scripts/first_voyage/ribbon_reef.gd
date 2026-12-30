@@ -1,13 +1,15 @@
 extends Node3D
-## The blue fish run between the jetty and an open-ended arch. No gate at either end.
+## The blue fish lead from the jetty to the wreck, then double back to open water.
 const CHEST = preload("res://scenes/prototype/props/treasure_chest.tscn")
 const REWARD := 3
 const CENTRE := Vector2(15.6, 14.0)
-const CACHE := Vector2(27.15, 14.0)
+const Passage = preload("res://scripts/first_voyage/sunken_passage.gd")
+const CACHE := Passage.CACHE
 const SPLIT := preload("res://assets/audio/reef/bubbles_3.wav")
 const SHINE := preload("res://assets/audio/reef/shimmer.wav")
 const WOOD := preload("res://assets/audio/ship/hull_creak_2.ogg")
 
+var passage := Passage.new()
 var chest: TreasureChest
 var _lamp := OmniLight3D.new()
 var _school := ReefSchool.new()
@@ -26,14 +28,8 @@ func setup(hero: Player3D, terrain: Terrain3D) -> void:
 	_hero = hero
 	_ground = terrain
 	_splashes = get_parent().get_node(^"SeaSpray/Splashes") as SeaSplashes
-	# Overlapping vaults descend with the bed. The last one opens onto the drop.
-	for mark: Vector3 in [Vector3(15.6, -4.17, 0.615), Vector3(18.6, -5.56, 0.78),
-			Vector3(21.6, -6.78, 0.87), Vector3(24.6, -8.55, 1.01),
-			Vector3(27.6, -11.5, 1.25)]:
-		var arch: MeshInstance3D = _place("rock_arch", Vector2(mark.x, CENTRE.y),
-				Vector3(0.82, mark.z, 1.38), 0)
-		arch.position.y = mark.y
-		_solid(arch)
+	add_child(passage)
+	passage.build(_ground)
 	var swimmer: ReefSwimmer = (get_parent() as ReefWaters).swimmer
 	var body := SphereShape3D.new()
 	body.radius = ReefSwimmer.SWIM_RADIUS
@@ -47,7 +43,7 @@ func setup(hero: Player3D, terrain: Terrain3D) -> void:
 	for side: float in [-1.0, 1.0]:
 		for i: int in 13:
 			var x: float = 10.0 + i * 1.32
-			var p := Vector2(x, 14.0 + side * rng.randf_range(2.8, 4.2))
+			var p := Vector2(x, Passage.channel(x) + side * rng.randf_range(2.8, 4.2))
 			var tall: float = rng.randf_range(0.6, 1.4)
 			if i in [3, 4, 5]:
 				tall *= 1.55
@@ -78,7 +74,7 @@ func setup(hero: Player3D, terrain: Terrain3D) -> void:
 # their trail out instead of trying to rise through the vault.
 func _open_above(at: Vector3) -> bool:
 	var local: Vector2 = BayFrame.seen(at)
-	if local.x < 11.0 or local.x > 32.0 or absf(local.y - CENTRE.y) > 6.0:
+	if local.x < 11.0 or local.x > 37.0 or absf(local.y - CENTRE.y) > 12.0:
 		var clear: bool = _sky.call(at) if _sky.is_valid() else true
 		return clear
 	# A slit of daylight narrower than the swimmer is not an exit.
@@ -86,23 +82,6 @@ func _open_above(at: Vector3) -> bool:
 	_clearance.motion = Vector3.UP * maxf(0.1, 0.5 - at.y)
 	var travel: PackedFloat32Array = get_world_3d().direct_space_state.cast_motion(_clearance)
 	return travel.size() == 2 and travel[0] >= 1.0
-
-
-func _solid(arch: MeshInstance3D) -> void:
-	var stone := StaticBody3D.new()
-	stone.collision_layer = IslandPiece.SOLID_LAYER
-	add_child(stone)
-	stone.position = arch.position
-	stone.rotation = arch.rotation
-	var collider := CollisionShape3D.new()
-	var cave := ConcavePolygonShape3D.new()
-	var faces: PackedVector3Array = arch.mesh.get_faces()
-	for i: int in faces.size():
-		faces[i] *= arch.scale
-	cave.set_faces(faces)
-	cave.backface_collision = true
-	collider.shape = cave
-	stone.add_child(collider)
 
 
 func _floor_at(p: Vector2) -> Vector3:
@@ -126,7 +105,7 @@ func _grow_passage() -> void:
 	# Leave the swimmer's line through the arch empty. Fans face the approaching lens.
 	for side: float in [-1.0, 1.0]:
 		for i: int in 12:
-			var rock_at := Vector2(10.4 + i * 1.42, 14.0 + side * (1.92 + 0.27 * sin(i * 3.5)))
+			var rock_at := Vector2(10.4 + i * 1.42, Passage.channel(10.4 + i * 1.42) + side * (1.92 + 0.27 * sin(i * 3.5)))
 			var frond: String = "eelgrass" if i % 3 else "kelp_low"
 			var fern: MeshInstance3D = _place(frond, rock_at, Vector3.ONE * (0.88 + 0.22 * sin(i)), i * 1.31)
 			fern.position.y -= 0.06
@@ -135,7 +114,7 @@ func _grow_passage() -> void:
 						Vector3(0.71, 0.65, 0.64), i * 1.23)
 				bank.position.y -= 0.31
 	for ledge: Vector3 in [Vector3(13.8, 12.32, 0.94), Vector3(15.3, 15.89, 1.02),
-			Vector3(17.34, 12.48, 0.93), Vector3(20.2, 16.3, 1.17)]:
+			Vector3(17.34, 10.73, 0.93), Vector3(20.2, 16.0, 1.17)]:
 		var fan: MeshInstance3D = _place("coral_fan", Vector2(ledge.x, ledge.y),
 				Vector3.ONE * ledge.z, 0.43 * sin(ledge.x))
 		fan.position.y -= 0.08
@@ -150,11 +129,10 @@ func _shoal() -> void:
 	# a swimmer can follow. The shallows under the last two piles are dry at ebb.
 	plan.route = BayFrame.line([Vector3(1.38, 17.68, -0.38), Vector3(3.26, 17.2, -0.32),
 			Vector3(6.2, 16.2, -0.54), Vector3(10, 14, -1.55),
-			Vector3(15.6, 14, -2.51), Vector3(19.2, 14.2, -3.47),
-			Vector3(22, 14, -4.67), Vector3(25, 14, -6.2),
-			Vector3(27.4, 14, -7.9), Vector3(31.5, 14, -7.35),
-			Vector3(32, 10, -3.2), Vector3(26, 8, -1.45), Vector3(21, 9, -1.26), Vector3(18.5, 10.9, -1.52),
-			Vector3(15.6, 11.65, -1.05), Vector3(10.4, 12.4, -1.32),
+			Vector3(15.6, 13.6, -2.51), Vector3(18.2, 12.8, -3.47),
+			Vector3(22, 15, -4.67), Vector3(25, 15, -6.2),
+			Vector3(26.4, 14, -6.8), Vector3(22, 14.6, -4.6),
+			Vector3(18.5, 12.4, -3.24), Vector3(15.6, 13, -2.25), Vector3(10.4, 12.4, -1.32),
 			Vector3(4.15, 14.22, -0.83), Vector3(1.54, 16.3, -0.52)])
 	plan.band = Vector2(-9.0, -0.27)
 	plan.spread = 0.75
@@ -214,6 +192,7 @@ func can_open(swimmer: ReefSwimmer) -> bool:
 
 
 func open() -> void:
+	passage.reward()
 	chest.swing_open()
 	var fade: Tween = chest.create_tween()
 	fade.tween_property(_lamp, "light_energy", 4.5, 0.35)

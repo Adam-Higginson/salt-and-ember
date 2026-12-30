@@ -22,6 +22,7 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	await _finish(runner, film.departure.talk)
 	await physics_ticks(runner, 61)
 	assert_bool(run._ready_to_play).is_true()
+	_check_dive(run)
 	assert_bool(run.player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
 	assert_bool(run.days.pages.written.has(DayPages.CHART)).is_true()
 	var den := run.room.get_parent() as Film.Morning.Hut.Den
@@ -203,3 +204,32 @@ func _finish(runner: GdUnitSceneRunner, talk: Conversation) -> void:
 		await physics_ticks(runner, 2)
 	await physics_ticks(runner, 3)
 	assert_bool(talk.is_active()).is_false()
+
+
+func _check_dive(run: Film.Morning) -> void:
+	var reef := run.reef
+	var space := run.world.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	var body := SphereShape3D.new()
+	body.radius = ReefSwimmer.SWIM_RADIUS
+	query.shape = body
+	query.exclude = [run.player.get_rid()]
+	query.collision_mask = IslandPiece.SOLID_LAYER
+	var previous := Vector3.ZERO
+	var cache := BayFrame.seen(reef.chest.global_position)
+	var steps := ceili((cache.x - 10.0) / 0.25)
+	for i: int in steps + 1:
+		var x := lerpf(10.0, cache.x, i / float(steps))
+		var z := lerpf(reef.Passage.channel(x), cache.y, smoothstep(23.0, cache.x, x))
+		var point := reef._floor_at(Vector2(x, z)) + Vector3.UP * 1.28
+		query.transform = Transform3D(Basis.IDENTITY, point)
+		if i > 0:
+			query.motion = previous - point
+			assert_float(space.cast_motion(query)[0]).is_equal(1.0)
+			query.motion = Vector3.ZERO
+			assert_bool(space.intersect_shape(query).is_empty()).is_true()
+		if x >= 14.0:
+			assert_bool(reef._open_above(point)).is_false()
+		elif i == 0:
+			assert_bool(reef._open_above(point)).is_true()
+		previous = point
