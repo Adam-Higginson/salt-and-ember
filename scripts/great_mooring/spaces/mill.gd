@@ -63,6 +63,8 @@ var _loft_ring: GoldRing
 var _loft_lever: Node3D
 var _turned: float = 0.0
 var _rest: float = 0.0
+# Whoever is on the cradle rode it here, and has yet to step off.
+var _has_ridden: bool = false
 var _lowering: bool = false
 var _clem_way: float = 0.0
 var _clem_goal: float = INF
@@ -569,8 +571,10 @@ func _turn_cradle(delta: float) -> void:
 		_cradle_ring.set_lit(true)
 		if not hauling:
 			_rest -= delta
-			# Off as soon as there is somebody to carry.
-			if is_aboard() and _turned < 3.0:
+			# Off as soon as somebody climbs on, but whoever rode it down gets time to step off.
+			if not is_aboard():
+				_has_ridden = false
+			elif not _has_ridden and _turned < 3.0:
 				_rest = minf(_rest, 1.0)
 		if (_lowering or _is_in_loft()) and _turned > 3.0:
 			_rest = maxf(_rest, 0.1)
@@ -585,6 +589,7 @@ func _turn_cradle(delta: float) -> void:
 	if before < LOW_STOP and _turned >= LOW_STOP:
 		_turned = LOW_STOP
 		_rest = PAUSE
+		_has_ridden = is_aboard()
 	elif (is_aboard() or _is_in_loft()) and before < LOFT_STOP and _turned >= LOFT_STOP:
 		_turned = LOFT_STOP
 		_rest = LOFT_PAUSE

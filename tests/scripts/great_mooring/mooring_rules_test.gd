@@ -90,6 +90,27 @@ func test_bait_ends_the_maw_too_and_a_blast_never_costs_the_fish() -> void:
 			in_space("nest", Vector3(0, 0, -11))], "through the teeth")).is_true()
 
 
+func test_the_cradle_gives_whoever_rode_it_down_time_to_step_off() -> void:
+	await open("well")
+	var hall: Mill = trial.spaces["mill"] as Mill
+	trial.set_physics_process(false)
+	player.set_physics_process(false)
+	hall._turned = Mill.LOW_STOP - 0.01
+	hall._rest = 0.0
+	hall._place_cradle()
+	player.global_position = hall._cradle.global_position + Vector3.UP * 0.2
+	assert_bool(hall.is_aboard()).is_true()
+	hall._turn_cradle(0.05)
+	hall._turn_cradle(0.05)
+	assert_float(hall._rest).is_greater(3.0)
+	# Off and on again, they want to go.
+	player.global_position += Vector3.UP * 5.0
+	hall._turn_cradle(0.05)
+	player.global_position -= Vector3.UP * 5.0
+	hall._turn_cradle(0.05)
+	assert_float(hall._rest).is_less_equal(1.0)
+
+
 func test_the_hoist_waits_for_whoever_is_under_it() -> void:
 	await open("nest")
 	var hoist: Hoist = trial.hoist

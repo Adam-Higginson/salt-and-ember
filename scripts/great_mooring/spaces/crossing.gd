@@ -24,9 +24,9 @@ const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
 const ROPE: Color = Color("a98a5c")
 
 var chest: TreasureChest
-## What still hangs from both ends once the bridge has gone.
 # Ticks spent falling since the bridge went, or -1 when nobody is falling with it.
 var _aloft: int = -1
+# What still hangs from both ends once the bridge has gone.
 var _wreck: Node3D
 var _planks: Array[StaticBody3D] = []
 var _rails: Array[MeshInstance3D] = []
