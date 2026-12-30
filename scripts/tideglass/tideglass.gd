@@ -65,9 +65,11 @@ func _physics_process(delta: float) -> void:
 	if _flying >= 0.0:
 		_flying += delta
 		var t: float = minf(1.0, _flying / FLIGHT)
-		var hip: Vector3 = player.facing.cross(Vector3.UP) * 0.22
-		var pocket: Vector3 = player.global_position + Vector3.UP * 0.86 + hip
-		_drop.global_position = _start.lerp(pocket, 1.0 - (1.0 - t) * (1.0 - t)) + Vector3.UP * 0.17 * sin(t * PI)
+		var hip: Vector3 = player.facing.cross(Vector3.UP) * 0.17
+		var pocket: Vector3 = player.global_position + Vector3.UP * 0.76 + hip
+		var pull: float = 1.0 - (1.0 - t) * (1.0 - t)
+		var lift: float = 0.13 * sin(PI * minf(t / 0.8, 1.0))
+		_drop.global_position = _start.lerp(pocket, pull) + Vector3.UP * lift
 		_drop.rotation.y = _spin + t * 0.65 + t * t * 1.65
 		_drop.scale = Vector3.ONE * (1.0 - 0.96 * smoothstep(0.70, 1.0, t))
 		_flash(0.52 * sin(t * PI))
