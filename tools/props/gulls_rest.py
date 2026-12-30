@@ -351,8 +351,29 @@ def timber():
             x=cx+length*u*cos(angle)
             z=cz+length*u*sin(angle)+rand(-.087,.087)
             h=.63+.042*(i%6)+(.19 if i%2 else -.17)*u+rand(-.085,.05)
+            # Bed one end of the smaller sticks in the sand.
+            if x<2.64:
+                h+=(ground(x,z)-h)*(1.-smooth(1.93,2.64,x))
             line.append((x,z,h,.066-.042*abs(u)))
         logs.append(line)
+    # Short weathered splinters on the lee side, clear of the wash channel.
+    first_chip = len(logs)
+    trail_state = rng.getstate()
+    for i in range(31):
+        x=rand(1.55,3.58)
+        z=rand(8.78,10.13)
+        width=rand(.012,.041)
+        length=rand(.11,.54)
+        turn=rand(-.37,1.35)
+        line=[]
+        for j in range(4):
+            t=j/3
+            sx=x+length*t*cos(turn)
+            sz=z+length*t*sin(turn)+.021*sin(4*t+i)
+            h=ground(sx,sz)+width*(.18+.62*sin(pi*t))
+            line.append((sx,sz,h,width*(1.2-.75*t)))
+        logs.append(line)
+    rng.setstate(trail_state)
     # The bay's windswept oak ends in an oblique cut above the crest.
     # Splay its foot on every side, tucking each tip back into the ground.
     first_fork = len(logs)
@@ -360,18 +381,18 @@ def timber():
                  (-.79,-2.77,3.58,.422),(-.63,-2.69,3.81,.266),(-.53,-2.65,3.94,.103),(-.41,-2.63,4.04,.034)])
     for i in range(9):
         a = tau*i/9 + .13*sin(3*i)
-        span = 1.38 + .49*sin(i*1.6) + .51*max(sin(a),0)
+        span = 1.46 + .52*sin(i*1.6) + .69*max(sin(a),0)
         rise = .108*sin(5*a)
         root = [(-.49,-2.66,3.99,.025),
                 (-.63+.22*cos(a),-2.71+.16*sin(a),3.82+rise,.111),
                 (-.72+.32*cos(a),-2.74+.26*sin(a),3.59+rise,.168)]
         for j in range(7):
             t = j/6
-            bend = a+.21*sin(t*6+i)
+            bend = a+.16*sin(t*6+i)
             x = -.76+(.45+t*span)*cos(bend)
             z = -2.76+(.39+t*span)*sin(bend)
-            h = ground(x,z)+.21*(1-t)**3 + .086*sin(7*t+i) - .22*t*t
-            root.append((x,z,h,(.158+.048*sin(i*2))*(1-t)**1.4+.022))
+            h = ground(x,z)+.22*(1-t)**2 + .087*sin(7*t+i) + .071*sin(pi*t) - .19*t**3
+            root.append((x,z,h,(.184+.054*sin(i*2))*(1-t)**1.16+.023))
         logs.append(root)
     # Wind oak fork marks use the tree's own right, forward and up axes.
     # Grow into the existing limbs, then run the forks through the same
@@ -418,19 +439,27 @@ def timber():
     vs,fs,colors=[],[],[]
     bark = []
     for idx,log in enumerate(logs):
+        if idx == first_chip:
+            trail_state = rng.getstate()
         if idx == first_fork:
+            rng.setstate(trail_state)
             mesh("DriftAndRoots",vs,fs,True,colors)
             vs,fs,colors=[],[],[]
         if idx<8:
             log=[(x,z,y-.08+rand(-.14,.082),r) for x,z,y,r in log]
+        if idx in (0,1,2,6,7):
+            x,z,_,r=log[0]
+            log[0]=(x,z,ground(x,z)-r,r)
+        passes = 0 if first_chip <= idx < first_fork else 2
+        grain = idx if idx < first_fork else idx - (first_fork - first_chip)
         path=[point(*p[:3]) for p in log]
-        for _ in range(2):
+        for _ in range(passes):
             path=[path[0]]+[a.lerp(b,u) for a,b in zip(path,path[1:]) for u in (.31,.69)]+[path[-1]]
         widths=[v[3] for v in log]
-        for _ in range(2):
+        for _ in range(passes):
             widths=[widths[0]]+[a+(b-a)*u for a,b in zip(widths,widths[1:]) for u in (.31,.69)]+[widths[-1]]
-        ripple = .28 if idx >= first_fork else 1.
-        path=[p+ripple*Vector((.022*sin(i*1.05),.031*cos(.74*i+idx),.028*sin(.96*i+idx))) for i,p in enumerate(path)]
+        ripple = .28 if idx >= first_fork else (.59 if idx<first_chip else .11)
+        path=[p+ripple*Vector((.022*sin(i*1.05),.031*cos(.74*i+grain),.028*sin(.96*i+grain))) for i,p in enumerate(path)]
         side=Vector((0,0,1))
         along = 0.
         strips = max(1,round(max(widths)*9))
@@ -443,12 +472,17 @@ def timber():
             k=len(vs)
             for i in range(16):
                 a=tau*i/16
-                r=widths[j]*(1+.155*cos(5*a+j*.5)+.08*sin(a*3+idx))
+                r=widths[j]*(1+.155*cos(5*a+j*.5)+.08*sin(a*3+grain))
                 vs.append(p+(side*cos(a)+up*sin(a))*r)
-                shade=(.51 if idx>=21 else (.63 if 8<=idx<21 else 1.04))*(.77+.2*cos(a*5)+.17*sin(3*a+idx)+rand(-.09,.09))
+                shade=(.51 if idx>=first_fork else (.63 if 8<=idx<first_fork else 1.04))*(.77+.2*cos(a*5)+.17*sin(3*a+grain)+rand(-.09,.09))
+                if idx < first_fork:
+                    # Long bleached flutes interrupted by patches of dark bark.
+                    flake = sin(5*a + .44*along + idx) + .51*cos(3*a+1.2*along)
+                    shade *= .94 + .31*flake
+                    shade *= .58 + .42*smooth(.29,.84,p.z)
                 if idx >= first_fork:
                     bark.append((i/16, strips, along*.84))
-                    shade = .68 + .18*cos(a*5) + .12*sin(3*a+idx)
+                    shade = .68 + .18*cos(a*5) + .12*sin(3*a+grain)
                 colors.append((min(1.,shade),shade*.61,shade*.33))
             if j:
                 stitch(fs,k-16,16)
