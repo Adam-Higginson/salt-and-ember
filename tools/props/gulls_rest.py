@@ -89,9 +89,19 @@ def ground(x, z):
     strand -= 1.12*smooth(.16,1.9,z-10.6)
     strand += .016*exp(-.52*(x+1.46)**2-1.17*(z-10.72)**2)
     h += (strand-h)*cover
+    # A shallow crescent sweeps behind the bar where the twins step ashore.
+    inlet = sqrt((x+2.93)**2 + ((z-7.76)*2.52)**2) - 5.26
+    taper = smooth(2.27,5.12,z)*(1-smooth(8.59,10.25,z))*smooth(-5.74,-2.54,x)
+    beach_height = .143*inlet + .009*n(1.3*x,1.3*z)
+    beach_height = max(beach_height, -.108 + .027*x - .046*max(0.,-x)**2)
+    h += (min(h,beach_height)-h)*taper
+    h += .048*exp(-.43*(x-1.65)**2-.47*(z-9.42)**2)
+    # Grade the path up to the bluff without a steep lip at the head of the cove.
+    path = (1-smooth(.55,1.64,abs(x)))*smooth(1.23,2.41,z)*(1-smooth(4.24,5.32,z))
+    h += (.61*(5.58-z) + .014*n(x,z) - h)*path
     # A flat patch big enough for both twins, including the first stride.
     landing = sqrt((x-.42)**2 + ((z-9.35)*1.17)**2)
-    h += (.28-h)*(1-smooth(.52,1.47,landing))
+    h += (.12-h)*(1-smooth(.57,1.49,landing))
     if h < 0:
         edge = sqrt(((x+3.05)*.83)**2+((z-7.63)*1.26)**2)+.32*n(x,z)
         shallow = .74*h/(.74-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
@@ -208,8 +218,8 @@ def rocks():
     # Split shelves along the foot of the hill leave a sandy walk up the middle.
     shelf_state = rng.getstate()
     for x,z,h,w,d in [(-5.24,4.41,1.87,3.48,2.39),(-3.35,4.01,1.48,2.74,2.31),
-                      (-2.21,4.39,1.15,2.18,1.67),(1.48,4.78,1.49,1.68,1.92),
-                      (1.94,5.24,1.06,1.24,1.52),(1.13,5.14,.83,1.13,1.07),
+                      (-2.21,4.39,1.15,2.18,1.67),(1.48,4.38,1.28,1.68,1.74),
+                      (1.94,4.98,.79,1.24,1.25),(1.13,4.93,.65,1.13,1.07),
                       (4.68,5.51,1.8,1.85,2.43),(5.64,6.94,1.46,2.08,2.24)]:
         block(vs,fs,x,z,h,w,d,h+.43,rand(-.51,.53),.13,.17,.127)
     # The flowering rim rises out of the low slabs beside the inlet.
@@ -300,16 +310,22 @@ def rocks():
     western_sill()
     rng.setstate(small_state)
     for _ in range(132):
-        a=rand(-.64,1.31)
-        radius=rand(4.64,5.04)
-        x,z=-4.76+radius*cos(a),10.29-radius*sin(a)/1.03
+        a=rand(-.32,1.48)
+        radius=rand(5.36,5.85)
+        x,z=-2.93+radius*cos(a),7.76-radius*sin(a)/2.52
         w=rand(.027,.108)
         block(vs,fs,x,z,ground(x,z)+w*.19,w,w*.78,w*.57,rand(0,pi))
     rng.setstate(shingle_state)
+    # A few larger stones show where the sandbar turns back into the bay.
+    reef_state = rng.getstate()
+    for x,z,w in [(-.69,9.87,.43),(-.92,9.74,.29),(-.58,10.19,.26),
+                  (.21,10.31,.2),(.45,10.51,.27),(1.67,9.72,.43),
+                  (1.79,9.48,.17),(1.48,9.66,.14)]:
+        block(vs,fs,x,z,ground(x,z)+w*.32,w,w*.79,w*.72,rand(-1.,1.))
+    rng.setstate(reef_state)
+    mesh('Shingle',vs,fs,True)
     # A submerged chalk spur extends out from the eastern arm. Leave
     # room for the boat and its oars above the highest point of the bed.
-    reef_state = rng.getstate()
-    mesh('Shingle',vs,fs,True)
     vs,fs=[],[]
     for x,z,h,w,d in [(6.11,15.26,-1.35,3.28,3.87),(5.2,16.34,-.98,3.43,2.94),
                       (4.65,17.34,-.81,2.65,2.21),(3.54,17.45,-.97,1.44,1.82),
