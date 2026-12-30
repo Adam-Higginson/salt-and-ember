@@ -208,6 +208,8 @@ func _grow() -> void:
 	var patch := FastNoiseLite.new()
 	patch.frequency = 0.48
 	var foot := anchor(^"PineFoot")
+	var flowers := PackedInt32Array()
+	var pink_heads := PackedByteArray()
 	for i: int in points.size():
 		var at := points[i]
 		var size := _rng.randf_range(0.16, 0.35) * (0.59 if at.x > 6.0 else 1.0)
@@ -216,32 +218,60 @@ func _grow() -> void:
 		size *= lerpf(0.33, 1.0, smoothstep(0.55, 1.94, at.distance_to(foot)))
 		var frame := Basis(Vector3.UP, _rng.randf_range(0, TAU))
 		frame = frame.scaled(Vector3(0.443, size, 0.443))
-		blades.set_instance_transform(i, Transform3D(frame, at - Vector3.UP * 0.041))
+		var root := at - Vector3.UP * 0.041
 		var patch_colour := patch.get_noise_2d(at.x, at.z)
 		var gold := clampf(patch_colour * 0.64 + _rng.randf_range(0.29, 0.96), 0.0, 1.0)
 		var lush := 1.0 - smoothstep(-0.42, 0.0, patch_colour)
-		blades.set_instance_custom_data(i, Color(0.0, lush, 0.0, 0.0))
+		# Spread across the bank beneath the oak and follow its fall towards
+		# the beach. The last two custom channels are the slope in X and Z.
+		var slope := 0.0
+		if root.y > 1.05 and absf(root.x) < 3.3 and root.z < 3.64:
+			var bank := smoothstep(1.05, 1.63, root.y) * (1.0 - smoothstep(0.25, 1.87, root.x))
+			frame.x *= 1.0 + bank * 0.22
+			frame.z *= 1.0 + bank * 0.27
+			frame.y *= 1.0 + bank * 0.16
+			root.y += 0.026 * bank
+			lush = maxf(lush, smoothstep(0.55, 2.65, root.z))
+			slope = -0.41 * smoothstep(-1.0, 2.83, root.z)
+		blades.set_instance_transform(i, Transform3D(frame, root))
+		blades.set_instance_custom_data(i, Color(0.0, lush, 0.0, slope))
+		# Pink drifts in the hollows, scattered cream flowers on the ridge.
+		var pink := root.z > 1.18 and root.y > 0.77 and root.y < 2.56 and (
+				sin(root.z * 3.8 + root.x * 1.45 + 0.8 * sin(2.3 * root.x)) > 0.29)
+		if pink:
+			if frame.y.y >= 0.15:
+				flowers.append(i)
+				pink_heads.append(1)
+		elif root.y >= 1.18 and frame.y.y >= 0.225 and i % 4 == 1 and (
+				sin(root.x * 4.2 + root.z * 2.36) + cos(root.z * 5.46) >= -0.24):
+			flowers.append(i)
+			pink_heads.append(0)
 		blades.set_instance_color(i, Color("799348").lerp(Color("ffe7b4"), gold))
 	var tuft := MultiMeshInstance3D.new()
 	tuft.multimesh = blades
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://shaders/meadow_grass.gdshader") as Shader
-	paint.set_shader_parameter(&"blade_height", 1.10)
-	paint.set_shader_parameter(&"blade_width", 0.023)
-	paint.set_shader_parameter(&"body_color", Color("99914a"))
-	paint.set_shader_parameter(&"tip_lush", Color("8baf49"))
-	paint.set_shader_parameter(&"tip_dry", Color("f0cb79"))
-	paint.set_shader_parameter(&"gust_lean", 0.26)
-	paint.set_shader_parameter(&"clump_height", 0.22)
-	paint.set_shader_parameter(&"sheen", 0.22)
-	paint.set_shader_parameter(&"patch_size", 3.3)
-	paint.set_shader_parameter(&"glow", 0.57)
-	paint.set_shader_parameter(&"wind_lean", 0.62)
-	paint.set_shader_parameter(&"root_shade", 0.88)
-	paint.set_shader_parameter(&"clump_size", 0.39)
-	paint.set_shader_parameter(&"patch_amount", 0.21)
+	paint.set_shader_parameter(&"blade_height", 1.22)
+	paint.set_shader_parameter(&"blade_width", 0.018)
+	paint.set_shader_parameter(&"clump_height", 0.195)
+	paint.set_shader_parameter(&"wind_lean", 0.82)
+	paint.set_shader_parameter(&"rooted", 0.56)
+	paint.set_shader_parameter(&"root_color", Color("4e5226"))
+	paint.set_shader_parameter(&"body_color", Color("8c853c"))
+	paint.set_shader_parameter(&"tip_dry", Color("ffe6a3"))
+	paint.set_shader_parameter(&"tip_lush", Color("a2b558"))
+	paint.set_shader_parameter(&"glow", 1.03)
+	paint.set_shader_parameter(&"glow_tightness", 2.35)
+	paint.set_shader_parameter(&"sheen", 0.28)
+	paint.set_shader_parameter(&"root_shade", 0.94)
+	paint.set_shader_parameter(&"light_wrap", 0.87)
+	paint.set_shader_parameter(&"soften_from", 11.0)
+	paint.set_shader_parameter(&"soften_to", 37.0)
+	paint.set_shader_parameter(&"clump_pull", 0.052)
+	paint.set_shader_parameter(&"patch_amount", 0.16)
 	tuft.material_override = paint
 	add_child(tuft)
+	_wildflowers(blades, paint, flowers, pink_heads)
 	var greens: Array[Vector3] = []
 	for p: Vector3 in _places(^"Blossoms"):
 		var h := _rng.randf_range(0.19, 0.415)
@@ -252,6 +282,45 @@ func _grow() -> void:
 		art(Bay.COW_PARSLEY, p - Vector3.UP * 0.06, Vector3(0.55, h, 0.52),
 				p.x * 3.1, Color(1.66, 0.53, 0.90).lerp(Color(1.52, 1.15, 1.21),
 					smoothstep(-0.26, 0.54, patch.get_noise_2d(p.x * 1.9, p.z * 1.9))))
+
+
+# Share the parent tufts' slope and wind without drawing blooms on every blade.
+func _wildflowers(blades: MultiMesh, paint: ShaderMaterial, flowers: PackedInt32Array,
+		pink_heads: PackedByteArray) -> void:
+	var stems := MultiMesh.new()
+	stems.transform_format = MultiMesh.TRANSFORM_3D
+	stems.use_colors = true
+	stems.use_custom_data = true
+	stems.mesh = IslandGrass.patch_mesh(3, 0.78, 3, true)
+	stems.instance_count = flowers.size()
+	for j: int in flowers.size():
+		var pink := pink_heads[j] == 1
+		var i := flowers[j]
+		var frame := blades.get_instance_transform(i)
+		var p := frame.origin
+		var tint := sin(p.x * 5.0 + p.z * 7.0) * 0.5 + 0.5
+		var head := Color("e4b660").lerp(Color("fff5c8"), tint)
+		if pink:
+			frame.basis.y *= 1.04
+			head = Color("e71f59").lerp(Color("ff9dbb"), tint)
+		stems.set_instance_transform(j, frame)
+		stems.set_instance_custom_data(j, blades.get_instance_custom_data(i))
+		stems.set_instance_color(j, head)
+	var tips := paint.duplicate() as ShaderMaterial
+	tips.set_shader_parameter(&"blade_height", 1.66)
+	tips.set_shader_parameter(&"blade_width", 0.006)
+	tips.set_shader_parameter(&"head_scale", 1.01)
+	tips.set_shader_parameter(&"flower_heads", true)
+	tips.set_shader_parameter(&"eye_color", Color("ca6e31"))
+	tips.set_shader_parameter(&"bloom_glow", 0.0)
+	tips.set_shader_parameter(&"bloom_lift", 1.19)
+	tips.set_shader_parameter(&"tint_from_instance", false)
+	var blooms := MultiMeshInstance3D.new()
+	blooms.name = "Wildflowers"
+	blooms.multimesh = stems
+	blooms.material_override = tips
+	blooms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(blooms)
 
 
 # The exposed bedding planes narrow and shear together towards the summit.
