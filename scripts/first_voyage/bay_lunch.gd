@@ -3,6 +3,8 @@ extends Node3D
 ## shallows are real Shoal fish, so a missed throw or an early lunch is recoverable.
 
 signal changed()
+signal discovered()
+signal drank()
 
 const Joinery = preload("res://scripts/first_voyage/bay_joinery.gd")
 const FIRE: PackedScene = preload("res://scenes/prototype/props/heather_fire.tscn")
@@ -20,6 +22,10 @@ var caught: bool = false
 var learned: bool = false
 var simmering: bool = false
 var cooked: bool = false
+var eaten: bool = false
+var discoveries: Array[StringName] = []
+var pages: DayPages
+var _eater: Eater
 var _swimmer: ReefSwimmer
 var _supper: bool = false
 var _recovery: int = 0
@@ -38,6 +44,8 @@ var _chime := AudioStreamPlayer3D.new()
 
 func setup(world: Node3D, hero: Player3D) -> void:
 	_player = hero
+	_eater = hero.get_node(^"Eater") as Eater
+	_eater.swallowed.connect(_eat)
 	_swimmer = (world as ReefWaters).swimmer
 	_tool = world.get_node(^"NetFishing") as NetFishing
 	_tool.process_mode = Node.PROCESS_MODE_INHERIT
@@ -160,9 +168,9 @@ func _sit() -> void:
 	_logs.hide()
 	add_child(station)
 	station.left.connect(_leave)
-	station.serve_requested.connect(_share)
+	station.serve_requested.connect(_pack)
 	station.changed.connect(changed.emit)
-	station.begin(_player, meal)
+	station.begin(_player, meal, discoveries, pages)
 
 
 func _leave() -> void:
@@ -251,42 +259,60 @@ func use() -> String:
 			return "We need a herring. Try the shallows."
 		meal = Broth.new(_player.toolbar.take_item(slot).quality)
 		simmering = true
+	if _player.toolbar.is_full():
+		return "Make room for a flask, then come back to the pot."
 	_sit()
 	return ""
 
 
-func _share() -> void:
-	if cooked or meal == null or not meal.ready():
+func _pack() -> void:
+	if cooked or meal == null or not meal.ready() or _player.toolbar.is_full():
 		return
+	var flask := ItemInstance.new(preload("res://data/items/flask.tres"))
 	var stars: int = meal.serve()
+	flask.contents.add_item(meal.portion)
+	_player.toolbar.add(flask)
 	simmering = false
 	cooked = true
-	_recovery = meal.recovery_bonus()
-	_discount = meal.swim_discount()
 	meal.before_supper = not _supper
+	if not discoveries.has(meal.portion.preparation):
+		discoveries.append(meal.portion.preparation)
+		discovered.emit()
+	_sound(preload("res://assets/audio/ui/wood.wav"), 0.9)
+	Game.crafts.grant(Crafts.COOKING, &"bay_stock", Crafts.share_of_stars(stars), pot + Vector3.UP)
+	changed.emit()
+
+
+func try_drink(event: InputEvent) -> bool:
+	if not PadPress.pressed(event, &"use_tool") or attending() or _swimmer.is_swimming():
+		return false
+	var food: ItemInstance = _eater.food_in_hand()
+	return food != null and food.preparation != &"" and _eater.begin()
+
+
+func _eat(food: ItemInstance) -> void:
+	if food.preparation == &"":
+		return
+	eaten = true
+	_recovery = food.strength * 10 if food.preparation == &"stock" else 0
+	_discount = food.strength * 10 if food.preparation == &"stew" else 0
 	if not _supper:
 		_player.stamina.refill()
 	set_supper(_supper)
-	_show_meal()
-	_sound(preload("res://assets/audio/ui/wood.wav"), 0.9)
-	var fighter := _player.get_node(^"Duellist") as Duellist
-	var before: int = fighter.hearts.halves
-	fighter.hearts.heal(meal.healing())
-	meal.hearts_restored = fighter.hearts.halves - before
-	Game.crafts.grant(Crafts.COOKING, &"bay_stock", Crafts.share_of_stars(stars), pot + Vector3.UP)
+	drank.emit()
 	changed.emit()
 
 
 func set_supper(called: bool) -> void:
 	_supper = called
-	var active: bool = cooked and not called
+	var active: bool = eaten and not called
 	_swimmer.meal_breath = 2.0 if active else 1.0
 	_swimmer.meal_swim_cost = 1.0 - _discount / 100.0 if active else 1.0
 	_player.stamina.meal_recovery = 1.0 + _recovery / 100.0 if active else 1.0
 
 
 func snapshot() -> Dictionary:
-	return {"recovery": _recovery, "discount": _discount,
+	return {"eaten": eaten, "discoveries": discoveries.duplicate(), "recovery": _recovery, "discount": _discount,
 			"caught": caught, "learned": learned, "simmering": simmering,
 			"meal": meal.snapshot() if simmering and meal != null else {}, "cooked": cooked}
 
@@ -296,7 +322,15 @@ func restore(state: Dictionary) -> void:
 	net_taken = _player.toolbar.has_tool(NetFishing.TOOL.id)
 	caught = state.get("caught", false)
 	learned = state.get("learned", false)
+	_eater.stop()
 	cooked = state.get("cooked", false)
+	# Earlier outings ate at the pot.
+	eaten = cooked and state.get("eaten", cooked)
+	discoveries.clear()
+	for entry: Variant in state.get("discoveries", []):
+		var key := StringName(str(entry))
+		if ItemInstance.PREPARATIONS.has(key) and not discoveries.has(key):
+			discoveries.append(key)
 	# Health is saved by the outing. Only ongoing modifiers are restored here.
 	_recovery = clampi(str(state.get("recovery", 0)).to_int(), 0, 40) if cooked else 0
 	_discount = clampi(str(state.get("discount", 0)).to_int(), 0, 40) if cooked else 0

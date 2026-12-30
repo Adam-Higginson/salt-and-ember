@@ -135,6 +135,13 @@ func begin_walk() -> void:
 	wreck.setup(world, player)
 	world.add_child(lunch)
 	lunch.setup(world, player)
+	lunch.pages = days.pages
+	notes.variations = lunch.discoveries
+	lunch.discovered.connect(func() -> void:
+		notes.stock_unread = true
+		notes.recipe_badge.flash())
+	lunch.drank.connect(func() -> void:
+		notes.tell("Twice the breath underwater until supper." if not _bell else "A warm meal."))
 	lunch.changed.connect(_save)
 	world.add_child(wood)
 	wood.setup(world, player)
@@ -177,7 +184,7 @@ func _finish_lunch() -> void:
 	days.clock.resume(lunch)
 	notes.show()
 	if lunch.cooked:
-		notes.tell("Two bowls of broth." if _bell else "Gran’s broth. Twice the breath underwater until supper.")
+		notes.tell("Packed in your flask. %s  Drink before diving." % InputGlyphs.name_of(&"use_tool"))
 
 
 func _shelf_view(active: bool) -> void:
@@ -1267,6 +1274,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if not _ready_to_play or pool.active or _sleeping or _presenting \
 			or talk.is_active() or get_tree().paused or supper.busy():
+		return
+	if not notes.page.visible and player.controls_enabled and lunch.try_drink(event):
+		get_viewport().set_input_as_handled()
 		return
 	if finds.close_up.current and event.is_pressed() and not event is InputEventMouseMotion:
 		finds.lower()

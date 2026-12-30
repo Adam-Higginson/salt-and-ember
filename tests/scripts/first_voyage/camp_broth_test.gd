@@ -139,3 +139,21 @@ func _finish(cuts: int, thyme: bool, golden: bool) -> Broth:
 		food.pan.tick(Broth.PAN.golden_window + 1.0)
 	food.serve()
 	return food
+
+
+func test_known_variations_use_the_recipe_section_without_changing_the_original() -> void:
+	var journal := Book.new()
+	journal.pages.append(BookPage.new())
+	var original: PackedStringArray = Broth.RECIPE.steps.duplicate()
+	var variation: StringName = _finish(1, false, false).preparation()
+	var known: Array[Recipe] = Broth.recipes([variation])
+	preload("res://scripts/reading/recipe_notes.gd").append_known(journal, Game.dialogue, known)
+	var reading := BookReading.new(journal)
+	assert_bool(reading.flip_section()).is_true()
+	assert_bool(reading.in_recipes()).is_true()
+	assert_str(reading.left_page().heading).is_equal(Broth.RECIPE.title)
+	assert_bool(reading.turn_forward()).is_true()
+	assert_str(reading.left_page().heading).is_equal(ItemInstance.PREPARATIONS[variation])
+	assert_bool(reading.flip_section()).is_true()
+	assert_bool(reading.in_recipes()).is_false()
+	assert_bool(Broth.RECIPE.steps == original).is_true()

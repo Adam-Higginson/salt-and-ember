@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Dish { STOCK, SOUP, STEW }
 
+const RECIPE: Recipe = preload("res://data/recipes/grans_broth.tres")
 const CUTS: Reaction = preload("res://data/reactions/fillet_herring.tres")
 const STOCK: Reaction = preload("res://data/reactions/fish_stock.tres")
 const PAN: Item = preload("res://data/items/saucepan.tres")
@@ -22,7 +23,7 @@ var heating: bool = false
 var quality: int = 1
 var stars: int = 0
 var caught_gold: bool = false
-var hearts_restored: int = 0
+var portion: ItemInstance
 var before_supper: bool = true
 
 
@@ -95,7 +96,32 @@ func dish() -> Dish:
 
 
 func dish_name() -> String:
-	return ["Clear fish stock", "Rustic fish soup", "Hearty fish stew"][dish()]
+	return ItemInstance.PREPARATIONS[preparation()]
+
+
+func preparation() -> StringName:
+	return [&"stock", &"soup", &"stew"][dish()]
+
+
+static func recipes(discovered: Array[StringName]) -> Array[Recipe]:
+	var known: Array[Recipe] = [RECIPE]
+	for key: StringName in discovered:
+		var variant := RECIPE.duplicate() as Recipe
+		variant.steps = RECIPE.steps.duplicate()
+		variant.id = key
+		variant.title = ItemInstance.PREPARATIONS[key]
+		match key:
+			&"stock":
+				variant.steps[0] = "Water and whole fish"
+				variant.note = "Faster stamina recovery"
+			&"soup":
+				variant.steps[0] = "Water and fish chunks"
+				variant.note = "Restores missing hearts"
+			&"stew":
+				variant.steps[0] = "Water and filleted fish"
+				variant.note = "Swim for less stamina"
+		known.append(variant)
+	return known
 
 
 ## Each step is ten percentage points, or one half-heart in the soup.
@@ -142,11 +168,13 @@ func progress() -> float:
 func serve() -> int:
 	if not ready():
 		return 0
-	var portion: ItemInstance = pan.get_contents()[0]
+	portion = pan.get_contents()[0]
 	caught_gold = golden()
 	pan.remove_item(portion)
 	heating = false
 	stars = portion.quality
+	portion.preparation = preparation()
+	portion.strength = strength()
 	return stars
 
 

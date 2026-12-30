@@ -9,6 +9,7 @@ var page: TextureRect = TextureRect.new()
 var lens: Lens
 var badge: UnreadBadge = UnreadBadge.make("BoatNews", JournalNews.BADGE)
 var recipe_badge: UnreadBadge = UnreadBadge.make("StockNews", JournalNews.RECIPE_BADGE)
+var variations: Array[StringName] = []
 var stock_unread: bool = false
 var objective: Label
 var prompt: Label
@@ -96,9 +97,15 @@ func turn(by: int) -> void:
 		_sketch.position = Vector2(377, 440) - _sketch.size * 0.5
 	page.texture = load(spread) as Texture2D
 	_addition.position = BY_THE_BOAT if spread == DayPages.BOAT_SPREAD else ON_ITS_OWN
+	_addition.add_theme_font_size_override("font_size", 33 if leaf == DayPages.LUNCH else 39)
 	_addition.text = _shelf if _pages[_open] == &"shelf" else DayPages.WORDS[_pages[_open]]
 	if leaf == DayPages.LUNCH:
-		_sketch.texture = preload("res://assets/first_voyage/grans_broth.png")
+		var broth := preload("res://data/recipes/grans_broth.tres")
+		_sketch.texture = broth.spread
+		if not variations.is_empty():
+			_addition.text = broth.title + "\n\n" + "\n".join(broth.steps) + "\nDrink for double breath\nuntil supper.\n"
+			for recipe: Recipe in preload("res://scripts/first_voyage/camp_broth.gd").recipes(variations).slice(1):
+				_addition.text += "\n" + recipe.title + "\n" + recipe.note
 		_sketch.scale = Vector2.ONE * 0.42
 		_sketch.size = _sketch.texture.get_size()
 		_sketch.position = Vector2(377, 475) - _sketch.size * 0.21

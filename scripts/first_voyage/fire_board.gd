@@ -7,7 +7,6 @@ const PIT := Vector3(0, 0.178, -0.125)
 const Clay = preload("res://scripts/intro/kitchen_pottery.gd")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const Stream = preload("res://scripts/cleaning/pour.gd")
-const PAGE := "res://assets/first_voyage/grans_broth.png"
 const JUG := Vector3(0.475, 0.535, 0.412)
 const FISH := Vector3(-0.13, 0.642, 0.61)
 const KNIFE := Vector3(0.184, 0.624, 0.62)
@@ -97,7 +96,6 @@ func build() -> void:
 	highlight.set_shader_parameter(&"thickness", 5.0)
 	highlight.set_shader_parameter(&"depth_push", 0.001)
 	highlight.set_shader_parameter(&"max_width", 0.012)
-	_card()
 	_pottery()
 	# Lower the work surface and leave a gap for the stones behind it.
 	var hearth := Node3D.new()
@@ -107,21 +105,6 @@ func build() -> void:
 	for child: Node in get_children().slice(first):
 		child.reparent(hearth, false)
 	hearth.position = PIT
-
-
-func _card() -> void:
-	var at := Vector3(-0.522, 0.805, 0.477)
-	var plank: MeshInstance3D = box(at, Vector3(0.324, 0.49, 0.036), bark)
-	plank.rotation.x = -0.32
-	var paper := QuadMesh.new()
-	paper.size = Vector2(0.291, 0.437)
-	var ink := StandardMaterial3D.new()
-	ink.albedo_texture = preload(PAGE)
-	ink.roughness = 1.0
-	var note: MeshInstance3D = piece(at + plank.basis.z * 0.02, paper, ink)
-	note.basis = plank.basis
-	var pin: Vector3 = note.position + note.basis.y * 0.20
-	rod(pin, pin + note.basis.z * 0.01, 0.012, brass)
 
 
 func _pottery() -> void:

@@ -11,6 +11,7 @@ const Board = preload("res://scripts/first_voyage/fire_board.gd")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const WOOD: AudioStream = preload("res://assets/audio/ui/wood.wav")
 
+var journal := preload("res://scripts/first_voyage/fireside_book.gd").new()
 var board := Board.new()
 var meal: Broth
 var heat: float = 1.0
@@ -33,6 +34,7 @@ var _label := Label.new()
 var _voice := AudioStreamPlayer.new()
 var focus: Focus = Focus.FISH
 var _mouse_mode: Input.MouseMode
+var _bookmark := Label.new()
 var _name_tag := Label.new()
 var _stick_held: bool = false
 var _trigger_held: bool = false
@@ -51,7 +53,7 @@ var _beat: float = 0.0
 var _exited: bool = false
 
 
-func begin(hero: Player3D, food: Broth) -> void:
+func begin(hero: Player3D, food: Broth, discoveries: Array[StringName], pages: DayPages) -> void:
 	meal = food
 	_player = hero
 	_back = get_viewport().get_camera_3d()
@@ -88,6 +90,8 @@ func begin(hero: Player3D, food: Broth) -> void:
 	add_child(_voice)
 	_layer.layer = 96
 	add_child(_layer)
+	_layer.add_child(journal)
+	journal.open(meal, discoveries, pages)
 	_layer.add_child(_label)
 	_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -106,6 +110,12 @@ func begin(hero: Player3D, food: Broth) -> void:
 	_label.add_theme_stylebox_override("normal", card)
 	_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_layer.add_child(_bookmark)
+	_bookmark.add_theme_stylebox_override("normal", card)
+	_bookmark.add_theme_color_override("font_color", Color("ffe6a1"))
+	_bookmark.add_theme_font_size_override("font_size", 13)
+	_bookmark.position = Vector2(4, 6)
+	_bookmark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_name_tag)
 	_name_tag.add_theme_font_size_override("font_size", 13)
 	_name_tag.add_theme_color_override("font_color", Color("ffe6a1"))
@@ -247,6 +257,14 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_released(&"interact") and _pouring:
 		_pouring = false
 		changed.emit()
+	if _bookmark.visible and event is InputEventMouseButton and event.is_pressed() \
+			and _bookmark.get_global_rect().has_point((event as InputEventMouseButton).position):
+		journal.show()
+		get_viewport().set_input_as_handled()
+		return
+	if not _served and journal.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseMotion:
 		if not _busy() and not _served and board.tilt <= 0 and _inspect <= 0:
 			_pick((event as InputEventMouseMotion).position)
@@ -344,6 +362,9 @@ func use() -> void:
 			return
 		Focus.POT:
 			if meal.ready():
+				if _player.toolbar.is_full():
+					return
+				journal.hide()
 				_ladle = 1.6
 				_served = true
 				board.fill_bowls(meal)
@@ -384,7 +405,17 @@ func _process(delta: float) -> void:
 		elif _inspect > 0 and meal.heating and _slide <= 0.0:
 			eye = Vector3(-0.09, 1.654, 0.84)
 			aim = Vector3(0.03, 0.809, -0.088)
+	journal.refresh()
 	var weight: float = 1.0 - exp(-delta * 5.6)
+	var open: bool = journal.visible
+	_bookmark.visible = not open and not _served
+	if _bookmark.visible:
+		_bookmark.text = "%s  Journal" % InputGlyphs.name_of(&"journal")
+	if open and not _chopping and not high:
+		eye.z += 0.17
+		aim.x -= 0.235
+	elif open:
+		aim.x -= 0.19
 	camera.position = camera.position.lerp(eye, weight)
 	var target: Basis = Basis.looking_at(aim - eye)
 	camera.basis = camera.basis.slerp(target, weight)
@@ -445,8 +476,18 @@ func _process(delta: float) -> void:
 	_highlight()
 	_label.visible = _ladle <= 0 and _slide <= 0
 	_label.text = _words()
+	var points: int = 12 if open else 14
+	var width: float = get_viewport().get_visible_rect().size.x - 8.0
+	if open:
+		width -= journal.size.x * journal.scale.x
+	while points > 8 and _label.get_theme_font("font").get_string_size(_label.text, 0, -1, points).x + 28 > width:
+		points -= 1
+	if _label.get_theme_font_size("font_size") != points:
+		_label.add_theme_font_size_override("font_size", points)
 	_label.reset_size()
-	var shift: float = get_viewport().get_visible_rect().size.x * 0.085 if _served else 0.0
+	var shift: float = journal.size.x * journal.scale.x * 0.5 if open else 0.0
+	if _served:
+		shift = get_viewport().get_visible_rect().size.x * 0.085
 	_label.offset_left = shift - _label.size.x * 0.5
 	_label.offset_right = shift + _label.size.x * 0.5
 
@@ -486,7 +527,7 @@ func _words() -> String:
 	var use_key: String = InputGlyphs.name_of(&"interact")
 	var other: String = InputGlyphs.name_of(&"use_tool")
 	if _served:
-		return "%s  Share with Clem" % use_key
+		return "%s  Pack away" % use_key
 	if _taste > 0:
 		return meal.taste()
 	var direction: String = InputGlyphs.stick_name(false) if InputGlyphs.on_pad() else (

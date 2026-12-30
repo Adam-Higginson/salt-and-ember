@@ -50,19 +50,15 @@ func _draw() -> void:
 			if food.swim_discount() > 0:
 				bonus = "Swim fast for %d%% less stamina" % food.swim_discount()
 			_line(bonus, 183, 12, SEA)
-			_line("Until supper", 215, 13, RUST)
+			_line("After eating until supper", 215, 13, RUST)
 		else:
-			_line("Until supper", 180, 11, RUST)
+			_line("After eating until supper", 180, 11, RUST)
 	else:
 		_line("Supper has been called", 169, 12, RUST)
 	if food.healing() > 0:
-		var amount: int = food.hearts_restored if food.hearts_restored > 0 else food.healing()
-		var healing: String = ["½ heart", "1 heart", "1½ hearts", "2 hearts"][amount - 1]
-		if food.hearts_restored > 0:
-			_line("Restored " + healing, 210, 14, SEA)
-		else:
-			_line("Restores up to " + healing, 205, 12, SEA)
-			_line("Hearts already full", 221, 11, RUST)
+		var healing: String = ["½ heart", "1 heart", "1½ hearts", "2 hearts"][food.healing() - 1]
+		_line("Restores up to " + healing, 205, 12, SEA)
+		_line("When eaten", 221, 11, RUST)
 
 
 func _line(text: String, baseline: int, point_size: int, ink: Color) -> void:

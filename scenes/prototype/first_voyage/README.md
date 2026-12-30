@@ -4,7 +4,13 @@
 
 For the short rehearsal open `scenes/prototype/first_voyage/fireside.tscn`
 and choose Run Current Scene. It starts at the lit fire with a herring.
-The study resets on replay. Use the outing below to check persistence.
+The study keeps your discoveries across cooking attempts until you close
+the scene. Use the outing below to check persistence across saves.
+
+The journal opens to Recipes. Click the tabs to switch sections or the
+active tab to put it away. Use Journal to reopen it. Click the arrows,
+scroll over the page, use the page keys or use the controller shoulders.
+The book follows what you do. Browsing never changes the ingredients.
 
 1. Point at the herring, thyme or jug. The stick, movement keys and mouse
    wheel also change the selection. The gold marker names the current choice.
@@ -14,20 +20,24 @@ The study resets on replay. Use the outing below to check persistence.
    it has the fish and a full pour.
 3. Select the pot to stir, taste or stoke the fire. Try adding thyme while it
    simmers and taste again. Ladle while golden or wait and check that both
-   bowls still fill. Share with Clem, then interact again to replay.
+   bowls still fill. Choose Pack away. Look for the name and stars in
+   the toolbar. Select the filled flask and use it when you want to eat.
+   Try interrupting before swallowing. The meal should still be there.
+   Read the journal, cook again and turn to the variation you found.
 4. In the outing, read the recipe in the den. Open a different page first
    and check the pot icon stays unread. Catch a herring and cook at the fire.
    Back out of chopping, then leave the fire. Reload the outing and
    return to the pot. Finish without fetching a second fish. Check for one
-   Cooking XP award and extra breath on the dive until supper.
+   Cooking XP award. Save with the flask full and reload. Check that
+   breath is unchanged until you drink, even with all hearts full.
 
 This is a camera and interaction study. The fire starts lit. The hands
 work at the board, while pouring and ladling use the props alone. Read the illustrated card
-beside the bowls before sharing. All three preparations double underwater
+beside the bowls. Once eaten, all three preparations double underwater
 breath until supper and use the existing Cooking XP rules.
 
 - Whole herring makes clear stock. Stamina refills 20% faster until supper.
-- Partly chopped herring makes rustic soup. It restores one heart immediately.
+- Partly chopped herring makes rustic soup. It restores one heart when eaten.
 - Fully chopped herring makes hearty stew. Crawling on the surface and
   kicking underwater spend 20% less stamina until supper.
 
