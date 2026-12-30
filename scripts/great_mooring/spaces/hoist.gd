@@ -197,7 +197,7 @@ func offer(room: Node3D) -> void:
 	var low: bool = is_equal_approx(_goal, FOOT)
 	if not done("clem_back"):
 		if done("nest") and _is_call_pressed(space) and has_clem and not _bound:
-			_move(FOOT)
+			_pull_down()
 		elif _shut and player.global_position.y > 4.0 \
 				and space.use(space.to_local(_gate_side() + Vector3.UP * 0.02), "Open", 2.2):
 			_rattle()
@@ -211,7 +211,7 @@ func offer(room: Node3D) -> void:
 			if space.follow:
 				send_clem([SHAFT + Vector3(0.7, _level, 0.6)], 3.6)
 	elif not low and _is_call_pressed(space):
-		_move(FOOT)
+		_pull_down()
 	elif low and _shut and done("chain") and player.global_position.y > 4.0 \
 			and space.use(space.to_local(_gate_side()), "Call", 2.2):
 		_move(TOP)
@@ -237,9 +237,15 @@ func _is_call_pressed(space: Room) -> bool:
 	return space.use(space.to_local(CALL + Vector3.UP * 0.02), "Pull")
 
 
-func _move(goal: float) -> void:
+# The deck starts as the lever does.
+func _pull_down() -> void:
+	pull_lever(player, _call, _move.bind(FOOT, true))
+
+
+func _move(goal: float, by_hand: bool = false) -> void:
 	_goal = goal
-	throw_lever(_call, goal == FOOT)
+	if not by_hand:
+		throw_lever(_call, goal == FOOT)
 	say(&"lever", CALL, -7.0)
 	_running.play()
 	if goal == FOOT:

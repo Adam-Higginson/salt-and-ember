@@ -144,9 +144,11 @@ func _doors() -> void:
 	var hatch: Vector3 = on_walk(STAIR_WAY, 16.3) + Vector3.UP * -4.0
 	var high: Vector3 = Vector3(hatch.x, 9.4, hatch.z)
 	span(hatch, high, 0.1, 0.1, GOLD)
-	span(high, on_wheel(LOFT_LEVER) + Vector3.UP * 3.9, 0.08, 0.08, GOLD)
-	span(on_wheel(LOFT_LEVER) + Vector3.UP * 3.9, on_wheel(LOFT_LEVER) + Vector3.UP * 0.7,
-			0.08, 0.08, GOLD)
+	# It comes down behind the lever, clear of whoever leans over it.
+	var behind: Vector3 = on_wheel(LOFT_LEVER + Vector3.FORWARD * 0.6)
+	span(high, behind + Vector3.UP * 3.9, 0.08, 0.08, GOLD)
+	span(behind + Vector3.UP * 3.9, behind + Vector3.UP * 0.18, 0.08, 0.08, GOLD)
+	span(behind + Vector3.UP * 0.22, on_wheel(LOFT_LEVER) + Vector3.UP * 0.22, 0.08, 0.08, GOLD)
 	# The one gate in the walkway's inner rail.
 	var a: Vector3 = on_walk(TAU * Deck.GATE / Deck.COUNT, Deck.RADIUS - Deck.HALF)
 	var b: Vector3 = on_walk(TAU * (Deck.GATE + 1) / Deck.COUNT, Deck.RADIUS - Deck.HALF)
@@ -214,7 +216,7 @@ func _loft() -> void:
 	add_child(_loft_ring)
 	span(on_wheel(LOFT_RING) + Vector3.UP * 0.6, on_wheel(LOFT_RING) + Vector3.UP * 7.4,
 			0.12, 0.12, IRON)
-	_loft_lever = lever(on_wheel(LOFT_LEVER))
+	_loft_lever = lever(on_wheel(LOFT_LEVER), axes)
 	_lamp(on_wheel(LOFT + Vector3(1.6, 2.4, -2.0)), 9)
 
 
@@ -247,7 +249,7 @@ func restore() -> void:
 		_cradle_ring.set_lit(false)
 	if done("loft"):
 		_open_below(0.0)
-		_loft_lever.rotation.x = 0.55
+		_loft_lever.rotation.x = HandsOn.SWING
 	if not is_together() and done("culvert"):
 		_clem_way = _station()
 		_clem_goal = _clem_way
@@ -439,14 +441,18 @@ func tick(_delta: float) -> void:
 	if done("loft") or here().y < 4.5:
 		return
 	if use(on_wheel(LOFT_LEVER) + Vector3(0, 0, 0), "Pull", 2.0):
-		throw_lever(_loft_lever)
-		say(&"lever", on_wheel(LOFT_LEVER), -6.0, 0.9)
-		say(&"gate_rises", _stair_bars.position, 5.0, 1.25)
-		_open_below(1.8)
 		mark("loft")
-		_lowering = true
-		look.at_work(player, to_global(on_walk(STAIR_WAY + 0.1, 10.5) + Vector3.UP * -4.0),
-				to_global(on_walk(STAIR_WAY, 17.0) + Vector3.UP * (LOW + 2.2)), 3.4)
+		pull_lever(player, _loft_lever,
+				say.bind(&"lever", on_wheel(LOFT_LEVER), -6.0, 0.9), _loft_pulled)
+
+
+# Once the lever is right over, so the look at the gate doesn't cut the pull short.
+func _loft_pulled() -> void:
+	say(&"gate_rises", _stair_bars.position, 5.0, 1.25)
+	_open_below(1.8)
+	_lowering = true
+	look.at_work(player, to_global(on_walk(STAIR_WAY + 0.1, 10.5) + Vector3.UP * -4.0),
+			to_global(on_walk(STAIR_WAY, 17.0) + Vector3.UP * (LOW + 2.2)), 3.4)
 
 
 func _open_below(seconds: float) -> void:

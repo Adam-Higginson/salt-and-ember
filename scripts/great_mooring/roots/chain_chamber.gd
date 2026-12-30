@@ -17,6 +17,8 @@ const FAR_FOOT: Vector3 = Vector3(-10.4, 0, 6)
 const NEAR_RING: Vector3 = Vector3(-2.2, 2.7, 7.5)
 const NEAR_FOOT: Vector3 = Vector3(-2.9, 0, 7.5)
 const STEPS: int = 3
+## How high the capstan stands, for a child to push at chest height.
+const CAPSTAN: float = 1.1
 ## Where the chain hangs, and how much bigger it is than the forged pattern.
 const CHAIN: Vector3 = Vector3(0, 0, -8)
 const LINK: float = 2.3
@@ -45,6 +47,8 @@ var has_looked: bool = false
 var _capstan: Node3D
 var _turning: bool = false
 var _queued_turn: bool = false
+# The last notch the chain has started on.
+var _hauled: int = 0
 var _teeth: Array[MeshInstance3D] = []
 var _split_link: MeshInstance3D
 var _split_fallback: Node3D
@@ -89,6 +93,7 @@ func restore() -> void:
 	if not done("chain"):
 		return
 	_height = STEPS
+	_hauled = STEPS
 	_chain.position.y = _height * RISE
 	for light: MeshInstance3D in _teeth:
 		light.show()
@@ -219,43 +224,34 @@ func _parapet() -> void:
 
 
 func _lever(at: Vector3, side: float) -> void:
-	var plinth_at: Vector3 = at + Vector3.UP * 0.4
-	var plinth_size: Vector3 = Vector3.ONE * 0.8
-	barrier(plinth_at, plinth_size)
-	if not fit(MODEL_PILLAR, plinth_at, Vector3(0.84, 0.8, 0.84)):
-		block(plinth_at, plinth_size, DARK)
-	var handle: Node3D = Node3D.new()
-	add_child(handle)
-	handle.position = at + Vector3.UP
-	var shaft_size: Vector3 = Vector3(0.14, 1.2, 0.14)
-	if not fit(MODEL_SPOKE, Vector3.ZERO, shaft_size, Basis.IDENTITY, handle):
-		chunk(handle, Vector3.ZERO, shaft_size, IRON)
-	drum(Vector3.UP * 0.6, 0.085, 0.5, PATINA, Vector3.RIGHT, handle)
-	handle.rotation.x = -0.55
-	_handles.append(handle)
+	_handles.append(lever(at, Basis.IDENTITY, PATINA))
 	pile(at + Vector3(side * 0.9, 0.61, -2), Vector3(0.29, 1.23, 0.29))
 	_lamp(at + Vector3(side * 0.9, 1.64, -2), 8)
 
 
 func _windlass() -> void:
-	if not fit(MODEL_BARREL, WINCH + Vector3.UP * 0.62, Vector3(0.95, 1.25, 0.95)):
-		drum(WINCH + Vector3.UP * 0.62, 0.45, 1.25, END)
-	for y: float in [0.11, 1.03]:
+	if not fit(MODEL_BARREL, WINCH + Vector3.UP * CAPSTAN * 0.5, Vector3(0.95, CAPSTAN, 0.95)):
+		drum(WINCH + Vector3.UP * CAPSTAN * 0.5, 0.45, CAPSTAN, END)
+	for y: float in [0.11, CAPSTAN - 0.21]:
 		drum(WINCH + Vector3.UP * y, 0.49, 0.14, PATINA)
-	hoop(WINCH + Vector3.UP * 1.25, 0.73, 0.117, PATINA)
-	drum(WINCH + Vector3.UP * 1.36, 0.16, 0.18, PATINA)
+	hoop(WINCH + Vector3.UP * CAPSTAN, 0.66, 0.1, PATINA)
+	drum(WINCH + Vector3.UP * (CAPSTAN + 0.11), 0.16, 0.18, PATINA)
 	_capstan = Node3D.new()
 	add_child(_capstan)
-	_capstan.position = WINCH + Vector3.UP * 1.25
+	_capstan.position = WINCH + Vector3.UP * CAPSTAN
 	for i: int in 6:
 		var spoke: Vector3 = Vector3.BACK.rotated(Vector3.UP, PI * i / 3)
 		var axes: Basis = Basis(Vector3.UP, PI * i / 3) * Basis(Vector3.RIGHT, PI / 2)
 		if not fit(MODEL_SPOKE, spoke * 0.46, Vector3(0.11, 0.92, 0.14), axes, _capstan):
 			var arm: Node3D = chunk(_capstan, spoke * 0.46, Vector3(0.11, 0.14, 0.92), END)
 			arm.rotation.y = PI * i / 3
-		drum(spoke * 0.92, 0.075, 0.3, PATINA, Vector3.UP, _capstan)
+		# A handle hangs from the end of each, slim enough for small hands to close round.
+		var end: Vector3 = spoke * HandsOn.OUT
+		drum(end, 0.07, 0.16, PATINA, Vector3.UP, _capstan)
+		drum(end + Vector3.DOWN * 0.19, HandsOn.GRIP, 0.34, PATINA, Vector3.UP, _capstan)
+		drum(end + Vector3.DOWN * 0.36, 0.03, 0.03, PATINA, Vector3.UP, _capstan)
 	for i: int in STEPS:
-		var light: MeshInstance3D = chunk(self, Vector3(-0.16 + i * 0.16, 0.8, 3.3),
+		var light: MeshInstance3D = chunk(self, Vector3(-0.16 + i * 0.16, 0.73, 3.29),
 				Vector3(0.09, 0.09, 0.05), GLOW)
 		light.hide()
 		_teeth.append(light)
@@ -328,35 +324,45 @@ func tick(_delta: float) -> void:
 			_rattle()
 		_wind()
 		return
-	if _clem_hold == 0 and not (_turn and _turn.is_running()):
+	if _clem_hold == 0 and not _is_hauling():
 		_clem_hold = 1
-		send_clem([to_global(RIGHT + Vector3.BACK * 0.85)], 4.2)
+		send_clem([to_global(RIGHT + Vector3.BACK * HandsOn.STAND)], 4.2)
 	elif _clem_hold == 1 and clem_got_there(to_global(RIGHT)):
 		_clem_hold = 2
-		throw_lever(_handles[1])
-		knock(Grapple.MISS_SOUND, RIGHT, 0.0, 0.7)
+		pull_lever(clem, _handles[1], knock.bind(Grapple.MISS_SOUND, RIGHT, 0.0, 0.7))
 		create_tween().tween_callback(func() -> void:
-			clem.face_towards(to_global(LEFT))).set_delay(0.9)
+			clem.face_towards(to_global(LEFT))).set_delay(1.7)
 	if use(LEFT + Vector3.BACK * 0.6, "Pull"):
 		if _clem_hold < 2:
 			_rattle()
 			return
-		_seat_jaws(true)
 		mark("chain")
+		pull_lever(player, _handles[0], _seat_jaws.bind(true))
 
 
 # The jaws won't come until the collar is up and the other lever is held.
 func _rattle() -> void:
+	var clunk: Callable = knock.bind(Grapple.MISS_SOUND, LEFT, -4.0, 1.3)
+	if hands_of(player).tug(_handles[0], clunk):
+		return
 	var shake: Tween = create_tween()
-	for turn: float in [-0.42, -0.62, -0.5, -0.55]:
+	for turn: float in [-0.37, -0.57, -0.45, -HandsOn.SWING]:
 		shake.tween_property(_handles[0], "rotation:x", turn, 0.06)
-	knock(Grapple.MISS_SOUND, LEFT, -4.0, 1.3)
+	clunk.call()
 
 
 func _wind() -> void:
+	if hands_of(player).is_busy():
+		# Hands are on it already, and another press asks for another turn.
+		if done("clem_back") and near(WINCH):
+			prompt = "Turn"
+			_queued_turn = _queued_turn or _pressed
+		return
 	var tapped: bool = use(WINCH, "Turn")
 	if tapped and not done("clem_back"):
 		# Too heavy for one.
+		if hands_of(player).slip(_capstan, knock.bind(Grapple.MISS_SOUND, WINCH, -4.0, 0.8)):
+			return
 		var slip: Tween = create_tween()
 		slip.tween_property(_capstan, "rotation:y", 0.12, 0.16)
 		slip.tween_property(_capstan, "rotation:y", 0.0, 0.3).set_trans(Tween.TRANS_BOUNCE)
@@ -368,21 +374,49 @@ func _wind() -> void:
 		return
 	if not tapped and not _turning and not _queued_turn:
 		return
-	_queued_turn = false
-	_turning = true
-	_height += 1
-	_voice.haul(_height)
-	_loosen()
+	_next_notch()
+	if hands_of(player).turn(_capstan, _haul, _click, _turns_again):
+		return
+	_start_haul()
 	_turn = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	_turn.tween_property(_chain, "position:y", _height * RISE, 0.55)
 	_turn.tween_property(_capstan, "rotation:y", _height * PI / 3, 0.55)
 	_turn.chain().tween_callback(_click)
+
+
+func _is_hauling() -> bool:
+	return _turn and _turn.is_running() or hands_of(player).is_busy()
+
+
+func _next_notch() -> void:
+	_queued_turn = false
+	_height += 1
+	_turning = _height < STEPS
+
+
+# Asked at the end of each notch, with the hands still on the post.
+func _turns_again() -> bool:
+	if _height >= STEPS or not _queued_turn and not _turning:
+		return false
+	_next_notch()
+	return true
+
+
+# The chain comes up with the capstan, [param share] of the way through this notch.
+func _haul(share: float) -> void:
+	if _hauled < _height:
+		_start_haul()
+	_chain.position.y = (_height - 1 + share) * RISE
+
+
+func _start_haul() -> void:
+	_hauled = _height
+	_voice.haul(_height)
+	_loosen()
 	# On its own, so the slower light never holds up the next turn or the levers.
 	var brighten: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	brighten.tween_property(_shaft, "light_energy", _shaft_at(_height), 0.9)
 	brighten.tween_property(_spill, "light_energy", _spill_full * _share(_height), 0.9)
-	if _height == STEPS:
-		_turning = false
 
 
 # The sun's own path from the hole in the roof to the landing, in three slants.
@@ -450,7 +484,8 @@ func _dim_shaft() -> void:
 
 func _seat_jaws(animate: bool) -> void:
 	for i: int in 2:
-		_handles[i].rotation.x = 0.55
+		if not animate:
+			_handles[i].rotation.x = HandsOn.SWING
 		var end: float = -SHUT if i == 0 else SHUT
 		if animate:
 			create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN) \

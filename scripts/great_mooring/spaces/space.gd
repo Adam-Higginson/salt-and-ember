@@ -10,6 +10,7 @@ const Cave = preload("res://scripts/great_mooring/cave.gd")
 const Sounds = preload("res://scripts/great_mooring/sounds.gd")
 const Look = preload("res://scripts/great_mooring/spaces/look.gd")
 const THICK: float = 0.5
+const HandsOn = preload("res://scripts/great_mooring/hands_on.gd")
 const DOOR_HEIGHT: float = 4.5
 
 var launcher: Grapple
@@ -28,6 +29,7 @@ var look: Look = Look.new()
 
 
 ## Each physics tick, whether or not the player is here.
+var _holds: Dictionary[Node3D, HandsOn] = {}
 func run(_delta: float) -> void:
 	pass
 
@@ -281,20 +283,36 @@ func slide_gate(gate: StaticBody3D, height: float, seconds: float) -> void:
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
-## A long handle on a stone block. Returns the part that swings.
-func lever(at: Vector3) -> Node3D:
-	block(at + Vector3.UP * 0.35, Vector3(0.7, 0.7, 0.7), DARK, Basis.IDENTITY, true)
+## A long handle on a low block, the size [HandsOn] and its clip are made for. Returns the
+## part that swings. You pull it from the side [param axes] calls back.
+func lever(at: Vector3, axes: Basis = Basis.IDENTITY, metal: Color = GOLD) -> Node3D:
+	var foot: Vector3 = at + Vector3.UP * HandsOn.PIVOT * 0.5
+	# Slimmer to walk into than to look at, so there is room to stand over it.
+	barrier(foot, Vector3(0.5, HandsOn.PIVOT, 0.2), axes)
+	block(foot + Vector3.DOWN * 0.05, Vector3(0.5, HandsOn.PIVOT - 0.1, 0.23), DARK, axes)
+	block(at + Vector3.UP * 0.06, Vector3(0.64, 0.12, 0.3), DARK, axes)
+	var stand: Node3D = Node3D.new()
+	stand.transform = Transform3D(axes, at + Vector3.UP * HandsOn.PIVOT)
+	add_child(stand)
+	for side: float in [-1.0, 1.0]:
+		chunk(stand, Vector3(side * 0.085, -0.03, 0), Vector3(0.05, 0.2, 0.2), IRON)
+	drum(Vector3.ZERO, 0.035, 0.27, metal, Vector3.RIGHT, stand)
 	var handle: Node3D = Node3D.new()
-	handle.position = at + Vector3.UP * 0.7
-	handle.rotation.x = -0.55
-	add_child(handle)
-	chunk(handle, Vector3.UP * 0.5, Vector3(0.12, 1.0, 0.12), IRON)
-	drum(Vector3.UP * 1.0, 0.09, 0.42, GOLD, Vector3.RIGHT, handle)
+	handle.rotation.x = -HandsOn.SWING
+	stand.add_child(handle)
+	chunk(handle, Vector3.UP * (HandsOn.ARM - 0.04) * 0.5,
+			Vector3(0.06, HandsOn.ARM - 0.04, 0.06), IRON)
+	var bar: Vector3 = Vector3.UP * HandsOn.ARM
+	drum(bar, HandsOn.GRIP, 0.5, metal, Vector3.RIGHT, handle)
+	drum(bar, 0.036, 0.1, IRON, Vector3.RIGHT, handle)
+	for side: float in [-1.0, 1.0]:
+		drum(bar + Vector3.RIGHT * side * 0.25, 0.03, 0.03, metal, Vector3.RIGHT, handle)
 	return handle
 
 
 func throw_lever(handle: Node3D, thrown: bool = true) -> void:
-	create_tween().tween_property(handle, "rotation:x", 0.55 if thrown else -0.55, 0.28) \
+	create_tween().tween_property(handle, "rotation:x",
+			HandsOn.SWING if thrown else -HandsOn.SWING, 0.28) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
@@ -335,11 +353,33 @@ func stand_clem(at: Vector3, toward: Vector3) -> void:
 	companion.halt()
 	_bound = false
 	clem.set_present(true)
+## The machine's own way of moving it, with nobody's hands on it.
 	clem.directed = true
 	(clem.get_node(^"Walker") as GroundWalker).follow_ground = false
 	(clem.get_node(^"Reach") as Interactable3D).enabled = false
 	clem.global_position = at
 	clem.reset_physics_interpolation()
+## The hands of [param whose]: the player's, or Clem's.
+func hands_of(whose: Node3D) -> HandsOn:
+	if not _holds.has(whose):
+		_holds[whose] = HandsOn.new(whose, look)
+		add_child(_holds[whose])
+	return _holds[whose]
+
+
+## Has [param whose] pull [param handle] over. [param moves] is called as it starts to go
+## and [param lands] as it stops, both at once if there are no hands to do it with.
+func pull_lever(whose: Node3D, handle: Node3D, moves: Callable,
+		lands: Callable = Callable()) -> void:
+	if hands_of(whose).pull(handle, moves, lands):
+		return
+	throw_lever(handle)
+	if moves.is_valid():
+		moves.call()
+	if lands.is_valid():
+		lands.call()
+
+
 	clem.face_towards(toward)
 
 
