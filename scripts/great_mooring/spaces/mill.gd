@@ -34,6 +34,8 @@ const LOFT_PAUSE: float = 8.0
 const LOW_STOP: float = 0.26
 const LOFT_STOP: float = 4.0
 const PAUSE: float = 4.5
+## How long the wheel is looked at before the gate it hauls begins to move.
+const GATE_WAITS: float = 3.0
 ## On the wheel: the loft's middle, its ring, where you land and its lever.
 const LOFT: Vector3 = Vector3(15, 5.5, 3.2)
 const LOFT_RING: Vector3 = Vector3(13.2, 7.9, 3.2)
@@ -41,6 +43,8 @@ const LOFT_LANDING: Vector3 = Vector3(14.5, 5.5, 3.2)
 const LOFT_LEVER: Vector3 = Vector3(16.3, 5.5, 3.2)
 ## The well has been under water for longer than anybody remembers.
 const PAVING: Color = Color("333c4a")
+## Where the wheel is looked at from when it starts, on the wheel.
+const WHEEL_SHOT: Vector3 = Vector3(8.6, 3.4, 15.6)
 ## Where the spill off the flume meets the wheel.
 const RIM: float = 7.7
 const POOL: Vector2 = Vector2(11.5, 6.3)
@@ -72,6 +76,9 @@ var _signalled: String = ""
 var _clem_goal: float = INF
 var _was_culvert: bool = false
 var _gallery: OmniLight3D
+var _gate_light: OmniLight3D
+var _groans: AudioStreamPlayer3D
+var _flume: AudioStreamPlayer3D
 var _is_lit: bool = false
 ## Each light that wakes with the wheel: how bright before, and after.
 var _sleepers: Dictionary[Node, Vector2] = {}
@@ -129,9 +136,11 @@ func _roof() -> void:
 	var rock: Cave = Cave.new()
 	rock.turned([Vector2(21.6, 10.6), Vector2(21.0, 13.2), Vector2(18.0, 15.4), Vector2(11, 16.6),
 			Vector2(0.4, 17.0)], 2.3, [], Vector3(9.4, 6.6, 2.1))
-	rock.turned([Vector2(16.55, LOW - 0.1), Vector2(16.6, -5.0), Vector2(17.2, -3.9)], 0.75, [
+	var well: Cave = Cave.new()
+	well.turned([Vector2(16.55, LOW - 0.1), Vector2(16.6, -5.0), Vector2(17.2, -3.9)], 0.75, [
 			Vector4(CULVERT_WAY, 1.6, LOW - 0.2, -4.0), Vector4(STAIR_WAY, 1.35, LOW - 0.2, -4.0),
 			Vector4(HOIST_WAY, 1.8, LOW - 0.2, -3.4)])
+	hew(well, 0.45, 0.8)
 	# Bedrock pushing through the masonry between the doors: angle, and how high. It is kept
 	# dark, or it is the first thing anybody looks at.
 	var bed: Cave = Cave.new()
@@ -151,7 +160,16 @@ func _roof() -> void:
 		var way: float = 1.2 + i * 0.52
 		rock.boulder(on_walk(way, 15.6 + 1.6 * sin(i * 2.1)) + Vector3.UP * (15.5 + 0.4 * sin(i * 1.3)),
 				Vector3(4.2 + sin(i * 1.7), 1.5 + 0.5 * sin(i * 2.9), 2.8), way + 0.3 * sin(i * 4.0))
-	hew(rock, 0.45, 0.8)
+	# Broken blocks of it let into the roof, or one this high is a cloudy sky. None where
+	# the flume comes in.
+	for i: int in 16:
+		var way: float = 1.35 + i * 0.36
+		var out: float = 13.6 + 2.6 * sin(i * 2.3)
+		var long: float = 2.6 + 0.9 * sin(i * 3.7)
+		rock.boulder(on_walk(way, out) + Vector3.UP * (17.4 - long * 0.4),
+				Vector3(1.5 + 0.4 * sin(i * 1.9), long, 1.2), way * 2.0, Vector2(0.12, 0.1) * sin(i * 5.1))
+	rock.dim = 0.24
+	hew(rock, 0.3, 0.8)
 	for spot: Vector3 in [Vector3(0.47, 12.2, 3.6), Vector3(-0.62, 12.4, 4.4), Vector3(2.35, 12.3, 4.0),
 			Vector3(-2.4, 12.2, 3.4), Vector3(1.45, 12.3, 3.0), Vector3(-1.5, 12.2, 3.2)]:
 		var lie: Basis = Basis(Vector3.UP, spot.x + PI)
@@ -231,9 +249,12 @@ func _footings() -> void:
 		stump.boulder(on_wheel(middle + Vector3(0.75, -4.2, 0)), Vector3(1.0, 0.45, 1.3),
 				WHEEL_YAW, Vector2(0, 0.1))
 		# Its head spreads to carry the whole of the pier.
-		stump.boulder(on_wheel(middle + Vector3.UP * -2.35), Vector3(2.1, 0.85, 1.65), WHEEL_YAW,
+		stump.boulder(on_wheel(middle + Vector3.UP * -2.7), Vector3(2.75, 0.8, 2.15), WHEEL_YAW,
 				Vector2(0, 0.04 * side))
+		stump.boulder(on_wheel(middle + Vector3.UP * -3.6), Vector3(2.15, 1.0, 1.65), WHEEL_YAW + 0.1,
+				Vector2(0.05, 0.0))
 		hew(stump, 0.25, 0.9)
+		(get_child(get_child_count() - 1) as GeometryInstance3D).set_instance_shader_parameter(&"drown", 0.75)
 		barrier(on_wheel(middle + Vector3.UP * -4.6), Vector3(3.0, 5.0, 2.2), axes)
 	# Fallen rock at the corners of the pool, where a square edge would show. None at the first
 	# corner: the culvert comes out there, and it would turn people into the water.
@@ -254,6 +275,7 @@ func _footings() -> void:
 
 func _doors() -> void:
 	_east = _door_bars(EAST_WAY, 22.0, 0, 4.0, 4.4)
+	_gate_light = lamp(on_walk(EAST_WAY, 19.6) + Vector3.UP * 3.4, Color("ffbf78"), 7, 0.0)
 	_grating = _door_bars(PIER_WAY, 22.0, 0, 3.2, 3.9)
 	_stair_bars = _door_bars(STAIR_WAY, 16.8, LOW, 2.7, 3.0)
 	# Chains that say which gate the wheel hauls, and which the loft does.
@@ -373,6 +395,7 @@ func restore() -> void:
 	_was_culvert = done("culvert")
 	if done("sluices"):
 		slide_gate(_east, 4.2, 0.0)
+		_gate_light.light_energy = 1.6
 		_feed_wheel()
 		_drained()
 	else:
@@ -400,8 +423,9 @@ func _light_up(apart: float) -> void:
 			_hang_lantern(LANTERNS[i], 0.0)
 	var warm: Tween = create_tween().set_parallel()
 	var time: float = maxf(0.01, apart * LANTERNS.size())
-	warm.tween_property(_gallery, "light_color", Color("ffc27a"), time)
-	warm.tween_property(_gallery, "light_energy", 6.0, time)
+	# Cooler and weaker than they are, or there is no shade left between them.
+	warm.tween_property(_gallery, "light_color", Color("b9a3b4"), time)
+	warm.tween_property(_gallery, "light_energy", 2.2, time)
 
 
 func _hang_lantern(way: float, seconds: float) -> void:
@@ -452,7 +476,9 @@ func start() -> void:
 	_wheel.restored_preview = true
 	create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT) \
 			.tween_method(_wake_lights, 0.0, 1.0, 6.0)
-	haul_gate(_east, 4.2, 6.0)
+	# It waits to be looked at. Leaving before it moves loses nothing: a saved game opens it.
+	get_tree().create_timer(GATE_WAITS, false, true).timeout.connect(haul_gate.bind(_east, 4.2, 6.0))
+	create_tween().tween_property(_gate_light, "light_energy", 3.2, 1.0).set_delay(GATE_WAITS - 0.4)
 	# The axle takes the weight, and the first water comes down the flume.
 	knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), WHEEL, 6.0, 0.6)
 	say(&"maw_bursts", on_wheel(Vector3(2, 10, 0)), 2.0, 0.7)
@@ -496,8 +522,9 @@ func _feed_wheel() -> void:
 	add_child(_stream)
 	var turning: AudioStreamPlayer3D = drone(&"wheel_turns", on_wheel(Vector3(0, 2.0, 0)), -24.0,
 			60.0, _stream)
-	create_tween().tween_property(turning, "volume_db", 7.0, 1.5)
-	drone(&"channel", to, -5.0, 30.0, _stream)
+	create_tween().tween_property(turning, "volume_db", 0.0 if done("chain") else 7.0, 1.5)
+	_groans = turning
+	_flume = drone(&"channel", to, 4.0 if done("chain") else -5.0, 40.0, _stream)
 	var flat: MeshInstance3D = chunk(_stream, (from + to) * 0.5,
 			Vector3(2.2, 0.16, from.distance_to(to)), Color("17778d"))
 	flat.basis = Basis.looking_at((to - from).normalized())
@@ -537,15 +564,19 @@ func _is_in_loft() -> bool:
 
 
 func run(delta: float) -> void:
+	if _groans and done("chain"):
+		# Water over timber on the way home, where it was timber over water.
+		_groans.volume_db = move_toward(_groans.volume_db, -2.0, delta * 6.0)
+		_flume.volume_db = move_toward(_flume.volume_db, 4.0, delta * 6.0)
 	# As the hoist brings them up into it.
 	if done("chain") and not _is_lit and here().y > -3.0:
 		_light_up(0.3)
 	# The hall wakes as the player comes out into it, so nobody misses it.
 	if done("sluices") and _stream == null and _is_in_hall():
 		start()
-		if look.at_work(player, to_global(on_walk(SLUICE_WAY + 0.35, 17.0) + Vector3.UP * 4.0),
-				to_global(WHEEL), 5.0):
-			look.then(2.0, to_global(on_walk(EAST_WAY + 0.2, 12.5) + Vector3.UP * 3.0),
+		# Three quarters on, so that it is plainly a wheel, with the water landing on it.
+		if look.at_work(player, to_global(on_wheel(WHEEL_SHOT)), to_global(WHEEL + Vector3.UP * 0.8), 6.4):
+			look.then(GATE_WAITS - 0.2, to_global(on_walk(EAST_WAY + 0.2, 12.5) + Vector3.UP * 3.0),
 					to_global(on_walk(EAST_WAY, 21.0) + Vector3.UP * 2.0))
 	if done("sluices"):
 		_turn_cradle(delta)

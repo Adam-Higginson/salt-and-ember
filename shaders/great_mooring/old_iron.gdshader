@@ -69,11 +69,12 @@ void fragment() {
 
 	if (glow > 0.001) {
 		// It shows where the iron is worn thin and in the seams of the rust, never as a flat wash.
-		float seam = smoothstep(0.048, 0.0, abs(broad - 0.5 + (mid - 0.5) * 0.4));
-		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+		// Broad and soft: fine sparks of it break up the shape of the link.
+		float seam = smoothstep(0.16, 0.0, abs(broad - 0.5));
+		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 		float breath = 0.9 + 0.1 * sin(TIME * TAU / 3.2 - at.y * 0.4 + seed * 6.0);
 		EMISSION += mix(vec3(0.9, 0.2, 0.03), vec3(1.0, 0.42, 0.1), seam)
-				* glow * breath * (0.02 + 0.07 * broad * broad + 1.0 * seam * smoothstep(0.42, 0.62, fine + mid * 0.3) + 0.06 * edge);
+				* glow * breath * (0.02 + 0.16 * seam * seam + 0.42 * edge);
 	}
 
 	if (split > 0.001) {

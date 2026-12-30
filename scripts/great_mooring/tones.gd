@@ -13,6 +13,10 @@ const LEVELS: Dictionary[StringName, Vector2] = {
 	&"dread": Vector2(SILENT, -14.0),
 	&"drips": Vector2(-14.0, -10.0),
 }
+## The chain's own note, felt before it is heard and nearer in every room.
+const CHAIN: Dictionary[String, float] = {
+	"falls": -30.0, "mill": -25.0, "sluices": -22.0, "crossing": -19.0, "nest": -17.0, "chamber": -13.0,
+}
 
 ## Where everything that happens in here is played, so that the rock answers it.
 const CAVERN: StringName = &"MooringCavern"
@@ -20,6 +24,7 @@ const CAVERN: StringName = &"MooringCavern"
 var _ceiling: AudioEffectHardLimiter
 var _echo: AudioEffectReverb
 var _layers: Dictionary[StringName, AudioStreamPlayer] = {}
+var _chain: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -50,6 +55,33 @@ func _ready() -> void:
 		add_child(layer)
 		layer.play()
 		_layers[title] = layer
+	_chain = AudioStreamPlayer.new()
+	_chain.stream = _chain_note()
+	_chain.bus = &"Ambience"
+	_chain.volume_db = SILENT
+	add_child(_chain)
+	_chain.play()
+
+
+# The same note as [ChainHum], with two more over it that a small speaker can play.
+func _chain_note() -> AudioStreamWAV:
+	var rate: int = 11025
+	var seconds: float = 1.6
+	var count: int = int(rate * seconds)
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(count * 2)
+	for i: int in count:
+		var t: float = float(i) / rate
+		var level: float = ChainHum.sample(t, seconds, 55.0) * 0.8 \
+				+ (0.6 + 0.4 * sin(TAU * t / seconds)) * (0.12 * sin(TAU * 165.0 * t) + 0.07 * sin(TAU * 220.0 * t))
+		data.encode_s16(i * 2, roundi(clampf(level, -1.0, 1.0) * 32767.0))
+	var note: AudioStreamWAV = AudioStreamWAV.new()
+	note.format = AudioStreamWAV.FORMAT_16_BITS
+	note.mix_rate = rate
+	note.data = data
+	note.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	note.loop_end = count
+	return note
 
 
 func _exit_tree() -> void:
@@ -62,8 +94,13 @@ func _exit_tree() -> void:
 
 
 ## [param deep] is 0 in the high rooms and 1 at the bottom. A [param hushed]
-## room holds its breath.
-func breathe(delta: float, deep: float, hushed: bool) -> void:
+## room holds its breath. Once the chain is [param awake] it sings for itself, and the
+## air is lighter for it.
+func breathe(delta: float, deep: float, hushed: bool, space: String = "", awake: bool = false) -> void:
+	var hum: float = SILENT
+	if CHAIN.has(space) and not hushed and not awake:
+		hum = CHAIN[space]
+	_chain.volume_db = move_toward(_chain.volume_db, hum, (EASE * 5.0 if hushed else 8.0) * delta)
 	# The lower, the bigger the rock sounds.
 	_echo.room_size = lerpf(0.72, 0.9, deep)
 	_echo.wet = 0.08 if hushed else lerpf(0.18, 0.28, deep)
@@ -71,6 +108,8 @@ func breathe(delta: float, deep: float, hushed: bool) -> void:
 		var levels: Vector2 = LEVELS[title]
 		var goal: float = SILENT if hushed else linear_to_db(
 				lerpf(db_to_linear(levels.x), db_to_linear(levels.y), deep))
+		if awake and not hushed:
+			goal += 5.0 if title == &"drips" else -6.0
 		var pace: float = EASE * (5.0 if hushed else 1.0)
 		var layer: AudioStreamPlayer = _layers[title]
 		layer.volume_db = move_toward(layer.volume_db, goal, pace * delta)

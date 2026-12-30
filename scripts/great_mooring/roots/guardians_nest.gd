@@ -7,6 +7,7 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 ## Maw is at local -Z.
 
 ## The jet's own colour, so that danger never looks like a ring to hook.
+const MAW_DRIBBLE: Shader = preload("res://shaders/great_mooring/maw_dribble.gdshader")
 const MAW_TELL: Shader = preload("res://shaders/great_mooring/maw_tell.gdshader")
 const WARNING: Color = Color("9fe8ff")
 const MAW_JET: Shader = preload("res://shaders/great_mooring/maw_jet.gdshader")
@@ -20,6 +21,11 @@ const WAY_IN: Vector3 = Vector3(4.5, 0, 11.6)
 const WAY_OUT: Vector3 = Vector3(8.8, 0, -11.5)
 const SPOUT: Vector3 = Vector3(0, 4.4, -0.4)
 const RADIUS: float = 1.95
+## What the face tips back on, and how far it goes: up and back in metres, and its tilt.
+const JAW: Vector3 = Vector3(0, 4.0, -1.6)
+const DRAWN: Vector3 = Vector3(0, 0.24, -0.3)
+const TILT: float = -0.13
+const GLARE: float = 9.0
 const TELL: float = 1.6
 const BURST: float = 0.4
 const LIFT_TIME: float = 2.2
@@ -29,6 +35,9 @@ const LOOSE: float = 0.45
 const PASSES_IN: float = 1.7
 
 var _teeth: StaticBody3D
+## The stone face, hung so that it can draw back before it spits.
+var _face: Node3D
+var _glare: SpotLight3D
 var _bait: Node3D
 var _sluices: Array[Waterfall] = []
 var _shot: int = -1
@@ -81,6 +90,7 @@ func build() -> void:
 		_lamp(Vector3(9 * s, 2, 12.4), 7)
 	# Its eyes light the floor in front of it, and the rock behind is barely there.
 	var glare: SpotLight3D = SpotLight3D.new()
+	_glare = glare
 	add_child(glare)
 	glare.position = Vector3(0, 6.2, 0.8)
 	glare.basis = Basis.looking_at(Vector3(0, 0, 7.5) - glare.position)
@@ -142,12 +152,12 @@ func _stair() -> void:
 	rock.square = 7.0
 	for along: float in [0.22, 0.5, 0.78]:
 		var over: Vector3 = Vector3(11.2, -1, 93.5).lerp(Vector3(11.2, -9, 103.9), along)
-		rock.boulder(back * inside(over + Vector3(0.2 * sin(along * 9.0), 6.1, 0)), Vector3(2.3, 1.0, 1.2),
+		rock.boulder(back * inside(over + Vector3(0.2 * sin(along * 9.0), 6.1, 0)), Vector3(3.4, 1.15, 1.2 + 0.35 * sin(along * 31.0)),
 				0.2 * sin(along * 11.0), Vector2(0.2, 0.12 * sin(along * 17.0)))
 		# Each springs from a shoulder in either wall.
 		for side: float in [-1.0, 1.0]:
-			rock.boulder(back * inside(over + Vector3(side * 1.75, 4.9 + 0.25 * sin(along * 23.0 + side), 0.1)),
-					Vector3(0.7, 1.4, 1.0), 0.2 * side, Vector2(0.1, side * -0.35))
+			rock.boulder(back * inside(over + Vector3(side * 2.35, 5.4 + 0.5 * sin(along * 23.0 + side), 0.25 * side)),
+					Vector3(1.25, 2.1, 1.1 + 0.4 * sin(along * 13.0 + side)), 0.2 * side, Vector2(0.1, side * -0.35))
 	rock.square = 3.5
 	# Ribs of it leaning in from both sides, so that it is a crack and not a corridor.
 	for i: int in 8:
@@ -156,10 +166,10 @@ func _stair() -> void:
 		rock.boulder(back * inside(beside + Vector3(side * 2.15, 2.6, 0)),
 				Vector3(0.55, 2.4, 0.9 + 0.3 * sin(i * 2.9)), 0.3 * sin(i * 1.7), Vector2(0.2, side * 0.12))
 	rock.dim = 0.75
-	hew(rock, 0.15, 0.9)
+	hew(rock, 0.2, 0.3)
 	# One small flame a long way down.
 	_lamp(inside(Vector3(12.3, -5.6, 105.2)), 6.5, 1.3)
-	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("4a62a0"), 8, 0.75)
+	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5a78b8"), 9, 1.5)
 	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.8)
 
 
@@ -310,7 +320,9 @@ func _spillways() -> void:
 			block(PLATES[i] + Vector3(side * 1.05, 0, 0), Vector3(0.26, 0.1, 2.36), SLATE)
 			block(PLATES[i] + Vector3(0, 0, side * 1.05), Vector3(1.84, 0.1, 0.26), SLATE)
 		var plate_at: Vector3 = PLATES[i] + Vector3.UP * 0.072
-		if not fit(MODEL_PLATE, plate_at, Vector3(1.8, 0.09, 1.8)):
+		var cast: Node3D = fit(MODEL_PLATE, plate_at, Vector3(1.8, 0.09, 1.8))
+		_age(cast)
+		if not cast:
 			block(PLATES[i], Vector3(1.8, 0.076, 1.8), GOLD)
 		var water: Waterfall = Waterfall.new()
 		water.position = hook + Vector3(0, 0.3, -0.1)
@@ -322,8 +334,11 @@ func _spillways() -> void:
 
 func _maw() -> void:
 	# Anglerfish-shaped stone pressure housing, pierced by an inspection tunnel.
-	var mask: Node3D = prop(MODEL_MAW, Vector3(0, 5.98, -0.38), Vector3(4, 8.7, 10.65),
-			-PI / 2)
+	_face = Node3D.new()
+	_face.position = JAW
+	add_child(_face)
+	var mask: Node3D = prop(MODEL_MAW, Vector3(0, 5.98, -0.38) - JAW, Vector3(4, 8.7, 10.65),
+			-PI / 2, _face)
 	var ridge: Color = Color("4b5a69")
 	if not mask:
 		relief(Vector3(0, 0, -0.66), [Vector2(-3.54, 4.05), Vector2(-3.83, 6.57),
@@ -332,10 +347,10 @@ func _maw() -> void:
 			Vector2(0.4, 3.97)], 3.9, SLATE)
 	relief(Vector3(0, 0, -0.43), [Vector2(-2.65, 3.78), Vector2(-2.31, 4.19),
 		Vector2(0, 4.27), Vector2(2.25, 4.19), Vector2(2.54, 3.75), Vector2(0, 3.89)], 2, DARK)
-	drum(SPOUT, 0.48, 1.4, IRON, Vector3.BACK)
+	drum(SPOUT - JAW, 0.48, 1.4, IRON, Vector3.BACK, _face)
 	# Dark iron: a gold ring here would look like one to hook.
-	hoop(SPOUT + Vector3.BACK * 0.7, 0.52, 0.2, IRON, Vector3.BACK)
-	drum(SPOUT + Vector3.BACK * 0.72, 0.35, 0.04, Color("11161c"), Vector3.BACK)
+	hoop(SPOUT - JAW + Vector3.BACK * 0.7, 0.52, 0.2, IRON, Vector3.BACK, _face)
+	drum(SPOUT - JAW + Vector3.BACK * 0.72, 0.35, 0.04, Color("11161c"), Vector3.BACK, _face)
 	for s: float in [-1, 1]:
 		var cheek: MeshInstance3D = relief(Vector3(0, 0, -0.55), [Vector2(s * 2.13, -1), Vector2(s * 2.1, 3.48),
 			Vector2(s * 2.36, 4.16), Vector2(s * 3.51, 5.52), Vector2(s * 3.15, 2.6),
@@ -359,6 +374,9 @@ func _maw() -> void:
 			Vector2(0.13, 0.31), Vector2(0.14, -0.21), Vector2(0, -0.67),
 			Vector2(-0.14, -0.21), Vector2(-0.13, 0.31)], 0.14, GLOW)
 		_eyes.append(pupil)
+		remove_child(pupil)
+		_face.add_child(pupil)
+		pupil.position -= JAW
 	if not mask:
 		# Overlapping fins rise from the left cheek and continue across the brow.
 		for i: int in 5:
@@ -438,6 +456,20 @@ func _shaft(at: Vector3, size: Vector3, tint: Color, turn: Basis = Basis.IDENTIT
 		_weather(fit(MODEL_WALL, at + turn.y * offset, Vector3(pitch + 0.08, size.x, size.z), axis))
 
 
+# Brass this far down has gone brown.
+func _age(cast: Node3D) -> void:
+	if cast == null:
+		return
+	for child: Node in cast.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		var bright: BaseMaterial3D = mesh.get_active_material(0) as BaseMaterial3D
+		if bright:
+			var old: BaseMaterial3D = bright.duplicate() as BaseMaterial3D
+			old.albedo_color = Color(0.85, 0.7, 0.55)
+			old.roughness = 0.62
+			mesh.material_override = old
+
+
 # The shared masonry is painted blue. These stand against warm rock.
 func _weather(course: Node3D) -> void:
 	if course == null:
@@ -471,13 +503,15 @@ func _pressure() -> void:
 	sheet.size = Vector2.ONE * RADIUS * 2.3
 	_shape(_tell, sheet, _danger)
 	var thread: CylinderMesh = CylinderMesh.new()
-	thread.top_radius = 0.02
-	thread.bottom_radius = 0.02
+	thread.top_radius = 0.09
+	thread.bottom_radius = 0.05
+	thread.cap_top = false
+	thread.cap_bottom = false
 	thread.height = 1.0
-	var faint: StandardMaterial3D = _glass(0.5)
-	faint.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	faint.distance_fade_min_distance = 1.5
-	faint.distance_fade_max_distance = 5.0
+	var faint: ShaderMaterial = ShaderMaterial.new()
+	faint.shader = MAW_DRIBBLE
+	faint.set_shader_parameter(&"noise",
+			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
 	_beam = _shape(self, thread, faint)
 	var rope: CylinderMesh = CylinderMesh.new()
 	rope.bottom_radius = 0.18
@@ -687,6 +721,17 @@ func _pulse(delta: float) -> void:
 
 func _fill(share: float) -> void:
 	_danger.set_shader_parameter(&"share", share)
+	# Slowly at first, and held for the last of it.
+	_draw_back(smoothstep(0.0, 0.88, share))
+
+
+# How far back the face has drawn: 1 is about to spit, and below 0 is flung forward.
+func _draw_back(much: float) -> void:
+	_face.position = JAW + DRAWN * much
+	_face.rotation.x = TILT * much
+	for eye: MeshInstance3D in _eyes:
+		eye.scale.y = lerpf(1.0, 0.45, clampf(much, 0.0, 1.0))
+	_glare.light_energy = GLARE * lerpf(1.0, 1.9, clampf(much, 0.0, 1.0))
 
 
 func _fade(water: MeshInstance3D, strength: float) -> void:
@@ -695,6 +740,9 @@ func _fade(water: MeshInstance3D, strength: float) -> void:
 
 func _blast() -> void:
 	_filling.stop()
+	var spits: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	spits.tween_method(_draw_back, 1.0, -0.7, 0.05)
+	spits.tween_method(_draw_back, -0.7, 0.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	say(&"maw_bursts", _impact, 6.0, randf_range(0.92, 1.06))
 	_tell.hide()
 	_beam.hide()
@@ -717,6 +765,8 @@ func _blast() -> void:
 
 func _clear() -> void:
 	_filling.stop()
+	if _warning > 0.0:
+		create_tween().tween_method(_draw_back, smoothstep(0.0, 0.88, 1.0 - _warning / TELL), 0.0, 0.5)
 	mark("nest")
 	_tell.hide()
 	_beam.hide()
@@ -728,7 +778,12 @@ func _clear() -> void:
 		ring.set_lit(false)
 	var opening: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
 			.set_trans(Tween.TRANS_SINE)
-	opening.tween_property(_teeth, "position:y", 4.2, LIFT_TIME)
+	# They give, stick, and then come: and drop back a little on to the pawl.
+	var rests: float = _teeth.position.y
+	opening.tween_property(_teeth, "position:y", rests + 0.12, 0.12)
+	opening.tween_interval(0.2)
+	opening.tween_property(_teeth, "position:y", 4.3, LIFT_TIME - 0.5)
+	opening.tween_property(_teeth, "position:y", 4.2, 0.18)
 	say(&"teeth_rise", SPOUT, 8.0)
 	get_tree().create_timer(LIFT_TIME, false, true).timeout.connect(knock.bind(
 			preload("res://assets/audio/combat/impactMetal_heavy_001.ogg"), SPOUT, 9.0, 0.5))

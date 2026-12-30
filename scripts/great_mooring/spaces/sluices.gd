@@ -19,6 +19,10 @@ const CHANNEL: Vector2 = Vector2(-1.1, 13.9)
 ## Where a pawl rests on its wheel's rim, over the wheel's foot, and how far up it lifts.
 const PAWL: float = 1.42
 const LIFTS: float = 0.65
+const GRIND: AudioStream = preload("res://assets/audio/ship/hull_creak_3.ogg")
+const THUD: AudioStream = preload("res://assets/audio/ship/door_knock_2.ogg")
+const LATCH: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_001.ogg")
+const GURGLE: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 const FLAGS: Color = Color("3a4250")
 const PLANK: Color = Color("4a3a2e")
 
@@ -108,6 +112,7 @@ func build() -> void:
 		_falls.append(fall)
 		_lips.append(fall.position.y)
 		_rush.append(drone(&"channel", at + Vector3.UP, QUIET, 34.0))
+		_rush[i].pitch_scale = [0.95, 1.07][i]
 		var leaf: Node3D = Node3D.new()
 		leaf.position = at + Vector3(0, GATE, 0.35)
 		add_child(leaf)
@@ -123,6 +128,10 @@ func build() -> void:
 		_leaves.append(leaf)
 		for side: float in [-1.0, 1.0]:
 			block(at + Vector3(side * 1.5, 4.2, 0.1), Vector3(0.3, 8.4, 0.5), END)
+			for up: float in [0.5, 2.6, 5.2]:
+				block(at + Vector3(side * 1.5, up, 0.1), Vector3(0.36, 0.2, 0.56), IRON)
+				for rivet: float in [-0.09, 0.09]:
+					drum(at + Vector3(side * 1.5 + rivet, up, 0.385), 0.035, 0.04, OLD_BRASS, Vector3.BACK)
 		# The mouth behind the gate, boarded up above it.
 		block(at + Vector3(0, 4.6, -0.6), Vector3(2.7, 1.4, 0.9), DARK)
 		block(at + Vector3(0, 1.9, -0.5), Vector3(2.8, 3.8, 0.5), DARK)
@@ -138,12 +147,8 @@ func build() -> void:
 		weep.position = at + Vector3(0, GATE - 0.95, 0.5)
 		add_child(weep)
 		var x: float = 0.7 if i == 0 else -0.6
-		var thread: Waterfall = Waterfall.new()
-		weep.add_child(thread)
-		thread.build([Vector2(x, -0.1), Vector2(x, 0.0), Vector2(x, 0.12)], 0.0, GATE - 1.05, 0.045, 31 + i)
-		# Too little of it to raise a mist.
-		for part: Node in thread.get_children():
-			(part as Node3D).visible = part.name == &"Curtains"
+		weep.add_child(_drips(Vector3(x, 0, 0)))
+		weep.add_child(_drips(Vector3(-x * 0.55, 0, 0.02)))
 		_weeps.append(weep)
 		_wheel(WHEELS[i])
 		# A chain from each wheel to the gate it moves. The right one has two.
@@ -155,6 +160,33 @@ func build() -> void:
 	_lamp(Vector3(-1.9, 9.0, 7.1), 8)
 	_lamp(Vector3(1.9, 9.0, 7.1), 8)
 	_show(0.0)
+
+
+# What gets past a shut gate: a drop at a time.
+func _drips(at: Vector3) -> GPUParticles3D:
+	var drips: GPUParticles3D = GPUParticles3D.new()
+	drips.position = at
+	drips.amount = 4
+	drips.lifetime = sqrt(2.0 * (GATE - 1.05) / 9.8)
+	drips.randomness = 0.8
+	drips.visibility_aabb = AABB(Vector3(-0.5, -GATE, -0.5), Vector3(1, GATE + 0.5, 1))
+	var way: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	way.emission_box_extents = Vector3(0.12, 0.0, 0.01)
+	way.gravity = Vector3(0, -9.8, 0)
+	way.scale_min = 0.6
+	drips.process_material = way
+	var look: StandardMaterial3D = StandardMaterial3D.new()
+	look.albedo_color = Color("7fa3b4")
+	look.roughness = 0.15
+	var drop: SphereMesh = SphereMesh.new()
+	drop.radius = 0.014
+	drop.height = 0.085
+	drop.radial_segments = 6
+	drop.rings = 4
+	drop.material = look
+	drips.draw_pass_1 = drop
+	return drips
 
 
 # Up from a wheel, over two brass sheaves and down to a gate.
@@ -208,6 +240,10 @@ func _wheel(at: Vector3) -> void:
 	drum(Vector3.ZERO, 0.075, 0.09, GOLD, Vector3.BACK, hand)
 	drum(at + Vector3(0, HandsOn.HUB, 0.2), 0.04, 0.2, IRON, Vector3.BACK)
 	block(at + Vector3(0, 0.82, 0.05), Vector3(0.26, 0.3, 0.24), END)
+	for side: float in [-1.0, 1.0]:
+		block(at + Vector3(side * 0.1, 0.83, 0.05), Vector3(0.05, 0.33, 0.28), IRON)
+		drum(at + Vector3(side * 0.1, 0.9, 0.195), 0.018, 0.02, OLD_BRASS, Vector3.BACK)
+	drum(at + Vector3(0, 1.0, 0.0), 0.1, 0.07, OLD_BRASS, Vector3.BACK)
 	_hands.append(hand)
 	# The pawl that bites the wheel until the plate goes down.
 	var pawl: Node3D = Node3D.new()
@@ -228,7 +264,7 @@ func _wheel(at: Vector3) -> void:
 	# A brass strip in the floor from the plate to the wheel.
 	var end: Vector3 = at + Vector3(0, 0.02, 0.3)
 	var strip: BoxMesh = BoxMesh.new()
-	strip.size = Vector3(0.12, 0.03, PLATE.distance_to(end))
+	strip.size = Vector3(0.07, 0.02, PLATE.distance_to(end))
 	strip.material = _strip
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = strip
@@ -236,7 +272,11 @@ func _wheel(at: Vector3) -> void:
 	add_child(view)
 	# It lies in a groove cut for it.
 	for side: float in [-1.0, 1.0]:
-		block(view.position + view.basis.x * side * 0.12, Vector3(0.1, 0.045, strip.size.z), DARK, view.basis)
+		block(view.position + view.basis.x * side * 0.085, Vector3(0.1, 0.05, strip.size.z), DARK, view.basis)
+	# Laid in lengths, with a worn joint between them.
+	for i: int in range(1, int(strip.size.z / 0.55)):
+		block(view.position + view.basis.z * (i * 0.55 - strip.size.z * 0.5), Vector3(0.1, 0.05, 0.05), IRON,
+				view.basis)
 	_signs.append(lamp(at + Vector3(0, 2.2, 0.9), GLOW, 3.5, 0.0))
 
 
@@ -301,7 +341,7 @@ func _set_free(free: bool) -> void:
 		create_tween().tween_property(_pawls[i], "position:y",
 				WHEELS[i].y + PAWL + (LIFTS if free else 0.0), 0.18)
 		create_tween().tween_property(_signs[i], "light_energy", 2.0 if free else 0.0, 0.2)
-	create_tween().tween_property(_strip, "emission_energy_multiplier", 0.75 if free else 0.0, 0.2)
+	create_tween().tween_property(_strip, "emission_energy_multiplier", 0.3 if free else 0.0, 0.2)
 	say(&"stone_plate", PLATE, -1.0, 1.0 if free else 0.85)
 
 
@@ -341,8 +381,22 @@ func _turn(i: int) -> void:
 
 # The gates go with the wheel.
 func _spill(i: int, seconds: float) -> void:
-	say(&"valve", WHEELS[i], -5.0, 0.95 + 0.1 * i)
+	say(&"valve", WHEELS[i], 3.0, 0.95 + 0.1 * i, 0.1)
+	# The gates it moves grind in their frames.
+	for gate: int in i + 1:
+		knock(GRIND, SPILL[gate] + Vector3.UP * GATE, 0.0, 0.62 + 0.1 * gate)
+	if not pouring[0] and not pouring[1]:
+		get_tree().create_timer(seconds, false, true).timeout.connect(_shut_fast)
 	_show(seconds)
+
+
+# Both down on their sills at once, which no single gate sounds like, and the last of the
+# water goes away under the floor.
+func _shut_fast() -> void:
+	for gate: int in 2:
+		knock(THUD, SPILL[gate] + Vector3.UP, 6.0, 0.46 + 0.05 * gate)
+	knock(LATCH, PLATE + Vector3.FORWARD * 5.0, 3.0, 0.7)
+	knock(GURGLE, SPILL[0] + Vector3.BACK * 6.0, 2.0, 0.5)
 
 
 func _show(seconds: float) -> void:

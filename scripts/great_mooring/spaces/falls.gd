@@ -9,6 +9,9 @@ const TOP: Vector3 = Vector3(-12, 10.4, 41)
 const FOOT: Vector3 = Vector3(-12, 6, 49.4)
 
 
+var _roar: AudioStreamPlayer3D
+
+
 func build() -> void:
 	var mouth: Cave = cave("mouth", "n")
 	# A broken lip hangs over the water, and two rocks stand in the spray.
@@ -27,6 +30,10 @@ func build() -> void:
 	mouth.boulder(here * Vector3(-14.7, 10.6, 30.9), Vector3(0.8, 0.7, 0.7), 0.5, Vector2(0.2, 0.1))
 	mouth.boulder(here * Vector3(-9.2, 10.5, 30.8), Vector3(0.6, 0.45, 0.6), 1.9, Vector2(0.1, -0.2))
 	hew(mouth, 0.85, 0.9)
+	# Weed hanging off the brow, so that its edge isn't a cut one.
+	for i: int in 7:
+		moss(Vector3(-14.6 + i * 0.86, 12.75 + 0.2 * sin(i * 2.9), 32.35 + 0.15 * sin(i * 1.7)),
+				0.7 + 0.25 * sin(i * 3.3), 0.7 + 0.35 * sin(i * 2.1))
 	ferns([Vector4(-14.7, 10.4, 31.5, 1.5), Vector4(-14.2, 10.4, 32.3, 0.8), Vector4(-14.8, 10.4, 33.0, 0.5),
 			Vector4(-9.3, 10.4, 34.6, 1.3), Vector4(-9.5, 10.4, 35.5, 0.6)])
 	var rock: Cave = cave("falls", "", true, true, [10.4])
@@ -51,14 +58,22 @@ func build() -> void:
 	rock.boulder(back * Vector3(3.2, 11.5, 45.8), Vector3(0.9, 0.55, 0.6), 2.1, Vector2(-0.1, 0.2))
 	# Broken rock round the crack the daylight comes through.
 	var crack: Vector3 = back * rock.surface(Vector3(-0.5, 20, 42.6))
-	for i: int in 9:
-		var way: float = TAU * i / 9.0 + 0.25 * sin(i * 2.9)
-		var size: float = 0.45 + 0.2 * sin(i * 3.7)
-		rock.boulder(crack + Vector3(cos(way) * (1.15 + 0.15 * sin(i * 5.1)), -0.12 + 0.1 * sin(i * 1.9),
-				sin(way) * (0.85 + 0.12 * sin(i * 4.3))), Vector3(size * 1.2, size * 0.8, size), way,
+	for i: int in 14:
+		var way: float = TAU * i / 14.0 + 0.3 * sin(i * 2.9)
+		var size: float = 0.34 + 0.16 * sin(i * 3.7)
+		rock.boulder(crack + Vector3(cos(way) * (1.42 + 0.22 * sin(i * 5.1)), -0.12 + 0.1 * sin(i * 1.9),
+				sin(way) * (1.08 + 0.18 * sin(i * 4.3))), Vector3(size * 1.2, size * 0.8, size), way,
 				Vector2(0.3 * sin(i * 2.3), 0.3 * sin(i * 3.1)))
 	# The stone the shutter's passage was cut through, standing proud of the wall.
-	rock.arch(back * Vector3(-4, 6, 51.6), Vector3.RIGHT, 2.75, 5.0, 0.7)
+	# By itself, so that it can clear when the camera comes round it.
+	var jambs: Cave = Cave.new()
+	jambs.into = rock.into
+	jambs.arch(back * Vector3(-4, 6, 51.6), Vector3.RIGHT, 2.75, 5.0, 0.7)
+	hew(jambs, 0.4, 0.8)
+	var frame: GeometryInstance3D = get_child(get_child_count() - 1) as GeometryInstance3D
+	frame.visibility_range_begin = 3.4
+	frame.visibility_range_begin_margin = 0.8
+	frame.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	hew(rock, 0.4, 0.8)
 	ferns([Vector4(-9.0, 6, 41.8, 0.6), Vector4(2.4, 6, 43.0, 1.5), Vector4(1.6, 6, 42.2, 0.8), Vector4(-5.6, 6, 43.4, 0.7),
 			Vector4(2.8, 6, 48.4, 0.9),
@@ -71,7 +86,7 @@ func build() -> void:
 	_water()
 	_spring(rock)
 	_light()
-	drone(&"fall", Vector3(-12, 11.6, 31), 0.0, 34.0)
+	_roar = drone(&"fall", Vector3(-12, 11.6, 31), 0.0, 34.0)
 
 
 # Boulders along the drop, so nobody walks off the stairs without meaning to.
@@ -131,7 +146,7 @@ func _spring(rock: Cave) -> void:
 	sky.shader = SKY
 	sky.set_shader_parameter(&"noise", (Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
 	sky.set_shader_parameter(&"core", Color("dff2ff"))
-	sky.set_shader_parameter(&"energy", 1.1)
+	sky.set_shader_parameter(&"energy", 0.7)
 	sky.set_shader_parameter(&"rim", Color("8fb6dc"))
 	sky.set_shader_parameter(&"lip", Color("2b3650"))
 	var quad: QuadMesh = QuadMesh.new()
@@ -142,6 +157,10 @@ func _spring(rock: Cave) -> void:
 	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hole.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), roof)
 	add_child(hole)
+	# Day on the broken edge of it, and what grows there.
+	lamp(roof + Vector3.DOWN * 0.75, Color("bcdcec"), 2.6, 1.8)
+	for hang: Vector3 in [Vector3(-1.1, -0.05, 0.5), Vector3(0.9, -0.05, 0.6), Vector3(0.2, -0.05, -0.9)]:
+		moss(roof + hang, 0.5, 0.8 + 0.3 * hang.x)
 	var foot: Vector3 = Vector3(-1.4, 6, 44.8)
 	_roof_light(roof + Vector3.UP * 0.3, foot, 0.5)
 	var ray: SpotLight3D = SpotLight3D.new()
@@ -163,6 +182,8 @@ func _light() -> void:
 	sun.spot_angle = 24.0
 	sun.shadow_enabled = true
 	lamp(Vector3(-12, 12.0, 31.6), Color("bfe9f2"), 9, 1.2)
+	# Thrown back up off the water, under the brow.
+	lamp(Vector3(-12, 11.3, 33.0), Color("8fc4d6"), 4.5, 1.5)
 	lamp(Vector3(-4, 10.0, 43), Color("5a6c9c"), 16, 1.7)
 	# On the jambs, clear of the shutter as it goes up.
 	for side: float in [-1.0, 1.0]:
@@ -173,5 +194,9 @@ func _light() -> void:
 
 
 func tick(_delta: float) -> void:
+	# On the way home the open air is heard from the shutter.
+	if done("chain"):
+		_roar.max_distance = 80.0
+		_roar.unit_size = 16.0
 	if done("chain") and here().z < 32.2:
 		left_for_home.emit()

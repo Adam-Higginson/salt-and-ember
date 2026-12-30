@@ -291,6 +291,7 @@ func _lever(at: Vector3, side: float) -> void:
 
 
 func _windlass() -> void:
+	var first: int = get_child_count()
 	if not fit(MODEL_BARREL, WINCH + Vector3.UP * CAPSTAN * 0.5, Vector3(0.95, CAPSTAN, 0.95)):
 		drum(WINCH + Vector3.UP * CAPSTAN * 0.5, 0.45, CAPSTAN, END)
 	for y: float in [0.11, CAPSTAN - 0.21]:
@@ -311,11 +312,26 @@ func _windlass() -> void:
 		drum(end, 0.07, 0.16, PATINA, Vector3.UP, _capstan)
 		drum(end + Vector3.DOWN * 0.19, HandsOn.GRIP, 0.34, PATINA, Vector3.UP, _capstan)
 		drum(end + Vector3.DOWN * 0.36, 0.03, 0.03, PATINA, Vector3.UP, _capstan)
+	# Out of the way when the camera swings through it behind whoever is leaving.
+	for part: Node in get_children().slice(first):
+		_thin(part)
 	for i: int in STEPS:
 		var light: MeshInstance3D = chunk(self, Vector3(-0.16 + i * 0.16, 0.73, 3.29),
 				Vector3(0.09, 0.09, 0.05), GLOW)
 		light.hide()
+		_thin(light)
 		_teeth.append(light)
+
+
+func _thin(part: Node) -> void:
+	var views: Array[Node] = part.find_children("*", "GeometryInstance3D", true, false)
+	views.append(part)
+	for one: Node in views:
+		var view: GeometryInstance3D = one as GeometryInstance3D
+		if view:
+			view.visibility_range_begin = 1.7
+			view.visibility_range_begin_margin = 0.7
+			view.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
 func arrived() -> void:
@@ -615,6 +631,8 @@ func _wake(animate: bool) -> void:
 		return
 	_awake = true
 	_hum.start_humming()
+	# It stays down here with the chain: the rooms above are lighter for its waking.
+	_hum.max_distance = 26.0
 	_voice.settle()
 	_shaft.light_energy = _shaft_full
 	_spill.light_energy = _spill_full
@@ -637,7 +655,7 @@ func _wake(animate: bool) -> void:
 	rising.tween_interval(0.5)
 	for light: OmniLight3D in order:
 		rising.tween_callback(_catch_lamp.bind(light))
-		rising.tween_interval(LAMP_GAP)
+		rising.tween_interval(LAMP_GAP + 0.08 * sin(light.position.x * 5.1 + light.position.y * 2.7))
 	# The warmth climbs the chain as the lanterns climb the walls.
 	for i: int in _links.size():
 		var climb: Tween = create_tween()

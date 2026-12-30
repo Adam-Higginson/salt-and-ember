@@ -21,8 +21,8 @@ var _moving: Array[AudioStreamPlayer3D] = []
 func start_lift() -> void:
 	_quiet()
 	_play(BLOCK, 0.55, -11.0, 0.74)
-	_moving.append(_play(STRAIN, 1.16, -6.0, 0.88))
-	_moving.append(_play(_chain, 2.55, -14.0, 1.09))
+	_moving.append(_play(STRAIN, 1.16, 1.0, 0.88))
+	_moving.append(_play(_chain, 2.55, -8.0, 1.09))
 
 
 func crumble() -> void:
@@ -31,8 +31,9 @@ func crumble() -> void:
 
 func latch() -> void:
 	_quiet()
-	_play(IRON, 2.32, -10.0, 1.14)
-	_play(_pawl, 2.55, -17.0, 0.91)
+	_play(IRON, 2.32, 5.0, 0.8)
+	_play(TIMBER, 2.32, 5.0, 0.55)
+	_play(_pawl, 2.55, -4.0, 0.91)
 
 
 func drop() -> void:
@@ -67,6 +68,9 @@ func _play(stream: AudioStream, height: float, db: float, pitch: float) -> Audio
 	voice.volume_db = db
 	voice.max_db = db + 2.0
 	voice.pitch_scale = pitch
+	# So that the cave answers it. The door is also opened by itself, with no cave.
+	if AudioServer.get_bus_index(&"MooringCavern") > 0:
+		voice.bus = &"MooringCavern"
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
 	voice.play()

@@ -305,7 +305,7 @@ func _physics_process(delta: float) -> void:
 		# Down in the well, half way to the air of the caves.
 		deep = 0.5
 	_tones.breathe(delta, clampf(inverse_lerp(5.5, -9.0, _player.global_position.y), 0.0, 1.0),
-			(spaces["chamber"] as Chamber).is_hushed())
+			(spaces["chamber"] as Chamber).is_hushed(), space, done("chain"))
 	var dusk: float = 1.0 if space == "falls" else 0.0
 	if not is_equal_approx(_blend, deep) or not is_equal_approx(_dusk, dusk):
 		_blend = move_toward(_blend, deep, delta / 1.6)

@@ -74,14 +74,19 @@ func slam() -> void:
 func answer() -> void:
 	_play(RUMBLE, 5.0, 0.62)
 	# Its first real crack is a while in, and it belongs with the light in the link.
-	_play(_part, 10.0, 0.7, global_position, 2.2)
-	_play(IRON_LOW, 6.0, 0.6)
+	_play(_part, 7.0, 0.7, global_position, 2.2)
+	_play(IRON_LOW, 3.0, 0.6)
 	_play(Sounds.clip(&"chain_wakes"), 9.0, 0.9, global_position, 0.4)
 
 
 ## Far up in the dark the first link shifts, as someone small looks up at it.
 func stir() -> void:
-	_play(_groan, 3.0, 0.7, global_position + Vector3.UP * 14.0, 0.5)
+	_ease_bed(BED_DB - 8.0, 0.25)
+	_play(_groan, 14.0, 0.7, global_position + Vector3.UP * 14.0, 0.5, 20.0)
+	_play(_part, 2.0, 0.55, global_position + Vector3.UP * 14.0, 2.2, 20.0)
+	get_tree().create_timer(2.6, false).timeout.connect(func() -> void:
+		if not is_hushed:
+			_ease_bed(BED_DB, 2.0))
 
 
 func settle() -> void:
@@ -90,7 +95,7 @@ func settle() -> void:
 
 
 func catch_flame(at: Vector3) -> void:
-	_play(_flame, -9.0, randf_range(1.15, 1.35), at)
+	_play(_flame, randf_range(-12.0, -6.0), randf_range(1.15, 1.35), at)
 
 
 func _ease_bed(db: float, seconds: float) -> void:
@@ -101,10 +106,10 @@ func _ease_bed(db: float, seconds: float) -> void:
 
 
 func _play(stream: AudioStream, db: float, pitch: float, at: Vector3 = global_position,
-		from: float = 0.0) -> void:
+		from: float = 0.0, near: float = 9.0) -> void:
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	voice.stream = stream
-	voice.unit_size = 9.0
+	voice.unit_size = near
 	voice.max_distance = 70.0
 	voice.volume_db = db
 	voice.max_db = db + 3.0
