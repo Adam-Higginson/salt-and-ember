@@ -11,6 +11,7 @@ const MAW_DRIBBLE: Shader = preload("res://shaders/great_mooring/maw_dribble.gds
 const MAW_TELL: Shader = preload("res://shaders/great_mooring/maw_tell.gdshader")
 const WARNING: Color = Color("9fe8ff")
 const MAW_JET: Shader = preload("res://shaders/great_mooring/maw_jet.gdshader")
+const LONG_BACK: Shader = preload("res://shaders/great_mooring/long_back.gdshader")
 const BLACK_WATER: Shader = preload("res://shaders/great_mooring/black_water.gdshader")
 const NET: Vector3 = Vector3(-5, 0, 8)
 const PAN: Vector3 = Vector3(-8, 0, 2)
@@ -178,24 +179,15 @@ func _go_by() -> void:
 	var shape: Node3D = Node3D.new()
 	shape.name = "GoneBy"
 	add_child(shape)
-	var dark: StandardMaterial3D = StandardMaterial3D.new()
-	# Black, but wet: the flame runs along its back, or it is a hole cut in the picture.
-	dark.albedo_color = Color("0b0d14")
-	dark.roughness = 0.42
-	dark.metallic_specular = 0.5
 	var along: Vector3 = (inside(Vector3(0, 0, 0)) - inside(Vector3(1, 0, 0))).normalized()
-	for part: Vector3 in [Vector3(0, 1.0, 2.3), Vector3(1.5, 1.2, 2.9), Vector3(3.2, 0.9, 2.2),
-			Vector3(4.7, 0.6, 1.3), Vector3(6.0, 0.35, 0.7)]:
-		var ball: SphereMesh = SphereMesh.new()
-		ball.radius = 1.0
-		ball.height = 2.0
-		ball.material = dark
-		var lump: MeshInstance3D = MeshInstance3D.new()
-		lump.mesh = ball
-		lump.basis = Basis.looking_at(along.cross(Vector3.UP)) \
-				* Basis.from_scale(Vector3(1.2, part.z * 0.42, 0.6))
-		lump.position = -along * part.x + Vector3.UP * part.y
-		shape.add_child(lump)
+	var body: MeshInstance3D = MeshInstance3D.new()
+	body.mesh = _long_back()
+	body.basis = Basis(-along, Vector3.UP, -along.cross(Vector3.UP))
+	var hide: ShaderMaterial = ShaderMaterial.new()
+	hide.shader = LONG_BACK
+	body.material_override = hide
+	body.extra_cull_margin = 1.0
+	shape.add_child(body)
 	shape.position = inside(Vector3(14.4, -8.0, 106.2))
 	var voice: AudioStreamPlayer3D = drone(&"deep_tone", Vector3.ZERO, -30.0, 40.0, shape)
 	voice.pitch_scale = 0.62
@@ -207,6 +199,36 @@ func _go_by() -> void:
 	var glide: Tween = create_tween()
 	glide.tween_property(shape, "position", inside(Vector3(1.0, -8.3, 106.2)), PASSES_IN)
 	glide.tween_callback(shape.queue_free)
+
+
+# One body from a blunt head, along x, to a tail that comes to nothing.
+func _long_back() -> ArrayMesh:
+	# How far along, how high its middle is, and how thick.
+	var spine: Array[Vector3] = [Vector3(-1.3, 0.75, 0.02), Vector3(-0.7, 0.85, 0.62), Vector3(0.6, 1.0, 0.98),
+			Vector3(2.0, 1.02, 1.0), Vector3(3.5, 0.8, 0.74), Vector3(5.0, 0.5, 0.42), Vector3(6.4, 0.3, 0.2),
+			Vector3(7.8, 0.2, 0.01)]
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps: int = (spine.size() - 1) * 6
+	var round_it: int = 18
+	for i: int in steps + 1:
+		var piece: int = mini(i / 6, spine.size() - 2)
+		var here_on: Vector3 = spine[piece].cubic_interpolate(spine[piece + 1], spine[maxi(piece - 1, 0)],
+				spine[mini(piece + 2, spine.size() - 1)], i / 6.0 - piece)
+		# Low ridges, so that the light breaks along it.
+		var thick: float = maxf(here_on.z, 0.01) * (1.0 + 0.035 * sin(here_on.x * 7.0))
+		for j: int in round_it + 1:
+			var turn: float = TAU * j / round_it
+			tool.set_smooth_group(0)
+			tool.add_vertex(Vector3(here_on.x, here_on.y + cos(turn) * thick, sin(turn) * thick * 0.6))
+	var row: int = round_it + 1
+	for i: int in steps:
+		for j: int in round_it:
+			var one: int = i * row + j
+			for corner: int in [one, one + row, one + 1, one + 1, one + row, one + row + 1]:
+				tool.add_index(corner)
+	tool.generate_normals()
+	return tool.commit()
 
 
 # Rock bulging down over the Maw's brow, and heaped round the walls.

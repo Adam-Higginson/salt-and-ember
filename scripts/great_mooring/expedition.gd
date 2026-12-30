@@ -300,13 +300,14 @@ func _start() -> void:
 
 func _process(_delta: float) -> void:
 	# The camera fades whoever it comes too close to. Halfway there a face is a ghost's, so down
-	# here Clem is there or not.
+	# here Clem is there or not, lantern and all.
 	var body: Node3D = _clem.get_node_or_null(^"Model") as Node3D
 	if body == null:
 		return
 	var skin: Array[Node] = body.find_children("*", "GeometryInstance3D", true, false)
 	if not skin.is_empty():
-		body.visible = (skin[0] as GeometryInstance3D).transparency < 0.01
+		body.visible = (skin[0] as GeometryInstance3D).transparency < 0.2
+		_clem_lamp.show_case(body.visible)
 
 
 func _physics_process(delta: float) -> void:

@@ -44,6 +44,13 @@ func burn(delta: float, apart: bool) -> void:
 	_light.light_energy = move_toward(_light.light_energy, APART if apart else TOGETHER, delta * 1.5)
 
 
+## Whether the lantern itself is seen. Its light stays, so the floor doesn't blink.
+func show_case(shown: bool) -> void:
+	for part: Node in get_children():
+		if part is Node3D and part != _light:
+			(part as Node3D).visible = shown
+
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(_whose):
 		return
