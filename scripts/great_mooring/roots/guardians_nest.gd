@@ -127,16 +127,6 @@ func _stair() -> void:
 	var rock: Cave = cave("stair", "wn", true, true, [-7.5, -6.0, -4.5, -3.0, -1.5, 0.0])
 	crag(rock, Vector3(9.6, -1.4, 91), Vector3(12.8, -1, 93.5))
 	hewn_flight(rock, inside(Vector3(11.2, -1, 93.5)), inside(Vector3(11.2, -9, 103.9)), 3.2)
-	# The edge of each step is worn pale, or from above there are no steps to see.
-	for i: int in range(1, 27):
-		var high: float = lerpf(-1.0, -9.0, (i + 0.5) / 27.0)
-		var nose: float = lerpf(93.5, 103.9, (i + 1.0) / 27.0) - 0.24
-		var gap: float = 0.7 * sin(i * 2.7)
-		for side: float in [-1.0, 1.0]:
-			var end: float = side * (1.25 + 0.1 * sin(i * 4.1 + side))
-			var from: float = gap + side * 0.14
-			block(inside(Vector3(11.2 + (from + end) * 0.5, high - 0.004, nose)),
-					Vector3(absf(end - from), 0.014, 0.05), Color("6e6862"), basis.inverse())
 	# Walls that meet the round wall of the well at its door.
 	crag(rock, Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 104.3))
 	crag(rock, Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5))
@@ -236,7 +226,7 @@ func _feeding_bowl() -> void:
 	lamp(NET + Vector3.UP * 2.4, Color("ffd9a0"), 4, 1.6)
 	# One brass pipe connects the pressure bowl to the portcullis.
 	span(PAN, PAN + Vector3.FORWARD * 3, 0.18, 0.18, OLD_BRASS)
-	span(PAN + Vector3.FORWARD * 3, Vector3(0, 0, -1), 0.18, 0.18, OLD_BRASS)
+	span(PAN + Vector3.FORWARD * 3, Vector3(-2.1, 0, -0.42), 0.18, 0.18, OLD_BRASS)
 	_bait = Node3D.new()
 	add_child(_bait)
 	# Tipped up towards the way in, so that it reads as fish from there.
@@ -295,9 +285,13 @@ func _maw() -> void:
 	hoop(SPOUT + Vector3.BACK * 0.7, 0.52, 0.2, IRON, Vector3.BACK)
 	drum(SPOUT + Vector3.BACK * 0.72, 0.35, 0.04, Color("11161c"), Vector3.BACK)
 	for s: float in [-1, 1]:
-		relief(Vector3(0, 0, -0.55), [Vector2(s * 2.13, -1), Vector2(s * 2.1, 3.48),
+		var cheek: MeshInstance3D = relief(Vector3(0, 0, -0.55), [Vector2(s * 2.13, -1), Vector2(s * 2.1, 3.48),
 			Vector2(s * 2.36, 4.16), Vector2(s * 3.51, 5.52), Vector2(s * 3.15, 2.6),
 			Vector2(s * 3.66, 1.32), Vector2(s * 3.9, -1)], 3.9, Color("343c47"))
+		cheek.material_override = Cave.material()
+		cheek.set_instance_shader_parameter(&"dim", 0.6)
+		cheek.set_instance_shader_parameter(&"growth", 0.2)
+		cheek.set_instance_shader_parameter(&"damp", 0.8)
 		var eye: Vector3 = Vector3(1.87 * s, 5.54, -0.47)
 		if mask:
 			eye = Vector3(1.8 * s, 5.53, -0.25)
