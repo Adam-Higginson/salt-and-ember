@@ -97,11 +97,11 @@ func build() -> void:
 	_gallery = hall.get_node(^"GalleryLight") as OmniLight3D
 	_gallery.light_color = Color("a79fc6")
 	_sleepers = {_gallery: Vector2(0.8, 1.6), hall.get_node(^"WheelFill"): Vector2(1.0, 3.6),
-			hall.get_node(^"Daylight"): Vector2(22, 49), hall.get_node(^"Rim"): Vector2(3, 8)}
+			hall.get_node(^"Daylight"): Vector2(38, 49), hall.get_node(^"Rim"): Vector2(3, 8)}
 	_shaft = (hall.get_node(^"Shaft") as MeshInstance3D).get_active_material(0) as ShaderMaterial
 	var under: OmniLight3D = hall.get_node(^"Pool") as OmniLight3D
-	under.light_color = Color("3f7f8c")
-	under.light_energy = 0.7
+	under.light_color = Color("3f9aa8")
+	under.light_energy = 2.4
 	under.light_specular = 0.0
 	hew(cave("to_sluices"), 0.1, 0.5)
 	ring_wall(22.0, -3.8, 14.3, 1.6, 48, STONE, [
@@ -192,12 +192,16 @@ func _roof() -> void:
 	var sun: SpotLight3D = SpotLight3D.new()
 	sun.position = Vector3(9.0, 11.5, 11.0)
 	sun.light_color = Color("ffb877")
-	_sleepers[sun] = Vector2(6, 16)
+	_sleepers[sun] = Vector2(11, 16)
 	sun.spot_range = 24.0
 	sun.spot_angle = 33.0
 	sun.light_specular = 0.2
 	add_child(sun)
 	sun.look_at_from_position(to_global(sun.position), to_global(WHEEL + Vector3.UP * 1.5))
+	# Cold light behind it, so that its rim and spokes stand out black from the entrance.
+	var behind: OmniLight3D = lamp(WHEEL + Vector3(-7.0, 3.0, -7.0), Color("6f9be0"), 17, 4.6)
+	behind.light_specular = 0.2
+	behind.light_volumetric_fog_energy = 3.0
 	_roof_light(Vector3(9.4, 17.6, 6.6), Vector3(-5.0, -2.0, 2.4), 0.42)
 	# Nothing above the crack but sky.
 	drum(Vector3(9.4, 18.4, 6.6), 3.4, 0.05, Color("fff1cf"))
@@ -429,7 +433,7 @@ func _light_up(apart: float) -> void:
 	var time: float = maxf(0.01, apart * LANTERNS.size())
 	# Cooler and weaker than they are, or there is no shade left between them.
 	warm.tween_property(_gallery, "light_color", Color("b9a3b4"), time)
-	warm.tween_property(_gallery, "light_energy", 2.2, time)
+	warm.tween_property(_gallery, "light_energy", 1.2, time)
 
 
 func _hang_lantern(way: float, seconds: float) -> void:
@@ -471,7 +475,7 @@ func _wake_lights(share: float) -> void:
 		var range_of: Vector2 = _sleepers[one]
 		(one as Light3D).light_energy = lerpf(range_of.x, range_of.y, share)
 	if _shaft:
-		_shaft.set_shader_parameter(&"energy", lerpf(0.12, 0.34, share))
+		_shaft.set_shader_parameter(&"energy", lerpf(0.24, 0.36, share))
 
 
 ## The tank is full: water down the flume, and the whole hall wakes.

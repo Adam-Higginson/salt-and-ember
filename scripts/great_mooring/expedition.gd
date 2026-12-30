@@ -55,6 +55,22 @@ const BLENDED: Array[StringName] = [
 	&"fog_density", &"volumetric_fog_density", &"volumetric_fog_albedo",
 ]
 
+## The colour of the shade in each space, and as its alpha how much light is in it. It gets
+## darker and bluer on the way down, so that what is lit stands out.
+const SHADE: Dictionary[String, Color] = {
+	"falls": Color(0.40, 0.52, 0.76, 0.24), "mill": Color(0.38, 0.42, 0.72, 0.17),
+	"sluices": Color(0.30, 0.44, 0.66, 0.18), "crossing": Color(0.26, 0.36, 0.70, 0.16),
+	"nest": Color(0.32, 0.46, 0.72, 0.30), "chamber": Color(0.42, 0.53, 0.70, 0.40),
+}
+## The colour of the mist in each, and as its alpha how thick it hangs.
+const MIST: Dictionary[String, Color] = {
+	"falls": Color(0.24, 0.34, 0.46, 0.007), "mill": Color(0.20, 0.21, 0.36, 0.006),
+	"sluices": Color(0.14, 0.26, 0.36, 0.008), "crossing": Color(0.10, 0.17, 0.38, 0.0035),
+	"nest": Color(0.07, 0.14, 0.26, 0.003), "chamber": Color(0.09, 0.15, 0.24, 0.0022),
+}
+## The shade once the chain is awake.
+const EVENING: Color = Color(0.62, 0.50, 0.58, 0.24)
+
 ## Turn off to start from the waterfall and replace the trial checkpoint.
 @export var resume_trial: bool = true
 ## Start in this space for testing, with what comes before it done. Leaves the
@@ -75,8 +91,8 @@ var hoist: Hoist
 var _clem_lamp: ClemLamp
 var door: Door
 var _blend: float = 0.0
-## How far the air is the falls cave's own: dusk between the daylight and the door.
-var _dusk: float = 0.0
+var _shade: Color = SHADE["falls"]
+var _mist: Color = MIST["falls"]
 var _action: Label
 var _title: Label
 var _title_time: float = 4.0
@@ -275,7 +291,8 @@ func _start() -> void:
 	if preview == "saved":
 		spaces["chamber"].set(&"has_looked", space == "chamber")
 	_blend = 1.0 if space in DEEP else 0.0
-	_dusk = 1.0 if space == "falls" else 0.0
+	_shade = _shade_here()
+	_mist = MIST[space]
 	_show_near()
 	_tint()
 	current.arrived()
@@ -306,10 +323,13 @@ func _physics_process(delta: float) -> void:
 		deep = 0.5
 	_tones.breathe(delta, clampf(inverse_lerp(5.5, -9.0, _player.global_position.y), 0.0, 1.0),
 			(spaces["chamber"] as Chamber).is_hushed(), space, done("chain"))
-	var dusk: float = 1.0 if space == "falls" else 0.0
-	if not is_equal_approx(_blend, deep) or not is_equal_approx(_dusk, dusk):
+	var shade: Color = _shade_here()
+	if not is_equal_approx(_blend, deep) or not _shade.is_equal_approx(shade) \
+			or not _mist.is_equal_approx(MIST[space]):
 		_blend = move_toward(_blend, deep, delta / 1.6)
-		_dusk = move_toward(_dusk, dusk, delta / 1.6)
+		var share: float = 1.0 - exp(-delta * 2.2)
+		_shade = _shade.lerp(shade, share)
+		_mist = _mist.lerp(MIST[space], share)
 		_tint()
 	_show_near()
 	if Input.is_action_just_pressed(&"quick_load") and not checkpoint_path.is_empty():
@@ -414,8 +434,15 @@ func _tint() -> void:
 		_air.environment.set(key, lerp(from, to, _blend))
 	var air: Environment = _air.environment
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	air.ambient_light_color = air.ambient_light_color.lerp(Color(0.45, 0.52, 0.75), _dusk)
-	air.ambient_light_energy = lerpf(air.ambient_light_energy, 0.36, _dusk)
+	air.ambient_light_color = Color(_shade, 1.0)
+	air.ambient_light_energy = _shade.a
+	air.fog_light_color = Color(_mist, 1.0)
+	air.volumetric_fog_density = _mist.a
+
+
+func _shade_here() -> Color:
+	var shade: Color = SHADE[space]
+	return shade.lerp(EVENING, 0.6) if done("chain") and space not in DEEP else shade
 
 
 func finish() -> void:

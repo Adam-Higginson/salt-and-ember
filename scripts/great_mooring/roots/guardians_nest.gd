@@ -98,8 +98,9 @@ func build() -> void:
 	glare.light_energy = 9.0
 	glare.spot_range = 15.0
 	glare.spot_angle = 42.0
+	glare.light_volumetric_fog_energy = 1.0
 	glare.shadow_enabled = true
-	lamp(Vector3(0, 8.5, 4.5), Color("6f7fae"), 15, 1.7)
+	lamp(Vector3(0, 8.5, 4.5), Color("5c7fc8"), 15, 1.9)
 	lamp(Vector3(7, 4.5, 3.2), Color("a9b8d6"), 7, 1.5)
 	lamp(WAY_OUT + Vector3(-1, 3, 0), Color("ffb76e"), 7, 1.4)
 	# One seen through the teeth as they lift, and one at the way on.
@@ -379,7 +380,10 @@ func _maw() -> void:
 					[Vector2(-0.46, -0.53), Vector2(-0.84, 0.73), Vector2(-1.73, 1.63),
 					Vector2(-0.74, 1.44), Vector2(0.94, 0.04), Vector2(0.83, -0.48)], 2.54, DARK)
 		moss(Vector3(-0.64, 7.1, -0.58), 1.8, 0.48)
-	lamp(Vector3(0, 6.3, 2), Color("ffc486"), 11, 2.1)
+	# Cold, and from the water below it, so that the eyes are the one warm thing in the face.
+	lamp(Vector3(0, 6.3, 2.6), Color("7ba6d8"), 9, 1.3)
+	lamp(Vector3(0, 0.9, 2.4), Color("39b7c4"), 8, 3.0)
+	(get_child(-1) as OmniLight3D).light_specular = 0.15
 	_teeth = StaticBody3D.new()
 	add_child(_teeth)
 	var box: BoxShape3D = BoxShape3D.new()

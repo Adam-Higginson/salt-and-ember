@@ -140,7 +140,9 @@ func build() -> void:
 			block(at + Vector3(-0.8 + j * 0.75, LIP - 0.4 - runs * 0.5, -0.24), Vector3(0.12 + j * 0.06, runs, 0.02), SLATE)
 		block(at + Vector3(0, LIP - 0.2, -0.05), Vector3(2.8, 0.36, 0.7), END)
 		block(at + Vector3(0, 5.9, -0.1), Vector3(2.7, 1.2, 0.2), PLANK)
-		var spray: OmniLight3D = lamp(at + Vector3(0, 1.6, 1.4), Color("7fd0d8"), 5.5, 2.4)
+		var spray: OmniLight3D = lamp(at + Vector3(0, 1.6, 1.4), Color("62cfe0"), 8.0, 4.2)
+		# It is the spray that glows, not a lamp to be seen in the wet floor.
+		spray.light_specular = 0.0
 		_sprays.append(spray)
 		# A thread that finds its way past it even when it is shut.
 		var weep: Node3D = Node3D.new()
@@ -404,7 +406,7 @@ func _show(seconds: float) -> void:
 		var high: float = SPILL[i].y + GATE + (TRAVEL if pouring[i] else 0.0)
 		var loud: float = POUR if pouring[i] else QUIET
 		var thick: Vector3 = Vector3.ONE if pouring[i] else Vector3(1, 0.001, 1)
-		var lit: float = 2.4 if pouring[i] else 0.4
+		var lit: float = 4.2 if pouring[i] else 0.3
 		if seconds <= 0.0:
 			_leaves[i].position.y = high
 			_rush[i].volume_db = loud

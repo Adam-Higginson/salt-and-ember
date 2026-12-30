@@ -161,6 +161,7 @@ func build() -> void:
 	key.light_energy = 44.0
 	key.spot_range = 26
 	key.spot_angle = 13
+	key.light_volumetric_fog_energy = 2.0
 	key.shadow_enabled = true
 	# Dusk up here, and next to nothing over the water: it is a long way down.
 	lamp(Vector3(30, 11.5, 82), Color("6a7cb0"), 22, 1.2)
@@ -169,11 +170,16 @@ func build() -> void:
 	_pool_light = get_child(-1) as OmniLight3D
 	_deepen(1.0)
 	# Behind the far side, so that it stands out from the dark, and one to walk towards.
-	lamp(Vector3(30.6, 8, 71), Color("7d9ad8"), 13, 3.0)
+	lamp(Vector3(30.6, 8, 71), Color("6a92e6"), 15, 5.0)
+	# The falls light the cave they come down in.
+	lamp(Vector3(35.0, 1.5, 80.8), Color("6fc3e0"), 11, 3.2)
+	(get_child(-1) as OmniLight3D).light_volumetric_fog_energy = 3.0
 	_lamp(Vector3(26.9, 7.7, 75.1), 7)
 	_lamp(Vector3(22.5, 8.8, 74.4), 9)
 	_lamp(Vector3(22.5, 8.8, 86.5), 9)
 	_lamp(Vector3(17, 1.4, 82.6), 6)
+	# The way on from the pool, warm where all else down there is cold.
+	lamp(Vector3(21.5, 1.2, 81.5), Color("ffb45e"), 7.5, 3.4)
 	drone(&"lapping", Vector3(29, -2.0, 80), -5.0, 34.0)
 	# Where the widest of the falls comes down.
 	drone(&"fall", Vector3(35.8, SURFACE + 0.6, 80.8), -1.0, 26.0)

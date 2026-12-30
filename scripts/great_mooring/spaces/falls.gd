@@ -180,11 +180,12 @@ func _light() -> void:
 	sun.light_energy = 15.0
 	sun.spot_range = 30.0
 	sun.spot_angle = 24.0
+	sun.light_volumetric_fog_energy = 2.5
 	sun.shadow_enabled = true
 	lamp(Vector3(-12, 12.0, 31.6), Color("bfe9f2"), 9, 1.2)
 	# Thrown back up off the water, under the brow.
 	lamp(Vector3(-12, 11.3, 33.0), Color("8fc4d6"), 4.5, 1.5)
-	lamp(Vector3(-4, 10.0, 43), Color("5a6c9c"), 16, 1.7)
+	lamp(Vector3(-4, 10.0, 43), Color("4f74b8"), 16, 2.2)
 	# On the jambs, clear of the shutter as it goes up.
 	for side: float in [-1.0, 1.0]:
 		var at: Vector3 = Vector3(-4 + side * 2.9, 8.5, 50.8)
