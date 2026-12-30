@@ -67,6 +67,8 @@ var _rest: float = 0.0
 var _has_ridden: bool = false
 var _lowering: bool = false
 var _clem_way: float = 0.0
+# What Clem last called down about.
+var _signalled: String = ""
 var _clem_goal: float = INF
 var _was_culvert: bool = false
 var _gallery: OmniLight3D
@@ -644,11 +646,21 @@ func _keep_pace() -> void:
 	var goal: float = _station()
 	if absf(goal - _clem_way) < 0.16:
 		if not walker.is_walking:
-			clem.face_towards(_clem_view())
+			_signal()
 		return
 	_clem_way = goal
 	_clem_goal = INF
 	send_clem(_round_walk(at, goal), 5.0)
+
+
+# Once for each thing they have to show you, from up there: that they are here, and the gate.
+func _signal() -> void:
+	var about: String = "stair" if done("loft") else "well"
+	if _signalled != about and here().y < 3.0:
+		_signalled = about
+		hail(_clem_view())
+	elif not (clem.get_node(^"Animator") as CrewAnimator).is_directed():
+		clem.face_towards(_clem_view())
 
 
 func _clem_view() -> Vector3:

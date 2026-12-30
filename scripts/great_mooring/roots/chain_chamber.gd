@@ -5,6 +5,7 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 ## by hand. This script makes what the puzzle moves, and wakes the room.
 
 const Voice = preload("res://scripts/great_mooring/roots/chain_voice.gd")
+const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const OLD_IRON: Shader = preload("res://shaders/great_mooring/old_iron.gdshader")
 ## Clem holds the right lever. The left one is over the gap.
 const LEFT: Vector3 = Vector3(-10.7, 0, 3)
@@ -37,6 +38,8 @@ const DEPTH: float = 17.0
 const SUNBEAM: Shader = preload("res://shaders/great_mooring/sunbeam.gdshader")
 const HUSH: float = 1.5
 const LAMP_GAP: float = 0.24
+## How warm the links stay once the light has gone up them.
+const WARMED: float = 0.75
 
 var _chain: Node3D
 var _jaws: Array[Node3D] = []
@@ -54,6 +57,12 @@ var _queued_turn: bool = false
 var _hauled: int = 0
 var _teeth: Array[MeshInstance3D] = []
 var _split_link: MeshInstance3D
+## Every link, from the bottom up, to be warmed as the island answers.
+var _links: Array[MeshInstance3D] = []
+## The way Clem comes down.
+var hoist: Hoist
+# The capstan has just slipped, and the hands are still on it.
+var _needs_two: bool = false
 var _split_fallback: Node3D
 var _voice: Voice
 ## Every lantern in the room, cold until the chain answers.
@@ -78,6 +87,8 @@ var _dim_rock: BaseMaterial3D
 @onready var _warmth_full: float = _warmth.light_energy
 @onready var _key: SpotLight3D = $Light/ChainKey
 @onready var _key_full: float = _key.light_energy
+@onready var _rim: SpotLight3D = $Light/ChainRim
+@onready var _rim_full: float = _rim.light_energy
 
 
 func _ready() -> void:
@@ -208,6 +219,12 @@ func _floor() -> void:
 	var far_side: float = GAP.x + 12.0
 	barrier(Vector3(far_side * 0.5 - 12.0, -0.6, DEPTH * 0.5), Vector3(far_side, 1.2, DEPTH))
 	_drop()
+	# Silt in the joints, so they are worn seams and not black lines.
+	for silt: Vector2 in [Vector2(-12.0, GAP.x - 0.2), Vector2(GAP.y + 0.2, 12.0)]:
+		block(Vector3((silt.x + silt.y) * 0.5, -0.13, DEPTH * 0.5),
+				Vector3(silt.y - silt.x, 0.16, DEPTH), Color("38323f"))
+	# What is under the chain shows on the links nearest to it.
+	lamp(CHAIN + Vector3(1.6, -1.2, 2.6), Color("35c9cf"), 7.0, 2.4)
 	var row: int = 0
 	var z: float = 0.0
 	while z < DEPTH:
@@ -370,6 +387,10 @@ func tick(_delta: float) -> void:
 		if use(LEFT + Vector3.BACK * 0.6, "Pull"):
 			_rattle()
 		_wind()
+		if _needs_two and not hands_of(player).is_busy():
+			_needs_two = false
+			if hoist and not hoist.is_wanted:
+				hoist.show_clem()
 		return
 	if _clem_hold == 0 and not _is_hauling():
 		_clem_hold = 1
@@ -410,6 +431,7 @@ func _wind() -> void:
 	var tapped: bool = use(WINCH, "Turn")
 	if tapped and not done("clem_back"):
 		# Too heavy for one.
+		_needs_two = true
 		if hands_of(player).slip(_capstan, knock.bind(Grapple.MISS_SOUND, WINCH, -4.0, 0.8)):
 			return
 		var slip: Tween = create_tween()
@@ -476,9 +498,9 @@ func _beams() -> void:
 	_sun.set_shader_parameter(&"energy", 0.34)
 	_sun.set_shader_parameter(&"fade", 1.5)
 	_sun.set_shader_parameter(&"soft", 8.0)
-	var hole: Vector3 = Vector3(5.5, 27.5, -15)
+	var hole: Vector3 = ($Light/Hole as Node3D).position
 	for i: int in 3:
-		var foot: Vector3 = [Vector3(-7, -1, -5), Vector3(-3, -1, -8), Vector3(-10.5, -1, -10)][i]
+		var foot: Vector3 = [Vector3(3.5, -1, -5.5), Vector3(0, -1, -8), Vector3(7, -1, -9)][i]
 		var tube: CylinderMesh = CylinderMesh.new()
 		tube.top_radius = 1.5
 		tube.bottom_radius = 3.1 - 0.6 * i
@@ -532,7 +554,8 @@ func _shaft_at(turns: int) -> float:
 func _dim_shaft() -> void:
 	_shaft.light_energy = _shaft_at(0)
 	_spill.light_energy = _spill_full * _share(0)
-	_key.light_energy = _key_full * 0.6
+	_key.light_energy = _key_full * 0.38
+	_rim.light_energy = _rim_full * 0.6
 
 
 func _seat_jaws(animate: bool) -> void:
@@ -598,6 +621,9 @@ func _wake(animate: bool) -> void:
 		_stir(1.0)
 		_warmth.light_energy = _warmth_full
 		_key.light_energy = _key_full
+		_rim.light_energy = _rim_full
+		for link: MeshInstance3D in _links:
+			_warm(WARMED, link)
 		for light: OmniLight3D in _lamps:
 			_kindle(light, 1.0)
 		return
@@ -610,7 +636,14 @@ func _wake(animate: bool) -> void:
 	for light: OmniLight3D in order:
 		rising.tween_callback(_catch_lamp.bind(light))
 		rising.tween_interval(LAMP_GAP)
+	# The warmth climbs the chain as the lanterns climb the walls.
+	for i: int in _links.size():
+		var climb: Tween = create_tween()
+		climb.tween_interval(maxf(0.0, (i - 4) * 0.42))
+		climb.tween_method(_warm.bind(_links[i]), 0.0, 1.5, 0.7).set_trans(Tween.TRANS_SINE)
+		climb.tween_method(_warm.bind(_links[i]), 1.5, WARMED, 1.6).set_trans(Tween.TRANS_SINE)
 	create_tween().tween_property(_key, "light_energy", _key_full, 2.5)
+	create_tween().tween_property(_rim, "light_energy", _rim_full, 2.5)
 	create_tween().tween_property(_warmth, "light_energy", _warmth_full,
 			0.5 + LAMP_GAP * order.size()).set_trans(Tween.TRANS_SINE)
 
@@ -626,7 +659,9 @@ func _catch_lamp(light: OmniLight3D) -> void:
 func _kindle(light: OmniLight3D, amount: float) -> void:
 	light.light_energy = 3.6 * amount
 	if _panes.has(light):
-		_panes[light].emission_energy_multiplier = 5.0 * amount
+		# Each burns its own way, so a row of them is flames and not windows.
+		var own: float = 1.0 + 0.27 * sin(light.position.x * 3.7 + light.position.y * 2.3 + light.position.z)
+		_panes[light].emission_energy_multiplier = 2.6 * amount * own
 
 
 # Every lantern here starts cold, the lift's included. See _wake.
@@ -641,7 +676,12 @@ func _lamp(at: Vector3, reach: float, size: float = 0.9) -> void:
 				(child as MeshInstance3D).material_override as StandardMaterial3D
 		if glass and glass.emission_enabled:
 			_panes[light] = glass
+			glass.emission = Color("ff9d45")
 	_kindle(light, 0.0)
+
+
+func _warm(amount: float, link: MeshInstance3D) -> void:
+	link.set_instance_shader_parameter(&"glow", amount)
 
 
 func _set_split(amount: float) -> void:
@@ -677,6 +717,7 @@ func _make_chain() -> void:
 				if not rust:
 					rust = _rusted(mesh)
 				mesh.material_override = rust
+				_links.append(mesh)
 				mesh.set_instance_shader_parameter(&"seed", i * 0.317)
 				if i == 1:
 					_split_link = mesh

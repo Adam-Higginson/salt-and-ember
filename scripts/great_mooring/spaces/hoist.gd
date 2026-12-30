@@ -12,6 +12,8 @@ const HIDDEN: float = -2.0
 ## The call lever, by the shaft's foot.
 const CALL: Vector3 = Vector3(-25.6, -9, 89.4)
 const DOOR_TOP: float = -5.0
+## How often Clem knocks on the frame once they are wanted, in seconds.
+const KNOCKS: float = 16.0
 ## The way to it from the middle of the hall, in island terms.
 const WAY: float = Mill.HOIST_WAY + PI
 
@@ -28,6 +30,11 @@ var _shut: bool = true
 var _boarding: float = 0.0
 # Just ridden: nothing offers the way back until they have stepped off.
 var _fresh: bool = false
+## Whether the player has found out that they need Clem, and how long since Clem last knocked.
+var is_wanted: bool = false
+## While the look is up in the hall, which has to be there to be looked at.
+var is_seen_above: bool = false
+var _quiet: float = 0.0
 var _ride: Camera3D
 var _running: AudioStreamPlayer3D
 
@@ -145,6 +152,10 @@ func run(delta: float) -> void:
 			send_clem([SHAFT + Vector3.UP * TOP], 2.6)
 	if has_clem and _bound and clem_got_there(CALL):
 		_set_grille(false, 0.6)
+	if is_wanted and has_clem and not _bound and not is_moving():
+		_quiet += delta
+		if _quiet > KNOCKS:
+			_knock()
 	if _boarding > 0.0:
 		_board(delta)
 	if not is_moving():
@@ -207,8 +218,14 @@ func offer(room: Node3D) -> void:
 		return
 	var low: bool = is_equal_approx(_goal, FOOT)
 	if not done("clem_back"):
-		if done("nest") and _is_call_pressed(space) and has_clem and not _bound:
-			_pull_down()
+		if done("nest") and _is_call_pressed(space):
+			if has_clem and not _bound:
+				_pull_down()
+			else:
+				# Nobody on it yet: the brake is still on up there.
+				var stuck: Callable = say.bind(&"lever", CALL, -10.0, 0.8)
+				if not hands_of(player).tug(_call, stuck):
+					stuck.call()
 		elif _shut and player.global_position.y > 4.0 \
 				and space.use(space.to_local(_gate_side() + Vector3.UP * 0.02), "Open", 2.2):
 			_rattle()
@@ -246,6 +263,33 @@ func _board(delta: float) -> void:
 
 func _is_call_pressed(space: Room) -> bool:
 	return space.use(space.to_local(CALL + Vector3.UP * 0.02), "Pull")
+
+
+## They can't turn the capstan alone, and the one who could help is up there: Clem knocks,
+## and we see them, then what brings them down. Returns whether it was seen.
+func show_clem() -> bool:
+	if not has_clem or _bound or is_moving() or done("clem_back"):
+		return false
+	var above: Vector3 = SHAFT + Vector3.UP * TOP
+	# From inside the grille, or its bars are all there is to see.
+	if not look.at_work(player, above + Vector3(1.95, 1.3, -0.75), above + Vector3(-0.1, 0.92, 0), 5.2):
+		return false
+	is_seen_above = true
+	get_tree().create_timer(2.9, false, true).timeout.connect(func() -> void: is_seen_above = false)
+	look.then(2.9, CALL + Vector3(-1.7, 1.55, 2.5), CALL + Vector3(0.65, 0.95, -0.3))
+	is_wanted = true
+	_knock()
+	return true
+
+
+func _knock() -> void:
+	_quiet = 0.0
+	hail(SHAFT + Vector3(4.0, TOP, 0.6))
+	# Carried down the shaft, so it comes out where the lever is.
+	for i: int in 3:
+		get_tree().create_timer(0.1 + 0.24 * i, false, true).timeout.connect(knock.bind(
+				preload("res://assets/audio/ship/door_knock_2.ogg"),
+				SHAFT + Vector3.UP * (DOOR_TOP - 1.0), 3.0, 0.82 + 0.03 * i))
 
 
 # The deck starts as the lever does.

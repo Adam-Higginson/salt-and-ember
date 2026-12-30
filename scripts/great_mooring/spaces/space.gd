@@ -29,6 +29,12 @@ var _rock: Cave
 
 const OLD_BRASS: Color = Color("8a6a36")
 
+## Clem's own call and point, made by tools/anim/plunge_clips.py.
+const HAIL: StringName = &"Hail_Below"
+const HAIL_CLIP: String = "res://assets/placeholder/anims/fall/Hail_Below.glb"
+const SPRAY: Shader = preload("res://shaders/great_mooring/spray_drop.gdshader")
+const FOAM: Shader = preload("res://shaders/great_mooring/pool_ring.gdshader")
+
 static var _leaf: StandardMaterial3D
 ## The roots that hang in the high rooms, darker than the daylight they were painted for.
 static var _bark: StandardMaterial3D
@@ -493,7 +499,22 @@ func stand_clem(at: Vector3, toward: Vector3) -> void:
 	clem.face_towards(toward)
 
 
-## One of the game's own sounds, once, at a place in this space.
+## Clem, standing still, calls out and points at [param toward]: here I am, and there it is.
+func hail(toward: Vector3) -> void:
+	clem.face_towards(toward)
+	var animator: CrewAnimator = clem.get_node(^"Animator") as CrewAnimator
+	if animator.character and animator.character.learn(HAIL, HAIL_CLIP):
+		animator.direct(HAIL)
+	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	voice.bus = &"MooringCavern"
+	voice.unit_size = 14.0
+	voice.volume_db = 2.0
+	voice.position = Vector3.UP * 1.3
+	clem.add_child(voice)
+	ReactionVoices.play(voice, clem.person, Commotion.Kind.FLY_PAST, false, RandomNumberGenerator.new())
+	get_tree().create_timer(3.0, false, true).timeout.connect(voice.queue_free)
+
+
 ## One of the dungeon's own sounds, from a place in this space.
 func say(title: StringName, at: Vector3, volume: float = 0.0, pitch: float = 1.0,
 		from: float = 0.0) -> void:
@@ -538,11 +559,24 @@ func splash(at: Vector3, size: float) -> void:
 		if part is AudioStreamPlayer3D:
 			part.queue_free()
 		elif part is CPUParticles3D:
-			# Seen from close by, so fine spray instead of a few fat drops.
+			# Seen from close by, so soft dabs of spray instead of hard beads.
 			var spray: CPUParticles3D = part as CPUParticles3D
+			var dab: QuadMesh = QuadMesh.new()
+			dab.size = Vector2(0.036, 0.12) * (0.75 + 0.35 * size)
+			var paint: ShaderMaterial = ShaderMaterial.new()
+			paint.shader = SPRAY
+			dab.material = paint
+			spray.mesh = dab
+			spray.particle_flag_align_y = true
 			spray.amount = int(40 + 50 * size)
-			spray.scale_amount_min = 0.12
-			spray.scale_amount_max = 0.38 if size < 0.9 else 0.46
+			spray.scale_amount_min = 0.35
+			spray.scale_amount_max = 1.0
+		elif part is MeshInstance3D:
+			# The same ring, painted for black water. The splash itself runs it out.
+			var foam: ShaderMaterial = (part as MeshInstance3D).material_override as ShaderMaterial
+			foam.shader = FOAM
+			foam.set_shader_parameter(&"brush",
+					(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
 
 
 ## The height of the water a place in the world is in.

@@ -55,17 +55,18 @@ the well down. From then on the lower levels are kept dry by the wheel.
 4. **Mill Hall, turning.** Water runs overhead down the flume. The wheel groans round, the east gate is
    hauled up by it, and the black water sinks to show a floor 7 m below with a barred stair in it.
 5. **Crossing and pool.** Clem goes first over the bridge. It falls with the player on it, into deep
-   water. Clem is safe on the far pier, calls and holds up a lamp. On the bank, under the one shaft of
+   water. Clem is safe on the far pier, calls, waves and points down at them, a
+   lantern lit on their belt. On the bank, under the one shaft of
    light, is a chest with the clawshot. A low ring over ankle-deep water glints: the first shot is safe,
    and it reaches the ledge by the culvert. Landing there is what makes Clem stamp on the plate above, so
-   it can't fire early or be missed. The culvert gate lifts. Clem takes the lamp through the lit door on
+   it can't fire early or be missed. The culvert gate lifts. Clem goes through the lit door on
    the far pier, and its passage leads back to the hall's walkway. Its grating shuts behind them.
-6. **Wheel well.** Look up at the wheel turning overhead, and at Clem's lamp coming out on the walkway.
+6. **Wheel well.** Look up at the wheel turning overhead, and at Clem's lantern coming out on the walkway.
    The barred stair's chain runs up the wall to the loft. The cradle stops at the bottom for a few
    seconds each time and a miss costs only that. It rests at the loft too, for a rider or for anybody
    waiting up there. Hook it, ride up past the walkway where Clem runs
    alongside, and hook the gold ring from step 2. Pull the loft lever: the bars lift far below, and Clem
-   holds the lamp out over the rail and points down at them. The cradle now waits at the loft, its ring
+   calls over the rail and points down at them. The cradle now waits at the loft, its ring
    lit, until you board, and lowers you beside the open stair. The walkway rail has one gate, which the
    same lever opens, over the deep pool that stays under the wheel: from the walkway you can always drop
    in unhurt. You surface and wade out up a step beside the black stair.

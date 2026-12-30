@@ -111,6 +111,34 @@ func test_the_cradle_gives_whoever_rode_it_down_time_to_step_off() -> void:
 	assert_float(hall._rest).is_less_equal(1.0)
 
 
+func test_a_slipping_windlass_shows_who_is_needed_and_how_to_fetch_them() -> void:
+	await open("chamber")
+	var hoist: Hoist = trial.hoist
+	if not await until(func() -> bool: return hoist.has_clem, "Clem on the hoist"):
+		return
+	# With nobody on the deck there is nobody to show, and it is asked again next time.
+	hoist.has_clem = false
+	assert_bool(hoist.show_clem()).is_false()
+	assert_bool(hoist.is_wanted).is_false()
+	hoist.has_clem = true
+	place_player_3d(runner, in_space("chamber", Chamber.WINCH + Vector3(0.6, 0, 1.2)))
+	await physics_ticks(runner, 4)
+	if not await use("Turn"):
+		return
+	if not await until(func() -> bool: return hoist.is_seen_above, "the look at Clem"):
+		return
+	assert_bool(hoist.is_wanted).is_true()
+	# The hall has to be there to be looked at.
+	await physics_ticks(runner, 2)
+	assert_bool(trial.spaces["mill"].visible).is_true()
+	if not await until(func() -> bool: return player.controls_enabled, "the look to end"):
+		return
+	assert_bool(trial.spaces["mill"].visible).is_false()
+	place_player_3d(runner, Hoist.CALL + Vector3(0.3, 0.1, 1.2))
+	await use("Pull")
+	await until(func() -> bool: return trial.done("clem_back"), "Clem brought down")
+
+
 func test_the_hoist_waits_for_whoever_is_under_it() -> void:
 	await open("nest")
 	var hoist: Hoist = trial.hoist

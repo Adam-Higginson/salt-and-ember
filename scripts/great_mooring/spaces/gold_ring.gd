@@ -4,11 +4,14 @@ extends Grip
 
 const Finish = preload("res://scripts/great_mooring/finish.gd")
 const GOLD: Color = Color("e7a646")
+## What it looks like while it can't be hooked.
+const COLD: Color = Color("5d4a2e")
 const RADIUS: float = 0.62
 
 var _mouth: Marker3D = Marker3D.new()
 var _foot: Marker3D = Marker3D.new()
 var _glow: OmniLight3D = OmniLight3D.new()
+var _band: TorusMesh = TorusMesh.new()
 
 
 func _init() -> void:
@@ -16,15 +19,14 @@ func _init() -> void:
 	_foot.name = "Landing"
 	add_child(_mouth)
 	add_child(_foot)
-	var band: TorusMesh = TorusMesh.new()
-	band.outer_radius = RADIUS
-	band.inner_radius = RADIUS * 0.7
-	band.rings = 32
-	band.ring_segments = 10
-	band.material = Finish.surface(GOLD, false)
+	_band.outer_radius = RADIUS
+	_band.inner_radius = RADIUS * 0.7
+	_band.rings = 32
+	_band.ring_segments = 10
+	_band.material = Finish.surface(GOLD, false)
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.name = "Band"
-	view.mesh = band
+	view.mesh = _band
 	view.rotation.x = PI / 2
 	add_child(view)
 	_glow.light_color = Color("ffd488")
@@ -47,7 +49,9 @@ static func make(at: Vector3, foot: Vector3, out: Vector3, forgiving: float = 3.
 
 ## Whether it can be hooked. An unlit ring still hangs there to be seen.
 func set_lit(lit: bool) -> void:
-	_glow.visible = lit
+	if _glow.visible != lit:
+		_glow.visible = lit
+		_band.material = Finish.surface(GOLD if lit else COLD, false)
 	if lit and not is_in_group(GROUP):
 		add_to_group(GROUP)
 	elif not lit and is_in_group(GROUP):

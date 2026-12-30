@@ -165,24 +165,33 @@ func forged_ring(at: Vector3, radius: float, normal: Vector3) -> void:
 	add_child(view)
 
 
+## A lantern's body with its panes alight, or null without the art.
+func lantern_view(holder: Node3D, size: float) -> Node3D:
+	var model: Node3D = prop(MODEL_LANTERN, Vector3.ZERO, Vector3.ONE * size, 0.0, holder)
+	if model == null:
+		return null
+	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		var glass: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+		if glass:
+			glass = glass.duplicate() as StandardMaterial3D
+			# The bulb is inside the mesh. Let the coloured panes light themselves.
+			glass.albedo_color = Color("231e19")
+			glass.metallic = 0
+			glass.metallic_specular = 0
+			glass.emission_enabled = true
+			glass.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			glass.emission_texture = glass.albedo_texture
+			glass.emission = Color("ffb75c")
+			glass.emission_energy_multiplier = 1.65
+			mesh.material_override = glass
+	return model
+
+
 func _lamp(at: Vector3, reach: float, size: float = 0.9) -> void:
-	var model: Node3D = prop(MODEL_LANTERN, at + Vector3.UP * 0.09, Vector3.ONE * size)
+	var model: Node3D = lantern_view(self, size)
 	if model:
-		for child: Node in model.find_children("*", "MeshInstance3D", true, false):
-			var mesh: MeshInstance3D = child as MeshInstance3D
-			var glass: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
-			if glass:
-				glass = glass.duplicate() as StandardMaterial3D
-				# The bulb is inside the mesh. Let the coloured panes light themselves.
-				glass.albedo_color = Color("231e19")
-				glass.metallic = 0
-				glass.metallic_specular = 0
-				glass.emission_enabled = true
-				glass.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-				glass.emission_texture = glass.albedo_texture
-				glass.emission = Color("ffb75c")
-				glass.emission_energy_multiplier = 1.65
-				mesh.material_override = glass
+		model.position = at + Vector3.UP * 0.09
 	else:
 		_lamp_frame(at)
 	var light: OmniLight3D = OmniLight3D.new()

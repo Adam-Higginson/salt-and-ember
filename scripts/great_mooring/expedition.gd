@@ -11,6 +11,7 @@ const Crossing = preload("res://scripts/great_mooring/spaces/crossing.gd")
 const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
 const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
 const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
+const ClemLamp = preload("res://scripts/great_mooring/clem_lamp.gd")
 const Door = preload("res://scripts/great_mooring/lift_door.gd")
 const GroundContact = preload("res://scripts/player/ground_contact.gd")
 const Tones = preload("res://scripts/great_mooring/tones.gd")
@@ -71,6 +72,7 @@ var flags: Dictionary[String, bool] = {}
 var checkpoint_path: String = CHECKPOINT
 var finished: bool = false
 var hoist: Hoist
+var _clem_lamp: ClemLamp
 var door: Door
 var _blend: float = 0.0
 ## How far the air is the falls cave's own: dusk between the daylight and the door.
@@ -111,7 +113,7 @@ func _ready() -> void:
 	add_child(hud)
 	_title = _caption(hud, 12, 17)
 	_title.text = TITLE
-	_action = _caption(hud, 220, 14)
+	_action = _caption(hud, 196, 14)
 	_player.camera_rig.look_up = 35.0
 	_companion.setup(_player, _clem)
 	_ground_shadow(_player)
@@ -170,6 +172,11 @@ func _build() -> void:
 	hoist = Hoist.new()
 	_prepare(hoist, "Hoist", Transform3D.IDENTITY)
 	(spaces["mill"] as Mill).hoist = hoist
+	(spaces["chamber"] as Chamber).hoist = hoist
+	_clem_lamp = ClemLamp.new()
+	_clem_lamp.name = "BeltLamp"
+	_clem.add_child(_clem_lamp)
+	_clem_lamp.hang_on(_clem, hoist)
 	_tones = Tones.new()
 	add_child(_tones)
 	for step: Node in _player.find_children("*", "AudioStreamPlayer", true, false):
@@ -283,6 +290,7 @@ func _physics_process(delta: float) -> void:
 	current.advance(delta)
 	door.offer(current)
 	hoist.offer(current)
+	_clem_lamp.burn(delta, _is_clem_away())
 	if current.follow and not _is_clem_away() and not hoist.is_moving() and not hoist.is_boarding():
 		_companion.step(delta, false)
 	_action.visible = not current.prompt.is_empty() and _player.controls_enabled
@@ -361,10 +369,11 @@ func _show_near() -> void:
 			near = _player.global_position.y < 3.0 or spaces["mill"].look.is_on()
 		elif key == "mill" and from == "nest":
 			near = _player.global_position.y > -8.0
-		if riding_high:
+		if riding_high or hoist.is_seen_above and hoist.look.is_on():
 			near = key in ["mill", "sluices", "crossing"]
 		spaces[key].visible = near
-	(spaces["chamber"].get_node(^"Shell") as Node3D).visible = from == "chamber"
+	(spaces["chamber"].get_node(^"Shell") as Node3D).visible = from == "chamber" \
+			and not (hoist.is_seen_above and hoist.look.is_on())
 
 
 # Deep water breaks a fall, slows the legs and throws up a ring.

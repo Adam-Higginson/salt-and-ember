@@ -14,6 +14,8 @@ uniform vec3 salt : source_color = vec3(0.66, 0.60, 0.52);
 uniform vec3 ember : source_color = vec3(1.0, 0.56, 0.2);
 // 0 whole, 1 split and glowing. Only the link above the collar has one.
 instance uniform float split : hint_range(0.0, 1.0) = 0.0;
+// Warmth coming up the chain from below: 0 cold iron, 1 and over a link that is lit from within.
+instance uniform float glow = 0.0;
 // Different on every link, so no two wear the same paint.
 instance uniform float seed = 0.0;
 
@@ -62,6 +64,15 @@ void fragment() {
 	METALLIC = 0.35;
 	SPECULAR = 0.4;
 
+	if (glow > 0.001) {
+		// It shows where the iron is worn thin and in the seams of the rust, never as a flat wash.
+		float seam = smoothstep(0.075, 0.0, abs(broad - 0.5 + (mid - 0.5) * 0.4));
+		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+		float breath = 0.9 + 0.1 * sin(TIME * TAU / 3.2 - at.y * 0.4 + seed * 6.0);
+		EMISSION += mix(vec3(0.9, 0.2, 0.03), vec3(1.0, 0.42, 0.1), seam)
+				* glow * breath * (0.035 + 0.12 * broad * broad + 1.25 * seam + 0.4 * edge);
+	}
+
 	if (split > 0.001) {
 		// Drawn for a link nearly twice the size.
 		vec3 spot = at * 1.77;
@@ -86,6 +97,6 @@ void fragment() {
 		float halo = exp(-gap * 2.2) * side * taper;
 		float beat = 0.86 + 0.14 * sin(TIME * TAU / 1.6);
 		ALBEDO = mix(ALBEDO, vec3(0.03, 0.01, 0.01), line * split);
-		EMISSION = ember * split * beat * (line * 3.4 + halo * 0.7);
+		EMISSION += ember * split * beat * (line * 3.4 + halo * 0.7);
 	}
 }

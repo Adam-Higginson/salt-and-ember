@@ -44,6 +44,8 @@ var _cool: float = 1.1
 var _warning: float = 0.0
 var _splash: float = 0.0
 var _rings: Array[GoldRing] = []
+# Something has gone by at the bottom of the stair.
+var _has_passed: bool = false
 
 
 func build() -> void:
@@ -157,6 +159,39 @@ func _stair() -> void:
 	_lamp(inside(Vector3(12.3, -5.6, 105.2)), 6.5, 1.3)
 	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("4a62a0"), 8, 0.75)
 	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.8)
+
+
+# A long back goes by the one flame, out through the door to the nest, and nothing is
+# there when you get down. It is only ever a shape: it has no body to meet.
+func _go_by() -> void:
+	_has_passed = true
+	var shape: Node3D = Node3D.new()
+	add_child(shape)
+	var dark: StandardMaterial3D = StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = Color("05060a")
+	var along: Vector3 = (inside(Vector3(0, 0, 0)) - inside(Vector3(1, 0, 0))).normalized()
+	for part: Vector3 in [Vector3(0, 1.0, 2.3), Vector3(1.5, 1.2, 2.9), Vector3(3.2, 0.9, 2.2),
+			Vector3(4.7, 0.6, 1.3), Vector3(6.0, 0.35, 0.7)]:
+		var ball: SphereMesh = SphereMesh.new()
+		ball.radius = 1.0
+		ball.height = 2.0
+		ball.material = dark
+		var lump: MeshInstance3D = MeshInstance3D.new()
+		lump.mesh = ball
+		lump.basis = Basis.looking_at(along.cross(Vector3.UP)) \
+				* Basis.from_scale(Vector3(1.35, part.z * 0.62, 0.35))
+		lump.position = -along * part.x + Vector3.UP * part.y
+		shape.add_child(lump)
+	shape.position = inside(Vector3(15.2, -8.0, 104.5))
+	var voice: AudioStreamPlayer3D = drone(&"deep_tone", Vector3.ZERO, -30.0, 40.0, shape)
+	voice.pitch_scale = 0.62
+	var swell: Tween = voice.create_tween()
+	swell.tween_property(voice, "volume_db", 2.0, 1.6)
+	swell.tween_property(voice, "volume_db", -40.0, 3.4)
+	var glide: Tween = create_tween()
+	glide.tween_property(shape, "position", inside(Vector3(2.5, -8.3, 104.5)), 5.2)
+	glide.tween_callback(shape.queue_free)
 
 
 # Rock bulging down over the Maw's brow, and heaped round the walls.
@@ -538,6 +573,9 @@ func tick(delta: float) -> void:
 	if done("loft") and here().y < 5.5:
 		mark("stair")
 	follow = done("clem_back")
+	var at: Vector3 = player.global_position
+	if not _has_passed and not done("nest") and at.y < -2.2 and at.z > 94.0 and at.z < 100.0:
+		_go_by()
 	var in_nest: bool = here().y < 1.0 and here().z < 12.9
 	if (done("nest") or not in_nest and _warning <= 0.0) and _splash <= 0.0:
 		return

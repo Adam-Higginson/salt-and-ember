@@ -17,11 +17,17 @@ const LEDGE: Vector3 = Vector3(23.4, -1, 84)
 const SURFACE: float = -3.05
 ## How long the bridge takes to reach the water, ahead of whoever was on it.
 const FALLS_IN: float = 1.0
+## How long the fright stays on their face: to the water, and a breath after.
+const FRIGHT: float = 1.9
 ## Waist deep, so that neither the player nor the camera goes under.
 const BED: float = -3.95
 const BLACK_WATER: Shader = preload("res://shaders/great_mooring/black_water.gdshader")
 const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
 const ROPE: Color = Color("a98a5c")
+const HEMP: Shader = preload("res://shaders/great_mooring/hemp.gdshader")
+## How high the hand ropes are tied, and how far they hang in the middle.
+const TIED: float = 1.02
+const SAG: float = 0.34
 
 var chest: TreasureChest
 # Ticks spent falling since the bridge went, or -1 when nobody is falling with it.
@@ -29,7 +35,10 @@ var _aloft: int = -1
 # What still hangs from both ends once the bridge has gone.
 var _wreck: Node3D
 var _planks: Array[StaticBody3D] = []
-var _rails: Array[MeshInstance3D] = []
+# The two hand ropes, each in two halves that hang from the posts, and the cords that tie them down.
+var _ropes: Array[Node3D] = []
+var _cords: Array[Node3D] = []
+var _worn: StandardMaterial3D
 var _head_chain: StaticBody3D
 var _gate: StaticBody3D
 var _plate: MeshInstance3D
@@ -79,6 +88,15 @@ func build() -> void:
 			Vector4(21.6, 8.9, 86.1, 0.8)]:
 		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.0, 0.85, 0.95) * lump.w,
 				lump.y, Vector2(0.15, 0.12))
+	# Broken stone in the hollow at its foot and over the edge of the sill, and a ledge across it.
+	for lump: Vector4 in [Vector4(22.3, 6.1, 86.72, 0.42), Vector4(22.05, 6.06, 87.08, 0.34),
+			Vector4(21.55, 6.02, 86.78, 0.4), Vector4(21.2, 6.0, 87.1, 0.3), Vector4(22.75, 6.0, 86.5, 0.26)]:
+		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.15, 0.75, 0.9) * lump.w,
+				lump.x * 7.0, Vector2(0.2, 0.15))
+	rock.boulder(back * Vector3(22.35, 7.75, 87.05), Vector3(0.75, 0.2, 0.42), 0.35, Vector2(0.12, 0.1))
+	rock.boulder(back * Vector3(21.8, 8.9, 87.0), Vector3(0.6, 0.24, 0.36), 0.1, Vector2(0.1, -0.12))
+	moss(Vector3(22.35, 7.95, 87.35), 1.1, 0.75, Basis(Vector3.UP, 0.35))
+	moss(Vector3(21.75, 9.15, 87.3), 0.9, 1.0, Basis(Vector3.UP, 0.1))
 	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
 	# Not so wet that the runs down it smear the big face by the way in.
 	hew(rock, 0.35, 0.22)
@@ -131,7 +149,7 @@ func build() -> void:
 	key.shadow_enabled = true
 	# Dusk up here, and next to nothing over the water: it is a long way down.
 	lamp(Vector3(30, 11.5, 82), Color("6a7cb0"), 22, 1.2)
-	lamp(Vector3(33, 0.8, 89), Color("ffdca6"), 7, 1.4)
+	lamp(Vector3(33.4, 0.2, 89.8), Color("ffd08a"), 5.5, 2.6)
 	lamp(Vector3(30, -1.5, 79), Color("4fb3b8"), 13, 2.6)
 	# Behind the far side, so that it stands out from the dark, and one to walk towards.
 	lamp(Vector3(30.6, 8, 71), Color("7d9ad8"), 13, 3.0)
@@ -192,8 +210,8 @@ func _still_water() -> void:
 			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
 	still.set_shader_parameter(&"deep", Color("04101c"))
 	still.set_shader_parameter(&"glow", Color("0e7f8c"))
-	still.set_shader_parameter(&"crests", 0.5)
-	still.set_shader_parameter(&"rough", 0.34)
+	still.set_shader_parameter(&"crests", 0.25)
+	still.set_shader_parameter(&"rough", 0.42)
 	still.set_shader_parameter(&"shine", 0.35)
 	still.set_shader_parameter(&"centre", Vector2(31, 80))
 	still.set_shader_parameter(&"stir", 0.0)
@@ -211,13 +229,13 @@ func _still_water() -> void:
 # place on the wall, and how high the cleft is.
 func _trickles(rock: Cave) -> void:
 	var back: Transform3D = rock.into.affine_inverse()
-	var places: Array[Vector3] = [Vector3(37, 12.4, 80.5), Vector3(37, 10.2, 74.2), Vector3(33, 11.4, 69)]
+	var places: Array[Vector3] = [Vector3(37, 12.4, 80.8), Vector3(37, 10.2, 77.6), Vector3(33, 11.4, 69)]
 	for i: int in places.size():
 		var side_on: bool = i < 2
 		var out: Vector3 = Vector3.LEFT if side_on else Vector3.BACK
 		var along: Vector3 = Vector3.BACK if side_on else Vector3.RIGHT
 		var at: Vector3 = rock.surface(places[i] + out * 0.1)
-		var wide: float = [0.42, 0.28, 0.34][i]
+		var wide: float = [0.88, 0.24, 0.3][i]
 		for side: float in [-1.0, 1.0]:
 			rock.boulder(back * (at + along * side * (wide + 0.42) + Vector3.UP * 0.1 * side),
 					Vector3(0.5, 1.5 - 0.25 * side, 0.5), 0.5 * side + i, Vector2(0.1 * side, 0.12 * side))
@@ -235,6 +253,8 @@ func _trickles(rock: Cave) -> void:
 		var way: Vector2 = Vector2(out.x, out.z)
 		trickle.build([foot + way * 0.05, foot + way * 0.45, foot + way * 0.8], at.y + 0.7,
 				at.y + 0.7 - SURFACE, wide, 60 + i)
+		haze(Vector3(at.x, SURFACE + 0.7, at.z) + out * 0.7, Vector2(1.6 + wide * 3.0, 2.0), 0.2,
+				Basis.looking_at(-out))
 
 
 func _parapet(a: Vector3, b: Vector3) -> void:
@@ -269,16 +289,18 @@ func _bridge() -> void:
 		plank.add_child(shape)
 		# It has been coming apart for years: no two boards lie level, and there are gaps
 		# to see the water through. What you stand on is still flat.
-		var lie: Basis = Basis.from_euler(Vector3(0.02 * sin(i * 2.7), 0.05 * sin(i * 3.9 + 1.0), 0.028 * sin(i * 2.1 + 0.6)))
-		if not fit(MODEL_CROSS_PLANK, Vector3.DOWN * (0.13 + 0.02 * absf(sin(i * 1.9))),
-				Vector3(2.24 + 0.12 * sin(i * 2.2), 0.26, 1.78), lie, plank):
-			for j: int in 4:
-				chunk(plank, Vector3(0, -0.12, (j - 1.5) * 0.5), Vector3(2.3, 0.22, 0.44), BOARD)
+		for j: int in 5:
+			var odd: float = i * 5.0 + j
+			var board: Vector3 = Vector3(0.03 * sin(odd * 3.3), -0.1 + 0.02 * sin(odd * 2.1), (j - 2) * 0.404)
+			var size: Vector3 = Vector3(2.26 + 0.13 * sin(odd * 2.2), 0.13, 0.35 + 0.015 * sin(odd * 1.7))
+			var lie: Basis = Basis.from_euler(Vector3(0.02 * sin(odd * 2.7),
+					0.05 * sin(odd * 3.9 + 1.0) + PI * (j % 2), 0.02 * sin(odd * 2.1 + 0.6)))
+			var view: Node3D = fit(MODEL_CROSS_PLANK, board, size, lie, plank)
+			if view:
+				_weather(view)
+			else:
+				chunk(plank, board, size, BOARD)
 		for side: float in [-1.0, 1.0]:
-			var rail_view: MeshInstance3D = chunk(plank, Vector3(side * 1.1,
-					0.86 - 0.1 * sin(PI * (i + 0.5) / 5.0), 0), Vector3(0.07, 0.07, 2.06), OAK)
-			rail_view.rotation.x = 0.06 * cos(PI * (i + 0.5) / 5.0) + 0.02 * sin(i * 3.0 + side)
-			_rails.append(rail_view)
 			var rail: BoxShape3D = BoxShape3D.new()
 			rail.size = Vector3(0.1, 1.8, 2.02)
 			var guard: CollisionShape3D = CollisionShape3D.new()
@@ -294,6 +316,9 @@ func _bridge() -> void:
 			block(post + Vector3.UP * 0.62, Vector3(0.3, 1.35, 0.3), END)
 			for turn: int in 4:
 				drum(post + Vector3.UP * (0.9 + turn * 0.055), 0.22, 0.05, ROPE)
+	for side: float in [-1.0, 1.0]:
+		_hand_rope(HEAD + Vector3(side * 1.16, TIED, 0.05), Vector3.FORWARD)
+		_hand_rope(TAIL + Vector3(side * 1.16, TIED, -0.05), Vector3.BACK)
 	# What is left of it afterwards, for whoever looks up from the water.
 	_wreck = Node3D.new()
 	add_child(_wreck)
@@ -316,6 +341,90 @@ func _bridge() -> void:
 	add_child(_head_chain)
 
 
+# Half of a hand rope, from its post at [param post] out to the middle of the bridge along
+# [param way], with a cord down to the boards every metre.
+func _hand_rope(post: Vector3, way: Vector3) -> void:
+	var half_rope: Node3D = Node3D.new()
+	half_rope.position = post
+	add_child(half_rope)
+	_ropes.append(half_rope)
+	var long: float = HEAD.distance_to(TAIL) * 0.5 + 0.05
+	var points: PackedVector3Array = []
+	for i: int in 9:
+		var t: float = i / 8.0
+		points.append(way * long * t + Vector3.DOWN * SAG * (1.0 - (1.0 - t) * (1.0 - t)))
+	for i: int in 8:
+		_hemp(half_rope, points[i], points[i + 1], 0.032)
+	for i: int in 5:
+		var t: float = (i + 0.5) / 5.0
+		var cord: Node3D = Node3D.new()
+		cord.position = way * long * t + Vector3.DOWN * SAG * (1.0 - (1.0 - t) * (1.0 - t))
+		half_rope.add_child(cord)
+		_hemp(cord, Vector3.ZERO, Vector3(0, -TIED - cord.position.y - 0.06, 0), 0.016)
+		drum(Vector3.ZERO, 0.05, 0.07, ROPE, way, cord)
+		_cords.append(cord)
+
+
+func _hemp(holder: Node3D, from: Vector3, to: Vector3, thick: float) -> void:
+	var tube: CylinderMesh = CylinderMesh.new()
+	tube.top_radius = thick
+	tube.bottom_radius = thick
+	tube.height = 1.0
+	tube.radial_segments = 8
+	tube.rings = 1
+	var twist: ShaderMaterial = ShaderMaterial.new()
+	twist.shader = HEMP
+	tube.material = twist
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = tube
+	var axis: Vector3 = to - from
+	view.transform = Transform3D(Basis(Quaternion(Vector3.UP, axis.normalized()))
+			* Basis.from_scale(Vector3(1, axis.length() + thick, 1)), (from + to) * 0.5)
+	holder.add_child(view)
+
+
+# The two halves drop against the rock and swing there. At once if [param seconds] is 0.
+func _drop_ropes(seconds: float) -> void:
+	for i: int in _ropes.size():
+		var rope: Node3D = _ropes[i]
+		var turn: float = (-1.0 if i % 2 == 0 else 1.0) * (1.42 + 0.06 * sin(i * 2.3))
+		if seconds <= 0.0:
+			_swing_rope(turn, i)
+			continue
+		var swing: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		swing.tween_interval(0.06 * i)
+		swing.tween_method(_swing_rope.bind(i), 0.0, turn, seconds) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		for much: float in [0.86, 1.04, 0.97, 1.0]:
+			swing.tween_method(_swing_rope.bind(i), rope.get_meta(&"last", turn), turn * much, 0.42) \
+					.set_trans(Tween.TRANS_SINE)
+			rope.set_meta(&"last", turn * much)
+
+
+# The cords hang straight down whatever the rope does.
+func _swing_rope(turn: float, which: int) -> void:
+	_ropes[which].rotation.x = turn
+	for i: int in 5:
+		_cords[which * 5 + i].rotation.x = -turn
+
+
+# Painted for a dry deck in daylight. This has hung over water for years.
+func _weather(view: Node3D) -> void:
+	for child: Node in view.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if _worn == null:
+			var bright: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+			if bright == null:
+				return
+			_worn = bright.duplicate() as StandardMaterial3D
+			_worn.albedo_color = Color(1.24, 1.3, 1.16)
+			_worn.roughness_texture = null
+			_worn.roughness = 0.88
+			_worn.metallic = 0.0
+			_worn.metallic_specular = 0.2
+		mesh.material_override = _worn
+
+
 func restore() -> void:
 	_stage = 0
 	if done("parted"):
@@ -323,6 +432,7 @@ func restore() -> void:
 		for plank: StaticBody3D in _planks:
 			plank.queue_free()
 		_planks.clear()
+		_drop_ropes(0.0)
 		_wreck.show()
 		_head_chain.queue_free()
 	if done("culvert"):
@@ -371,7 +481,10 @@ func tick(delta: float) -> void:
 				_drop_bridge()
 		3:
 			_flail()
-			if not _bound or clem_got_there(player.global_position):
+			if clem_got_there(player.global_position):
+				# Safe, and wanting you to know it.
+				hail(player.global_position)
+			elif not _bound:
 				clem.face_towards(player.global_position)
 			if player.global_position.y < 0.0:
 				mark("parted")
@@ -384,6 +497,9 @@ func tick(delta: float) -> void:
 			if clem_got_there(LEDGE):
 				_stage = 5
 				_wait = 0.7
+				# Up there out of sight, somebody has just stood on something.
+				if look.at_work(player, STAMP + Vector3(3.4, 2.1, 4.2), STAMP + Vector3(-0.6, 0.5, -0.2), 3.4):
+					look.then(1.3, Vector3(29.6, 1.6, 86.4), Vector3(22.4, 1.2, 83.4))
 		5:
 			_plate.position.y = move_toward(_plate.position.y, STAMP.y, 0.02)
 			if _wait <= 0.0:
@@ -425,6 +541,11 @@ func _flail() -> void:
 	var body: CharacterModel = _body()
 	if body and player.global_position.y > 2.0 and body.learn(LONG_FALL, FALL_CLIP):
 		body.act(LONG_FALL, 0.0, 0.0, body.clip_length(LONG_FALL), CharacterModel.Pose.JUMP, 0.1)
+		var face: ShapeFace = body.get_node_or_null(^"Face") as ShapeFace
+		if face:
+			face.set_mood(&"surprised", 1.0, 0.12)
+			face.get_tree().create_timer(FRIGHT, false, true).timeout.connect(
+					face.set_mood.bind(FaceMoods.AUTO, 1.0, 0.5))
 
 
 # To the broken end, to see where the other half went.
@@ -451,13 +572,6 @@ func _drop_bridge() -> void:
 				.set_delay(late)
 		fall.tween_callback(splash.bind(Vector3(plank.position.x, SURFACE, plank.position.z), 1.3)) \
 				.set_delay(late + FALLS_IN * 0.92)
-		# With nothing to hold it, each length of rail tips at once and drops on its board.
-		for side: int in 2:
-			var rail: MeshInstance3D = _rails[i * 2 + side]
-			var tip: float = (0.5 + 0.2 * sin(i * 2.3 + side)) * (1.0 if (i + side) % 2 else -1.0)
-			fall.tween_property(rail, "rotation", Vector3(tip, 0.25 * tip, 0.3 * tip), 0.22) \
-					.set_delay(late)
-			fall.tween_property(rail, "position:y", 0.2, 0.5).set_delay(late + 0.05)
 		fall.chain().tween_callback(plank.queue_free)
 	_planks.clear()
-	_rails.clear()
+	_drop_ropes(0.75)
