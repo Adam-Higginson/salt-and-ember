@@ -1,0 +1,39 @@
+{
+  "about": "Every space of the Great Mooring in island metres: x east, z south, y above the sea. Read by map.py and drawn in MAP.md.",
+  "cover": 1.0,
+  "spaces": [
+    {"id": "mouth", "name": "Behind the fall", "of": "falls", "box": [-12.0, 33.5, 3.0, 4.0], "yaw": 0, "floor": 10.4, "top": 13.0, "open": true},
+    {"id": "falls", "name": "1 Falls cave", "box": [-5.5, 44.5, 9.0, 7.0], "yaw": 0, "floor": 7.0, "top": 13.0, "floor_to": 10.4},
+    {"id": "way_in", "name": "Shutter passage", "box": [-4.0, 55.75, 2.6, 4.25], "yaw": 0, "floor": 6.0, "top": 11.5, "floor_to": 7.0},
+    {"id": "hall", "name": "2 Mill Hall", "disc": [-4.0, 83.0, 23.0], "floor": 2.5, "walk": 6.0, "top": 20.0, "dome": 21.8, "skylight": [-5.0, 93.0, 3.5]},
+    {"id": "well", "name": "5 Wheel well", "disc": [-4.0, 83.0, 16.5], "floor": -2.5, "walk": -1.0, "top": 2.5},
+    {"id": "to_sluices", "name": "Passage", "box": [-21.7, 65.3, 2.0, 2.4], "yaw": 45, "floor": 6.0, "top": 10.5},
+    {"id": "sluices", "name": "3 Sluice room", "box": [-28.4, 58.6, 8.0, 7.5], "yaw": 45, "floor": 6.0, "top": 14.5},
+    {"id": "crossing", "name": "4 Crossing and pool", "box": [29.5, 81.0, 7.5, 12.0], "yaw": 0, "floor": -3.0, "walk": 6.0, "low": -1.0, "top": 16.5},
+    {"id": "to_crossing", "name": "Passage", "box": [20.3, 86.5, 2.0, 2.0], "yaw": 0, "floor": 6.0, "top": 10.5},
+    {"id": "pier_way", "name": "Clem's way back", "box": [18.9, 72.0, 3.6, 1.6], "yaw": 0, "floor": 6.0, "top": 10.0},
+    {"id": "culvert", "name": "Culvert", "box": [17.0, 84.0, 5.2, 1.7], "yaw": 0, "floor": -1.0, "top": 2.0},
+    {"id": "stair", "name": "6 Black stair", "box": [10.6, 100.0, 2.2, 7.5], "yaw": 0, "floor": -9.0, "top": 2.2, "floor_to": -1.0},
+    {"id": "nest", "name": "7 Nest", "box": [-4.0, 112.0, 13.0, 10.5], "yaw": 0, "floor": -10.0, "walk": -9.0, "top": 2.0},
+    {"id": "root_way", "name": "Root passage", "box": [-18.9, 103.3, 2.4, 1.8], "yaw": 0, "floor": -9.0, "top": -5.0},
+    {"id": "chamber", "name": "8 Chain chamber", "box": [-33.0, 88.0, 12.4, 17.0], "yaw": 0, "floor": -14.0, "walk": -9.0, "top": 2.0},
+    {"id": "hoist", "name": "Hoist", "box": [-23.0, 88.0, 1.6, 1.6], "yaw": 0, "floor": 2.0, "top": 10.5, "open_top": true}
+  ],
+  "joins": [
+    ["mouth", "falls", [-12.0, 37.5], 10.4], ["falls", "way_in", [-4.0, 51.5], 7.0],
+    ["way_in", "hall", [-4.0, 60.0], 6.0], ["hall", "to_sluices", [-20.3, 66.7], 6.0],
+    ["to_sluices", "sluices", [-23.1, 63.9], 6.0], ["hall", "to_crossing", [18.7, 86.5], 6.0],
+    ["to_crossing", "crossing", [22.1, 86.5], 6.0], ["crossing", "pier_way", [22.2, 72.0], 6.0], ["pier_way", "hall", [15.7, 72.0], 6.0],
+    ["crossing", "culvert", [22.1, 84.0], -1.0],
+    ["culvert", "well", [12.2, 84.0], -1.0], ["well", "stair", [9.0, 93.0], -1.0],
+    ["stair", "nest", [8.9, 106.0], -9.0], ["nest", "root_way", [-16.9, 103.3], -9.0],
+    ["root_way", "chamber", [-20.8, 103.3], -9.0], ["chamber", "hoist", [-23.0, 88.0], -9.0],
+    ["hoist", "hall", [-23.0, 88.0], 6.0]
+  ],
+  "chain": {"from": [0.0, 39.9, 70.0], "to": [-33.0, 2.0, 78.5], "may_cross": ["hall", "chamber"], "gap": 1.5},
+  "wheel": {"axle": [-3.2, 9.66, 82.3], "radius": 10.54, "half": 2.56, "yaw": -32.7, "gap": 2.0},
+  "water": [["The stream above the mill", [-17.5, 25.5, 55.0]], ["Head tank over the sluice room", [-28.4, 21.0, 58.6]],
+    ["Flume over the wheel", [-9.0, 19.0, 78.5]], ["Wheel well", [-4.0, -1.5, 83.0]],
+    ["Down the black stair", [10.6, -8.0, 106.0]],
+    ["Under the nest", [-4.0, -9.4, 112.0]], ["The chain's pit", [-33.0, -13.0, 78.0]]]
+}

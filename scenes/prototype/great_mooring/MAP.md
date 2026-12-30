@@ -1,0 +1,105 @@
+# The Great Mooring: map (#1180)
+
+One connected place under the home island. The numbers are in `tools/mooring/map.json`, in island
+metres: x east, z south, y above the sea. After changing one, run:
+
+    py tools/mooring/map.py --draw docs/img/mooring
+
+It fails if two spaces run into each other, a join doesn't meet, a roof comes within a metre of the
+grass, the great chain misses the summit or fouls the wheel, or water would have to run uphill.
+
+![Plan, north at the top](../../../docs/img/mooring/plan.svg)
+![Side view from the south, west on the left](../../../docs/img/mooring/side.svg)
+
+## The shape
+
+A spiral round one post. The great wheel stands in the middle and is seen from above, beside and
+below. The way goes in from the north, round by the north-west, east and south, and ends in the west,
+where a hoist rises straight back into the hall. The mouth is 10 m above the sea and the chain
+chamber is 9 m below it. The summit is 49 m above the chamber.
+
+| Space | Floor | Inside, metres | Way on |
+|---|---:|---|---|
+| Behind the fall | 10.4 | 6 x 8, low | The mill stream's fall on Barley Mill's terrace |
+| 1 Falls cave | 10.4 down to 7 | 18 x 14 | Shutter passage, down to 6 |
+| 2 Mill Hall | 6 | 46 across, roof 14 to 16 up | Hub. Doors north, north-west and east; hoist west |
+| 3 Sluice room | 6 | 16 x 15 | Back to the hall |
+| 4 Crossing and pool | 6, pool bank -1 | 15 x 24 | Culvert under the hall |
+| 5 Wheel well | -1 | 33 across | The hall's own floor opening. Grate in the south-east |
+| 6 Black stair | -1 down to -9 | 4.4 x 15 | Nest |
+| 7 Nest | -9 | 26 x 21 | Root passage |
+| 8 Chain chamber | -9, pit -14 | 25 x 34 with the pit | Hoist, 15 m up to the hall |
+
+**The chain** runs in a straight line from the summit mooring. It comes through the hall's roof, slants
+across the west side 8 m clear of the wheel, goes through the west wall about 4 m above the walkway, and
+comes out of the chamber's roof, where a guide wheel turns it straight down into the pit.
+
+**The water** comes off the mill stream into a head tank over the sluice room. A spillway there is
+stuck open, so it pours away into the wheel well. That is why the wheel is dead and the well is
+flooded. Get both spillways shut and the tank fills, the flume runs, the wheel turns, and the pump on its axle draws
+the well down. From then on the lower levels are kept dry by the wheel.
+
+**The daylight** in the hall comes through a real crack in the hillside above the south walkway.
+
+## The player's path
+
+1. **Falls cave.** Walk in behind the fall with Clem, down wet steps. Heave the shutter up together.
+2. **Mill Hall, dead.** A still wheel standing in black water. The great chain slants across and into
+   the west wall. A gold ring hangs over a loft nobody can reach. The hoist grille is shut and rattles.
+   The east gate's chains run to the wheel. Roaring and mist come from the one open door.
+3. **Sluice room.** One of two spillways pours away. The handwheels are locked and rattle. Clem steps on the
+   brass plate and they come free; Clem steps off, they lock. The left spillway starts shut and the right
+   one pours. The right wheel moves both, so the water jumps across to the left: that shows the link. The
+   left wheel moves only the left, and shuts it. Two turns, in either order. No timer, and any turn can
+   be undone.
+4. **Mill Hall, turning.** Water runs overhead down the flume. The wheel groans round, the east gate is
+   hauled up by it, and the black water sinks to show a floor 7 m below with a barred stair in it.
+5. **Crossing and pool.** Clem goes first over the bridge. It falls with the player on it, into deep
+   water. Clem is safe on the far pier, calls and holds up a lamp. On the bank, under the one shaft of
+   light, is a chest with the clawshot. A low ring over ankle-deep water glints: the first shot is safe,
+   and it reaches the ledge by the culvert. Landing there is what makes Clem stamp on the plate above, so
+   it can't fire early or be missed. The culvert gate lifts. Clem takes the lamp through the lit door on
+   the far pier, and its passage leads back to the hall's walkway. Its grating shuts behind them.
+6. **Wheel well.** Look up at the wheel turning overhead, and at Clem's lamp coming out on the walkway.
+   The barred stair's chain runs up the wall to the loft. The cradle stops at the bottom for a few
+   seconds each time and a miss costs only that. Hook it, ride up past the walkway where Clem runs
+   alongside, and hook the gold ring from step 2. Pull the loft lever: the bars lift far below, and Clem
+   holds the lamp out over the rail and points down at them. The cradle now waits at the loft, its ring
+   lit, until you board, and lowers you beside the open stair. The walkway rail has one gate, which the
+   same lever opens, over the deep pool that stays under the wheel: from the walkway you can always drop
+   in unhurt. You surface and wade out up a step beside the black stair.
+   This drop never counts as a fall. Clem goes to the hoist only once you are on the stair.
+7. **Black stair and nest.** The stair goes down in the dark, and something passes below. In the nest a
+   carved stone maw blasts water at whatever moves. Hook two spillway rings between blasts to drain
+   it, or throw it the bait. Its teeth lift.
+8. **Chain chamber.** Alone, with the chain. The hoist's call lever is beside the shaft: it goes up and
+   comes down with Clem, who was left at the top. Wind the collar up three turns together. Clem holds one
+   jaw lever and looks at the other, across a gap. A gold ring hangs beside it, like every ring before:
+   the clawshot carries you over and you pull the lever by hand. A second gold ring hangs over the near
+   side, in plain view from the far ledge and always live, so you can cross back at any time.
+   The jaws shut, there is a hush, and the summit answers.
+9. **Up.** The hoist rises into the hall, now lit and running. Out by the shutter to the fall.
+
+New ideas, one to a room: the shutter, the held brake, the clawshot, the moving cradle, the jets. The
+chamber uses the brake and the clawshot together and adds nothing new.
+
+## If you stop or slip
+
+Falls, except the drop into the pool under the wheel, put the player back on
+the last safe floor in the same room, with solved things still solved.
+A flag each for: sluices, parted, launcher, culvert, loft, nest, Clem back, chain. The save also keeps
+which space the player is in. Loading stands them at that space's entrance, except where the way in has
+gone:
+
+| After | Loading stands you |
+|---|---|
+| parted | on the pool's bank, never at the broken bridge |
+| culvert | at the culvert's door into the well |
+| loft | at the foot of the wheel, beside the open black stair |
+| nest | at the nest's open teeth |
+| Clem back, or chain | at the foot of the hoist |
+
+Nothing in the well is a trap. Once the cradle has lowered you from the loft it goes back to
+turning, so it always comes round again. There is no ladder to learn.
+
+The clawshot comes from the game's own treasure chest and is kept.
