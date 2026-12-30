@@ -7,10 +7,22 @@ const PIT := Vector3(0, 0.178, -0.125)
 const Clay = preload("res://scripts/intro/kitchen_pottery.gd")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const Stream = preload("res://scripts/cleaning/pour.gd")
-const JUG := Vector3(0.475, 0.535, 0.412)
+const JUG := Vector3(0.485, 0.535, 0.26)
 const FISH := Vector3(-0.13, 0.642, 0.61)
-const KNIFE := Vector3(0.184, 0.624, 0.62)
+const KNIFE := Vector3(0.224, 0.624, 0.62)
 
+const TRAY := Vector3(-0.79, 0.536, 0.639)
+const SALT := Vector3(0.57, 0.536, 0.68)
+const BOOK := Vector3(-0.761, 0.919, 0.211)
+const CHOP := Vector3(-0.085, 0.606, 0.61)
+var stand := Node3D.new()
+var cutting_board: Node3D
+var tray: Node3D
+var salt := Clay.new()
+var grains: Array[Node3D] = []
+var sprinkle: float = 0.0
+var sprinkle_to: Vector3
+var jug_from: Vector3 = JUG
 var pot: Node3D
 var highlight := ShaderMaterial.new()
 var marked: Node3D
@@ -38,20 +50,21 @@ var steam_light: OmniLight3D
 
 
 func build() -> void:
-	light_at(Vector3(-0.14, 0.91, 0.75), 0.32, 0.61)
+	light_at(Vector3(-0.14, 0.91, 0.75), 0.12, 0.61)
 	var bench: ThirdPartyModel = art(
 			"res://assets/third_party/tripo/fireside_driftwood_bench/fireside_driftwood_bench.glb",
-			Vector3(0.065, -0.035, 0.556), Vector3(0.607, 0.595, 1.51), PI / 2)
+			Vector3(-0.1, -0.035, 0.484), Vector3(0.991, 0.595, 2.5), PI / 2)
 	if bench.model == null:
 		var wood: Material = stain("e6b983")
 		for i: int in 3:
-			box(Vector3(0.072, 0.509, 0.374 + i * 0.184), Vector3(1.346, 0.052, 0.18), wood)
+			box(Vector3(-0.1, 0.509, 0.182 + i * 0.298), Vector3(2.36, 0.052, 0.294), wood)
 		for x: float in [-0.62, 0.62]:
 			box(Vector3(x, 0.18, 0.55), Vector3(0.108, 0.62, 0.42), bark)
 	var board: ThirdPartyModel = art("res://assets/third_party/meshy/chopping_board/model/model.glb",
-			Vector3(-0.11, 0.535, 0.59), Vector3(0.42, 0.072, 0.79), PI * 0.5)
+			Vector3(-0.07, 0.535, 0.59), Vector3(0.42, 0.072, 0.79), PI * 0.5)
+	cutting_board = board
 	if board.model == null:
-		box(Vector3(-0.11, 0.571, 0.59), Vector3(0.79, 0.072, 0.42), oak)
+		cutting_board = box(Vector3(-0.07, 0.571, 0.59), Vector3(0.79, 0.072, 0.42), oak)
 	for path: String in [NetFishing.HERRING.model_path, NetFishing.HERRING.cut_stages[0],
 			NetFishing.HERRING.cut_stages[1], "res://assets/third_party/meshy/herring/stages/fillet.glb"]:
 		var fillet: bool = fish.size() == 3
@@ -96,6 +109,7 @@ func build() -> void:
 	highlight.set_shader_parameter(&"thickness", 5.0)
 	highlight.set_shader_parameter(&"depth_push", 0.001)
 	highlight.set_shader_parameter(&"max_width", 0.012)
+	_worktop()
 	_pottery()
 	# Lower the work surface and leave a gap for the stones behind it.
 	var hearth := Node3D.new()
@@ -105,6 +119,57 @@ func build() -> void:
 	for child: Node in get_children().slice(first):
 		child.reparent(hearth, false)
 	hearth.position = PIT
+
+
+func _worktop() -> void:
+	tray = art("res://assets/placeholder/home_props/fish_tray.glb", TRAY, Vector3(0.625, 0.084, 0.403), 0, Color("ab6842"))
+	add_child(stand)
+	stand.position = BOOK
+	stand.rotation = Vector3(-0.27, 0.19, 0)
+	for side: float in [-1.0, 1.0]:
+		var x: float = side * 0.233
+		var leg := box(Vector3(x, -0.067, -0.047), Vector3(0.038, 0.674, 0.036), bark)
+		leg.reparent(stand, false)
+		rod(BOOK + Vector3(x, 0.1, -0.09), Vector3(BOOK.x + x, 0.535, 0.06), 0.016, bark)
+		var stud: Node3D = rod(Vector3(x, -0.309, 0.042), Vector3(x, -0.309, 0.052), 0.012, brass)
+		stud.reparent(stand, false)
+	box(Vector3(0, -0.31, 0), Vector3(0.903, 0.043, 0.095), bark).reparent(stand, false)
+	box(Vector3(0, -0.286, 0.027), Vector3(0.892, 0.016, 0.023), oak).reparent(stand, false)
+	salt.form = Clay.Form.BOWL
+	salt.glaze = Color("29416a")
+	salt.slip = Color("89b4c3")
+	salt.position = SALT
+	salt.scale = Vector3.ONE * 0.85
+	add_child(salt)
+	var white: Material = colour("fff5da")
+	var heap := SphereMesh.new()
+	heap.radius = 0.081
+	heap.height = 0.082
+	piece(SALT + Vector3.UP * 0.05, heap, white)
+	for i: int in 72:
+		var axis := Vector3(cos(i * 2.4), 0, sin(i * 2.4))
+		var at: Vector3 = SALT + axis * 0.009 * sqrt(i) + Vector3.UP * (0.093 - i * 0.00033)
+		var grain := box(at, Vector3.ONE * (0.011 + 0.002 * (i % 3)), white)
+		grain.rotation = Vector3(i * 0.4, i * 1.5, i * 0.7)
+		if i < 14:
+			var fleck := box(at, Vector3.ONE * 0.009, white)
+			fleck.hide()
+			grains.append(fleck)
+
+
+func sprinkle_at(at: Vector3) -> void:
+	sprinkle = 0.65
+	sprinkle_to = at
+
+
+func _scatter(delta: float) -> void:
+	sprinkle = maxf(0, sprinkle - delta)
+	for i: int in grains.size():
+		var t: float = clampf((0.65 - sprinkle - i * 0.011) / 0.5, 0, 1)
+		var grain: Node3D = grains[i]
+		grain.visible = t > 0 and t < 1
+		grain.position = (SALT + Vector3.UP * 0.09).lerp(sprinkle_to, t) \
+				+ Vector3(0.055 * cos(i * 3.4) * t, 1.18 * t * (1.0 - t), sin(i * 2.4) * 0.038 * t)
 
 
 func _pottery() -> void:
@@ -127,7 +192,7 @@ func _pottery() -> void:
 		handle.position = Vector3(0.092, 0.095, 0)
 		handle.rotation.x = PI / 2
 	for i: int in 2:
-		var seat := Vector3(0.418 + 0.213 * i, 0.535, 0.718 - 0.082 * i)
+		var seat := Vector3(0.704 + 0.211 * i, 0.535, 0.46 - 0.073 * i)
 		var wooden: ThirdPartyModel = art(
 				"res://assets/third_party/tripo/fireside_wooden_bowl/fireside_wooden_bowl.glb",
 				seat, Vector3(0.19, 0.163, 0.194), 0)
@@ -237,15 +302,15 @@ func _paint_edge(root: Node3D, edge: Material) -> void:
 		(child as MeshInstance3D).material_overlay = edge
 
 
-func set_board(food: Broth, herbs: bool, delta: float) -> void:
+func set_board(food: Broth, delta: float) -> void:
+	_scatter(delta)
 	var weight: float = 1.0 - exp(-delta * 16.0)
 	for i: int in fish.size():
 		var part: Node3D = fish[i]
 		part.visible = not food.fish_added and i == food.cuts
-		var offset := Vector3(0, 0, -0.136) if herbs else Vector3.ZERO
+		var offset := Vector3.ZERO if food.on_board == NetFishing.HERRING else Vector3(-0.664, -0.048, 0.103)
 		part.position = part.position.lerp(fish_home[i] + offset, weight)
-	# Put the selected ingredient under the knife, keeping the other one clear.
-	var place := Vector3(0.046, 0.636, 0.611) if herbs else herb_home
+	var place := Vector3(0.046, 0.636, 0.611) if food.on_board == Broth.THYME else herb_home + Vector3(-0.517, -0.024, -0.034)
 	if pinch <= 0.0:
 		sprig.position = sprig.position.lerp(place, weight)
 	pinch = maxf(0.0, pinch - delta)
@@ -286,8 +351,10 @@ func fill_bowls(food: Broth) -> void:
 
 
 func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bool) -> void:
+	if not pouring and tilt <= 0.0:
+		jug_from = JUG
 	tilt = move_toward(tilt, 1.0 if pouring else 0.0, delta * 2.6)
-	jug.position = JUG.lerp(PIT + Vector3(0.286, 0.968, 0.012), smoothstep(0.0, 0.8, tilt))
+	jug.position = jug_from.lerp(PIT + Vector3(0.286, 0.968, 0.012), smoothstep(0.0, 0.8, tilt))
 	jug.rotation.z = 1.48 * smoothstep(0.32, 1.0, tilt)
 	liquid.visible = food.water > 0 and not served
 	liquid.position.y = lerpf(0.544, 0.674, food.water)

@@ -7,17 +7,18 @@ and choose Run Current Scene. It starts at the lit fire with a herring.
 The study keeps your discoveries across cooking attempts until you close
 the scene. Use the outing below to check persistence across saves.
 
-The journal opens to Recipes. Click the tabs to switch sections or the
-active tab to put it away. Use Journal to reopen it. Click the arrows,
-scroll over the page, use the page keys or use the controller shoulders.
-The book follows what you do. Browsing never changes the ingredients.
+The open journal rests on a stand behind the worktop. Select it or use
+Journal to lean in. Turn pages with the wheel, page keys or shoulders.
+Use the Recipes action to switch between sections. Use Journal to lean back.
 
-1. Point at the herring, thyme or jug. The stick, movement keys and mouse
-   wheel also change the selection. The gold marker names the current choice.
-2. Try adding a whole herring, then hold to pour water. On another run pour
-   first and chop the fish. Switch to thyme between cuts, then pick the fish
-   again. You can stop at any cut and add it. The pot starts simmering once
-   it has the fish and a full pour.
+1. Hover over the fish or thyme on the tray. Click to pick up, then click
+   the board or pot. Try dragging instead. A missed drop leaves the food
+   where it was. On a pad, choose with the stick and confirm each step.
+2. Place a fish on the empty board. Use the secondary action to cut once.
+   Leave it there and pick up thyme. Only the pot is available for thyme.
+   Put the fish back on the tray to free the board. Select the pitcher and
+   choose the pot to pour. Try a pinch of salt on the fish or in the pot.
+   Salt adds one star when it reaches the meal, up to three, once only.
 3. Select the pot to stir, taste or stoke the fire. Try adding thyme while it
    simmers and taste again. Ladle while golden or wait and check that both
    bowls still fill. Choose Pack away. Look for the name and stars in
@@ -26,7 +27,7 @@ The book follows what you do. Browsing never changes the ingredients.
    Read the journal, cook again and turn to the variation you found.
 4. In the outing, read the recipe in the den. Open a different page first
    and check the pot icon stays unread. Catch a herring and cook at the fire.
-   Back out of chopping, then leave the fire. Reload the outing and
+   Leave a partly cut fish on the board and leave the fire. Reload the outing and
    return to the pot. Finish without fetching a second fish. Check for one
    Cooking XP award. Save with the flask full and reload. Check that
    breath is unchanged until you drink, even with all hearts full.

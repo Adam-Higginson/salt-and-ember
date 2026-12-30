@@ -10,8 +10,12 @@ const STOCK: Reaction = preload("res://data/reactions/fish_stock.tres")
 const PAN: Item = preload("res://data/items/saucepan.tres")
 const WATER: Item = preload("res://data/items/boiling_water.tres")
 
+const THYME: Item = preload("res://data/items/thyme.tres")
+const SALT: Item = preload("res://data/items/sea_salt.tres")
 const HERB_CUTS: int = 2
 
+var on_board: Item
+var salt_on: StringName = &""
 var fish_added: bool = false
 var herb_cuts: int = 0
 var board: VesselContents
@@ -46,6 +50,68 @@ func _fillet_broth() -> Reaction:
 	return broth
 
 
+func available(item: Item) -> bool:
+	if item == NetFishing.HERRING:
+		return not fish_added
+	if item == THYME:
+		return not seasoned
+	if item == WATER:
+		return water < 1.0
+	return item == SALT and salt_on == &""
+
+
+func accepts(item: Item, destination: StringName) -> bool:
+	if item == null or not available(item):
+		return false
+	match destination:
+		&"pot":
+			return true
+		&"board":
+			return item.choppable and not item.liquid and on_board == null
+		&"tray":
+			return item == on_board
+		&"herring", &"thyme":
+			return item.seasoning and available(THYME if destination == &"thyme" else NetFishing.HERRING)
+	return false
+
+
+func place(item: Item, destination: StringName) -> bool:
+	if not accepts(item, destination):
+		return false
+	if item.seasoning:
+		salt_on = destination
+	elif destination == &"board":
+		on_board = item
+	elif destination == &"tray":
+		on_board = null
+	elif item == THYME:
+		add_thyme()
+	elif item == NetFishing.HERRING:
+		slide_in()
+	else:
+		# Water is poured over time by the pitcher.
+		return false
+	return true
+
+
+func can_slice(item: Item) -> bool:
+	return item != null and item == on_board and available(item) and (
+			(item == NetFishing.HERRING and not prepared()) or (item == THYME and herb_cuts < HERB_CUTS))
+
+
+func slice(item: Item) -> void:
+	if not can_slice(item):
+		return
+	if item == THYME:
+		chop_thyme()
+	else:
+		cut()
+
+
+func salted() -> bool:
+	return salt_on == &"pot" or (salt_on == &"herring" and fish_added) or (salt_on == &"thyme" and seasoned)
+
+
 func prepared() -> bool:
 	return cuts >= CUTS.amount
 
@@ -61,6 +127,8 @@ func chop_thyme() -> void:
 
 
 func add_thyme() -> void:
+	if on_board == THYME:
+		on_board = null
 	seasoned = true
 
 
@@ -79,6 +147,8 @@ func slide_in() -> void:
 	var catch_item: ItemInstance = board.get_contents()[0]
 	board.remove_item(catch_item)
 	pan.add_item(catch_item)
+	if on_board == NetFishing.HERRING:
+		on_board = null
 	fish_added = true
 	_start_simmer()
 
@@ -172,6 +242,8 @@ func serve() -> int:
 	caught_gold = golden()
 	pan.remove_item(portion)
 	heating = false
+	if salted():
+		portion.quality = mini(ItemInstance.MAX_QUALITY, portion.quality + 1)
 	stars = portion.quality
 	portion.preparation = preparation()
 	portion.strength = strength()
@@ -179,7 +251,8 @@ func serve() -> int:
 
 
 func snapshot() -> Dictionary:
-	return {"fish_added": fish_added, "herb_cuts": herb_cuts,
+	return {"board_item": String(on_board.id) if on_board != null else "", "salt_on": String(salt_on),
+			"fish_added": fish_added, "herb_cuts": herb_cuts,
 			"cuts": cuts, "quality": quality, "water": water, "seasoned": seasoned,
 			"heating": heating, "pot": pan.to_dict()}
 
@@ -195,3 +268,9 @@ func restore(data: Dictionary) -> void:
 		var saved: Dictionary = data.get("pot", {})
 		if heating and not saved.is_empty():
 			pan.restore(saved)
+	for ingredient: Item in [NetFishing.HERRING, THYME]:
+		if ingredient.id == StringName(str(data.get("board_item", ""))):
+			place(ingredient, &"board")
+	var target := StringName(str(data.get("salt_on", "")))
+	if target in [&"pot", &"herring", &"thyme"]:
+		salt_on = target

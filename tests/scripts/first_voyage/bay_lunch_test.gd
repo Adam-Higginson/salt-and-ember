@@ -54,8 +54,48 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	lunch.use()
 	assert_bool(lunch.simmering).is_true()
 	assert_int(gear.size()).is_equal(had - 1)
+	# Selecting is reversible. Even a second press only places the catch.
+	var station: Lunch.Station = lunch.station
+	station._process(0.5)
+	var fish: Vector2 = station.camera.unproject_position(station.to_global(station._centre(Lunch.Station.Focus.FISH)))
+	var motion := InputEventMouseMotion.new()
+	motion.position = fish
+	station._input(motion)
+	assert_object(station._held).is_null()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = fish
+	click.pressed = true
+	station._input(click)
+	click.pressed = false
+	station._input(click)
+	assert_object(station._held).is_same(NetFishing.HERRING)
+	assert_object(lunch.meal.on_board).is_null()
+	assert_bool(lunch.meal.fish_added).is_false()
+	var board_at: Vector2 = station.camera.unproject_position(station.to_global(Lunch.Station.Board.CHOP))
+	click.position = board_at
+	click.pressed = true
+	station._input(click)
+	click.pressed = false
+	station._input(click)
+	assert_object(lunch.meal.on_board).is_same(NetFishing.HERRING)
+	assert_int(lunch.meal.cuts).is_equal(0)
+	station.use()
+	station._cancel_pick()
+	assert_object(lunch.meal.on_board).is_same(NetFishing.HERRING)
+	station._process(0.5)
+	click.pressed = true
+	station._input(click)
+	motion.position = station.camera.unproject_position(station.to_global(Lunch.Station.Board.TRAY))
+	station._input(motion)
+	click.position = motion.position
+	click.pressed = false
+	station._input(click)
+	assert_object(lunch.meal.on_board).is_null()
+	assert_int(lunch.meal.cuts).is_equal(0)
+	assert_bool(lunch.meal.place(NetFishing.HERRING, &"board")).is_true()
 	for i: int in int(Lunch.Broth.CUTS.amount):
-		lunch.meal.cut()
+		lunch.meal.slice(NetFishing.HERRING)
 	lunch.meal.pour(1.0)
 	lunch.meal.slide_in()
 	lunch._process(Lunch.STOCK.amount * 0.5)

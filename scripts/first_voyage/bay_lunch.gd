@@ -54,7 +54,7 @@ func setup(world: Node3D, hero: Player3D) -> void:
 	var ground := world.get_node(^"Island/Terrain") as Terrain3D
 	net = BayFrame.point(-5.2, 16.3, 0)
 	net.y = GroundSnap.height_at(ground, net.x, net.z)
-	pot = BayFrame.point(-7.6, 13.9, 0)
+	pot = BayFrame.point(-7.6, 13.9, 0) + Vector3(0.86, 0, 0).rotated(Vector3.UP, BayFrame.FACING - 0.95)
 	pot.y = GroundSnap.height_at(ground, pot.x, pot.z)
 	_shallows(ground)
 	_stand()
@@ -114,7 +114,7 @@ func _fire() -> void:
 		fire.get_node(path).free()
 	var clearing := fire.get_node(^"Clearing") as GrassClearing
 	clearing.position = Vector3.ZERO
-	clearing.half_extents = Vector2(1.28, 1.28)
+	clearing.half_extents = Vector2(1.9, 1.9)
 	fire.position = pot
 	add_child(fire)
 	var stand := Joinery.new()
@@ -142,7 +142,7 @@ func _keep_catch(count: int) -> int:
 
 
 func _process(delta: float) -> void:
-	if meal == null or not meal.heating or not attending():
+	if meal == null or not meal.heating or not attending() or station.reading():
 		return
 	var before: bool = meal.ready()
 	meal.pan.tick(delta * station.heat)

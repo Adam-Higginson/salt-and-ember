@@ -39,6 +39,8 @@ func _draw() -> void:
 	for i: int in 3:
 		_star(Vector2(81 + (i - 1) * 17, 115), i < food.stars)
 	var finish: String = "Wild thyme" if food.seasoned else "From the bay"
+	if food.salted():
+		finish = "Salt & thyme" if food.seasoned else "Sea salt"
 	if food.caught_gold:
 		finish += "  ·  Golden finish"
 	_line(finish, 137, 11, RUST)

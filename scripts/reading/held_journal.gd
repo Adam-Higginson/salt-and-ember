@@ -101,15 +101,20 @@ func _ready() -> void:
 	_stage.add_child(_book)
 	_book.position.y = REST_Y
 	_book.rotation_degrees = Vector3(-9, 0, -1.4)
+	_bind()
+	_lift = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_lift.tween_property(_book, "position:y", REST_Y, 0.42).from(-2.3)
+	_lift.parallel().tween_property(_book, "rotation:x", deg_to_rad(-9.0), 0.42).from(-0.81)
+
+
+## Both the handheld and stand-mounted journal use these same physical leaves.
+func _bind() -> void:
 	_dress(BINDING)
 	for side: int in [-1, 1]:
 		_leaves.append(_sheet(side))
 		_next_leaves.append(_ink(null, 0))
 	_fold = _paper(1)
 	_fold.visible = false
-	_lift = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	_lift.tween_property(_book, "position:y", REST_Y, 0.42).from(-2.3)
-	_lift.parallel().tween_property(_book, "rotation:x", deg_to_rad(-9.0), 0.42).from(-0.81)
 
 
 func _fit() -> void:
