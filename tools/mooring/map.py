@@ -60,7 +60,7 @@ def points(space):
 def walked(space):
     """The heights a person can stand at in this space."""
     low = space.get("low", space.get("walk", space["floor"]))
-    levels = [space.get("walk", space["floor"]), low]
+    levels = [space.get("walk", space["floor"]), low, space.get("ledge", low)]
     if "floor_to" in space:
         return [(space["floor"], space["floor_to"])]
     return [(level, level) for level in levels]

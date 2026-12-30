@@ -24,9 +24,9 @@ chamber is 9 m below it. The summit is 49 m above the chamber.
 | 1 Falls cave | 10.4 down to 7 | 18 x 14 | Shutter passage, down to 6 |
 | 2 Mill Hall | 6 | 46 across, roof 14 to 16 up | Hub. Doors north, north-west and east; hoist west |
 | 3 Sluice room | 6 | 16 x 15 | Back to the hall |
-| 4 Crossing and pool | 6, pool bank -1 | 15 x 24 | Culvert under the hall |
+| 4 Crossing and pool | 6, pool bank -2.6, culvert ledge -1 | 15 x 24 | Culvert under the hall |
 | 5 Wheel well | -1 | 33 across | The hall's own floor opening. Grate in the south-east |
-| 6 Black stair | -1 down to -9 | 4.4 x 15 | Nest |
+| 6 Black stair | -1 down to -9 | 3.2 x 16.5 | Nest |
 | 7 Nest | -9 | 26 x 21 | Root passage |
 | 8 Chain chamber | -9, pit -14 | 25 x 34 with the pit | Hoist, 15 m up to the hall |
 

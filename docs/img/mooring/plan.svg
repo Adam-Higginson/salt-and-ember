@@ -2763,9 +2763,9 @@
 <rect x="855" y="918" width="19" height="19" fill="rgb(60,60,51)"/>
 <rect x="873" y="918" width="19" height="19" fill="rgb(60,60,51)"/>
 <rect x="176.4" y="441.0" width="223.20000000000002" height="306.0" transform="rotate(0 288.0 594.0)" fill="#b2574a" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
-<rect x="432.0" y="715.5" width="234.0" height="189.0" transform="rotate(0 549.0 810.0)" fill="#845c74" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
-<rect x="660.6" y="634.5" width="39.6" height="135.0" transform="rotate(0 680.4 702.0)" fill="#4b7f86" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
-<rect x="393.3" y="715.5" width="43.199999999999996" height="32.4" transform="rotate(0 414.90000000000003 731.6999999999999)" fill="#d9d2c0" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
+<rect x="432.0" y="702.0" width="234.0" height="189.0" transform="rotate(0 549.0 796.5)" fill="#845c74" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
+<rect x="671.4" y="621.0" width="28.8" height="148.5" transform="rotate(0 685.8000000000001 695.25)" fill="#4b7f86" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
+<rect x="393.3" y="702.0" width="43.199999999999996" height="30.599999999999998" transform="rotate(0 414.90000000000003 717.3000000000001)" fill="#d9d2c0" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
 <rect x="783.0" y="423.0" width="135.0" height="216.0" transform="rotate(0 850.5 531.0)" fill="#5f86a0" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
 <circle cx="549.0" cy="549.0" r="148.5" fill="#6d6a9c" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
 <rect x="691.1999999999999" y="542.6999999999999" width="93.60000000000001" height="30.599999999999998" transform="rotate(0 738.0 558.0)" fill="#d9d2c0" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
@@ -2780,13 +2780,13 @@
 <rect x="450.0" y="67.5" width="54.0" height="72.0" transform="rotate(0 477.0 103.5)" fill="#d9d2c0" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
 <line x1="585.0" y1="432.0" x2="288.0" y2="508.5" stroke="#2b1a14" stroke-width="7" stroke-dasharray="12 5"/>
 <text x="593.0" y="432.0" fill="#2b1a14">summit</text>
-<polyline points="428,297 329,329 504,508 549,549 680,756 549,810 288,504" fill="none" stroke="#7fd8ff" stroke-width="3" stroke-opacity=".8"/>
+<polyline points="428,297 329,329 504,508 549,549 686,756 549,796 288,504" fill="none" stroke="#7fd8ff" stroke-width="3" stroke-opacity=".8"/>
 <text x="535.5" y="202.5" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">1 Falls cave (7 m)</text>
 <text x="549.0" y="468.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">2 Mill Hall (6 m)</text>
 <text x="549.0" y="594.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">5 Wheel well (-1 m)</text>
 <text x="329.40000000000003" y="329.40000000000003" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">3 Sluice room (6 m)</text>
 <text x="850.5" y="531.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">4 Crossing and pool (6 m)</text>
-<text x="680.4" y="702.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">6 Black stair (-9 m)</text>
-<text x="549.0" y="810.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">7 Nest (-9 m)</text>
+<text x="685.8000000000001" y="695.25" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">6 Black stair (-9 m)</text>
+<text x="549.0" y="796.5" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">7 Nest (-9 m)</text>
 <text x="288.0" y="594.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">8 Chain chamber (-9 m)</text>
 </svg>
