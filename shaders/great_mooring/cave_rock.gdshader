@@ -1,0 +1,80 @@
+// The living rock under the island (scripts/great_mooring/cave.gd). The island's own
+// painted rock is laid over the world from three sides, so nothing stretches and one
+// room's paint runs into the next. Then: indigo in the hollows, warmer on the planes
+// that stand proud, water running down the faces and lying on the floor, and moss on
+// what faces up where there is daylight to feed it.
+// COLOR.r is how open a place is (0 in a hollow, 1 standing proud), COLOR.g is 1 on
+// a floor people walk on.
+shader_type spatial;
+
+uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D stain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 hollow : source_color = vec3(0.15, 0.12, 0.15);
+uniform vec3 shade : source_color = vec3(0.38, 0.33, 0.33);
+uniform vec3 lit : source_color = vec3(0.72, 0.62, 0.52);
+uniform vec3 moss_dark : source_color = vec3(0.12, 0.2, 0.12);
+uniform vec3 moss_light : source_color = vec3(0.36, 0.44, 0.17);
+// Metres of rock to one repeat of the painting.
+uniform float breadth = 3.6;
+// How much moss, and how wet.
+instance uniform float growth = 0.25;
+instance uniform float damp = 0.55;
+
+varying vec3 world;
+varying vec3 facing;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+}
+
+vec3 weigh(vec3 n) {
+	vec3 w = pow(abs(n), vec3(5.0));
+	return w / (w.x + w.y + w.z);
+}
+
+vec3 around(sampler2D paint, vec3 p, vec3 w) {
+	return texture(paint, p.zy).rgb * w.x + texture(paint, p.xz).rgb * w.y
+			+ texture(paint, p.xy).rgb * w.z;
+}
+
+void fragment() {
+	vec3 n = normalize(facing);
+	vec3 w = weigh(n);
+	vec3 p = vec3(world.x, -world.y, world.z) / breadth;
+	// Beds of rock lie nearly level: the painting is tilted and run together at two sizes.
+	vec3 near_paint = around(rock, p, w);
+	vec3 far_paint = around(rock, p.yzx * 0.37 + 0.31, w.yzx);
+	float value = dot(near_paint * 0.65 + far_paint * 0.35, vec3(0.3, 0.59, 0.11));
+	float wash = around(stain, p * 0.6, w).g;
+	float open = COLOR.r;
+	float plane = smoothstep(0.23, 0.33, value + (open - 0.5) * 0.09);
+	vec3 paint = mix(shade, lit, plane);
+	// Neighbouring planes lean warm and cool, as a brush would have them.
+	paint *= mix(vec3(0.86, 0.92, 1.1), vec3(1.09, 1.0, 0.9), smoothstep(0.22, 0.34, dot(far_paint, vec3(0.33))));
+	paint = mix(hollow, paint, smoothstep(0.02, 0.62, open));
+
+	// Water: in runs down a face, in pools on a floor.
+	float level = COLOR.g * smoothstep(0.75, 0.95, n.y);
+	float run = texture(stain, vec2((world.x + world.z) * 0.55, world.y * 0.045 + 0.2)).g;
+	float wet = smoothstep(0.062, 0.03, run) * (1.0 - level) * damp;
+	float pool = smoothstep(0.052, 0.036, wash) * level * damp;
+	paint *= mix(1.0, 0.5, max(wet, pool));
+
+	float tuft = around(stain, p * 1.1, w).g;
+	float green = smoothstep(0.15, 0.62, n.y + (tuft - 0.05) * 3.0 + (growth - 0.5) * 0.7);
+	green *= growth * smoothstep(0.03, 0.055, wash + growth * 0.02) * mix(1.0, 0.35, level);
+	paint = mix(paint, mix(moss_dark, moss_light, smoothstep(0.03, 0.07, tuft) * open), green);
+
+	ALBEDO = paint;
+	ROUGHNESS = mix(mix(0.92, 0.36, wet), 0.08, pool);
+	SPECULAR = mix(0.18, 0.5, max(wet, pool));
+	// The painting's own relief, from the side that shows most.
+	vec2 at = w.y > max(w.x, w.z) ? p.xz : (w.x > w.z ? p.zy : p.xy);
+	vec2 dent = (texture(rock_normal, at).rg * 2.0 - 1.0) * (1.0 - pool) * 0.75;
+	vec3 side = normalize(cross(NORMAL, abs(NORMAL.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
+	NORMAL = normalize(NORMAL + side * dent.x + cross(NORMAL, side) * dent.y);
+	AO = mix(0.45, 1.0, open);
+	AO_LIGHT_AFFECT = 0.35;
+}

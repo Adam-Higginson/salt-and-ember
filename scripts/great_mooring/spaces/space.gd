@@ -6,6 +6,7 @@ const Map = preload("res://scripts/great_mooring/map_data.gd")
 const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
 const Room = preload("res://scripts/great_mooring/room.gd")
+const Cave = preload("res://scripts/great_mooring/cave.gd")
 const Sounds = preload("res://scripts/great_mooring/sounds.gd")
 const Look = preload("res://scripts/great_mooring/spaces/look.gd")
 const THICK: float = 0.5
@@ -19,6 +20,8 @@ var pools: Array[AABB] = []
 var pool_frame: Transform3D = Transform3D.IDENTITY
 ## Below this height in island metres, you are put back on the last safe floor.
 var fall_line: float = -INF
+## Set while a cave is being cut: the plain room goes to it.
+var _rock: Cave
 var _bound: bool = false
 ## The camera for a look at what something here has just done.
 var look: Look = Look.new()
@@ -52,6 +55,46 @@ static func half(key: String) -> Vector2:
 	var x: float = row[2]
 	var z: float = row[3]
 	return Vector2(x, z)
+
+
+## Like [method shell], but living rock. Give back what [method Cave.finish] wants, or
+## use [method hew], once anything standing in it has been added.
+func cave(key: String, clear: String = "", floored: bool = true, roofed: bool = true) -> Cave:
+	var row: Array = Map.ROOMS[key]
+	var rock: Cave = Cave.new()
+	rock.half = half(key)
+	rock.low = row[6]
+	rock.top = row[7]
+	rock.into = transform.affine_inverse() * spot(key)
+	rock.open = clear
+	for face: int in 4:
+		var across: bool = face < 2
+		var away: float = 1.0 if face % 2 == 0 else -1.0
+		for gap: Vector4 in _openings(key, face):
+			if gap.y >= (rock.half.y if across else rock.half.x) - 0.01:
+				rock.open += "ewsn"[face]
+				continue
+			var height: float = (gap.z + gap.w) * 0.5
+			var middle: Vector3 = Vector3(rock.half.x * away, height, gap.x) if across \
+					else Vector3(gap.x, height, rock.half.y * away)
+			rock.doors.append([middle, Vector3.BACK if across else Vector3.RIGHT, gap.y,
+					(gap.w - gap.z) * 0.5])
+	_rock = rock
+	shell(key, STONE, floored, clear, roofed)
+	_rock = null
+	return rock
+
+
+## Puts [param rock] in the room, with so much moss and water on it.
+func hew(rock: Cave, growth: float = 0.2, damp: float = 0.55) -> void:
+	add_child(rock.finish(growth, damp))
+
+
+## A solid ledge of rock between two corners, in island metres.
+func crag(rock: Cave, a: Vector3, b: Vector3) -> void:
+	var back: Transform3D = rock.into.affine_inverse()
+	rock.ledge(back * inside(a), back * inside(b))
+	barrier(inside((a + b) * 0.5), (b - a).abs(), basis.inverse())
 
 
 ## Plain walls, floor and roof for a room on the map, open wherever it joins
@@ -132,6 +175,10 @@ func _wall(into: Transform3D, across: bool, out: float, from: float, to: float,
 
 
 func _slab(into: Transform3D, at: Vector3, size: Vector3, tint: Color) -> void:
+	if _rock != null:
+		_rock.slab(at, size)
+		barrier(into * at, size, into.basis)
+		return
 	block(into * at, size, tint, into.basis, true)
 
 
@@ -152,6 +199,24 @@ func flight(a: Vector3, b: Vector3, width: float, tint: Color = STONE) -> void:
 		var tall: float = at.y - base
 		block(Vector3(at.x, base + tall * 0.5, at.z), Vector3(width, tall, level.length() / count),
 				tint, Basis.looking_at(level.normalized()))
+
+
+## A flight hewn out of the rock, no two treads alike.
+func hewn_flight(rock: Cave, a: Vector3, b: Vector3, width: float) -> void:
+	var level: Vector3 = (b - a).slide(Vector3.UP)
+	var way: Vector3 = level.normalized()
+	var across: Vector3 = way.cross(Vector3.UP) * width * 0.5
+	var slope: Basis = Basis.looking_at((b - a).normalized())
+	barrier((a + b) * 0.5 - slope.y * 0.2, Vector3(width, 0.4, a.distance_to(b)), slope)
+	var count: int = maxi(1, ceili(absf(b.y - a.y) / 0.3))
+	var back: Transform3D = rock.into.affine_inverse()
+	for i: int in count:
+		var start: Vector3 = a.lerp(b, float(i) / count)
+		var end: Vector3 = a.lerp(b, (i + 1.0) / count)
+		var high: float = (start.y + end.y) * 0.5
+		var reach: Vector3 = across * (1.0 + 0.05 * sin(i * 4.3))
+		rock.ledge(back * (Vector3(start.x, high, start.z) - reach - way * 0.04),
+				back * (Vector3(end.x, minf(a.y, b.y) - 0.3, end.z) + reach))
 
 
 ## Walls or floor in a ring round this space's middle. Each opening is its angle,
