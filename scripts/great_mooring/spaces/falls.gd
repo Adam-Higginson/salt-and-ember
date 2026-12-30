@@ -32,6 +32,7 @@ var _since_rattle: float = 9.0
 var _is_barred: bool = false
 # The mist where the spring lands. It thins as the lens comes near, so it never hides anybody.
 var _spray: MultiMeshInstance3D
+var _aside: Marker3D = Marker3D.new()
 
 var _roar: AudioStreamPlayer3D
 
@@ -169,6 +170,8 @@ func _spring(rock: Cave) -> void:
 	water.transform = Transform3D(Basis.from_scale(Vector3(3.3, 1, 2.0)), Vector3(-0.9, 6.09, 44.5))
 	add_child(water)
 	_spray = fall.get_node_or_null(^"Mist") as MultiMeshInstance3D
+	_aside.position = Vector3(-1.1, 7.9, 51.6)
+	add_child(_aside)
 	drone(&"channel", Vector3(1, 6.4, 44.6), -12.0, 14.0)
 	var crack: Vector3 = rock.into.affine_inverse() * Vector3(-0.5, 20, 42.6)
 	var roof: Vector3 = rock.surface(rock.into * crack) + Vector3.DOWN * 0.3
@@ -341,7 +344,19 @@ func _on_guard_beaten(guard: Guard) -> void:
 	get_tree().create_timer(0.6, false, true).timeout.connect(func() -> void:
 		# Behind them as the view comes back, whichever way the fight left them.
 		player.camera_rig.look_along(Vector3.BACK)
-		look.at_work(player, Vector3(-6.1, 7.9, 47.2), SHUTTER + Vector3.UP * 1.7, 0.6 + UNBARS))
+		if look.at_work(player, Vector3(-6.1, 7.9, 47.2), SHUTTER + Vector3.UP * 1.7, 0.6 + UNBARS):
+			# A press still going from the fight mustn't end it before both beams are down.
+			look.keep(1.9)
+			_lantern_aside(0.6 + UNBARS))
+
+
+# The lantern waits at the side of the door, and not in front of what it has come to see.
+func _lantern_aside(seconds: float) -> void:
+	var spirit: LanternSpirit = player.get_node_or_null(^"LanternSpirit") as LanternSpirit
+	if spirit == null:
+		return
+	spirit.hold_at(_aside, true)
+	get_tree().create_timer(seconds, false, true).timeout.connect(spirit.let_go)
 
 
 # Whoever is left goes back to the shutter. One that was beaten stays beaten.

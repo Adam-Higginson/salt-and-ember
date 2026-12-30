@@ -7,6 +7,7 @@ const LATE: Array[float] = [0.88, 0.94]
 const LOUDEST: float = 2.0
 
 var _was_committed: bool = false
+var _tug_volume: float = 0.0
 
 
 func _ready() -> void:
@@ -23,6 +24,7 @@ func _ready() -> void:
 			several.random_pitch = 1.07
 			voice.stream = several
 	if _footsteps != null:
+		_tug_volume = (get_node(^"Tug") as AudioStreamPlayer3D).volume_db
 		# Its own voice, so that the snaps after it don't cut it short.
 		var now: AudioStreamPlayer3D = get_node(^"Snap").duplicate() as AudioStreamPlayer3D
 		now.name = &"Now"
@@ -36,14 +38,16 @@ func challenge() -> void:
 	if _footsteps == null:
 		play(CLICK)
 		return
-	_snap(0.78, -3.0)
-	get_tree().create_timer(0.17, false, true).timeout.connect(_snap.bind(0.86, -2.0))
+	_snap(0.78, 1.5)
+	get_tree().create_timer(0.17, false, true).timeout.connect(_snap.bind(0.86, 2.0))
 
 
 ## It strains at its stuck claw, and tears it out of the sand.
 func wrench() -> void:
 	if _footsteps == null:
 		return
+	# Under the ring of the last cut.
+	(get_node(^"Tug") as AudioStreamPlayer3D).volume_db = _tug_volume + 4.0
 	play(&"Tug")
 	get_tree().create_timer(0.26, false, true).timeout.connect(play.bind(&"Pop"))
 
@@ -69,6 +73,8 @@ func _physics_process(delta: float) -> void:
 # The first two snaps come from the beach, and would play as the last one here was left.
 func _cue(sound: StringName, mark: float, progress: float) -> void:
 	if sound != &"Snap":
+		if sound == &"Tug" and _last < mark and progress >= mark:
+			(get_node(^"Tug") as AudioStreamPlayer3D).volume_db = _tug_volume
 		super(sound, mark, progress)
 	elif _last < mark and progress >= mark:
 		_snap(1.0, -6.0)

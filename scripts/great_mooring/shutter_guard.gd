@@ -26,6 +26,7 @@ const STRAINS: float = 0.2
 const LEAVES: float = 0.64
 const UP: float = 0.7
 const HAULS: float = 0.34
+const BREATHES: float = 0.35
 const Silt = preload("res://scripts/great_mooring/shutter_silt.gd")
 
 ## The ones still standing, this one among them. [code]falls.gd[/code] keeps it.
@@ -84,9 +85,11 @@ func _start_fight() -> void:
 
 func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 		flips_lunging: bool = false) -> bool:
+	# A slow run of cuts can end after the claw has already come free. It can't come free twice.
+	var was_stuck: bool = _claw_stuck()
 	var counted: bool = super(push, damage_done, flips_lunging)
 	var sounds: GuardSounds = get_node_or_null(^"Sounds") as GuardSounds
-	if counted and cycle.state == CrabCycle.State.IDLE:
+	if counted and was_stuck and cycle.state == CrabCycle.State.IDLE and not is_dead():
 		_wrenching = WRENCHES
 		if sounds != null:
 			sounds.wrench()
@@ -110,7 +113,8 @@ func _hauled() -> float:
 
 
 func _claw_stuck() -> bool:
-	return super() or (is_wrenching() and _hauled() <= LEAVES)
+	# It turns back only once the claw is up, or it would sweep through whoever cut it.
+	return super() or is_wrenching()
 
 
 func _animate(delta: float) -> void:
@@ -167,7 +171,11 @@ func _spray(amount: int, size: float, tint: Color, pace: float) -> CPUParticles3
 # Over the clip: it leans back and shakes as it gathers itself, gives under each cut, and
 # once beaten goes to sand instead of lying in the way of the other.
 func _act_out(delta: float) -> void:
-	_wrenching = maxf(_wrenching - delta, 0.0)
+	if _wrenching > 0.0:
+		_wrenching = maxf(_wrenching - delta, 0.0)
+		# The haul was its breather. A little longer than the other waits, so they take turns.
+		if _wrenching == 0.0:
+			_circle = BREATHES
 	super(delta)
 	if _body == null:
 		return
