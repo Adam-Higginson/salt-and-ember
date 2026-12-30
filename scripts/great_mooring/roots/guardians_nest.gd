@@ -169,6 +169,7 @@ func _stair() -> void:
 func _go_by() -> void:
 	_has_passed = true
 	var shape: Node3D = Node3D.new()
+	shape.name = "GoneBy"
 	add_child(shape)
 	var dark: StandardMaterial3D = StandardMaterial3D.new()
 	dark.albedo_color = Color("040509")

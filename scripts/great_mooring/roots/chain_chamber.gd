@@ -297,8 +297,6 @@ func _windlass() -> void:
 		drum(WINCH + Vector3.UP * y, 0.49, 0.14, PATINA)
 	hoop(WINCH + Vector3.UP * CAPSTAN, 0.66, 0.1, PATINA)
 	drum(WINCH + Vector3.UP * (CAPSTAN + 0.11), 0.16, 0.18, PATINA)
-	# What to put your hands on first.
-	lamp(WINCH + Vector3(0.5, CAPSTAN + 1.0, 0.9), Color("ffb870"), 3.6, 1.7)
 	_capstan = Node3D.new()
 	add_child(_capstan)
 	_capstan.position = WINCH + Vector3.UP * CAPSTAN

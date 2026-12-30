@@ -413,8 +413,8 @@ func _bridge() -> void:
 	var stop: CollisionShape3D = CollisionShape3D.new()
 	stop.shape = bar
 	_head_chain.add_child(stop)
-	chunk(_head_chain, Vector3.ZERO, Vector3(2.3, 0.09, 0.09), IRON)
 	add_child(_head_chain)
+	links(Vector3(-1.15, 0.06, 0), Vector3(1.15, 0.06, 0), 0.1, _head_chain)
 
 
 # Half of a hand rope, from its post at [param post] out to the middle of the bridge along
@@ -602,10 +602,16 @@ func _crack() -> void:
 
 
 func _splinter_paint() -> StandardMaterial3D:
-	var brown: StandardMaterial3D = StandardMaterial3D.new()
-	brown.albedo_color = Color("7a553c")
+	# The boards' own wood, where there is art for them.
+	var brown: StandardMaterial3D = _worn.duplicate() as StandardMaterial3D if _worn \
+			else StandardMaterial3D.new()
+	brown.albedo_color = Color(0.95, 0.85, 0.75) if _worn else Color("7a553c")
 	brown.roughness = 0.95
 	brown.vertex_color_use_as_albedo = true
+	# One that flies at the lens is a brown wall.
+	brown.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	brown.distance_fade_min_distance = 1.8
+	brown.distance_fade_max_distance = 3.0
 	return brown
 
 
@@ -692,7 +698,7 @@ func _drop_bridge() -> void:
 	get_tree().create_timer(0.45, false, true).timeout.connect(_look_down)
 	for i: int in _planks.size():
 		var plank: StaticBody3D = _planks[i]
-		_splinters(plank.position, 8)
+		_splinters(plank.position, 6)
 		plank.collision_layer = 0
 		var fall: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD) \
 				.set_ease(Tween.EASE_IN)

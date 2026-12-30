@@ -139,6 +139,29 @@ func test_a_slipping_windlass_shows_who_is_needed_and_how_to_fetch_them() -> voi
 	await until(func() -> bool: return trial.done("clem_back"), "Clem brought down")
 
 
+# It is a shape and no more, so nobody may see it from close to, however fast they run.
+func test_nobody_running_down_the_stair_catches_what_went_by() -> void:
+	await open("nest")
+	place_player_3d(runner, Vector3(11.0, -0.9, 91.2))
+	await physics_ticks(runner, 6)
+	runner.simulate_action_press("sprint")
+	player.camera_rig.yaw = CameraRig.yaw_along(Vector3.BACK)
+	runner.simulate_action_press("move_up")
+	var nearest: float = INF
+	var was_seen: bool = false
+	for i: int in 260:
+		await physics_ticks(runner, 1)
+		var shape: Node3D = trial.spaces["nest"].get_node_or_null(^"GoneBy") as Node3D
+		if shape:
+			was_seen = true
+			nearest = minf(nearest, shape.global_position.z - player.global_position.z)
+	runner.simulate_action_release("move_up")
+	runner.simulate_action_release("sprint")
+	assert_bool(was_seen).is_true()
+	assert_float(nearest).is_greater(4.0)
+	assert_object(trial.spaces["nest"].get_node_or_null(^"GoneBy")).is_null()
+
+
 func test_the_hoist_waits_for_whoever_is_under_it() -> void:
 	await open("nest")
 	var hoist: Hoist = trial.hoist
