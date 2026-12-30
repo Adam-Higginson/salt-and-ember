@@ -13,10 +13,11 @@ func build() -> void:
 	var mouth: Cave = cave("mouth", "n")
 	# A broken lip hangs over the water, and two rocks stand in the spray.
 	var here: Transform3D = mouth.into.affine_inverse()
-	for i: int in 6:
-		mouth.boulder(here * Vector3(-15.0 + i * 1.2, 13.35 - 0.2 * absf(sin(i * 2.3)), 31.0 + 0.2 * sin(i * 4.1)),
-				Vector3(1.15 + 0.25 * sin(i * 2.9), 0.95 + 0.2 * sin(i * 3.7), 1.0), 0.4 * sin(i * 1.7),
-				Vector2(0.15, 0.2) * sin(i * 5.3))
+	# One brow, sunk into the roof and both walls, with no light over it.
+	for i: int in 5:
+		mouth.boulder(here * Vector3(-15.0 + i * 1.5, 13.75 - 0.15 * absf(sin(i * 2.3)), 31.2 + 0.12 * sin(i * 4.1)),
+				Vector3(1.7, 1.35 + 0.15 * sin(i * 3.7), 1.5), 0.12 * sin(i * 1.7),
+				Vector2(0.05, 0.07) * sin(i * 5.3))
 	# It comes down the walls on both sides, and one buttress stands further in.
 	for side: float in [-1.0, 1.0]:
 		mouth.boulder(here * Vector3(-12 + side * 3.35, 12.2, 31.2), Vector3(0.8, 1.7, 1.0), 0.3 * side,
@@ -26,7 +27,6 @@ func build() -> void:
 	mouth.boulder(here * Vector3(-14.7, 10.6, 30.9), Vector3(0.8, 0.7, 0.7), 0.5, Vector2(0.2, 0.1))
 	mouth.boulder(here * Vector3(-9.2, 10.5, 30.8), Vector3(0.6, 0.45, 0.6), 1.9, Vector2(0.1, -0.2))
 	hew(mouth, 0.85, 0.9)
-	trail(mouth, Vector3(-14.9, 12.6, 31.6), 2.3, 1.5)
 	ferns([Vector4(-14.7, 10.4, 31.5, 1.5), Vector4(-14.2, 10.4, 32.3, 0.8), Vector4(-14.8, 10.4, 33.0, 0.5),
 			Vector4(-9.3, 10.4, 34.6, 1.3), Vector4(-9.5, 10.4, 35.5, 0.6)])
 	var rock: Cave = cave("falls", "", true, true, [10.4])
@@ -102,6 +102,10 @@ func _water() -> void:
 	var fall: Waterfall = Waterfall.new()
 	add_child(fall)
 	fall.build([Vector2(-12, 30.5), Vector2(-12, 30.1), Vector2(-12, 29.6)], 14.2, 4.6, 3.3, 7)
+	# A nearer, narrower sheet, so that the water has some depth to it.
+	var near: Waterfall = Waterfall.new()
+	add_child(near)
+	near.build([Vector2(-12.7, 30.95), Vector2(-12.7, 30.6), Vector2(-12.7, 30.2)], 14.0, 4.4, 1.5, 23)
 
 
 # The stream finds its way in: a thread of it down the far wall into a pool, under a
@@ -154,11 +158,11 @@ func _light() -> void:
 	add_child(sun)
 	sun.look_at_from_position(Vector3(-13.5, 14.8, 25.5), Vector3(-11, 10.0, 41), Vector3.UP)
 	sun.light_color = Color("ffe9c4")
-	sun.light_energy = 26.0
+	sun.light_energy = 15.0
 	sun.spot_range = 30.0
 	sun.spot_angle = 24.0
 	sun.shadow_enabled = true
-	lamp(Vector3(-12, 12.0, 31.6), Color("bfe9f2"), 9, 2.2)
+	lamp(Vector3(-12, 12.0, 31.6), Color("bfe9f2"), 9, 1.2)
 	lamp(Vector3(-4, 10.0, 43), Color("5a6c9c"), 16, 1.7)
 	# On the jambs, clear of the shutter as it goes up.
 	for side: float in [-1.0, 1.0]:

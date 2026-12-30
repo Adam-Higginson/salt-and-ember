@@ -70,6 +70,10 @@ func build() -> void:
 	rock.boulder(back * Vector3(22.1, 7.4, 86.4), Vector3(0.95, 2.2, 0.85), 0.2, Vector2(0.05, 0.08))
 	rock.boulder(back * Vector3(22.5, 6.2, 86.3), Vector3(0.8, 0.6, 0.7), 0.6, Vector2(0.1, 0.1))
 	rock.boulder(back * Vector3(22.1, 10.2, 86.7), Vector3(0.9, 1.3, 0.9), -0.4, Vector2(-0.1, 0.1))
+	for lump: Vector4 in [Vector4(21.5, 6.5, 86.2, 0.85), Vector4(22.4, 8.5, 86.2, 0.9),
+			Vector4(21.6, 8.9, 86.1, 0.8)]:
+		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.0, 0.85, 0.95) * lump.w,
+				lump.y, Vector2(0.15, 0.12))
 	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
 	hew(rock, 0.35, 0.85)
 	# Green round the crack the daylight comes through, and where it falls.
@@ -93,7 +97,7 @@ func build() -> void:
 	chest.afterglow = 0.25
 	chest.position = Vector3(33.6, -2.6, 90.4)
 	add_child(chest)
-	_roof_light(Vector3(33, 16.2, 86.5), Vector3(33.6, -2.4, 90.2), 0.6)
+	_roof_light(Vector3(33, 16.2, 86.5), Vector3(33.6, -2.4, 90.2), 0.36)
 	var sky: ShaderMaterial = ShaderMaterial.new()
 	sky.shader = SKY
 	sky.set_shader_parameter(&"noise",
@@ -151,15 +155,15 @@ func _edges(rock: Cave) -> void:
 	# Buttresses that hold the far pier up out of the water: x, y, z and half its height.
 	var turn: float = 0.0
 	for prop_up: Vector4 in [Vector4(23.2, 0.2, 75.5, 4.6), Vector4(26.4, -1.0, 74.9, 3.4),
-			Vector4(29.1, 0.8, 74.4, 4.2), Vector4(29.2, -1.2, 71.0, 3.0)]:
+			Vector4(29.0, 0.0, 74.4, 5.0), Vector4(29.1, -1.2, 71.0, 3.8)]:
 		turn += 0.9
 		rock.boulder(back * Vector3(prop_up.x, prop_up.y, prop_up.z), Vector3(0.9, prop_up.w, 0.7),
 				0.35 * sin(turn), Vector2(0.06, 0.1))
 	# From, to, how many, and how big.
 	var lines: Array[Array] = [
-		[Vector3(28.6, 5.55, 85.4), Vector3(28.7, 5.55, 92.6), 7, 0.6],
-		[Vector3(26.7, 5.5, 75.6), Vector3(29.0, 5.5, 75.5), 3, 0.4],
-		[Vector3(29.1, 5.5, 75.0), Vector3(29.1, 5.5, 69.6), 5, 0.65],
+		[Vector3(28.45, 5.3, 85.4), Vector3(28.5, 5.3, 92.6), 11, 0.6],
+		[Vector3(26.7, 5.35, 75.4), Vector3(29.0, 5.35, 75.3), 5, 0.5],
+		[Vector3(28.85, 5.3, 75.0), Vector3(28.85, 5.3, 69.6), 9, 0.65],
 		[Vector3(29.3, -2.95, 92.6), Vector3(29.4, -2.95, 83.4), 8, 0.55],
 		[Vector3(36.7, -2.4, 84.4), Vector3(36.6, -2.4, 91.6), 5, 0.75]]
 	for line: Array in lines:

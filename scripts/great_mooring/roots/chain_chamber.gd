@@ -157,7 +157,8 @@ func _shaft_rock() -> void:
 			Vector2(3.4, 5.9), Vector2(2.6, 5.3)]), 0.5)
 	add_child(rock.finish(0.55, 0.45))
 	# Split columns hang round it like the walls', each broken off at its own height.
-	for course: int in 3:
+	# They start high in the dark, where nobody sees that they are cut off flat.
+	for course: int in [2]:
 		var count: int = 11 + 2 * course
 		for i: int in count:
 			var way: float = TAU * (i + 0.5 * course) / count + 0.12 * sin(i * 3.7 + course)
@@ -469,7 +470,7 @@ func _beams() -> void:
 	_sun = ShaderMaterial.new()
 	_sun.shader = SUNBEAM
 	_sun.set_shader_parameter(&"colour", Color(1.0, 0.74, 0.44))
-	_sun.set_shader_parameter(&"energy", 0.46)
+	_sun.set_shader_parameter(&"energy", 0.34)
 	_sun.set_shader_parameter(&"fade", 1.5)
 	_sun.set_shader_parameter(&"soft", 8.0)
 	var hole: Vector3 = Vector3(5.5, 27.5, -15)

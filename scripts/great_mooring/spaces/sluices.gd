@@ -192,7 +192,10 @@ func _house() -> void:
 
 
 func _wheel(at: Vector3) -> void:
-	block(at + Vector3.UP * 0.37, Vector3(0.44, 0.74, 0.4), END, Basis.IDENTITY, true)
+	block(at + Vector3.UP * 0.37, Vector3(0.44, 0.74, 0.4), STONE, Basis.IDENTITY, true)
+	block(at + Vector3(0, 0.08, -0.04), Vector3(0.62, 0.16, 0.54), SLATE)
+	for y: float in [0.24, 0.66]:
+		block(at + Vector3.UP * y, Vector3(0.47, 0.06, 0.42), IRON)
 	var hand: Node3D = Node3D.new()
 	hand.position = at + Vector3(0, HandsOn.HUB, 0.3)
 	add_child(hand)
@@ -210,9 +213,13 @@ func _wheel(at: Vector3) -> void:
 	var pawl: Node3D = Node3D.new()
 	pawl.position = at + Vector3(0, PAWL, 0.3)
 	add_child(pawl)
-	var tooth: MeshInstance3D = chunk(pawl, Vector3(0.05, -0.02, 0), Vector3(0.16, 0.46, 0.16), OLD_BRASS)
+	var tooth: MeshInstance3D = chunk(pawl, Vector3(0.05, -0.02, 0), Vector3(0.1, 0.46, 0.1), IRON)
 	tooth.rotation.z = 0.35
-	var arm: MeshInstance3D = chunk(pawl, Vector3(0.26, 0.09, -0.02), Vector3(0.62, 0.14, 0.14), IRON)
+	# The stone that brings it down, held in two iron bands.
+	chunk(pawl, Vector3(0.1, 0.33, -0.02), Vector3(0.34, 0.3, 0.26), STONE)
+	for x: float in [0.0, 0.2]:
+		chunk(pawl, Vector3(x, 0.33, -0.02), Vector3(0.05, 0.32, 0.28), IRON)
+	var arm: MeshInstance3D = chunk(pawl, Vector3(0.26, 0.09, -0.02), Vector3(0.62, 0.17, 0.17), IRON)
 	arm.rotation.z = 0.12
 	drum(Vector3(0.45, 0.11, -0.02), 0.07, 0.16, GOLD, Vector3.BACK, pawl)
 	# The post the pawl slides on.

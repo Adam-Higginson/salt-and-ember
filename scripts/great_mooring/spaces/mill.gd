@@ -143,7 +143,7 @@ func _roof() -> void:
 	# Great shoulders of it hanging over the hall.
 	for i: int in 11:
 		var way: float = 1.2 + i * 0.52
-		rock.boulder(on_walk(way, 15.6 + 1.6 * sin(i * 2.1)) + Vector3.UP * (14.4 + 0.5 * sin(i * 1.3)),
+		rock.boulder(on_walk(way, 15.6 + 1.6 * sin(i * 2.1)) + Vector3.UP * (15.5 + 0.4 * sin(i * 1.3)),
 				Vector3(4.2 + sin(i * 1.7), 1.5 + 0.5 * sin(i * 2.9), 2.8), way + 0.3 * sin(i * 4.0))
 	hew(rock, 0.45, 0.8)
 	for spot: Vector3 in [Vector3(0.47, 12.2, 3.6), Vector3(-0.62, 12.4, 4.4), Vector3(2.35, 12.3, 4.0),
@@ -470,14 +470,14 @@ func _drained() -> void:
 	# A still black pool in the dark, no longer a flood.
 	var still: ShaderMaterial = _pool.material_override as ShaderMaterial
 	var looks: Dictionary[StringName, Variant] = {&"deep_color": Color("03111a"),
-			&"crest_color": Color("0c2a33"), &"clear_tint": Color("12363c"), &"edge_foam": 0.08,
+			&"crest_color": Color("071f28"), &"clear_tint": Color("12363c"), &"edge_foam": 0.08,
 			&"edge_foam_width": 0.15, &"crest_foam_from": 1.0, &"glimmer": 0.1,
 			&"detail_strength": 0.1, &"lamp_streaks": 0.9, &"sky_reflection": Color("0f222b"),
 			&"night_glow": 0.05}
 	for key: StringName in looks:
 		still.set_shader_parameter(key, looks[key])
 	for swell: WaveLayer in _pool.settings.layers:
-		swell.amplitude *= 0.3
+		swell.amplitude *= 0.14
 	_pool.transform = Transform3D(Basis(Vector3.UP, WHEEL_YAW),
 			Vector3(WHEEL.x, POOL_TOP, WHEEL.z))
 

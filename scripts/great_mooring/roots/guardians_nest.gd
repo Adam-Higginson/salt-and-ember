@@ -132,17 +132,19 @@ func _stair() -> void:
 	crag(rock, Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 104.3))
 	crag(rock, Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5))
 	crag(rock, Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91))
-	rock.square = 3.5
-	# Three ribs of rock from wall to wall, each lower than the last.
+	# Three ribs of rock from wall to wall, each lower than the last: split slabs, high
+	# enough to see the flame at the bottom under them.
 	var back: Transform3D = rock.into.affine_inverse()
+	rock.square = 7.0
 	for along: float in [0.22, 0.5, 0.78]:
 		var over: Vector3 = Vector3(11.2, -1, 93.5).lerp(Vector3(11.2, -9, 103.9), along)
-		rock.boulder(back * inside(over + Vector3(0.2 * sin(along * 9.0), 5.5, 0)), Vector3(2.0, 1.1, 0.9),
+		rock.boulder(back * inside(over + Vector3(0.2 * sin(along * 9.0), 6.1, 0)), Vector3(2.3, 1.0, 1.2),
 				0.2 * sin(along * 11.0), Vector2(0.2, 0.12 * sin(along * 17.0)))
 		# Each springs from a shoulder in either wall.
 		for side: float in [-1.0, 1.0]:
-			rock.boulder(back * inside(over + Vector3(side * 1.45, 4.4 + 0.25 * sin(along * 23.0 + side), 0.1)),
-					Vector3(1.0, 1.4, 0.8), 0.4 * side, Vector2(0.1, side * -0.5))
+			rock.boulder(back * inside(over + Vector3(side * 1.75, 4.9 + 0.25 * sin(along * 23.0 + side), 0.1)),
+					Vector3(0.7, 1.4, 1.0), 0.2 * side, Vector2(0.1, side * -0.35))
+	rock.square = 3.5
 	# Ribs of it leaning in from both sides, so that it is a crack and not a corridor.
 	for i: int in 8:
 		var side: float = -1.0 if i % 2 else 1.0
@@ -153,7 +155,7 @@ func _stair() -> void:
 	hew(rock, 0.15, 0.9)
 	# One small flame a long way down.
 	_lamp(inside(Vector3(12.3, -5.6, 105.2)), 6.5, 1.3)
-	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5b78b0"), 8, 1.1)
+	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("4a62a0"), 8, 0.75)
 	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.8)
 
 
@@ -176,6 +178,10 @@ func _den(rock: Cave) -> void:
 					0.25 * sin(i * 3.1), Vector2(0.1 * sin(i * 1.7), 0.08 * side))
 			wall.boulder(back * Vector3(x - side * 0.6, 7.2, -3.1), Vector3(1.9, 3.1, 1.1),
 					-0.3 * sin(i * 1.9), Vector2(0.15, 0.1 * sin(i * 2.9)))
+		# Behind the head, from its jaw to the roof, clear of the way through.
+		for i: int in 2:
+			wall.boulder(back * Vector3(side * (1.2 + i * 2.2), 7.3, -3.5 + 0.2 * i), Vector3(1.6, 3.1, 1.1),
+					0.2 * side, Vector2(0.05, 0.05 * side))
 		# Over the backs of the gate's cheeks, right up to the rails of the way through.
 		for i: int in 6:
 			wall.boulder(back * Vector3(side * (2.75 + 0.1 * sin(i * 2.7)), 0.5 + 1.5 * (i % 3), -3.1 - 1.3 * (i / 3)),
@@ -283,7 +289,7 @@ func _maw() -> void:
 			Vector2(4.28, 8.47), Vector2(3.39, 5.24), Vector2(3.08, 4.02),
 			Vector2(0.4, 3.97)], 3.9, SLATE)
 	relief(Vector3(0, 0, -0.43), [Vector2(-2.65, 3.78), Vector2(-2.31, 4.19),
-		Vector2(0, 4.27), Vector2(2.25, 4.19), Vector2(2.54, 3.75), Vector2(0, 3.89)], 2, ridge)
+		Vector2(0, 4.27), Vector2(2.25, 4.19), Vector2(2.54, 3.75), Vector2(0, 3.89)], 2, DARK)
 	drum(SPOUT, 0.48, 1.4, IRON, Vector3.BACK)
 	# Dark iron: a gold ring here would look like one to hook.
 	hoop(SPOUT + Vector3.BACK * 0.7, 0.52, 0.2, IRON, Vector3.BACK)

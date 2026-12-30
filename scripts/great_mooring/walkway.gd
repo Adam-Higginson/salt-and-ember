@@ -31,6 +31,10 @@ func build() -> void:
 			if i % 3 == 0 and side < 0:
 				var base: Vector3 = a.z * (r + 1.8)
 				block(base + Vector3.DOWN * 5.5, Vector3(0.56, 10.0, 0.56), END, a)
+				# Each stands in a stone shoe on the well's floor, and is bound twice.
+				block(base + Vector3.DOWN * 6.78, Vector3(0.86, 0.5, 0.86), STONE, a)
+				for down: float in [6.2, 4.3]:
+					block(base + Vector3.DOWN * down, Vector3(0.61, 0.13, 0.61), IRON, a)
 				for s: float in [-1.0, 1.0]:
 					span(base + Vector3.DOWN * 3.5,
 							base + a.x * s * 2.8 + Vector3.DOWN * 0.48, 0.36, 0.36, OAK)
