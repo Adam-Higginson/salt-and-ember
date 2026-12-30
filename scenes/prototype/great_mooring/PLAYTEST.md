@@ -1,36 +1,33 @@
-# The Great Mooring · puzzle playtest
+# The Great Mooring: playtest
 
-1. Open this worktree as a project in Godot. In the FileSystem dock open
-   `scenes/prototype/great_mooring/expedition.tscn` and run the current scene.
-2. Follow the stones to the lit doorway. Walk up to a mechanism or doorway and
-   use the action shown. In Mill Hall either wing can be first.
-3. Try quitting after solving a wing, then run the scene again. The trial saves
-   the room and completed mechanisms separately from the campaign. Unfinished
-   movements and puzzles can reset. Quick Load retries the current room.
-4. Follow the bridge route down. Try stepping off the moving cradle and
-   boarding again. At the lake row forward and steer for the far landing.
-5. Find a way past the guardian, secure the chain with Clem and take the
-   lift back to the mill. Return through the entrance to finish the trial.
+## Play it
 
-For a fresh start select the Expedition root and untick **Resume Trial**.
-This overwrites just the local trial on launch. Tick it again to resume.
-**Preview Room** from 1 to 13 starts a practice run with the necessary
-equipment and leaves the trial save alone. Set it back to 0 for normal play.
-The separate `great_mooring.tscn` is the original Room 02 preview.
+1. In Godot's FileSystem dock open `scenes/prototype/great_mooring/expedition.tscn`.
+2. Press F6 (Run Current Scene). You start in front of the waterfall with Clem.
+3. Go in behind the fall and find your own way down. Nothing explains a puzzle, so note anywhere you
+   were stuck for more than a minute or two.
+4. The end is back out by the waterfall.
 
-## Second pass · optional things to try after a blind run
+## Start again, or start in one room
 
-- Cross directly between the two upper wings. Try the opposite order on
-  another visit and see what changes in the hall.
-- After the split, watch the other side of the gate while testing the floats.
-  Try aiming at a ring away from the marked spot, then compare the assisted shot.
-- From the wheel, find the high route back to Mill Hall. Try quitting there
-  and resuming before returning to the lake. Check who is with you and
-  whether the lights you turned on survived.
-- Try crossing the lake without the extra lights. In the nest try getting
-  past the guardian without feeding it. Watch the water before it strikes.
+Click the **Expedition** node at the top of the Scene dock and look at the Inspector.
 
-Rooms load individually. The wheel views are separate spaces. The clawshot
-targets authored rings. The guardian is a puzzle with two solutions.
-No campaign progress, inventory rewards, XP, journal entries or new sound
-assets are involved.
+- **Resume Trial** off: starts from the waterfall and replaces the dungeon's own save.
+- **Preview**: starts in that room with everything before it done, and leaves the save alone. Set it back
+  to `saved` afterwards. `end` is the finished dungeon.
+
+## Try saving
+
+1. Solve the sluices, close the game and run it again. You should be in the sluices or the hall with the
+   wheel turning.
+2. Do the same after the bridge falls, after the chest, in the nest and in the chain chamber.
+3. Each time, carry on to the end. A half-made move starts again, but nothing solved is lost.
+
+The dungeon keeps its own save (`user://mooring_trial_v2.cfg`), apart from the voyages.
+
+## Worth looking for
+
+- In the sluices, shut the two gates in the other order.
+- In the well, drop off the walkway by the open rail gate, then find the way back up.
+- In the nest, get past once with the fish and once with the two gold rings.
+- In the chain chamber, cross back over the gap before pulling the lever.

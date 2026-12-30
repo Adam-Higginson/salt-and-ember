@@ -6,6 +6,9 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 ## The nest is turned a quarter round on the map: its front is east, so here the
 ## Maw is at local -Z.
 
+## The jet's own colour, so that danger never looks like a ring to hook.
+const WARNING: Color = Color("9fe8ff")
+const MAW_JET: Shader = preload("res://shaders/great_mooring/maw_jet.gdshader")
 const BLACK_WATER: Shader = preload("res://shaders/great_mooring/black_water.gdshader")
 const NET: Vector3 = Vector3(-5, 0, 8)
 const PAN: Vector3 = Vector3(-8, 0, 2)
@@ -32,6 +35,9 @@ var _filling: AudioStreamPlayer3D
 var _beam: MeshInstance3D
 var _jet: MeshInstance3D
 var _pool: MeshInstance3D
+var _spray: GPUParticles3D
+var _filled: MeshInstance3D
+var _danger: StandardMaterial3D
 var _impact: Vector3
 var _cool: float = 1.1
 var _warning: float = 0.0
@@ -75,6 +81,9 @@ func build() -> void:
 	lamp(Vector3(0, 8.5, 4.5), Color("6f7fae"), 15, 1.7)
 	lamp(Vector3(7, 4.5, 3.2), Color("a9b8d6"), 7, 1.5)
 	lamp(WAY_OUT + Vector3(-1, 3, 0), Color("ffb76e"), 7, 1.4)
+	# One seen through the teeth as they lift, and one at the way on.
+	_lamp(Vector3(0.6, 2.1, -12.6), 7, 1.1)
+	_lamp(WAY_OUT + Vector3(-1.6, 2.2, -0.9), 5)
 	_feeding_bowl()
 	_spillways()
 	_maw()
@@ -112,17 +121,24 @@ func _stair() -> void:
 	var rock: Cave = cave("stair", "wn", true, true, [-7.5, -6.0, -4.5, -3.0, -1.5, 0.0])
 	crag(rock, Vector3(9.6, -1.4, 91), Vector3(12.8, -1, 93.5))
 	hewn_flight(rock, inside(Vector3(11.2, -1, 93.5)), inside(Vector3(11.2, -9, 103.9)), 3.2)
+	# The edge of each step is worn pale, or from above there are no steps to see.
+	for i: int in range(1, 27):
+		var high: float = lerpf(-1.0, -9.0, (i + 0.5) / 27.0)
+		var nose: float = lerpf(93.5, 103.9, (i + 1.0) / 27.0) - 0.06
+		block(inside(Vector3(11.2 + 0.05 * sin(i * 2.7), high + 0.012, nose)),
+				Vector3(2.8 + 0.15 * sin(i * 4.1), 0.03, 0.07), Color("7f7871"), basis.inverse())
 	# Walls that meet the round wall of the well at its door.
 	crag(rock, Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 104.3))
 	crag(rock, Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5))
 	crag(rock, Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91))
+	rock.square = 3.5
 	# The rock comes down with the steps, close overhead all the way.
 	var back: Transform3D = rock.into.affine_inverse()
 	for i: int in 7:
 		var along: float = (i + 0.5) / 8.0
 		var over: Vector3 = Vector3(11.2, -1, 93.5).lerp(Vector3(11.2, -9, 103.9), along)
-		rock.boulder(back * inside(over + Vector3(0.35 * sin(i * 2.3), 4.9 + 0.2 * sin(i * 1.9), 0)),
-				Vector3(2.3, 1.0 + 0.2 * sin(i * 1.7), 2.0), 0.2 * sin(i * 3.1),
+		rock.boulder(back * inside(over + Vector3(0.35 * sin(i * 2.3), 5.3 + 0.7 * sin(i * 1.9), 0)),
+				Vector3(1.4, 1.0 + 0.2 * sin(i * 1.7), 2.0), 0.2 * sin(i * 3.1),
 				Vector2(0.656 + 0.12 * sin(i * 2.1), 0.14 * sin(i * 3.7)))
 	# Ribs of it leaning in from both sides, so that it is a crack and not a corridor.
 	for i: int in 8:
@@ -133,7 +149,8 @@ func _stair() -> void:
 	rock.dim = 0.75
 	hew(rock, 0.15, 0.9)
 	# One small flame a long way down.
-	_lamp(inside(Vector3(12.3, -6.9, 105.2)), 6)
+	_lamp(inside(Vector3(12.3, -5.6, 105.2)), 9, 1.3)
+	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5b78b0"), 8, 1.1)
 	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.8)
 
 
@@ -144,10 +161,24 @@ func _den(rock: Cave) -> void:
 		var across: float = (i - 4) * 2.5
 		rock.boulder(back * Vector3(across, 10.2 + 0.4 * sin(i * 2.4), 1.0 + 0.9 * sin(i * 1.3)),
 				Vector3(1.9, 1.3, 2.2), sin(i * 3.1) * 0.5)
+	# The wall that the Maw is the mouth of. Its towers stand in front of it.
 	for side: float in [-1.0, 1.0]:
 		for i: int in 4:
-			rock.boulder(back * Vector3(side * 10.2, 0.2, 3.4 + i * 2.6),
-					Vector3(0.9, 0.9 + 0.4 * sin(i * 2.6 + side), 1.3), i * 1.4)
+			var x: float = side * (4.6 + i * 2.5)
+			rock.boulder(back * Vector3(x, 2.4 + 0.5 * sin(i * 2.3 + side), -3.3),
+					Vector3(1.7, 3.0, 1.0), 0.25 * sin(i * 3.1), Vector2(0.1 * sin(i * 1.7), 0.08 * side))
+			rock.boulder(back * Vector3(x - side * 0.6, 7.4, -3.1), Vector3(1.8, 2.6, 1.1),
+					-0.3 * sin(i * 1.9), Vector2(0.15, 0.1 * sin(i * 2.9)))
+	# Darker than the walls, or they are the brightest thing in the room.
+	var heaps: Cave = Cave.new()
+	heaps.into = rock.into
+	heaps.dim = 0.6
+	for side: float in [-1.0, 1.0]:
+		for i: int in 4:
+			heaps.boulder(back * Vector3(side * 10.2, 0.2, 3.4 + i * 2.6),
+					Vector3(0.9, 0.9 + 0.4 * sin(i * 2.6 + side), 1.3), i * 1.4,
+					Vector2(0.35 * sin(i * 2.2 + side), 0.3 * side))
+	hew(heaps, 0.35, 0.8)
 
 
 func restore() -> void:
@@ -179,13 +210,16 @@ func _feeding_bowl() -> void:
 		taper(PAN + Vector3.UP * 0.3, 1.02, 0.78, 0.22, PATINA)
 		hoop(PAN + Vector3.UP * 0.46, 1.074, 0.14, GOLD)
 		drum(PAN + Vector3.UP * 0.413, 0.928, 0.008, END)
-	lamp(PAN + Vector3.UP * 2, GLOW, 7, 2)
+	lamp(PAN + Vector3.UP * 2, GLOW, 7, 2.8)
+	lamp(NET + Vector3.UP * 2.4, Color("ffd9a0"), 4, 1.6)
 	# One brass pipe connects the pressure bowl to the portcullis.
 	span(PAN, PAN + Vector3.FORWARD * 3, 0.18, 0.18, OLD_BRASS)
 	span(PAN + Vector3.FORWARD * 3, Vector3(0, 0, -1), 0.18, 0.18, OLD_BRASS)
 	_bait = Node3D.new()
 	add_child(_bait)
-	_bait.position = NET + Vector3.UP * 1.24
+	# Tipped up towards the way in, so that it reads as fish from there.
+	_bait.position = NET + Vector3.UP * 1.4
+	_bait.rotation.x = 0.35
 	if not fit(MODEL_FISH, Vector3.ZERO, Vector3(1.22, 0.25, 0.89), Basis.IDENTITY, _bait):
 		for i: int in 3:
 			var fish: Vector3 = Vector3(0, 0, (i - 1) * 0.35)
@@ -197,6 +231,7 @@ func _feeding_bowl() -> void:
 			drum(fish + Vector3(0.32, 0.104, 0), 0.031, 0.045, IRON, Vector3.UP, _bait)
 	if done("fed"):
 		_bait.position = PAN + Vector3.UP * 0.62
+		_bait.rotation = Vector3.ZERO
 	elif done("fish"):
 		_bait.hide()
 
@@ -343,17 +378,118 @@ func _pressure() -> void:
 	add_child(_filling)
 	_tell = Node3D.new()
 	add_child(_tell)
-	for i: int in 40:
-		var axes: Basis = Basis(Vector3.UP, i * TAU / 40.0)
-		var stripe: MeshInstance3D = chunk(_tell, axes.z * RADIUS, Vector3(0.22, 0.03, 0.07), GLOW)
-		stripe.basis = axes
-	_beam = chunk(self, SPOUT, Vector3(0.055, 0.055, 1), GLOW)
-	_jet = chunk(self, SPOUT, Vector3(0.6, 0.6, 1), COLD)
-	_pool = chunk(self, PAN, Vector3.ONE, COLD)
+	_danger = _glass(0.35)
+	var ring: TorusMesh = TorusMesh.new()
+	ring.inner_radius = RADIUS - 0.09
+	ring.outer_radius = RADIUS
+	ring.rings = 48
+	ring.ring_segments = 6
+	_shape(_tell, ring, _danger).scale.y = 0.2
+	# It fills from the middle, and when it is full the water comes.
+	var disc: CylinderMesh = CylinderMesh.new()
+	disc.top_radius = RADIUS
+	disc.bottom_radius = RADIUS
+	disc.height = 0.01
+	_filled = _shape(_tell, disc, _glass(0.13))
+	var thread: CylinderMesh = CylinderMesh.new()
+	thread.top_radius = 0.02
+	thread.bottom_radius = 0.02
+	thread.height = 1.0
+	var faint: StandardMaterial3D = _glass(0.5)
+	faint.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	faint.distance_fade_min_distance = 1.5
+	faint.distance_fade_max_distance = 5.0
+	_beam = _shape(self, thread, faint)
+	var rope: CylinderMesh = CylinderMesh.new()
+	rope.bottom_radius = 0.18
+	rope.top_radius = 0.42
+	rope.height = 1.0
+	rope.cap_top = false
+	rope.cap_bottom = false
+	_jet = _shape(self, rope, _water(false))
+	var flat: PlaneMesh = PlaneMesh.new()
+	flat.size = Vector2(RADIUS * 2.2, RADIUS * 2.2)
+	_pool = _shape(self, flat, _water(true))
+	_spray = _droplets()
+	add_child(_spray)
 	_tell.hide()
 	_beam.hide()
 	_jet.hide()
 	_pool.hide()
+
+
+func _shape(holder: Node3D, mesh: Mesh, look: Material) -> MeshInstance3D:
+	var one: MeshInstance3D = MeshInstance3D.new()
+	one.mesh = mesh
+	one.material_override = look
+	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(one)
+	return one
+
+
+func _glass(alpha: float) -> StandardMaterial3D:
+	var look: StandardMaterial3D = StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.albedo_color = Color(WARNING, alpha)
+	return look
+
+
+func _water(foam: bool) -> ShaderMaterial:
+	var look: ShaderMaterial = ShaderMaterial.new()
+	look.shader = MAW_JET
+	look.set_shader_parameter(&"noise",
+			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
+	look.set_shader_parameter(&"foam", foam)
+	return look
+
+
+# One burst of soft drops where the water lands.
+func _droplets() -> GPUParticles3D:
+	var burst: GPUParticles3D = GPUParticles3D.new()
+	burst.amount = 90
+	burst.lifetime = 0.8
+	burst.one_shot = true
+	burst.explosiveness = 0.95
+	burst.emitting = false
+	burst.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 6, 8))
+	var way: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	way.emission_sphere_radius = 0.5
+	way.direction = Vector3.UP
+	way.spread = 62.0
+	way.initial_velocity_min = 2.5
+	way.initial_velocity_max = 6.0
+	way.gravity = Vector3(0, -12, 0)
+	way.scale_min = 0.5
+	way.scale_max = 1.5
+	var dying: GradientTexture1D = GradientTexture1D.new()
+	dying.gradient = Gradient.new()
+	dying.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	way.color_ramp = dying
+	burst.process_material = way
+	var fade: Gradient = Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+	fade.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
+	var soft: GradientTexture2D = GradientTexture2D.new()
+	soft.gradient = fade
+	soft.width = 32
+	soft.height = 32
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	var look: StandardMaterial3D = _glass(0.8)
+	look.albedo_color = Color(0.85, 0.95, 1.0, 0.8)
+	look.albedo_texture = soft
+	look.vertex_color_use_as_albedo = true
+	look.proximity_fade_enabled = true
+	look.proximity_fade_distance = 0.2
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var drop: QuadMesh = QuadMesh.new()
+	drop.size = Vector2(0.12, 0.12)
+	drop.material = look
+	burst.draw_pass_1 = drop
+	return burst
 
 
 func arrived() -> void:
@@ -376,6 +512,7 @@ func tick(delta: float) -> void:
 		_bait.hide()
 	if done("fish") and use(PAN, "Put down"):
 		_bait.position = PAN + Vector3.UP * 0.62
+		_bait.rotation = Vector3.ZERO
 		_bait.show()
 		mark("fed")
 		_aim(PAN)
@@ -412,9 +549,11 @@ func _aim(at: Vector3) -> void:
 	_jet.hide()
 	for line: MeshInstance3D in [_beam, _jet]:
 		line.position = SPOUT.lerp(_impact, 0.5)
-		line.basis = Basis.looking_at(_impact - SPOUT, Vector3.UP)
-		line.scale.z = SPOUT.distance_to(_impact)
+		# A cylinder stands along Y: turn that to point from the spout to the floor.
+		line.basis = Basis.looking_at(_impact - SPOUT, Vector3.UP) * Basis(Vector3.RIGHT, -PI / 2)
+		line.scale.y = SPOUT.distance_to(_impact)
 	_beam.show()
+	_fill(0.0)
 	_filling.stream = Sounds.clip(&"maw_fills")
 	_filling.pitch_scale = _filling.stream.get_length() / TELL
 	_filling.play()
@@ -423,7 +562,10 @@ func _aim(at: Vector3) -> void:
 func _pulse(delta: float) -> void:
 	if _splash > 0:
 		_splash = maxf(0, _splash - delta)
-		_pool.scale = Vector3(3.2, 0.7, 3.2) * maxf(0.01, _splash / BURST)
+		var gone: float = 1.0 - _splash / BURST
+		_pool.scale = Vector3.ONE * lerpf(0.55, 1.0, sqrt(gone))
+		_fade(_pool, 1.0 - gone * gone)
+		_fade(_jet, 1.0 - gone * gone * gone)
 		if _splash == 0:
 			_pool.hide()
 			_jet.hide()
@@ -432,8 +574,7 @@ func _pulse(delta: float) -> void:
 		return
 	if _warning > 0:
 		_warning = maxf(0, _warning - delta)
-		_tell.rotation.y += delta * 1.4
-		_tell.scale.y = 1.0 + 4.0 * (1.0 - _warning / TELL)
+		_fill(1.0 - _warning / TELL)
 		if _warning == 0:
 			_blast()
 		return
@@ -444,14 +585,27 @@ func _pulse(delta: float) -> void:
 		_aim(here())
 
 
+func _fill(share: float) -> void:
+	_danger.albedo_color.a = lerpf(0.35, 0.95, share)
+	_filled.scale = Vector3(maxf(share, 0.01), 1, maxf(share, 0.01))
+
+
+func _fade(water: MeshInstance3D, strength: float) -> void:
+	(water.material_override as ShaderMaterial).set_shader_parameter(&"strength", strength)
+
+
 func _blast() -> void:
 	_filling.stop()
 	say(&"maw_bursts", _impact, 2.0, randf_range(0.92, 1.06))
 	_tell.hide()
 	_beam.hide()
 	_jet.show()
-	_pool.position = _impact
+	_pool.position = _impact + Vector3.UP * 0.03
 	_pool.show()
+	_fade(_pool, 1.0)
+	_fade(_jet, 1.0)
+	_spray.position = _impact
+	_spray.restart()
 	_splash = BURST
 	_cool = 1.05 if done("sluice0") or done("sluice1") else 1.85
 	if here().distance_to(_impact) <= RADIUS and player.controls_enabled:
