@@ -3,7 +3,8 @@ extends Node3D
 ## brighter while the two of you are apart. It hangs from the hip, and swings as they run.
 
 const Room = preload("res://scripts/great_mooring/room.gd")
-const SIZE: float = 0.4
+## As big as the one on the player's belt.
+const SIZE: float = 0.2
 const APART: float = 2.6
 const TOGETHER: float = 0.7
 ## Off their left hip, in their own metres: left, up from the hips, and forward.
@@ -21,16 +22,7 @@ var _was: Vector3 = Vector3.INF
 func hang_on(whose: Crewmate, builder: Room) -> void:
 	_whose = whose
 	top_level = true
-	if builder.lantern_view(self, SIZE) == null:
-		var box: BoxMesh = BoxMesh.new()
-		box.size = Vector3(0.1, 0.16, 0.1)
-		var glow: StandardMaterial3D = StandardMaterial3D.new()
-		glow.emission_enabled = true
-		glow.emission = Color("ffb75c")
-		box.material = glow
-		var view: MeshInstance3D = MeshInstance3D.new()
-		view.mesh = box
-		add_child(view)
+	builder.lantern_view(self, SIZE)
 	_light.light_color = Color("ffb566")
 	_light.omni_range = 5.5
 	_light.light_energy = TOGETHER

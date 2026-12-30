@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/lantern_flame.gdshader" id="1_flame"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_flame")
+shader_parameter/box_half = Vector3(0.075, 0.085, 0.075)
+shader_parameter/wick = Vector3(0, -0.055, 0)
+shader_parameter/flame_height = 0.115
+shader_parameter/flame_width = 0.027
+shader_parameter/lattice = 1.0
+shader_parameter/glow = 2.6
+shader_parameter/inner_glow = 1.3
+shader_parameter/halo = 1.5
+shader_parameter/backing = 0.9

@@ -5,7 +5,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 body : source_color = vec3(0.10, 0.36, 0.46);
-uniform vec3 froth : source_color = vec3(0.72, 0.93, 1.0);
+uniform vec3 froth : source_color = vec3(0.55, 0.76, 0.84);
 // How much of the ring has filled.
 uniform float share : hint_range(0.0, 1.0) = 0.0;
 
@@ -22,8 +22,12 @@ void fragment() {
 	// The well itself, with a lip of foam pushing outwards.
 	float inside = smoothstep(share + 0.04, share - 0.3, edge);
 	float lip = smoothstep(0.13, 0.0, abs(edge - share)) * step(0.02, share);
-	float churn = smoothstep(0.47, 0.62, grain);
-	ALBEDO = mix(body, froth, clamp(max(line, lip) + churn * 0.7, 0.0, 1.0));
-	ALPHA = clamp(max(line * mix(0.6, 1.0, share), max(lip * 0.6 * smoothstep(0.35, 0.6, grain + 0.1), inside * mix(0.2, 0.5, churn))), 0.0, 1.0)
+	// Drawn outwards, so it reads as water spreading over the stone.
+	float round_it = atan(at.y, at.x) / TAU;
+	float drawn = texture(noise, vec2(round_it * 6.0, out_by * 0.5 - TIME * 0.45)).r * 0.6
+			+ texture(noise, vec2(round_it * 13.0 + 0.4, out_by * 0.9 - TIME * 0.7)).r * 0.4;
+	float churn = smoothstep(0.42, 0.68, mix(quick, drawn, smoothstep(0.08, 0.35, out_by)));
+	ALBEDO = mix(body, froth, clamp(max(line, lip) + churn * 0.5, 0.0, 1.0));
+	ALPHA = clamp(max(line * mix(0.6, 1.0, share), max(lip * 0.6 * smoothstep(0.35, 0.6, grain + 0.1), inside * mix(0.22, 0.42, churn))), 0.0, 1.0)
 			* smoothstep(1.13, 1.04, out_by);
 }

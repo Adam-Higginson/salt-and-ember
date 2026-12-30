@@ -27,6 +27,7 @@ const DROWNED: float = 0.78
 const POOL_LIGHT: float = 2.6
 const BELOW: float = 0.1
 const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
+const FIND_HALO: Shader = preload("res://shaders/great_mooring/find_halo.gdshader")
 const ROPE: Color = Color("a98a5c")
 const HEMP: Shader = preload("res://shaders/great_mooring/hemp.gdshader")
 ## How high the hand ropes are tied, and how far they hang in the middle.
@@ -50,12 +51,18 @@ var _pool_light: OmniLight3D
 var _plate: MeshInstance3D
 var _ring: Grip
 var _stage: int = 0
+# How long they have been on their feet since the fall, and whether Clem has called down.
+var _ashore: float = 0.0
+var _has_hailed: bool = false
+var _has_cleared: bool = false
 var _wait: float = 0.0
 
 
 func build() -> void:
 	var rock: Cave = cave("crossing", "", false, true, [6.0, -1.0])
 	rock.dim = 0.85
+	# Floors that people cross are worn and even, not patched light and dark.
+	rock.swept = true
 	hew(cave("to_crossing"), 0.1, 0.5)
 	hew(cave("pier_way"), 0.1, 0.5)
 	# The hall is round and these ways are square, so stone fills the wedges between.
@@ -63,7 +70,17 @@ func build() -> void:
 	block(Vector3(17.9, 5.75, 88.7), Vector3(2.0, 0.47, 5), STONE, Basis.IDENTITY, true)
 	block(Vector3(17.9, 10.8, 88.7), Vector3(2.0, 0.7, 5.4), STONE)
 	block(Vector3(15.3, 8.0, 69.8), Vector3(0.8, 5.4, 1.25), STONE, Basis.IDENTITY, true)
-	hew(cave("culvert"), 0.2, 0.9)
+	var drain: Cave = cave("culvert")
+	drain.swept = true
+	var into: Transform3D = drain.into.affine_inverse()
+	for lump: Array in [[Vector3(20.6, -0.5, 82.5), Vector3(0.9, 0.95, 0.45), 0.2], [Vector3(18.7, 0.7, 85.6), Vector3(1.1, 0.9, 0.5), 1.1],
+			[Vector3(15.4, -0.4, 82.45), Vector3(0.8, 1.2, 0.45), 2.0], [Vector3(14.2, 0.2, 85.6), Vector3(0.9, 1.3, 0.5), 0.6],
+			[Vector3(19.4, 1.95, 84.4), Vector3(0.9, 0.42, 0.8), 2.6], [Vector3(16.2, 1.95, 83.5), Vector3(1.0, 0.45, 0.8), 0.9]]:
+		var lies: Vector3 = lump[0]
+		var big: Vector3 = lump[1]
+		var turned: float = lump[2]
+		drain.boulder(into * lies, big, turned, Vector2(0.12, -0.1))
+	hew(drain, 0.2, 0.22)
 	crag(rock, Vector3(22, -4.9, 69), Vector3(37, BED, 93))
 	# The near ledge juts out over the pool. The far one is a solid pier.
 	crag(rock, Vector3(22, 5.4, 85.5), Vector3(28.5, 6, 93))
@@ -177,7 +194,7 @@ func build() -> void:
 	_lamp(Vector3(26.9, 7.7, 75.1), 7)
 	_lamp(Vector3(22.5, 8.8, 74.4), 9)
 	_lamp(Vector3(22.5, 8.8, 86.5), 9)
-	_lamp(Vector3(17, 1.4, 82.6), 6)
+	_lamp(Vector3(17.3, 0.95, 82.95), 6)
 	# The way on from the pool, warm where all else down there is cold.
 	lamp(Vector3(21.5, 1.2, 81.5), Color("ffb45e"), 7.5, 3.4)
 	drone(&"lapping", Vector3(29, -2.0, 80), -5.0, 34.0)
@@ -505,11 +522,11 @@ func _weather(view: Node3D) -> void:
 			if bright == null:
 				return
 			_worn = bright.duplicate() as StandardMaterial3D
-			_worn.albedo_color = Color(1.24, 1.3, 1.16)
+			_worn.albedo_color = Color(0.86, 0.88, 0.82)
 			_worn.roughness_texture = null
-			_worn.roughness = 0.88
+			_worn.roughness = 0.97
 			_worn.metallic = 0.0
-			_worn.metallic_specular = 0.2
+			_worn.metallic_specular = 0.08
 		mesh.material_override = _worn
 
 
@@ -570,11 +587,14 @@ func tick(delta: float) -> void:
 				_drop_bridge()
 		3:
 			_flail()
-			if clem_got_there(player.global_position):
-				# Safe, and wanting you to know it.
-				hail(player.global_position)
-			elif not _bound:
+			if not clem_got_there(player.global_position) and not _bound:
 				clem.face_towards(player.global_position)
+			_clear_halo()
+			if not _has_hailed and not _bound and not done("launcher") and player.global_position.y < 0.0 \
+					and player.is_on_floor() and player.controls_enabled:
+				_ashore += delta
+				if _ashore > 0.5:
+					_hail_from_above()
 			if player.global_position.y < 0.0:
 				mark("parted")
 			if done("launcher") and player.is_on_floor() \
@@ -692,6 +712,28 @@ func _flail() -> void:
 			face.set_mood(&"surprised", 1.0, 0.12)
 			face.get_tree().create_timer(FRIGHT, false, true).timeout.connect(
 					face.set_mood.bind(FaceMoods.AUTO, 1.0, 0.5))
+
+
+# Safe, and wanting you to know it: once you are on your feet again, and can look.
+func _hail_from_above() -> void:
+	_has_hailed = true
+	hail(player.global_position)
+	look.at_work(player, clem.global_position + Vector3(0.9, 0.1, 3.0),
+			clem.global_position + Vector3(0.1, 0.8, 0), 2.1)
+
+
+# The square that the find's own light is drawn on showed in the mist.
+func _clear_halo() -> void:
+	if not chest.is_opened() or _has_cleared:
+		return
+	for node: Node in player.get_parent().find_children("Halo", "MeshInstance3D", true, false):
+		var halo: MeshInstance3D = node as MeshInstance3D
+		var light: ShaderMaterial = halo.get_active_material(0) as ShaderMaterial
+		if light and light.shader != FIND_HALO:
+			var clear: ShaderMaterial = light.duplicate() as ShaderMaterial
+			clear.shader = FIND_HALO
+			halo.material_override = clear
+			_has_cleared = true
 
 
 # To the broken end, to see where the other half went.

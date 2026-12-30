@@ -8,7 +8,10 @@ const MODEL_SHUTTER: String = "res://assets/third_party/tripo/great_mooring/lift
 const MODEL_MAW: String = "res://assets/third_party/tripo/great_mooring/maw.glb"
 const MODEL_BASALT: String = "res://assets/third_party/tripo/great_mooring/basalt.glb"
 const MODEL_OAK: String = "res://assets/third_party/tripo/great_mooring/oak.glb"
-const MODEL_LANTERN: String = "res://assets/third_party/tripo/great_mooring/lantern.glb"
+## The same lantern as everywhere else on the island, without its cord.
+const LANTERN: PackedScene = preload("res://scenes/prototype/props/hand_lamp.tscn")
+## Its glass, glowing more than up above: down here it has to be seen from across a hall.
+const LANTERN_GLASS: Material = preload("res://assets/placeholder/materials/deep_lantern_glass.tres")
 const MODEL_VALVE: String = "res://assets/third_party/tripo/great_mooring/valve.glb"
 const MODEL_PILLAR: String = "res://assets/third_party/tripo/great_mooring/pillar.glb"
 const MODEL_HUB: String = "res://assets/third_party/tripo/great_mooring/hub.glb"
@@ -165,55 +168,43 @@ func forged_ring(at: Vector3, radius: float, normal: Vector3) -> void:
 	add_child(view)
 
 
-## A lantern's body with its panes alight, or null without the art.
+## The island's own lantern, [param size] metres tall, with its middle at the holder's
+## origin and burning. The room has its own lights, so the lantern's stays off.
 func lantern_view(holder: Node3D, size: float) -> Node3D:
-	var model: Node3D = prop(MODEL_LANTERN, Vector3.ZERO, Vector3.ONE * size, 0.0, holder)
-	if model == null:
-		return null
-	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh: MeshInstance3D = child as MeshInstance3D
-		var glass: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
-		if glass:
-			glass = glass.duplicate() as StandardMaterial3D
-			# The bulb is inside the mesh. Let the coloured panes light themselves.
-			glass.albedo_color = Color("231e19")
-			glass.metallic = 0
-			glass.metallic_specular = 0
-			glass.emission_enabled = true
-			glass.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-			glass.emission_texture = glass.albedo_texture
-			glass.emission = Color("ffb75c")
-			glass.emission_energy_multiplier = 1.65
-			mesh.material_override = glass
-	return model
+	var view: Node3D = LANTERN.instantiate() as Node3D
+	# The scene hangs from its ring: its body is 0.5 m tall and its middle 0.53 m down.
+	view.scale = Vector3.ONE * size * 2.0
+	view.position.y = 0.53 * size * 2.0
+	(view.get_node(^"Glass") as GeometryInstance3D).material_override = LANTERN_GLASS
+	view.ready.connect(_settle_lantern.bind(view), CONNECT_ONE_SHOT)
+	holder.add_child(view)
+	return view
+
+
+## Brings a lantern's flame up or down, 0 (cold) to 1, without the light in its scene.
+func burn_lantern(view: Node3D, amount: float) -> void:
+	var lantern: Lantern = view as Lantern
+	if lantern:
+		lantern.set_glow(amount)
+	(view.get_node(^"Light") as Node3D).hide()
+
+
+func _settle_lantern(view: Node3D) -> void:
+	# A place puts all of its own lanterns out or on together. Not these.
+	if view.is_in_group(Lantern.GROUP):
+		view.remove_from_group(Lantern.GROUP)
+	view.set_physics_process(false)
+	burn_lantern(view, 1.0)
 
 
 func _lamp(at: Vector3, reach: float, size: float = 0.9) -> void:
-	var model: Node3D = lantern_view(self, size)
-	if model:
-		model.position = at + Vector3.UP * 0.09
-	else:
-		_lamp_frame(at)
+	lantern_view(self, size).position += at + Vector3.UP * 0.09
 	var light: OmniLight3D = OmniLight3D.new()
 	light.position = at
 	light.light_color = Color("ffae56")
 	light.light_energy = 3.1
 	light.omni_range = reach
 	add_child(light)
-
-
-func _lamp_frame(at: Vector3) -> void:
-	block(at, Vector3(0.32, 0.52, 0.32), GLOW)
-	for side: float in [-1.0, 1.0]:
-		block(at + Vector3.UP * side * 0.29, Vector3(0.43, 0.07, 0.43), IRON)
-		block(at + Vector3.UP * side * 0.24, Vector3(0.36, 0.024, 0.36), GOLD)
-		for edge: float in [-1.0, 1.0]:
-			var corner: Vector3 = at + Vector3(side, 0, edge) * 0.163
-			block(corner, Vector3(0.038, 0.54, 0.038), IRON)
-	for i: int in 4:
-		var w: float = 0.46 - i * 0.088
-		block(at + Vector3.UP * (0.34 + i * 0.035), Vector3(w, 0.04, w), IRON)
-	block(at + Vector3.UP * 0.49, Vector3(0.085, 0.05, 0.085), GOLD)
 
 
 func coating(color: Color) -> Material:

@@ -10,6 +10,8 @@ var flags: Dictionary[String, bool] = {}
 ## Whether Clem keeps to the player here, when they are together.
 var follow: bool = true
 var prompt: String = ""
+## Asks for the air to drop back for this many seconds, so that something is heard.
+var holds_breath: float = 0.0
 var _closest: float = INF
 var _target: Vector3
 var _choice: Vector3

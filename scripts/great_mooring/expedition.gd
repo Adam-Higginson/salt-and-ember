@@ -45,6 +45,8 @@ const DEPTHS: Dictionary[String, float] = {
 }
 ## Where the stone underfoot is wet.
 const WET: Array[String] = ["Falls", "Sluices", "Crossing"]
+## How near Clem the lens can come before they are left out of the picture, in metres.
+const TOO_CLOSE: float = 0.85
 const DEEP: Array[String] = ["nest", "chamber"]
 ## How far into a space you must be before it takes over from the last one.
 const OVER: float = 0.5
@@ -121,6 +123,8 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	# After the camera has had its say about who is in its way. See _process.
+	process_priority = 100
 	chest_cues.player = _player
 	# The lantern's small talk is about the island and the ship.
 	$Story/Chatter.process_mode = Node.PROCESS_MODE_DISABLED
@@ -299,15 +303,23 @@ func _start() -> void:
 
 
 func _process(_delta: float) -> void:
-	# The camera fades whoever it comes too close to. Halfway there a face is a ghost's, so down
-	# here Clem is there or not, lantern and all.
+	# The camera fades whoever it comes too close to, or who gets in its way. Halfway there a face
+	# is a ghost's, so down here Clem is gone only when the lens is all but touching them, lantern
+	# and all, and never while they are in plain view.
 	var body: Node3D = _clem.get_node_or_null(^"Model") as Node3D
 	if body == null:
 		return
 	var skin: Array[Node] = body.find_children("*", "GeometryInstance3D", true, false)
-	if not skin.is_empty():
-		body.visible = (skin[0] as GeometryInstance3D).transparency < 0.01
-		_clem_lamp.show_case(body.visible)
+	var lens: Camera3D = get_viewport().get_camera_3d()
+	if skin.is_empty() or lens == null:
+		return
+	var eye: Vector3 = lens.global_position
+	var beside: Vector3 = body.global_position
+	beside.y = clampf(eye.y, beside.y + 0.2, beside.y + 1.2)
+	body.visible = eye.distance_to(beside) > (TOO_CLOSE if body.visible else TOO_CLOSE + 0.15)
+	_clem_lamp.show_case(body.visible)
+	for one: Node in skin:
+		(one as GeometryInstance3D).transparency = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -333,6 +345,10 @@ func _physics_process(delta: float) -> void:
 	if space == "mill" and _player.global_position.y < 3.0:
 		# Down in the well, half way to the air of the caves.
 		deep = 0.5
+	for one: Space in _all():
+		if one.holds_breath > 0.0:
+			_tones.dip(one.holds_breath)
+			one.holds_breath = 0.0
 	_tones.breathe(delta, clampf(inverse_lerp(5.5, -9.0, _player.global_position.y), 0.0, 1.0),
 			(spaces["chamber"] as Chamber).is_hushed(), space, done("chain"))
 	var shade: Color = _shade_here()
@@ -471,7 +487,10 @@ func _save() -> void:
 	var save: ConfigFile = ConfigFile.new()
 	save.set_value("trial", "space", space)
 	save.set_value("trial", "solved", flags.keys())
-	if save.save(checkpoint_path) != OK:
+	# Written beside it and then swapped, so quitting half way can't spoil the last one.
+	var unfinished: String = checkpoint_path + ".tmp"
+	if save.save(unfinished) != OK \
+			or DirAccess.rename_absolute(unfinished, checkpoint_path) != OK:
 		push_warning("The mooring trial couldn't be saved")
 
 

@@ -20,7 +20,8 @@ Tug_Wheel      The same wheel, locked: two heaves, then up to see what's holding
 
 The props are said here and in scripts/great_mooring/hands_on.gd: change both. The game carries the
 body round with the capstan, so in that clip the hands stay where they are and the ground goes by.
-Every bar is 17 mm in radius, and the fingers are fitted until they touch it: ON_BAR and ON_POST.
+Every bar is 17 mm in radius, and the fingers are fitted until they touch it: ON_BAR,
+ON_POST and ON_RIM.
 """
 import json
 import math
@@ -250,7 +251,7 @@ ON_POST = {
         'Middle': [[-4.6, 0.6, -0.1], [-10.5, 0.4, 0.2], [-35.2, 1.3, 0.8]],
         'Ring': [[-21.0, 2.4, -1.3], [-4.0, 0.2, 0.1], [-4.7, 0.2, 0.1]],
         'Little': [[-21.2, 0.8, -0.1], [-11.1, -0.1, 0.4], [-2.8, -0.0, 0.1]],
-        'Thumb': [[-3.3, 4.3, -8.1], [10.4, 0.1, -0.2], [14.5, 0.5, -0.2]]},
+        'Thumb': [[1.6, -5.0, 16.5], [13.8, 0.0, 0.8], [21.6, 0.4, 0.2]]},
     'boy-Right': {
         'Index': [[-10.4, 0.8, -0.4], [1.6, -0.1, 0.1], [-38.6, 3.6, -2.1]],
         'Middle': [[4.0, -0.0, 0.1], [0.7, -0.0, 0.0], [-43.7, 2.6, -2.2]],
@@ -269,6 +270,10 @@ ON_POST = {
         'Ring': [[7.5, 0.3, -1.0], [-26.7, 0.0, 0.6], [7.6, -0.0, -0.2]],
         'Little': [[5.4, 0.1, -0.4], [-23.8, 0.9, 0.4], [1.9, -0.1, -0.0]],
         'Thumb': [[4.1, 22.9, 0.3], [17.3, 1.4, -4.6], [9.1, 0.3, -1.9]]}}
+
+# The wheel's rim curves away from the post's line, and his left thumb came out through it.
+ON_RIM = {**ON_POST, 'boy-Left': {**ON_POST['boy-Left'],
+        'Thumb': [[-0.9, -3.6, 15.6], [25.5, -0.2, 0.9], [19.3, 0.4, 0.4]]}}
 
 
 def fit(body):
@@ -581,7 +586,7 @@ def wheel_limbs(body, pose, t, missed, locked=False):
         palm = AHEAD * math.sin(in_line) - outward * math.cos(in_line)
         pole = Vector((way * 1.0, -.9, -.35))
         hold = ramp(t, lag, .25 + lag) * (1 - ramp(t, end + .29 + lag, end + .52))
-        missed[side + "Hand"] = grip(body, pose, side, way, t, bar, along, palm, pole, hold, closes, open_, 12, ON_POST)
+        missed[side + "Hand"] = grip(body, pose, side, way, t, bar, along, palm, pole, hold, closes, open_, 12, ON_RIM)
 
 
 def tug_wheel(body):

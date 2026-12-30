@@ -25,6 +25,9 @@ var _ceiling: AudioEffectHardLimiter
 var _echo: AudioEffectReverb
 var _layers: Dictionary[StringName, AudioStreamPlayer] = {}
 var _chain: AudioStreamPlayer
+# How far the air is held down, in decibels, and for how much longer.
+var _dipped: float = 0.0
+var _dip_left: float = 0.0
 
 
 func _ready() -> void:
@@ -93,6 +96,11 @@ func _exit_tree() -> void:
 			AudioServer.remove_bus_effect(0, i)
 
 
+## The air drops back for [param seconds], so that what comes next is heard.
+func dip(seconds: float) -> void:
+	_dip_left = maxf(_dip_left, seconds)
+
+
 ## [param deep] is 0 in the high rooms and 1 at the bottom. A [param hushed]
 ## room holds its breath. Once the chain is [param awake] it sings for itself, and the
 ## air is lighter for it.
@@ -104,6 +112,9 @@ func breathe(delta: float, deep: float, hushed: bool, space: String = "", awake:
 	# The lower, the bigger the rock sounds.
 	_echo.room_size = lerpf(0.72, 0.9, deep)
 	_echo.wet = 0.08 if hushed else lerpf(0.18, 0.28, deep)
+	_dip_left = maxf(0.0, _dip_left - delta)
+	var was: float = _dipped
+	_dipped = move_toward(_dipped, -9.0 if _dip_left > 0.0 else 0.0, (60.0 if _dip_left > 0.0 else 4.5) * delta)
 	for title: StringName in _layers:
 		var levels: Vector2 = LEVELS[title]
 		var goal: float = SILENT if hushed else linear_to_db(
@@ -112,4 +123,4 @@ func breathe(delta: float, deep: float, hushed: bool, space: String = "", awake:
 			goal += 5.0 if title == &"drips" else -6.0
 		var pace: float = EASE * (5.0 if hushed else 1.0)
 		var layer: AudioStreamPlayer = _layers[title]
-		layer.volume_db = move_toward(layer.volume_db, goal, pace * delta)
+		layer.volume_db = move_toward(layer.volume_db - was, goal, pace * delta) + _dipped

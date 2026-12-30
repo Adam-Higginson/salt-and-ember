@@ -14,4 +14,7 @@ void fragment() {
 	ALBEDO = hide;
 	ROUGHNESS = 0.62;
 	SPECULAR = 0.3;
+	// A thin cold edge along what faces up: enough to say that it is alive, and no more.
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION = vec3(0.05, 0.085, 0.13) * rim;
 }

@@ -522,6 +522,11 @@ func hail(toward: Vector3) -> void:
 					face.set_mood.bind(&"worried", 1.0, 0.2))
 			get_tree().create_timer(CALLS_FOR + 1.4, false, true).timeout.connect(
 					face.set_mood.bind(FaceMoods.AUTO, 1.0, 0.5))
+	call_out()
+
+
+## Clem's voice alone, for when their hands are full.
+func call_out() -> void:
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	voice.bus = &"MooringCavern"
 	voice.unit_size = 14.0
@@ -534,8 +539,8 @@ func hail(toward: Vector3) -> void:
 
 ## One of the dungeon's own sounds, from a place in this space.
 func say(title: StringName, at: Vector3, volume: float = 0.0, pitch: float = 1.0,
-		from: float = 0.0) -> void:
-	knock(Sounds.clip(title), at, volume, pitch, from)
+		from: float = 0.0) -> AudioStreamPlayer3D:
+	return knock(Sounds.clip(title), at, volume, pitch, from)
 
 
 ## A sound that goes on and on, heard [param reach] metres off.
@@ -554,7 +559,7 @@ func drone(title: StringName, at: Vector3, volume: float, reach: float,
 
 
 func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float = 1.0,
-		from: float = 0.0) -> void:
+		from: float = 0.0) -> AudioStreamPlayer3D:
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	voice.stream = stream
 	voice.volume_db = volume
@@ -567,6 +572,7 @@ func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float =
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
 	voice.play(from)
+	return voice
 
 
 ## White water thrown up where something heavy went in, gone in half a second.

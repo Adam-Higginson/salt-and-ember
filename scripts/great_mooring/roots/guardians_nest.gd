@@ -36,6 +36,8 @@ const BURST: float = 0.4
 const LIFT_TIME: float = 2.2
 ## How far the teeth jump when the first spillway opens.
 const LOOSE: float = 0.45
+## How loud an open spillway is.
+const POURS: float = -4.0
 ## How long the shape takes to cross the foot of the stair.
 const PASSES_IN: float = 1.7
 
@@ -62,6 +64,11 @@ var _splash: float = 0.0
 var _rings: Array[GoldRing] = []
 # Something has gone by at the bottom of the stair.
 var _has_passed: bool = false
+# It has breathed at whoever came in.
+var _has_breathed: bool = false
+# The two spillways' own noise, and how long it stays down for the teeth.
+var _pours: Array[AudioStreamPlayer3D] = []
+var _hush: float = 0.0
 # The camera is looking down the stair for the player, until they turn it themselves.
 var _leans: bool = false
 
@@ -118,7 +125,7 @@ func build() -> void:
 	_maw()
 	_pressure()
 	for place: Vector4 in [Vector4(-9.2, 0, 11.8, 1.4), Vector4(-9.4, 0, 6.0, 1.1), Vector4(9.3, 0, 4.4, 1.2),
-			Vector4(9.2, 0, 9.4, 1.5), Vector4(-6.4, 0, 12.6, 0.9)]:
+			Vector4(9.75, 0, 9.9, 0.75), Vector4(-6.4, 0, 12.6, 0.9)]:
 		fern(Vector3(place.x, place.y, place.z), place.w)
 
 
@@ -163,12 +170,12 @@ func _stair() -> void:
 		var beside: Vector3 = Vector3(11.2, -1, 93.6).lerp(Vector3(11.2, -9, 103.9), (i + 0.5) / 9.5)
 		rock.boulder(back * inside(beside + Vector3(side * 2.15, 2.6, 0)),
 				Vector3(0.55, 2.4, 0.9 + 0.3 * sin(i * 2.9)), 0.3 * sin(i * 1.7), Vector2(0.2, side * 0.12))
-	rock.dim = 0.75
+	rock.dim = 0.55
 	hew(rock, 0.2, 0.3)
 	# One small flame a long way down.
 	_lamp(inside(Vector3(12.3, -5.6, 105.2)), 6.5, 1.3)
-	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5a78b8"), 9, 1.5)
-	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.8)
+	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5a78b8"), 9, 0.95)
+	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.5)
 
 
 # A long back goes by the one flame, out through the door to the nest, and nothing is
@@ -176,6 +183,7 @@ func _stair() -> void:
 # before anybody running down can reach it.
 func _go_by() -> void:
 	_has_passed = true
+	holds_breath = 1.5
 	var shape: Node3D = Node3D.new()
 	shape.name = "GoneBy"
 	add_child(shape)
@@ -196,7 +204,7 @@ func _go_by() -> void:
 	swell.tween_property(voice, "volume_db", -40.0, 1.1)
 	# What it weighs, heard over the water: a drag of something heavy, and after it is gone.
 	knock(preload("res://assets/audio/briar/fight/rumble_1.ogg"), inside(Vector3(11.2, -7.6, 104.0)), -1.0, 0.45)
-	var glide: Tween = create_tween()
+	var glide: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	glide.tween_property(shape, "position", inside(Vector3(1.0, -8.3, 106.2)), PASSES_IN)
 	glide.tween_callback(shape.queue_free)
 
@@ -350,6 +358,29 @@ func _spillways() -> void:
 		water.build([Vector2(0, -0.2), Vector2(0, 0.1), Vector2(0, 0.6)], 0.0, 3.5, 0.75, 21 + i)
 		water.visible = done("sluice%d" % i)
 		_sluices.append(water)
+		if water.visible:
+			_pour(i)
+
+
+# A spillway that is open is heard, whether it was opened just now or before a save.
+func _pour(i: int) -> void:
+	_pours.append(drone(&"channel", HOOKS[i], POURS, 26.0, _sluices[i]))
+
+
+# The water drops back while the Maw fills, and while the teeth come up, or it hides them both.
+func _settle_pours(delta: float) -> void:
+	_hush = maxf(0.0, _hush - delta)
+	var goal: float = POURS - (14.0 if _hush > 0.0 else 10.0 if _warning > 0.0 else 0.0)
+	for voice: AudioStreamPlayer3D in _pours:
+		voice.volume_db = move_toward(voice.volume_db, goal, (80.0 if goal < voice.volume_db else 14.0) * delta)
+
+
+# The first time through the door the air goes still, and it breathes out.
+func _breathes() -> void:
+	_has_breathed = true
+	holds_breath = 1.4
+	get_tree().create_timer(0.35, false, true).timeout.connect(knock.bind(
+			preload("res://assets/audio/grave/breath_out.ogg"), SPOUT, 6.0, 0.6))
 
 
 func _maw() -> void:
@@ -513,7 +544,9 @@ func _pressure() -> void:
 	_filling = AudioStreamPlayer3D.new()
 	_filling.position = SPOUT
 	_filling.unit_size = 12.0
-	_filling.volume_db = 2.0
+	_filling.bus = &"MooringCavern"
+	_filling.volume_db = 5.0
+	_filling.max_db = 6.0
 	add_child(_filling)
 	_tell = Node3D.new()
 	add_child(_tell)
@@ -526,8 +559,8 @@ func _pressure() -> void:
 	sheet.size = Vector2.ONE * RADIUS * 2.3
 	_shape(_tell, sheet, _danger)
 	var thread: CylinderMesh = CylinderMesh.new()
-	thread.top_radius = 0.09
-	thread.bottom_radius = 0.05
+	thread.top_radius = 0.34
+	thread.bottom_radius = 0.16
 	thread.cap_top = false
 	thread.cap_bottom = false
 	thread.height = 1.0
@@ -639,9 +672,12 @@ func tick(delta: float) -> void:
 	follow = done("clem_back")
 	var at: Vector3 = player.global_position
 	_look_down(at, delta)
+	_settle_pours(delta)
 	if not _has_passed and not done("nest") and at.y < -1.5 and at.z > 91.9 and at.z < 95.5:
 		_go_by()
 	var in_nest: bool = here().y < 1.0 and here().z < 12.9
+	if not _has_breathed and not done("nest") and in_nest and at.x < 9.4:
+		_breathes()
 	if (done("nest") or not in_nest and _warning <= 0.0) and _splash <= 0.0:
 		return
 	# The last of the water still has to fall once the teeth are up.
@@ -661,7 +697,6 @@ func tick(delta: float) -> void:
 		_aim(PAN)
 
 
-## The hook has bitten. If it was a spillway's ring, it hauls the spillway open.
 # So steep a stair hides its own steps from a level camera. Going down it, the view tips over
 # to show them and the lamp at the bottom, and it comes up again through the door.
 func _look_down(at: Vector3, delta: float) -> void:
@@ -682,6 +717,7 @@ func _look_down(at: Vector3, delta: float) -> void:
 	_leans = not inside_door or rig.pitch < LEVEL - 0.01
 
 
+## The hook has bitten. If it was a spillway's ring, it hauls the spillway open.
 func hooked(caught: HookCatch) -> void:
 	for i: int in 2:
 		if done("nest") or done("fed") or _sluices[i].visible:
@@ -692,7 +728,7 @@ func hooked(caught: HookCatch) -> void:
 			create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN) \
 					.tween_property(_sluices[i], "scale:y", 1.0, 0.45)
 			say(&"lever", HOOKS[i], -6.0, 0.8)
-			drone(&"channel", HOOKS[i], -4.0, 26.0, _sluices[i])
+			_pour(i)
 			mark("sluice%d" % i)
 			_boil_late(_sluices[i])
 			# They land with their back to it. Give them a breath.
@@ -704,8 +740,18 @@ func hooked(caught: HookCatch) -> void:
 				create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
 						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
 						.tween_property(_teeth, "position:y", LOOSE, 0.45).set_delay(0.9)
-				get_tree().create_timer(0.9, false, true).timeout.connect(
-						say.bind(&"teeth_rise", SPOUT, 6.0, 1.5))
+				get_tree().create_timer(0.9, false, true).timeout.connect(_jump)
+
+
+# A lurch, and it jams: the same iron as when they rise, cut off short.
+func _jump() -> void:
+	var lurch: AudioStreamPlayer3D = say(&"teeth_rise", SPOUT, 0.0, 1.5)
+	var cut: Tween = lurch.create_tween()
+	cut.tween_interval(0.42)
+	cut.tween_callback(knock.bind(
+			preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), SPOUT, 0.0, 0.6))
+	cut.tween_property(lurch, "volume_db", -50.0, 0.15)
+	cut.tween_callback(lurch.queue_free)
 
 
 # The water boils where it lands, so not before it has landed.
@@ -733,8 +779,9 @@ func _aim(at: Vector3) -> void:
 	_beam.show()
 	_fill(0.0)
 	_filling.stream = Sounds.clip(&"maw_fills")
-	_filling.pitch_scale = _filling.stream.get_length() / TELL
-	_filling.play()
+	# Not from the very start, which is too faint to hear over the water.
+	_filling.pitch_scale = (_filling.stream.get_length() - 0.5) / TELL
+	_filling.play(0.5)
 
 
 func _pulse(delta: float) -> void:
@@ -803,6 +850,8 @@ func _blast() -> void:
 		player.camera_rig.shake(0.09, Vector3.UP)
 		HookLauncher.rumble(0.7, 0.8, 0.2)
 		player.knock_back(global_basis * Vector3.BACK * 10.0, 0.24)
+		knock(preload("res://assets/audio/combat/impactPunch_medium_001.ogg"), here() + Vector3.UP, 2.0, 0.85)
+		knock(preload("res://assets/audio/combat/clothBelt2.ogg"), here() + Vector3.UP, 0.0, 0.9)
 	if done("fed"):
 		_clear()
 
@@ -810,7 +859,8 @@ func _blast() -> void:
 func _clear() -> void:
 	_filling.stop()
 	if _warning > 0.0:
-		create_tween().tween_method(_draw_back, smoothstep(0.0, 0.88, 1.0 - _warning / TELL), 0.0, 0.5)
+		create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
+				.tween_method(_draw_back, smoothstep(0.0, 0.88, 1.0 - _warning / TELL), 0.0, 0.5)
 	mark("nest")
 	_tell.hide()
 	_beam.hide()
@@ -828,6 +878,11 @@ func _clear() -> void:
 	opening.tween_interval(0.2)
 	opening.tween_property(_teeth, "position:y", 4.3, LIFT_TIME - 0.5)
 	opening.tween_property(_teeth, "position:y", 4.2, 0.18)
+	_hush = LIFT_TIME + 0.7
+	holds_breath = LIFT_TIME + 0.5
 	say(&"teeth_rise", SPOUT, 8.0)
+	# Home on the pawl, and the rock takes the weight.
+	get_tree().create_timer(LIFT_TIME, false, true).timeout.connect(
+			say.bind(&"stone_plate", SPOUT, 5.0, 0.7))
 	get_tree().create_timer(LIFT_TIME, false, true).timeout.connect(knock.bind(
 			preload("res://assets/audio/combat/impactMetal_heavy_001.ogg"), SPOUT, 9.0, 0.5))

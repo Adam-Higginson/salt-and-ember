@@ -69,7 +69,7 @@ var _split_fallback: Node3D
 var _voice: Voice
 ## Every lantern in the room, cold until the chain answers.
 var _lamps: Array[OmniLight3D] = []
-var _panes: Dictionary[OmniLight3D, StandardMaterial3D] = {}
+var _lanterns: Dictionary[OmniLight3D, Node3D] = {}
 var _tilt: Tween
 var _awake: bool = false
 
@@ -401,8 +401,8 @@ func _look_round(seconds: float) -> void:
 	_tilt = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tilt.tween_property(_answer, "rotation:x", _answer.rotation.x + deg_to_rad(11.0), seconds) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tilt.tween_interval(0.7)
-	_tilt.tween_callback(_end_look)
+	_tilt.tween_interval(0.5)
+	_tilt.tween_callback(_show_both)
 
 
 ## The breath held between the jaws and the answer.
@@ -441,12 +441,32 @@ func tick(_delta: float) -> void:
 				func() -> bool: return _handles[0].rotation.x < HandsOn.SWING - 0.06)
 		if not hands_of(clem).is_busy():
 			clem.face_towards(to_global(LEFT))
+		_show_hold()
 	if use(LEFT + Vector3.BACK * 0.6, "Pull"):
 		if _clem_hold < 2:
 			_rattle()
 			return
 		mark("chain")
 		pull_lever(player, _handles[0], _seat_jaws.bind(true))
+
+
+# Clem has the one, and that leaves the other, across the gap.
+func _show_hold() -> void:
+	call_out()
+	if look.at_work(player, to_global(RIGHT + Vector3(-1.5, 1.25, 2.1)), to_global(RIGHT + Vector3(0, 0.75, 0.2)), 3.8):
+		look.then(2.2, to_global(LEFT + Vector3(1.5, 1.1, 1.8)), to_global(LEFT + Vector3(0, 0.55, 0)))
+
+
+# Both of them and what they have woken: Clem close to, and you across the gap with the lantern.
+func _show_both() -> void:
+	if not look.is_on():
+		_end_look()
+		return
+	_end_look()
+	if not hands_of(clem).is_busy():
+		hail(player.global_position)
+	var from: Vector3 = RIGHT + Vector3(1.4, 1.35, 2.5)
+	look.at_work(player, to_global(from), to_global(from + Vector3(-7.6, 1.0, -6.4)), 2.4)
 
 
 # The jaws won't come until the collar is up and the other lever is held.
@@ -699,10 +719,7 @@ func _catch_lamp(light: OmniLight3D) -> void:
 
 func _kindle(light: OmniLight3D, amount: float) -> void:
 	light.light_energy = 3.6 * amount
-	if _panes.has(light):
-		# Each burns its own way, so a row of them is flames and not windows.
-		var own: float = 1.0 + 0.27 * sin(light.position.x * 3.7 + light.position.y * 2.3 + light.position.z)
-		_panes[light].emission_energy_multiplier = 2.6 * amount * own
+	burn_lantern(_lanterns[light], amount)
 
 
 # Every lantern here starts cold, the lift's included. See _wake.
@@ -711,13 +728,7 @@ func _lamp(at: Vector3, reach: float, size: float = 0.9) -> void:
 	var light: OmniLight3D = get_child(-1) as OmniLight3D
 	light.light_volumetric_fog_energy = 0.4
 	_lamps.append(light)
-	var model: Node = get_child(-2)
-	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var glass: StandardMaterial3D = \
-				(child as MeshInstance3D).material_override as StandardMaterial3D
-		if glass and glass.emission_enabled:
-			_panes[light] = glass
-			glass.emission = Color("ff9d45")
+	_lanterns[light] = get_child(-2) as Node3D
 	_kindle(light, 0.0)
 
 
