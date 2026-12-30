@@ -119,9 +119,12 @@ func _ledge(stone: ThirdPartyModel, at: Vector3, size: Vector3) -> void:
 	ledge.collision_layer = FloatLamp.LEDGE
 	ledge.collision_mask = 0
 	add_child(ledge)
+	var chalk := ShaderMaterial.new()
+	chalk.shader = preload("res://shaders/chalk.gdshader")
 	var faces := PackedVector3Array()
 	for child: Node in stone.find_children("*", "MeshInstance3D", true, false):
 		var part := child as MeshInstance3D
+		part.material_override = chalk
 		var local := ledge.global_transform.affine_inverse() * part.global_transform
 		faces.append_array(local * part.mesh.get_faces())
 	var collision := CollisionShape3D.new()

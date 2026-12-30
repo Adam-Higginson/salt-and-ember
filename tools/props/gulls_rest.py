@@ -81,17 +81,17 @@ def ground(x, z):
     h += .47*exp(-.28*(x-3.8)**2-.44*(z-10.1)**2)
     # Ease the beach into the lee of the western spur. The exposed ledge
     # on the east remains in open water for the lantern's approach.
-    bay = sqrt((x+4.76)**2 + ((z-8.72)*1.57)**2) - 4.38 + .029*n(x,z)
-    front = 11.16+.28*x-z
+    bay = sqrt((x+4.76)**2 + ((z-9.61)*1.19)**2) - 4.48 + .029*n(x,z)
+    front = 10.87+.44*x-z
     bank = min(bay, front) - .31*max(0.,1.-abs(front-bay)/1.24)**2
     cover = smooth(-8.6,-4.87,x) * (1-smooth(1.34,3.28,x)) * smooth(2.91,5.17,z)
     strand = .188*bank + .022*n(1.3*x,1.3*z) + .086*smooth(.55,3.6,bank)
     strand -= 1.12*smooth(.16,1.9,z-10.6)
-    strand += .088*exp(-.52*(x+1.46)**2-1.17*(z-10.72)**2)
+    strand += .016*exp(-.52*(x+1.46)**2-1.17*(z-10.72)**2)
     h += (strand-h)*cover
     # A flat patch big enough for both twins, including the first stride.
     landing = sqrt((x-.42)**2 + ((z-9.35)*1.17)**2)
-    h += (.28-h)*(1-smooth(.53,.99,landing))
+    h += (.28-h)*(1-smooth(.52,1.47,landing))
     if h < 0:
         edge = sqrt(((x+3.05)*.83)**2+((z-7.63)*1.26)**2)+.32*n(x,z)
         shallow = .74*h/(.74-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
@@ -274,11 +274,16 @@ def rocks():
                       (5.41,13.27,.97,1.81,1.54),(6.48,13.36,.47,1.85,1.62),
                       (7.23,12.84,.99,1.33,1.68),(-6.94,8.63,1.18,2.22,1.83)]:
         block(vs,fs,x,z,h,w,d,h+.69,rand(-.41,.42),.36,.21,.12)
+    # The outer margin breaks into low half-submerged teeth.
+    for x,z,h,w,d in [(6.93,13.94,.39,1.63,1.57),(7.43,14.38,.18,1.15,1.09),
+                      (6.21,14.32,.33,1.32,1.12),(5.67,14.81,.09,.61,.48),
+                      (2.51,13.86,.24,.92,.77),(2.86,14.27,.095,.46,.51)]:
+        block(vs,fs,x,z,h,w,d,h+1.4,rand(-.64,.53),.13,.21,.14)
     rng.setstate(small_state)
     for _ in range(132):
         a=rand(-.64,1.31)
-        radius=rand(4.51,4.98)
-        x,z=-4.76+radius*cos(a),8.72-radius*sin(a)/1.57
+        radius=rand(4.64,5.04)
+        x,z=-4.76+radius*cos(a),10.29-radius*sin(a)/1.03
         w=rand(.027,.108)
         block(vs,fs,x,z,ground(x,z)+w*.19,w,w*.78,w*.57,rand(0,pi))
     rng.setstate(shingle_state)
@@ -566,6 +571,14 @@ def planting():
                 p,_,_,_=bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
                 if p is None or p.z<y:
                     spray(point(x,z,y))
+        # Thin line of thrift rooted in the joints above the water.
+        rim = BVHTree.FromObject(bpy.data.objects["Shingle"],bpy.context.evaluated_depsgraph_get())
+        for _ in range(165 if name == 'Tufts' else 23):
+            x=rand(4.4,6.92)
+            z=12.54+.27*sin(6*x)+rand(-.34,.38)
+            p,normal,_,_=rim.ray_cast(point(x,z,7),Vector((0,0,-1)))
+            if p is not None and normal.z>.62 and p.z>1.05:
+                spray(p)
         rng.setstate(steppe)
         obj=mesh(name,vs,fs)
         obj.display_type='WIRE'
