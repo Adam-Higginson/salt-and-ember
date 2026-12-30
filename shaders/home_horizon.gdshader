@@ -56,9 +56,10 @@ void fragment() {
 	float air = chalk_shore.z * (1.0 - smoothstep(32., 67., distance(CAMERA_POSITION_WORLD.xz, chalk_shore.xy)))
 			* smoothstep(.27, .86, -dir.y) * smoothstep(.52, 1., light_level);
 	float bloom = smoothstep(.34,1.09, .57*flow + .29*body + .14*fine + .87*h - .25*dir.x);
-	vec3 pearl = mix(vec3(.19,.155,.33), vec3(.75,.49,.51), bloom);
-	pearl = mix(vec3(.124,.122,.23), pearl, smoothstep(-.02,.092,h + .056*(fine-.5)));
-	shade = mix(shade, pearl * (.76 + .44*light) + rim*vec3(.23,.16,.11), air*.83);
+	vec3 pearl = mix(vec3(.24,.18,.44), vec3(.97,.628,.68), bloom);
+	pearl = mix(vec3(.194,.149,.346), pearl, smoothstep(-.02,.092,h + .056*(fine-.5)));
+	shade = mix(shade, pearl * (.76 + .44*light) + rim*vec3(.23,.16,.11), air*.93);
+	cover = mix(cover, 1., air * .68 * (1. - smoothstep(.078,.18,h + .086*(fine-.5))));
 	// A local bloom travels between the tallest banks. Only the light fades.
 	float cycle = floor(TIME/11.);
 	float age = mod(TIME,11.) - 2.7;
