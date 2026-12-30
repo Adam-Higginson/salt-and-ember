@@ -79,6 +79,7 @@ func begin(hero: Player3D, food: Broth, discoveries: Array[StringName], pages: D
 	add_child(board)
 	board.build()
 	position -= basis * Board.PIT
+	position.y += Board.RISE
 	_body = hero.get_node(^"Model") as Node3D
 	_rest = _body.transform
 	add_child(_hands)

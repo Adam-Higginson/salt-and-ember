@@ -3,6 +3,8 @@ extends "res://scripts/first_voyage/bay_joinery.gd"
 ## place when leaning down to chop or looking into the broth.
 
 const Serving = preload("res://scripts/visuals/stew_serving.gd")
+## The bank rises half a metre from the fire to the uphill end of the tray.
+const RISE := 0.5
 const PIT := Vector3(0, 0.178, -0.125)
 const Clay = preload("res://scripts/intro/kitchen_pottery.gd")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
@@ -53,13 +55,13 @@ func build() -> void:
 	light_at(Vector3(-0.14, 0.91, 0.75), 0.12, 0.61)
 	var bench: ThirdPartyModel = art(
 			"res://assets/third_party/tripo/fireside_driftwood_bench/fireside_driftwood_bench.glb",
-			Vector3(-0.1, -0.035, 0.484), Vector3(0.991, 0.595, 2.5), PI / 2)
+			Vector3(-0.1, -0.425, 0.484), Vector3(0.991, 0.98, 2.5), PI / 2)
 	if bench.model == null:
 		var wood: Material = stain("e6b983")
 		for i: int in 3:
 			box(Vector3(-0.1, 0.509, 0.182 + i * 0.298), Vector3(2.36, 0.052, 0.294), wood)
 		for x: float in [-0.62, 0.62]:
-			box(Vector3(x, 0.18, 0.55), Vector3(0.108, 0.62, 0.42), bark)
+			box(Vector3(x, 0.04, 0.55), Vector3(0.108, 0.90, 0.42), bark)
 	var board: ThirdPartyModel = art("res://assets/third_party/meshy/chopping_board/model/model.glb",
 			Vector3(-0.07, 0.535, 0.59), Vector3(0.42, 0.072, 0.79), PI * 0.5)
 	cutting_board = board
@@ -111,7 +113,9 @@ func build() -> void:
 	highlight.set_shader_parameter(&"max_width", 0.012)
 	_worktop()
 	_pottery()
-	# Lower the work surface and leave a gap for the stones behind it.
+	# Support the raised fire on a stone footing that reaches into the bank.
+	art("res://assets/placeholder/home_props/cove_stone.glb",
+			PIT - Vector3.UP * (RISE + 0.16), Vector3(1.04, RISE + 0.23, 0.94), 0.12, Color("786055"))
 	var hearth := Node3D.new()
 	add_child(hearth)
 	var first: int = get_child_count()
