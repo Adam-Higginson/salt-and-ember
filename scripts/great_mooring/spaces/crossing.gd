@@ -35,6 +35,11 @@ func build() -> void:
 	rock.dim = 0.85
 	hew(cave("to_crossing"), 0.1, 0.5)
 	hew(cave("pier_way"), 0.1, 0.5)
+	# The hall is round and these ways are square, so stone fills the wedges between.
+	block(Vector3(18.0, 8.2, 91.5), Vector3(1.8, 6, 1.3), STONE, Basis.IDENTITY, true)
+	block(Vector3(17.9, 5.75, 88.7), Vector3(2.0, 0.47, 5), STONE, Basis.IDENTITY, true)
+	block(Vector3(17.9, 10.8, 88.7), Vector3(2.0, 0.7, 5.4), STONE)
+	block(Vector3(15.3, 8.0, 69.8), Vector3(0.8, 5.4, 1.25), STONE, Basis.IDENTITY, true)
 	hew(cave("culvert"), 0.2, 0.9)
 	crag(rock, Vector3(22, -4.9, 69), Vector3(37, BED, 93))
 	# The near ledge juts out over the pool. The far one is a solid pier.
@@ -141,7 +146,7 @@ func _edges(rock: Cave) -> void:
 	var back: Transform3D = rock.into.affine_inverse()
 	# Buttresses that hold the far pier up out of the water: x, y, z and half its height.
 	var turn: float = 0.0
-	for prop_up: Vector4 in [Vector4(23.2, 0.2, 75.5, 4.6), Vector4(26.4, -1.0, 75.7, 3.4),
+	for prop_up: Vector4 in [Vector4(23.2, 0.2, 75.5, 4.6), Vector4(26.4, -1.0, 74.9, 3.4),
 			Vector4(29.1, 0.8, 74.4, 4.2), Vector4(29.2, -1.2, 71.0, 3.0)]:
 		turn += 0.9
 		rock.boulder(back * Vector3(prop_up.x, prop_up.y, prop_up.z), Vector3(0.9, prop_up.w, 0.7),

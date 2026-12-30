@@ -35,6 +35,7 @@ var _signs: Array[OmniLight3D] = []
 var _sprays: Array[OmniLight3D] = []
 var _weeps: Array[Node3D] = []
 var _streams: Array[MeshInstance3D] = []
+var _lips: Array[float] = []
 var _sunk: MeshInstance3D
 var _clem_on: bool = false
 var _free: bool = false
@@ -96,12 +97,13 @@ func build() -> void:
 			for j: int in 10:
 				block(at + Vector3(side * 1.08, 0.04 + 0.03 * sin(j * 2.7 + i), 0.2 + j * 1.45),
 						Vector3(0.36, 0.28, 1.38), FLAGS, Basis(Vector3.UP, 0.03 * sin(j * 3.3)))
-		# It hangs from its lip, so shutting the gate thins it upwards to nothing.
+		# It hangs from its lip, and [method _fall_to] lets it down when the gate shuts.
 		var fall: Waterfall = Waterfall.new()
 		fall.position = at + Vector3.UP * LIP
 		add_child(fall)
 		fall.build([Vector2(0, -0.5), Vector2(0, 0.1), Vector2(0, 0.9)], 0.0, LIP - 0.1, 1.05, 11 + i)
 		_falls.append(fall)
+		_lips.append(fall.position.y)
 		_rush.append(drone(&"channel", at + Vector3.UP, QUIET, 34.0))
 		var leaf: Node3D = Node3D.new()
 		leaf.position = at + Vector3(0, GATE, 0.35)
@@ -333,23 +335,35 @@ func _show(seconds: float) -> void:
 		if seconds <= 0.0:
 			_leaves[i].position.y = high
 			_rush[i].volume_db = loud
-			_falls[i].scale = thick
+			_fall_to(thick.y, i)
 			_falls[i].visible = pouring[i]
 			_weeps[i].visible = not pouring[i]
 			_sprays[i].light_energy = lit
 			_streams[i].position.y = depth
 			_streams[i].visible = pouring[i]
 			continue
-		_falls[i].show()
+		_falls[i].visible = pouring[i] or _falls[i].scale.y > 0.01
 		_streams[i].show()
 		var slide: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 		slide.tween_property(_leaves[i], "position:y", high, seconds)
 		slide.tween_method(func(share: float) -> void: _rush[i].volume_db = linear_to_db(share),
 				db_to_linear(_rush[i].volume_db), db_to_linear(loud), seconds)
-		slide.tween_property(_falls[i], "scale", thick, seconds)
+		# It grows from the lip. Shutting the gate cuts it off at the lip, and the last of
+		# it drops away.
+		if pouring[i]:
+			_falls[i].position.y = _lips[i]
+			slide.tween_property(_falls[i], "scale", thick, seconds)
+		else:
+			slide.tween_method(_fall_to.bind(i), _falls[i].scale.y, 0.001, seconds)
 		slide.tween_property(_sprays[i], "light_energy", lit, seconds)
 		slide.tween_property(_streams[i], "position:y", depth, seconds)
 		slide.chain().tween_callback(func() -> void:
 			_falls[i].visible = pouring[i]
 			_streams[i].visible = pouring[i]
 			_weeps[i].visible = not pouring[i])
+
+
+# How much of a spillway's water is left, standing on the channel.
+func _fall_to(share: float, i: int) -> void:
+	_falls[i].scale.y = share
+	_falls[i].position.y = _lips[i] + _falls[i].foot().y * (1.0 - share)
