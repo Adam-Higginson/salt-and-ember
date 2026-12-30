@@ -13,6 +13,9 @@ uniform vec2 sun_way = vec2(-0.37, -0.929);
 uniform float parting = 0.79;
 uniform float cleared = 0.76;
 
+// The first voyage supplies the island centre in XZ and enables the local haze.
+uniform vec3 chalk_shore = vec3(0.0);
+
 varying vec3 point;
 
 void vertex() {
@@ -49,6 +52,13 @@ void fragment() {
 	vec3 shade = mix(vec3(.013,.009,.046),vec3(.106,.074,.163),light);
 	shade += mix(vec3(.27,.13,.15),vec3(1.,.31,.09),sun)*rim*(.30+light);
 	shade = mix(shade, vec3(.5,.22,.25), .26*(1.-smoothstep(.0,.064,h)));
+	// Sunlight caught by salt haze over the open water beyond Gull's Rest.
+	float air = chalk_shore.z * (1.0 - smoothstep(32., 67., distance(CAMERA_POSITION_WORLD.xz, chalk_shore.xy)))
+			* smoothstep(.27, .86, -dir.y) * smoothstep(.52, 1., light_level);
+	float bloom = smoothstep(.34,1.09, .57*flow + .29*body + .14*fine + .87*h - .25*dir.x);
+	vec3 pearl = mix(vec3(.19,.155,.33), vec3(.75,.49,.51), bloom);
+	pearl = mix(vec3(.124,.122,.23), pearl, smoothstep(-.02,.092,h + .056*(fine-.5)));
+	shade = mix(shade, pearl * (.76 + .44*light) + rim*vec3(.23,.16,.11), air*.83);
 	// A local bloom travels between the tallest banks. Only the light fades.
 	float cycle = floor(TIME/11.);
 	float age = mod(TIME,11.) - 2.7;

@@ -28,7 +28,11 @@ func setup(world: HomeWaters) -> void:
 		# ReefWaters keeps its own copy of the sea material.
 		if world is ReefWaters:
 			var sea := world.sea.material_override as ShaderMaterial
-			sea.set_shader_parameter(&"chalk_shore", Vector3(global_position.x, global_position.z, 1.0))
+			var chalk := Vector3(global_position.x, global_position.z, 1.0)
+			sea.set_shader_parameter(&"chalk_shore", chalk)
+			var banks := world.get_node_or_null(^"HorizonFog") as MeshInstance3D
+			if banks and banks.material_override is ShaderMaterial:
+				(banks.material_override as ShaderMaterial).set_shader_parameter(&"chalk_shore", chalk)
 			var spray := world.get_node_or_null(^"SurfSpray") as ReefSurfSpray
 			if spray:
 				spray.watch_arch(global_position)

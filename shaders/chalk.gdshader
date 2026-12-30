@@ -138,6 +138,11 @@ void light() {
 		vec3 warmth = mix(vec3(.75,.73,.86), vec3(1.53,1.29,1.), sun);
 		// Pale planes facing the open sea catch warm light reflected from the shelf.
 		if (!sand && !wood && !wrack) {
+			// Soft skylight on the open planes, warmer at the edges of the ridges.
+			float exposed = smoothstep(.16,.95,up.y-.81*up.x+.12*up.z);
+			float sky_fill = smoothstep(.16,.70, (INV_VIEW_MATRIX * vec4(LIGHT,0.)).y);
+			DIFFUSE_LIGHT += LIGHT_COLOR * sky_fill * exposed * (.52 + .48*ATTENUATION)
+					* vec3(.258,.213,.192) / PI;
 			float ridge = smoothstep(.16,.86,up.y-.88*up.x+.07*up.z);
 			float bounce = ((pinnacle || split) ? 1.10 : .23) * smoothstep(.5,1.85,p.y);
 			// Preserve the grain when the sun strikes the seaward face directly.
