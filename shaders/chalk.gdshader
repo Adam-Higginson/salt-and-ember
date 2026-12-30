@@ -73,6 +73,11 @@ void fragment() {
 		paint += vec3(.265,.23,.18)*chips*scale*smoothstep(.48,.79,fleck);
 		paint = mix(paint, vec3(.24,.14,.018)*(.34+1.2*salt), wash*chips*.51);
 		paint += vec3(.51,.44,.32)*wash*smoothstep(.64,.83,salt)*smoothstep(.50,.68,fleck);
+		// Thin, ragged turf over the top edges of the chalk shelves.
+		float bank = smoothstep(1.28, 2.18, p.y) * smoothstep(.3,.77,up.y);
+		float tufts = smoothstep(.48,.73,salt*.43 + vein*.36 + .25*fleck);
+		paint = mix(paint, vec3(.36,.265,.043) * (.36 + fleck + .43*shift), bank*tufts);
+		paint += vec3(.13,.112,.092)*smoothstep(.32,.83,up.y)*fleck*(1.-bank*tufts);
 	}
 	float wet = .061 + sin(2.*TIME + p.x*2.3 + p.z)*.043 + .15 * (vein-.6);
 	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
@@ -107,8 +112,8 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		float sun = smoothstep(.12, .52, incidence);
 		if (sand) sun *= .79;
-		vec3 warmth = mix(vec3(.64,.69,.88), vec3(1.53,1.29,1.), sun);
-		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * warmth * (.62*facing + .48*sun) / PI;
+		vec3 warmth = mix(vec3(.75,.73,.86), vec3(1.53,1.29,1.), sun);
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * warmth * (.62*facing + .48*sun + .095*smoothstep(.03,.87,up.y-up.x*.59)) / PI;
 	} else {
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * facing / PI;
 	}

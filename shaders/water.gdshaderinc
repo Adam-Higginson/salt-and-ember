@@ -1047,6 +1047,7 @@ void fragment() {
 		foam = max(foam, drops.w * rain_marks);
 	}
 #ifdef REEF_WATER
+	float shelf_light = 0.0;
 	// Lace across the shallow shelf. Keep the displacement shared with swimmers.
 	if (reach > 0.0) {
 		float depth_here = shore_depth;
@@ -1057,6 +1058,11 @@ void fragment() {
 		float thread = texture(foam_noise, spray_uv + vec2(0.027, 0.074) * surf_time).r;
 		float fleck = texture(foam_noise, spray_uv * 2.83 - vec2(0.051, 0.043) * surf_time).r;
 		float tear = (thread - 0.5) * 0.62 + (fleck - 0.5) * 0.38;
+		// The bright band is light returned by the pale shelf under the water.
+		float shelf_sun = smoothstep(0.65, 1.24, daylight) * smoothstep(0.01, 0.35, sky_sun_direction.y) * (1.0 - rain);
+		float chalk_bounce = smoothstep(0.02, 0.24, depth_here)
+				* (1.0 - smoothstep(0.27, 1.38, depth_here + tear * 0.6));
+		shelf_light = reach * shelf_sun * chalk_bounce * (0.70 + tear);
 		float swell = 0.5 + 0.5 * sin(surf_time * 1.72 + cove.x * 0.69 + noise * 4.0);
 		float line = 0.042 + swell * 0.068 + tear * 0.082;
 		float wash = 1.0 - smoothstep(0.009, 0.035, abs(depth_here - line));
@@ -1106,10 +1112,10 @@ void fragment() {
 		float sheen = smoothstep(0.035, 0.25, mirrored.y);
 		float silver = smoothstep(0.62, 0.81, specks * 0.7 + noise * 0.3 - n.z * 0.23);
 		float sunward = smoothstep(-0.23, 0.44, dot(mirrored.xz, sky_sun_direction.xz));
-		vec3 reflected = sky_colour * mix(vec3(0.42, 0.72, 0.76), vec3(0.85, 0.95, 1.0), sheen);
+		vec3 reflected = sky_colour * mix(vec3(0.29, 0.58, 0.64), vec3(0.79, 0.89, 0.98), sheen);
 		reflected += glitter_color.rgb * silver * (0.14 + 0.41 * sunward) * clamp(glitter, 0.0, 1.0) * (1.0 - rain);
 		sky_colour = mix(sky_colour, reflected, reach);
-		ALBEDO *= mix(vec3(1.0), vec3(0.46, 0.68, 0.62), reach * (1.0 - foam));
+		ALBEDO *= mix(vec3(1.0), vec3(0.31, 0.50, 0.48), reach * (1.0 - foam));
 	}
 #endif
 	vec3 sky = sky_colour * fresnel * (1.0 - foam);
@@ -1188,6 +1194,7 @@ void fragment() {
 		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam)
 				* (1.0 - 0.92 * smoothstep(18.0, 58.0, length(VERTEX)));
 		EMISSION += shown * open_to;
+		EMISSION += vec3(0.016, 0.116, 0.062) * shelf_light * (1.0 - foam);
 		ALBEDO *= 1.0 - clear * open_to;
 #else
 		// Seen most clearly looking down; at a glance the surface is a mirror.
