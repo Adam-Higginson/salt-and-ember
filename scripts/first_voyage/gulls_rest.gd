@@ -19,12 +19,16 @@ var landing := LANDING
 var _glass: MeshInstance3D
 
 
-func setup(_world: HomeWaters) -> void:
+func setup(world: HomeWaters) -> void:
 	global_position = Vector3(-48, 0, -52)
 	if beach_landing:
 		var shore := Shore.new()
 		add_child(shore)
-		shore.build(_world.walk.player)
+		shore.build(world.walk.player)
+		# ReefWaters keeps its own copy of the sea material.
+		if world is ReefWaters:
+			var sea := world.sea.material_override as ShaderMaterial
+			sea.set_shader_parameter(&"chalk_shore", Vector3(global_position.x, global_position.z, 1.0))
 		nest_site = shore.nest()
 		landing = shore.to_global(shore.anchor(^"Landing"))
 		var summit := shore.anchor(^"LensFoot")

@@ -81,19 +81,20 @@ def ground(x, z):
     h += .47*exp(-.28*(x-3.8)**2-.44*(z-10.1)**2)
     # Ease the beach into the lee of the western spur. The exposed ledge
     # on the east remains in open water for the lantern's approach.
-    bay = sqrt((x+6.76)**2 + (z-11.43)**2) - 5.79 + .029*n(x,z)
+    bay = sqrt((x+3.74)**2 + (z-9.08)**2) - 3.24 + .029*n(x,z)
     front = 11.15+.16*x-z
     bank = min(bay, front) - .31*max(0.,1.-abs(front-bay)/1.24)**2
     cover = smooth(-9,-4,x) * (1-smooth(1.61,3.28,x)) * smooth(3.1,5.69,z)
     strand = .185*bank + .022*n(1.3*x,1.3*z) + .086*smooth(.55,3.6,bank)
     strand -= 1.12*smooth(.16,1.9,z-10.6)
+    strand -= .23*exp(-.55*(x+.41)**2-.93*(z-11.02)**2)
     h += (strand-h)*cover
     # A flat patch big enough for both twins, including the first stride.
     landing = sqrt((x-.42)**2 + ((z-9.35)*1.17)**2)
     h += (.28-h)*(1-smooth(.72,1.31,landing))
     if h < 0:
         edge = sqrt(((x+3.05)*.83)**2+((z-7.63)*1.26)**2)+.32*n(x,z)
-        shallow = .43*h/(.43-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
+        shallow = .74*h/(.74-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
         h += (shallow-h)*(1-smooth(3.7,7.36,edge))
         # Reef below the arch. Keep open water through the throat.
         reef = smooth(5.72,7.64,x)*(1-smooth(9.2,11.6,x))*(1-smooth(3.3,6.2,abs(z-2.)))
@@ -122,10 +123,10 @@ def beach():
     mesh('Strand', verts, faces, colors=colors)
     for name,x,z in [('PineFoot',-1.25,-2.5),('LensFoot',1.72,-2.3)]:
         mark(name,(x,z,ground(x,z)))
-    fins=mark('Pinnacles',(-9.32,3.32,-.79))
+    fins=mark('Pinnacles',(-8.74,3.24,-.58))
     fins.rotation_euler[1]=.86
-    fins.rotation_euler[2]=-.215
-    fins.scale=(5.96,4.15,7.59)
+    fins.rotation_euler[2]=-.306
+    fins.scale=(4.95,3.42,7.7)
     for i,(x,z,w) in enumerate([(-9.6,8.35,3.1),(-8.5,9.2,2.),(-6.4,7.7,2.8),
             (-5.7,7.4,1.85),(-4.7,6.8,1.5),(4.17,13.39,2.6),(6.11,13.1,2.86),
             (10.98,11.65,2.63),(10.5,9.8,2.5),(11.8,5.8,1.86),(5.65,10.3,2.26)]):
@@ -220,6 +221,8 @@ def rocks():
         if y< -1.2 or abs(x-stairs_x(z))<.84 or (abs(x)<1.2 and z>8.51):
             continue
         w=rand(.055,.38) if -2.45<x<5.28 else rand(.28,1.36)
+        if y<0 and -6.9<x<0 and z>6.31:
+            w*=.35
         block(vs,fs,x,z,y+w*rand(.14,.32),w,w*rand(.54,1.16),w*.67,rand(0,pi))
     for x,z,w in [(-8.94,7.36,2.44),(-7.17,7.11,2.3),(-6.08,6.44,1.82),
                   (-4.6,5.5,1.5),(-3.21,5.31,1.29),(-2.14,5.74,.89),
@@ -229,12 +232,12 @@ def rocks():
     shingle_state = rng.getstate()
     for x,z,h,w,d in [(3.02,13.55,.47,1.58,1.82),(4.49,13.15,.89,2.45,2.26),
                       (5.91,12.45,1.29,2.62,2.5),(6.68,12.82,1.07,2.37,2.5),
-                      (-6.39,7.41,.91,2.71,2.28),(-5.08,6.84,.63,1.81,1.54)]:
+                      (-6.39,7.41,.98,2.81,2.58),(-5.08,6.84,.71,2.32,1.86)]:
         block(vs,fs,x,z,h,w,d,h+.79,rand(-.71,.58),.23,.22,.11)
     for _ in range(132):
         a=rand(.49,1.41)
-        radius=rand(5.99,6.85)
-        x,z=-6.76+radius*cos(a),11.43-radius*sin(a)
+        radius=rand(3.42,3.82)
+        x,z=-3.74+radius*cos(a),9.08-radius*sin(a)
         w=rand(.038,.175)
         block(vs,fs,x,z,ground(x,z)+w*.19,w,w*.78,w*.57,rand(0,pi))
     rng.setstate(shingle_state)

@@ -69,7 +69,7 @@ void fragment() {
 	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
 	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.38,.98,vein) * (sand ? .62 : .31));
 	if (sand && p.y < 0.) {
-		vec3 bottom = vec3(.084,.48,.396) * (.57+.48*vein);
+		vec3 bottom = vec3(.054,.158,.147) * (.54+.49*vein);
 		paint = mix(paint, bottom, smoothstep(0.,.185,-p.y)*(1. - smoothstep(.82,2.56,-p.y)));
 	}
 	if (wood) {
@@ -81,7 +81,7 @@ void fragment() {
 	ROUGHNESS = .96;
 	EMISSION = paint * (sand ? vec3(.15,.112,.074) : vec3(.24,.196,.174));
 	if (sand && p.y < 0.) {
-		EMISSION += paint * vec3(.069,.149,.135) * (1. - smoothstep(.34,.85,-p.y));
+		EMISSION += paint * vec3(.046,.076,.078) * (1. - smoothstep(.34,.85,-p.y));
 	}
 	if (sand && p.y < .55) {
 		float lip = abs(p.y - (.042+.027*sin(p.x*2.+TIME*1.7+p.z)) );
@@ -94,7 +94,7 @@ void light() {
 	float facing = max(0., incidence);
 	if (LIGHT_IS_DIRECTIONAL) {
 		float sun = smoothstep(.12, .52, incidence);
-		if (sand) sun *= .67;
+		if (sand) sun *= .79;
 		vec3 warmth = mix(vec3(.64,.69,.88), vec3(1.53,1.29,1.), sun);
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * warmth * (.62*facing + .48*sun) / PI;
 	} else {

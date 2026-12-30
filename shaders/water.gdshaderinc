@@ -374,6 +374,8 @@ vec3 lamp_light(vec3 world, vec3 eye, vec3 n, vec3 n_swell) {
 #endif
 
 #ifdef REEF_WATER
+// World XZ and strength. Only the chalk cove in the first voyage sets this.
+uniform vec3 chalk_shore = vec3(0.0);
 // The reef's sea only (#1143): shaders/reef/reef_sea.gdshader. Nothing else defines it.
 #include "res://shaders/reef/reef_optics.gdshaderinc"
 uniform sampler2D bed_map : repeat_disable, filter_linear;
@@ -854,6 +856,13 @@ void fragment() {
 	}
 	// A thin line of foam, broken up, and not a hoop.
 	ring_foam *= smoothstep(0.38, 0.62, texture(foam_noise, v_world.xz * 0.55).r);
+
+	vec2 cove = v_world.xz - chalk_shore.xy;
+	float reach = chalk_shore.z * (1.0 - smoothstep(16.0, 23.0, length(cove)));
+	if (reach > 0.0) {
+		vec2 grain = texture(detail_b, sea_at * vec2(0.29, 0.78) + vec2(0.021, 0.13) * surf_time).xy - 0.5;
+		n = normalize(n + vec3(grain.x, 0.0, grain.y) * reach * 0.35);
+	}
 #endif
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
@@ -1037,6 +1046,31 @@ void fragment() {
 		// Where each drop strikes.
 		foam = max(foam, drops.w * rain_marks);
 	}
+#ifdef REEF_WATER
+	// Lace across the shallow shelf. Keep the displacement shared with swimmers.
+	if (reach > 0.0) {
+		float depth_here = shore_depth;
+		if (calm <= 0.0) {
+			depth_here = v_world.y - behind_water(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX).y;
+		}
+		vec2 spray_uv = v_world.xz * vec2(0.32, 0.58);
+		float thread = texture(foam_noise, spray_uv + vec2(0.027, 0.074) * surf_time).r;
+		float fleck = texture(foam_noise, spray_uv * 2.83 - vec2(0.051, 0.043) * surf_time).r;
+		float tear = (thread - 0.5) * 0.62 + (fleck - 0.5) * 0.38;
+		float swell = 0.5 + 0.5 * sin(surf_time * 1.72 + cove.x * 0.69 + noise * 4.0);
+		float line = 0.042 + swell * 0.068 + tear * 0.082;
+		float wash = 1.0 - smoothstep(0.009, 0.035, abs(depth_here - line));
+		float lace = 1.0 - smoothstep(0.004, 0.031, abs(tear + 0.06));
+		float shelf_mask = 1.0 - smoothstep(0.05, 0.44, depth_here);
+		float froth = max(wash * smoothstep(0.20, 0.46, thread), lace * shelf_mask * smoothstep(0.3, 0.58, noise));
+		float tilt = -n.z + 0.25 * v_height + tear * 0.17;
+		float crest = smoothstep(0.115, 0.205, tilt) * (1.0 - smoothstep(0.215, 0.30, tilt));
+		float chop = crest * smoothstep(0.38, 0.66, noise) * smoothstep(0.41, 0.71, fleck);
+		foam *= 1.0 - reach * edge_band * 0.77 * (1.0 - lace);
+		surf_foam = max(surf_foam, reach * max(froth, 0.89 * chop));
+		water *= mix(vec3(1.0), vec3(0.26, 0.81, 0.73), reach * clamp(0.91 + tear, 0.0, 1.0));
+	}
+#endif
 	ALBEDO = mix(water, foam_color.rgb, foam);
 #ifdef REEF_WATER
 	// White water has its own white: the island's foam is dimmed at noon, down to the sand's colour.
