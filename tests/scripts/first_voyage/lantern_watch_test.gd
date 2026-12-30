@@ -195,6 +195,29 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	if run.lunch.attending():
 		run.lunch.station.stand_up()
 
+	# The introduction has a sand landing. Both twins need ground and a way back.
+	run.rowing._embark()
+	run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
+	assert_bool(run.rowing.land()).is_true()
+	run._arrive()
+	await physics_ticks(runner, 12)
+	assert_bool(run.player.is_on_floor()).is_true()
+	assert_bool(run.world.swimmer.is_swimming()).is_false()
+	for feet: Vector3 in [run.player.global_position, run.clem.global_position]:
+		var probe := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.2,
+				feet - Vector3.UP * 0.18, IslandPiece.SOLID_LAYER)
+		assert_bool(run.world.get_world_3d().direct_space_state.intersect_ray(probe).is_empty()).is_false()
+	assert_bool(run.rowing.board()).is_true()
+	await physics_ticks(runner, 3)
+	run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
+	assert_bool(run.rowing.land()).is_true()
+	# The button and its prompt must travel with the nest when the shore changes.
+	run._place(run.gull.nest_site.global_position + Vector3.UP * 0.1)
+	var found := run.home.finds._near()
+	assert_object(found).is_not_null()
+	if found:
+		assert_str(found.id).is_equal("crab_button")
+
 
 func _finish(runner: GdUnitSceneRunner, talk: Conversation) -> void:
 	for tick: int in 220:

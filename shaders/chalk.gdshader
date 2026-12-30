@@ -1,0 +1,51 @@
+shader_type spatial;
+render_mode specular_disabled, cull_disabled;
+uniform bool sand = false;
+varying vec3 p;
+varying vec3 up;
+varying vec3 local;
+
+float hash(vec3 q) {
+	q = fract(q * vec3(.1031, .11369, .13787));
+	q += dot(q, q.yzx + 19.19);
+	return fract((q.x + q.y) * q.z);
+}
+
+float noise3(vec3 a) {
+	vec3 k = floor(a), f = fract(a);
+	f = f*f*(3. - 2.*f);
+	vec3 x=vec3(1.,0.,0.), y=x.yxz, z=x.zyx;
+	return mix(mix(mix(hash(k),hash(k+x),f.x),mix(hash(k+y),hash(k+x+y),f.x),f.y),
+		mix(mix(hash(k+z),hash(k+x+z),f.x),mix(hash(k+y+z),hash(k+x+y+z),f.x),f.y),f.z);
+}
+
+void vertex() {
+	local = VERTEX;
+	p = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	up = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+}
+
+void fragment() {
+	vec3 q = p * vec3(2.5, 1.6, 2.4);
+	q.x -= 1.28*p.y;
+	float vein = noise3(q + noise3(p*1.5)) + .45*noise3(q*3.) + .2*noise3(q*12.);
+	float shift = floor(vein*10.)*.1;
+	float cut = abs(fract(q.x * .64 + .31 * q.z + .26*noise3(p*2.)) - .5);
+	shift += .27*noise3(p*19.) - .09;
+	shift -= .37 * (1. - smoothstep(.004,.035,cut));
+	vec3 rock = mix(vec3(.21,.145,.13), vec3(1.,.82,.65), smoothstep(.33,1.27,shift));
+	rock *= .83 + .28 * up.y + noise3(p*6.)*.25;
+	rock *= mix(vec3(.58,.54,.58),vec3(1.),smoothstep(.07,1.,p.y+.6*noise3(p*3.)));
+	float weed = smoothstep(.67,1.04,vein + up.y*.31 - p.y*.42);
+	rock = mix(rock, vec3(.18,.135,.023), weed);
+	float turf = smoothstep(.48,.78,up.y + vein*.43 - .28) * smoothstep(1.3,2.34,p.y);
+	turf *= 1. - smoothstep(1.4,2.5,abs(local.z-3.86));
+	rock = mix(rock, vec3(.35,.25,.05)*shift,turf * smoothstep(4.,6.,local.x));
+	vec3 paint = sand ? COLOR.rgb * (.62 + .35 * shift + .14*noise3(p*25.)) * smoothstep(-.72,.75,p.y) : rock;
+	float wet = 0.135 + sin(2.*TIME + p.x*2.3 + p.z)*.052 + .084 * (vein-.6);
+	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
+	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.15,.86,vein));
+	ALBEDO = paint;
+	ROUGHNESS = .96;
+	EMISSION = paint * vec3(.5,.33,.2);
+}

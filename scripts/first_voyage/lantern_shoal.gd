@@ -1,6 +1,6 @@
 extends "res://scripts/first_voyage/bay_joinery.gd"
-## Sighted at the western toe of Gull's Rest, clear of the landing steps.
-const REST := Vector3(-56.4, 0.59, -44.5)
+## Sighted at the driftwood beach on Gull's Rest, clear of the twins' landing.
+const REST := Vector3(-44.45, 0.59, -40.7)
 const FloatLamp = preload("res://scripts/first_voyage/lantern_float.gd")
 const STONE_MAT := preload("res://assets/placeholder/materials/path_stone.tres")
 const ROCK_FILE := "res://assets/third_party/tripo/bay_shore_rock/model.glb"
@@ -25,15 +25,13 @@ var _horn := AudioStreamPlayer.new()
 
 func build() -> void:
 	_sea = get_parent().get_node(^"SeaSurface") as Sea
-	for i: int in 8:
-		var offset := Vector3(1.38 * i + 0.17, -1.01, -0.65 * i)
-		var size := Vector3(2.85, 1.05 + 0.58 * sin(i * 1.7), 2.46)
-		var stone: ThirdPartyModel = art(ROCK_FILE, REST + offset, size, i * 1.63, Color(1.68, 1.82, 2.0))
-		if i == 0:
-			_ledge(stone, REST + offset, size)
-		if not stone.model:
-			box(REST + offset + Vector3.UP * size.y * 0.5, size, STONE_MAT)
-		solid(REST + offset + Vector3.UP * (size.y * 0.5 - 0.1), size * 0.91)
+	var ledge := REST + Vector3(0.17, -1.01, 0)
+	var size := Vector3(2.85, 1.05, 2.46)
+	var stone := art(ROCK_FILE, ledge, size, 0, Color(2.15, 1.87, 1.42))
+	_ledge(stone, ledge, size)
+	if not stone.model:
+		box(ledge + Vector3.UP * size.y * 0.5, size, STONE_MAT)
+	solid(ledge + Vector3.UP * (size.y * 0.5 - 0.1), size * 0.91)
 	var wash := PlaneMesh.new()
 	wash.size = Vector2(5.6, 3.6)
 	wash.subdivide_width = 52
@@ -170,6 +168,8 @@ func begin(eye: Vector3, seen: bool) -> void:
 	_impact = seen
 	_spindrift = seen
 	glass.global_position = eye
+	# This lens only frames the distant wash. Leave the intervening canopy out.
+	glass.near = maxf(0.05, eye.distance_to(REST) - 30.0)
 	glass.make_current()
 	if seen:
 		settle(true)

@@ -17,6 +17,7 @@ const WEST_LAUNCH: float = 0.91
 const RANGE: float = 215.0
 
 ## Standalone rowing practice still starts in the fishing cove.
+var island_landing: Vector3 = JETTY
 var west_enabled: bool = false
 var west_berth_heading: float = WEST_LAUNCH
 var aboard: bool = false
@@ -124,7 +125,7 @@ func can_recall() -> bool:
 
 
 func _by_jetty() -> bool:
-	return _in_reach(true) or _player.global_position.distance_to(JETTY) <= 4.5
+	return _in_reach(true) or _player.global_position.distance_to(island_landing) <= 4.5
 
 
 func recall() -> void:
@@ -191,7 +192,7 @@ func _disembark(island: bool, west: bool) -> void:
 	_moor(island,west)
 	RowingGreybox.centre_sea_under(_sea, boat)
 	if island:
-		_player.global_position = JETTY
+		_player.global_position = island_landing
 		_player.face_towards(ISLAND)
 	elif west:
 		_player.global_position = WEST_PIER

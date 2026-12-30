@@ -39,7 +39,7 @@ var _carried: Label
 
 ## [param nest_from] is Gull's Rest. [param busy] says when Clem is wanted by the boat.
 func setup(world: ReefWaters, book: Logbook, notes: Notes, nest_from: Node3D,
-		busy: Callable) -> void:
+		busy: Callable, site: Marker3D = null) -> void:
 	_world = world
 	_player = world.walk.player
 	_book = book
@@ -49,7 +49,7 @@ func setup(world: ReefWaters, book: Logbook, notes: Notes, nest_from: Node3D,
 	days.setup(world)
 	var nest: Node3D = NEST.instantiate() as Node3D
 	add_child(nest)
-	nest.global_position = nest_from.to_global(NEST_AT)
+	nest.global_position = site.global_position if site else nest_from.to_global(NEST_AT)
 	finds.setup(world, notes, days, nest.global_position)
 	shelf.boat_leaks = book.boat_leaks
 	shelf.setup(world, book, notes, days)

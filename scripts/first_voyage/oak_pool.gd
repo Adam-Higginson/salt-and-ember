@@ -120,7 +120,14 @@ func _return_to_bank(side: float, delta: float) -> void:
 	# Gravity acts along the arc. Ease back to a reachable place after the backswing.
 	var pull: float = clampf((side * BANK - x) * 4.4, -6.0, 6.0) - speed
 	pull *= 8.0
-	var fall: float = _hero.get_gravity().length() * _weight.gravity_scale
+	# Boarding takes the player out of the physics space. The empty swing
+	# still returns under the island's normal gravity while the twins row.
+	var gravity: float
+	if _hero.can_process():
+		gravity = _hero.get_gravity().length()
+	else:
+		gravity = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+	var fall := gravity * _weight.gravity_scale
 	var balance: float = fall * x / maxf(1.0, PIVOT.y - _weight.position.y)
 	_weight.apply_central_force(global_basis.x * (pull + balance))
 

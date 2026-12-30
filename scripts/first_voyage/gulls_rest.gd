@@ -11,11 +11,26 @@ const ROCK: Material = preload("res://assets/placeholder/materials/path_stone.tr
 const BRASS: Material = preload("res://assets/placeholder/materials/brass.tres")
 const SAIL: ShaderMaterial = preload("res://assets/placeholder/materials/sail_canvas.tres")
 
+const Shore = preload("res://scripts/first_voyage/gull_shore.gd")
+
+var beach_landing: bool = false
+var nest_site: Marker3D
 var _glass: MeshInstance3D
 
 
 func setup(_world: HomeWaters) -> void:
 	global_position = Vector3(-48, 0, -52)
+	if beach_landing:
+		var shore := Shore.new()
+		add_child(shore)
+		shore.build(_world.walk.player)
+		nest_site = shore.get_node(^"ButtonNest") as Marker3D
+		var summit := Vector3(1.72, shore.height(1.72, -2.3), -2.3)
+		# Nestle the salvaged lens into the grass at the top of the steps.
+		_lens(summit + Vector3.UP * 0.19)
+		_glass.scale *= 0.54
+		_glass.rotation.x = -0.98
+		return
 	_jetty()
 	_bluffs()
 	_signal()
@@ -149,6 +164,10 @@ func _mount(base: Vector3) -> void:
 	rim.inner_radius = 0.41
 	rim.outer_radius = 0.52
 	_part(hub, rim, BRASS).rotation.x = PI / 2
+	_lens(hub)
+
+
+func _lens(hub: Vector3) -> void:
 	var sea_glass: StandardMaterial3D = StandardMaterial3D.new()
 	sea_glass.albedo_color = Color("75f2e4")
 	sea_glass.roughness = 0.12

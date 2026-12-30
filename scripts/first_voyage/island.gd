@@ -121,9 +121,10 @@ func _ready() -> void:
 	world.add_child(hut)
 	hut.setup(world, book, notes)
 	add_child(home)
-	home.setup(world, book, notes, gull, func() -> bool:
+	var busy_at_sea := func() -> bool:
 		return rowing.aboard or not hull.is_repaired() or rowing.at_island() \
-				or not days.story.running.is_empty() or days.clock.part() == &"night")
+				or not days.story.running.is_empty() or days.clock.part() == &"night"
+	home.setup(world, book, notes, gull, busy_at_sea, gull.nest_site)
 	home.changed.connect(_save)
 	home.worth_writing.connect(_record_discovery)
 	hut.changed.connect(home.turn_page)
@@ -595,12 +596,12 @@ func _goal() -> String:
 			return "Gull’s Rest"
 		if not book.visited:
 			return "Follow the lights off the beach" + _bearing(RINGS)
-		return "Find the red flag on Gull’s Rest" + _bearing(DayRowing.ISLAND_BERTH)
+		return ("Find the beach on Gull’s Rest" if gull.beach_landing else "Find the red flag on Gull’s Rest") + _bearing(DayRowing.ISLAND_BERTH)
 	var here: Vector3 = player.global_position
 	if here.distance_to(DayRowing.ISLAND) < 17.0:
 		if not book.lens_found:
-			return "Climb to the red flag" + _bearing(gull.lens_point())
-		return "Back to the jetty" + _bearing(DayRowing.JETTY)
+			return ("Climb to the tree" if gull.beach_landing else "Climb to the red flag") + _bearing(gull.lens_point())
+		return ("Back to the beach" if gull.beach_landing else "Back to the jetty") + _bearing(rowing.island_landing)
 	if book.lens_found and not book.lens_fitted:
 		if here.y < 19.0:
 			return "Follow the teal flags home to fit the lens"

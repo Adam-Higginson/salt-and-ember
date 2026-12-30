@@ -75,7 +75,7 @@ func place() -> void:
 	if not _village.is_lent_to_others(WHO, self):
 		_clem.set_present(true)
 		var west: bool = _rowing.at_west()
-		_clem.global_position = ON_THE_JETTY if there else _on_the_ground(
+		_clem.global_position = (_rowing.island_landing + (ON_THE_JETTY - DayRowing.JETTY)) if there else _on_the_ground(
 				AT_WEST if west else AT_THE_COVE)
 		_clem.face_towards(DayRowing.ISLAND if there else (
 				DayRowing.WEST if west else DayRowing.BEACH))
