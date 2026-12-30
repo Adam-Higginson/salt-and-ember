@@ -69,7 +69,7 @@ def mesh(name, verts, faces, closed=False, colors=None, shade=True):
 def ground(x, z):
     # The beach curls round a shallow turquoise basin. Keep the wash channel
     # in front of the driftwood clear, and both landing places above water.
-    d = 2.72 * exp(-.014*(x+1.3)**2 - .035*(z+2.0)**2)
+    d = 2.46 * exp(-.014*(x+1.3)**2 - .035*(z+2.0)**2)
     h = .84 + d + (.095 + .19*smooth(.2, 2.1, d))*n(.58*x, .58*z)
     lip = 5.33 + 6.19*smooth(-1.96, 2.35, x) + .19*sin(x*2.3)
     coast = min(lip-z, 11.63-sqrt(.84*x*x+z*z)+.28*sin(x+z))
@@ -81,11 +81,11 @@ def ground(x, z):
     h += .47*exp(-.28*(x-3.8)**2-.44*(z-10.1)**2)
     # Ease the beach into the lee of the western spur. The exposed ledge
     # on the east remains in open water for the lantern's approach.
-    bay = sqrt((x+3.74)**2 + (z-9.08)**2) - 3.24 + .029*n(x,z)
-    front = 11.15+.16*x-z
+    bay = sqrt((x+4.16)**2 + ((z-9.27)*1.15)**2) - 3.26 + .029*n(x,z)
+    front = 11.04+.43*x-z
     bank = min(bay, front) - .31*max(0.,1.-abs(front-bay)/1.24)**2
-    cover = smooth(-9,-4,x) * (1-smooth(1.61,3.28,x)) * smooth(3.1,5.69,z)
-    strand = .185*bank + .022*n(1.3*x,1.3*z) + .086*smooth(.55,3.6,bank)
+    cover = smooth(-8.6,-4.87,x) * (1-smooth(1.61,3.28,x)) * smooth(2.91,5.17,z)
+    strand = .188*bank + .022*n(1.3*x,1.3*z) + .086*smooth(.55,3.6,bank)
     strand -= 1.12*smooth(.16,1.9,z-10.6)
     strand -= .23*exp(-.55*(x+.41)**2-.93*(z-11.02)**2)
     h += (strand-h)*cover
@@ -116,9 +116,9 @@ def beach():
             if -3.2<x<2.4 and 3.0<z<6.6:
                 # Let the grass thin into the sand on either side of the footpath.
                 trail = abs(x-.21*sin(3*z))
-                fringe = smooth(.41,.95,trail+.17*n(x,z))*smooth(.48,1.02,h)
+                fringe = smooth(.17,.74,trail+.17*n(x,z))*smooth(.48,1.02,h)
                 green = max(green,fringe*.84*smooth(0,.53,min(x+3.2,2.4-x,z-3.,6.6-z)))
-            sand = (.97,.728,.49)
+            sand = (.86,.658,.472)
             turf = (.271,.202,.029)
             colors.append(tuple(a+(b-a)*green for a,b in zip(sand,turf)))
             k = len(verts)
@@ -128,12 +128,12 @@ def beach():
     mesh('Strand', verts, faces, colors=colors)
     for name,x,z in [('PineFoot',-1.25,-2.5),('LensFoot',1.72,-2.3)]:
         mark(name,(x,z,ground(x,z)))
-    fins=mark('Pinnacles',(-8.74,3.24,-.58))
-    fins.rotation_euler[1]=.86
-    fins.rotation_euler[2]=-.306
-    fins.scale=(4.95,3.42,7.7)
+    fins=mark('Pinnacles',(-8.91,3.33,-.64))
+    fins.rotation_euler[1]=.875
+    fins.rotation_euler[2]=-.238
+    fins.scale=(4.68,3.51,7.98)
     for i,(x,z,w) in enumerate([(-9.6,8.35,3.1),(-8.5,9.2,2.),(-6.4,7.7,2.8),
-            (-5.7,7.4,1.85),(-4.7,6.8,1.5),(4.17,13.39,2.6),(6.11,13.1,2.86),
+            (-5.7,7.4,1.85),(-5.31,6.59,1.26),(4.65,13.18,2.34),(6.46,13.28,2.49),
             (10.98,11.65,2.63),(10.5,9.8,2.5),(11.8,5.8,1.86),(5.65,10.3,2.26)]):
         prop=mark('WrackStone%02d'%i,(x,z,-w*(.51 if x>3 else .48)))
         prop.rotation_euler.z=x*4.96 + (4.23 if x>0 else 1.74)
@@ -185,13 +185,13 @@ def rocks():
             (-10.7,-1.12,2.2,3.7,3.1),(5.42,3.65,2.27,2.38,3.6),
             (6.07,6.43,1.39,2.39,3.2),(6.56,8.66,1.35,2.38,3.55),
             (11.01,7.85,1.49,2.45,3.08),(10.92,9.84,.99,2.46,2.3),
-            (6.43,10.57,1.06,2.29,3.0),(5.74,11.88,.84,2.54,2.29)]:
+            (6.59,10.72,1.17,2.64,3.38),(5.89,11.98,.88,2.54,2.29)]:
         block(vs,fs,x,z,h,w,d,h+.95,rand(-.58,.38),.33,.25)
     # Split shelves along the foot of the hill leave a sandy walk up the middle.
     shelf_state = rng.getstate()
-    for x,z,h,w,d in [(-4.97,4.93,1.84,3.54,2.65),(-3.17,4.37,1.49,2.74,2.31),
-                      (-2.25,4.97,.94,1.95,1.67),(1.45,4.96,1.61,1.61,1.92),
-                      (1.94,5.62,1.21,1.24,1.52),(1.13,5.68,1.09,1.13,1.07),
+    for x,z,h,w,d in [(-5.24,4.41,1.87,3.48,2.39),(-3.35,4.01,1.48,2.74,2.31),
+                      (-2.21,4.39,1.15,2.18,1.67),(1.48,4.78,1.49,1.68,1.92),
+                      (1.94,5.24,1.06,1.24,1.52),(1.13,5.14,.83,1.13,1.07),
                       (4.68,5.51,1.8,1.85,2.43),(5.64,6.94,1.46,2.08,2.24)]:
         block(vs,fs,x,z,h,w,d,h+.43,rand(-.51,.53),.13,.17,.127)
     rng.setstate(shelf_state)
@@ -208,7 +208,7 @@ def rocks():
         block(vs,fs,x,z,ground(x,z)+.38,rand(1.18,1.83),1.46,1.15,rand(-.5,.5),.16,.19)
     mesh('Bluffs',vs,fs,True)
     vs,fs=[],[]
-    block(vs,fs,-3.43,-.85,4.05,3.33,2.97,2.3,.04,.18,.085,.065)
+    block(vs,fs,-3.43,-.85,3.86,3.33,2.97,2.3,.04,.18,.085,.065)
     top=max(vs,key=lambda p:p.z)
     mark('ButtonNest',(top.x,-top.y,top.z-.035))
     mesh('Roost',vs,fs,True)
