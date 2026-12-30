@@ -1100,6 +1100,18 @@ void fragment() {
 	mirrored.y = abs(mirrored.y);
 	vec3 dusk_mirror = mix(dusk_sky(mirrored), deep_color.rgb, into_sea);
 	vec3 sky_colour = mix(sky_reflection.rgb, dusk_mirror, reflect_sky);
+#ifdef REEF_WATER
+	// The chalk shelf breaks the reflected sky into warm and cool strokes.
+	if (reach > 0.0) {
+		float sheen = smoothstep(0.035, 0.25, mirrored.y);
+		float silver = smoothstep(0.62, 0.81, specks * 0.7 + noise * 0.3 - n.z * 0.23);
+		float sunward = smoothstep(-0.23, 0.44, dot(mirrored.xz, sky_sun_direction.xz));
+		vec3 reflected = sky_colour * mix(vec3(0.42, 0.72, 0.76), vec3(0.85, 0.95, 1.0), sheen);
+		reflected += glitter_color.rgb * silver * (0.14 + 0.41 * sunward) * clamp(glitter, 0.0, 1.0) * (1.0 - rain);
+		sky_colour = mix(sky_colour, reflected, reach);
+		ALBEDO *= mix(vec3(1.0), vec3(0.46, 0.68, 0.62), reach * (1.0 - foam));
+	}
+#endif
 	vec3 sky = sky_colour * fresnel * (1.0 - foam);
 	EMISSION = sky + crest_color.rgb * glow * night_glow
 			+ foam_color.rgb * foam * night_glow * 0.35

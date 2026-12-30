@@ -21,6 +21,9 @@ func build(traveller: Node3D = null) -> void:
 	var sand := ShaderMaterial.new()
 	sand.shader = CHALK
 	sand.set_shader_parameter(&"sand", true)
+	var weed := ShaderMaterial.new()
+	weed.shader = CHALK
+	weed.set_shader_parameter(&"wrack", true)
 	var wood := ShaderMaterial.new()
 	wood.shader = CHALK
 	wood.set_shader_parameter(&"wood", true)
@@ -34,6 +37,8 @@ func build(traveller: Node3D = null) -> void:
 			&"Strand":
 				part.material_override = sand
 				_surface(part, &"sand")
+			&"Wrack":
+				part.material_override = weed
 			&"DriftAndRoots":
 				part.material_override = wood
 			&"Treads", &"Shingle":

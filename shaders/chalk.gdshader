@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 uniform bool wood = false;
+uniform bool wrack = false;
 uniform bool sand = false;
 varying vec3 p;
 varying vec3 up;
@@ -59,15 +60,23 @@ void fragment() {
 	rock *= mix(vec3(.39,.5,.66),vec3(1.),smoothstep(-.62,.47,up.y-up.x*.36));
 	vec3 paint = sand ? COLOR.rgb * (.62 + .35 * shift + .14*noise3(p*25.)) * smoothstep(-.49,.67,p.y) : rock * COLOR.rgb;
 	// A broken wet band on the exposed chalk, touched with ochre bladderwrack.
-	if (!sand && !wood) {
-		float wash = 1.-smoothstep(.06,.57,p.y-.34*(vein-.72));
+	if (!sand && !wood && !wrack) {
+		float wash = 1.-smoothstep(.11,.67,p.y-.43*(vein-.72));
 		float shell = smoothstep(.64,.79,fleck+.22*vein);
 		paint *= mix(vec3(1.),vec3(.49,.59,.64),wash);
 		paint += vec3(.24,.21,.15)*shell*wash*smoothstep(.02,.22,p.y);
+		float salt = noise3(q*6. + .43*shift);
+		float pit = smoothstep(.57,.74,salt + .19*(vein-.8));
+		float scale = smoothstep(.38,.58,up.y+.55*(salt-.55));
+		float chips = smoothstep(.45,.79,vein-.41*abs(up.y-.24)+.25*fleck);
+		paint *= mix(vec3(1.),vec3(.55,.48,.36),pit*chips*.88);
+		paint += vec3(.265,.23,.18)*chips*scale*smoothstep(.48,.79,fleck);
+		paint = mix(paint, vec3(.24,.14,.018)*(.34+1.2*salt), wash*chips*.51);
+		paint += vec3(.51,.44,.32)*wash*smoothstep(.64,.83,salt)*smoothstep(.50,.68,fleck);
 	}
 	float wet = .061 + sin(2.*TIME + p.x*2.3 + p.z)*.043 + .15 * (vein-.6);
 	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
-	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.38,.98,vein) * (sand ? .62 : .31));
+	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.38,.98,vein) * (sand ? .62 : .08));
 	if (sand && p.y < 0.) {
 		vec3 bottom = vec3(.054,.158,.147) * (.54+.49*vein);
 		paint = mix(paint, bottom, smoothstep(0.,.185,-p.y)*(1. - smoothstep(.82,2.56,-p.y)));
@@ -76,6 +85,9 @@ void fragment() {
 		float curl = noise3(p * vec3(1.3, 7., 5.));
 		float grain = sin(126.*p.y + 61.*p.z + 9.*curl);
 		paint = COLOR.rgb * (.37 + .45*curl + .16*grain) * (.72 + .35*up.y);
+	}
+	if (wrack) {
+		paint = COLOR.rgb * (.27 + 1.11*vein + .27*fleck) * smoothstep(-.27,.32,p.y);
 	}
 	ALBEDO = paint;
 	ROUGHNESS = .96;

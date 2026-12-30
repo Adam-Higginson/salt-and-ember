@@ -135,8 +135,8 @@ def beach():
     for i,(x,z,w) in enumerate([(-9.6,8.35,3.1),(-8.5,9.2,2.),(-6.4,7.7,2.8),
             (-5.7,7.4,1.85),(-4.7,6.8,1.5),(4.17,13.39,2.6),(6.11,13.1,2.86),
             (10.98,11.65,2.63),(10.5,9.8,2.5),(11.8,5.8,1.86),(5.65,10.3,2.26)]):
-        prop=mark('WrackStone%02d'%i,(x,z,-w*(.316 if x>3 else .26)))
-        prop.rotation_euler.z=x*4.96 + (5.28 if x>0 else .62)
+        prop=mark('WrackStone%02d'%i,(x,z,-w*(.51 if x>3 else .48)))
+        prop.rotation_euler.z=x*4.96 + (4.23 if x>0 else 1.74)
         prop.scale=(w,w*.89,w*.58)
     mark('Landing',(0,9.35,ground(0,9.35)))
 
@@ -235,10 +235,14 @@ def rocks():
         block(vs,fs,x,z,w*.37,w,w*1.16,w*.74,rand(-1.,1.),.33,.21,.12)
     # Apron of shell fragments cast up along the strand.
     shingle_state = rng.getstate()
-    for x,z,h,w,d in [(3.02,13.55,.47,1.58,1.82),(4.49,13.15,.89,2.45,2.26),
-                      (5.91,12.45,1.29,2.62,2.5),(6.68,12.82,1.07,2.37,2.5),
+    for x,z,h,w,d in [(3.02,13.55,.47,1.58,1.82),(4.41,13.15,.94,2.35,2.31),
+                      (5.74,12.45,1.24,2.53,2.39),(6.68,12.82,1.07,2.37,2.5),
                       (-6.39,7.41,.98,2.81,2.58),(-5.08,6.84,.71,2.32,1.86)]:
         block(vs,fs,x,z,h,w,d,h+.79,rand(-.71,.58),.23,.22,.11)
+    small_state = rng.getstate()
+    for x,z,w in [(-7.18,9.04,1.5),(-6.24,8.74,1.21),(-6.01,8.81,.63)]:
+        block(vs,fs,x,z,w*.33,w,w*.98,w*.84,rand(-.9,.68),.24,.11)
+    rng.setstate(small_state)
     for _ in range(132):
         a=rand(.49,1.41)
         radius=rand(3.42,3.82)
@@ -464,6 +468,46 @@ def planting():
         obj.display_type='WIRE'
 
 
+def bladderwrack():
+    """Drape ridged ribbons down the exposed faces of the wrack line."""
+    bank=BVHTree.FromObject(bpy.data.objects["Shingle"],bpy.context.evaluated_depsgraph_get())
+    vs,fs,pigment=[],[],[]
+    for cx,cz,top,width in [(4.16,13.18,.81,.48),(3.21,13.57,.44,.34),
+                            (5.47,12.58,.96,.46),(6.54,12.9,.66,.19),
+                            (-6.45,7.64,.82,.66),(-5.02,6.94,.67,.36),
+                            (-7.37,7.25,.75,.47),(-8.97,7.41,.82,.56)]:
+        for i in range(30):
+            x=cx+rand(-width,width)
+            crown=1.-.49*abs(x-cx)/width
+            start=top*rand(.66,1.36)*crown
+            end=rand(-.24,.18)
+            phase=rand(0,tau)
+            sweep=.18*sin(3*cx)+.48*(x-cx)+rand(-.1,.1)
+            gold=rand(.32,1.17)
+            size=rand(.014,.044)
+            last=None
+            for j in range(14):
+                u=j/13
+                h=start+(end-start)*u
+                sx=x+sweep*u+.019*sin(phase+u*10)
+                hit,normal,_,_=bank.ray_cast(point(sx,cz+2.1,h+.55),Vector((0,1,-.44)),3.7)
+                if hit is None or hit.z<-.16:
+                    break
+                centre=hit+normal*(.014+.011*sin(phase+u*14)-.036*(1.-smooth(0,.18,u)))
+                if last is not None and (centre-last).length>.24:
+                    break
+                last=centre
+                k=len(vs)
+                w=size*(.89+.41*cos(phase+u*20))*smooth(-.07,.12,u)*(.07+1-u**6)
+                for side in [-1,0,1]:
+                    vs.append(centre+Vector((w*side,0,w*side*.5*sin(phase+u*11)))+normal*(.004*(1-abs(side))))
+                    tint=gold*(1.36 if side==0 else (.76 if side<0 else .52))*(1.-.45*u)
+                    pigment.append((.31*tint,.191*tint,.019*tint))
+                if j:
+                    fs.extend([(k-3,k-2,k+1,k),(k-2,k-1,k+2,k+1)])
+    mesh("Wrack",vs,fs,colors=pigment)
+
+
 def contact_shade():
     """Bake nearby occlusion into pigment. Leave the sun to the game clock."""
     solids = [o.data for o in bpy.context.scene.objects
@@ -510,6 +554,7 @@ bridge()
 timber()
 planting()
 contact_shade()
+bladderwrack()
 MASTER.parent.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(MASTER))
 bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', export_yup=True,
