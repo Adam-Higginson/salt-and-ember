@@ -113,6 +113,11 @@ def beach():
             x, z = (i-72)*.2, (j-72)*.2
             h = ground(x,z)
             green = lawn(x,z)
+            if -3.2<x<2.4 and 3.0<z<6.6:
+                # Let the grass thin into the sand on either side of the footpath.
+                trail = abs(x-.21*sin(3*z))
+                fringe = smooth(.41,.95,trail+.17*n(x,z))*smooth(.48,1.02,h)
+                green = max(green,fringe*.84*smooth(0,.53,min(x+3.2,2.4-x,z-3.,6.6-z)))
             sand = (.97,.728,.49)
             turf = (.271,.202,.029)
             colors.append(tuple(a+(b-a)*green for a,b in zip(sand,turf)))
@@ -430,6 +435,31 @@ def planting():
             p,normal,_,_=bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
             if p is not None and normal.z>.52 and p.z>ground(x,z):
                 spray(p)
+        # Sea pinks root in pockets on the shelves, following the exposed
+        # rock surface rather than the strand several feet underneath.
+        steppe = rng.getstate()
+        for cx,cz,rx,rz in [(5.82,10.6,.86,1.3),(5.43,11.63,.8,.82),
+                            (6.39,8.08,.57,1.43),(-5.32,4.42,1.36,.55),
+                            (-3.64,4.6,1.07,.61),(-7.32,4.14,.81,.52),
+                            (1.63,5.01,.58,.58),(-2.32,4.74,.62,.46)]:
+            for _ in range(158 if name=='Tufts' else 12):
+                a=rand(0,tau)
+                r=sqrt(rand(0,1))
+                x,z=cx+rx*r*cos(a),cz+rz*r*sin(a)
+                p,normal,_,_=bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
+                if p is not None and normal.z>.52 and p.z>max(ground(x,z),.74):
+                    spray(p)
+        if name=='Tufts':
+            for _ in range(770):
+                x,z=rand(-2.84,1.86),rand(3.22,6.63)
+                y=ground(x,z)
+                trail=abs(x-.21*sin(3*z))
+                if trail<.76+.18*n(x,z) or y<.72+.14*n(x,z):
+                    continue
+                p,_,_,_=bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
+                if p is None or p.z<y:
+                    spray(point(x,z,y))
+        rng.setstate(steppe)
         obj=mesh(name,vs,fs)
         obj.display_type='WIRE'
 

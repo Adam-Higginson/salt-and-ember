@@ -29,6 +29,9 @@ func setup(world: HomeWaters) -> void:
 		if world is ReefWaters:
 			var sea := world.sea.material_override as ShaderMaterial
 			sea.set_shader_parameter(&"chalk_shore", Vector3(global_position.x, global_position.z, 1.0))
+			var spray := world.get_node_or_null(^"SurfSpray") as ReefSurfSpray
+			if spray:
+				spray.ledge = Vector2(global_position.x + 10.16, global_position.z - 0.95)
 		nest_site = shore.nest()
 		landing = shore.to_global(shore.anchor(^"Landing"))
 		var summit := shore.anchor(^"LensFoot")

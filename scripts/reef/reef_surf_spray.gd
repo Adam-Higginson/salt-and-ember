@@ -56,6 +56,13 @@ class Place:
 	var puffs: float = 0.0
 
 
+## Optional breaking point in world XZ, off the windward face of the tidal arch.
+var ledge := Vector2.INF
+var _burst := 0.0
+var _sent := 0
+var _force := 0.0
+var _drained := false
+
 var _strips: Array[Place] = []
 var _rocks: Array[Place] = []
 var _drops: GPUParticles3D
@@ -91,6 +98,7 @@ func _process(delta: float) -> void:
 		_lit_in = 0.5
 		_light()
 	var eye: Vector3 = camera.global_position
+	_break_over_ledge(eye, delta)
 	var middle: Vector2 = Vector2((BEACH_FROM + BEACH_TO) * 0.5, 0.0)
 	if Vector2(eye.x, eye.z).distance_to(middle) < FAR:
 		for i: int in EACH_FRAME:
@@ -104,6 +112,40 @@ func _process(delta: float) -> void:
 	for rock: Place in _rocks:
 		if rock.left > 0.04:
 			_slap(rock, delta)
+
+
+# An exposed ledge beyond the beach surf map. The rising open-sea swell
+# strikes it once, then has to drain away before it can break again.
+func _break_over_ledge(eye: Vector3, delta: float) -> void:
+	if not ledge.is_finite() or Vector2(eye.x, eye.z).distance_squared_to(ledge) > FAR * FAR:
+		_burst = 0.0
+		_drained = false
+		return
+	var level := sea.height_at(ledge)
+	if level < 0.02:
+		_drained = true
+	if _drained and level > 0.14 and _burst <= 0.0:
+		_drained = false
+		_burst = 0.68
+		_sent = 0
+		_force = 0.0
+	if _burst <= 0.0:
+		return
+	_burst = maxf(0.0, _burst - delta)
+	_force = maxf(_force, smoothstep(0.11, 0.45, level))
+	var total := int(540.0 * _force * (1.0 - smoothstep(0.0, 0.68, _burst)))
+	while _sent < total:
+		_sent += 1
+		var span := _random.randf_range(-1.0, 1.0)
+		var at := Vector3(ledge.x + 0.97 * span, level + 0.15, ledge.y + 0.76 * span)
+		var push := Vector3(-0.26, 0.0, -1.04) * _random.randf_range(0.15, 1.0) \
+				+ Vector3(1.36 * span, 0.0, 0.44 * span)
+		var rise := (1.0 - 0.26 * absf(span)) * _random.randf_range(0.64, 1.16) \
+				* lerpf(0.58, 1.0, _force)
+		if _sent % 3 == 0:
+			_put(_mist, at, Vector3.UP * rise * 5.93 + push * 0.6)
+		else:
+			_put(_drops, at, Vector3.UP * rise * 9.53 + push)
 
 
 # Moves a strip to where its crest is now, and throws what the crest owes since it was last seen.

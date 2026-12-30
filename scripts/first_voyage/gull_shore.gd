@@ -144,6 +144,8 @@ func _grow() -> void:
 	for i: int in points.size():
 		var at := points[i]
 		var size := _rng.randf_range(0.131, 0.36) * (0.59 if at.x > 6.0 else 1.0)
+		if at.z > 3.42 and absf(at.x) < 2.3:
+			size *= 0.56
 		if at.distance_to(foot) < 1.94:
 			size *= 0.39
 		var frame := Basis(Vector3.UP, _rng.randf_range(0, TAU))
@@ -168,10 +170,15 @@ func _grow() -> void:
 	paint.set_shader_parameter(&"wind_lean", 0.28)
 	tuft.material_override = paint
 	add_child(tuft)
+	var greens: Array[Vector3] = []
 	for p: Vector3 in _places(^"Blossoms"):
-		var h := _rng.randf_range(0.24, 0.485)
-		art(Bay.COW_PARSLEY, p - Vector3.UP * 0.06, Vector3(0.69, h, 0.63),
-				p.x * 3.1, Color(1.63, 0.62, 0.99).lerp(Color(1.75, 1.28, 1.37),
+		var h := _rng.randf_range(0.19, 0.415)
+		if p.z > 1.8 and not greens.any(func(pt: Vector3) -> bool: return pt.distance_squared_to(p) < 0.79):
+			greens.append(p)
+			art(Bay.FERN_BANK, p - Vector3.UP * 0.13, Vector3(1.09, 0.40, 0.96),
+					p.z * 2.7, Color(1.23, 1.05, 0.74))
+		art(Bay.COW_PARSLEY, p - Vector3.UP * 0.06, Vector3(0.55, h, 0.52),
+				p.x * 3.1, Color(1.66, 0.53, 0.90).lerp(Color(1.52, 1.15, 1.21),
 					smoothstep(-0.26, 0.54, patch.get_noise_2d(p.x * 1.9, p.z * 1.9))))
 
 
