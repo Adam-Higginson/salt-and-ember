@@ -229,6 +229,7 @@ func without_guards() -> void:
 	for guard: Guard in falls.guards:
 		guard.queue_free()
 	falls.guards.clear()
+	falls._is_barred = false
 
 
 func _let_go_of_stick() -> void:

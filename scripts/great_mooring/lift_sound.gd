@@ -44,9 +44,9 @@ func drop() -> void:
 
 func slam() -> void:
 	_quiet()
-	_play(TIMBER, 0.14, -5.0, 0.79)
-	_play(IRON, 0.42, -11.0, 0.94)
-	_play(_pawl, 2.55, -21.0, 1.32)
+	_play(TIMBER, 0.14, 4.0, 0.62)
+	_play(IRON, 0.42, -1.0, 0.86)
+	_play(_pawl, 2.55, -14.0, 1.32)
 
 
 # End the run of links when the shutter stops, even if it reverses mid-drop.

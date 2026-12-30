@@ -12,9 +12,151 @@ const WAITS_ASIDE: float = 0.85
 const EDGE: float = -7.6
 ## Steps on the stair above are nothing to do with it.
 const HEARS_UP: float = 2.0
+const GuardSounds = preload("res://scripts/great_mooring/guard_sounds.gd")
+const Finish = preload("res://scripts/great_mooring/finish.gd")
+## The most one opening can cost it: a whole combo. Then it wrenches free.
+const ONE_COMBO: int = 40
+## Where the crusher comes down, ahead of it.
+const LANDS_AT: float = 1.8
+const Silt = preload("res://scripts/great_mooring/shutter_silt.gd")
 
 ## The ones still standing, this one among them. [code]falls.gd[/code] keeps it.
 var fellows: Array[ShutterGuard] = []
+var _sand: CPUParticles3D
+var _grit: CPUParticles3D
+var _cloud: CPUParticles3D
+var _crumbling: bool = false
+
+
+func _ready() -> void:
+	super()
+	cycle.opening_limit = ONE_COMBO
+	_sand = _spray(34, 0.03, Color("b59f78"), 2.4)
+	_grit = _spray(9, 0.03, Color("6d6560"), 3.0)
+	_cloud = _spray(30, 0.03, Color.WHITE, 1.9)
+	var puff: QuadMesh = Silt._haze()
+	var veil: StandardMaterial3D = puff.material as StandardMaterial3D
+	veil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	veil.albedo_color = Color(0.72, 0.56, 0.38, 0.62)
+	_cloud.mesh = puff
+	_cloud.lifetime = 0.95
+	_cloud.gravity = Vector3.UP * 0.25
+	_cloud.damping_min = 1.6
+	_cloud.damping_max = 2.4
+	_cloud.scale_amount_min = 1.1
+	_cloud.scale_amount_max = 2.8
+	var fade: Gradient = Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.08, 0.45, 1.0])
+	fade.colors = PackedColorArray([Color("e9d2a4b0"), Color("e9d2a4c0"), Color("d3b98870"),
+			Color("d3b98800")])
+	_cloud.color_ramp = fade
+	cycle.state_changed.connect(_on_turn)
+
+
+## The two are never in step. [param by] is in seconds.
+func offset(by: float) -> void:
+	_patrol = by
+
+
+## Get out of its way, once it has made up its mind.
+func lock_sign() -> LockOn.Sign:
+	return LockOn.Sign.DODGE if cycle.is_committed() else super()
+
+
+func _start_fight() -> void:
+	super()
+	var sounds: GuardSounds = get_node_or_null(^"Sounds") as GuardSounds
+	if sounds != null and fellows.size() > 0 and fellows[0] == self:
+		sounds.challenge()
+
+
+func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
+		flips_lunging: bool = false) -> bool:
+	var counted: bool = super(push, damage_done, flips_lunging)
+	var sounds: GuardSounds = get_node_or_null(^"Sounds") as GuardSounds
+	if counted and cycle.state == CrabCycle.State.IDLE and sounds != null:
+		sounds.wrench()
+		_burst(_sand, 0.9)
+	return counted
+
+
+func _on_turn(next: CrabCycle.State) -> void:
+	if next != CrabCycle.State.ATTACK:
+		return
+	_burst(_sand, LANDS_AT)
+	_burst(_cloud, LANDS_AT)
+	_burst(_grit, LANDS_AT)
+	var foe: Duellist = _find_duellist()
+	if foe != null and foe.position().distance_to(global_position) < 5.0:
+		(foe.get_parent() as Player3D).camera_rig.shake(0.05, Vector3.DOWN)
+
+
+func _burst(what: CPUParticles3D, ahead: float) -> void:
+	what.global_position = global_position - global_basis.z * ahead + Vector3.UP * 0.05
+	what.restart()
+
+
+func _spray(amount: int, size: float, tint: Color, pace: float) -> CPUParticles3D:
+	var spray: CPUParticles3D = CPUParticles3D.new()
+	spray.emitting = false
+	spray.one_shot = true
+	spray.explosiveness = 0.95
+	spray.amount = amount
+	spray.lifetime = 0.55
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	spray.emission_sphere_radius = 0.28
+	spray.direction = Vector3.UP
+	spray.spread = 66.0
+	spray.initial_velocity_min = pace * 0.35
+	spray.initial_velocity_max = pace
+	spray.gravity = Vector3.DOWN * 8.0
+	spray.scale_amount_min = 0.4
+	spray.scale_amount_max = 1.3
+	var fleck: SphereMesh = SphereMesh.new()
+	fleck.radius = size
+	fleck.height = size * 1.6
+	fleck.radial_segments = 6
+	fleck.rings = 3
+	fleck.material = Finish.surface(tint, false)
+	spray.mesh = fleck
+	add_child(spray)
+	spray.top_level = true
+	return spray
+
+
+# Over the clip: it leans back and shakes as it gathers itself, gives under each cut, and
+# once beaten goes to sand instead of lying in the way of the other.
+func _act_out(delta: float) -> void:
+	super(delta)
+	if _body == null:
+		return
+	var back: float = 0.0
+	var roll: float = 0.0
+	if cycle.state == CrabCycle.State.WINDUP:
+		var through: float = cycle.progress
+		back = 0.12 * smoothstep(0.15, 0.7, through)
+		roll = sin(cycle.time_in_state * 52.0) * 0.022 * smoothstep(0.45, 0.8, through)
+		if cycle.is_committed():
+			back *= 1.0 - smoothstep(0.75, 1.0, through)
+	var hurt: float = clampf(_flinch_left / FLINCH_SECONDS, 0.0, 1.0)
+	if is_dead():
+		hurt = 0.0
+	var gives: float = sin(hurt * PI)
+	_body.rotation.x = -back
+	_body.rotation.z = roll + 0.16 * gives
+	_body.position.y = -0.016
+	var left: float = 1.0 - sunk_amount()
+	_body.scale = Vector3(1.0 + 0.05 * gives, 1.0 - 0.16 * gives, 1.0 + 0.05 * gives) \
+			* MODEL_SIZE
+	if is_dead():
+		# It falls in on itself behind the sand it throws up.
+		_body.scale.y *= maxf(left, 0.02)
+		_body.visible = left > 0.35
+	if is_dead() and sunk_amount() > 0.0 and not _crumbling:
+		_crumbling = true
+		_burst(_sand, 0.0)
+		_burst(_grit, 0.0)
+		_burst(_cloud, 0.0)
 
 
 func can_hear(at: Vector3, metres: float) -> bool:

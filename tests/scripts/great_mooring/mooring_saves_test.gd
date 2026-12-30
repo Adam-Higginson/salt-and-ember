@@ -73,6 +73,22 @@ func test_every_place_you_can_stop_is_somewhere_you_can_go_on_from() -> void:
 		assert_bool((trial.spaces["crossing"] as Crossing).chest.is_opened()).is_equal("launcher" in kept)
 
 
+func test_a_quick_load_goes_on_even_when_the_trial_began_afresh() -> void:
+	_keep("mill", STEPS["mill"])
+	for quick: bool in [true, false]:
+		var fresh: Expedition = SCENE.instantiate() as Expedition
+		fresh.resume_trial = false
+		fresh.checkpoint_path = _path()
+		Expedition.goes_on = quick
+		add_child(fresh)
+		assert_str(fresh.space).is_equal("mill" if quick else "falls")
+		await get_tree().physics_frame
+		await get_tree().process_frame
+		remove_child(fresh)
+		fresh.free()
+		assert_bool(Expedition.goes_on).is_false()
+
+
 func test_the_wheel_is_stuck_until_the_timber_is_pulled_and_stays_free() -> void:
 	await _load("mill", STEPS["nest"].slice(0, 5))
 	var hall: Mill = mill()

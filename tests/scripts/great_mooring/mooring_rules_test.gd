@@ -41,7 +41,11 @@ func test_the_shutter_waits_for_both_guards_and_losing_to_them_starts_again() ->
 	await physics_ticks(runner, 5)
 	assert_int(trial.door.phase).is_equal(Door.Phase.CLOSED)
 	assert_bool(falls.is_fighting()).is_true()
-	# Its claw is stuck, so the blow counts.
+	# Its claw is stuck, so the blow counts, but one opening is never enough.
+	falls.guards[0].cycle.tire()
+	falls.guards[0].take_strike(Vector3.ZERO, 999)
+	assert_bool(falls.guards[0].is_dead()).is_false()
+	assert_bool(falls.guards[0].cycle.is_open()).is_false()
 	falls.guards[0].cycle.tire()
 	falls.guards[0].take_strike(Vector3.ZERO, 999)
 	await physics_ticks(runner, 2)
@@ -55,9 +59,9 @@ func test_the_shutter_waits_for_both_guards_and_losing_to_them_starts_again() ->
 	assert_int(_halves()).is_greater(1)
 	assert_int(falls.guards.size()).is_equal(1)
 	assert_bool(falls.is_fighting()).is_false()
-	# Its claw is stuck, so the blow counts.
-	falls.guards[0].cycle.tire()
-	falls.guards[0].take_strike(Vector3.ZERO, 999)
+	for opening: int in 2:
+		falls.guards[0].cycle.tire()
+		falls.guards[0].take_strike(Vector3.ZERO, 999)
 	await physics_ticks(runner, 2)
 	assert_bool(trial.done(Falls.CLEARED)).is_true()
 	assert_bool(falls.is_guarded()).is_false()

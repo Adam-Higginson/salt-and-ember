@@ -47,6 +47,8 @@ const DEPTHS: Dictionary[String, float] = {
 const WET: Array[String] = ["Falls", "Sluices", "Crossing"]
 ## How near Clem the lens can come before they are left out of the picture, in metres.
 const TOO_CLOSE: float = 0.85
+## The same for the lantern, which floats: any nearer and it fills the picture.
+const DAZZLES: float = 1.35
 ## How far to one side of the player's way Clem steps, in metres: clear of the camera behind too.
 const ROOM: float = 1.0
 const DEEP: Array[String] = ["nest", "chamber"]
@@ -103,12 +105,17 @@ var _title_time: float = 4.0
 var _wet: bool = false
 var _tones: Tones
 var _reloading: bool = false
+## A quick load is starting the scene again, so it goes on from the checkpoint whatever
+## [member resume_trial] says about a first start.
+static var goes_on: bool = false
 # The campaign's own answers to what this trial sets, put back on leaving.
 var _before: Dictionary[StringName, bool] = {}
+var _spirit_hidden: bool = false
 
 @onready var _player: Player3D = $Player
 @onready var _clem: Crewmate = $Clem
 @onready var _companion: Companion = $Companion
+@onready var _spirit: LanternSpirit = _player.get_node_or_null(^"LanternSpirit") as LanternSpirit
 @onready var _launcher: Grapple = $Grapple
 @onready var _return: SafeReturn = $SafeReturn
 @onready var _air: WorldEnvironment = $Air
@@ -171,7 +178,9 @@ func _load() -> void:
 				flags[key] = true
 		space = {"well": "mill", "end": "chamber"}.get(preview, preview)
 		return
-	if not resume_trial or checkpoint_path.is_empty():
+	var starts_afresh: bool = not resume_trial and not goes_on
+	goes_on = false
+	if starts_afresh or checkpoint_path.is_empty():
 		return
 	var save: ConfigFile = ConfigFile.new()
 	if save.load(checkpoint_path) != OK:
@@ -305,6 +314,7 @@ func _start() -> void:
 
 
 func _process(_delta: float) -> void:
+	_clear_the_lens()
 	# The camera fades whoever it comes too close to, or who gets in its way. Halfway there a face
 	# is a ghost's, so down here Clem is gone only when the lens is all but touching them, lantern
 	# and all, and never while they are in plain view.
@@ -324,6 +334,28 @@ func _process(_delta: float) -> void:
 		(one as GeometryInstance3D).transparency = 0.0
 
 
+# The lantern is left out while the lens is right behind it. Its light stays.
+func _clear_the_lens() -> void:
+	var lens: Camera3D = get_viewport().get_camera_3d()
+	if lens == null or _spirit == null:
+		return
+	var face: Node3D = _spirit.get_node_or_null(^"Body") as Node3D
+	if face == null:
+		return
+	var off: float = lens.global_position.distance_to(face.global_position)
+	var hides: bool = off < DAZZLES + (0.25 if _spirit_hidden else 0.0)
+	if hides != _spirit_hidden:
+		_spirit_hidden = hides
+		for one: Node in face.find_children("*", "GeometryInstance3D", true, false):
+			var part: GeometryInstance3D = one as GeometryInstance3D
+			if hides:
+				part.set_meta(&"shown_on", part.layers)
+				part.layers = 0
+			elif part.has_meta(&"shown_on"):
+				var shown_on: int = part.get_meta(&"shown_on")
+				part.layers = shown_on
+
+
 func _physics_process(delta: float) -> void:
 	if finished or _reloading:
 		return
@@ -335,7 +367,7 @@ func _physics_process(delta: float) -> void:
 	if falls.is_guarded():
 		if current == falls:
 			falls.try_shutter()
-	else:
+	elif not falls.is_barred():
 		door.offer(current)
 	hoist.offer(current)
 	_clem_lamp.burn(delta, _is_clem_away())
@@ -371,6 +403,7 @@ func _physics_process(delta: float) -> void:
 	_show_near()
 	if Input.is_action_just_pressed(&"quick_load") and not checkpoint_path.is_empty():
 		_reloading = true
+		goes_on = true
 		get_tree().reload_current_scene.call_deferred()
 
 

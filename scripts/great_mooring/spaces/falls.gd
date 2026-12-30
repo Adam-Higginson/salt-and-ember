@@ -21,6 +21,9 @@ const WAKES_AT: Vector3 = Vector3(-12, 10.45, 39.4)
 ## The ones still standing.
 var guards: Array[Guard] = []
 var _landing: Marker3D
+var _bars: Array[Node3D] = []
+var _since_rattle: float = 9.0
+var _is_barred: bool = false
 
 var _roar: AudioStreamPlayer3D
 
@@ -80,9 +83,8 @@ func build() -> void:
 	jambs.arch(back * Vector3(-4, 6, 51.6), Vector3.RIGHT, 2.75, 5.0, 0.7)
 	hew(jambs, 0.4, 0.8)
 	var frame: GeometryInstance3D = get_child(get_child_count() - 1) as GeometryInstance3D
-	frame.visibility_range_begin = 3.4
-	frame.visibility_range_begin_margin = 0.8
-	frame.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	# All there or not at all: half gone, it looks broken.
+	frame.visibility_range_begin = 2.4
 	hew(rock, 0.4, 0.8)
 	ferns([Vector4(-9.0, 6, 41.8, 0.6), Vector4(2.4, 6, 43.0, 1.5), Vector4(1.6, 6, 42.2, 0.8), Vector4(-5.6, 6, 43.4, 0.7),
 			Vector4(2.8, 6, 48.4, 0.9),
@@ -92,6 +94,7 @@ func build() -> void:
 	for side: float in [-1.0, 1.0]:
 		mass(Vector3(-4 + side * 1.9, 6, 53.8), Vector3(-4 + side * 2.6, 11.5, 54.2), DARK)
 	mass(Vector3(-5.9, 10.3, 53.8), Vector3(-2.1, 11.5, 54.2), DARK)
+	_bar()
 	_water()
 	_spring(rock)
 	_light()
@@ -205,7 +208,10 @@ func _light() -> void:
 
 func restore() -> void:
 	if done(CLEARED) or done(PASSED):
+		for i: int in 2:
+			_bars[i].rotation.z = _hangs(i)
 		return
+	_is_barred = true
 	for at: Vector3 in POSTS:
 		var guard: Guard = GUARD.instantiate() as Guard
 		guard.position = at
@@ -214,8 +220,9 @@ func restore() -> void:
 		add_child(guard)
 		guard.died.connect(_on_guard_beaten.bind(guard))
 		guards.append(guard)
-	for guard: Guard in guards:
-		guard.fellows = guards
+	for i: int in guards.size():
+		guards[i].fellows = guards
+		guards[i].offset(i * 3.6)
 	_landing = Marker3D.new()
 	_landing.position = WAKES_AT
 	add_child(_landing)
@@ -228,17 +235,78 @@ func is_guarded() -> bool:
 	return not guards.is_empty()
 
 
+## Whether the beams are still across it, which they are for a moment after the fight.
+func is_barred() -> bool:
+	return _is_barred
+
+
 func is_fighting() -> bool:
 	return guards.any(func(guard: Guard) -> bool: return guard.is_after_you())
 
 
 ## The shutter can be tried before they are beaten. It rattles, and they come.
 func try_shutter() -> void:
-	if is_fighting() or not use(SHUTTER, "Lift door", 1.96):
+	if is_fighting():
+		# Whoever makes a run for it finds out why not.
+		if near(SHUTTER, 1.5) and _since_rattle > 3.0:
+			_rattle()
 		return
-	knock(preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), SHUTTER + Vector3.UP, 0.0, 0.8)
+	if not use(SHUTTER, "Lift door", 1.96):
+		return
+	_rattle()
 	for guard: Guard in guards:
 		guard.rouse()
+
+
+# Two iron-shod beams that meet across the shutter, seen from the top of the stair. Each
+# turns on a pin at its own jamb, and hangs beside it once it is down.
+func _bar() -> void:
+	for i: int in 2:
+		var side: float = -1.0 if i == 0 else 1.0
+		var beam: Node3D = Node3D.new()
+		beam.position = SHUTTER + Vector3(side * 2.02, 2.15, 0.05 + 0.03 * i)
+		add_child(beam)
+		_bars.append(beam)
+		piece(Vector3(2.1, 0.44, 0.14), DARK.darkened(0.45), Vector3(-side * 0.98, 0, 0), beam)
+		for edge: float in [-0.21, 0.21]:
+			piece(Vector3(2.1, 0.05, 0.18), IRON, Vector3(-side * 0.98, edge, 0), beam)
+		for at: float in [0.08, 0.72, 1.36]:
+			drum(Vector3(-side * at, 0, -0.08), 0.07, 0.06, GOLD, Vector3.BACK, beam)
+		# Half of the clasp each, so that together they are one round boss.
+		drum(Vector3(-side * 2.02, 0, -0.07 - 0.1 * i), 0.34 - 0.12 * i, 0.07, DARK.darkened(0.45) if i == 0 else GOLD,
+				Vector3.BACK, beam)
+
+
+func _hangs(which: int) -> float:
+	return -PI / 2 if which == 0 else PI / 2
+
+
+func _rattle() -> void:
+	_since_rattle = 0.0
+	knock(preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), SHUTTER + Vector3.UP, 0.0, 0.8)
+	for i: int in 2:
+		var jolt: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		for turn: float in [0.035, -0.025, 0.015, 0.0]:
+			jolt.tween_property(_bars[i], "rotation:z", turn * (1 if i == 0 else -1), 0.06)
+
+
+# One after the other: they let go, swing down and knock against the stone.
+func _unbar() -> void:
+	create_tween().tween_callback(func() -> void: _is_barred = false).set_delay(1.2)
+	for i: int in 2:
+		var fall: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		fall.tween_interval(0.45 + 0.28 * i)
+		fall.tween_callback(func() -> void:
+			knock(preload("res://assets/audio/combat/impactMetal_heavy_001.ogg"),
+					SHUTTER + Vector3.UP * 2.1, 2.0, 0.9 + 0.1 * i))
+		fall.tween_property(_bars[i], "rotation:z", _hangs(i), 0.34) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		fall.tween_callback(func() -> void:
+			knock(preload("res://assets/audio/ship/door_knock_2.ogg"), SHUTTER + Vector3.UP, 5.0, 0.6 - 0.05 * i))
+		fall.tween_property(_bars[i], "rotation:z", _hangs(i) * 0.9, 0.16) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		fall.tween_property(_bars[i], "rotation:z", _hangs(i), 0.18) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func _on_guard_beaten(guard: Guard) -> void:
@@ -248,7 +316,10 @@ func _on_guard_beaten(guard: Guard) -> void:
 	# From here on a lost fight has nothing to do with this stair.
 	_landing.remove_from_group(Duellist.LANDING_GROUP)
 	mark(CLEARED)
-	get_tree().create_timer(1.3, false, true).timeout.connect(func() -> void:
+	get_tree().create_timer(1.5, false, true).timeout.connect(func() -> void:
+		_unbar()
+		# Behind them as the view comes back, whichever way the fight left them.
+		player.camera_rig.look_along(Vector3.BACK)
 		look.at_work(player, Vector3(-7.4, 7.9, 47.6), SHUTTER + Vector3.UP * 1.7, 2.0))
 
 
@@ -263,7 +334,8 @@ func _on_beaten() -> void:
 	companion.appear(Vector3.BACK)
 
 
-func tick(_delta: float) -> void:
+func tick(delta: float) -> void:
+	_since_rattle += delta
 	# On the way home the open air is heard from the shutter.
 	if done("chain"):
 		_roar.max_distance = 80.0
