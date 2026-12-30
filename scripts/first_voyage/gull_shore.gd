@@ -121,8 +121,8 @@ func _shape_crown(tree: Node3D) -> void:
 	var sprays := tree.get_node(^"Sprays") as MultiMeshInstance3D
 	var paint := sprays.material_override as ShaderMaterial
 	paint.set_shader_parameter(&"shade_color", Color("262419"))
-	paint.set_shader_parameter(&"leaf_color", Color("445621"))
-	paint.set_shader_parameter(&"gold_color", Color("9f912e"))
+	paint.set_shader_parameter(&"leaf_color", Color("394e1c"))
+	paint.set_shader_parameter(&"gold_color", Color("ba9a33"))
 	var source := sprays.multimesh
 	var crown := MultiMesh.new()
 	crown.transform_format = source.transform_format
@@ -136,18 +136,22 @@ func _shape_crown(tree: Node3D) -> void:
 		if p.y < 9.82 or p.x < -2.79 or (p.y < 10.91 and p.x > 2.8):
 			continue
 		var tip := smoothstep(2.4, 6.5, p.x)
-		p.x = 0.85 + p.x * 0.97 + 0.31 * tip
-		p.y = 13.54 + (p.y - 12.75) * (0.86 - 0.2 * tip) + 0.13 * p.x - 0.51 * tip
+		p.x = 1.03 + p.x * 0.95 + 0.94 * tip
+		p.y = 13.54 + (p.y - 12.75) * (0.88 - 0.32 * tip) + 0.13 * p.x - 0.51 * tip
 		p.y -= 0.21 * (1.0 - smoothstep(-0.6, 2.1, p.x))
 		# Round off separate pads, with open sky between the leeward forks.
 		var pad := sin(p.x * 2.58 + 0.62 * p.z) * cos(1.49 * p.z - 0.43 * p.x)
-		p.y += 0.46 * pad + 0.19 * sin(p.z * 3.81 + p.x * 3.01)
-		p.y -= 0.43 * smoothstep(3.6, 6.4, p.x)
-		p.y += 0.4 * (1.0 - tip)
+		p.y += 0.49 * pad + 0.19 * sin(p.z * 3.81 + p.x * 3.01)
+		p.y -= 1.05 * smoothstep(4.25, 5.36, p.x)
+		p.y += 1.78 * smoothstep(5.36, 8.0, p.x)
+		p.y += 0.36 * (1.0 - tip) - 0.21
 		leaf.origin = p
-		leaf.basis = leaf.basis.scaled(Vector3.ONE * 0.715)
+		leaf.basis = leaf.basis.scaled(Vector3.ONE * 0.78)
 		crown.set_instance_transform(kept, leaf)
-		crown.set_instance_custom_data(kept, source.get_instance_custom_data(i))
+		# The spray shader stores its lighting normal in RGB. Turn the low tips away from the sun.
+		var light := source.get_instance_custom_data(i)
+		light.g = lerpf(light.g, 0.33, 0.44 * tip)
+		crown.set_instance_custom_data(kept, light)
 		kept += 1
 	crown.visible_instance_count = kept
 	sprays.multimesh = crown
@@ -167,38 +171,44 @@ func _grow() -> void:
 	var blades := MultiMesh.new()
 	blades.transform_format = MultiMesh.TRANSFORM_3D
 	blades.use_colors = true
-	blades.mesh = IslandGrass.patch_mesh(13, 0.85, 2, false)
+	blades.use_custom_data = true
+	blades.mesh = IslandGrass.patch_mesh(15, 0.78, 2, false)
 	blades.instance_count = points.size()
 	var patch := FastNoiseLite.new()
 	patch.frequency = 0.48
 	var foot := anchor(^"PineFoot")
 	for i: int in points.size():
 		var at := points[i]
-		var size := _rng.randf_range(0.131, 0.36) * (0.59 if at.x > 6.0 else 1.0)
+		var size := _rng.randf_range(0.16, 0.35) * (0.59 if at.x > 6.0 else 1.0)
 		if at.z > 3.42 and absf(at.x) < 2.3:
 			size *= 0.56
-		if at.distance_to(foot) < 1.94:
-			size *= 0.39
+		size *= lerpf(0.33, 1.0, smoothstep(0.55, 1.94, at.distance_to(foot)))
 		var frame := Basis(Vector3.UP, _rng.randf_range(0, TAU))
 		frame = frame.scaled(Vector3(0.443, size, 0.443))
-		blades.set_instance_transform(i, Transform3D(frame, at - Vector3.UP * 0.052))
-		var gold := patch.get_noise_2d(at.x, at.z) * 0.64 + _rng.randf_range(0.25, 0.85)
-		blades.set_instance_color(i, Color("7c8039").lerp(Color("ffe7b4"), gold))
+		blades.set_instance_transform(i, Transform3D(frame, at - Vector3.UP * 0.041))
+		var patch_colour := patch.get_noise_2d(at.x, at.z)
+		var gold := clampf(patch_colour * 0.64 + _rng.randf_range(0.29, 0.96), 0.0, 1.0)
+		var lush := 1.0 - smoothstep(-0.42, 0.0, patch_colour)
+		blades.set_instance_custom_data(i, Color(0.0, lush, 0.0, 0.0))
+		blades.set_instance_color(i, Color("799348").lerp(Color("ffe7b4"), gold))
 	var tuft := MultiMeshInstance3D.new()
 	tuft.multimesh = blades
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://shaders/meadow_grass.gdshader") as Shader
 	paint.set_shader_parameter(&"blade_height", 1.10)
-	paint.set_shader_parameter(&"blade_width", 0.035)
-	paint.set_shader_parameter(&"body_color", Color("888037"))
-	paint.set_shader_parameter(&"tip_lush", Color("b4ac52"))
+	paint.set_shader_parameter(&"blade_width", 0.023)
+	paint.set_shader_parameter(&"body_color", Color("99914a"))
+	paint.set_shader_parameter(&"tip_lush", Color("8baf49"))
 	paint.set_shader_parameter(&"tip_dry", Color("f0cb79"))
 	paint.set_shader_parameter(&"gust_lean", 0.26)
 	paint.set_shader_parameter(&"clump_height", 0.22)
 	paint.set_shader_parameter(&"sheen", 0.22)
 	paint.set_shader_parameter(&"patch_size", 3.3)
-	paint.set_shader_parameter(&"glow", 0.41)
-	paint.set_shader_parameter(&"wind_lean", 0.28)
+	paint.set_shader_parameter(&"glow", 0.57)
+	paint.set_shader_parameter(&"wind_lean", 0.62)
+	paint.set_shader_parameter(&"root_shade", 0.88)
+	paint.set_shader_parameter(&"clump_size", 0.39)
+	paint.set_shader_parameter(&"patch_amount", 0.21)
 	tuft.material_override = paint
 	add_child(tuft)
 	var greens: Array[Vector3] = []
