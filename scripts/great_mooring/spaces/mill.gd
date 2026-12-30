@@ -51,6 +51,10 @@ const POOL: Vector2 = Vector2(11.5, 6.3)
 ## Where the lanterns hang over the walkway, in the order they catch: from the hoist round
 ## to the way out.
 const LANTERNS: Array[float] = [2.2, 1.35, 0.95, 0.42, -0.42, -0.8, -1.4, -2.6]
+# Width, height and depth of each course under a pier, from its head down.
+const COURSES: Array[Vector3] = [Vector3(4.9, 0.6, 3.7), Vector3(4.3, 0.5, 3.1), Vector3(3.6, 0.55, 2.7),
+		Vector3(3.1, 0.8, 2.3), Vector3(3.15, 0.8, 2.35), Vector3(3.2, 0.8, 2.4), Vector3(3.7, 0.7, 2.8),
+		Vector3(4.2, 0.8, 3.2)]
 
 var hoist: Node3D
 var _wheel: Wheel
@@ -237,24 +241,24 @@ func _footings() -> void:
 	var axes: Basis = Basis(Vector3.UP, WHEEL_YAW)
 	for side: float in [-1.0, 1.0]:
 		var middle: Vector3 = Vector3(0, 0, side * 7.0)
-		# One tall mass, its splayed foot and a shelf off to one side. Narrow enough to shoot
-		# past, at the ring on the cradle.
-		var stump: Cave = Cave.new()
-		stump.square = 4.0
-		stump.dim = 0.8
-		stump.boulder(on_wheel(middle + Vector3.UP * -4.5), Vector3(1.55, 2.6, 1.2), WHEEL_YAW,
-				Vector2(0, 0.06 * side))
-		stump.boulder(on_wheel(middle + Vector3.UP * -6.5), Vector3(1.95, 0.75, 1.3), WHEEL_YAW + 0.08,
-				Vector2(0, -0.05))
-		stump.boulder(on_wheel(middle + Vector3(0.75, -4.2, 0)), Vector3(1.0, 0.45, 1.3),
-				WHEEL_YAW, Vector2(0, 0.1))
-		# Its head spreads to carry the whole of the pier.
-		stump.boulder(on_wheel(middle + Vector3.UP * -2.7), Vector3(2.75, 0.8, 2.15), WHEEL_YAW,
-				Vector2(0, 0.04 * side))
-		stump.boulder(on_wheel(middle + Vector3.UP * -3.6), Vector3(2.15, 1.0, 1.65), WHEEL_YAW + 0.1,
-				Vector2(0.05, 0.0))
-		hew(stump, 0.25, 0.9)
-		(get_child(get_child_count() - 1) as GeometryInstance3D).set_instance_shader_parameter(&"drown", 0.75)
+		# Courses of the same stone: a wide head that carries the whole of the pier, a shaft
+		# narrow enough to shoot past at the ring on the cradle, and a stepped foot in the pool.
+		var y: float = -1.95
+		for row: int in COURSES.size():
+			var course: Vector3 = COURSES[row]
+			y -= course.y * 0.5
+			var count: int = 3 - row % 2
+			for i: int in count:
+				var wide: float = course.x / count
+				var nudge: float = 0.03 * sin(row * 3.1 + i * 1.7 + side)
+				block(on_wheel(middle + Vector3((i + 0.5) * wide - course.x * 0.5, y, nudge)),
+						Vector3(wide - 0.03, course.y - 0.03, course.z + nudge), STONE, axes)
+			block(on_wheel(middle + Vector3.UP * y),
+					Vector3(course.x - 0.12, course.y, course.z - 0.12), DARK, axes)
+			y -= course.y * 0.5
+		for face: float in [-1.0, 1.0]:
+			moss(on_wheel(middle + Vector3(0.4 * face, -2.55, face * 1.98)), 1.7, 0.8,
+					axes * Basis(Vector3.UP, 0.0 if face > 0 else PI))
 		barrier(on_wheel(middle + Vector3.UP * -4.6), Vector3(3.0, 5.0, 2.2), axes)
 	# Fallen rock at the corners of the pool, where a square edge would show. None at the first
 	# corner: the culvert comes out there, and it would turn people into the water.

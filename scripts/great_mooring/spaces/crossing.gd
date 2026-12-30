@@ -176,7 +176,7 @@ func build() -> void:
 	_lamp(Vector3(17, 1.4, 82.6), 6)
 	drone(&"lapping", Vector3(29, -2.0, 80), -5.0, 34.0)
 	# Where the widest of the falls comes down.
-	drone(&"fall", Vector3(35.8, SURFACE + 0.6, 80.8), -8.0, 24.0)
+	drone(&"fall", Vector3(35.8, SURFACE + 0.6, 80.8), -1.0, 26.0)
 
 
 # Rock under the near ledge, where it has broken away, and lying about the pool.

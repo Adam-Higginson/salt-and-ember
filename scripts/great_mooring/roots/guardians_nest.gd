@@ -146,18 +146,7 @@ func _stair() -> void:
 	crag(rock, Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 104.3))
 	crag(rock, Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5))
 	crag(rock, Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91))
-	# Three ribs of rock from wall to wall, each lower than the last: split slabs, high
-	# enough to see the flame at the bottom under them.
 	var back: Transform3D = rock.into.affine_inverse()
-	rock.square = 7.0
-	for along: float in [0.22, 0.5, 0.78]:
-		var over: Vector3 = Vector3(11.2, -1, 93.5).lerp(Vector3(11.2, -9, 103.9), along)
-		rock.boulder(back * inside(over + Vector3(0.2 * sin(along * 9.0), 6.1, 0)), Vector3(3.4, 1.15, 1.2 + 0.35 * sin(along * 31.0)),
-				0.2 * sin(along * 11.0), Vector2(0.2, 0.12 * sin(along * 17.0)))
-		# Each springs from a shoulder in either wall.
-		for side: float in [-1.0, 1.0]:
-			rock.boulder(back * inside(over + Vector3(side * 2.35, 5.4 + 0.5 * sin(along * 23.0 + side), 0.25 * side)),
-					Vector3(1.25, 2.1, 1.1 + 0.4 * sin(along * 13.0 + side)), 0.2 * side, Vector2(0.1, side * -0.35))
 	rock.square = 3.5
 	# Ribs of it leaning in from both sides, so that it is a crack and not a corridor.
 	for i: int in 8:
