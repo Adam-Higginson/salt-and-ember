@@ -259,11 +259,13 @@ func _footings() -> void:
 						Vector3(wide - 0.03, course.y - 0.03, course.z + nudge), STONE, axes)
 			block(on_wheel(middle + Vector3.UP * y),
 					Vector3(course.x - 0.12, course.y, course.z - 0.12), DARK, axes)
+			# As solid as it looks, or the camera goes inside it.
+			if y < -2.0:
+				barrier(on_wheel(middle + Vector3.UP * y), course, axes)
 			y -= course.y * 0.5
 		for face: float in [-1.0, 1.0]:
 			moss(on_wheel(middle + Vector3(0.4 * face, -2.55, face * 1.98)), 1.7, 0.8,
 					axes * Basis(Vector3.UP, 0.0 if face > 0 else PI))
-		barrier(on_wheel(middle + Vector3.UP * -4.6), Vector3(3.0, 5.0, 2.2), axes)
 	# Fallen rock at the corners of the pool, where a square edge would show. None at the first
 	# corner: the culvert comes out there, and it would turn people into the water.
 	var fallen: Cave = Cave.new()
