@@ -350,7 +350,7 @@ func _dampen(mesh: MeshInstance3D, path: String) -> void:
 			return
 		var wet: StandardMaterial3D = dry.duplicate() as StandardMaterial3D
 		wet.albedo_color = Color("a6b7cf") if path == MODEL_DECK else Color("b39c8c")
-		wet.roughness = 0.48 if path == MODEL_DECK else 0.57
+		wet.roughness = 0.68 if path == MODEL_DECK else 0.62
 		if path in [MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF]:
 			wet.albedo_color = Color("8595a1")
 			wet.roughness = 0.85

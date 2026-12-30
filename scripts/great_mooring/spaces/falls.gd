@@ -30,10 +30,6 @@ func build() -> void:
 	mouth.boulder(here * Vector3(-14.7, 10.6, 30.9), Vector3(0.8, 0.7, 0.7), 0.5, Vector2(0.2, 0.1))
 	mouth.boulder(here * Vector3(-9.2, 10.5, 30.8), Vector3(0.6, 0.45, 0.6), 1.9, Vector2(0.1, -0.2))
 	hew(mouth, 0.85, 0.9)
-	# Weed hanging off the brow, so that its edge isn't a cut one.
-	for i: int in 7:
-		moss(Vector3(-14.6 + i * 0.86, 12.75 + 0.2 * sin(i * 2.9), 32.35 + 0.15 * sin(i * 1.7)),
-				0.7 + 0.25 * sin(i * 3.3), 0.7 + 0.35 * sin(i * 2.1))
 	ferns([Vector4(-14.7, 10.4, 31.5, 1.5), Vector4(-14.2, 10.4, 32.3, 0.8), Vector4(-14.8, 10.4, 33.0, 0.5),
 			Vector4(-9.3, 10.4, 34.6, 1.3), Vector4(-9.5, 10.4, 35.5, 0.6)])
 	var rock: Cave = cave("falls", "", true, true, [10.4])

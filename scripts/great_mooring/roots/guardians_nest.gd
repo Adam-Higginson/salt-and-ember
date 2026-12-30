@@ -21,6 +21,8 @@ const WAY_IN: Vector3 = Vector3(4.5, 0, 11.6)
 const WAY_OUT: Vector3 = Vector3(8.8, 0, -11.5)
 const SPOUT: Vector3 = Vector3(0, 4.4, -0.4)
 const RADIUS: float = 1.95
+## How far over the camera tips on the black stair.
+const LEAN: float = -0.66
 ## What the face tips back on, and how far it goes: up and back in metres, and its tilt.
 const JAW: Vector3 = Vector3(0, 4.0, -1.6)
 const DRAWN: Vector3 = Vector3(0, 0.24, -0.3)
@@ -57,6 +59,8 @@ var _splash: float = 0.0
 var _rings: Array[GoldRing] = []
 # Something has gone by at the bottom of the stair.
 var _has_passed: bool = false
+# The camera is looking down the stair for the player, until they turn it themselves.
+var _leans: bool = false
 
 
 func build() -> void:
@@ -608,6 +612,7 @@ func tick(delta: float) -> void:
 		mark("stair")
 	follow = done("clem_back")
 	var at: Vector3 = player.global_position
+	_look_down(at, delta)
 	if not _has_passed and not done("nest") and at.y < -1.5 and at.z > 91.9 and at.z < 95.5:
 		_go_by()
 	var in_nest: bool = here().y < 1.0 and here().z < 12.9
@@ -631,6 +636,21 @@ func tick(delta: float) -> void:
 
 
 ## The hook has bitten. If it was a spillway's ring, it hauls the spillway open.
+# So steep a stair hides its own steps from a level camera. Going down it, the view tips over
+# to show them and the lamp at the bottom, and it comes up again through the door.
+func _look_down(at: Vector3, delta: float) -> void:
+	var rig: CameraRig = player.camera_rig
+	var on_stair: bool = at.x > 9.6 and at.z > 92.6 and at.y > -8.7
+	if on_stair and player.velocity.z > 0.5 and not rig.is_steered():
+		_leans = true
+	if rig.is_steered() or rig.held_shot() != null or at.x < 4.0 or at.y > -0.9 and not on_stair:
+		_leans = false
+	if not _leans:
+		return
+	var goal: float = LEAN if on_stair else (-0.42 if at.x > 7.5 else -0.16)
+	rig.pitch = lerpf(rig.pitch, goal, 1.0 - exp(-(3.5 if on_stair else 2.5) * delta))
+
+
 func hooked(caught: HookCatch) -> void:
 	for i: int in 2:
 		if done("nest") or done("fed") or _sluices[i].visible:

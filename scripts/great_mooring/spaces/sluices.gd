@@ -253,13 +253,18 @@ func _wheel(at: Vector3) -> void:
 	add_child(pawl)
 	var tooth: MeshInstance3D = chunk(pawl, Vector3(0.05, -0.02, 0), Vector3(0.1, 0.46, 0.1), IRON)
 	tooth.rotation.z = 0.35
-	# The stone that brings it down, held in two iron bands.
-	chunk(pawl, Vector3(0.1, 0.33, -0.02), Vector3(0.34, 0.3, 0.26), STONE)
-	for x: float in [0.0, 0.2]:
-		chunk(pawl, Vector3(x, 0.33, -0.02), Vector3(0.05, 0.32, 0.28), IRON)
-	var arm: MeshInstance3D = chunk(pawl, Vector3(0.26, 0.09, -0.02), Vector3(0.62, 0.17, 0.17), IRON)
-	arm.rotation.z = 0.12
-	drum(Vector3(0.45, 0.11, -0.02), 0.07, 0.16, GOLD, Vector3.BACK, pawl)
+	# The weight that brings it down: a round stone in two hoops, on a turned bar.
+	drum(Vector3(0.06, 0.3, -0.02), 0.15, 0.28, STONE, Vector3.RIGHT, pawl)
+	for x: float in [-0.04, 0.16]:
+		drum(Vector3(x, 0.3, -0.02), 0.162, 0.035, OLD_BRASS, Vector3.RIGHT, pawl)
+	for x: float in [-0.1, 0.22]:
+		drum(Vector3(x, 0.3, -0.02), 0.05, 0.05, IRON, Vector3.RIGHT, pawl)
+	drum(Vector3(0.06, 0.12, -0.02), 0.035, 0.12, IRON, Vector3.UP, pawl)
+	drum(Vector3(0.22, 0.07, -0.02), 0.042, 0.5, IRON, Vector3.RIGHT, pawl)
+	# It rides the post on a collar.
+	drum(Vector3(0.45, 0.07, -0.06), 0.085, 0.15, OLD_BRASS, Vector3.UP, pawl)
+	for y: float in [0.0, 0.14]:
+		drum(Vector3(0.45, y, -0.06), 0.1, 0.025, IRON, Vector3.UP, pawl)
 	# The post the pawl slides on.
 	drum(at + Vector3(0.45, 1.05, 0.22), 0.04, 2.1, IRON, Vector3.UP)
 	_pawls.append(pawl)

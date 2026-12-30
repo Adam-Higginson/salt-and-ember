@@ -69,7 +69,7 @@ const MIST: Dictionary[String, Color] = {
 	"nest": Color(0.07, 0.14, 0.26, 0.003), "chamber": Color(0.09, 0.15, 0.24, 0.0022),
 }
 ## The shade once the chain is awake.
-const EVENING: Color = Color(0.62, 0.50, 0.58, 0.24)
+const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
 
 ## Turn off to start from the waterfall and replace the trial checkpoint.
 @export var resume_trial: bool = true
@@ -296,6 +296,17 @@ func _start() -> void:
 	_show_near()
 	_tint()
 	current.arrived()
+
+
+func _process(_delta: float) -> void:
+	# The camera fades whoever it comes too close to. Halfway there a face is a ghost's, so down
+	# here Clem is there or not.
+	var body: Node3D = _clem.get_node_or_null(^"Model") as Node3D
+	if body == null:
+		return
+	var skin: Array[Node] = body.find_children("*", "GeometryInstance3D", true, false)
+	if not skin.is_empty():
+		body.visible = (skin[0] as GeometryInstance3D).transparency < 0.01
 
 
 func _physics_process(delta: float) -> void:

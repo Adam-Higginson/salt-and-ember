@@ -52,7 +52,7 @@ const POOL: Vector2 = Vector2(11.5, 6.3)
 ## to the way out.
 const LANTERNS: Array[float] = [2.2, 1.35, 0.95, 0.42, -0.42, -0.8, -1.4, -2.6]
 # Width, height and depth of each course under a pier, from its head down.
-const COURSES: Array[Vector3] = [Vector3(4.9, 0.6, 3.7), Vector3(4.3, 0.5, 3.1), Vector3(3.6, 0.55, 2.7),
+const COURSES: Array[Vector3] = [Vector3(6.2, 0.7, 4.9), Vector3(4.9, 0.5, 3.6), Vector3(3.6, 0.55, 2.7),
 		Vector3(3.1, 0.8, 2.3), Vector3(3.15, 0.8, 2.35), Vector3(3.2, 0.8, 2.4), Vector3(3.7, 0.7, 2.8),
 		Vector3(4.2, 0.8, 3.2)]
 
@@ -264,7 +264,7 @@ func _footings() -> void:
 				barrier(on_wheel(middle + Vector3.UP * y), course, axes)
 			y -= course.y * 0.5
 		for face: float in [-1.0, 1.0]:
-			moss(on_wheel(middle + Vector3(0.4 * face, -2.55, face * 1.98)), 1.7, 0.8,
+			moss(on_wheel(middle + Vector3(0.4 * face, -2.55, face * 2.5)), 1.7, 0.8,
 					axes * Basis(Vector3.UP, 0.0 if face > 0 else PI))
 	# Fallen rock at the corners of the pool, where a square edge would show. None at the first
 	# corner: the culvert comes out there, and it would turn people into the water.
@@ -434,15 +434,15 @@ func _light_up(apart: float) -> void:
 	var warm: Tween = create_tween().set_parallel()
 	var time: float = maxf(0.01, apart * LANTERNS.size())
 	# Cooler and weaker than they are, or there is no shade left between them.
-	warm.tween_property(_gallery, "light_color", Color("b9a3b4"), time)
+	warm.tween_property(_gallery, "light_color", Color("8d93c4"), time)
 	warm.tween_property(_gallery, "light_energy", 1.2, time)
 
 
 func _hang_lantern(way: float, seconds: float) -> void:
 	var at: Vector3 = on_walk(way) + Vector3.UP * 4.3
-	_lamp(at, 11, 1.2)
+	_lamp(at, 7.5, 1.2)
 	var light: OmniLight3D = get_child(get_child_count() - 1) as OmniLight3D
-	light.light_energy *= 1.7
+	light.light_energy *= 1.2
 	span(at + Vector3.UP * 0.6, at + Vector3.UP * 8.5, 0.05, 0.05, IRON)
 	if seconds > 0.0:
 		var full: float = light.light_energy
@@ -469,6 +469,13 @@ func _spill(way: PackedVector2Array, from: float, to: float, half_width: float) 
 	for key: StringName in looks:
 		dim.set_shader_parameter(key, looks[key])
 	curtains.material_override = dim
+	# Its mist too: the lamps are close, and white spray under them burns out.
+	var mist: GeometryInstance3D = fall.get_node(^"Mist") as GeometryInstance3D
+	var damp: ShaderMaterial = mist.material_override.duplicate() as ShaderMaterial
+	damp.set_shader_parameter(&"colour", Color(0.30, 0.40, 0.48))
+	damp.set_shader_parameter(&"own_light", 0.02)
+	damp.set_shader_parameter(&"boil", 0.4)
+	mist.material_override = damp
 
 
 # 0 is asleep and 1 awake.
@@ -525,7 +532,6 @@ func _drained() -> void:
 
 
 func _feed_wheel() -> void:
-	var stream: Color = Color("57c8df")
 	var from: Vector3 = Vector3(16.4, 13.9, 16.1)
 	var to: Vector3 = Vector3(5.1, 13.3, 4.6)
 	_stream = Node3D.new()
@@ -540,20 +546,19 @@ func _feed_wheel() -> void:
 	flat.basis = Basis.looking_at((to - from).normalized())
 	# What the buckets don't catch bursts on the rim, and a thinner fall goes on down.
 	var over: PackedVector2Array = []
-	for x: float in [10.2, 9.7, 9.2]:
-		var at: Vector3 = on_wheel(Vector3(x, 0, 0.7))
+	# Slantwise, or from the walkway it is a sheet of card seen from its edge.
+	for step: Vector2 in [Vector2(10.2, 0.2), Vector2(9.8, 0.7), Vector2(9.4, 1.2)]:
+		var at: Vector3 = on_wheel(Vector3(step.x, 0, step.y))
 		over.append(Vector2(at.x, at.z))
 	_spill(over, 13.2, RIM, 0.7)
 	_spill(over, RIM, POOL_TOP, 0.4)
-	var last: Vector3 = to
-	for i: int in range(1, 6):
-		var t: float = i / 5.0
-		var next: Vector3 = to + (to - from).slide(Vector3.UP).normalized() * t * 0.8 \
-				+ Vector3.DOWN * t * t * 2.0
-		var fall: MeshInstance3D = chunk(_stream, (last + next) * 0.5,
-				Vector3(2.0, 0.2, last.distance_to(next) + 0.05), stream)
-		fall.basis = Basis.looking_at((next - last).normalized())
-		last = next
+	# Off the end of the flume in a torn sheet.
+	var on: Vector3 = (to - from).slide(Vector3.UP).normalized()
+	var off: PackedVector2Array = []
+	for i: int in 3:
+		var edge: Vector3 = to + on * (i * 0.3 - 0.1)
+		off.append(Vector2(edge.x, edge.z))
+	_spill(off, to.y + 0.08, to.y - 2.2, 1.05)
 
 
 func _place_cradle() -> void:
