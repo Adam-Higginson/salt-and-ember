@@ -101,12 +101,23 @@ def ground(x, z):
     dune = smooth(-4.6,-.85,x)*(1-smooth(1.74,3.12,x))*smooth(5.,6.55,z)
     dune *= 1-smooth(8.08,9.25,z-.26*min(x,0))
     h += max(0.,.204+.009*n(x,z)-h)*dune
+    # Sweep a single arc between the western ledge and the boat.
+    if -8.1 < x < 2.48 and 4.3 < z < 12.2:
+        arc = sqrt((x+5.32)**2+((z-8.48)*1.81)**2)-5.01
+        limit = 10.53+.43*x-z
+        line = min(arc,limit)-.24*max(0.,1.-abs(arc-limit)/1.15)**2
+        weight = smooth(-8.1,-5.32,x)*(1-smooth(.61,1.55,x))
+        weight *= smooth(4.3,6.35,z)*(1-smooth(10.67,12.2,z))
+        flat = .158*line+.004*n(1.4*x,1.4*z)
+        flat += .054*exp(-.84*x*x-1.08*(z-8.24)**2)
+        flat -= .119*smooth(.24,2.15,-line)
+        h += (flat-h)*weight
     # Grade the path up to the bluff without a steep lip at the head of the cove.
     path = (1-smooth(.55,1.64,abs(x)))*smooth(1.23,2.41,z)*(1-smooth(4.24,5.32,z))
     h += (.61*(5.58-z) + .014*n(x,z) - h)*path
     # A flat patch big enough for both twins, including the first stride.
     landing = sqrt((x-.42)**2 + ((z-9.35)*1.17)**2)
-    h += (.12-h)*(1-smooth(.57,1.49,landing))
+    h += (.12-h)*(1-smooth(.41,.79,landing))
     # Carry the walking surface under the steps, turning into the upper bank.
     if 1.3 < x < 6.1 and -1.85 < z < 7.53:
         edge = abs(x-stairs_x(z))
@@ -322,6 +333,8 @@ def rocks():
         w=rand(.055,.38) if -2.45<x<5.28 else rand(.28,1.36)
         if y<0 and -6.9<x<0 and z>6.31:
             w*=.35
+        if -2.64<x<1.21 and z>6.45 and y<.18:
+            w *= .16
         block(vs,fs,x,z,y+w*rand(.14,.32),w,w*rand(.54,1.16),w*.67,rand(0,pi))
     for x,z,w in [(-8.94,7.36,2.44),(-7.17,7.11,2.3),(-6.08,6.44,1.82),
                   (-4.6,5.5,1.5),(-3.21,5.31,1.29),(-2.14,5.74,.89),
@@ -357,8 +370,8 @@ def rocks():
     rng.setstate(shingle_state)
     # A few larger stones show where the sandbar turns back into the bay.
     reef_state = rng.getstate()
-    for x,z,w in [(-.69,9.87,.43),(-.92,9.74,.29),(-.58,10.19,.26),
-                  (.21,10.31,.2),(.45,10.51,.27),(1.67,9.72,.43),
+    for x,z,w in [(-1.42,10.14,.24),(-1.72,10.04,.18),(-1.48,10.38,.14),
+                  (.37,10.24,.083),(.54,10.31,.124),(1.67,9.72,.43),
                   (1.79,9.48,.17),(1.48,9.66,.14)]:
         block(vs,fs,x,z,ground(x,z)+w*.32,w,w*.79,w*.72,rand(-1.,1.))
     rng.setstate(reef_state)

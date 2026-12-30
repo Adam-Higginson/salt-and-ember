@@ -112,10 +112,15 @@ void fragment() {
 	}
 	float wet = .061 + sin(2.*TIME + p.x*2.3 + p.z)*.043 + .15 * (vein-.6);
 	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
-	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.38,.98,vein) * (sand ? .62 : .08));
+	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.38,.98,vein) * (sand ? .07 : .08));
+	// The sea draws the breaking wave. Only stain the wet sand beneath it.
+	if (sand) {
+		float damp = 1. - smoothstep(.105,.19,p.y+.022*vein);
+		paint *= mix(vec3(1.),vec3(.69,.59,.52),damp);
+	}
 	if (sand && p.y < 0.) {
-		vec3 bottom = vec3(.054,.158,.147) * (.54+.49*vein);
-		paint = mix(paint, bottom, smoothstep(0.,.185,-p.y)*(1. - smoothstep(.82,2.56,-p.y)));
+		vec3 bottom = mix(vec3(.012,.038,.041), vec3(.037,.132,.107), smoothstep(.33,.86,noise3(p*.72))) * (.46+.51*vein);
+		paint = mix(paint, bottom, smoothstep(.0,.118,-p.y)*(1. - smoothstep(.82,2.56,-p.y)));
 	}
 	if (wood) {
 		float curl = noise3(p * vec3(1.3, 7., 5.));
@@ -130,10 +135,6 @@ void fragment() {
 	EMISSION = paint * (sand ? vec3(.15,.112,.074) : vec3(.24,.196,.174));
 	if (sand && p.y < 0.) {
 		EMISSION += paint * vec3(.046,.076,.078) * (1. - smoothstep(.34,.85,-p.y));
-	}
-	if (sand && p.y < .55) {
-		float lip = abs(p.y - (.042+.027*sin(p.x*2.+TIME*1.7+p.z)) );
-		EMISSION += vec3(.64,.62,.58)*(1.-smoothstep(.005,.033,lip))*smoothstep(.12,.86,vein);
 	}
 }
 
