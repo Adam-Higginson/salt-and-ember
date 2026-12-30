@@ -24,6 +24,8 @@ var _offset: Vector3
 var _from: Vector3
 var _stand: Vector3
 var _approach: float
+var _side: float
+var _shoulder: float
 var _dust: Array[CPUParticles3D] = []
 
 
@@ -53,7 +55,11 @@ func build() -> void:
 		var post: Vector3 = Vector3(side * 1.74, 2.13, 0)
 		if not fit(MODEL_OAK, post, Vector3(0.39, 4.42, 0.81)):
 			block(post, Vector3(0.39, 4.42, 0.81), END)
-		block(Vector3(side * 1.535, 2.15, 0), Vector3(0.085, 4.35, 0.48), IRON)
+		# Dark runners and two burnished edges where the shutter rubs.
+		block(Vector3(side * 1.535, 2.15, 0), Vector3(0.085, 4.35, 0.48), Color("20252c"))
+		for face: float in [-1, 1]:
+			block(Vector3(side * 1.503, 2.15, face * 0.241),
+					Vector3(0.018, 4.35, 0.024), Color("836849"))
 		_handle(side)
 		_drift(side)
 		_lamp(Vector3(side * 1.54, 2.16, side * 0.57), 3.3, 0.55)
@@ -150,19 +156,26 @@ func offer(room: Room) -> void:
 	_clem = room.clem
 	_spirit = player.get_node(^"LanternSpirit") as LanternSpirit
 	_offset = _spirit.follow_offset
-	_spirit.follow_offset = Vector3(1.06, 1.66, 0.35)
+	_side = side
+	_shoulder = -1.0 if to_local(_clem.global_position).x > 0.0 else 1.0
+	_spirit.follow_offset = Vector3(-_shoulder * side * 1.06, 1.72, 0.36)
+	_pose.prepare(player)
 	_from = player.global_position
 	_stand = to_global(Vector3(0, 0.001, side * (BAR + Pose.REACH)))
 	_approach = maxf(0.24, _from.distance_to(_stand) / 1.94)
 	player.controls_enabled = false
 	player.reset_motion()
 	player.turn_towards(_stand + Vector3.FORWARD * side * 2, 0.19)
-	_camera.position = Vector3(-side * 1.41, 1.18, side * 2.43)
-	_camera.look_at(to_global(Vector3(0, 0.82, side * 0.58)))
-	_camera.reset_physics_interpolation()
-	player.camera_rig.hold_shot(_camera)
+	# Cut across the companion's lane, then push in on the free shoulder.
+	_frame(0)
+	player.camera_rig.hold_shot(_camera, true)
 	elapsed = 0
 	phase = Phase.ALIGN
+
+
+func _frame(weight: float) -> void:
+	_camera.position = Vector3(_shoulder * 1.41, 1.26 - 0.08 * weight, _side * (2.88 - 0.45 * weight))
+	_camera.look_at(to_global(Vector3(0, 0.82, _side * 0.58)))
 
 
 func _physics_process(delta: float) -> void:
@@ -172,6 +185,7 @@ func _physics_process(delta: float) -> void:
 	elapsed += delta
 	match phase:
 		Phase.ALIGN:
+			_frame(smoothstep(0, _approach + 0.46, elapsed))
 			var goal: Vector3 = _from.lerp(_stand, smoothstep(0.0, _approach, elapsed))
 			var step: Vector3 = goal - _player.global_position
 			step.y = 0
@@ -184,6 +198,7 @@ func _physics_process(delta: float) -> void:
 				elapsed = 0
 				phase = Phase.LIFT
 		Phase.LIFT:
+			_frame(smoothstep(0, _approach + 0.46, _approach + elapsed))
 			_pose.sample(elapsed)
 			leaf.position.y = Pose.rise(elapsed)
 			if before < Pose.HEAVE and elapsed >= Pose.HEAVE:
@@ -232,7 +247,7 @@ func _release() -> void:
 	if is_instance_valid(_player):
 		_player.controls_enabled = true
 		if is_instance_valid(_player.camera_rig) and _player.camera_rig.held_shot() == _camera:
-			_player.camera_rig.release_shot()
+			_player.camera_rig.release_shot(true)
 
 
 func _exit_tree() -> void:
