@@ -2,6 +2,7 @@ extends "res://scripts/great_mooring/roots/grotto.gd"
 ## One space of the connected dungeon. The world is in island metres, as on the
 ## map, and every space is always there: nothing loads as you walk.
 
+const NEST_DOOR: String = "stair/nest"
 const Map = preload("res://scripts/great_mooring/map_data.gd")
 const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
@@ -177,6 +178,10 @@ func _openings(key: String, face: int) -> Array[Vector4]:
 			wide = minf(wide, theirs.x if along else theirs.y)
 		if wide > 3.0:
 			wide = 1.6
+		if join == NEST_DOOR:
+			# Wider on the side of the stair, or its jamb fills the view of whoever turns in.
+			wide = 2.1
+			at.z -= 0.5
 		var beyond: Array = Map.ROOMS[other]
 		var over: float = beyond[7]
 		found.append(Vector4(at.z if across else at.x, wide, at.y,

@@ -151,8 +151,8 @@ func _stair() -> void:
 	hewn_flight(rock, inside(Vector3(11.2, -1, 93.5)), inside(Vector3(11.2, -9, 103.9)), 3.2)
 	# Walls that meet the round wall of the well at its door.
 	crag(rock, Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 102.9))
-	crag(rock, Vector3(9.1, -9.5, 102.9), Vector3(9.65, -8.0, 103.9))
-	crag(rock, Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5))
+	crag(rock, Vector3(9.1, -9.5, 102.9), Vector3(9.65, -8.2, 103.4))
+	crag(rock, Vector3(9.1, -4.6, 102.9), Vector3(9.6, 2.2, 107.5))
 	crag(rock, Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91))
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.square = 3.5
