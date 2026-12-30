@@ -24,6 +24,7 @@ var aboard: bool = false
 var _player: Player3D
 var _wall: KeepClear
 var _rocks: Array[KeepClear] = []
+var _chalk: Array[KeepClear] = []
 var _sea: Sea
 var _terrain: Terrain3D
 var _walking_camera: Camera3D
@@ -98,6 +99,21 @@ func setup(world: Node3D) -> void:
 		var rock: KeepClear = world.get_node_or_null(path) as KeepClear
 		if rock != null:
 			_rocks.append(rock)
+
+
+## The two chalk arms project beyond the old island circle. Keep the channel
+## between them open all the way to the berth, including on the return trip.
+func protect_chalk_shore() -> void:
+	if not _chalk.is_empty():
+		return
+	for bank: Vector3 in [Vector3(-9.6, 3.9, 5.9), Vector3(-7.3, 4.3, 8.95),
+			Vector3(3.65, 2.97, 13.1), Vector3(5.9, 4.0, 12.28), Vector3(10.25, 4.1, 10.2)]:
+		var wall := KeepClear.new()
+		add_child(wall)
+		wall.global_position = ISLAND + Vector3(bank.x, 0.0, bank.z)
+		wall.radius = bank.y
+		_chalk.append(wall)
+		_rocks.append(wall)
 
 
 func can_board() -> bool:
@@ -232,6 +248,12 @@ func restore(data: Dictionary) -> void:
 	var x: float = data.get("x", BERTH.x)
 	var z: float = data.get("z", BERTH.z)
 	var here: Vector3 = Vector3(x, 0.0, z)
+	# An older voyage may have stopped in the footprint of a new rock.
+	# Stay aboard at this island instead of sending the twins back home.
+	for bank: KeepClear in _chalk:
+		if here.distance_to(bank.global_position) < bank.radius - 0.001:
+			here = ISLAND_BERTH
+			break
 	var yaw: float = data.get("heading", 0.0)
 	boat.global_position = here if _safe(here) else BERTH
 	boat.heading = yaw if is_finite(yaw) else 0.0

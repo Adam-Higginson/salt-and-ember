@@ -3,6 +3,25 @@ extends GameTestSuite
 const Water = preload("res://tests/scripts/first_voyage/rowing/rowing_water.gd")
 
 
+func test_chalk_channel_stays_open_and_old_rock_saves_can_land() -> void:
+	var world: Water = Water.new()
+	auto_free(world)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	var day: DayRowing = world.rowing
+	day.protect_chalk_shore()
+	var berth := DayRowing.ISLAND_BERTH
+	for bank: KeepClear in day._chalk:
+		var at := bank.global_position
+		day.restore({"aboard": true, "x": at.x, "z": at.z})
+		assert_bool(day.can_land()).is_true()
+		assert_float(day.boat.global_position.distance_to(at)).is_greater_equal(bank.radius)
+	day.restore({"aboard": true, "x": berth.x, "z": berth.z + 4.0})
+	await walk(runner, "move_up", 94)
+	assert_float(day.boat.global_position.z).is_less(berth.z + 3.0)
+	assert_bool(day.land()).is_true()
+	assert_bool(day.can_board()).is_true()
+
+
 func test_row_out_between_the_stacks_save_and_come_home() -> void:
 	var world: Water = Water.new()
 	auto_free(world)

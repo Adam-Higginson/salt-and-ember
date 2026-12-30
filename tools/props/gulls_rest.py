@@ -177,6 +177,24 @@ def stairs_x(z):
     return 2.59+1.26*sin((6.55-z)*.475)
 
 
+def western_sill():
+    vs,fs=[],[]
+    # Broken western sill descending from the gull's lookout into the inlet.
+    for x,z,h,w,d in [(-7.19,9.38,1.16,2.23,1.96),(-6.16,9.38,.98,1.91,1.41),
+                      (-6.4,10.14,.69,2.03,1.58),(-5.65,10.14,.37,1.15,1.36),
+                      (-5.13,10.41,.19,.84,.74),(-7.63,9.84,.78,1.74,1.48)]:
+        block(vs,fs,x,z,h,w,d,h+1.6,rand(-.68,.19),.06,.17,.089)
+    # A worn cap with one level patch for the feet, broken along its outer edge.
+    block(vs,fs,-6.89,9.56,1.31,1.76,1.42,1.85,-.26,.18,.13,.086)
+    block(vs,fs,-7.88,10.19,.55,1.22,1.19,1.98,-.36,.08,.16,.093)
+    block(vs,fs,-6.65,9.93,.86,1.45,1.18,2.19,-.22,.16,.19,.11)
+    for p in vs:
+        p.z = min(p.z,1.27 + .09*smooth(.27,.7,sqrt((p.x+6.9)**2+(p.y+9.56)**2)))
+        if p.z < -.52:
+            p.z += 4.8*(p.z+.52)
+    mesh('WesternSill',vs,fs,True)
+
+
 def rocks():
     vs,fs=[],[]
     for x,z,h,w,d in [(-8.98,5.6,1.5,3.4,3.7),(-6.93,4.7,1.71,3.6,3.6),
@@ -279,6 +297,7 @@ def rocks():
                       (6.21,14.32,.33,1.32,1.12),(5.67,14.81,.09,.61,.48),
                       (2.51,13.86,.24,.92,.77),(2.86,14.27,.095,.46,.51)]:
         block(vs,fs,x,z,h,w,d,h+1.4,rand(-.64,.53),.13,.21,.14)
+    western_sill()
     rng.setstate(small_state)
     for _ in range(132):
         a=rand(-.64,1.31)
@@ -609,40 +628,49 @@ def bladderwrack():
     """Drape ridged ribbons down the exposed faces of the wrack line."""
     bank=BVHTree.FromObject(bpy.data.objects["Shingle"],bpy.context.evaluated_depsgraph_get())
     vs,fs,pigment=[],[],[]
-    for cx,cz,top,width in [(4.16,13.98,.74,.51),(3.41,13.68,.45,.38),
-                            (5.47,12.58,.96,.46),(6.84,12.9,.96,.36),
-                            (-6.45,7.64,.82,.66),(-5.02,6.94,.67,.36),
-                            (-7.37,7.25,.75,.47),(-8.97,7.41,.82,.56)]:
-        for i in range(30):
-            x=cx+rand(-width,width)
-            crown=1.-.49*abs(x-cx)/width
-            start=top*rand(.66,1.36)*crown
-            end=rand(-.24,.18)
-            phase=rand(0,tau)
-            sweep=.18*sin(3*cx)+.48*(x-cx)+rand(-.1,.1)
-            gold=rand(.32,1.17)
-            size=rand(.014,.044)
-            last=None
-            for j in range(14):
-                u=j/13
-                h=start+(end-start)*u
-                sx=x+sweep*u+.019*sin(phase+u*10)
-                hit,normal,_,_=bank.ray_cast(point(sx,cz+2.1,h+.55),Vector((0,1,-.44)),3.7)
-                if hit is None or hit.z<-.16:
-                    break
-                centre=hit+normal*(.014+.011*sin(phase+u*14)-.036*(1.-smooth(0,.18,u)))
-                if last is not None and (centre-last).length>.24:
-                    break
-                last=centre
-                k=len(vs)
-                w=size*(.89+.41*cos(phase+u*20))*smooth(-.07,.12,u)*(.07+1-u**6)
-                for side in [-1,0,1]:
-                    vs.append(centre+Vector((w*side,0,w*side*.5*sin(phase+u*11)))+normal*(.004*(1-abs(side))))
-                    tint=gold*(1.36 if side==0 else (.76 if side<0 else .52))*(1.-.45*u)
-                    pigment.append((.31*tint,.191*tint,.019*tint))
-                if j:
-                    fs.extend([(k-3,k-2,k+1,k),(k-2,k-1,k+2,k+1)])
+    west=BVHTree.FromObject(bpy.data.objects["WesternSill"],bpy.context.evaluated_depsgraph_get())
+    shingle = [(4.16,13.98,.74,.51),(3.41,13.68,.45,.38),
+               (5.47,12.58,.96,.46),(6.84,12.9,.96,.36),
+               (-6.45,7.64,.82,.66),(-5.02,6.94,.67,.36),
+               (-7.37,7.25,.75,.47),(-8.97,7.41,.82,.56)]
+    sill = [(-6.8,9.92,.79,.54),(-5.72,9.45,.45,.37)]
+    for surface, groups in [(bank,shingle),(west,sill)]:
+        before = rng.getstate()
+        for cx,cz,top,width in groups:
+            for i in range(30):
+                x=cx+rand(-width,width)
+                crown=1.-.49*abs(x-cx)/width
+                start=top*rand(.66,1.36)*crown
+                end=rand(-.24,.18)
+                phase=rand(0,tau)
+                sweep=.18*sin(3*cx)+.48*(x-cx)+rand(-.1,.1)
+                gold=rand(.32,1.17)
+                size=rand(.014,.044)
+                last=None
+                for j in range(14):
+                    u=j/13
+                    h=start+(end-start)*u
+                    sx=x+sweep*u+.019*sin(phase+u*10)
+                    hit,normal,_,_=surface.ray_cast(point(sx,cz+2.1,h+.55),Vector((0,1,-.44)),3.7)
+                    if hit is None or hit.z<-.16:
+                        break
+                    centre=hit+normal*(.014+.011*sin(phase+u*14)-.036*(1.-smooth(0,.18,u)))
+                    if last is not None and (centre-last).length>.24:
+                        break
+                    last=centre
+                    k=len(vs)
+                    w=size*(.89+.41*cos(phase+u*20))*smooth(-.07,.12,u)*(.07+1-u**6)
+                    for side in [-1,0,1]:
+                        vs.append(centre+Vector((w*side,0,w*side*.5*sin(phase+u*11)))+normal*(.004*(1-abs(side))))
+                        tint=gold*(1.36 if side==0 else (.76 if side<0 else .52))*(1.-.45*u)
+                        pigment.append((.31*tint,.191*tint,.019*tint))
+                    if j:
+                        fs.extend([(k-3,k-2,k+1,k),(k-2,k-1,k+2,k+1)])
+        if surface is west:
+            rng.setstate(before)
     fixed = len(vs)
+    seat,_,_,_ = west.ray_cast(point(-6.9,9.56,3),Vector((0,0,-1)))
+    mark('SillPerch',(seat.x,-seat.y,seat.z))
     # Sweep the long floating ends of the wrack across the submerged rock.
     reef_state = rng.getstate()
     bank=BVHTree.FromObject(bpy.data.objects["ReefSpur"],bpy.context.evaluated_depsgraph_get())

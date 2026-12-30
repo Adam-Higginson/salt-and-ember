@@ -59,6 +59,7 @@ func build(traveller: Node3D = null) -> void:
 	_tideline()
 	_roost(anchor(^"ButtonNest"))
 	_roost(anchor(^"ArchNest"))
+	_roost(anchor(^"SillPerch"))
 	var flock := GullFlock.new()
 	flock.centre = Vector3.ZERO
 	flock.count = 4
