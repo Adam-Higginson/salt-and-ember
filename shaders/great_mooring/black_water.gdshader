@@ -9,6 +9,10 @@ uniform vec3 glow : source_color = vec3(0.04, 0.62, 0.66);
 uniform vec2 centre = vec2(0.0, -8.0);
 // 0 asleep, 1 answering: how strongly the rings run.
 uniform float stir : hint_range(0.0, 1.0) = 0.25;
+// Lower where people wade, or every lamp draws worms round them.
+uniform float crests : hint_range(0.0, 1.0) = 1.0;
+uniform float rough : hint_range(0.0, 1.0) = 0.16;
+uniform float shine : hint_range(0.0, 1.0) = 0.6;
 
 varying vec2 at;
 
@@ -36,7 +40,7 @@ void fragment() {
 	float crest = smoothstep(0.1, 0.4, slope) * 0.35 + smoothstep(0.3, 0.42, slope) * 0.4;
 	float pool = exp(-r * r * 0.03) + 0.12 * exp(-r * r * 0.004);
 	ALBEDO = deep;
-	EMISSION = glow * pool * (0.12 + 0.55 * crest) * (0.7 + 0.5 * stir);
-	ROUGHNESS = 0.16;
-	SPECULAR = 0.6;
+	EMISSION = glow * pool * (0.12 + 0.55 * crest * crests) * (0.7 + 0.5 * stir);
+	ROUGHNESS = rough;
+	SPECULAR = shine;
 }

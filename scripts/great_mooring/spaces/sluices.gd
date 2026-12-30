@@ -12,6 +12,8 @@ const TRAVEL: float = 1.7
 ## How far over the floor a shut gate hangs, and the lip the water comes over behind it.
 const GATE: float = 4.4
 const LIP: float = 4.0
+## The water in a channel, over the floor.
+const STREAM: float = 0.06
 ## Where a pawl rests on its wheel's rim, over the wheel's foot, and how far up it lifts.
 const PAWL: float = 1.42
 const LIFTS: float = 0.65
@@ -32,6 +34,7 @@ var _signs: Array[OmniLight3D] = []
 ## The light in the spray at each fall's foot, and what still seeps by a shut gate.
 var _sprays: Array[OmniLight3D] = []
 var _weeps: Array[Node3D] = []
+var _streams: Array[MeshInstance3D] = []
 var _sunk: MeshInstance3D
 var _clem_on: bool = false
 var _free: bool = false
@@ -71,7 +74,7 @@ func build() -> void:
 	over.position = PLATE + Vector3(0, 6, 1.5)
 	over.basis = Basis.looking_at(PLATE - over.position)
 	over.light_color = GLOW
-	over.light_energy = 7.0
+	over.light_energy = 4.5
 	over.spot_range = 10.0
 	over.spot_angle = 30.0
 	over.shadow_enabled = true
@@ -86,12 +89,14 @@ func build() -> void:
 	block(Vector3(0, 13.2, -6.2), Vector3(15, 1.4, 2.6), END)
 	for i: int in 2:
 		var at: Vector3 = SPILL[i]
-		block(at + Vector3(0, -0.02, 6.4), Vector3(1.9, 0.08, 15), Color("0d394c"))
+		# A wet stone bed, and the water that is only in it while the gate is up.
+		block(at + Vector3(0, -0.02, 6.4), Vector3(1.9, 0.02, 15), DARK)
+		_streams.append(chunk(self, at + Vector3(0, STREAM, 6.4), Vector3(1.9, 0.08, 15), Color("0d394c")))
 		for side: float in [-1.0, 1.0]:
 			for j: int in 10:
 				block(at + Vector3(side * 1.08, 0.04 + 0.03 * sin(j * 2.7 + i), 0.2 + j * 1.45),
 						Vector3(0.36, 0.28, 1.38), FLAGS, Basis(Vector3.UP, 0.03 * sin(j * 3.3)))
-		# It hangs from its lip, so shutting the gate draws it up into the tank.
+		# It hangs from its lip, so shutting the gate thins it upwards to nothing.
 		var fall: Waterfall = Waterfall.new()
 		fall.position = at + Vector3.UP * LIP
 		add_child(fall)
@@ -108,27 +113,28 @@ func build() -> void:
 			block(at + Vector3(side * 1.5, 4.2, 0.1), Vector3(0.3, 8.4, 0.5), END)
 		# The mouth behind the gate, boarded up above it.
 		block(at + Vector3(0, 4.6, -0.6), Vector3(2.7, 1.4, 0.9), DARK)
-		block(at + Vector3(0, 1.9, -0.5), Vector3(2.8, 3.8, 0.5), STONE)
-		moss(at + Vector3(0.3, 2.9, -0.22), 1.6, 1.9)
+		block(at + Vector3(0, 1.9, -0.5), Vector3(2.8, 3.8, 0.5), DARK)
+		for j: int in 3:
+			var runs: float = [1.9, 0.9, 1.4][j]
+			block(at + Vector3(-0.8 + j * 0.75, LIP - 0.4 - runs * 0.5, -0.24), Vector3(0.12 + j * 0.06, runs, 0.02), SLATE)
 		block(at + Vector3(0, LIP - 0.2, -0.05), Vector3(2.8, 0.36, 0.7), END)
 		block(at + Vector3(0, 5.9, -0.1), Vector3(2.7, 1.2, 0.2), PLANK)
 		var spray: OmniLight3D = lamp(at + Vector3(0, 1.6, 1.4), Color("7fd0d8"), 5.5, 2.4)
 		_sprays.append(spray)
-		# Two threads that find their way past it even when it is shut.
+		# A thread that finds its way past it even when it is shut.
 		var weep: Node3D = Node3D.new()
 		weep.position = at + Vector3(0, GATE - 0.95, 0.5)
 		add_child(weep)
-		for side: float in [-0.95, 1.0]:
-			var thread: Waterfall = Waterfall.new()
-			weep.add_child(thread)
-			thread.build([Vector2(side, -0.1), Vector2(side, 0.0), Vector2(side, 0.12)], 0.0,
-					GATE - 1.05, 0.07, 31 + i)
-			# Too little of it to raise a mist.
-			for part: Node in thread.get_children():
-				(part as Node3D).visible = part.name == &"Curtains"
+		var x: float = 0.7 if i == 0 else -0.6
+		var thread: Waterfall = Waterfall.new()
+		weep.add_child(thread)
+		thread.build([Vector2(x, -0.1), Vector2(x, 0.0), Vector2(x, 0.12)], 0.0, GATE - 1.05, 0.045, 31 + i)
+		# Too little of it to raise a mist.
+		for part: Node in thread.get_children():
+			(part as Node3D).visible = part.name == &"Curtains"
 		_weeps.append(weep)
 		_wheel(WHEELS[i])
-		# A brass cable from each wheel to what it moves.
+		# A chain from each wheel to the gate it moves. The right one has two.
 		var from: Vector3 = WHEELS[i] + Vector3(0, HandsOn.HUB, -0.3)
 		var high: Vector3 = Vector3(from.x, 11.7, -5.2)
 		_haul(from, high, at, leaf)
@@ -139,7 +145,7 @@ func build() -> void:
 	_show(0.0)
 
 
-# The timber front of the head tank, wet flags in front of it and a lantern on each post.
+# Up from a wheel, over two brass sheaves and down to a gate.
 func _haul(from: Vector3, high: Vector3, at: Vector3, leaf: Node3D) -> void:
 	var far: Vector3 = Vector3(at.x + 0.3 * (high.y - 11.7), high.y, high.z)
 	links(from, high)
@@ -150,6 +156,7 @@ func _haul(from: Vector3, high: Vector3, at: Vector3, leaf: Node3D) -> void:
 	links(Vector3(far.x - at.x, 0.95, 0.1), Vector3(far.x - at.x, 2.6, -0.1), 0.0, leaf)
 
 
+# The timber front of the head tank, wet flags in front of it and a lantern on each post.
 func _house() -> void:
 	block(Vector3(0, 5.965, 0.9), Vector3(8.2, 0.1, 13.0), FLAGS)
 	for i: int in 13:
@@ -159,8 +166,10 @@ func _house() -> void:
 	block(Vector3(0, 6.7, -6.2), Vector3(7.8, 1.4, 0.4), STONE)
 	for y: float in [8.1, 9.4, 10.9]:
 		block(Vector3(0, y, -6.33), Vector3(7.7, 0.2, 0.12), IRON)
-	for x: float in [-2.1, 1.3]:
-		moss(Vector3(x, 9.3, -6.25), 0.7, 2.6)
+	for i: int in 6:
+		var runs: float = 0.5 + 0.7 * absf(sin(i * 2.7))
+		var from: float = [8.0, 9.3, 10.8][i % 3]
+		block(Vector3(-3.0 + i * 1.15, from - runs * 0.5, -6.375), Vector3(0.12 + 0.03 * (i % 4), runs, 0.02), DARK)
 	block(Vector3(0, 12.45, -5.75), Vector3(15.4, 0.85, 0.8), PLANK)
 	barrier(Vector3(0, 9, -6.45), Vector3(7.8, 6, 0.3))
 	for side: float in [-1.0, 1.0]:
@@ -191,7 +200,7 @@ func _wheel(at: Vector3) -> void:
 	add_child(pawl)
 	var tooth: MeshInstance3D = chunk(pawl, Vector3(0.05, -0.02, 0), Vector3(0.16, 0.46, 0.16), OLD_BRASS)
 	tooth.rotation.z = 0.35
-	var arm: MeshInstance3D = chunk(pawl, Vector3(0.26, 0.09, -0.02), Vector3(0.62, 0.14, 0.14), OLD_BRASS)
+	var arm: MeshInstance3D = chunk(pawl, Vector3(0.26, 0.09, -0.02), Vector3(0.62, 0.14, 0.14), IRON)
 	arm.rotation.z = 0.12
 	drum(Vector3(0.45, 0.11, -0.02), 0.07, 0.16, GOLD, Vector3.BACK, pawl)
 	# The post the pawl slides on.
@@ -320,6 +329,7 @@ func _show(seconds: float) -> void:
 		var loud: float = POUR if pouring[i] else QUIET
 		var thick: Vector3 = Vector3.ONE if pouring[i] else Vector3(1, 0.001, 1)
 		var lit: float = 2.4 if pouring[i] else 0.4
+		var depth: float = SPILL[i].y + (STREAM if pouring[i] else -0.09)
 		if seconds <= 0.0:
 			_leaves[i].position.y = high
 			_rush[i].volume_db = loud
@@ -327,14 +337,19 @@ func _show(seconds: float) -> void:
 			_falls[i].visible = pouring[i]
 			_weeps[i].visible = not pouring[i]
 			_sprays[i].light_energy = lit
+			_streams[i].position.y = depth
+			_streams[i].visible = pouring[i]
 			continue
 		_falls[i].show()
+		_streams[i].show()
 		var slide: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 		slide.tween_property(_leaves[i], "position:y", high, seconds)
 		slide.tween_method(func(share: float) -> void: _rush[i].volume_db = linear_to_db(share),
 				db_to_linear(_rush[i].volume_db), db_to_linear(loud), seconds)
 		slide.tween_property(_falls[i], "scale", thick, seconds)
 		slide.tween_property(_sprays[i], "light_energy", lit, seconds)
+		slide.tween_property(_streams[i], "position:y", depth, seconds)
 		slide.chain().tween_callback(func() -> void:
 			_falls[i].visible = pouring[i]
+			_streams[i].visible = pouring[i]
 			_weeps[i].visible = not pouring[i])

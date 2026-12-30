@@ -55,16 +55,18 @@ func build() -> void:
 	_still_water()
 	_strew(rock)
 	_edges(rock)
+	_trickles(rock)
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.arch(back * Vector3(22.2, 6, 88.9), Vector3.BACK, 2.0, 4.3)
+	# Two stones that break the outline of the near jamb, which is seen from very close.
+	rock.boulder(back * Vector3(22.3, 6.4, 86.6), Vector3(0.8, 0.7, 0.6), 0.6, Vector2(0.2, 0.3))
+	rock.boulder(back * Vector3(22.2, 8.0, 86.3), Vector3(0.6, 0.9, 0.5), -0.5, Vector2(-0.25, 0.2))
 	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
 	hew(rock, 0.35, 0.85)
 	# Green round the crack the daylight comes through, and where it falls.
 	for i: int in 5:
 		trail(rock, Vector3(33.0 + 1.9 * sin(i * 1.26), 16.4, 86.4 + 1.9 * cos(i * 1.26)),
 				2.6 + 1.2 * sin(i * 1.7), 1.2)
-	trail(rock, Vector3(36.9, 12.5, 80), 5.5, 2.4)
-	trail(rock, Vector3(31, 11, 69.1), 5.0, 2.6)
 	ferns([Vector4(28.0, 6, 92.3, 1.3), Vector4(22.7, 6, 92.3, 1.1), Vector4(28.2, 6, 69.8, 1.2),
 			Vector4(30.6, -2.6, 91.6, 1.5), Vector4(36.0, -2.6, 90.8, 1.7), Vector4(35.9, -2.6, 88.0, 1.1),
 			Vector4(31.6, -2.6, 92.4, 1.1), Vector4(22.6, -1, 86.0, 0.9)])
@@ -113,9 +115,8 @@ func build() -> void:
 	lamp(Vector3(33, 0.8, 89), Color("ffdca6"), 7, 1.4)
 	lamp(Vector3(30, -1.5, 79), Color("4fb3b8"), 13, 2.6)
 	# Behind the far side, so that it stands out from the dark, and one to walk towards.
-	lamp(Vector3(33, 8, 70.5), Color("7d9ad8"), 13, 3.0)
+	lamp(Vector3(30.6, 8, 71), Color("7d9ad8"), 13, 3.0)
 	_lamp(Vector3(26.9, 7.7, 75.1), 7)
-	_trickles()
 	_lamp(Vector3(22.5, 8.8, 74.4), 9)
 	_lamp(Vector3(22.5, 8.8, 86.5), 9)
 	_lamp(Vector3(17, 1.4, 82.6), 6)
@@ -126,8 +127,9 @@ func build() -> void:
 func _strew(rock: Cave) -> void:
 	var back: Transform3D = rock.into.affine_inverse()
 	for i: int in 9:
-		rock.boulder(back * Vector3(22.6 + i * 0.72, 5.1 - 0.5 * absf(sin(i * 1.9)), 86.0 + sin(i * 2.6) * 0.3),
-				Vector3(0.75, 0.62, 0.8), i * 1.3)
+		var deep: float = 0.7 + 0.6 * absf(sin(i * 1.9))
+		rock.boulder(back * Vector3(22.6 + i * 0.72, 5.5 - deep * 0.8, 86.0 + sin(i * 2.6) * 0.3),
+				Vector3(0.55, deep, 0.6), i * 1.3)
 	for lump: Vector4 in [Vector4(36.2, -4.0, 77, 1.5), Vector4(35.4, -4.2, 74.5, 1.1),
 			Vector4(30.2, -4.0, 76.4, 1.0), Vector4(36.4, -2.4, 92.2, 1.2), Vector4(30.4, -2.5, 92.4, 0.9)]:
 		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.0, 1.1, 0.9) * lump.w, lump.x)
@@ -144,17 +146,12 @@ func _edges(rock: Cave) -> void:
 		turn += 0.9
 		rock.boulder(back * Vector3(prop_up.x, prop_up.y, prop_up.z), Vector3(0.9, prop_up.w, 0.7),
 				0.35 * sin(turn), Vector2(0.06, 0.1))
-	# A lip for each of the thin falls to come over.
-	rock.boulder(back * Vector3(36.6, 11.85, 80.5), Vector3(0.8, 0.4, 0.9))
-	rock.boulder(back * Vector3(36.6, 9.35, 74.2), Vector3(0.7, 0.35, 0.8), 0.5)
-	rock.boulder(back * Vector3(33.0, 10.35, 69.4), Vector3(0.9, 0.4, 0.8), -0.3)
 	# From, to, how many, and how big.
 	var lines: Array[Array] = [
 		[Vector3(28.6, 5.55, 85.4), Vector3(28.7, 5.55, 92.6), 7, 0.6],
-		[Vector3(26.7, 5.5, 75.6), Vector3(29.0, 5.5, 75.5), 3, 0.6],
+		[Vector3(26.7, 5.5, 75.6), Vector3(29.0, 5.5, 75.5), 3, 0.4],
 		[Vector3(29.1, 5.5, 75.0), Vector3(29.1, 5.5, 69.6), 5, 0.65],
 		[Vector3(29.3, -2.95, 92.6), Vector3(29.4, -2.95, 83.4), 8, 0.55],
-		[Vector3(25.2, -1.35, 81.6), Vector3(22.6, -1.35, 81.4), 3, 0.5],
 		[Vector3(36.7, -2.4, 84.4), Vector3(36.6, -2.4, 91.6), 5, 0.75]]
 	for line: Array in lines:
 		var from: Vector3 = line[0]
@@ -175,7 +172,10 @@ func _still_water() -> void:
 	still.set_shader_parameter(&"noise",
 			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
 	still.set_shader_parameter(&"deep", Color("04101c"))
-	still.set_shader_parameter(&"glow", Color("0a5a66"))
+	still.set_shader_parameter(&"glow", Color("0e7f8c"))
+	still.set_shader_parameter(&"crests", 0.5)
+	still.set_shader_parameter(&"rough", 0.34)
+	still.set_shader_parameter(&"shine", 0.35)
 	still.set_shader_parameter(&"centre", Vector2(31, 80))
 	still.set_shader_parameter(&"stir", 0.0)
 	var top: PlaneMesh = PlaneMesh.new()
@@ -188,17 +188,27 @@ func _still_water() -> void:
 	add_child(view)
 
 
-# The island leaks: thin falls down the far wall into the dark.
-func _trickles() -> void:
-	var falls: Array[Vector3] = [Vector3(36.0, 11.5, 80.5), Vector3(36.1, 9.0, 74.2), Vector3(33.0, 10.0, 70.0)]
-	for i: int in falls.size():
-		var at: Vector3 = falls[i]
-		var out: Vector2 = Vector2(-0.5, 0) if i < 2 else Vector2(0, 0.5)
+# The island leaks: thin falls out of clefts in the far walls, down into the dark. Each is a
+# place on the wall, and how high the cleft is.
+func _trickles(rock: Cave) -> void:
+	var back: Transform3D = rock.into.affine_inverse()
+	var places: Array[Vector3] = [Vector3(37, 12.4, 80.5), Vector3(37, 10.2, 74.2), Vector3(33, 11.4, 69)]
+	for i: int in places.size():
+		var side_on: bool = i < 2
+		var out: Vector3 = Vector3.LEFT if side_on else Vector3.BACK
+		var along: Vector3 = Vector3.BACK if side_on else Vector3.RIGHT
+		var at: Vector3 = rock.surface(places[i] + out * 0.1)
+		var wide: float = [0.42, 0.28, 0.34][i]
+		for side: float in [-1.0, 1.0]:
+			rock.boulder(back * (at + along * side * (wide + 0.42) + Vector3.UP * 0.1 * side),
+					Vector3(0.5, 1.5 - 0.25 * side, 0.5), 0.5 * side + i, Vector2(0.1 * side, 0.12 * side))
+		rock.boulder(back * (at + Vector3.UP * 1.5), Vector3(0.75, 0.6, 0.75), i * 1.1, Vector2(0.15, 0.1))
 		var trickle: Waterfall = Waterfall.new()
 		add_child(trickle)
 		var foot: Vector2 = Vector2(at.x, at.z)
-		var wide: float = [0.42, 0.28, 0.34][i]
-		trickle.build([foot - out, foot, foot + out], at.y, at.y - SURFACE, wide, 60 + i)
+		var way: Vector2 = Vector2(out.x, out.z)
+		trickle.build([foot + way * 0.05, foot + way * 0.45, foot + way * 0.8], at.y + 0.7,
+				at.y + 0.7 - SURFACE, wide, 60 + i)
 
 
 func _parapet(a: Vector3, b: Vector3) -> void:
@@ -249,9 +259,9 @@ func _bridge() -> void:
 	for foot: Vector3 in [HEAD, TAIL]:
 		for side: float in [-1.0, 1.0]:
 			var post: Vector3 = foot + Vector3(side * 1.32, 0, 0.18 if foot == HEAD else -0.18)
-			drum(post + Vector3.UP * 0.62, 0.17, 1.3, END)
+			block(post + Vector3.UP * 0.62, Vector3(0.3, 1.35, 0.3), END)
 			for turn: int in 4:
-				drum(post + Vector3.UP * (0.9 + turn * 0.055), 0.185, 0.05, ROPE)
+				drum(post + Vector3.UP * (0.9 + turn * 0.055), 0.22, 0.05, ROPE)
 	# What is left of it afterwards, for whoever looks up from the water.
 	_wreck = Node3D.new()
 	add_child(_wreck)

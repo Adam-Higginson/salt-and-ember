@@ -6,6 +6,7 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 ## The nest is turned a quarter round on the map: its front is east, so here the
 ## Maw is at local -Z.
 
+const BLACK_WATER: Shader = preload("res://shaders/great_mooring/black_water.gdshader")
 const NET: Vector3 = Vector3(-5, 0, 8)
 const PAN: Vector3 = Vector3(-8, 0, 2)
 const HOOKS: Array[Vector3] = [Vector3(9, 3.1, -0.5), Vector3(4.9, 3.1, -0.5)]
@@ -41,10 +42,12 @@ var _rings: Array[GoldRing] = []
 func build() -> void:
 	var den: Cave = cave("nest", "", true, true, [-9.0])
 	_den(den)
+	den.square = 4.0
+	den.dim = 0.85
 	hew(den, 0.25, 0.7)
 	hew(cave("root_way"), 0.1, 0.6)
 	_stair()
-	block(Vector3.UP * -0.43, Vector3(21, 0.12, 26), SEA)
+	_still_water()
 	landing(Vector3(0, -0.5, 7), Vector3(21, 1, 12), STONE)
 	landing(Vector3(0, -0.5, -5), Vector3(4.3, 1, 12), SLATE)
 	landing(Vector3(2.5, -0.5, -11.5), Vector3(16, 1, 3), STONE)
@@ -59,7 +62,18 @@ func build() -> void:
 				block(post, Vector3(0.25, 0.98, 0.25), SLATE)
 			block(Vector3(s * 2, 0.82, -6), Vector3(0.14, 0.12, 8), END)
 		_lamp(Vector3(9 * s, 2, 12.4), 7)
-	lamp(Vector3(0, 3.8, 5.8), Color("ffb76e"), 9, 3.2)
+	# Its eyes light the floor in front of it, and the rock behind is barely there.
+	var glare: SpotLight3D = SpotLight3D.new()
+	add_child(glare)
+	glare.position = Vector3(0, 6.2, 0.8)
+	glare.basis = Basis.looking_at(Vector3(0, 0, 7.5) - glare.position)
+	glare.light_color = Color("ffb35c")
+	glare.light_energy = 9.0
+	glare.spot_range = 15.0
+	glare.spot_angle = 42.0
+	glare.shadow_enabled = true
+	lamp(Vector3(0, 8.5, 4.5), Color("6f7fae"), 15, 1.7)
+	lamp(Vector3(7, 4.5, 3.2), Color("a9b8d6"), 7, 1.5)
 	lamp(WAY_OUT + Vector3(-1, 3, 0), Color("ffb76e"), 7, 1.4)
 	_feeding_bowl()
 	_spillways()
@@ -68,6 +82,29 @@ func build() -> void:
 	for place: Vector4 in [Vector4(-9.2, 0, 11.8, 1.4), Vector4(-9.4, 0, 6.0, 1.1), Vector4(9.3, 0, 4.4, 1.2),
 			Vector4(9.2, 0, 9.4, 1.5), Vector4(-6.4, 0, 12.6, 0.9)]:
 		fern(Vector3(place.x, place.y, place.z), place.w)
+
+
+func _still_water() -> void:
+	var still: ShaderMaterial = ShaderMaterial.new()
+	still.shader = BLACK_WATER
+	still.set_shader_parameter(&"noise",
+			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
+	still.set_shader_parameter(&"deep", Color("04101c"))
+	still.set_shader_parameter(&"glow", Color("0e7f8c"))
+	var middle: Vector3 = to_global(Vector3(0, 0, -3)) if is_inside_tree() else Vector3(-7, 0, 110.5)
+	still.set_shader_parameter(&"centre", Vector2(middle.x, middle.z))
+	still.set_shader_parameter(&"stir", 0.0)
+	still.set_shader_parameter(&"crests", 0.6)
+	still.set_shader_parameter(&"rough", 0.28)
+	still.set_shader_parameter(&"shine", 0.4)
+	var top: PlaneMesh = PlaneMesh.new()
+	top.size = Vector2(21, 26)
+	top.material = still
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = top
+	view.position.y = -0.37
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
 
 
 # From the well's floor down to the nest, with something moving at the bottom.
@@ -81,11 +118,19 @@ func _stair() -> void:
 	crag(rock, Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91))
 	# The rock comes down with the steps, close overhead all the way.
 	var back: Transform3D = rock.into.affine_inverse()
-	for i: int in 13:
-		var along: float = (i + 0.5) / 13.0
+	for i: int in 7:
+		var along: float = (i + 0.5) / 8.0
 		var over: Vector3 = Vector3(11.2, -1, 93.5).lerp(Vector3(11.2, -9, 103.9), along)
 		rock.boulder(back * inside(over + Vector3(0.35 * sin(i * 2.3), 4.9 + 0.2 * sin(i * 1.9), 0)),
-				Vector3(2.3, 0.95 + 0.15 * sin(i * 1.7), 1.25), 0.25 * sin(i * 3.1))
+				Vector3(2.3, 1.0 + 0.2 * sin(i * 1.7), 2.0), 0.2 * sin(i * 3.1),
+				Vector2(0.656 + 0.12 * sin(i * 2.1), 0.14 * sin(i * 3.7)))
+	# Ribs of it leaning in from both sides, so that it is a crack and not a corridor.
+	for i: int in 8:
+		var side: float = -1.0 if i % 2 else 1.0
+		var beside: Vector3 = Vector3(11.2, -1, 93.6).lerp(Vector3(11.2, -9, 103.9), (i + 0.5) / 9.5)
+		rock.boulder(back * inside(beside + Vector3(side * 2.15, 2.6, 0)),
+				Vector3(0.55, 2.4, 0.9 + 0.3 * sin(i * 2.9)), 0.3 * sin(i * 1.7), Vector2(0.2, side * 0.12))
+	rock.dim = 0.75
 	hew(rock, 0.15, 0.9)
 	# One small flame a long way down.
 	_lamp(inside(Vector3(12.3, -6.9, 105.2)), 6)
@@ -136,8 +181,8 @@ func _feeding_bowl() -> void:
 		drum(PAN + Vector3.UP * 0.413, 0.928, 0.008, END)
 	lamp(PAN + Vector3.UP * 2, GLOW, 7, 2)
 	# One brass pipe connects the pressure bowl to the portcullis.
-	span(PAN, PAN + Vector3.FORWARD * 3, 0.18, 0.18, GOLD)
-	span(PAN + Vector3.FORWARD * 3, Vector3(0, 0, -1), 0.18, 0.18, GOLD)
+	span(PAN, PAN + Vector3.FORWARD * 3, 0.18, 0.18, OLD_BRASS)
+	span(PAN + Vector3.FORWARD * 3, Vector3(0, 0, -1), 0.18, 0.18, OLD_BRASS)
 	_bait = Node3D.new()
 	add_child(_bait)
 	_bait.position = NET + Vector3.UP * 1.24
@@ -271,7 +316,7 @@ func _flanks() -> void:
 			var turn: Basis = Basis(Vector3.BACK, -0.055 * s)
 			_shaft(anchor, Vector3(1.46, 29, 2.15), SLATE, turn)
 			block(anchor + Vector3.UP * 3.91, Vector3(1.95, 0.37, 2.5), DARK, turn)
-			lamp(anchor + Vector3(-s * 1.5, 2.8, 0), VEIN, 6.1, 1.62)
+			lamp(anchor + Vector3(-s * 1.5, 2.8, 0), VEIN, 6.1, 0.55)
 
 
 func _shaft(at: Vector3, size: Vector3, tint: Color, turn: Basis = Basis.IDENTITY) -> void:
