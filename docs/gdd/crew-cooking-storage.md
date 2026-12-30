@@ -16,8 +16,28 @@ Part of the GDD. Index: [README.md](README.md).
 
 ## Cooking
 
-**Show the hands doing it (#834, for every later cooking change).** Adam really likes how the hot chocolate is made on the storm night, and wants it used elsewhere. The player holds the ingredient, and it is lifted over the pot and tipped or shaken in: milk pours, powder falls out of the holes in the tin. Then both hands pick the pot up and pour it, with the liquid moving inside. The galley doesn't do this yet. When you change how the galley cooks, start from `scripts/night/night_kitchen.gd` (`_add`, `_pour_milk`, `_shake_in`, `take_up`, `pour`) and share it rather than writing a second version.
+**Show the hands doing it (#834, for every later cooking change).** Adam really likes how the hot chocolate is made on the storm night, and wants it used elsewhere. The player holds the ingredient, and it is lifted over the pot and tipped or shaken in: milk pours, powder falls out of the holes in the tin. Then both hands pick the pot up and pour it, with the liquid moving inside. The galley doesn't do this yet. For the galley's hand movements and pours, reuse `scripts/night/night_kitchen.gd` (`_add`, `_pour_milk`, `_shake_in`, `take_up`, `pour`) and keep the cooking rules in the shared session.
 Cooking is hands-on and works like a small chemistry system, in the spirit of Breath of the Wild: food reacts to where you put it. Every state food can be in is a named, designed item (tomato, sliced tomato, diced tomato, boiling water, tomato soup), so only combinations someone designed exist. Anything else simply doesn't react.
+
+### The fireside cooking foundation
+
+**Start with the tomato soup example.** Run [the garden soup scene](../../scenes/prototype/first_voyage/garden_soup.tscn) to try the shared bench. Make plain soup, then either ladle it or add chilli. Taking the pot off the heat preserves the finish while you choose. The fish tutorial has its own rehearsal in `fireside.tscn`. The [rehearsal guide](../../scenes/prototype/first_voyage/README.md) covers controls and saves.
+
+When porting to another branch, check the resource dependencies too. The session preloads `data/items/sea_salt.tres`, which needs the seasoning field in `scripts/data/item.gd`. The tests also check the preparation field in `scripts/cooking/item_instance.gd`. Verify the toolbar and save format before connecting the bench to a live voyage.
+
+**Adding a dish with familiar techniques**
+
+1. Reuse or author Item, Reaction and Recipe resources. `Catalog.reactions` and `VesselContents` decide what transforms, in which vessel, at what quality. A Recipe supplies the illustrated instructions and identifies the dish. Opening the book is optional.
+2. Use `data/cooking/garden.tres` as the example for `scripts/cooking/station_setup.gd`. Set a unique save ID, tools, liquid, solids, tray positions and sizes, reaction IDs including intermediate steps, shortcut tips and serveable recipes. Check pan capacity. The example supports one of each solid, a single cut sequence per solid, one board and a jug.
+3. Keep preparation, valid destinations, heat, quality and snapshots in `scripts/cooking/cooking_session.gd` and `recipe_session.gd`. The fish variation rules live in `scripts/first_voyage/camp_broth.gd`. A new technique may need code. Keep dish IDs and recipe rules out of input, animation and UI.
+4. In `scripts/first_voyage/`, `fireside.gd` asks the session what the player can do. `cook_gesture.gd` handles gestures, `fire_board.gd` presents the worktop and `fireside_book.gd` uses the existing 3D journal. `bay_lunch.gd` connects the bench to the player, supplies, discoveries and XP. Keep those voyage dependencies outside the shared session. The study's free supplies and separate checkpoint are rehearsal conveniences.
+
+**Protect these behaviours when integrating**
+
+- Highlighting and picking up are reversible. Commit an ingredient once on placement. Reject early chilli without spending it. Preserve partial cuts on returning food to the tray and on reload.
+- Water alone is never a meal. From a saved plain soup, try serving, adding whole chilli and adding chopped chilli. Discover both recipes in cooking order even when the player skips the book. Clear each badge entry only on viewing that spread. Keep story flags independent.
+- A full belt must leave the dish available. Pack one portion and grant Cooking XP once. Save inventory and cooking state together. Apply healing and benefits on swallowing. Only the tutorial fish preparations grant five minutes of double breath.
+- Run `tests/scripts/cooking/recipe_session_test.gd` with the existing tomato and spicy tomato suites. For the voyage integration also run the `camp_broth`, `bay_lunch` and `supper_watch` suites under `tests/scripts/first_voyage/`. Try mouse and controller, leave during preparation, reload, finish and eat.
 
 ### Reactions
 A **reaction** is a rule: when everything it needs is present together, for long enough, it becomes something else. Its inputs are:

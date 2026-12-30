@@ -79,6 +79,7 @@ var inland_level: Callable
 
 ## Temporary meal effect, local to this swimmer. Never mutate the shared feel resource.
 var meal_breath: float = 1.0
+var meal_swim_cost: float = 1.0
 
 var state: State = State.LAND
 ## The way you're going, in metres a second.
@@ -965,8 +966,10 @@ func _breathe(delta: float) -> void:
 			player.stamina.refill()
 		return
 	var lasts: float = _breath_lasts()
-	player.stamina.spend(delta / (feel.kick_seconds * lasts / feel.breath_seconds if kicking
-			else lasts))
+	var cost: float = delta / lasts
+	if kicking:
+		cost *= feel.breath_seconds / feel.kick_seconds * meal_swim_cost
+	player.stamina.spend(cost)
 	_need = 1.0 - clampf(breath * lasts / feel.warning_seconds, 0.0, 1.0)
 	if _is_spent() and not helped:
 		helped = true
@@ -986,7 +989,7 @@ func _is_spent() -> bool:
 # A crawl spends the ring. Floating gives it back as standing does on land, and paddling slowly.
 func _tire_on_top(crawls: bool, paddles: bool, delta: float) -> void:
 	if crawls:
-		player.stamina.spend(delta / feel.crawl_seconds)
+		player.stamina.spend(delta * meal_swim_cost / feel.crawl_seconds)
 	else:
 		_rest(delta, feel.paddle_rest if paddles else 1.0)
 

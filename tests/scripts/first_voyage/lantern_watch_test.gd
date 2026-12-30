@@ -81,6 +81,7 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	await physics_ticks(runner, 6)
 	run._use()
 	assert_bool(run.apiary.lit).is_false()
+	assert_str(run.lunch.action()).is_empty()
 	run.tinderbox = true
 	run._use()
 	assert_bool(run.apiary.lit).is_true()
@@ -169,6 +170,29 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run.shoal.lantern.visible).is_true()
 	assert_int(run.stage).is_equal(run.Stage.BEACH)
 	assert_bool(run.viewing).is_false()
+	# The new cooking station must win over nearby Clem and resume from the same board.
+	run._place(run.lunch.pot + Vector3.LEFT)
+	await physics_ticks(runner, 12)
+	run._rejoin(run.player.global_position + Vector3.BACK)
+	assert_bool(run.player.toolbar.add(ItemInstance.new(NetFishing.HERRING))).is_true()
+	run._use()
+	assert_bool(run.lunch.attending()).is_true()
+	if not run.lunch.attending():
+		return
+	assert_bool(run.lunch.meal.place(NetFishing.HERRING, &"board")).is_true()
+	run.lunch.station.stand_up()
+	await physics_ticks(runner, 3)
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.apiary.lit).is_true()
+	assert_bool(run.lunch.simmering).is_true()
+	assert_object(run.lunch.meal.on_board).is_same(NetFishing.HERRING)
+	assert_int(run.hull.repairs.fitted).is_equal(2)
+	run._place(run.lunch.pot + Vector3.LEFT)
+	await physics_ticks(runner, 10)
+	run._use()
+	assert_bool(run.lunch.attending()).is_true()
+	if run.lunch.attending():
+		run.lunch.station.stand_up()
 
 
 func _finish(runner: GdUnitSceneRunner, talk: Conversation) -> void:

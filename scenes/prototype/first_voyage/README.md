@@ -1,5 +1,90 @@
 # First Voyage · Woodland Bay · local preview
 
+## Garden soups
+
+1. Open `scenes/prototype/first_voyage/garden_soup.tscn` and choose Run
+   Current Scene. This rehearsal supplies tomato, onion and chilli. It
+   saves separately to `user://fireside_garden.save`. You start short of
+   hearts so you can try drinking a meal.
+2. Select the jug and then the pot. Hold and tilt left until full. Let it
+   boil while you chop. Starting everything cold works for a lower rating.
+3. Pick up a tomato, choose the board, then use the secondary action and
+   pull down with the primary action held. After two cuts, try adding the
+   slices to the pot. Finish the three remaining cuts and move the dice
+   to the pot. Repeat with three cuts for the onion. Try leaving the bench
+   during prep, stopping the scene and running it again to resume.
+4. Once tomato soup is ready, take it off the heat to hold the finish.
+   Select the pot to ladle it, or pick up the chilli. Choose the pot for
+   whole chilli or chop twice first for the better spicy soup. Heat resumes
+   when the chilli goes in. Serving pays Cooking XP once.
+5. Open the journal and turn through the illustrated recipes. Cooking
+   straight through to spicy discovers both. Each stays new until viewed.
+   Pack away and drink when hurt. Both meals heal without a dive bonus.
+   Choose Cook again for another set of ingredients.
+
+To try another menu, duplicate the scene and `data/cooking/garden.tres`,
+assign the copy to Study's Menu and give it a unique ID for saves. Supply
+one tray position and size per solid, the introduction and illustrated
+Recipe resources for the serveable outputs. Select existing Catalog
+reaction IDs in Steps, including intermediate preparations. Add advice
+for shortcuts keyed by reaction ID. Keep the pan large enough for the
+biggest combination. The current session supports one of each solid,
+one jug and one board, with a single cut sequence per ingredient. New
+gestures still need code.
+
+## Gran's broth by the sea
+
+For the short rehearsal open `scenes/prototype/first_voyage/fireside.tscn`
+and choose Run Current Scene. It starts at the lit fire with a herring.
+The study keeps your discoveries across cooking attempts until you close
+the scene. Use the outing below to check persistence across saves.
+
+The open journal rests on a stand behind the worktop. Select it or use
+Journal to lean in. Turn pages with the wheel, page keys or shoulders.
+Use the Recipes action to switch between sections. Use Journal to lean back.
+
+1. Hover over the fish or thyme on the tray. Click to pick up, then click
+   the board or pot. Try dragging instead. A missed drop leaves the food
+   where it was. On a pad, choose with the stick and confirm each step.
+2. Place the herring on the board. Use the secondary action to take the
+   knife. Aim across the fish, hold the primary action and pull down.
+   Repeat for a fillet or stop early for chunks. On a pad use the stick
+   and trigger. Holding still also completes a stroke. Back puts tools away.
+3. Choose the fish or pot for the salt. Hold and rub side to side. Choose
+   the pot for the jug, hold and tilt left. Release to stop, then resume.
+   Back out halfway and check that the water level stays where you left it.
+4. While the fish cooks, select the pot to tend the fire. Pull the wood left
+   to feed it, or hold still to blow. Back at the pot, use the secondary
+   action to stir. Hold and circle around the pot. Release to lift the ladle.
+   Salt or a slow circle with a gentle pour or well-aimed cut earns one
+   extra star, capped at three. A plain, late meal still works.
+5. Ladle while golden or wait and check that both
+   bowls still fill. Choose Pack away. Look for the name and stars in
+   the toolbar. Select the filled flask and use it when you want to eat.
+   Try interrupting before swallowing. The meal should still be there.
+   Read the journal, cook again and turn to the variation you found.
+6. In the outing, read the recipe in the den. Open a different page first
+   and check the pot icon stays unread. Get the net at the shrine, catch a herring and light the beach fire.
+   Leave a partly cut fish on the board and leave the fire. Reload the outing and
+   return to the pot. Finish without fetching a second fish. Check for one
+   Cooking XP award. Save with the flask full and reload. Check that
+   breath is unchanged until you drink, even with all hearts full.
+
+The standalone study starts with a lit fire. In the lantern outing, light it with the tinderbox before cooking. The hands
+work at the board, and follow the jug, seasoning and ladle. Read the illustrated card
+beside the bowls. Once eaten, all three preparations double underwater
+breath for 5 minutes and use the existing Cooking XP rules.
+
+- Whole herring makes clear stock. Stamina refills 20% faster for 5 minutes.
+- Partly chopped herring makes rustic soup. It restores one heart when eaten.
+- Fully chopped herring makes hearty stew. Crawling on the surface and
+  kicking underwater spend 20% less stamina for 5 minutes.
+
+Thyme and ladling during the golden window each add ten percentage points
+or half a heart. Try each separately and together. In the outing, reload
+after eating and check that the timed bonuses retain only their remaining time and the
+soup does not heal twice.
+
 ## The stranded lantern · phases 1–4
 
 Open `scenes/prototype/first_voyage/supper_watch.tscn` and choose Run Current

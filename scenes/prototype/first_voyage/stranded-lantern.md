@@ -105,8 +105,9 @@ Clem and the hideout before adding more activities.
 - Replace the bespoke beach timer with real preparation, chopping, ingredients,
   pot and golden finish. Start with fish and water, optionally herbs. Keep
   the first attempt forgiving. Use the existing Cooking XP award once.
-  Preserve the stock's refill and underwater endurance bonus until supper.
-  Test quality variations before changing the current double endurance.
+  Pack the meal in a flask. Drinking starts five minutes of double breath.
+  Whole fish improves stamina recovery, chunks heal and fillets reduce swim
+  costs. Keep the remaining time on reload and let the twins cook again.
 - Keep the striped fish and entrance. Build a continuous flooded roof,
   a bend, light through narrow cracks and a submerged wreck chamber.
   Prevent a vertical shortcut. Separate the brass rowlock from the optional

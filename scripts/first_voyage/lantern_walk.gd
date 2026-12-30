@@ -411,6 +411,10 @@ func _local_action() -> String:
 		var fire_action := apiary.action(tinderbox, _has_part(2))
 		if not fire_action.is_empty():
 			return fire_action
+		# At the pot or the net, keep the interaction available beside Clem.
+		var cooking: String = lunch.action()
+		if not cooking.is_empty():
+			return cooking
 		if _has_part(2) and here.distance_to(apiary.global_position) < 3.0:
 			if home.finds.prompt() == "Take meadow honey":
 				return home.finds.prompt()
@@ -418,8 +422,6 @@ func _local_action() -> String:
 		if not wreck_action.is_empty():
 			return wreck_action
 		if wood.nearby():
-			if not lunch.net_taken and lunch.net_available and not lunch.action().is_empty():
-				return lunch.action()
 			if not wood.given and (_beside_clem() or wood.by_stick()):
 				return "Ask Clem for a stick" if _beside_clem() else "Pick up a fallen stick"
 			if home.finds.prompt() == "Pick the blackberries":
@@ -467,6 +469,9 @@ func _use() -> void:
 			lunch.hot = apiary.lit
 			_save()
 			return
+		if action == lunch.action():
+			_use_lunch()
+			return
 	match action:
 		"Look for the glint in the water", "Look at Gull’s Rest":
 			_watch()
@@ -482,7 +487,7 @@ func _use() -> void:
 			notes.stock_unread = true
 			notes.recipe_badge.flash()
 			_write(DayPages.LUNCH)
-			notes.tell("Gran’s fish stock. A bowl before a dive doubles your breath.")
+			notes.tell("Gran’s broth. Drink from the flask for twice the breath for 5 minutes.")
 		"Hang our chart with Clem":
 			_busy = true
 			_place(room.to_global(Vector3(-0.58, 0.02, -0.33)))
@@ -514,8 +519,6 @@ func _use() -> void:
 				await _present(&"branch")
 			else:
 				notes.tell("Make room for the stick first.")
-		"Take Tom’s net":
-			_use_lunch()
 		"Pick the blackberries", "Take meadow honey":
 			home.finds.use()
 			_save()

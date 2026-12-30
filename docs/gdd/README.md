@@ -88,6 +88,7 @@ The hands-on cooking system: crew and meals, reactions, step quality and the cho
 
 - Crew and meals
 - Cooking
+  - The fireside cooking foundation
   - Reactions
   - Quality: how well you make each step (#152)
   - The chop meter (#152)

@@ -135,6 +135,15 @@ func begin_walk() -> void:
 	wreck.setup(world, player)
 	world.add_child(lunch)
 	lunch.setup(world, player)
+	lunch.pages = days.pages
+	notes.variations = lunch.discoveries
+	lunch.all_read.connect(func() -> void: notes.stock_unread = false)
+	lunch.discovered.connect(func() -> void:
+		notes.stock_unread = true
+		notes.recipe_badge.flash())
+	lunch.drank.connect(func() -> void:
+		notes.tell("Twice the breath underwater for 5 minutes."))
+	lunch.changed.connect(_save)
 	world.add_child(wood)
 	wood.setup(world, player)
 	world.add_child(finds)
@@ -172,6 +181,13 @@ func _offer_resume() -> void:
 	_write(_opening_page())
 
 
+func _finish_lunch() -> void:
+	days.clock.resume(lunch)
+	notes.show()
+	if lunch.cooked and not lunch.simmering:
+		notes.tell("Packed in your flask. %s  Drink before diving." % InputGlyphs.name_of(&"use_tool"))
+
+
 func _shelf_view(active: bool) -> void:
 	(player.get_node(^"Model") as Node3D).visible = not active
 	_hud.visible = not active
@@ -199,7 +215,6 @@ func _stairs() -> void:
 
 
 func _afternoon() -> void:
-	lunch.set_supper(_bell or inside or morning)
 	days.clock.real_minutes_per_day = 64.0
 	if _bell or inside:
 		days.clock.pause(self)
@@ -951,6 +966,10 @@ func _use_lunch() -> void:
 	var had_net: bool = lunch.net_taken
 	var knew: bool = lunch.learned
 	var feedback: String = lunch.use()
+	if lunch.attending():
+		notes.hide()
+		days.clock.pause(lunch)
+		lunch.station.left.connect(_finish_lunch)
 	if lunch.learned and not knew:
 		notes.stock_unread = true
 		notes.recipe_badge.flash()
@@ -1193,7 +1212,7 @@ func _evening_goal() -> String:
 		return "Sea glass where the falls meet the sand"
 	if not lunch.cooked:
 		if lunch.simmering:
-			return "Share lunch when the ring turns gold"
+			return "Finish lunch by the fire"
 		if player.toolbar.has_item(&"herring"):
 			return "Lunch by the fire"
 		return lunch.fishing_goal() if lunch.net_taken else "Find the net by the shallows"
@@ -1256,8 +1275,13 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if lunch.attending():
+		return
 	if not _ready_to_play or pool.active or _sleeping or _presenting \
 			or talk.is_active() or get_tree().paused or supper.busy():
+		return
+	if not notes.page.visible and player.controls_enabled and lunch.try_drink(event):
+		get_viewport().set_input_as_handled()
 		return
 	if finds.close_up.current and event.is_pressed() and not event is InputEventMouseMotion:
 		finds.lower()
@@ -1268,6 +1292,7 @@ func _input(event: InputEvent) -> void:
 		var unseen: bool = notes.stock_unread
 		super(event)
 		if unseen and not notes.stock_unread:
+			lunch.unread.clear()
 			_save()
 
 
