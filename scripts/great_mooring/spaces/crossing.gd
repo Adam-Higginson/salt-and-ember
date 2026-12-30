@@ -14,9 +14,13 @@ const LEDGE: Vector3 = Vector3(23.4, -1, 84)
 const SURFACE: float = -3.05
 ## Waist deep, so that neither the player nor the camera goes under.
 const BED: float = -3.95
+const BLACK_WATER: Shader = preload("res://shaders/great_mooring/black_water.gdshader")
+const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
 const ROPE: Color = Color("a98a5c")
 
 var chest: TreasureChest
+## What still hangs from both ends once the bridge has gone.
+var _wreck: Node3D
 var _planks: Array[StaticBody3D] = []
 var _head_chain: StaticBody3D
 var _gate: StaticBody3D
@@ -28,7 +32,7 @@ var _wait: float = 0.0
 
 func build() -> void:
 	var rock: Cave = cave("crossing", "", false, true, [6.0, -1.0])
-	rock.swept = true
+	rock.dim = 0.85
 	hew(cave("to_crossing"), 0.1, 0.5)
 	hew(cave("pier_way"), 0.1, 0.5)
 	hew(cave("culvert"), 0.2, 0.9)
@@ -48,7 +52,7 @@ func build() -> void:
 	hewn_flight(rock, Vector3(33.25, -2.6, 83.1), Vector3(33.25, BED, 78.9), 7.4)
 	crag(rock, Vector3(25, -4.4, 82), Vector3(29.5, -3.25, 87.5))
 	crag(rock, Vector3(22, -4.4, 81.5), Vector3(25, -1, 86.5))
-	block(Vector3(29.5, SURFACE - 0.03, 84.25), Vector3(15, 0.06, 17.5), Color("0d394c"))
+	_still_water()
 	_strew(rock)
 	_edges(rock)
 	var back: Transform3D = rock.into.affine_inverse()
@@ -78,20 +82,39 @@ func build() -> void:
 	chest.afterglow = 0.25
 	chest.position = Vector3(33.6, -2.6, 90.4)
 	add_child(chest)
-	_roof_light(Vector3(33, 16.2, 86.5), Vector3(33.6, -2.4, 90.2), 0.42)
+	_roof_light(Vector3(33, 16.2, 86.5), Vector3(33.6, -2.4, 90.2), 0.6)
+	var sky: ShaderMaterial = ShaderMaterial.new()
+	sky.shader = SKY
+	sky.set_shader_parameter(&"noise",
+			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
+	sky.set_shader_parameter(&"core", Color("fff0cf"))
+	sky.set_shader_parameter(&"rim", Color("e0b27a"))
+	sky.set_shader_parameter(&"lip", Color("3a3346"))
+	var crack: QuadMesh = QuadMesh.new()
+	crack.size = Vector2(2.4, 1.8)
+	crack.material = sky
+	var hole: MeshInstance3D = MeshInstance3D.new()
+	hole.mesh = crack
+	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hole.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2),
+			rock.surface(Vector3(33, 16.5, 86.5)) + Vector3.DOWN * 0.3)
+	add_child(hole)
 	var key: SpotLight3D = SpotLight3D.new()
 	key.position = Vector3(33, 15.8, 86.5)
 	add_child(key)
 	key.look_at_from_position(key.position, Vector3(33.6, -2.6, 90.0), Vector3.RIGHT)
 	key.light_color = Color("ffe3b0")
-	key.light_energy = 34.0
+	key.light_energy = 44.0
 	key.spot_range = 26
 	key.spot_angle = 13
 	key.shadow_enabled = true
 	# Dusk up here, and next to nothing over the water: it is a long way down.
-	lamp(Vector3(30, 11.5, 82), Color("6a7cb0"), 22, 2.6)
-	lamp(Vector3(33, 0.8, 89), Color("ffdca6"), 11, 3.0)
-	lamp(Vector3(35.4, -1.6, 77), Color("4fb3b8"), 9, 1.6)
+	lamp(Vector3(30, 11.5, 82), Color("6a7cb0"), 22, 1.2)
+	lamp(Vector3(33, 0.8, 89), Color("ffdca6"), 7, 1.4)
+	lamp(Vector3(30, -1.5, 79), Color("4fb3b8"), 13, 2.6)
+	# Behind the far side, so that it stands out from the dark, and one to walk towards.
+	lamp(Vector3(33, 8, 70.5), Color("7d9ad8"), 13, 3.0)
+	_lamp(Vector3(26.9, 7.7, 75.1), 7)
 	_trickles()
 	_lamp(Vector3(22.5, 8.8, 74.4), 9)
 	_lamp(Vector3(22.5, 8.8, 86.5), 9)
@@ -114,13 +137,22 @@ func _strew(rock: Cave) -> void:
 # all of it out of the way of whoever is walking.
 func _edges(rock: Cave) -> void:
 	var back: Transform3D = rock.into.affine_inverse()
+	# Buttresses that hold the far pier up out of the water: x, y, z and half its height.
+	var turn: float = 0.0
+	for prop_up: Vector4 in [Vector4(23.2, 0.2, 75.5, 4.6), Vector4(26.4, -1.0, 75.7, 3.4),
+			Vector4(29.1, 0.8, 74.4, 4.2), Vector4(29.2, -1.2, 71.0, 3.0)]:
+		turn += 0.9
+		rock.boulder(back * Vector3(prop_up.x, prop_up.y, prop_up.z), Vector3(0.9, prop_up.w, 0.7),
+				0.35 * sin(turn), Vector2(0.06, 0.1))
+	# A lip for each of the thin falls to come over.
+	rock.boulder(back * Vector3(36.6, 11.85, 80.5), Vector3(0.8, 0.4, 0.9))
+	rock.boulder(back * Vector3(36.6, 9.35, 74.2), Vector3(0.7, 0.35, 0.8), 0.5)
+	rock.boulder(back * Vector3(33.0, 10.35, 69.4), Vector3(0.9, 0.4, 0.8), -0.3)
 	# From, to, how many, and how big.
 	var lines: Array[Array] = [
 		[Vector3(28.6, 5.55, 85.4), Vector3(28.7, 5.55, 92.6), 7, 0.6],
 		[Vector3(26.7, 5.5, 75.6), Vector3(29.0, 5.5, 75.5), 3, 0.6],
 		[Vector3(29.1, 5.5, 75.0), Vector3(29.1, 5.5, 69.6), 5, 0.65],
-		[Vector3(29.3, 2.4, 75.4), Vector3(29.2, 2.0, 69.6), 5, 1.1],
-		[Vector3(22.8, 1.6, 75.8), Vector3(28.6, 1.2, 75.8), 5, 1.0],
 		[Vector3(29.3, -2.95, 92.6), Vector3(29.4, -2.95, 83.4), 8, 0.55],
 		[Vector3(25.2, -1.35, 81.6), Vector3(22.6, -1.35, 81.4), 3, 0.5],
 		[Vector3(36.7, -2.4, 84.4), Vector3(36.6, -2.4, 91.6), 5, 0.75]]
@@ -134,6 +166,26 @@ func _edges(rock: Cave) -> void:
 			var size: float = big * (1.0 + 0.35 * sin(i * 2.9 + from.x))
 			rock.boulder(back * at + Vector3(0, 0.12 * sin(i * 3.7), 0), Vector3(size * 1.15, size * 0.75, size),
 					i * 1.7 + from.z, Vector2(0.22 * sin(i * 2.3), 0.22 * sin(i * 3.9 + from.x)))
+
+
+# Black water a long way down, and something faint and green under it.
+func _still_water() -> void:
+	var still: ShaderMaterial = ShaderMaterial.new()
+	still.shader = BLACK_WATER
+	still.set_shader_parameter(&"noise",
+			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
+	still.set_shader_parameter(&"deep", Color("04101c"))
+	still.set_shader_parameter(&"glow", Color("0a5a66"))
+	still.set_shader_parameter(&"centre", Vector2(31, 80))
+	still.set_shader_parameter(&"stir", 0.0)
+	var top: PlaneMesh = PlaneMesh.new()
+	top.size = Vector2(15, 17.5)
+	top.material = still
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = top
+	view.position = Vector3(29.5, SURFACE, 84.25)
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
 
 
 # The island leaks: thin falls down the far wall into the dark.
@@ -150,15 +202,20 @@ func _trickles() -> void:
 
 
 func _parapet(a: Vector3, b: Vector3) -> void:
-	span(a + Vector3.UP * 0.95, b + Vector3.UP * 0.95, 0.14, 0.12, OAK)
-	span(a + Vector3.UP * 0.5, b + Vector3.UP * 0.5, 0.1, 0.1, OAK)
 	var axis: Vector3 = b - a
-	var posts: int = maxi(1, roundi(axis.length() / 1.7))
-	for i: int in posts + 1:
-		# Not one of them quite upright any more.
-		var foot: Vector3 = a.lerp(b, float(i) / posts)
-		span(foot - Vector3.UP * 0.1, foot + Vector3(0.05 * sin(i * 3.7 + a.x), 1.12, 0.05 * sin(i * 2.1 + a.z)),
-				0.15, 0.15, END)
+	var turned: Basis = Basis.looking_at(axis) * Basis(Vector3.UP, PI / 2.0)
+	# The rails of the hall's walkway, in lengths short enough not to stretch them.
+	var count: int = maxi(1, roundi(axis.length() / 2.2))
+	for i: int in count:
+		var from: Vector3 = a.lerp(b, float(i) / count)
+		var to: Vector3 = a.lerp(b, float(i + 1) / count)
+		if fit(MODEL_RAIL, (from + to) * 0.5 + Vector3.UP * 0.49,
+				Vector3(from.distance_to(to) + 0.16, 1.11, 0.21), turned):
+			continue
+		span(from + Vector3.UP * 0.95, to + Vector3.UP * 0.95, 0.14, 0.12, OAK)
+		span(from + Vector3.UP * 0.5, to + Vector3.UP * 0.5, 0.1, 0.1, OAK)
+		for foot: Vector3 in [from, to]:
+			span(foot - Vector3.UP * 0.1, foot + Vector3.UP * 1.12, 0.15, 0.15, END)
 	barrier((a + b) * 0.5 + Vector3.UP, Vector3(0.14, 2, axis.length()),
 			Basis.looking_at(axis.normalized()))
 
@@ -192,9 +249,20 @@ func _bridge() -> void:
 	for foot: Vector3 in [HEAD, TAIL]:
 		for side: float in [-1.0, 1.0]:
 			var post: Vector3 = foot + Vector3(side * 1.32, 0, 0.18 if foot == HEAD else -0.18)
-			drum(post + Vector3.UP * 0.62, 0.17, 1.3, OAK)
+			drum(post + Vector3.UP * 0.62, 0.17, 1.3, END)
 			for turn: int in 4:
-				drum(post + Vector3.UP * (0.9 + turn * 0.055), 0.2, 0.05, ROPE)
+				drum(post + Vector3.UP * (0.9 + turn * 0.055), 0.185, 0.05, ROPE)
+	# What is left of it afterwards, for whoever looks up from the water.
+	_wreck = Node3D.new()
+	add_child(_wreck)
+	for foot: Vector3 in [HEAD, TAIL]:
+		var out: float = -0.25 if foot == HEAD else 0.25
+		for side: float in [-1.0, 1.0]:
+			var tie: Vector3 = foot + Vector3(side * 1.05, -0.05, out)
+			links(tie, tie + Vector3(0.1 * side, -1.9 - 0.5 * side, 0), 0.0, _wreck)
+		var hung: MeshInstance3D = chunk(_wreck, foot + Vector3(0.25, -1.15, out), Vector3(2.0, 0.1, 0.42), OAK)
+		hung.rotation = Vector3(0.2, 0.05, 1.15 if foot == HEAD else -1.05)
+	_wreck.hide()
 	_head_chain = StaticBody3D.new()
 	_head_chain.position = HEAD + Vector3(0, 0.8, 0.1)
 	var bar: BoxShape3D = BoxShape3D.new()
@@ -213,6 +281,7 @@ func restore() -> void:
 		for plank: StaticBody3D in _planks:
 			plank.queue_free()
 		_planks.clear()
+		_wreck.show()
 		_head_chain.queue_free()
 	if done("culvert"):
 		_stage = 6
@@ -286,6 +355,7 @@ func _crack() -> void:
 
 func _drop_bridge() -> void:
 	_stage = 3
+	_wreck.show()
 	say(&"bridge_falls", HEAD.lerp(TAIL, 0.5), 5.0)
 	player.camera_rig.shake(0.18, Vector3.DOWN)
 	for i: int in _planks.size():
