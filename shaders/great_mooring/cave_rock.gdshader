@@ -20,6 +20,8 @@ uniform float breadth = 3.6;
 // How much moss, and how wet.
 instance uniform float growth = 0.25;
 instance uniform float damp = 0.55;
+instance uniform float sharp = 3.0;
+instance uniform float swept = 0.0;
 
 varying vec3 world;
 varying vec3 facing;
@@ -30,7 +32,7 @@ void vertex() {
 }
 
 vec3 weigh(vec3 n) {
-	vec3 w = pow(abs(n), vec3(5.0));
+	vec3 w = pow(abs(n), vec3(sharp));
 	return w / (w.x + w.y + w.z);
 }
 
@@ -50,7 +52,8 @@ void fragment() {
 	float wash = around(stain, p * 0.6, w).g;
 	float open = COLOR.r;
 	float plane = smoothstep(0.23, 0.33, value + (open - 0.5) * 0.09);
-	vec3 paint = mix(shade, lit, plane);
+	plane = mix(plane, 0.5, COLOR.g * swept * 0.7);
+	vec3 paint = mix(shade, lit, plane) * (1.0 - 0.22 * COLOR.g * swept);
 	// Neighbouring planes lean warm and cool, as a brush would have them.
 	paint *= mix(vec3(0.86, 0.92, 1.1), vec3(1.09, 1.0, 0.9), smoothstep(0.22, 0.34, dot(far_paint, vec3(0.33))));
 	float tone = COLOR.b;
@@ -73,7 +76,7 @@ void fragment() {
 	paint = mix(paint, mix(moss_dark, moss_light, smoothstep(0.03, 0.07, tuft) * open), green);
 
 	ALBEDO = paint;
-	ROUGHNESS = mix(mix(0.92, 0.36, wet), 0.08, pool);
+	ROUGHNESS = mix(mix(0.92, 0.36, wet), mix(0.08, 0.25, swept), pool);
 	SPECULAR = mix(0.18, 0.5, max(wet, pool));
 	// The painting's own relief, from the side that shows most.
 	vec2 at = w.y > max(w.x, w.z) ? p.xz : (w.x > w.z ? p.zy : p.xy);

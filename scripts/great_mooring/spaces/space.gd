@@ -28,6 +28,8 @@ var fall_line: float = -INF
 var _rock: Cave
 
 static var _leaf: StandardMaterial3D
+## The roots that hang in the high rooms, darker than the daylight they were painted for.
+static var _bark: StandardMaterial3D
 var _bound: bool = false
 ## The camera for a look at what something here has just done.
 var look: Look = Look.new()
@@ -216,11 +218,23 @@ func trail(rock: Cave, at: Vector3, drop: float, wide: float) -> void:
 	var out: Vector3 = (rock.into.origin - hold).slide(Vector3.UP).normalized()
 	var lie: Basis = Basis.looking_at(-out)
 	# Never one alone: the longest in the middle, shorter ones either side.
+	var first: int = get_child_count()
 	for i: int in 3:
 		var share: float = [1.0, 0.62, 0.45][i]
 		var side: float = [0.0, 0.62, -0.7][i]
 		var top: Vector3 = rock.surface(hold + lie.x * wide * side + Vector3.UP * 0.2 * i)
-		moss(top + out * 0.1 + Vector3.UP * 0.3, wide * (0.6 + share * 0.4), drop * share, lie)
+		moss(top - out * 0.12 + Vector3.UP * 0.35, wide * (0.6 + share * 0.4), drop * share, lie)
+	for i: int in range(first, get_child_count()):
+		for child: Node in get_child(i).find_children("*", "MeshInstance3D", true, false):
+			var mesh: MeshInstance3D = child as MeshInstance3D
+			if _bark == null:
+				var pale: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+				if pale == null:
+					continue
+				_bark = pale.duplicate() as StandardMaterial3D
+				_bark.albedo_color = Color(0.55, 0.52, 0.5)
+				_bark.roughness = 0.95
+			mesh.material_override = _bark
 
 
 ## Ferns, each its place in island metres and how big it is.
@@ -237,7 +251,7 @@ func fern(at: Vector3, size: float) -> void:
 	if _leaf == null:
 		_leaf = StandardMaterial3D.new()
 		_leaf.vertex_color_use_as_albedo = true
-		_leaf.albedo_color = Color(0.62, 0.7, 0.5)
+		_leaf.albedo_color = Color(0.42, 0.56, 0.44)
 		_leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_leaf.roughness = 0.75
 		_leaf.metallic_specular = 0.2

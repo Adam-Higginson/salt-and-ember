@@ -28,6 +28,15 @@ var bend: float = 2.0
 var open: String = ""
 ## Heights people walk at besides the floor. The rock keeps back there too.
 var walks: PackedFloat32Array = []
+## How far along x, in the room's own metres, those heights reach. Further on the wall
+## runs down unbroken.
+var walk_ends: float = INF
+## How square a boulder is: 3 is a cushion, 7 a block.
+var square: float = 6.0
+## How sharply the painting on one side of a rock gives way to the next.
+var sharp: float = 3.0
+## Whether the floor is quiet and dark at its edges, for a room that is mostly floor.
+var swept: bool = false
 ## Doorways, as [middle, across, half width, half height].
 var doors: Array[Array] = []
 
@@ -149,23 +158,25 @@ func arch(at: Vector3, across: Vector3, wide: float, tall: float, deep: float = 
 			boulder(at + across * side * (wide + 0.2 - 0.34 * smoothstep(2.0, tall, up)) + Vector3.UP * up,
 					Vector3(fat, 1.05 + 0.2 * sin(i * 3.3 + side), deep + 0.15 * sin(i * 1.9)),
 					turn + sin(i * 4.0) * 0.35)
-	var over: int = ceili(wide * 2.0 / 0.9)
+	# A few big stones across the top, no two as wide.
+	var over: int = ceili(wide * 2.0 / 1.3)
 	for i: int in over + 1:
-		var off: float = lerpf(-wide, wide, float(i) / over)
+		var off: float = lerpf(-wide, wide, float(i) / over) + 0.2 * sin(i * 4.7)
 		var sag: float = 0.36 * pow(absf(off / wide), 3.0)
 		boulder(at + across * off + Vector3.UP * (tall + 0.12 - sag),
-				Vector3(0.72, 0.36 + 0.1 * sin(i * 3.1), deep + 0.1 * sin(i * 1.7)), turn)
+				Vector3(0.95 + 0.35 * sin(i * 2.9), 0.42 + 0.14 * sin(i * 3.1), deep + 0.15 * sin(i * 1.7)),
+				turn, Vector2(0.1 * sin(i * 3.7), 0.16 * sin(i * 5.3)))
 
 
 ## A loose boulder, sunk in whatever it lies on.
-func boulder(at: Vector3, size: Vector3, turn: float = 0.0) -> void:
-	var lie: Basis = Basis(Vector3.UP, turn)
+func boulder(at: Vector3, size: Vector3, turn: float = 0.0, tip: Vector2 = Vector2.ZERO) -> void:
+	var lie: Basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, tip.x) * Basis(Vector3.BACK, tip.y)
 	var step: float = maxf(size.x, maxf(size.y, size.z)) / 3.5
 	_box(-size, size, func(p: Vector3) -> Array:
 		var out: Vector3 = p / size
 		# Between a ball and a block.
-		var far: float = pow(pow(absf(out.x), 3.0) + pow(absf(out.y), 3.0) + pow(absf(out.z), 3.0),
-				1.0 / 3.0)
+		var far: float = pow(pow(absf(out.x), square) + pow(absf(out.y), square) + pow(absf(out.z), square),
+				1.0 / square)
 		var made: Vector3 = at + lie * (p / maxf(far, 0.01))
 		var lump: float = _lump((into * made) * 1.7)
 		made = at + (made - at) * (0.72 + 0.42 * lump)
@@ -212,6 +223,8 @@ func finish(growth: float, damp: float) -> MeshInstance3D:
 	view.material_override = material()
 	view.set_instance_shader_parameter(&"growth", growth)
 	view.set_instance_shader_parameter(&"damp", damp)
+	view.set_instance_shader_parameter(&"sharp", sharp)
+	view.set_instance_shader_parameter(&"swept", 1.0 if swept else 0.0)
 	view.transform = into
 	return view
 
@@ -255,7 +268,8 @@ func _shape(p: Vector3) -> Array:
 	if absf(p.y - low) < 0.01 and near > 0.01:
 		# Swept clean in the middle, and heaped at the foot of the wall.
 		var heap: float = smoothstep(0.75, 0.0, near) * lump * 0.42 * clear
-		return [p + Vector3.UP * (heap - 0.05 * lump), lerpf(0.75, clampf(0.3 + near * 0.35 + lump * 0.2, 0, 1), clear),
+		return [p + Vector3.UP * (heap - 0.05 * lump), lerpf(0.75, clampf(
+				(0.12 + near * 0.3 if swept else 0.3 + near * 0.35) + lump * 0.2, 0, 1), clear),
 				1.0 - smoothstep(0.02, 0.2, heap)]
 	var curve: float = minf(bend, minf(minf(half.x, half.y) * 0.7, (top - low) * 0.5))
 	var core: Vector3 = p
@@ -268,7 +282,7 @@ func _shape(p: Vector3) -> Array:
 	if spoke.length() < 0.01:
 		return [p, 0.5, 0.0]
 	var high: float = smoothstep(HEAD - 0.8, HEAD + 1.0, p.y - low)
-	for walk: float in walks:
+	for walk: float in walks if p.x < walk_ends else PackedFloat32Array():
 		var over: float = p.y - walk
 		high = minf(high, 1.0 - smoothstep(-0.9, -0.1, over) * (1.0 - smoothstep(HEAD - 0.8, HEAD + 1.0, over)))
 	var round_off: float = maxf(spoke.length() - curve, 0.0) * lerpf(0.4, 1.0, high)

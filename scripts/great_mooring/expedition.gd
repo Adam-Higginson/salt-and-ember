@@ -73,6 +73,8 @@ var finished: bool = false
 var hoist: Hoist
 var door: Door
 var _blend: float = 0.0
+## How far the air is the falls cave's own: dusk between the daylight and the door.
+var _dusk: float = 0.0
 var _action: Label
 var _title: Label
 var _title_time: float = 4.0
@@ -263,6 +265,7 @@ func _start() -> void:
 	if preview == "saved":
 		spaces["chamber"].set(&"has_looked", space == "chamber")
 	_blend = 1.0 if space in DEEP else 0.0
+	_dusk = 1.0 if space == "falls" else 0.0
 	_show_near()
 	_tint()
 	current.arrived()
@@ -289,8 +292,10 @@ func _physics_process(delta: float) -> void:
 	var deep: float = 1.0 if space in DEEP and _player.global_position.y < 0.0 else 0.0
 	_tones.breathe(delta, clampf(inverse_lerp(5.5, -9.0, _player.global_position.y), 0.0, 1.0),
 			(spaces["chamber"] as Chamber).is_hushed())
-	if not is_equal_approx(_blend, deep):
+	var dusk: float = 1.0 if space == "falls" else 0.0
+	if not is_equal_approx(_blend, deep) or not is_equal_approx(_dusk, dusk):
 		_blend = move_toward(_blend, deep, delta / 1.6)
+		_dusk = move_toward(_dusk, dusk, delta / 1.6)
 		_tint()
 	_show_near()
 	if Input.is_action_just_pressed(&"quick_load") and not checkpoint_path.is_empty():
@@ -368,7 +373,10 @@ func _tint() -> void:
 		var from: Variant = hall_air.get(key)
 		var to: Variant = deep_air.get(key)
 		_air.environment.set(key, lerp(from, to, _blend))
-	_air.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	var air: Environment = _air.environment
+	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	air.ambient_light_color = air.ambient_light_color.lerp(Color(0.45, 0.52, 0.75), _dusk)
+	air.ambient_light_energy = lerpf(air.ambient_light_energy, 0.36, _dusk)
 
 
 func finish() -> void:

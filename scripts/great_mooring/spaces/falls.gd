@@ -3,6 +3,7 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 
 signal left_for_home
 
+const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
 const MOUTH: Vector3 = Vector3(-12, 10.4, 35)
 const TOP: Vector3 = Vector3(-12, 10.4, 41)
 const FOOT: Vector3 = Vector3(-12, 6, 49.4)
@@ -10,22 +11,42 @@ const FOOT: Vector3 = Vector3(-12, 6, 49.4)
 
 func build() -> void:
 	var mouth: Cave = cave("mouth", "n")
+	# A broken lip hangs over the water, and two rocks stand in the spray.
+	var here: Transform3D = mouth.into.affine_inverse()
+	for i: int in 6:
+		mouth.boulder(here * Vector3(-14.6 + i * 1.05, 13.35 - 0.28 * absf(sin(i * 2.3)), 30.9 + 0.2 * sin(i * 4.1)),
+				Vector3(0.75 + 0.25 * sin(i * 2.9), 0.55 + 0.2 * sin(i * 3.7), 0.6), 0.4 * sin(i * 1.7),
+				Vector2(0.15, 0.2) * sin(i * 5.3))
+	mouth.boulder(here * Vector3(-14.7, 10.6, 30.9), Vector3(0.8, 0.7, 0.7), 0.5, Vector2(0.2, 0.1))
+	mouth.boulder(here * Vector3(-9.2, 10.5, 30.8), Vector3(0.6, 0.45, 0.6), 1.9, Vector2(0.1, -0.2))
 	hew(mouth, 0.85, 0.9)
-	for side: float in [-1.0, 1.0]:
-		trail(mouth, Vector3(-12 + side * 2.9, 12.6, 31.4), 2.2, 1.4)
-		trail(mouth, Vector3(-12 + side * 2.9, 12.8, 34.2), 1.4, 1.2)
-		ferns([Vector4(-12 + side * 2.6, 10.4, 31.6, 1.2), Vector4(-12 + side * 2.7, 10.4, 33.4, 0.8),
-				Vector4(-12 + side * 2.6, 10.4, 35.6, 0.9)])
+	trail(mouth, Vector3(-14.9, 12.6, 31.6), 2.3, 1.5)
+	trail(mouth, Vector3(-14.9, 12.9, 34.6), 1.5, 1.2)
+	trail(mouth, Vector3(-9.1, 12.9, 33.0), 1.6, 1.3)
+	ferns([Vector4(-14.7, 10.4, 31.5, 1.5), Vector4(-14.2, 10.4, 32.3, 0.8), Vector4(-14.8, 10.4, 33.0, 0.5),
+			Vector4(-9.3, 10.4, 34.6, 1.3), Vector4(-9.5, 10.4, 35.5, 0.6)])
 	var rock: Cave = cave("falls", "", true, true, [10.4])
+	rock.swept = true
 	crag(rock, Vector3(-14.5, 6, 37.5), Vector3(-9.5, 10.4, 41))
 	hewn_flight(rock, TOP, FOOT, 5.0)
 	_kerb(rock)
 	var back: Transform3D = rock.into.affine_inverse()
+	rock.walk_ends = (back * Vector3(-7.5, 6, 45)).x
 	rock.arch(back * Vector3(-12, 10.4, 37.7), Vector3.RIGHT, 3.0, 2.6)
+	# The pool's bank, open where the player would look into it.
+	for i: int in 13:
+		var way: float = TAU * i / 13.0
+		if absf(angle_difference(way, 2.5)) < 0.5:
+			continue
+		var size: float = 0.34 + 0.16 * sin(i * 2.7)
+		var bank: Vector3 = Vector3(-0.9 + cos(way) * 3.35, 6.0, 44.5 + sin(way) * 2.05)
+		rock.boulder(back * bank, Vector3(size * 1.7, size * 0.8, size * 1.3), way * 1.7,
+				Vector2(0.2 * sin(i * 3.3), 0.2 * sin(i * 1.9)))
 	hew(rock, 0.4, 0.8)
 	trail(rock, Vector3(3.4, 11.8, 45), 3.6, 2.0)
 	trail(rock, Vector3(-14.4, 11.5, 47), 3.2, 1.8)
-	ferns([Vector4(-9.0, 6, 41.8, 1.0), Vector4(2.9, 6, 44.4, 1.5), Vector4(2.8, 6, 48.4, 1.0),
+	ferns([Vector4(-9.0, 6, 41.8, 0.6), Vector4(2.4, 6, 43.0, 1.5), Vector4(1.6, 6, 42.2, 0.8), Vector4(-5.6, 6, 43.4, 0.7),
+			Vector4(2.8, 6, 48.4, 0.9),
 			Vector4(-14.0, 6, 50.6, 1.2), Vector4(-8.6, 6, 50.9, 0.9), Vector4(-7.6, 6, 38.2, 1.2)])
 	hew(cave("way_in"), 0.1, 0.5)
 	# Stone either side of the shutter.
@@ -33,6 +54,7 @@ func build() -> void:
 		mass(Vector3(-4 + side * 1.9, 6, 53.8), Vector3(-4 + side * 2.6, 11.5, 54.2), DARK)
 	mass(Vector3(-5.9, 10.3, 53.8), Vector3(-2.1, 11.5, 54.2), DARK)
 	_water()
+	_spring(rock)
 	_light()
 	drone(&"fall", Vector3(-12, 11.6, 31), 0.0, 34.0)
 
@@ -44,16 +66,18 @@ func _kerb(rock: Cave) -> void:
 	barrier(kerb, Vector3(0.24, 0.9, TOP.distance_to(FOOT)), slope)
 	barrier(Vector3(-9.6, 10.85, 39.2), Vector3(0.2, 0.9, 3.5))
 	var back: Transform3D = rock.into.affine_inverse()
-	for i: int in 16:
-		var at: Vector3 = Vector3(-9.9, 10.4, 37.9).lerp(Vector3(-9.9, 10.4, 41), i / 6.0) if i < 7 \
-				else TOP.lerp(FOOT, (i - 6.5) / 9.3) + Vector3(2.12, 0, 0)
-		var wide: float = 0.34 + 0.12 * sin(i * 2.3)
-		rock.boulder(back * at - Vector3.UP * 0.12, Vector3(wide, 0.4 + 0.1 * sin(i * 5.1), 0.72),
-				0.3 * sin(i * 1.9))
+	for i: int in 9:
+		var at: Vector3 = Vector3(-9.9, 10.4, 38.2).lerp(Vector3(-9.9, 10.4, 41), i / 2.6) if i < 3 \
+				else TOP.lerp(FOOT, (i - 2.6) / 6.0) + Vector3(2.12, 0, 0)
+		var big: float = [0.62, 0.34, 0.5, 0.78, 0.36, 0.58, 0.3, 0.66, 0.42][i]
+		rock.boulder(back * at - Vector3.UP * 0.1, Vector3(0.3 + big * 0.35, big, 0.55 + big * 0.5),
+				0.5 * sin(i * 1.9), Vector2(0.28 * sin(i * 2.7), 0.24 * sin(i * 4.1)))
 	# Fallen from the roof, out of the way of the walk to the shutter.
-	for fallen: Vector4 in [Vector4(1.2, 47.6, 1.1, 0.4), Vector4(2.4, 46.4, 1.6, 2.0),
+	for fallen: Vector4 in [Vector4(1.0, 47.4, 1.0, 0.4), Vector4(2.6, 46.6, 1.6, 2.0),
+			Vector4(-4.9, 42.4, 0.8, 0.7),
 			Vector4(-6.6, 39.4, 1.2, 1.1), Vector4(2.6, 49.2, 0.8, 0.9)]:
-		rock.boulder(back * Vector3(fallen.x, 6.1, fallen.y), Vector3(1.0, 0.8, 0.9) * fallen.z, fallen.w)
+		rock.boulder(back * Vector3(fallen.x, 6.1, fallen.y), Vector3(1.0, 0.8, 0.9) * fallen.z, fallen.w,
+				Vector2(0.2, 0.25) * sin(fallen.w * 7.0))
 		barrier(Vector3(fallen.x, 6.4, fallen.y), Vector3(1.5, 1.2, 1.4) * fallen.z)
 
 
@@ -63,6 +87,50 @@ func _water() -> void:
 	var fall: Waterfall = Waterfall.new()
 	add_child(fall)
 	fall.build([Vector2(-12, 30.5), Vector2(-12, 30.1), Vector2(-12, 29.6)], 14.2, 4.6, 3.3, 7)
+
+
+# The stream finds its way in: a thread of it down the far wall into a pool, under a
+# crack in the roof. The first thing you see from the top of the stair.
+func _spring(rock: Cave) -> void:
+	var fall: Waterfall = Waterfall.new()
+	add_child(fall)
+	fall.build([Vector2(2.7, 44.6), Vector2(1.9, 44.6), Vector2(1.1, 44.6)], 11.2, 5.2, 0.7, 11)
+	var pool: CylinderMesh = CylinderMesh.new()
+	pool.top_radius = 1.0
+	pool.bottom_radius = 1.0
+	pool.height = 0.02
+	pool.radial_segments = 28
+	pool.material = coating(Color("0c445b"))
+	var water: MeshInstance3D = MeshInstance3D.new()
+	water.mesh = pool
+	water.transform = Transform3D(Basis.from_scale(Vector3(3.3, 1, 2.0)), Vector3(-0.9, 6.09, 44.5))
+	add_child(water)
+	drone(&"channel", Vector3(1, 6.4, 44.6), -12.0, 14.0)
+	var crack: Vector3 = rock.into.affine_inverse() * Vector3(-0.5, 20, 42.6)
+	var roof: Vector3 = rock.surface(rock.into * crack) + Vector3.DOWN * 0.3
+	var sky: ShaderMaterial = ShaderMaterial.new()
+	sky.shader = SKY
+	sky.set_shader_parameter(&"noise", (Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
+	sky.set_shader_parameter(&"core", Color("dff2ff"))
+	sky.set_shader_parameter(&"rim", Color("8fb6dc"))
+	sky.set_shader_parameter(&"lip", Color("2b3650"))
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(2.6, 1.9)
+	quad.material = sky
+	var hole: MeshInstance3D = MeshInstance3D.new()
+	hole.mesh = quad
+	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hole.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), roof)
+	add_child(hole)
+	var foot: Vector3 = Vector3(-1.4, 6, 44.8)
+	_roof_light(roof, foot, 0.5)
+	var ray: SpotLight3D = SpotLight3D.new()
+	add_child(ray)
+	ray.look_at_from_position(roof, foot, Vector3.BACK)
+	ray.light_color = Color("bfe6f0")
+	ray.light_energy = 9.0
+	ray.spot_range = 11.0
+	ray.spot_angle = 26.0
 
 
 func _light() -> void:
@@ -75,9 +143,13 @@ func _light() -> void:
 	sun.spot_angle = 24.0
 	sun.shadow_enabled = true
 	lamp(Vector3(-12, 12.0, 31.6), Color("bfe9f2"), 9, 2.2)
-	lamp(Vector3(-3, 10.4, 43), Color("b0abc0"), 16, 2.6)
-	_lamp(Vector3(-1.6, 8.6, 51.1), 9)
-	_lamp(Vector3(-6.4, 8.6, 51.1), 9)
+	lamp(Vector3(-4, 10.0, 43), Color("5a6c9c"), 16, 1.7)
+	# On the jambs, clear of the shutter as it goes up.
+	for side: float in [-1.0, 1.0]:
+		var at: Vector3 = Vector3(-4 + side * 2.9, 8.5, 50.8)
+		_lamp(at, 9)
+		block(at + Vector3(0, 0.62, 0.4), Vector3(0.09, 0.09, 1.0), IRON)
+		block(at + Vector3(0, 0.52, 0), Vector3(0.04, 0.2, 0.04), IRON)
 
 
 func tick(_delta: float) -> void:

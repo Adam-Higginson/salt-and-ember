@@ -354,7 +354,7 @@ func hooked(caught: HookCatch) -> void:
 						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
 						.tween_property(_teeth, "position:y", LOOSE, 0.45).set_delay(0.9)
 				get_tree().create_timer(0.9, false, true).timeout.connect(
-						say.bind(&"teeth_rise", SPOUT, 0.0, 1.5))
+						say.bind(&"teeth_rise", SPOUT, 6.0, 1.5))
 
 
 func _aim(at: Vector3) -> void:
@@ -430,4 +430,4 @@ func _clear() -> void:
 	opening.tween_property(_teeth, "position:y", 4.2, LIFT_TIME)
 	say(&"teeth_rise", SPOUT, 8.0)
 	get_tree().create_timer(LIFT_TIME, false, true).timeout.connect(knock.bind(
-			preload("res://assets/audio/combat/impactMetal_heavy_001.ogg"), SPOUT, 3.0, 0.5))
+			preload("res://assets/audio/combat/impactMetal_heavy_001.ogg"), SPOUT, 9.0, 0.5))

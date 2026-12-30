@@ -46,7 +46,8 @@ func _ready() -> void:
 ## One turn of the windlass. Each is lower and heavier than the last.
 func haul(turn: int) -> void:
 	_play(_run, -5.0 + turn, 0.92 - 0.09 * turn)
-	_play(_groan, -5.0 + 2.0 * turn, 1.02 - 0.08 * turn)
+	# The last turn is the heaviest by some way.
+	_play(_groan, -5.0 + 2.0 * turn + (3.0 if turn == 3 else 0.0), 1.02 - 0.08 * turn)
 	_play(GRIT, -13.0, 0.8)
 
 
@@ -72,14 +73,15 @@ func slam() -> void:
 ## Something below takes hold of the other end.
 func answer() -> void:
 	_play(RUMBLE, 5.0, 0.62)
-	_play(_part, 10.0, 0.7)
+	# Its first real crack is a while in, and it belongs with the light in the link.
+	_play(_part, 10.0, 0.7, global_position, 2.2)
 	_play(IRON_LOW, 6.0, 0.6)
 	_play(Sounds.clip(&"chain_wakes"), 9.0, 0.9, global_position, 0.4)
 
 
 ## Far up in the dark the first link shifts, as someone small looks up at it.
 func stir() -> void:
-	_play(_groan, -9.0, 0.7, global_position + Vector3.UP * 14.0)
+	_play(_groan, 3.0, 0.7, global_position + Vector3.UP * 14.0, 0.5)
 
 
 func settle() -> void:

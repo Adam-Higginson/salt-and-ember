@@ -149,6 +149,8 @@ func build() -> void:
 func _shaft_rock() -> void:
 	_beams()
 	var rock: Cave = Cave.new()
+	rock.square = 3.0
+	rock.sharp = 5.0
 	rock.into = Transform3D(Basis.IDENTITY, Vector3(10, 0, 2))
 	# From the top down, so that it is the outside of it which is rock.
 	rock.turned(PackedVector2Array([Vector2(5.0, 26), Vector2(4.2, 15), Vector2(3.6, 8),
@@ -180,6 +182,8 @@ func _shaft_rock() -> void:
 # The hole in the roof goes through something: broken rock round it, and roots.
 func _roof_break() -> void:
 	var rock: Cave = Cave.new()
+	rock.square = 3.0
+	rock.sharp = 5.0
 	var hole: Transform3D = ($Light/Hole as Node3D).transform.orthonormalized()
 	for i: int in 13:
 		var way: float = TAU * i / 13.0 + 0.2 * sin(i * 3.1)

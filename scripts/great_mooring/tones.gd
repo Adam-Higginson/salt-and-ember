@@ -66,7 +66,7 @@ func _exit_tree() -> void:
 func breathe(delta: float, deep: float, hushed: bool) -> void:
 	# The lower, the bigger the rock sounds.
 	_echo.room_size = lerpf(0.72, 0.9, deep)
-	_echo.wet = lerpf(0.18, 0.28, deep)
+	_echo.wet = 0.08 if hushed else lerpf(0.18, 0.28, deep)
 	for title: StringName in _layers:
 		var levels: Vector2 = LEVELS[title]
 		var goal: float = SILENT if hushed else linear_to_db(
