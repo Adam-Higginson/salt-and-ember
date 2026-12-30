@@ -883,8 +883,8 @@ func _clear() -> void:
 	var grinds: AudioStreamPlayer3D = say(&"teeth_rise", SPOUT, 8.0)
 	# It lets up as they top out, so that the pawl has a gap to drop into.
 	var eases: Tween = grinds.create_tween()
-	eases.tween_interval(LIFT_TIME - 0.6)
-	eases.tween_property(grinds, "volume_db", -16.0, 0.3)
+	eases.tween_interval(LIFT_TIME - 0.8)
+	eases.tween_property(grinds, "volume_db", -22.0, 0.3)
 	# Home on the pawl, and the rock takes the weight.
 	get_tree().create_timer(LIFT_TIME, false, true).timeout.connect(
 			say.bind(&"stone_plate", SPOUT, 5.0, 0.7))

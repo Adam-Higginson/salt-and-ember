@@ -465,7 +465,7 @@ func is_together() -> bool:
 
 
 # Dimmer than the island's own falls, which stand in daylight.
-func _spill(way: PackedVector2Array, from: float, to: float, half_width: float) -> void:
+func _spill(way: PackedVector2Array, from: float, to: float, half_width: float) -> Waterfall:
 	var fall: Waterfall = Waterfall.new()
 	_stream.add_child(fall)
 	fall.build(way, from, from - to, half_width, 71)
@@ -484,6 +484,7 @@ func _spill(way: PackedVector2Array, from: float, to: float, half_width: float) 
 	damp.set_shader_parameter(&"own_light", 0.02)
 	damp.set_shader_parameter(&"boil", 0.4)
 	mist.material_override = damp
+	return fall
 
 
 # 0 is asleep and 1 awake.
@@ -558,8 +559,9 @@ func _feed_wheel() -> void:
 	for step: Vector2 in [Vector2(10.2, 0.2), Vector2(9.8, 0.7), Vector2(9.4, 1.2)]:
 		var at: Vector3 = on_wheel(Vector3(step.x, 0, step.y))
 		over.append(Vector2(at.x, at.z))
-	_spill(over, 13.2, RIM, 0.7)
-	_spill(over, RIM + 1.1, POOL_TOP, 0.45)
+	# One sheet from top to bottom: only the spray of the short one shows, off the rim.
+	(_spill(over, 13.2, RIM, 0.7).get_node(^"Curtains") as Node3D).hide()
+	_spill(over, 13.2, POOL_TOP, 0.6)
 	# Off the end of the flume in a torn sheet.
 	var on: Vector3 = (to - from).slide(Vector3.UP).normalized()
 	var off: PackedVector2Array = []

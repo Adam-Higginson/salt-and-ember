@@ -73,7 +73,7 @@ func build() -> void:
 	var drain: Cave = cave("culvert")
 	drain.swept = true
 	var into: Transform3D = drain.into.affine_inverse()
-	for lump: Array in [[Vector3(20.6, -0.5, 82.5), Vector3(0.9, 0.95, 0.45), 0.2], [Vector3(18.7, 0.7, 85.6), Vector3(1.1, 0.9, 0.5), 1.1],
+	for lump: Array in [[Vector3(20.6, -0.5, 82.5), Vector3(0.9, 0.95, 0.45), 0.2], [Vector3(18.7, -0.45, 85.65), Vector3(1.15, 1.0, 0.5), 0.2],
 			[Vector3(15.4, -0.4, 82.45), Vector3(0.8, 1.2, 0.45), 2.0], [Vector3(14.2, 0.2, 85.6), Vector3(0.9, 1.3, 0.5), 0.6],
 			[Vector3(19.4, 1.95, 84.4), Vector3(0.9, 0.42, 0.8), 2.6], [Vector3(16.2, 1.95, 83.5), Vector3(1.0, 0.45, 0.8), 0.9]]:
 		var lies: Vector3 = lump[0]
@@ -128,7 +128,15 @@ func build() -> void:
 		var turned: float = lump[2]
 		var tipped: Vector2 = lump[3]
 		rock.boulder(back * middle, size, turned, tipped)
-	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
+	# Clem's way back: big stones one on another from the floor, and a few across the top.
+	for side: float in [-1.0, 1.0]:
+		for i: int in 5:
+			rock.boulder(back * Vector3(21.95 + 0.1 * sin(i * 2.3 + side), 6.35 + i * 0.9, 72.0 + side * (2.12 + 0.08 * sin(i * 3.1 + side))),
+					Vector3(0.75, 0.85 + 0.1 * sin(i * 1.7), 0.62 + 0.08 * sin(i * 2.9 + side)),
+					sin(i * 4.0 + side) * 0.4, Vector2(0.1 * sin(i * 2.2), 0.1 * sin(i * 3.4)))
+	for i: int in 4:
+		rock.boulder(back * Vector3(22.15, 10.1 + 0.08 * sin(i * 2.6), 70.35 + i * 1.1),
+				Vector3(0.95, 0.72, 0.98), sin(i * 3.7) * 0.25, Vector2(0.08 * sin(i * 3.0), 0.0))
 	# Not so wet that the runs down it smear the big face by the way in.
 	hew(rock, 0.35, 0.22)
 	_walls = get_child(-1) as MeshInstance3D
@@ -192,7 +200,7 @@ func build() -> void:
 	lamp(Vector3(35.0, 1.5, 80.8), Color("6fc3e0"), 11, 3.2)
 	(get_child(-1) as OmniLight3D).light_volumetric_fog_energy = 3.0
 	_lamp(Vector3(26.9, 7.7, 75.1), 7)
-	_lamp(Vector3(22.5, 8.8, 74.4), 9)
+	_lamp(Vector3(22.95, 8.8, 74.75), 9)
 	_lamp(Vector3(22.5, 8.8, 86.5), 9)
 	_lamp(Vector3(17.3, 0.95, 82.95), 6)
 	# The way on from the pool, warm where all else down there is cold.
