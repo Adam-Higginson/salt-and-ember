@@ -24,38 +24,39 @@ const GRIP: float = 0.017
 const STAND: float = 0.5
 const BAR_GOES: float = 0.30
 const BAR_LANDS: float = 0.767
-const PULLED: float = 1.4
+const PULLED: float = 1.5
 ## Where in the pull the bar is still and can be held for as long as it takes.
 const HOLD_AT: float = 26.0 / 30.0
 ## The capstan: how far out its posts are, how far behind one they push from, one turn.
 const OUT: float = 0.92
-const BEHIND: float = 0.71
+const BEHIND: float = 0.87
 const NOTCH: float = PI / 3.0
 const CATCH: float = 1.0 / 3.0
 const TURNED: float = 1.0
 const LETS_GO: float = 34.0 / 30.0
-const HEAVED: float = 1.5
+const HEAVED: float = 1.6
 ## A wheel: how far ahead its rim is, how high its middle, how big round.
 const RIM: float = 0.40
 const HUB: float = 0.90
 const WIDE: float = 0.30
 const WHEEL_GOES: float = 0.30
 const WHEEL_LANDS: float = 1.70
-const WHEELED: float = 2.1
+const WHEELED: float = 2.25
 ## How far round it has gone, in degrees, by the seconds: the two hands take turns.
 const WHEEL: Array[Vector2] = [Vector2(0.30, 0), Vector2(0.66, 62), Vector2(0.90, 76),
 	Vector2(1.14, 105), Vector2(1.60, 177), Vector2(1.70, 180)]
-## How far each gives when it won't move, by the seconds. The lever's is in radians.
-const TUG_GIVES: Array[Vector2] = [Vector2(0.30, 0), Vector2(0.46, 0.085),
-	Vector2(0.64, 0.01), Vector2(0.78, 0.12), Vector2(0.92, 0.105), Vector2(1.04, 0)]
+## How far each gives when it won't move, by the seconds. The lever's is in radians: it has
+## slack in it, and then it jams.
+const TUG_GIVES: Array[Vector2] = [Vector2(0.32, 0), Vector2(0.52, 0.22),
+	Vector2(0.70, 0.07), Vector2(0.90, 0.40), Vector2(1.10, 0.37), Vector2(1.26, 0)]
 const SLIP_GIVES: Array[Vector2] = [Vector2(CATCH, 0), Vector2(0.44, 2.6), Vector2(0.80, 2.2),
 	Vector2(0.96, 0)]
-const WHEEL_GIVES: Array[Vector2] = [Vector2(0.30, 0), Vector2(0.46, 7),
-	Vector2(0.64, 1), Vector2(0.78, 9), Vector2(0.90, 7), Vector2(1.02, 0)]
+const WHEEL_GIVES: Array[Vector2] = [Vector2(0.30, 0), Vector2(0.48, 7),
+	Vector2(0.68, 0), Vector2(0.86, 10), Vector2(1.04, 8), Vector2(1.18, 0)]
 ## When each of those is over, and when the hands are off it and they may walk away.
-const TUGGED: Vector2 = Vector2(1.5, 1.14)
-const SLIPPED: Vector2 = Vector2(1.75, 1.26)
-const STUCK: Vector2 = Vector2(1.5, 1.14)
+const TUGGED: Vector2 = Vector2(1.9, 1.42)
+const SLIPPED: Vector2 = Vector2(1.8, 1.38)
+const STUCK: Vector2 = Vector2(1.75, 1.42)
 ## The quickest they walk up to a machine, in metres a second, and what getting going and
 ## stopping add to the time it takes.
 const PACE: float = 2.4
@@ -65,6 +66,8 @@ const STOPS: float = 0.16
 const EARLY: float = 0.1
 ## Near enough to take hold while the feet are still settling.
 const CLOSE: float = 0.18
+## How far Clem may still have to turn, in radians, and reach for it meanwhile.
+const TURNING: float = 0.75
 const MISSED: float = 0.1
 
 ## Who this is, and the looks that may borrow the player's camera and controls meanwhile.
@@ -295,14 +298,14 @@ func _physics_process(delta: float) -> void:
 			if _time >= HOLD_AT and _keeps.is_valid() and not _bare:
 				_keeping = true
 				_play(HOLD, &"loop", 0.0, 0.12)
-			elif _is_over(PULLED, BAR_LANDS + 0.1, 1.03):
+			elif _is_over(PULLED, BAR_LANDS + 0.1, 1.08):
 				_finish()
 		Job.WHEEL:
 			_show_at(_time, delta)
 			_iron.rotation.z = _turned_from - wheeled(_time)
 			_tell(WHEEL_GOES, 0, _moves)
 			_tell(WHEEL_LANDS, 1, _lands)
-			if _is_over(WHEELED, WHEEL_LANDS, 1.84):
+			if _is_over(WHEELED, WHEEL_LANDS, 1.92):
 				_finish()
 		Job.TURN:
 			_heave(delta)
@@ -365,7 +368,7 @@ func _heave(delta: float) -> void:
 		_time = CATCH + maxf(0.0, _time - TURNED)
 		_told = 1
 		_moves.call(0.0)
-	elif _time >= (TURNED if _bare else HEAVED) or _time > LETS_GO + 0.1 and _is_leaving():
+	elif _time >= (TURNED if _bare else HEAVED) or _time > LETS_GO + 0.18 and _is_leaving():
 		_finish()
 
 
@@ -495,7 +498,7 @@ func _step(delta: float) -> void:
 			break
 	_move_to(goal, delta)
 	var crew: Crewmate = person as Crewmate
-	if _time < ends - EARLY or crew and not crew.has_turned(0.08) and _time < ends + 1.0:
+	if _time < ends - EARLY or crew and not crew.has_turned(TURNING) and _time < ends + 1.0:
 		return
 	_stepping = false
 	if _flat(_stand() - person.global_position).length() > MISSED:
