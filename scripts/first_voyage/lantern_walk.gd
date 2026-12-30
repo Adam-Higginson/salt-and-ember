@@ -661,7 +661,12 @@ func _bearing(target: Vector3) -> String:
 	var ahead := Vector3(forward.x, 0, forward.y)
 	var angle := ahead.signed_angle_to(offset.slide(Vector3.UP), Vector3.UP)
 	var arrow := "↑" if absf(angle) < 0.17 else ("←" if angle > 0 else "→")
-	return "   %s %d m" % [arrow, roundi(offset.length())]
+	# Only count down to a named landing. Bends around the cliffs
+	# just steer the bow, so the distance never resets at a turn.
+	if target == POINT or target == OUTER_BANK or (_homeward and target == BEACH_MOUTH):
+		return "   " + arrow
+	var landing := DayRowing.WEST if _homeward else DayRowing.ISLAND_BERTH
+	return "   %s %d m" % [arrow, roundi(landing.distance_to(rowing.boat.global_position))]
 
 
 func _course() -> String:
