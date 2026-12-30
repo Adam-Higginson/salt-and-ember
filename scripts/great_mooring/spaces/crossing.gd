@@ -77,7 +77,7 @@ func build() -> void:
 	_still_water()
 	_strew(rock)
 	_edges(rock)
-	_on_the_steps(rock)
+	_heaps(rock)
 	_trickles(rock)
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.arch(back * Vector3(22.2, 6, 88.9), Vector3.BACK, 2.0, 4.3)
@@ -95,17 +95,16 @@ func build() -> void:
 		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.15, 0.75, 0.9) * lump.w,
 				lump.x * 7.0, Vector2(0.2, 0.15))
 	# Where it has split: broken lumps, no two alike, that stand a hand's breadth out of the face.
-	for lump: Array in [[Vector3(22.72, 7.62, 86.88), Vector3(0.34, 0.27, 0.3), 0.5, Vector2(0.36, -0.3)],
-			[Vector3(22.2, 7.84, 86.86), Vector3(0.44, 0.36, 0.28), 1.7, Vector2(-0.28, 0.4)],
+	for lump: Array in [[Vector3(22.72, 7.62, 86.81), Vector3(0.34, 0.27, 0.3), 0.5, Vector2(0.36, -0.3)],
+			[Vector3(22.2, 7.84, 86.78), Vector3(0.44, 0.36, 0.28), 1.7, Vector2(-0.28, 0.4)],
 			[Vector3(21.72, 7.58, 86.84), Vector3(0.26, 0.42, 0.3), 2.9, Vector2(0.3, 0.27)],
-			[Vector3(22.0, 9.0, 86.82), Vector3(0.38, 0.5, 0.28), 0.9, Vector2(-0.4, -0.26)],
+			[Vector3(22.0, 9.0, 86.74), Vector3(0.38, 0.5, 0.28), 0.9, Vector2(-0.4, -0.26)],
 			[Vector3(21.55, 9.28, 86.8), Vector3(0.3, 0.26, 0.26), 2.1, Vector2(0.26, 0.42)]]:
 		var middle: Vector3 = lump[0]
 		var size: Vector3 = lump[1]
 		var turned: float = lump[2]
 		var tipped: Vector2 = lump[3]
 		rock.boulder(back * middle, size, turned, tipped)
-	trail(rock, Vector3(21.9, 8.75, 87.1), 1.1, 0.7)
 	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
 	# Not so wet that the runs down it smear the big face by the way in.
 	hew(rock, 0.35, 0.22)
@@ -203,8 +202,6 @@ func _edges(rock: Cave) -> void:
 		[Vector3(36.7, -2.4, 84.4), Vector3(36.6, -2.4, 91.6), 5, 0.75],
 		# The steps up to the grapple's ledge, seen from low down in the pool.
 		[Vector3(25.4, -3.4, 82.0), Vector3(29.3, -3.4, 82.05), 6, 0.36],
-		[Vector3(22.4, -1.15, 81.5), Vector3(24.95, -1.15, 81.55), 4, 0.42],
-		[Vector3(25.0, -1.2, 82.6), Vector3(25.05, -1.2, 86.0), 4, 0.36],
 		[Vector3(29.5, -2.85, 83.0), Vector3(29.45, -4.0, 79.2), 7, 0.38]]
 	for line: Array in lines:
 		var from: Vector3 = line[0]
@@ -218,15 +215,21 @@ func _edges(rock: Cave) -> void:
 					i * 1.7 + from.z, Vector2(0.22 * sin(i * 2.3), 0.22 * sin(i * 3.9 + from.x)))
 
 
-# Fallen stones on the ends of the steps, well to the side of whoever climbs them.
-func _on_the_steps(rock: Cave) -> void:
+# Fallen stones beside the steps, clear of whoever climbs them, and two heaps on the grapple's
+# ledge: a big one with a small one against it, and a long bare gap between.
+func _heaps(rock: Cave) -> void:
 	var back: Transform3D = rock.into.affine_inverse()
-	for stone: Vector4 in [Vector4(30.9, 82.2, 0.3, 0.4), Vector4(30.0, 81.4, 0.46, 1.9),
-			Vector4(31.2, 80.75, 0.24, 2.7), Vector4(30.2, 80.1, 0.36, 0.9), Vector4(31.0, 79.4, 0.32, 3.6),
-			Vector4(29.8, 78.9, 0.42, 2.2), Vector4(36.3, 81.6, 0.42, 1.2), Vector4(35.7, 80.0, 0.34, 2.9)]:
-		var high: float = lerpf(BED, -2.6, clampf((stone.y - 78.9) / 4.2, 0.0, 1.0))
-		rock.boulder(back * Vector3(stone.x, high, stone.y), Vector3(1.2, 0.72, 0.95) * stone.z, stone.w,
-				Vector2(0.3 * sin(stone.w * 3.0), 0.25 * cos(stone.w * 2.0)))
+	for heap: Array in [[Vector3(28.95, -3.1, 82.3), 0.62], [Vector3(29.05, -3.7, 81.2), 0.5],
+			[Vector3(28.75, -3.9, 79.7), 0.68], [Vector3(29.2, -4.05, 78.8), 0.34],
+			[Vector3(37.2, -3.2, 81.4), 0.4],
+			[Vector3(24.85, -1.3, 82.05), 0.62], [Vector3(25.0, -1.22, 82.85), 0.27],
+			[Vector3(24.95, -1.28, 86.0), 0.46], [Vector3(25.05, -1.2, 85.45), 0.2],
+			[Vector3(22.7, -1.35, 81.5), 0.55]]:
+		var at: Vector3 = heap[0]
+		var size: float = heap[1]
+		var turn: float = at.x * 5.0 + at.z * 3.0
+		rock.boulder(back * at, Vector3(1.2, 0.8, 0.9) * size, turn,
+				Vector2(0.35 * sin(turn), 0.3 * cos(turn * 1.7)))
 
 
 # Black water a long way down, and something faint and green under it.
