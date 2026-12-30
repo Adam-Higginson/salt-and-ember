@@ -27,6 +27,8 @@ var fall_line: float = -INF
 ## Set while a cave is being cut: the plain room goes to it.
 var _rock: Cave
 
+const OLD_BRASS: Color = Color("8a6a36")
+
 static var _leaf: StandardMaterial3D
 ## The roots that hang in the high rooms, darker than the daylight they were painted for.
 static var _bark: StandardMaterial3D
@@ -235,6 +237,31 @@ func trail(rock: Cave, at: Vector3, drop: float, wide: float) -> void:
 				_bark.albedo_color = Color(0.55, 0.52, 0.5)
 				_bark.roughness = 0.95
 			mesh.material_override = _bark
+
+
+## An old brass chain from [param a] to [param b], hanging by [param sag] in the middle.
+## Duller than the rings: bright gold is only for what can be hooked.
+func links(a: Vector3, b: Vector3, sag: float = 0.0, holder: Node3D = self) -> void:
+	var link: TorusMesh = TorusMesh.new()
+	link.inner_radius = 0.045
+	link.outer_radius = 0.085
+	link.rings = 10
+	link.ring_segments = 6
+	link.material = Finish.surface(OLD_BRASS, false)
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = link
+	many.instance_count = maxi(1, ceili(a.distance_to(b) / 0.25))
+	for i: int in many.instance_count:
+		var t: float = (i + 0.5) / many.instance_count
+		var at: Vector3 = a.lerp(b, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t)
+		var way: Vector3 = (b - a + Vector3.DOWN * sag * 4.0 * (1.0 - 2.0 * t)).normalized()
+		var up: Vector3 = Vector3.UP if absf(way.y) < 0.98 else Vector3.RIGHT
+		var lie: Basis = Basis.looking_at(way, up) * Basis(Vector3.BACK, PI / 2 * (i % 2))
+		many.set_instance_transform(i, Transform3D(lie * Basis.from_scale(Vector3(1, 1, 1.9)), at))
+	var view: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	view.multimesh = many
+	holder.add_child(view)
 
 
 ## Ferns, each its place in island metres and how big it is.

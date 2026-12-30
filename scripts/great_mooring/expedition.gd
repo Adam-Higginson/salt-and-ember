@@ -290,6 +290,9 @@ func _physics_process(delta: float) -> void:
 	_return.bottom = DEPTHS[space]
 	_splash()
 	var deep: float = 1.0 if space in DEEP and _player.global_position.y < 0.0 else 0.0
+	if space == "mill" and _player.global_position.y < 3.0:
+		# Down in the well, half way to the air of the caves.
+		deep = 0.5
 	_tones.breathe(delta, clampf(inverse_lerp(5.5, -9.0, _player.global_position.y), 0.0, 1.0),
 			(spaces["chamber"] as Chamber).is_hushed())
 	var dusk: float = 1.0 if space == "falls" else 0.0

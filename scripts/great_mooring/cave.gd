@@ -37,6 +37,8 @@ var square: float = 6.0
 var sharp: float = 3.0
 ## Whether the floor is quiet and dark at its edges, for a room that is mostly floor.
 var swept: bool = false
+## Below 1, darker than the rest of the rock, so that it stays behind what matters more.
+var dim: float = 1.0
 ## Doorways, as [middle, across, half width, half height].
 var doors: Array[Array] = []
 
@@ -224,6 +226,7 @@ func finish(growth: float, damp: float) -> MeshInstance3D:
 	view.set_instance_shader_parameter(&"growth", growth)
 	view.set_instance_shader_parameter(&"damp", damp)
 	view.set_instance_shader_parameter(&"sharp", sharp)
+	view.set_instance_shader_parameter(&"dim", dim)
 	view.set_instance_shader_parameter(&"swept", 1.0 if swept else 0.0)
 	view.transform = into
 	return view

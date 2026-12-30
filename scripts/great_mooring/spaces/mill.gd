@@ -37,6 +37,8 @@ const LOFT: Vector3 = Vector3(15, 5.5, 3.2)
 const LOFT_RING: Vector3 = Vector3(13.2, 7.9, 3.2)
 const LOFT_LANDING: Vector3 = Vector3(14.5, 5.5, 3.2)
 const LOFT_LEVER: Vector3 = Vector3(16.3, 5.5, 3.2)
+## The well has been under water for longer than anybody remembers.
+const PAVING: Color = Color("333c4a")
 const POOL: Vector2 = Vector2(11.5, 6.3)
 ## Where the lanterns hang over the walkway, in the order they catch: from the hoist round
 ## to the way out.
@@ -63,6 +65,9 @@ var _clem_goal: float = INF
 var _was_culvert: bool = false
 var _gallery: OmniLight3D
 var _is_lit: bool = false
+## Each light that wakes with the wheel: how bright before, and after.
+var _sleepers: Dictionary[Node, Vector2] = {}
+var _shaft: ShaderMaterial
 
 
 func build() -> void:
@@ -72,9 +77,13 @@ func build() -> void:
 	_pool = hall.get_node(^"Masonry/MillPool") as Sea
 	_gallery = hall.get_node(^"GalleryLight") as OmniLight3D
 	_gallery.light_color = Color("a79fc6")
-	_gallery.light_energy = 1.6
-	(hall.get_node(^"WheelFill") as OmniLight3D).light_energy = 3.6
-	(hall.get_node(^"Pool") as OmniLight3D).light_energy = 0.9
+	_sleepers = {_gallery: Vector2(0.8, 1.6), hall.get_node(^"WheelFill"): Vector2(1.0, 3.6),
+			hall.get_node(^"Daylight"): Vector2(22, 49), hall.get_node(^"Rim"): Vector2(3, 8)}
+	_shaft = (hall.get_node(^"Shaft") as MeshInstance3D).get_active_material(0) as ShaderMaterial
+	var under: OmniLight3D = hall.get_node(^"Pool") as OmniLight3D
+	under.light_color = Color("3f7f8c")
+	under.light_energy = 0.7
+	under.light_specular = 0.0
 	hew(cave("to_sluices"), 0.1, 0.5)
 	ring_wall(22.0, -3.8, 14.3, 1.6, 48, STONE, [
 		Vector4(0, 2.6, 0, 5.4), Vector4(SLUICE_WAY, 2.0, 0, 4.4),
@@ -115,15 +124,20 @@ func _roof() -> void:
 	rock.turned([Vector2(16.55, LOW - 0.1), Vector2(16.6, -5.0), Vector2(17.2, -3.9)], 0.75, [
 			Vector4(CULVERT_WAY, 1.6, LOW - 0.2, -4.0), Vector4(STAIR_WAY, 1.35, LOW - 0.2, -4.0),
 			Vector4(HOIST_WAY, 1.8, LOW - 0.2, -3.4)])
-	# Bedrock pushing through the masonry between the doors: angle, and how high.
+	# Bedrock pushing through the masonry between the doors: angle, and how high. It is kept
+	# dark, or it is the first thing anybody looks at.
+	var bed: Cave = Cave.new()
+	bed.dim = 0.55
 	for spot: Vector2 in [Vector2(0.39, 2.6), Vector2(1.28, 3.6), Vector2(2.4, 4.4),
 			Vector2(3.0, 3.0), Vector2(-2.5, 4.6), Vector2(-1.44, 2.8), Vector2(-0.5, 4.0)]:
-		for i: int in 7:
-			var up: float = spot.y * 1.45 * (1.0 - absf(i - 3) * 0.24)
-			var way: float = spot.x + 0.075 * (i - 3)
-			var at: Vector3 = on_walk(way, 18.5 + 0.35 * sin(i * 2.0 + spot.x))
-			rock.boulder(at + Vector3.UP * (up * 0.45 - 2.2),
-					Vector3(1.2 + 0.25 * sin(i * 1.7), up * 0.55 + 1.6, 1.05), way + 0.4 * sin(i * 3.3))
+		for i: int in 3:
+			var up: float = spot.y * [1.0, 1.35, 0.7][i]
+			var way: float = spot.x + 0.13 * (i - 1)
+			var at: Vector3 = on_walk(way, 18.7 + 0.3 * sin(i * 2.0 + spot.x))
+			bed.boulder(at + Vector3.UP * (up * 0.45 - 2.2), Vector3(1.9 + 0.3 * sin(i * 1.7 + spot.x),
+					up * 0.55 + 1.6, 0.95), way + 0.15 * sin(i * 3.3 + spot.x),
+					Vector2(0.06, 0.1) * sin(i * 2.7 + spot.x))
+	hew(bed, 0.4, 0.8)
 	# Great shoulders of it hanging over the hall.
 	for i: int in 11:
 		var way: float = 1.2 + i * 0.52
@@ -148,7 +162,7 @@ func _roof() -> void:
 	var sun: SpotLight3D = SpotLight3D.new()
 	sun.position = Vector3(9.0, 11.5, 11.0)
 	sun.light_color = Color("ffb877")
-	sun.light_energy = 16.0
+	_sleepers[sun] = Vector2(6, 16)
 	sun.spot_range = 24.0
 	sun.spot_angle = 33.0
 	sun.light_specular = 0.2
@@ -173,11 +187,11 @@ func _well_floor() -> void:
 		var edge: float = minf(absf(from - centre.z), absf(to - centre.z))
 		var reach: float = sqrt(maxf(0.0, 17.0 * 17.0 - edge * edge))
 		block(on_wheel(Vector3(centre.x, LOW - 0.9, (from + to) * 0.5)),
-				Vector3(reach * 2, 1.8, deep), STONE, axes, true)
+				Vector3(reach * 2, 1.8, deep), PAVING, axes, true)
 	for side: float in [-1.0, 1.0]:
 		var out: float = centre.x + side * 16.2
 		block(on_wheel(Vector3((side * POOL.x + out) * 0.5, LOW - 0.9, 0)),
-				Vector3(absf(out - side * POOL.x), 1.8, POOL.y * 2), STONE, axes, true)
+				Vector3(absf(out - side * POOL.x), 1.8, POOL.y * 2), PAVING, axes, true)
 	block(on_wheel(Vector3(0, BED - 0.25, 0)), Vector3(POOL.x * 2, 0.5, POOL.y * 2), DARK, axes, true)
 	# The way up out of the water, by the black stair.
 	flight(on_wheel(Vector3(-11.6, LOW, 0)), on_wheel(Vector3(-8.2, BED, 0)), 5.0)
@@ -197,21 +211,23 @@ func _footings() -> void:
 	var axes: Basis = Basis(Vector3.UP, WHEEL_YAW)
 	for side: float in [-1.0, 1.0]:
 		var middle: Vector3 = Vector3(0, 0, side * 7.0)
-		# Great blocks, one on another, wider as they go down.
+		# One tall mass, its splayed foot and a shelf off to one side. Narrow enough to shoot
+		# past, at the ring on the cradle.
 		var stump: Cave = Cave.new()
-		for i: int in 5:
-			var low: float = i / 4.0
-			for half_way: float in [-1.0, 1.0]:
-				var at: Vector3 = middle + Vector3(half_way * lerpf(1.15, 1.3, low) + 0.25 * sin(i * 2.7),
-						-2.5 - i * 1.13, 0.1 * sin(i * 3.9))
-				stump.boulder(on_wheel(at), Vector3(1.3 + 0.15 * low + 0.18 * sin(i * 1.9 + half_way),
-						0.72, 0.95 + 0.15 * low), WHEEL_YAW + 0.1 * sin(i * 4.3 + half_way),
-						Vector2(0.05 * sin(i * 3.3), 0.08 * sin(i * 2.1 + half_way)))
-		hew(stump, 0.8, 0.9)
-		barrier(on_wheel(middle + Vector3.UP * -4.6), Vector3(4.6, 5.0, 2.2), axes)
-	# Fallen rock at the corners of the pool, where a square edge would show.
+		stump.square = 4.0
+		stump.dim = 0.8
+		stump.boulder(on_wheel(middle + Vector3.UP * -4.5), Vector3(1.55, 2.6, 1.2), WHEEL_YAW,
+				Vector2(0, 0.06 * side))
+		stump.boulder(on_wheel(middle + Vector3.UP * -6.5), Vector3(1.95, 0.75, 1.3), WHEEL_YAW + 0.08,
+				Vector2(0, -0.05))
+		stump.boulder(on_wheel(middle + Vector3(0.75, -4.2, 0)), Vector3(1.0, 0.45, 1.3),
+				WHEEL_YAW, Vector2(0, 0.1))
+		hew(stump, 0.25, 0.9)
+		barrier(on_wheel(middle + Vector3.UP * -4.6), Vector3(3.0, 5.0, 2.2), axes)
+	# Fallen rock at the corners of the pool, where a square edge would show. None at the first
+	# corner: the culvert comes out there, and it would turn people into the water.
 	var fallen: Cave = Cave.new()
-	for i: int in 4:
+	for i: int in range(1, 4):
 		var corner: Vector3 = Vector3(POOL.x * (1 if i % 2 else -1), LOW, POOL.y * (1 if i < 2 else -1))
 		for j: int in 3:
 			var big: float = [0.95, 0.6, 0.42][j]
@@ -221,7 +237,8 @@ func _footings() -> void:
 					Vector2(0.2 * sin(i * 3.1 + j), 0.22 * sin(i + j * 2.7)))
 		barrier(on_wheel(corner + Vector3(signf(corner.x) * 0.5, 0.4, signf(corner.z) * 0.6)),
 				Vector3(1.9, 1.2, 1.6), axes)
-	hew(fallen, 0.6, 0.9)
+	fallen.dim = 0.7
+	hew(fallen, 0.2, 0.9)
 
 
 func _doors() -> void:
@@ -230,16 +247,16 @@ func _doors() -> void:
 	_stair_bars = _door_bars(STAIR_WAY, 16.8, LOW, 2.7, 3.0)
 	# Chains that say which gate the wheel hauls, and which the loft does.
 	var above: Vector3 = on_walk(EAST_WAY, 21.0) + Vector3.UP * 5.4
-	span(on_walk(EAST_WAY, 21.0) + Vector3.UP * 4.4, above, 0.12, 0.12, GOLD)
-	span(above, WHEEL + Vector3.UP * 1.2, 0.1, 0.1, GOLD)
+	links(on_walk(EAST_WAY, 21.0) + Vector3.UP * 4.4, above)
+	links(above, WHEEL + Vector3.UP * 1.2, 0.5)
 	var hatch: Vector3 = on_walk(STAIR_WAY, 16.3) + Vector3.UP * -4.0
 	var high: Vector3 = Vector3(hatch.x, 9.4, hatch.z)
-	span(hatch, high, 0.1, 0.1, GOLD)
+	links(hatch, high)
 	# It comes down behind the lever, clear of whoever leans over it.
 	var behind: Vector3 = on_wheel(LOFT_LEVER + Vector3.FORWARD * 0.6)
-	span(high, behind + Vector3.UP * 3.9, 0.08, 0.08, GOLD)
-	span(behind + Vector3.UP * 3.9, behind + Vector3.UP * 0.18, 0.08, 0.08, GOLD)
-	span(behind + Vector3.UP * 0.22, on_wheel(LOFT_LEVER) + Vector3.UP * 0.22, 0.08, 0.08, GOLD)
+	links(high, behind + Vector3.UP * 3.9, 0.5)
+	links(behind + Vector3.UP * 3.9, behind + Vector3.UP * 0.18)
+	links(behind + Vector3.UP * 0.22, on_wheel(LOFT_LEVER) + Vector3.UP * 0.22)
 	# The one gate in the walkway's inner rail.
 	var a: Vector3 = on_walk(TAU * Deck.GATE / Deck.COUNT, Deck.RADIUS - Deck.HALF)
 	var b: Vector3 = on_walk(TAU * (Deck.GATE + 1) / Deck.COUNT, Deck.RADIUS - Deck.HALF)
@@ -284,6 +301,13 @@ func _cradle_works() -> void:
 	_cradle_ring = GoldRing.make(Vector3(0, 2.3, 0), Vector3.ZERO, Vector3.LEFT, 5.0) as GoldRing
 	_cradle.add_child(_cradle_ring)
 	_fade(_cradle_ring.get_node(^"Band") as GeometryInstance3D, 3.0)
+	# The one warm thing down here, and it is where to go.
+	var glow: OmniLight3D = OmniLight3D.new()
+	glow.position = Vector3(0, 2.0, 0)
+	glow.light_color = Color("ffc27a")
+	glow.light_energy = 1.4
+	glow.omni_range = 5.5
+	_cradle.add_child(glow)
 	_place_cradle()
 
 
@@ -333,6 +357,7 @@ func _chain_tail() -> void:
 
 func restore() -> void:
 	_wheel.restored_preview = done("sluices")
+	_wake_lights(1.0 if done("sluices") else 0.0)
 	_loft_ring.set_lit(true)
 	_was_culvert = done("culvert")
 	if done("sluices"):
@@ -386,10 +411,21 @@ func is_together() -> bool:
 	return not done("parted") or done("clem_back")
 
 
+# 0 is asleep and 1 awake.
+func _wake_lights(share: float) -> void:
+	for one: Node in _sleepers:
+		var range_of: Vector2 = _sleepers[one]
+		(one as Light3D).light_energy = lerpf(range_of.x, range_of.y, share)
+	if _shaft:
+		_shaft.set_shader_parameter(&"energy", lerpf(0.12, 0.34, share))
+
+
 ## The tank is full: water down the flume, and the whole hall wakes.
 func start() -> void:
 	_feed_wheel()
 	_wheel.restored_preview = true
+	create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT) \
+			.tween_method(_wake_lights, 0.0, 1.0, 6.0)
 	haul_gate(_east, 4.2, 6.0)
 	# The axle takes the weight, and the first water comes down the flume.
 	knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), WHEEL, 6.0, 0.6)
@@ -411,6 +447,17 @@ func _drained() -> void:
 	water.subdivide_width = 120
 	water.subdivide_depth = 66
 	_pool.mesh = water
+	# A still black pool in the dark, no longer a flood.
+	var still: ShaderMaterial = _pool.material_override as ShaderMaterial
+	var looks: Dictionary[StringName, Variant] = {&"deep_color": Color("03111a"),
+			&"crest_color": Color("0c2a33"), &"clear_tint": Color("12363c"), &"edge_foam": 0.08,
+			&"edge_foam_width": 0.15, &"crest_foam_from": 1.0, &"glimmer": 0.1,
+			&"detail_strength": 0.1, &"lamp_streaks": 0.9, &"sky_reflection": Color("0f222b"),
+			&"night_glow": 0.05}
+	for key: StringName in looks:
+		still.set_shader_parameter(key, looks[key])
+	for swell: WaveLayer in _pool.settings.layers:
+		swell.amplitude *= 0.3
 	_pool.transform = Transform3D(Basis(Vector3.UP, WHEEL_YAW),
 			Vector3(WHEEL.x, POOL_TOP, WHEEL.z))
 
@@ -428,6 +475,14 @@ func _feed_wheel() -> void:
 	var flat: MeshInstance3D = chunk(_stream, (from + to) * 0.5,
 			Vector3(2.2, 0.16, from.distance_to(to)), Color("17778d"))
 	flat.basis = Basis.looking_at((to - from).normalized())
+	# What the buckets don't catch goes straight on down, past the rim.
+	var spill: Waterfall = Waterfall.new()
+	_stream.add_child(spill)
+	var over: PackedVector2Array = []
+	for x: float in [10.2, 9.7, 9.2]:
+		var at: Vector3 = on_wheel(Vector3(x, 0, 0.7))
+		over.append(Vector2(at.x, at.z))
+	spill.build(over, 13.2, 13.2 - POOL_TOP, 0.9, 71)
 	var last: Vector3 = to
 	for i: int in range(1, 6):
 		var t: float = i / 5.0

@@ -12,6 +12,9 @@ const STAMP: Vector3 = Vector3(27.4, 6, 73.6)
 const LIT_DOOR: Vector3 = Vector3(22.6, 6, 72)
 const LEDGE: Vector3 = Vector3(23.4, -1, 84)
 const SURFACE: float = -3.05
+## Waist deep, so that neither the player nor the camera goes under.
+const BED: float = -3.95
+const ROPE: Color = Color("a98a5c")
 
 var chest: TreasureChest
 var _planks: Array[StaticBody3D] = []
@@ -25,10 +28,11 @@ var _wait: float = 0.0
 
 func build() -> void:
 	var rock: Cave = cave("crossing", "", false, true, [6.0, -1.0])
+	rock.swept = true
 	hew(cave("to_crossing"), 0.1, 0.5)
 	hew(cave("pier_way"), 0.1, 0.5)
 	hew(cave("culvert"), 0.2, 0.9)
-	crag(rock, Vector3(22, -4.9, 69), Vector3(37, -4.4, 93))
+	crag(rock, Vector3(22, -4.9, 69), Vector3(37, BED, 93))
 	# The near ledge juts out over the pool. The far one is a solid pier.
 	crag(rock, Vector3(22, 5.4, 85.5), Vector3(28.5, 6, 93))
 	crag(rock, Vector3(22, -4.4, 69), Vector3(29, 6, 75.5))
@@ -41,11 +45,12 @@ func build() -> void:
 	_bridge()
 	# The bank, and the slope up to it from deep water.
 	crag(rock, Vector3(29.5, -4.4, 83), Vector3(37, -2.6, 93))
-	hewn_flight(rock, Vector3(33.25, -2.6, 83.1), Vector3(33.25, -4.4, 78.9), 7.4)
+	hewn_flight(rock, Vector3(33.25, -2.6, 83.1), Vector3(33.25, BED, 78.9), 7.4)
 	crag(rock, Vector3(25, -4.4, 82), Vector3(29.5, -3.25, 87.5))
 	crag(rock, Vector3(22, -4.4, 81.5), Vector3(25, -1, 86.5))
-	block(Vector3(29.5, SURFACE - 0.03, 84.25), Vector3(15, 0.06, 17.5), Color("0c445b"))
+	block(Vector3(29.5, SURFACE - 0.03, 84.25), Vector3(15, 0.06, 17.5), Color("0d394c"))
 	_strew(rock)
+	_edges(rock)
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.arch(back * Vector3(22.2, 6, 88.9), Vector3.BACK, 2.0, 4.3)
 	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
@@ -65,8 +70,8 @@ func build() -> void:
 	add_child(_ring)
 	_plate = plate(STAMP)
 	# A chain over the wall ties the plate to the culvert's gate.
-	span(STAMP + Vector3(0, 0.05, 0), Vector3(22.1, 6.05, 73.6), 0.12, 0.04, GOLD)
-	span(Vector3(22.1, 6.0, 75.4), Vector3(22.1, 2.2, 84), 0.07, 0.07, GOLD)
+	links(STAMP + Vector3(0, 0.05, 0), Vector3(22.1, 6.05, 73.6))
+	links(Vector3(22.1, 6.0, 75.4), Vector3(22.1, 2.2, 84), 0.25)
 	chest = CHEST.instantiate() as TreasureChest
 	chest.contents = TOOL
 	chest.flag = CHEST_FLAG
@@ -83,8 +88,11 @@ func build() -> void:
 	key.spot_range = 26
 	key.spot_angle = 13
 	key.shadow_enabled = true
-	lamp(Vector3(29, 11, 81), Color("a39fc4"), 24, 5.2)
-	lamp(Vector3(33, 0.5, 88), Color("ffdca6"), 13, 2.6)
+	# Dusk up here, and next to nothing over the water: it is a long way down.
+	lamp(Vector3(30, 11.5, 82), Color("6a7cb0"), 22, 2.6)
+	lamp(Vector3(33, 0.8, 89), Color("ffdca6"), 11, 3.0)
+	lamp(Vector3(35.4, -1.6, 77), Color("4fb3b8"), 9, 1.6)
+	_trickles()
 	_lamp(Vector3(22.5, 8.8, 74.4), 9)
 	_lamp(Vector3(22.5, 8.8, 86.5), 9)
 	_lamp(Vector3(17, 1.4, 82.6), 6)
@@ -100,6 +108,45 @@ func _strew(rock: Cave) -> void:
 	for lump: Vector4 in [Vector4(36.2, -4.0, 77, 1.5), Vector4(35.4, -4.2, 74.5, 1.1),
 			Vector4(30.2, -4.0, 76.4, 1.0), Vector4(36.4, -2.4, 92.2, 1.2), Vector4(30.4, -2.5, 92.4, 0.9)]:
 		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.0, 1.1, 0.9) * lump.w, lump.x)
+
+
+# Nothing here was cut with a ruler: broken rock along the ledges and the water's edge,
+# all of it out of the way of whoever is walking.
+func _edges(rock: Cave) -> void:
+	var back: Transform3D = rock.into.affine_inverse()
+	# From, to, how many, and how big.
+	var lines: Array[Array] = [
+		[Vector3(28.6, 5.55, 85.4), Vector3(28.7, 5.55, 92.6), 7, 0.6],
+		[Vector3(26.7, 5.5, 75.6), Vector3(29.0, 5.5, 75.5), 3, 0.6],
+		[Vector3(29.1, 5.5, 75.0), Vector3(29.1, 5.5, 69.6), 5, 0.65],
+		[Vector3(29.3, 2.4, 75.4), Vector3(29.2, 2.0, 69.6), 5, 1.1],
+		[Vector3(22.8, 1.6, 75.8), Vector3(28.6, 1.2, 75.8), 5, 1.0],
+		[Vector3(29.3, -2.95, 92.6), Vector3(29.4, -2.95, 83.4), 8, 0.55],
+		[Vector3(25.2, -1.35, 81.6), Vector3(22.6, -1.35, 81.4), 3, 0.5],
+		[Vector3(36.7, -2.4, 84.4), Vector3(36.6, -2.4, 91.6), 5, 0.75]]
+	for line: Array in lines:
+		var from: Vector3 = line[0]
+		var to: Vector3 = line[1]
+		var count: int = line[2]
+		var big: float = line[3]
+		for i: int in count:
+			var at: Vector3 = from.lerp(to, i / float(count - 1))
+			var size: float = big * (1.0 + 0.35 * sin(i * 2.9 + from.x))
+			rock.boulder(back * at + Vector3(0, 0.12 * sin(i * 3.7), 0), Vector3(size * 1.15, size * 0.75, size),
+					i * 1.7 + from.z, Vector2(0.22 * sin(i * 2.3), 0.22 * sin(i * 3.9 + from.x)))
+
+
+# The island leaks: thin falls down the far wall into the dark.
+func _trickles() -> void:
+	var falls: Array[Vector3] = [Vector3(36.0, 11.5, 80.5), Vector3(36.1, 9.0, 74.2), Vector3(33.0, 10.0, 70.0)]
+	for i: int in falls.size():
+		var at: Vector3 = falls[i]
+		var out: Vector2 = Vector2(-0.5, 0) if i < 2 else Vector2(0, 0.5)
+		var trickle: Waterfall = Waterfall.new()
+		add_child(trickle)
+		var foot: Vector2 = Vector2(at.x, at.z)
+		var wide: float = [0.42, 0.28, 0.34][i]
+		trickle.build([foot - out, foot, foot + out], at.y, at.y - SURFACE, wide, 60 + i)
 
 
 func _parapet(a: Vector3, b: Vector3) -> void:
@@ -141,6 +188,13 @@ func _bridge() -> void:
 			plank.add_child(guard)
 		add_child(plank)
 		_planks.append(plank)
+	# Stout posts at both ends, with the old rope still round them.
+	for foot: Vector3 in [HEAD, TAIL]:
+		for side: float in [-1.0, 1.0]:
+			var post: Vector3 = foot + Vector3(side * 1.32, 0, 0.18 if foot == HEAD else -0.18)
+			drum(post + Vector3.UP * 0.62, 0.17, 1.3, OAK)
+			for turn: int in 4:
+				drum(post + Vector3.UP * (0.9 + turn * 0.055), 0.2, 0.05, ROPE)
 	_head_chain = StaticBody3D.new()
 	_head_chain.position = HEAD + Vector3(0, 0.8, 0.1)
 	var bar: BoxShape3D = BoxShape3D.new()
