@@ -224,6 +224,9 @@ func _footings() -> void:
 				Vector2(0, -0.05))
 		stump.boulder(on_wheel(middle + Vector3(0.75, -4.2, 0)), Vector3(1.0, 0.45, 1.3),
 				WHEEL_YAW, Vector2(0, 0.1))
+		# Its head spreads to carry the whole of the pier.
+		stump.boulder(on_wheel(middle + Vector3.UP * -2.35), Vector3(2.1, 0.85, 1.65), WHEEL_YAW,
+				Vector2(0, 0.04 * side))
 		hew(stump, 0.25, 0.9)
 		barrier(on_wheel(middle + Vector3.UP * -4.6), Vector3(3.0, 5.0, 2.2), axes)
 	# Fallen rock at the corners of the pool, where a square edge would show. None at the first

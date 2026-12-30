@@ -67,8 +67,9 @@ func build() -> void:
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.arch(back * Vector3(22.2, 6, 88.9), Vector3.BACK, 2.0, 4.3)
 	# Two stones that break the outline of the near jamb, which is seen from very close.
-	rock.boulder(back * Vector3(22.3, 6.4, 86.6), Vector3(0.8, 0.7, 0.6), 0.6, Vector2(0.2, 0.3))
-	rock.boulder(back * Vector3(22.2, 8.0, 86.3), Vector3(0.6, 0.9, 0.5), -0.5, Vector2(-0.25, 0.2))
+	rock.boulder(back * Vector3(22.1, 7.4, 86.4), Vector3(0.95, 2.2, 0.85), 0.2, Vector2(0.05, 0.08))
+	rock.boulder(back * Vector3(22.5, 6.2, 86.3), Vector3(0.8, 0.6, 0.7), 0.6, Vector2(0.1, 0.1))
+	rock.boulder(back * Vector3(22.1, 10.2, 86.7), Vector3(0.9, 1.3, 0.9), -0.4, Vector2(-0.1, 0.1))
 	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
 	hew(rock, 0.35, 0.85)
 	# Green round the crack the daylight comes through, and where it falls.
@@ -211,6 +212,13 @@ func _trickles(rock: Cave) -> void:
 			rock.boulder(back * (at + along * side * (wide + 0.42) + Vector3.UP * 0.1 * side),
 					Vector3(0.5, 1.5 - 0.25 * side, 0.5), 0.5 * side + i, Vector2(0.1 * side, 0.12 * side))
 		rock.boulder(back * (at + Vector3.UP * 1.5), Vector3(0.75, 0.6, 0.75), i * 1.1, Vector2(0.15, 0.1))
+		# A spur of the wall that the cleft is in, all the way up, and what the water has left below.
+		for j: int in 3:
+			rock.boulder(back * (at - out * 0.55 + along * 0.35 * sin(j * 2.6 + i) + Vector3.UP * (2.6 + j * 1.9)),
+					Vector3(1.5 + 0.3 * j, 1.7, 1.3), i + j * 0.7, Vector2(0.1, 0.12 * sin(j * 3.1)))
+		for side: float in [-1.0, 1.0]:
+			rock.boulder(back * (at - out * 0.5 + along * side * (wide + 0.95) + Vector3.DOWN * 2.2),
+					Vector3(0.9, 2.6 + 0.5 * side, 0.9), side + i, Vector2(0.05, 0.08 * side))
 		var trickle: Waterfall = Waterfall.new()
 		add_child(trickle)
 		var foot: Vector2 = Vector2(at.x, at.z)
@@ -249,12 +257,18 @@ func _bridge() -> void:
 		shape.shape = box
 		shape.position.y = -0.15
 		plank.add_child(shape)
-		if not fit(MODEL_CROSS_PLANK, Vector3.DOWN * 0.12, Vector3(2.3, 0.26, 2.0),
-				Basis.IDENTITY, plank):
+		# It has been coming apart for years: no two boards lie level, and there are gaps
+		# to see the water through. What you stand on is still flat.
+		var lie: Basis = Basis.from_euler(Vector3(0.02 * sin(i * 2.7), 0.05 * sin(i * 3.9 + 1.0), 0.028 * sin(i * 2.1 + 0.6)))
+		if not fit(MODEL_CROSS_PLANK, Vector3.DOWN * (0.13 + 0.02 * absf(sin(i * 1.9))),
+				Vector3(2.24 + 0.12 * sin(i * 2.2), 0.26, 1.78), lie, plank):
 			for j: int in 4:
 				chunk(plank, Vector3(0, -0.12, (j - 1.5) * 0.5), Vector3(2.3, 0.22, 0.44), BOARD)
 		for side: float in [-1.0, 1.0]:
-			_rails.append(chunk(plank, Vector3(side * 1.1, 0.9, 0), Vector3(0.07, 0.07, 2.02), OAK))
+			var rail_view: MeshInstance3D = chunk(plank, Vector3(side * 1.1,
+					0.86 - 0.1 * sin(PI * (i + 0.5) / 5.0), 0), Vector3(0.07, 0.07, 2.06), OAK)
+			rail_view.rotation.x = 0.06 * cos(PI * (i + 0.5) / 5.0) + 0.02 * sin(i * 3.0 + side)
+			_rails.append(rail_view)
 			var rail: BoxShape3D = BoxShape3D.new()
 			rail.size = Vector3(0.1, 1.8, 2.02)
 			var guard: CollisionShape3D = CollisionShape3D.new()
@@ -311,6 +325,11 @@ func arrived() -> void:
 		follow = false
 	if done("parted") and not done("culvert"):
 		stand_clem(PIER, player.global_position)
+
+
+## Whether Clem has gone ahead over the bridge, which hasn't fallen yet.
+func is_clem_across() -> bool:
+	return _stage in [1, 2, 7]
 
 
 func tick(delta: float) -> void:

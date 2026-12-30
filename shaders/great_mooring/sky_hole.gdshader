@@ -7,7 +7,7 @@ uniform vec3 core : source_color = vec3(1.0, 0.86, 0.66);
 uniform vec3 rim : source_color = vec3(0.93, 0.60, 0.47);
 // Daylight on the broken lip.
 uniform vec3 lip : source_color = vec3(0.52, 0.27, 0.16);
-uniform float energy = 1.1;
+uniform float energy = 0.72;
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;

@@ -132,7 +132,9 @@ void fragment() {
 		paint *= mix(0.71, 1.21, course) * mix(0.79, 1.17, flake);
 		paint *= 1.0 + (fleck - 0.5) * 0.18 + (stroke - 0.5) * 0.31 + (wash - 0.5) * 0.48;
 		float salt = dab(at * vec2(1.3, 0.21));
-		paint += vec3(0.054, 0.058, 0.062) * smoothstep(0.69, 0.82, salt + (fleck - 0.5) * 0.25);
+		paint += vec3(0.054, 0.058, 0.062) * smoothstep(0.69, 0.82, salt + (fleck - 0.5) * 0.25)
+				// It runs down walls. On a floor it looks like rain.
+				* (1.0 - step(0.88, upward));
 		rough = 0.79 - smoothstep(0.43, 0.64, wash * 0.61 + slate * 0.39) * 0.36;
 		if (upward > 0.88) {
 			float pool = smoothstep(0.28, 0.65, wash * 0.65 + slate * 0.35);

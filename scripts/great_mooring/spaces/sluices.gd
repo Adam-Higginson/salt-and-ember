@@ -77,7 +77,7 @@ func build() -> void:
 	over.position = PLATE + Vector3(0, 6, 1.5)
 	over.basis = Basis.looking_at(PLATE - over.position)
 	over.light_color = GLOW
-	over.light_energy = 4.5
+	over.light_energy = 3.0
 	over.spot_range = 10.0
 	over.spot_angle = 30.0
 	over.shadow_enabled = true
@@ -113,6 +113,13 @@ func build() -> void:
 		add_child(leaf)
 		if not fit(MODEL_SLUICE_LEAF, Vector3.ZERO, Vector3(2.7, 2.0, 0.4), Basis.IDENTITY, leaf):
 			chunk(leaf, Vector3.ZERO, Vector3(2.7, 2.0, 0.4), OAK)
+		# Strapped with iron, and hung by its two eyes.
+		for up: float in [-0.62, 0.62]:
+			chunk(leaf, Vector3(0, up, 0.22), Vector3(2.62, 0.16, 0.06), IRON)
+			for rivet: float in [-1.1, -0.4, 0.4, 1.1]:
+				drum(Vector3(rivet, up, 0.26), 0.05, 0.05, OLD_BRASS, Vector3.BACK, leaf)
+		for side: float in [-0.9, 0.9]:
+			chunk(leaf, Vector3(side, 1.05, 0.1), Vector3(0.16, 0.24, 0.16), IRON)
 		_leaves.append(leaf)
 		for side: float in [-1.0, 1.0]:
 			block(at + Vector3(side * 1.5, 4.2, 0.1), Vector3(0.3, 8.4, 0.5), END)
@@ -190,7 +197,7 @@ func _wheel(at: Vector3) -> void:
 	hand.position = at + Vector3(0, HandsOn.HUB, 0.3)
 	add_child(hand)
 	# As thick as small hands can close round, and nothing on the rim to foul them.
-	hoop(Vector3.ZERO, HandsOn.WIDE + HandsOn.GRIP, HandsOn.GRIP * 2.0, GOLD, Vector3.BACK, hand)
+	hoop(Vector3.ZERO, HandsOn.WIDE + HandsOn.GRIP, HandsOn.GRIP * 2.0, OLD_BRASS, Vector3.BACK, hand)
 	for i: int in 3:
 		var spoke: MeshInstance3D = chunk(hand, Vector3.ZERO,
 				Vector3(HandsOn.WIDE * 2.0 - 0.02, 0.04, 0.03), IRON)
@@ -220,6 +227,9 @@ func _wheel(at: Vector3) -> void:
 	view.mesh = strip
 	view.transform = Transform3D(Basis.looking_at(end - PLATE), PLATE.lerp(end, 0.5) + Vector3.UP * 0.02)
 	add_child(view)
+	# It lies in a groove cut for it.
+	for side: float in [-1.0, 1.0]:
+		block(view.position + view.basis.x * side * 0.12, Vector3(0.1, 0.045, strip.size.z), DARK, view.basis)
 	_signs.append(lamp(at + Vector3(0, 2.2, 0.9), GLOW, 3.5, 0.0))
 
 
@@ -284,7 +294,7 @@ func _set_free(free: bool) -> void:
 		create_tween().tween_property(_pawls[i], "position:y",
 				WHEELS[i].y + PAWL + (LIFTS if free else 0.0), 0.18)
 		create_tween().tween_property(_signs[i], "light_energy", 2.0 if free else 0.0, 0.2)
-	create_tween().tween_property(_strip, "emission_energy_multiplier", 1.4 if free else 0.0, 0.2)
+	create_tween().tween_property(_strip, "emission_energy_multiplier", 0.75 if free else 0.0, 0.2)
 	say(&"stone_plate", PLATE, -1.0, 1.0 if free else 0.85)
 
 

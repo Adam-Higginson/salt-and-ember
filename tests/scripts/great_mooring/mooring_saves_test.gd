@@ -71,6 +71,19 @@ func test_every_place_you_can_stop_is_somewhere_you_can_go_on_from() -> void:
 		assert_bool((trial.spaces["crossing"] as Crossing).chest.is_opened()).is_equal("launcher" in kept)
 
 
+func test_clem_stays_up_on_the_walkway_until_the_hoist() -> void:
+	await _load("mill", STEPS["nest"].slice(0, 5))
+	var clem: Node3D = trial.get_node(^"Clem") as Node3D
+	# Back through the culvert to the pool, and into the well again.
+	if not await go_to([Vector3(18, -1, 84), Vector3(22.8, -1, 84), Vector3(17, -1, 84),
+			Vector3(10.5, -1, 84)], "the culvert and back"):
+		return
+	assert_float(clem.global_position.y).is_equal_approx(6.0, 0.3)
+	# A rescue brings you back near here, never to the waterfall.
+	for footing: Vector3 in trial._return._footings:
+		assert_float(footing.distance_to(Vector3(17, -1, 84))).is_less(12.0)
+
+
 func test_after_the_chain_you_can_ride_up_and_leave() -> void:
 	var all: Array = STEPS["nest"].duplicate()
 	all.append_array(DEEPER)

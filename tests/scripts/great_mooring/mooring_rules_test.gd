@@ -2,6 +2,8 @@ extends MooringSuite
 ## The rules a player leans on in the Great Mooring: you can't be shut in, hurt by
 ## a fall the story asks for, or lose what you have done.
 
+const Map = preload("res://scripts/great_mooring/map_data.gd")
+
 
 func test_the_shutter_never_closes_on_anybody() -> void:
 	await open("falls")
@@ -82,8 +84,36 @@ func test_bait_ends_the_maw_too_and_a_blast_never_costs_the_fish() -> void:
 	await use("Put down")
 	await until(func() -> bool: return trial.done("nest"), "the teeth lift", 400)
 	await physics_ticks(runner, 80)
+	assert_bool(nest._jet.visible or nest._pool.visible).override_failure_message(
+			"the Maw's water hangs in the air after it is beaten").is_false()
 	assert_bool(await go_to([in_space("nest", Vector3(0, 0, 4)),
 			in_space("nest", Vector3(0, 0, -11))], "through the teeth")).is_true()
+
+
+func test_the_hoist_waits_for_whoever_is_under_it() -> void:
+	await open("nest")
+	var hoist: Hoist = trial.hoist
+	place_player_3d(runner, Hoist.SHAFT + Vector3(0, Hoist.FOOT + 0.1, 0))
+	await physics_ticks(runner, 4)
+	hoist._move(Hoist.FOOT)
+	await physics_ticks(runner, 420)
+	assert_float(hoist._level).is_greater(player.global_position.y + 1.5)
+	assert_float(player.global_position.y).is_greater(Hoist.FOOT - 0.5)
+	place_player_3d(runner, Hoist.SHAFT + Vector3(-3.5, Hoist.FOOT + 0.1, 0))
+	await until(func() -> bool: return not hoist.is_moving(), "the hoist comes down")
+
+
+func test_the_rooms_are_built_from_the_map_that_was_checked() -> void:
+	var map: Dictionary = JSON.parse_string(
+			FileAccess.get_file_as_string("res://tools/mooring/map.json"))
+	var rows: Array = map["spaces"]
+	assert_int(rows.size()).is_equal(Map.ROOMS.size())
+	for row: Dictionary in rows:
+		var built: Array = Map.ROOMS[row["id"]]
+		var middle: Array = row.get("box", row.get("disc"))
+		assert_array([built[0], built[1], built[5], built[7]]).override_failure_message(
+				"%s has moved: run tools/mooring/map.py --write" % row["id"]).is_equal(
+				[middle[0], middle[1], row.get("walk", row["floor"]), row["top"]])
 
 
 func test_the_teeth_and_the_rock_beside_them_stop_you() -> void:

@@ -127,6 +127,12 @@ func is_aboard(body: Node3D) -> bool:
 	return absf(on.x) < 1.4 and absf(on.z) < 1.4 and on.y > -0.4 and on.y < 1.5
 
 
+# In the shaft with the deck coming down on them. It waits until they step out.
+func _is_under(body: Node3D) -> bool:
+	var off: Vector3 = body.global_position - _deck.global_position
+	return absf(off.x) < 1.7 and absf(off.z) < 1.7 and off.y < -0.4 and off.y > -2.6
+
+
 func run(delta: float) -> void:
 	# Clem waits by the grille until the player's stair is behind them.
 	if done("stair") and not done("clem_back") and not has_clem:
@@ -140,6 +146,8 @@ func run(delta: float) -> void:
 	if _boarding > 0.0:
 		_board(delta)
 	if not is_moving():
+		return
+	if _goal < _level and _is_under(player):
 		return
 	_level = move_toward(_level, _goal, PACE * delta)
 	_deck.position.y = _level

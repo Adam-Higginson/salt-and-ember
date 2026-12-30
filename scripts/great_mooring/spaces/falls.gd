@@ -14,9 +14,15 @@ func build() -> void:
 	# A broken lip hangs over the water, and two rocks stand in the spray.
 	var here: Transform3D = mouth.into.affine_inverse()
 	for i: int in 6:
-		mouth.boulder(here * Vector3(-14.6 + i * 1.05, 12.95 - 0.2 * absf(sin(i * 2.3)), 30.9 + 0.2 * sin(i * 4.1)),
-				Vector3(0.75 + 0.25 * sin(i * 2.9), 0.55 + 0.2 * sin(i * 3.7), 0.6), 0.4 * sin(i * 1.7),
+		mouth.boulder(here * Vector3(-15.0 + i * 1.2, 13.35 - 0.2 * absf(sin(i * 2.3)), 31.0 + 0.2 * sin(i * 4.1)),
+				Vector3(1.15 + 0.25 * sin(i * 2.9), 0.95 + 0.2 * sin(i * 3.7), 1.0), 0.4 * sin(i * 1.7),
 				Vector2(0.15, 0.2) * sin(i * 5.3))
+	# It comes down the walls on both sides, and one buttress stands further in.
+	for side: float in [-1.0, 1.0]:
+		mouth.boulder(here * Vector3(-12 + side * 3.35, 12.2, 31.2), Vector3(0.8, 1.7, 1.0), 0.3 * side,
+				Vector2(0.1, side * 0.2))
+		mouth.boulder(here * Vector3(-12 + side * 3.5, 11.9, 34.3 + side * 0.6), Vector3(0.75, 2.1, 0.9),
+				0.5 * side, Vector2(0.08, side * 0.14))
 	mouth.boulder(here * Vector3(-14.7, 10.6, 30.9), Vector3(0.8, 0.7, 0.7), 0.5, Vector2(0.2, 0.1))
 	mouth.boulder(here * Vector3(-9.2, 10.5, 30.8), Vector3(0.6, 0.45, 0.6), 1.9, Vector2(0.1, -0.2))
 	hew(mouth, 0.85, 0.9)
@@ -51,6 +57,8 @@ func build() -> void:
 		rock.boulder(crack + Vector3(cos(way) * (1.15 + 0.15 * sin(i * 5.1)), -0.12 + 0.1 * sin(i * 1.9),
 				sin(way) * (0.85 + 0.12 * sin(i * 4.3))), Vector3(size * 1.2, size * 0.8, size), way,
 				Vector2(0.3 * sin(i * 2.3), 0.3 * sin(i * 3.1)))
+	# The stone the shutter's passage was cut through, standing proud of the wall.
+	rock.arch(back * Vector3(-4, 6, 51.6), Vector3.RIGHT, 2.75, 5.0, 0.7)
 	hew(rock, 0.4, 0.8)
 	ferns([Vector4(-9.0, 6, 41.8, 0.6), Vector4(2.4, 6, 43.0, 1.5), Vector4(1.6, 6, 42.2, 0.8), Vector4(-5.6, 6, 43.4, 0.7),
 			Vector4(2.8, 6, 48.4, 0.9),
@@ -119,6 +127,7 @@ func _spring(rock: Cave) -> void:
 	sky.shader = SKY
 	sky.set_shader_parameter(&"noise", (Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
 	sky.set_shader_parameter(&"core", Color("dff2ff"))
+	sky.set_shader_parameter(&"energy", 1.1)
 	sky.set_shader_parameter(&"rim", Color("8fb6dc"))
 	sky.set_shader_parameter(&"lip", Color("2b3650"))
 	var quad: QuadMesh = QuadMesh.new()

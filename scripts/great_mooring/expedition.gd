@@ -254,6 +254,9 @@ func _start() -> void:
 	_player.face_towards(toward)
 	_player.camera_rig.look_along(toward - at)
 	_player.reset_physics_interpolation()
+	# It noted where the scene stands the player, which is the waterfall. A rescue mustn't
+	# go all the way back there.
+	_return.set(&"_footings", PackedVector3Array([at]))
 	current = spaces[space]
 	var together: bool = not done("parted") or done("clem_back")
 	if together:
@@ -280,7 +283,7 @@ func _physics_process(delta: float) -> void:
 	current.advance(delta)
 	door.offer(current)
 	hoist.offer(current)
-	if current.follow and not hoist.is_moving() and not hoist.is_boarding():
+	if current.follow and not _is_clem_away() and not hoist.is_moving() and not hoist.is_boarding():
 		_companion.step(delta, false)
 	_action.visible = not current.prompt.is_empty() and _player.controls_enabled
 	if _action.visible:
@@ -304,6 +307,14 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"quick_load") and not checkpoint_path.is_empty():
 		_reloading = true
 		get_tree().reload_current_scene.call_deferred()
+
+
+# Across the bridge, or up on the walkway while the player is below: wherever the player
+# wanders meanwhile, Clem stays where the story has them.
+func _is_clem_away() -> bool:
+	if done("clem_back"):
+		return false
+	return done("parted") or (spaces["crossing"] as Crossing).is_clem_across()
 
 
 # The space on the map the player has properly walked into. Standing in a doorway

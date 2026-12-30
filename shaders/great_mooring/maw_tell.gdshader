@@ -1,0 +1,29 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+// Where the Maw is about to spit: water welling up through the floor. It churns out from
+// the middle, and when it reaches the broken line of foam round the edge, the jet comes.
+
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform vec3 body : source_color = vec3(0.10, 0.36, 0.46);
+uniform vec3 froth : source_color = vec3(0.72, 0.93, 1.0);
+// How much of the ring has filled.
+uniform float share : hint_range(0.0, 1.0) = 0.0;
+
+void fragment() {
+	// The sheet is a little wider than the ring, so the foam has room to break.
+	vec2 at = (UV - 0.5) * 2.0 * 1.15;
+	float out_by = length(at);
+	float slow = texture(noise, at * 0.22 + vec2(0.0, TIME * 0.05)).r;
+	float quick = texture(noise, at * 0.6 - vec2(TIME * 0.22, TIME * 0.13)).r;
+	float grain = slow * 0.55 + quick * 0.45;
+	float edge = out_by + (grain - 0.5) * 0.16;
+	// The line it will reach: always there, brighter as the time runs out.
+	float line = smoothstep(0.085, 0.02, abs(edge - 0.94)) * smoothstep(0.32, 0.5, grain + 0.25 * share);
+	// The well itself, with a lip of foam pushing outwards.
+	float inside = smoothstep(share + 0.02, share - 0.1, edge);
+	float lip = smoothstep(0.13, 0.0, abs(edge - share)) * step(0.02, share);
+	float churn = smoothstep(0.47, 0.62, grain);
+	ALBEDO = mix(body, froth, clamp(max(line, lip) + churn * 0.7, 0.0, 1.0));
+	ALPHA = clamp(max(line * mix(0.6, 1.0, share), max(lip * 0.85, inside * mix(0.3, 0.7, churn))), 0.0, 1.0)
+			* smoothstep(1.13, 1.04, out_by);
+}

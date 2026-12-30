@@ -7,6 +7,7 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 ## Maw is at local -Z.
 
 ## The jet's own colour, so that danger never looks like a ring to hook.
+const MAW_TELL: Shader = preload("res://shaders/great_mooring/maw_tell.gdshader")
 const WARNING: Color = Color("9fe8ff")
 const MAW_JET: Shader = preload("res://shaders/great_mooring/maw_jet.gdshader")
 const BLACK_WATER: Shader = preload("res://shaders/great_mooring/black_water.gdshader")
@@ -36,8 +37,8 @@ var _beam: MeshInstance3D
 var _jet: MeshInstance3D
 var _pool: MeshInstance3D
 var _spray: GPUParticles3D
-var _filled: MeshInstance3D
-var _danger: StandardMaterial3D
+var _danger: ShaderMaterial
+var _tower: StandardMaterial3D
 var _impact: Vector3
 var _cool: float = 1.1
 var _warning: float = 0.0
@@ -136,12 +137,12 @@ func _stair() -> void:
 	var back: Transform3D = rock.into.affine_inverse()
 	for along: float in [0.22, 0.5, 0.78]:
 		var over: Vector3 = Vector3(11.2, -1, 93.5).lerp(Vector3(11.2, -9, 103.9), along)
-		rock.boulder(back * inside(over + Vector3(0.2 * sin(along * 9.0), 5.0, 0)), Vector3(1.2, 0.5, 0.55),
+		rock.boulder(back * inside(over + Vector3(0.2 * sin(along * 9.0), 5.5, 0)), Vector3(2.0, 1.1, 0.9),
 				0.2 * sin(along * 11.0), Vector2(0.2, 0.12 * sin(along * 17.0)))
 		# Each springs from a shoulder in either wall.
 		for side: float in [-1.0, 1.0]:
 			rock.boulder(back * inside(over + Vector3(side * 1.45, 4.4 + 0.25 * sin(along * 23.0 + side), 0.1)),
-					Vector3(0.75, 1.0, 0.7), 0.4 * side, Vector2(0.1, side * -0.5))
+					Vector3(1.0, 1.4, 0.8), 0.4 * side, Vector2(0.1, side * -0.5))
 	# Ribs of it leaning in from both sides, so that it is a crack and not a corridor.
 	for i: int in 8:
 		var side: float = -1.0 if i % 2 else 1.0
@@ -257,6 +258,9 @@ func _spillways() -> void:
 		add_child(ring)
 		_rings.append(ring)
 		block(PLATES[i], Vector3(1.86, 0.064, 1.86), IRON)
+		for side: float in [-1.0, 1.0]:
+			block(PLATES[i] + Vector3(side * 1.05, 0, 0), Vector3(0.26, 0.1, 2.36), SLATE)
+			block(PLATES[i] + Vector3(0, 0, side * 1.05), Vector3(1.84, 0.1, 0.26), SLATE)
 		var plate_at: Vector3 = PLATES[i] + Vector3.UP * 0.072
 		if not fit(MODEL_PLATE, plate_at, Vector3(1.8, 0.09, 1.8)):
 			block(PLATES[i], Vector3(1.8, 0.076, 1.8), GOLD)
@@ -383,7 +387,23 @@ func _shaft(at: Vector3, size: Vector3, tint: Color, turn: Basis = Basis.IDENTIT
 	var axis: Basis = turn * Basis(Vector3.BACK, PI / 2)
 	for i: int in courses:
 		var offset: float = start + (i + 0.5) * pitch - at.y
-		fit(MODEL_WALL, at + turn.y * offset, Vector3(pitch + 0.08, size.x, size.z), axis)
+		_weather(fit(MODEL_WALL, at + turn.y * offset, Vector3(pitch + 0.08, size.x, size.z), axis))
+
+
+# The shared masonry is painted blue. These stand against warm rock.
+func _weather(course: Node3D) -> void:
+	if course == null:
+		return
+	for child: Node in course.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if _tower == null:
+			var plain: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+			if plain == null:
+				return
+			_tower = plain.duplicate() as StandardMaterial3D
+			_tower.albedo_color = Color(0.92, 0.68, 0.58)
+			_tower.roughness = 0.8
+		mesh.material_override = _tower
 
 
 func _pressure() -> void:
@@ -394,19 +414,14 @@ func _pressure() -> void:
 	add_child(_filling)
 	_tell = Node3D.new()
 	add_child(_tell)
-	_danger = _glass(0.35)
-	var ring: TorusMesh = TorusMesh.new()
-	ring.inner_radius = RADIUS - 0.09
-	ring.outer_radius = RADIUS
-	ring.rings = 48
-	ring.ring_segments = 6
-	_shape(_tell, ring, _danger).scale.y = 0.2
 	# It fills from the middle, and when it is full the water comes.
-	var disc: CylinderMesh = CylinderMesh.new()
-	disc.top_radius = RADIUS
-	disc.bottom_radius = RADIUS
-	disc.height = 0.01
-	_filled = _shape(_tell, disc, _glass(0.13))
+	_danger = ShaderMaterial.new()
+	_danger.shader = MAW_TELL
+	_danger.set_shader_parameter(&"noise",
+			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
+	var sheet: PlaneMesh = PlaneMesh.new()
+	sheet.size = Vector2.ONE * RADIUS * 2.3
+	_shape(_tell, sheet, _danger)
 	var thread: CylinderMesh = CylinderMesh.new()
 	thread.top_radius = 0.02
 	thread.bottom_radius = 0.02
@@ -518,9 +533,12 @@ func tick(delta: float) -> void:
 		mark("stair")
 	follow = done("clem_back")
 	var in_nest: bool = here().y < 1.0 and here().z < 12.9
-	if done("nest") or not in_nest and _warning <= 0.0 and _splash <= 0.0:
+	if (done("nest") or not in_nest and _warning <= 0.0) and _splash <= 0.0:
 		return
+	# The last of the water still has to fall once the teeth are up.
 	_pulse(delta)
+	if done("nest"):
+		return
 	if done("fed") or player.is_stumbling():
 		return
 	if not done("fish") and use(NET, "Take"):
@@ -605,8 +623,7 @@ func _pulse(delta: float) -> void:
 
 
 func _fill(share: float) -> void:
-	_danger.albedo_color.a = lerpf(0.35, 0.95, share)
-	_filled.scale = Vector3(maxf(share, 0.01), 1, maxf(share, 0.01))
+	_danger.set_shader_parameter(&"share", share)
 
 
 func _fade(water: MeshInstance3D, strength: float) -> void:
