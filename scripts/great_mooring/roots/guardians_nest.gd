@@ -50,6 +50,12 @@ func build() -> void:
 	_den(den)
 	den.square = 4.0
 	den.dim = 0.85
+	for door: Array in den.doors:
+		var middle: Vector3 = door[0]
+		var across: Vector3 = door[1]
+		var wide: float = door[2]
+		var tall: float = door[3]
+		den.arch(middle - Vector3.UP * tall, across, wide, tall * 2.0)
 	hew(den, 0.25, 0.7)
 	hew(cave("root_way"), 0.1, 0.6)
 	_stair()
@@ -61,12 +67,12 @@ func build() -> void:
 		barrier(Vector3(s * 2, 1, -5.7), Vector3(0.25, 2.0, 8.6))
 		# The rock either side of the teeth. Nobody goes round.
 		barrier(Vector3(s * 6.85, 5.5, -1.45), Vector3(7.3, 11, 0.5))
-		var handrail: Vector3 = Vector3(s * 2, 0.5, -6)
-		if not fit(MODEL_RAIL, handrail, Vector3(8, 1, 0.25), Basis(Vector3.UP, PI / 2)):
-			for i: int in 4:
+		var handrail: Vector3 = Vector3(s * 2, 0.5, -7.4)
+		if not fit(MODEL_RAIL, handrail, Vector3(5.2, 1, 0.25), Basis(Vector3.UP, PI / 2)):
+			for i: int in 3:
 				var post: Vector3 = Vector3(s * 2, 0.49, -9.87 + i * 2.58)
 				block(post, Vector3(0.25, 0.98, 0.25), SLATE)
-			block(Vector3(s * 2, 0.82, -6), Vector3(0.14, 0.12, 8), END)
+			block(Vector3(s * 2, 0.82, -7.4), Vector3(0.14, 0.12, 5.2), END)
 		_lamp(Vector3(9 * s, 2, 12.4), 7)
 	# Its eyes light the floor in front of it, and the rock behind is barely there.
 	var glare: SpotLight3D = SpotLight3D.new()
@@ -124,22 +130,28 @@ func _stair() -> void:
 	# The edge of each step is worn pale, or from above there are no steps to see.
 	for i: int in range(1, 27):
 		var high: float = lerpf(-1.0, -9.0, (i + 0.5) / 27.0)
-		var nose: float = lerpf(93.5, 103.9, (i + 1.0) / 27.0) - 0.06
-		block(inside(Vector3(11.2 + 0.05 * sin(i * 2.7), high + 0.012, nose)),
-				Vector3(2.8 + 0.15 * sin(i * 4.1), 0.03, 0.07), Color("7f7871"), basis.inverse())
+		var nose: float = lerpf(93.5, 103.9, (i + 1.0) / 27.0) - 0.24
+		var gap: float = 0.7 * sin(i * 2.7)
+		for side: float in [-1.0, 1.0]:
+			var end: float = side * (1.25 + 0.1 * sin(i * 4.1 + side))
+			var from: float = gap + side * 0.14
+			block(inside(Vector3(11.2 + (from + end) * 0.5, high - 0.004, nose)),
+					Vector3(absf(end - from), 0.014, 0.05), Color("6e6862"), basis.inverse())
 	# Walls that meet the round wall of the well at its door.
 	crag(rock, Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 104.3))
 	crag(rock, Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5))
 	crag(rock, Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91))
 	rock.square = 3.5
-	# The rock comes down with the steps, close overhead all the way.
+	# Three ribs of rock from wall to wall, each lower than the last.
 	var back: Transform3D = rock.into.affine_inverse()
-	for i: int in 7:
-		var along: float = (i + 0.5) / 8.0
+	for along: float in [0.22, 0.5, 0.78]:
 		var over: Vector3 = Vector3(11.2, -1, 93.5).lerp(Vector3(11.2, -9, 103.9), along)
-		rock.boulder(back * inside(over + Vector3(0.35 * sin(i * 2.3), 5.3 + 0.7 * sin(i * 1.9), 0)),
-				Vector3(1.4, 1.0 + 0.2 * sin(i * 1.7), 2.0), 0.2 * sin(i * 3.1),
-				Vector2(0.656 + 0.12 * sin(i * 2.1), 0.14 * sin(i * 3.7)))
+		rock.boulder(back * inside(over + Vector3(0.2 * sin(along * 9.0), 5.0, 0)), Vector3(1.2, 0.5, 0.55),
+				0.2 * sin(along * 11.0), Vector2(0.2, 0.12 * sin(along * 17.0)))
+		# Each springs from a shoulder in either wall.
+		for side: float in [-1.0, 1.0]:
+			rock.boulder(back * inside(over + Vector3(side * 1.45, 4.4 + 0.25 * sin(along * 23.0 + side), 0.1)),
+					Vector3(0.75, 1.0, 0.7), 0.4 * side, Vector2(0.1, side * -0.5))
 	# Ribs of it leaning in from both sides, so that it is a crack and not a corridor.
 	for i: int in 8:
 		var side: float = -1.0 if i % 2 else 1.0
@@ -149,7 +161,7 @@ func _stair() -> void:
 	rock.dim = 0.75
 	hew(rock, 0.15, 0.9)
 	# One small flame a long way down.
-	_lamp(inside(Vector3(12.3, -5.6, 105.2)), 9, 1.3)
+	_lamp(inside(Vector3(12.3, -5.6, 105.2)), 6.5, 1.3)
 	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5b78b0"), 8, 1.1)
 	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.8)
 
@@ -162,13 +174,23 @@ func _den(rock: Cave) -> void:
 		rock.boulder(back * Vector3(across, 10.2 + 0.4 * sin(i * 2.4), 1.0 + 0.9 * sin(i * 1.3)),
 				Vector3(1.9, 1.3, 2.2), sin(i * 3.1) * 0.5)
 	# The wall that the Maw is the mouth of. Its towers stand in front of it.
+	var wall: Cave = Cave.new()
+	wall.into = rock.into
+	wall.dim = 0.7
 	for side: float in [-1.0, 1.0]:
 		for i: int in 4:
-			var x: float = side * (4.6 + i * 2.5)
-			rock.boulder(back * Vector3(x, 2.4 + 0.5 * sin(i * 2.3 + side), -3.3),
-					Vector3(1.7, 3.0, 1.0), 0.25 * sin(i * 3.1), Vector2(0.1 * sin(i * 1.7), 0.08 * side))
-			rock.boulder(back * Vector3(x - side * 0.6, 7.4, -3.1), Vector3(1.8, 2.6, 1.1),
+			var x: float = side * (4.7 + i * 2.5)
+			var tall: float = 2.9 + 0.9 * sin(i * 2.3 + side * 1.4)
+			wall.boulder(back * Vector3(x, tall - 0.6, -3.3), Vector3(1.8 + 0.5 * sin(i * 1.9 + side), tall, 1.0),
+					0.25 * sin(i * 3.1), Vector2(0.1 * sin(i * 1.7), 0.08 * side))
+			wall.boulder(back * Vector3(x - side * 0.6, 7.2, -3.1), Vector3(1.9, 3.1, 1.1),
 					-0.3 * sin(i * 1.9), Vector2(0.15, 0.1 * sin(i * 2.9)))
+		# Over the backs of the gate's cheeks, right up to the rails of the way through.
+		for i: int in 6:
+			wall.boulder(back * Vector3(side * (2.75 + 0.1 * sin(i * 2.7)), 0.5 + 1.5 * (i % 3), -3.1 - 1.3 * (i / 3)),
+					Vector3(0.8, 1.05, 0.95), 0.2 * sin(i * 3.1 + side),
+					Vector2(0.2 * sin(i * 1.7), 0.1 * side))
+	hew(wall, 0.3, 0.8)
 	# Darker than the walls, or they are the brightest thing in the room.
 	var heaps: Cave = Cave.new()
 	heaps.into = rock.into
@@ -275,7 +297,7 @@ func _maw() -> void:
 	for s: float in [-1, 1]:
 		relief(Vector3(0, 0, -0.55), [Vector2(s * 2.13, -1), Vector2(s * 2.1, 3.48),
 			Vector2(s * 2.36, 4.16), Vector2(s * 3.51, 5.52), Vector2(s * 3.15, 2.6),
-			Vector2(s * 3.66, 1.32), Vector2(s * 3.9, -1)], 3.9, ridge)
+			Vector2(s * 3.66, 1.32), Vector2(s * 3.9, -1)], 3.9, Color("343c47"))
 		var eye: Vector3 = Vector3(1.87 * s, 5.54, -0.47)
 		if mask:
 			eye = Vector3(1.8 * s, 5.53, -0.25)
@@ -448,7 +470,7 @@ func _water(foam: bool) -> ShaderMaterial:
 func _droplets() -> GPUParticles3D:
 	var burst: GPUParticles3D = GPUParticles3D.new()
 	burst.amount = 90
-	burst.lifetime = 0.8
+	burst.lifetime = 0.55
 	burst.one_shot = true
 	burst.explosiveness = 0.95
 	burst.emitting = false
@@ -461,8 +483,8 @@ func _droplets() -> GPUParticles3D:
 	way.initial_velocity_min = 2.5
 	way.initial_velocity_max = 6.0
 	way.gravity = Vector3(0, -12, 0)
-	way.scale_min = 0.5
-	way.scale_max = 1.5
+	way.scale_min = 0.4
+	way.scale_max = 1.1
 	var dying: GradientTexture1D = GradientTexture1D.new()
 	dying.gradient = Gradient.new()
 	dying.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
