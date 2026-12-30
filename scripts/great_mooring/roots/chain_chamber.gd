@@ -202,10 +202,12 @@ func _roof_break() -> void:
 	var hole: Transform3D = ($Light/Hole as Node3D).transform.orthonormalized()
 	for i: int in 13:
 		var way: float = TAU * i / 13.0 + 0.2 * sin(i * 3.1)
-		var out: Vector3 = Vector3(cos(way) * 4.3, sin(way) * 3.5, 0) * (1.0 + 0.1 * sin(i * 2.3))
+		var out: Vector3 = Vector3(cos(way) * 5.3, sin(way) * 4.4, 0) * (1.0 + 0.1 * sin(i * 2.3))
 		rock.boulder(hole * (out + Vector3.BACK * 0.6 * sin(i * 1.7)),
 				Vector3(1.7 + 0.4 * sin(i * 4.1), 1.1 + 0.4 * sin(i * 1.3), 1.5), way)
 	add_child(rock.finish(0.7, 0.4))
+	# The day on the broken edge, or the sky looks cut out and stuck on.
+	lamp(hole * Vector3(0, -0.4, 2.2), Color("ffc48a"), 8.5, 3.2)
 	for i: int in 3:
 		var at: Vector3 = hole * [Vector3(-3.4, 2.4, 1.2), Vector3(0.6, 3.6, 1.4), Vector3(3.6, 1.8, 1.0)][i]
 		var long: float = [5.5, 3.4, 4.6][i]

@@ -516,11 +516,50 @@ func _crack() -> void:
 	player.camera_rig.shake(0.05, Vector3.DOWN)
 	var board: StaticBody3D = _planks[_planks.size() / 2]
 	create_tween().tween_property(board, "position:y", board.position.y - 0.1, 0.12)
+	_splinters(board.position, 14)
 	(clem.get_node(^"Animator") as CrewAnimator).direct(&"React_Flinch")
 	# Learnt now, so the fall itself never waits for it.
 	var body: CharacterModel = _body()
 	if body:
 		body.learn(LONG_FALL, FALL_CLIP)
+
+
+# Slivers of board, and the dust of years off the ropes.
+func _splinters(at: Vector3, count: int) -> void:
+	var sliver: BoxMesh = BoxMesh.new()
+	sliver.size = Vector3(0.022, 0.15, 0.014)
+	sliver.material = Finish.surface(BOARD, false)
+	var puff: QuadMesh = QuadMesh.new()
+	puff.size = Vector2(0.55, 0.55)
+	var dust: ShaderMaterial = ShaderMaterial.new()
+	dust.shader = SPRAY
+	dust.set_shader_parameter(&"colour", Color(0.62, 0.5, 0.4, 0.16))
+	puff.material = dust
+	for made: Array in [[sliver, count, 1.1, 3.2, 9.8], [puff, int(count * 0.5), 1.3, 0.9, 0.7]]:
+		var bits: CPUParticles3D = CPUParticles3D.new()
+		bits.mesh = made[0]
+		bits.amount = made[1]
+		bits.lifetime = made[2]
+		bits.initial_velocity_max = made[3]
+		var pull: float = made[4]
+		bits.initial_velocity_min = bits.initial_velocity_max * 0.4
+		bits.gravity = Vector3.DOWN * pull
+		bits.one_shot = true
+		bits.explosiveness = 0.92
+		bits.direction = Vector3.UP
+		bits.spread = 75.0
+		bits.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		bits.emission_box_extents = Vector3(1.0, 0.05, 0.7)
+		bits.particle_flag_align_y = true
+		bits.scale_amount_min = 0.45
+		bits.scale_amount_max = 1.2
+		var ramp: Gradient = Gradient.new()
+		ramp.set_color(1, Color(1, 1, 1, 0))
+		bits.color_ramp = ramp
+		bits.position = at + Vector3.UP * 0.1
+		add_child(bits)
+		bits.finished.connect(bits.queue_free)
+		bits.emitting = true
 
 
 func _body() -> CharacterModel:
@@ -563,6 +602,7 @@ func _drop_bridge() -> void:
 	get_tree().create_timer(0.45, false, true).timeout.connect(_look_down)
 	for i: int in _planks.size():
 		var plank: StaticBody3D = _planks[i]
+		_splinters(plank.position, 16)
 		plank.collision_layer = 0
 		var fall: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD) \
 				.set_ease(Tween.EASE_IN)

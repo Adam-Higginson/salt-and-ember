@@ -70,7 +70,7 @@ void fragment() {
 		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 		float breath = 0.9 + 0.1 * sin(TIME * TAU / 3.2 - at.y * 0.4 + seed * 6.0);
 		EMISSION += mix(vec3(0.9, 0.2, 0.03), vec3(1.0, 0.42, 0.1), seam)
-				* glow * breath * (0.035 + 0.12 * broad * broad + 1.25 * seam + 0.4 * edge);
+				* glow * breath * (0.035 + 0.12 * broad * broad + 1.0 * seam * smoothstep(0.42, 0.62, fine + mid * 0.3) + 0.4 * edge);
 	}
 
 	if (split > 0.001) {

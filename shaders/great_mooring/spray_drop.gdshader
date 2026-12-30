@@ -21,5 +21,7 @@ void fragment() {
 	// Fat at the front, thin behind.
 	p.x *= 1.0 + 0.7 * smoothstep(-0.2, 1.0, p.y);
 	ALBEDO = colour.rgb;
-	ALPHA = colour.a * smoothstep(1.0, 0.15, length(p)) * COLOR.a;
+	ALPHA = colour.a * smoothstep(1.0, 0.15, length(p)) * COLOR.a
+			// One that flies at the lens would be a great white blot.
+			* smoothstep(0.7, 2.4, -VERTEX.z);
 }
