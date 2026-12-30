@@ -257,9 +257,14 @@ def rocks():
                       (5.91,5.51,1.31,1.53,2.43),(6.12,6.94,.82,1.71,2.24)]:
         block(vs,fs,x,z,h,w,d,h+.43,rand(-.51,.53),.13,.17,.127)
     # The flowering rim rises out of the low slabs beside the inlet.
-    for x,z,h,w,d in [(7.32,11.16,.51,2.78,2.35),(8.52,11.37,.73,2.38,2.06),
+    for x,z,h,w,d in [(7.32,11.16,1.8,2.78,2.35),(8.52,11.37,1.28,2.79,2.34),
                       (8.91,10.14,.62,2.55,2.19)]:
         block(vs,fs,x,z,h,w,d,h+.78,rand(-.53,.46),.28,.39,.14)
+    # A run of overlapping chalk strata dips into the water below the flowers.
+    for x,z,h,w,d in [(-3.48,5.59,1.66,3.31,2.06),(-4.91,6.22,1.37,3.64,2.32),
+                      (-6.28,6.62,1.05,2.91,2.48),(-2.21,5.72,.84,1.75,1.58),
+                      (-3.48,6.34,.56,2.13,1.39),(-5.17,7.16,.61,2.17,1.9)]:
+        block(vs,fs,x,z,h,w,d,h+.89,rand(-.46,.02),.31,.27,.085)
     rng.setstate(shelf_state)
     for i in range(38):
         a = .02 + i*pi/39
@@ -325,20 +330,20 @@ def rocks():
     # Apron of shell fragments cast up along the strand.
     shingle_state = rng.getstate()
     for x,z,h,w,d in [(3.02,13.55,.47,1.58,1.82),(4.41,13.15,.94,2.35,2.31),
-                      (5.74,12.45,.76,2.53,2.39),(6.68,12.82,.83,2.37,2.5),
+                      (5.74,12.45,1.41,2.89,2.52),(6.68,12.82,1.71,2.65,2.68),
                       (-6.39,7.41,.98,2.81,2.58),(-5.08,6.84,.71,2.32,1.86)]:
         block(vs,fs,x,z,h,w,d,h+.79,rand(-.71,.58),.23,.22,.11)
     small_state = rng.getstate()
     for x,z,w in [(-7.28,9.32,2.54),(-6.32,9.58,1.55),(-5.76,9.66,.77)]:
         block(vs,fs,x,z,w*.33,w,w*.98,w*.84,rand(-.9,.68),.24,.11)
     # Low, overlapping slabs turn the mouth towards the landing.
-    for x,z,h,w,d in [(3.05,13.91,.24,1.38,1.12),(4.18,14.1,.69,1.76,1.61),
-                      (5.41,13.27,.97,1.81,1.54),(6.48,13.36,.47,1.85,1.62),
-                      (7.23,12.84,.65,1.33,1.68),(-6.94,8.63,1.18,2.22,1.83)]:
+    for x,z,h,w,d in [(3.05,13.91,.24,1.38,1.12),(4.18,14.1,.52,1.76,1.61),
+                      (5.41,13.27,1.18,1.81,1.54),(6.48,13.36,1.34,2.11,2.04),
+                      (7.23,12.84,1.73,1.33,1.68),(-6.94,8.63,1.18,2.22,1.83)]:
         block(vs,fs,x,z,h,w,d,h+.69,rand(-.41,.42),.36,.21,.12)
     # The outer margin breaks into low half-submerged teeth.
-    for x,z,h,w,d in [(6.93,13.94,.39,1.63,1.57),(7.43,14.38,.18,1.15,1.09),
-                      (6.21,14.32,.33,1.32,1.12),(5.67,14.81,.09,.61,.48),
+    for x,z,h,w,d in [(6.93,13.94,.86,2.03,1.84),(7.43,14.38,.44,1.67,1.51),
+                      (6.21,14.32,.66,1.92,1.27),(5.67,14.81,.09,.61,.48),
                       (2.51,13.86,.24,.92,.77),(2.86,14.27,.095,.46,.51)]:
         block(vs,fs,x,z,h,w,d,h+1.4,rand(-.64,.53),.13,.21,.14)
     western_sill()
@@ -501,6 +506,12 @@ def wind_oak():
         grain = n(12*p.x, 12*p.y, 8*p.z)
         dot.color[0] = min(1.,value*(.99+.56*ridges+.41*grain))
         vertex.co += vertex.normal * (.024*ridges*(1.-smooth(4.88,6.04,p.z)))
+        # Tilt the central fork into the wind without lifting the roots.
+        reach = smooth(2.1,5.4,p.x)
+        rise = smooth(3.68,5.12,p.z)
+        elbow = sin(5.6*(p.z-3.58))*(1.-smooth(4.35,5.08,p.z))
+        p.x += rise*(.13+.16*elbow)
+        p.z += rise*(-.19+.19*reach+.18*(1.-smooth(.2,1.8,p.x))-.21*smooth(2.8,3.5,p.x)*(1.-reach))
     forks.data.update()
 
 
@@ -571,8 +582,8 @@ def timber():
             bend = a+.16*sin(t*6+i)
             x = -.76+(.45+t*span)*cos(bend)
             z = -2.76+(.39+t*span)*sin(bend)
-            h = ground(x,z)+.22*(1-t)**2 + .087*sin(7*t+i) + .071*sin(pi*t) - .19*t**3
-            root.append((x,z,h,(.184+.054*sin(i*2))*(1-t)**1.16+.023))
+            h = ground(x,z)+.23*(1-t)**2 + .083*sin(7*t+i) + .124*sin(pi*t) - .19*t**3
+            root.append((x,z,h,(.188+.054*sin(i*2))*(1-t)**1.16+.023))
         logs.append(root)
     # Wind oak fork marks use the tree's own right, forward and up axes.
     # Grow into the existing limbs, then run the forks through the same

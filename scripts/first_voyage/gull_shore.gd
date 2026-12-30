@@ -153,6 +153,7 @@ func _shape_crown(tree: Node3D) -> void:
 	crown.use_custom_data = true
 	crown.mesh = source.mesh
 	crown.instance_count = source.instance_count
+	var to_tree := tree.transform.affine_inverse()
 	var kept := 0
 	for i: int in crown.instance_count:
 		var leaf := source.get_instance_transform(i)
@@ -175,7 +176,11 @@ func _shape_crown(tree: Node3D) -> void:
 		p.y += 0.15 * sin(p.x * 3.2 + p.z) - 0.25 * cos(p.z * 2.5 + p.x * 0.67)
 		p.y += (0.31 * smoothstep(3.34, 4.8, p.x) + 0.79 * smoothstep(4.0, 5.3, p.x)) * (1.0 - reach)
 		p.x -= 0.36 + 0.53 * reach
-		leaf.origin = p
+		# Set the pads over the bent forks in island space before applying wind.
+		var pad_pos := tree.transform * p
+		pad_pos.x += 0.13
+		pad_pos.y -= 0.34 * smoothstep(0.3, 3.1, pad_pos.x) * (1.0 - smoothstep(3.1, 5.44, pad_pos.x))
+		leaf.origin = to_tree * pad_pos
 		leaf.basis = leaf.basis.scaled(Vector3.ONE * 0.8112)
 		crown.set_instance_transform(kept, leaf)
 		# The spray shader stores its lighting normal in RGB. Turn the low tips away from the sun.
