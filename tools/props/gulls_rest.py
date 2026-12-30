@@ -81,17 +81,17 @@ def ground(x, z):
     h += .47*exp(-.28*(x-3.8)**2-.44*(z-10.1)**2)
     # Ease the beach into the lee of the western spur. The exposed ledge
     # on the east remains in open water for the lantern's approach.
-    bay = sqrt((x+4.16)**2 + ((z-9.27)*1.15)**2) - 3.26 + .029*n(x,z)
-    front = 11.04+.43*x-z
+    bay = sqrt((x+4.76)**2 + ((z-8.72)*1.57)**2) - 4.38 + .029*n(x,z)
+    front = 11.16+.28*x-z
     bank = min(bay, front) - .31*max(0.,1.-abs(front-bay)/1.24)**2
-    cover = smooth(-8.6,-4.87,x) * (1-smooth(1.61,3.28,x)) * smooth(2.91,5.17,z)
+    cover = smooth(-8.6,-4.87,x) * (1-smooth(1.34,3.28,x)) * smooth(2.91,5.17,z)
     strand = .188*bank + .022*n(1.3*x,1.3*z) + .086*smooth(.55,3.6,bank)
     strand -= 1.12*smooth(.16,1.9,z-10.6)
-    strand -= .23*exp(-.55*(x+.41)**2-.93*(z-11.02)**2)
+    strand += .088*exp(-.52*(x+1.46)**2-1.17*(z-10.72)**2)
     h += (strand-h)*cover
     # A flat patch big enough for both twins, including the first stride.
     landing = sqrt((x-.42)**2 + ((z-9.35)*1.17)**2)
-    h += (.28-h)*(1-smooth(.72,1.31,landing))
+    h += (.28-h)*(1-smooth(.53,.99,landing))
     if h < 0:
         edge = sqrt(((x+3.05)*.83)**2+((z-7.63)*1.26)**2)+.32*n(x,z)
         shallow = .74*h/(.74-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
@@ -194,6 +194,10 @@ def rocks():
                       (1.94,5.24,1.06,1.24,1.52),(1.13,5.14,.83,1.13,1.07),
                       (4.68,5.51,1.8,1.85,2.43),(5.64,6.94,1.46,2.08,2.24)]:
         block(vs,fs,x,z,h,w,d,h+.43,rand(-.51,.53),.13,.17,.127)
+    # The flowering rim rises out of the low slabs beside the inlet.
+    for x,z,h,w,d in [(7.32,11.16,1.28,2.78,2.35),(8.52,11.37,1.67,2.38,2.06),
+                      (8.91,10.14,1.42,2.55,2.19)]:
+        block(vs,fs,x,z,h,w,d,h+.78,rand(-.53,.46),.28,.39,.14)
     rng.setstate(shelf_state)
     for i in range(38):
         a = .02 + i*pi/39
@@ -259,18 +263,23 @@ def rocks():
     # Apron of shell fragments cast up along the strand.
     shingle_state = rng.getstate()
     for x,z,h,w,d in [(3.02,13.55,.47,1.58,1.82),(4.41,13.15,.94,2.35,2.31),
-                      (5.74,12.45,1.24,2.53,2.39),(6.68,12.82,1.07,2.37,2.5),
+                      (5.74,12.45,1.24,2.53,2.39),(6.68,12.82,1.36,2.37,2.5),
                       (-6.39,7.41,.98,2.81,2.58),(-5.08,6.84,.71,2.32,1.86)]:
         block(vs,fs,x,z,h,w,d,h+.79,rand(-.71,.58),.23,.22,.11)
     small_state = rng.getstate()
-    for x,z,w in [(-7.18,9.04,1.5),(-6.24,8.74,1.21),(-6.01,8.81,.63)]:
+    for x,z,w in [(-7.28,9.32,2.54),(-6.32,9.58,1.55),(-5.76,9.66,.77)]:
         block(vs,fs,x,z,w*.33,w,w*.98,w*.84,rand(-.9,.68),.24,.11)
+    # Low, overlapping slabs turn the mouth towards the landing.
+    for x,z,h,w,d in [(3.05,13.91,.24,1.38,1.12),(4.18,14.1,.69,1.76,1.61),
+                      (5.41,13.27,.97,1.81,1.54),(6.48,13.36,.47,1.85,1.62),
+                      (7.23,12.84,.99,1.33,1.68),(-6.94,8.63,1.18,2.22,1.83)]:
+        block(vs,fs,x,z,h,w,d,h+.69,rand(-.41,.42),.36,.21,.12)
     rng.setstate(small_state)
     for _ in range(132):
-        a=rand(.49,1.41)
-        radius=rand(3.42,3.82)
-        x,z=-3.74+radius*cos(a),9.08-radius*sin(a)
-        w=rand(.038,.175)
+        a=rand(-.64,1.31)
+        radius=rand(4.51,4.98)
+        x,z=-4.76+radius*cos(a),8.72-radius*sin(a)/1.57
+        w=rand(.027,.108)
         block(vs,fs,x,z,ground(x,z)+w*.19,w,w*.78,w*.57,rand(0,pi))
     rng.setstate(shingle_state)
     mesh('Shingle',vs,fs,True)
@@ -504,7 +513,8 @@ def planting():
         for cx,cz,rx,rz in [(5.82,10.6,.86,1.3),(5.43,11.63,.8,.82),
                             (6.39,8.08,.57,1.43),(-5.32,4.42,1.36,.55),
                             (-3.64,4.6,1.07,.61),(-7.32,4.14,.81,.52),
-                            (1.63,5.01,.58,.58),(-2.32,4.74,.62,.46)]:
+                            (1.63,5.01,.58,.58),(-2.32,4.74,.62,.46),
+                            (7.39,11.38,.47,.31),(8.34,11.23,.83,.64)]:
             for _ in range(158 if name=='Tufts' else 12):
                 a=rand(0,tau)
                 r=sqrt(rand(0,1))
@@ -531,8 +541,8 @@ def bladderwrack():
     """Drape ridged ribbons down the exposed faces of the wrack line."""
     bank=BVHTree.FromObject(bpy.data.objects["Shingle"],bpy.context.evaluated_depsgraph_get())
     vs,fs,pigment=[],[],[]
-    for cx,cz,top,width in [(4.16,13.18,.81,.48),(3.21,13.57,.44,.34),
-                            (5.47,12.58,.96,.46),(6.54,12.9,.66,.19),
+    for cx,cz,top,width in [(4.16,13.98,.74,.51),(3.41,13.68,.45,.38),
+                            (5.47,12.58,.96,.46),(6.84,12.9,.96,.36),
                             (-6.45,7.64,.82,.66),(-5.02,6.94,.67,.36),
                             (-7.37,7.25,.75,.47),(-8.97,7.41,.82,.56)]:
         for i in range(30):
