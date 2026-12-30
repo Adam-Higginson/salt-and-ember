@@ -90,7 +90,7 @@ func settle() -> void:
 
 
 func catch_flame(at: Vector3) -> void:
-	_play(_flame, -14.0, randf_range(1.15, 1.35), at)
+	_play(_flame, -9.0, randf_range(1.15, 1.35), at)
 
 
 func _ease_bed(db: float, seconds: float) -> void:

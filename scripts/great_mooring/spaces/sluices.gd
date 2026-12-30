@@ -6,7 +6,7 @@ const PLATE: Vector3 = Vector3(0, 6, 1.2)
 const WHEELS: Array[Vector3] = [Vector3(-3, 6, -3.6), Vector3(3, 6, -3.6)]
 ## A shut gate, and how loud an open one pours.
 const QUIET: float = -60.0
-const POUR: float = -1.0
+const POUR: float = 2.0
 const SPILL: Array[Vector3] = [Vector3(-5.4, 6, -6.6), Vector3(5.4, 6, -6.6)]
 const TRAVEL: float = 1.7
 ## How far over the floor a shut gate hangs, and the lip the water comes over behind it.
