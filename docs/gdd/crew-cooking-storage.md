@@ -36,7 +36,7 @@ When porting to another branch, check the resource dependencies too. The session
 
 - Highlighting and picking up are reversible. Commit an ingredient once on placement. Reject early chilli without spending it. Preserve partial cuts on returning food to the tray and on reload.
 - Water alone is never a meal. From a saved plain soup, try serving, adding whole chilli and adding chopped chilli. Discover both recipes in cooking order even when the player skips the book. Clear each badge entry only on viewing that spread. Keep story flags independent.
-- A full belt must leave the dish available. Pack one portion and grant Cooking XP once. Save inventory and cooking state together. Apply healing and benefits on swallowing. Only the tutorial fish preparations grant five minutes of double breath.
+- A full belt must leave the dish available. Pack one portion and grant Cooking XP once. Save inventory and cooking state together. Apply healing and benefits on swallowing. Only the tutorial fish preparations grant 50% more underwater time for five minutes.
 - Run `tests/scripts/cooking/recipe_session_test.gd` with the existing tomato and spicy tomato suites. For the voyage integration also run the `camp_broth`, `bay_lunch` and `supper_watch` suites under `tests/scripts/first_voyage/`. Try mouse and controller, leave during preparation, reload, finish and eat.
 
 ### Reactions

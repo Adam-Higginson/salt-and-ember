@@ -487,7 +487,7 @@ func _use() -> void:
 			notes.stock_unread = true
 			notes.recipe_badge.flash()
 			_write(DayPages.LUNCH)
-			notes.tell("Gran’s broth. Drink from the flask for twice the breath for 5 minutes.")
+			notes.tell("Gran’s broth. Drink from the flask for 50% more air for 5 minutes.")
 		"Hang our chart with Clem":
 			_busy = true
 			_place(room.to_global(Vector3(-0.58, 0.02, -0.33)))

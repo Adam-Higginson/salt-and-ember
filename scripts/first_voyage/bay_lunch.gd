@@ -16,6 +16,7 @@ const Recipes = preload("res://scripts/cooking/recipe_session.gd")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const Station = preload("res://scripts/first_voyage/fireside.gd")
 const BUFF_SECONDS := 300.0
+const BREATH_BONUS := 1.5
 const REACH: float = 1.85
 
 var fire: Node3D
@@ -57,6 +58,9 @@ func setup(world: Node3D, hero: Player3D) -> void:
 	_eater = hero.get_node(^"Eater") as Eater
 	_eater.swallowed.connect(_eat)
 	_swimmer = (world as ReefWaters).swimmer
+	# ReefWaters gives each swimmer its own copy. Keep the shorter dive in the bay.
+	_swimmer.feel.breath_seconds = 25.0
+	_swimmer.feel.kick_seconds = 10.0
 	_tool = world.get_node(^"NetFishing") as NetFishing
 	_tool.process_mode = Node.PROCESS_MODE_INHERIT
 	# The campaign's CoveCatch would set the first catch aside for Nell.
@@ -376,7 +380,7 @@ func _eat(food: ItemInstance) -> void:
 
 func _apply_meal() -> void:
 	var active: bool = seconds_left > 0.0
-	_swimmer.meal_breath = 2.0 if active else 1.0
+	_swimmer.meal_breath = BREATH_BONUS if active else 1.0
 	_swimmer.meal_swim_cost = 1.0 - _discount / 100.0 if active else 1.0
 	_player.stamina.meal_recovery = 1.0 + _recovery / 100.0 if active else 1.0
 

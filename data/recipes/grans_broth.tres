@@ -10,5 +10,5 @@ id = &"grans_broth"
 dish = ExtResource("2")
 title = "Gran’s Broth"
 steps = PackedStringArray("Add water and herring", "Wild thyme if handy", "Ladle when golden")
-note = "Double breath for 5 minutes"
+note = "50% more air for 5 minutes"
 spread = ExtResource("3")

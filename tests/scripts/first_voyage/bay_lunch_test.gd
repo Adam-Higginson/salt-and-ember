@@ -183,7 +183,7 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	assert_float(player.stamina.left).is_equal(1.0)
 	var fed: float = swimmer._breath_lasts()
 	assert_float(fed).is_greater(ordinary)
-	assert_float(fed).is_equal_approx(2.0 * ordinary, 0.001)
+	assert_float(fed).is_equal_approx(1.5 * ordinary, 0.001)
 	var cheaper: float = swimmer.meal_swim_cost
 	assert_float(cheaper).is_less(1.0)
 	swimmer._tire_on_top(true, false, swimmer.feel.crawl_seconds * 0.25)
@@ -273,6 +273,14 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 		assert_float(swimmer.meal_swim_cost).is_equal(1.0)
 		var saved: Dictionary = lunch.snapshot()
 		if cuts == 0:
+			# Stock extends both kinds of dive without giving stew's kick discount.
+			swimmer.state = ReefSwimmer.State.UNDER
+			swimmer.kicking = true
+			swimmer._breathe(swimmer.feel.kick_seconds * 0.75)
+			assert_float(player.stamina.left).is_equal_approx(0.5, 0.001)
+			swimmer.kicking = false
+			swimmer.state = previous
+			player.stamina.refill()
 			assert_int(hearts.halves).is_equal(hurt)
 			lunch.restore(saved)
 			assert_float(player.stamina.meal_recovery).is_greater(1.0)

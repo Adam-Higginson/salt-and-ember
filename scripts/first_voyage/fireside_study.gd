@@ -33,7 +33,7 @@ func _ready() -> void:
 	if menu == null:
 		days.pages.write(DayPages.LUNCH)
 	lunch.drank.connect(func() -> void:
-		notes.tell("Twice the breath underwater for 5 minutes." if menu == null else "A warm meal."))
+		notes.tell("50% more air underwater for 5 minutes." if menu == null else "A warm meal."))
 	var seat: Vector3 = lunch.pot + Vector3(0, 0, 1.25).rotated(Vector3.UP, BayFrame.FACING - 0.95)
 	_place(seat + Vector3.UP * 0.25)
 	player.face_towards(lunch.pot)

@@ -65,7 +65,7 @@ func _broth(broth: Broth) -> void:
 		finish += "  ·  Golden finish"
 	_line(finish, 137, 11, RUST)
 	draw_line(Vector2(25, 145), Vector2(137, 145), Color("ae754c"), 0.65, true)
-	_line("Double underwater breath", 164, 12, SEA)
+	_line("50% more time underwater", 164, 12, SEA)
 	if broth.healing() == 0:
 		var bonus: String = "Stamina refills %d%% faster" % broth.recovery_bonus()
 		if broth.swim_discount() > 0:

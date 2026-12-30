@@ -142,7 +142,7 @@ func begin_walk() -> void:
 		notes.stock_unread = true
 		notes.recipe_badge.flash())
 	lunch.drank.connect(func() -> void:
-		notes.tell("Twice the breath underwater for 5 minutes."))
+		notes.tell("50% more air underwater for 5 minutes."))
 	lunch.changed.connect(_save)
 	world.add_child(wood)
 	wood.setup(world, player)
