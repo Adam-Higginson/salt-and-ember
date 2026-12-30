@@ -148,6 +148,8 @@ func _plan(hit: Dictionary) -> HookCatch:
 		return grip.caught(_player)
 	var caught: HookCatch = HookCatch.new()
 	caught.point = hit["position"]
+	var body: Object = hit["collider"]
+	caught.heavy = body as HeavyBlock
 	var face: Vector3 = hit["normal"]
 	if face.y > STANDING and _has_room(caught.point):
 		caught.kind = HookCatch.Kind.LAND
