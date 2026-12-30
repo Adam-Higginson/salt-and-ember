@@ -2,6 +2,7 @@
 
     py tools/mooring/map.py            # check; exit 1 if anything is wrong
     py tools/mooring/map.py --draw DIR # also draw plan.svg and side.svg
+    py tools/mooring/map.py --write    # also write map_data.gd, which the rooms are built from
 
 The numbers are in map.json. ground.csv is the lowest ground in each 2 m square.
 """
@@ -11,6 +12,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
+MADE = HERE.parents[1] / "scripts" / "great_mooring" / "map_data.gd"
 STEP = 0.5
 
 
@@ -204,9 +206,34 @@ def draw(data, grid, folder):
     (folder / "side.svg").write_text("\n".join(out + ["</svg>"]), encoding="utf8")
 
 
+def script(data):
+    """The same numbers as GDScript, so the rooms can't drift away from the map."""
+    out = ["extends RefCounted", "## Made by tools/mooring/map.py --write from map.json. Don't edit it by hand.", "##",
+           "## A room is its centre (x, z), half its width and depth, its turn in degrees, the",
+           "## height people walk at, its lowest ground and its roof, all in island metres.", "",
+           "const ROOMS: Dictionary[String, Array] = {"]
+    for s in data["spaces"]:
+        x, z, hx, hz = s["box"] if "box" in s else [s["disc"][0], s["disc"][1], s["disc"][2], s["disc"][2]]
+        row = [x, z, hx, hz, s.get("yaw", 0), s.get("walk", s["floor"]), s["floor"], s["top"]]
+        out.append(f'\t"{s["id"]}": [{", ".join(str(float(v)) for v in row)}],')
+    out += ["}", "const JOINS: Dictionary[String, Vector3] = {"]
+    for a, b, (x, z), y in data["joins"]:
+        out.append(f'\t"{a}/{b}": Vector3({float(x)}, {float(y)}, {float(z)}),')
+    c, w = data["chain"], data["wheel"]
+    out += ["}", f'const CHAIN_TOP: Vector3 = Vector3({", ".join(map(str, c["from"]))})',
+            f'const CHAIN_END: Vector3 = Vector3({", ".join(map(str, c["to"]))})',
+            f'const AXLE: Vector3 = Vector3({", ".join(map(str, w["axle"]))})',
+            f'const WHEEL_YAW: float = {w["yaw"]}', ""]
+    return "\n".join(out)
+
+
 def main():
     data, grid = load()
     faults, notes = check(data, grid)
+    if "--write" in sys.argv:
+        MADE.write_text(script(data), encoding="utf8", newline="\n")
+    elif not MADE.exists() or MADE.read_text(encoding="utf8") != script(data):
+        faults.append("map_data.gd is out of date: run this again with --write")
     print("\n".join(notes))
     if "--draw" in sys.argv:
         draw(data, grid, Path(sys.argv[sys.argv.index("--draw") + 1]))
