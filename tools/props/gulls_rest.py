@@ -79,10 +79,21 @@ def ground(x, z):
     h = .28+(h-.28)*smooth(1.29, 3.02, sqrt(x*x+(z-9.24)**2))
     h -= .99*smooth(9.57+.67*smooth(0, 3, x), 11.25, z)
     h += .47*exp(-.28*(x-3.8)**2-.44*(z-10.1)**2)
+    # Ease the beach into the lee of the western spur. The exposed ledge
+    # on the east remains in open water for the lantern's approach.
+    bay = sqrt((x+6.02)**2 + (z-11.73)**2) - 5.64 + .044*n(x,z)
+    bank = min(bay, 10.79+.21*x-z)
+    cover = smooth(-9,-4,x) * (1-smooth(1.61,3.28,x)) * smooth(3.4,5.83,z)
+    strand = .245*bank + .04*n(1.3*x,1.3*z) + .086*smooth(.55,3.6,bank)
+    strand -= 1.12*smooth(.16,1.9,z-10.6)
+    h += (strand-h)*cover
+    # A flat patch big enough for both twins, including the first stride.
+    landing = sqrt((x-.42)**2 + ((z-9.35)*1.17)**2)
+    h += (.28-h)*(1-smooth(.91,1.62,landing))
     if h < 0:
         edge = sqrt(((x+3.05)*.83)**2+((z-7.63)*1.26)**2)+.32*n(x,z)
-        shallow = .47*h/(.47-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
-        h += (shallow-h)*(1-smooth(2.24,6.9,edge))
+        shallow = .43*h/(.43-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
+        h += (shallow-h)*(1-smooth(3.7,7.36,edge))
     return max(-3.8, h)-5.0*smooth(11.9,14.4,max(abs(x),abs(z)))
 
 
@@ -97,7 +108,7 @@ def beach():
             x, z = (i-72)*.2, (j-72)*.2
             h = ground(x,z)
             green = lawn(x,z)
-            sand = (.89,.609,.344)
+            sand = (.97,.728,.49)
             turf = (.271,.202,.029)
             colors.append(tuple(a+(b-a)*green for a,b in zip(sand,turf)))
             k = len(verts)
@@ -112,9 +123,9 @@ def beach():
     fins.rotation_euler[2]=-.215
     fins.scale=(5.96,4.15,7.59)
     for i,(x,z,w) in enumerate([(-9.6,8.35,3.1),(-8.5,9.2,2.),(-6.4,7.7,2.8),
-            (-5.7,7.4,1.85),(-4.7,6.8,1.5),(5.66,12.03,1.66),(6.93,12.45,2.02),
+            (-5.7,7.4,1.85),(-4.7,6.8,1.5),(4.17,13.39,2.6),(6.11,13.1,2.86),
             (8.4,11.65,3.1),(10.5,9.8,2.5),(11.8,5.8,1.86),(5.65,10.3,2.26)]):
-        prop=mark('WrackStone%02d'%i,(x,z,-w*.355))
+        prop=mark('WrackStone%02d'%i,(x,z,-w*(.29 if x>3 else .262)))
         prop.rotation_euler.z=x*4.96
         prop.scale=(w,w*.89,w*.58)
     mark('Landing',(0,9.35,ground(0,9.35)))
@@ -164,7 +175,7 @@ def rocks():
             (-10.7,-1.12,2.2,3.7,3.1),(5.42,3.65,2.27,2.38,3.6),
             (6.07,6.43,1.39,2.39,3.2),(7.48,8.66,1.35,3.3,3.55),
             (10.12,7.85,1.64,3.62,3.34),(9.46,9.84,.99,2.61,2.3),
-            (6.84,10.57,.72,2.64,3.0),(5.85,11.51,.49,2.02,2.04)]:
+            (6.84,10.57,1.06,2.64,3.0),(5.74,11.88,.84,2.54,2.29)]:
         block(vs,fs,x,z,h,w,d,h+.95,rand(-.58,.38),.33,.25)
     for i in range(38):
         a = .02 + i*pi/39
@@ -200,8 +211,21 @@ def rocks():
         block(vs,fs,x,z,y+w*rand(.14,.32),w,w*rand(.54,1.16),w*.67,rand(0,pi))
     for x,z,w in [(-8.94,7.36,2.44),(-7.17,7.11,2.3),(-6.08,6.44,1.82),
                   (-4.6,5.5,1.5),(-3.21,5.31,1.29),(-2.14,5.74,.89),
-                  (4.96,10.94,1.57),(5.26,11.75,1.38),(6.42,12.4,1.91),(8.42,12.17,2.27)]:
+                  (4.96,10.94,1.57),(4.91,12.72,1.84),(6.42,12.4,1.91),(8.42,12.17,2.27)]:
         block(vs,fs,x,z,w*.37,w,w*1.16,w*.74,rand(-1.,1.),.33,.21,.12)
+    # Apron of shell fragments cast up along the strand.
+    shingle_state = rng.getstate()
+    for x,z,h,w,d in [(3.02,13.55,.47,1.58,1.82),(4.49,13.15,.89,2.45,2.26),
+                      (5.91,12.45,1.29,2.62,2.5),(7.54,12.82,1.07,3.11,2.5),
+                      (-6.39,7.41,.91,2.71,2.28),(-5.08,6.84,.63,1.81,1.54)]:
+        block(vs,fs,x,z,h,w,d,h+.79,rand(-.71,.58),.23,.22,.11)
+    for _ in range(132):
+        a=rand(.49,1.41)
+        radius=rand(5.85,6.81)
+        x,z=-6.02+radius*cos(a),11.73-radius*sin(a)
+        w=rand(.038,.175)
+        block(vs,fs,x,z,ground(x,z)+w*.19,w,w*.78,w*.57,rand(0,pi))
+    rng.setstate(shingle_state)
     mesh('Shingle',vs,fs,True)
 
 
@@ -339,6 +363,11 @@ def planting():
             if p is None or normal.z<.62 or p.z<ground(x,z) or p.z<1.25:
                 continue
             if n(x,z*.73)>.0 or z<3.76:
+                spray(p)
+        for _ in range(355 if name=="Tufts" else 35):
+            x,z=rand(5.55,9.15),rand(7.48,10.35)
+            p,normal,_,_=bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
+            if p is not None and normal.z>.65 and p.z>.85 and n(x,z)>.025:
                 spray(p)
         obj=mesh(name,vs,fs)
         obj.display_type='WIRE'

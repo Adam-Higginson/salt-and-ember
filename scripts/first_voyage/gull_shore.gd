@@ -115,11 +115,11 @@ func _grow() -> void:
 	var foot := anchor(^"PineFoot")
 	for i: int in points.size():
 		var at := points[i]
-		var size := _rng.randf_range(0.18, 0.44) * (0.68 if at.x > 6.0 else 1.0)
+		var size := _rng.randf_range(0.155, 0.382) * (0.68 if at.x > 6.0 else 1.0)
 		if at.distance_to(foot) < 1.94:
 			size *= 0.39
 		var frame := Basis(Vector3.UP, _rng.randf_range(0, TAU))
-		frame = frame.scaled(Vector3(0.52, size, 0.52))
+		frame = frame.scaled(Vector3(0.443, size, 0.443))
 		blades.set_instance_transform(i, Transform3D(frame, at - Vector3.UP * 0.052))
 		var gold := patch.get_noise_2d(at.x, at.z) * 0.64 + _rng.randf_range(0.25, 0.85)
 		blades.set_instance_color(i, Color("686125").lerp(Color("e6b64e"), gold))
@@ -130,8 +130,8 @@ func _grow() -> void:
 	tuft.material_override = paint
 	add_child(tuft)
 	for p: Vector3 in _places(^"Blossoms"):
-		var h := _rng.randf_range(0.32, 0.59)
-		art(Bay.COW_PARSLEY, p - Vector3.UP * 0.06, Vector3(0.76, h, 0.72),
+		var h := _rng.randf_range(0.245, 0.48)
+		art(Bay.COW_PARSLEY, p - Vector3.UP * 0.06, Vector3(0.62, h, 0.585),
 				p.x * 3.1, Color(1.68, 0.83, 1.16))
 
 
@@ -206,4 +206,4 @@ func _tideline() -> void:
 	for child: Node in _coast.get_children():
 		if child.name.begins_with("WrackStone"):
 			var stone := child as Node3D
-			art(Bay.WEED_ROCK, stone.position, stone.scale, stone.rotation.y, Color(1.24, 1.12, 0.87))
+			art(Bay.WEED_ROCK, stone.position, stone.scale, stone.rotation.y, Color(1.51, 1.36, 1.17))

@@ -1,6 +1,8 @@
 extends "res://scripts/first_voyage/bay_joinery.gd"
 ## Sighted at the driftwood beach on Gull's Rest, clear of the twins' landing.
 const REST := Vector3(-44.45, 0.59, -40.7)
+# The water inside the chalk arms after the breaker has passed.
+const COVE := Vector4(-50.7, -43.45, 4.35, 7.6)
 const FloatLamp = preload("res://scripts/first_voyage/lantern_float.gd")
 const STONE_MAT := preload("res://assets/placeholder/materials/path_stone.tres")
 const ROCK_FILE := "res://assets/third_party/tripo/bay_shore_rock/model.glb"
@@ -142,6 +144,12 @@ func _swing(angle: float) -> void:
 
 
 func settle(seen: bool) -> void:
+	# Leave the full swell for the first sighting, including on a retry.
+	var pool := _sea.calm.find(COVE)
+	if seen and pool == -1:
+		_sea.shelter(Vector3(COVE.x, 0, COVE.y), COVE.z, COVE.w)
+	elif not seen and pool >= 0:
+		_sea.calm.remove_at(pool)
 	lantern.freeze = true
 	lantern.visible = seen
 	cutter.hide()

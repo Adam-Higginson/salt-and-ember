@@ -44,13 +44,21 @@ void fragment() {
 	float lichen = smoothstep(.46,.75,up.y*noise3(p*2.)+.22*vein);
 	rock = mix(rock, vec3(.26,.2,.035)*vein, lichen*.72);
 	rock = mix(rock, vec3(.35,.25,.05)*shift,turf * smoothstep(4.,6.,local.x));
-	vec3 paint = sand ? COLOR.rgb * (.62 + .35 * shift + .14*noise3(p*25.)) * smoothstep(-.72,.75,p.y) : rock;
-	float wet = 0.135 + sin(2.*TIME + p.x*2.3 + p.z)*.052 + .084 * (vein-.6);
+	// Broken chalk beds run obliquely through the arch and the beach boulders.
+	float stratum = p.x*.71 + p.z*.27 - p.y*.53 + .19*noise3(p*1.75) + .049*noise3(p*9.);
+	float seam = abs(fract(stratum)-.5);
+	float fleck = floor(noise3(p*vec3(22.,34.,18.))*6.)/6.;
+	rock *= .74 + .54*fleck;
+	rock *= .61 + .39*smoothstep(.004,.025+fwidth(stratum),seam);
+	rock += vec3(.24,.21,.17)*smoothstep(.41,.68,up.y)*smoothstep(.27,.49,seam);
+	rock *= mix(vec3(.39,.5,.66),vec3(1.),smoothstep(-.62,.47,up.y-up.x*.36));
+	vec3 paint = sand ? COLOR.rgb * (.62 + .35 * shift + .14*noise3(p*25.)) * smoothstep(-.49,.67,p.y) : rock;
+	float wet = .061 + sin(2.*TIME + p.x*2.3 + p.z)*.043 + .15 * (vein-.6);
 	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
-	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.15,.86,vein));
+	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.38,.98,vein) * (sand ? .62 : .31));
 	if (sand && p.y < 0.) {
-		vec3 bottom = vec3(.11,.48,.34) * (.19+.87*vein);
-		paint = mix(paint, bottom, smoothstep(0.,.3,-p.y)*(1. - smoothstep(.82,2.56,-p.y)));
+		vec3 bottom = vec3(.084,.48,.396) * (.57+.48*vein);
+		paint = mix(paint, bottom, smoothstep(0.,.185,-p.y)*(1. - smoothstep(.82,2.56,-p.y)));
 	}
 	if (wood) {
 		float curl = noise3(p * vec3(1.3, 7., 5.));
@@ -60,4 +68,11 @@ void fragment() {
 	ALBEDO = paint;
 	ROUGHNESS = .96;
 	EMISSION = paint * vec3(.54,.35,.21);
+	if (sand && p.y < 0.) {
+		EMISSION += paint * vec3(.18,.48,.37) * (1. - smoothstep(.34,.85,-p.y));
+	}
+	if (sand && p.y < .55) {
+		float lip = abs(p.y - (.042+.027*sin(p.x*2.+TIME*1.7+p.z)) );
+		EMISSION += vec3(1.,.95,.9)*(1.-smoothstep(.005,.033,lip))*smoothstep(.12,.86,vein);
+	}
 }

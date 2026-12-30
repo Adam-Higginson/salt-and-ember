@@ -57,6 +57,9 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_int(run.stage).is_equal(run.Stage.HORN)
 	run._watch()
 	var lamp := run.shoal.lantern
+	var launch := Vector2(lamp.global_position.x, lamp.global_position.z)
+	var shelters := run.world.sea.calm.duplicate()
+	assert_float(run.world.sea.calm_at(launch)).is_zero()
 	assert_bool(lamp.freeze).is_false()
 	await physics_ticks(runner, 50)
 	assert_bool(run.days.pages.written.has(DayPages.ROCKS)).is_false()
@@ -74,6 +77,12 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	await _finish(runner, run.talk)
 	assert_int(run.stage).is_equal(run.Stage.BEACH)
 	assert_bool(run._load_checkpoint()).is_true()
+	assert_float(run.world.sea.calm_at(launch)).is_greater(0.0)
+	for pool: Vector4 in shelters:
+		assert_bool(run.world.sea.calm.has(pool)).is_true()
+	var settled := run.world.sea.calm.duplicate()
+	run.shoal.settle(true)
+	assert_bool(run.world.sea.calm == settled).is_true()
 	assert_bool(lamp.visible).is_true()
 	assert_bool(lamp.freeze).is_true()
 	assert_float(lamp.global_position.distance_to(beached)).is_less(0.35)

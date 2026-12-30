@@ -4,13 +4,13 @@ uniform int wave_count = 0;
 uniform vec4 wave_a[4];
 uniform vec4 wave_b[4];
 uniform float wave_time = 0.0;
-uniform vec4 calm_pools[3];
+uniform vec4 calm_pools[4];
 uniform sampler2D bed_map : repeat_disable, filter_linear;
 #include "res://shaders/reef/reef_surf.gdshaderinc"
 
 float waves_left(vec2 spot) {
 	float still = 0.0;
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < calm_pools.length(); i++) {
 		if (calm_pools[i].w > 0.0) {
 			still = max(still, 1.0 - smoothstep(calm_pools[i].z, calm_pools[i].w,
 					distance(spot, calm_pools[i].xy)));
