@@ -9,6 +9,9 @@ const QUIET: float = -60.0
 const POUR: float = -1.0
 const SPILL: Array[Vector3] = [Vector3(-5.4, 6, -6.6), Vector3(5.4, 6, -6.6)]
 const TRAVEL: float = 3.6
+## Where a pawl rests on its wheel's rim, over the wheel's foot, and how far up it lifts.
+const PAWL: float = 1.42
+const LIFTS: float = 0.4
 
 ## Whether each spillway pours. The left starts shut.
 var pouring: Array[bool] = [false, true]
@@ -16,6 +19,7 @@ var _leaves: Array[Node3D] = []
 var _falls: Array[Waterfall] = []
 var _rush: Array[AudioStreamPlayer3D] = []
 var _hands: Array[Node3D] = []
+var _rests: Array[float] = [0.0, 0.0]
 var _pawls: Array[Node3D] = []
 var _sunk: MeshInstance3D
 var _clem_on: bool = false
@@ -64,7 +68,7 @@ func build() -> void:
 			block(at + Vector3(side * 1.5, 4.2, 0.1), Vector3(0.3, 8.4, 0.5), END)
 		_wheel(WHEELS[i])
 		# A brass cable from each wheel to what it moves.
-		var from: Vector3 = WHEELS[i] + Vector3(0, 1.2, -0.3)
+		var from: Vector3 = WHEELS[i] + Vector3(0, HandsOn.HUB, -0.3)
 		var high: Vector3 = Vector3(from.x, 12.2, -6)
 		span(from, high, 0.06, 0.06, GOLD)
 		span(high, Vector3(at.x, 12.2, -6), 0.06, 0.06, GOLD)
@@ -76,23 +80,23 @@ func build() -> void:
 
 
 func _wheel(at: Vector3) -> void:
-	block(at + Vector3.UP * 0.5, Vector3(0.6, 1.0, 0.5), END, Basis.IDENTITY, true)
+	block(at + Vector3.UP * 0.37, Vector3(0.44, 0.74, 0.4), END, Basis.IDENTITY, true)
 	var hand: Node3D = Node3D.new()
-	hand.position = at + Vector3(0, 1.2, 0.3)
+	hand.position = at + Vector3(0, HandsOn.HUB, 0.3)
 	add_child(hand)
-	hoop(Vector3.ZERO, 0.52, 0.09, GOLD, Vector3.BACK, hand)
+	# As thick as small hands can close round, and nothing on the rim to foul them.
+	hoop(Vector3.ZERO, HandsOn.WIDE + HandsOn.GRIP, HandsOn.GRIP * 2.0, GOLD, Vector3.BACK, hand)
 	for i: int in 3:
-		var spoke: MeshInstance3D = chunk(hand, Vector3.ZERO, Vector3(0.96, 0.07, 0.07), IRON)
+		var spoke: MeshInstance3D = chunk(hand, Vector3.ZERO,
+				Vector3(HandsOn.WIDE * 2.0 - 0.02, 0.04, 0.03), IRON)
 		spoke.rotation.z = PI * i / 3.0
-	drum(Vector3.ZERO, 0.13, 0.2, GOLD, Vector3.BACK, hand)
-	# Worn grips round the rim, like a ship's wheel.
-	for i: int in 6:
-		var out: Vector3 = Vector3.RIGHT.rotated(Vector3.BACK, TAU * i / 6.0)
-		drum(out * 0.6, 0.045, 0.26, OAK, out, hand)
+	drum(Vector3.ZERO, 0.075, 0.09, GOLD, Vector3.BACK, hand)
+	drum(at + Vector3(0, HandsOn.HUB, 0.2), 0.04, 0.2, IRON, Vector3.BACK)
+	block(at + Vector3(0, 0.82, 0.05), Vector3(0.26, 0.3, 0.24), END)
 	_hands.append(hand)
 	# The pawl that bites the wheel until the plate goes down.
 	var pawl: Node3D = Node3D.new()
-	pawl.position = at + Vector3(0, 1.95, 0.32)
+	pawl.position = at + Vector3(0, PAWL, 0.3)
 	add_child(pawl)
 	var tooth: MeshInstance3D = chunk(pawl, Vector3(0.05, -0.08, 0), Vector3(0.09, 0.34, 0.1), IRON)
 	tooth.rotation.z = 0.35
@@ -100,7 +104,7 @@ func _wheel(at: Vector3) -> void:
 	arm.rotation.z = 0.12
 	drum(Vector3(0.45, 0.11, -0.02), 0.07, 0.16, GOLD, Vector3.BACK, pawl)
 	# The post the pawl slides on.
-	drum(at + Vector3(0.45, 1.3, 0.24), 0.04, 2.6, IRON, Vector3.UP)
+	drum(at + Vector3(0.45, 1.05, 0.22), 0.04, 2.1, IRON, Vector3.UP)
 	_pawls.append(pawl)
 	# A brass strip in the floor from the plate to the wheel.
 	span(PLATE + Vector3.UP * 0.02, at + Vector3(0, 0.02, 0.3), 0.14, 0.03, GOLD)
@@ -120,7 +124,9 @@ func arrived() -> void:
 func tick(delta: float) -> void:
 	if done("sluices"):
 		follow = true
-		_set_free(false)
+		# Not on to the wheel while it is still going round.
+		_turning = maxf(0.0, _turning - delta)
+		_set_free(_turning > 0.0)
 		return
 	var standing: bool = Vector2(here().x - PLATE.x, here().z - PLATE.z).length() < 1.0
 	if _clem_on:
@@ -135,9 +141,9 @@ func tick(delta: float) -> void:
 		send_clem([to_global(PLATE + Vector3(-1.0, 0, 0.6)), to_global(PLATE)])
 	for i: int in 2:
 		var asked: bool = use(WHEELS[i] + Vector3.BACK * 0.6, "Turn", 1.9)
-		if _turning > 0.0:
+		if _turning > 0.0 or hands_of(player).is_busy():
 			# A press late in the turn is kept for when it stops. An early one is a slip.
-			if asked and _free and _turning < 0.85:
+			if _free and _turning < 0.85 and (asked or _presses(i)):
 				_queued = i
 			continue
 		if not asked and _queued != i:
@@ -149,40 +155,62 @@ func tick(delta: float) -> void:
 			_rattle(i)
 
 
+# With their hands on the wheel, [method use] doesn't hear them.
+func _presses(i: int) -> bool:
+	if not hands_of(player).is_busy() or not near(WHEELS[i] + Vector3.BACK * 0.6, 1.0):
+		return false
+	prompt = "Turn"
+	return _pressed
+
+
 func _set_free(free: bool) -> void:
 	if free == _free:
 		return
 	_free = free
 	for i: int in 2:
 		create_tween().tween_property(_pawls[i], "position:y",
-				WHEELS[i].y + (2.35 if free else 1.95), 0.18)
+				WHEELS[i].y + PAWL + (LIFTS if free else 0.0), 0.18)
 	say(&"stone_plate", PLATE, -1.0, 1.0 if free else 0.85)
 
 
 func _rattle(i: int) -> void:
 	_turning = 0.5
-	var shake: Tween = create_tween()
-	for turn: float in [0.09, -0.07, 0.05, 0.0]:
-		shake.tween_property(_hands[i], "rotation:z", turn, 0.06)
-	knock(Grapple.MISS_SOUND, WHEELS[i], -4.0, 1.5)
+	var clunk: Callable = knock.bind(Grapple.MISS_SOUND, WHEELS[i], -4.0, 1.5)
+	if not hands_of(player).stick(_hands[i], clunk):
+		var shake: Tween = create_tween()
+		for turn: float in [0.09, -0.07, 0.05, 0.0]:
+			shake.tween_property(_hands[i], "rotation:z", _rests[i] + turn, 0.06)
+		clunk.call()
 	# They can see what it is that's holding it.
 	if not _clem_on:
 		clem.face_towards(to_global(PLATE))
 
 
 func _turn(i: int) -> void:
-	_turning = 1.3
-	create_tween().tween_property(_hands[i], "rotation:z", _hands[i].rotation.z - PI, 1.1) \
-			.set_trans(Tween.TRANS_SINE)
-	say(&"valve", WHEELS[i], -5.0, 0.95 + 0.1 * i)
+	var from: float = _rests[i]
+	_rests[i] = wrapf(from - PI, -PI, PI)
 	pouring[0] = not pouring[0]
 	if i == 1:
 		pouring[1] = not pouring[1]
-	_show(1.1)
+	# Counted from the press, so leaving half way round loses nothing.
+	var takes: float = HandsOn.WHEEL_LANDS - HandsOn.WHEEL_GOES
+	if hands_of(player).wheel_round(_hands[i], _spill.bind(i, takes)):
+		_turning = HandsOn.WHEEL_LANDS + 0.4
+	else:
+		_turning = 1.3
+		create_tween().tween_property(_hands[i], "rotation:z", from - PI, 1.1).from(from) \
+				.set_trans(Tween.TRANS_SINE)
+		_spill(i, 1.1)
 	if not pouring[0] and not pouring[1]:
 		_clem_on = false
 		follow = true
 		mark("sluices")
+
+
+# The gates go with the wheel.
+func _spill(i: int, seconds: float) -> void:
+	say(&"valve", WHEELS[i], -5.0, 0.95 + 0.1 * i)
+	_show(seconds)
 
 
 func _show(seconds: float) -> void:

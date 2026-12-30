@@ -1,17 +1,19 @@
 extends Node
-## Puts one person's two hands on a lever or the capstan. They step up to it, the clip
-## plays, and the iron moves on the clip's own clock, so bar and palms travel together.
+## Puts one person's two hands on a lever, a valve wheel or the capstan. They step up to it,
+## the clip plays, and the iron moves on the clip's own clock, so bar and palms travel together.
 ## Both twins' clips are baked in Blender by tools/anim/lever_clips.py, which has the same
-## measurements: change both. With no clip to play, [method pull] and [method turn] say so,
-## and whoever asked moves the machine without hands.
+## measurements: change both. With no clip to play, [method pull] and the rest say so, and
+## whoever asked moves the machine without hands.
 
-enum Job { NONE, PULL, TUG, TURN, SLIP }
+enum Job { NONE, PULL, TUG, TURN, SLIP, WHEEL, STICK }
 
 const Pose = preload("res://scripts/great_mooring/lift_pose.gd")
 const Blend = preload("res://scripts/great_mooring/lift_blend.gd")
 const CLIPS: String = "res://assets/placeholder/anims/lever/%s/%s.glb"
-const PULL: StringName = &"Pull_Lever"
-const HEAVE: StringName = &"Heave_Capstan"
+const CLIP_OF: Dictionary[Job, StringName] = {Job.PULL: &"Pull_Lever", Job.TUG: &"Tug_Lever",
+	Job.TURN: &"Heave_Capstan", Job.SLIP: &"Slip_Capstan", Job.WHEEL: &"Turn_Wheel",
+	Job.STICK: &"Tug_Wheel"}
+const HOLD: StringName = &"Hold_Lever"
 ## A lever, on the floor it stands on: how high its pivot is, how far up from there the bar,
 ## how far it leans each way, and how thick the bar is for small hands to close round.
 const PIVOT: float = 0.42
@@ -22,23 +24,45 @@ const GRIP: float = 0.017
 const STAND: float = 0.5
 const BAR_GOES: float = 0.30
 const BAR_LANDS: float = 0.767
-const PULLED: float = 1.2
+const PULLED: float = 1.4
+## Where in the pull the bar is still and can be held for as long as it takes.
+const HOLD_AT: float = 26.0 / 30.0
 ## The capstan: how far out its posts are, how far behind one they push from, one turn.
 const OUT: float = 0.92
-const BEHIND: float = 0.56
+const BEHIND: float = 0.71
 const NOTCH: float = PI / 3.0
 const CATCH: float = 1.0 / 3.0
 const TURNED: float = 1.0
 const LETS_GO: float = 34.0 / 30.0
 const HEAVED: float = 1.5
-## Where the clip is, by the seconds gone, when the thing won't move: a strain, another, and
-## the way in played backwards.
-const TUGS: Array[Vector2] = [Vector2(0, 0), Vector2(0.3, 0.3), Vector2(0.42, 0.42),
-	Vector2(0.52, 0.34), Vector2(0.64, 0.43), Vector2(0.78, 0.3), Vector2(1.02, 0.05)]
-const SLIPS: Array[Vector2] = [Vector2(0, 0), Vector2(0.333, 0.333), Vector2(0.48, 0.47),
-	Vector2(0.57, 0.43), Vector2(0.70, 0.48), Vector2(0.86, 0.333), Vector2(1.14, 0.05)]
-## Metres a second, on average, up to the machine. At its quickest it is still a walk.
-const PACE: float = 2.2
+## A wheel: how far ahead its rim is, how high its middle, how big round.
+const RIM: float = 0.40
+const HUB: float = 0.90
+const WIDE: float = 0.30
+const WHEEL_GOES: float = 0.30
+const WHEEL_LANDS: float = 1.70
+const WHEELED: float = 2.1
+## How far round it has gone, in degrees, by the seconds: the two hands take turns.
+const WHEEL: Array[Vector2] = [Vector2(0.30, 0), Vector2(0.66, 62), Vector2(0.90, 76),
+	Vector2(1.14, 105), Vector2(1.60, 177), Vector2(1.70, 180)]
+## How far each gives when it won't move, by the seconds. The lever's is in radians.
+const TUG_GIVES: Array[Vector2] = [Vector2(0.30, 0), Vector2(0.46, 0.085),
+	Vector2(0.64, 0.01), Vector2(0.78, 0.12), Vector2(0.92, 0.105), Vector2(1.04, 0)]
+const SLIP_GIVES: Array[Vector2] = [Vector2(CATCH, 0), Vector2(0.44, 2.6), Vector2(0.80, 2.2),
+	Vector2(0.96, 0)]
+const WHEEL_GIVES: Array[Vector2] = [Vector2(0.30, 0), Vector2(0.46, 7),
+	Vector2(0.64, 1), Vector2(0.78, 9), Vector2(0.90, 7), Vector2(1.02, 0)]
+## When each of those is over, and when the hands are off it and they may walk away.
+const TUGGED: Vector2 = Vector2(1.5, 1.14)
+const SLIPPED: Vector2 = Vector2(1.75, 1.26)
+const STUCK: Vector2 = Vector2(1.5, 1.14)
+## The quickest they walk up to a machine, in metres a second, and what getting going and
+## stopping add to the time it takes.
+const PACE: float = 2.4
+const STARTS: float = 0.08
+const STOPS: float = 0.16
+## The hands are already on their way for the last of it.
+const EARLY: float = 0.1
 ## Near enough to take hold while the feet are still settling.
 const CLOSE: float = 0.18
 const MISSED: float = 0.1
@@ -57,6 +81,8 @@ var _turned_from: float = 0.0
 var _moves: Callable
 var _lands: Callable
 var _again: Callable
+var _keeps: Callable
+var _keeping: bool = false
 var _told: int = 0
 var _path: PackedVector3Array = []
 var _legs: PackedFloat32Array = []
@@ -90,32 +116,79 @@ static func turned(seconds: float) -> float:
 	return smoothstep(CATCH, TURNED, seconds)
 
 
+## How far a wheel has gone round this far into the clip, in radians. The same curve through
+## the keys as Blender draws: never past one, and never stopping at one on the way.
+static func wheeled(seconds: float) -> float:
+	var last: int = WHEEL.size() - 1
+	if seconds <= WHEEL[0].x or seconds >= WHEEL[last].x:
+		return deg_to_rad(WHEEL[0].y if seconds <= WHEEL[0].x else WHEEL[last].y)
+	var i: int = 0
+	while seconds >= WHEEL[i + 1].x:
+		i += 1
+	var wide: float = WHEEL[i + 1].x - WHEEL[i].x
+	return deg_to_rad(_between(WHEEL[i].y, WHEEL[i + 1].y, _slope(i) * wide,
+			_slope(i + 1) * wide, (seconds - WHEEL[i].x) / wide))
+
+
+static func _between(a: float, b: float, leaves: float, arrives: float,
+		share: float) -> float:
+	return bezier_interpolate(a, a + leaves / 3.0, b - arrives / 3.0, b, share)
+
+
+static func _slope(i: int) -> float:
+	if i == 0 or i == WHEEL.size() - 1:
+		return 0.0
+	var before: Vector2 = WHEEL[i] - WHEEL[i - 1]
+	var after: Vector2 = WHEEL[i + 1] - WHEEL[i]
+	var m: float = before.y / before.x
+	var n: float = after.y / after.x
+	return 0.0 if m * n <= 0.0 else 2.0 * m * n / (m + n)
+
+
 ## Pulls [param handle] over towards them. [param moves] is called as it starts to go and
-## [param lands] as it stops, once each whatever happens on the way.
-## Returns whether there are hands to do it.
-func pull(handle: Node3D, moves: Callable, lands: Callable = Callable()) -> bool:
-	return _begin(Job.PULL, handle, PULL, moves, lands)
+## [param lands] as it stops, once each whatever happens on the way. They hang on to it for as
+## long as [param keeps] says so, if it's given. Returns whether there are hands to do it.
+func pull(handle: Node3D, moves: Callable, lands: Callable = Callable(),
+		keeps: Callable = Callable()) -> bool:
+	_keeps = keeps
+	return _begin(Job.PULL, handle, moves, lands)
 
 
 ## Pulls and gets nowhere. [param moves] is called as they find that out.
 func tug(handle: Node3D, moves: Callable) -> bool:
-	return _begin(Job.TUG, handle, PULL, moves, Callable())
+	return _begin(Job.TUG, handle, moves, Callable())
 
 
 ## Heaves [param capstan] round one notch, and another for as long as [param again] says so.
 ## [param moves] is told each notch, 0 to 1, on every tick of it, and [param lands] its end.
 func turn(capstan: Node3D, moves: Callable, lands: Callable, again: Callable) -> bool:
 	_again = again
-	return _begin(Job.TURN, capstan, HEAVE, moves, lands)
+	return _begin(Job.TURN, capstan, moves, lands)
 
 
 ## Too heavy for one.
 func slip(capstan: Node3D, moves: Callable) -> bool:
-	return _begin(Job.SLIP, capstan, HEAVE, moves, Callable())
+	return _begin(Job.SLIP, capstan, moves, Callable())
+
+
+## Turns [param wheel] half round, clockwise as they see it. [param moves] is called as it
+## starts to go and [param lands] as it stops, once each whatever happens on the way.
+func wheel_round(wheel: Node3D, moves: Callable, lands: Callable = Callable()) -> bool:
+	return _begin(Job.WHEEL, wheel, moves, lands)
+
+
+## The same wheel, and something has hold of it.
+func stick(wheel: Node3D, moves: Callable) -> bool:
+	return _begin(Job.STICK, wheel, moves, Callable())
 
 
 func is_busy() -> bool:
 	return _job != Job.NONE
+
+
+## Whether they're hanging on to a lever until somebody else is done.
+func is_keeping() -> bool:
+	return _keeping
 
 
 ## Whether the capstan is going round, and another press asks for more.
@@ -123,8 +196,8 @@ func is_turning() -> bool:
 	return _job == Job.TURN and not _stepping and _time >= CATCH
 
 
-func _begin(job: Job, iron: Node3D, clip: StringName, moves: Callable, lands: Callable) -> bool:
-	if is_busy() or not _can_play(clip):
+func _begin(job: Job, iron: Node3D, moves: Callable, lands: Callable) -> bool:
+	if is_busy() or not _can_play(CLIP_OF[job]):
 		return false
 	_job = job
 	_iron = iron
@@ -134,7 +207,8 @@ func _begin(job: Job, iron: Node3D, clip: StringName, moves: Callable, lands: Ca
 	_time = 0.0
 	_shown = 0.0
 	_bare = false
-	_turned_from = iron.rotation.y
+	_keeping = false
+	_turned_from = iron.rotation.z if job in [Job.WHEEL, Job.STICK] else iron.rotation.y
 	if not is_instance_valid(_blend):
 		_blend = Blend.new()
 		_blend.watch(person)
@@ -147,13 +221,13 @@ func _begin(job: Job, iron: Node3D, clip: StringName, moves: Callable, lands: Ca
 		player.reset_motion()
 	# The clip's clock ticks with the physics. A lever drawn between ticks would trail the
 	# hands. The capstan is drawn between them, as the person walking it round is.
-	if job in [Job.PULL, Job.TUG]:
+	if job != Job.TURN:
 		iron.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_plan_steps()
-	_stepping = _legs[-1] > CLOSE / PACE or player == null
+	_stepping = _legs[-1] > CLOSE or player == null
 	_face(0.19)
 	if not _stepping:
-		_take_hold(clip)
+		_take_hold()
 	return true
 
 
@@ -172,7 +246,31 @@ func _can_play(clip: StringName) -> bool:
 	# Clem is always the other one.
 	var boy: bool = (Game.look == PlayerLook.Body.BOY) == (player != null)
 	var path: String = CLIPS % ["boy" if boy else "girl", clip]
-	return ResourceLoader.exists(path) and _body.learn(clip, path)
+	if not ResourceLoader.exists(path) or not _body.learn(clip, path):
+		return false
+	if clip == CLIP_OF[Job.PULL] and _keeps.is_valid():
+		path = path.replace(clip, HOLD)
+		if ResourceLoader.exists(path) and _body.learn(HOLD, path):
+			_line_up(_body.clip_of(HOLD), _body.clip_of(clip))
+		else:
+			_keeps = Callable()
+	return true
+
+
+# A learnt clip is moved so that it starts where they stand, and the hold starts with the hips
+# well back. This puts it where the pull has them.
+static func _line_up(holds: Animation, pulls: Animation) -> void:
+	for track: int in holds.get_track_count():
+		if holds.track_get_type(track) != Animation.TYPE_POSITION_3D:
+			continue
+		var same: int = pulls.find_track(holds.track_get_path(track), Animation.TYPE_POSITION_3D)
+		if same < 0:
+			continue
+		var off: Vector3 = pulls.position_track_interpolate(same, HOLD_AT) \
+				- holds.position_track_interpolate(track, 0.0)
+		for key: int in holds.track_get_key_count(track):
+			var at: Vector3 = holds.track_get_key_value(track, key)
+			holds.track_set_key_value(track, key, at + off)
 
 
 func _physics_process(delta: float) -> void:
@@ -187,28 +285,67 @@ func _physics_process(delta: float) -> void:
 		return
 	match _job:
 		Job.PULL:
+			if _keeping:
+				_keep(delta)
+				return
 			_show_at(_time, delta)
 			_iron.rotation.x = lean(_time)
 			_tell(BAR_GOES, 0, _moves)
 			_tell(BAR_LANDS, 1, _lands)
-			if _time >= (BAR_LANDS + 0.1 if _bare else PULLED) or _time > 0.93 and _is_leaving():
+			if _time >= HOLD_AT and _keeps.is_valid() and not _bare:
+				_keeping = true
+				_play(HOLD, &"loop", 0.0, 0.12)
+			elif _is_over(PULLED, BAR_LANDS + 0.1, 1.03):
 				_finish()
-		Job.TUG:
-			_show_at(_along(TUGS), delta)
-			_iron.rotation.x = lean(_shown)
-			_tell(TUGS[1].x, 0, _moves)
-			if _time >= TUGS[-1].x:
-				_iron.rotation.x = -SWING
+		Job.WHEEL:
+			_show_at(_time, delta)
+			_iron.rotation.z = _turned_from - wheeled(_time)
+			_tell(WHEEL_GOES, 0, _moves)
+			_tell(WHEEL_LANDS, 1, _lands)
+			if _is_over(WHEELED, WHEEL_LANDS, 1.84):
 				_finish()
 		Job.TURN:
 			_heave(delta)
+		Job.TUG:
+			_iron.rotation.x = _give(TUG_GIVES) - SWING
+			_refuse(TUGGED, TUG_GIVES, delta)
 		Job.SLIP:
-			_show_at(_along(SLIPS), delta)
-			_carry_round(turned(_shown), delta)
-			_tell(SLIPS[1].x, 0, _moves)
-			if _time >= SLIPS[-1].x:
-				_iron.rotation.y = _turned_from
-				_finish()
+			_iron.rotation.y = _turned_from + deg_to_rad(_give(SLIP_GIVES))
+			_refuse(SLIPPED, SLIP_GIVES, delta)
+		Job.STICK:
+			_iron.rotation.z = _turned_from - deg_to_rad(_give(WHEEL_GIVES))
+			_refuse(STUCK, WHEEL_GIVES, delta)
+
+
+func _is_over(ends: float, ends_bare: float, may_leave: float) -> bool:
+	return _time >= (ends_bare if _bare else ends) or _time > may_leave and _is_leaving()
+
+
+# It won't move: what they do about that, and then home. [param ends] is when it's over and
+# when they may leave.
+func _refuse(ends: Vector2, gives: Array[Vector2], delta: float) -> void:
+	_show_at(_time, delta)
+	_tell(gives[1].x, 0, _moves)
+	if _is_over(ends.x, gives[-1].x, ends.y):
+		_finish()
+
+
+# Hanging off the bar until whatever they're waiting for is done.
+func _keep(delta: float) -> void:
+	if _flat(_stand() - person.global_position).length() > MISSED:
+		# Somebody has moved them on.
+		_keeping = false
+		_let_go()
+		_finish()
+		return
+	_clock.advance(delta)
+	if _keeps.is_valid() and _keeps.call():
+		return
+	_keeping = false
+	_keeps = Callable()
+	_time = HOLD_AT
+	_shown = HOLD_AT
+	_play(CLIP_OF[Job.PULL], &"hold", HOLD_AT, 0.12)
 
 
 func _heave(delta: float) -> void:
@@ -273,13 +410,26 @@ func _is_leaving() -> bool:
 # Which way the lever faces, or the way the nearest post goes round.
 func _ahead() -> Vector3:
 	var frame: Basis = (_iron.get_parent() as Node3D).global_basis
-	if _job in [Job.PULL, Job.TUG]:
+	if not _is_capstan():
 		return -frame.z
 	return Vector3.UP.cross(_post_way()).normalized()
 
 
+func _is_capstan() -> bool:
+	return _job in [Job.TURN, Job.SLIP]
+
+
+# How far in front of its middle they stand.
+func _off() -> float:
+	return RIM if _job in [Job.WHEEL, Job.STICK] else STAND
+
+
+# From where it stood before it gave, if it's only giving.
 func _post_way() -> Vector3:
-	return _iron.global_basis.z.rotated(Vector3.UP, NOTCH * _post).normalized()
+	var frame: Basis = _iron.global_basis
+	if _job == Job.SLIP:
+		frame = (_iron.get_parent() as Node3D).global_basis * Basis(Vector3.UP, _turned_from)
+	return frame.z.rotated(Vector3.UP, NOTCH * _post).normalized()
 
 
 # Which post they took, counted from the capstan's own first.
@@ -287,8 +437,8 @@ var _post: int = 0
 
 
 func _stand() -> Vector3:
-	var at: Vector3 = _iron.global_position - _ahead() * STAND
-	if _job in [Job.TURN, Job.SLIP]:
+	var at: Vector3 = _iron.global_position - _ahead() * _off()
+	if _is_capstan():
 		at = _iron.global_position + _post_way() * OUT - _ahead() * BEHIND
 	at.y = person.global_position.y
 	return at
@@ -296,7 +446,7 @@ func _stand() -> Vector3:
 
 func _plan_steps() -> void:
 	var from: Vector3 = person.global_position
-	if _job in [Job.TURN, Job.SLIP]:
+	if _is_capstan():
 		var nearest: float = INF
 		var best: int = 0
 		for i: int in 6:
@@ -307,7 +457,7 @@ func _plan_steps() -> void:
 				best = i
 		_post = best
 	_path = [from]
-	if _job in [Job.PULL, Job.TUG]:
+	if not _is_capstan():
 		# Round the corner of the block, and round its side from behind it.
 		var frame: Basis = (_iron.get_parent() as Node3D).global_basis
 		var local: Vector3 = frame.inverse() * (from - _iron.global_position)
@@ -315,16 +465,29 @@ func _plan_steps() -> void:
 		if local.z < 0.0 and absf(local.x) < 0.76:
 			_path.append(from + frame * Vector3(side * 0.76 - local.x, 0, 0))
 		if local.z < 0.44:
-			_path.append(from + frame * Vector3(side * 0.52 - local.x, 0, STAND - local.z))
+			_path.append(from + frame * Vector3(side * 0.52 - local.x, 0, _off() - local.z))
 	_path.append(_stand())
 	_legs = [0.0]
 	for i: int in range(1, _path.size()):
-		_legs.append(_legs[-1] + _path[i - 1].distance_to(_path[i]) / PACE)
+		_legs.append(_legs[-1] + _path[i - 1].distance_to(_path[i]))
+
+
+# How far along the way they are: up to a walk, along at it, and slowing down.
+func _walked(seconds: float, ends: float) -> float:
+	var whole: float = _legs[-1]
+	if whole < PACE * (STARTS + STOPS) * 0.5:
+		return whole * smoothstep(0.0, ends, seconds)
+	if seconds < STARTS:
+		return PACE * seconds * seconds / STARTS * 0.5
+	if seconds < ends - STOPS:
+		return PACE * (seconds - STARTS * 0.5)
+	var left: float = maxf(0.0, ends - seconds)
+	return whole - PACE * left * left / STOPS * 0.5
 
 
 func _step(delta: float) -> void:
-	var whole: float = _legs[-1]
-	var gone: float = whole * smoothstep(0.0, whole, _time)
+	var ends: float = _legs[-1] / PACE + (STARTS + STOPS) * 0.5
+	var gone: float = _walked(_time, ends)
 	var goal: Vector3 = _path[-1]
 	for i: int in range(1, _path.size()):
 		if gone < _legs[i]:
@@ -332,28 +495,29 @@ func _step(delta: float) -> void:
 			break
 	_move_to(goal, delta)
 	var crew: Crewmate = person as Crewmate
-	if _time < whole or crew and not crew.has_turned(0.08) and _time < whole + 1.0:
+	if _time < ends - EARLY or crew and not crew.has_turned(0.08) and _time < ends + 1.0:
 		return
 	_stepping = false
-	var clip: StringName = PULL if _job in [Job.PULL, Job.TUG] else HEAVE
 	if _flat(_stand() - person.global_position).length() > MISSED:
-		_time = BAR_GOES if clip == PULL else CATCH
+		_time = CATCH if _is_capstan() else BAR_GOES
 		_let_go()
 	else:
 		_time = 0.0
-		_take_hold(clip)
+		_take_hold()
 
 
-func _take_hold(clip: StringName) -> void:
+func _play(clip: StringName, mode: StringName, from: float, over: float) -> bool:
+	var crew: CrewAnimator = person.get_node_or_null(^"Animator") as CrewAnimator
+	return crew.direct(clip, mode, from, over) if crew else _body.direct(clip, mode, from, over)
+
+
+func _take_hold() -> void:
 	if person is Player3D:
 		(person as Player3D).reset_motion()
 	_slide_from = person.global_position
 	_sliding = true
 	_face(0.12)
-	var crew: CrewAnimator = person.get_node_or_null(^"Animator") as CrewAnimator
-	var plays: bool = crew.direct(clip, &"hold", 0.0, 0.16) if crew \
-			else _body.direct(clip, &"hold", 0.0, 0.16)
-	if not plays:
+	if not _play(CLIP_OF[_job], &"hold", 0.0, 0.16):
 		_let_go()
 		return
 	# Carry the last stride in while the boots settle.
@@ -370,26 +534,22 @@ func _show_at(seconds: float, delta: float) -> void:
 		_shown = seconds
 		return
 	if _sliding:
-		# The last few centimetres, under the step the clip takes.
-		var there: Vector3 = _slide_from.lerp(_stand(), smoothstep(0.0, 0.2, _time))
+		# The last few centimetres, under the step the clip takes, still slowing down.
+		var there: Vector3 = _slide_from.lerp(_stand(), ease(minf(_time / 0.2, 1.0), 0.5))
 		_move_to(there, delta)
 		_sliding = _time < 0.2
-	elif _job in [Job.PULL, Job.TUG] \
+	elif _job != Job.TURN \
 			and _flat(_stand() - person.global_position).length() > MISSED:
 		_let_go()
 		return
-	if seconds >= _shown:
-		_clock.advance(seconds - _shown)
-	else:
-		_clock.seek(seconds, true)
+	_clock.advance(seconds - _shown)
 	_shown = seconds
 
 
-func _along(keys: Array[Vector2]) -> float:
+func _give(keys: Array[Vector2]) -> float:
 	for i: int in range(1, keys.size()):
 		if _time < keys[i].x:
-			return lerpf(keys[i - 1].y, keys[i].y, smoothstep(keys[i - 1].x, keys[i].x, _time)
-					if i > 1 else inverse_lerp(keys[0].x, keys[1].x, _time))
+			return lerpf(keys[i - 1].y, keys[i].y, smoothstep(keys[i - 1].x, keys[i].x, _time))
 	return keys[-1].y
 
 
@@ -433,6 +593,8 @@ func _finish() -> void:
 	if is_instance_valid(_iron):
 		_iron.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 	_job = Job.NONE
+	_keeping = false
+	_keeps = Callable()
 
 
 func _release() -> void:

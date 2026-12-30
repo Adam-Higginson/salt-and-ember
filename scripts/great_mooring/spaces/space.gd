@@ -393,10 +393,11 @@ func hands_of(whose: Node3D) -> HandsOn:
 
 
 ## Has [param whose] pull [param handle] over. [param moves] is called as it starts to go
-## and [param lands] as it stops, both at once if there are no hands to do it with.
+## and [param lands] as it stops, both at once if there are no hands to do it with. They hang
+## on to it until [param keeps] says no.
 func pull_lever(whose: Node3D, handle: Node3D, moves: Callable,
-		lands: Callable = Callable()) -> void:
-	if hands_of(whose).pull(handle, moves, lands):
+		lands: Callable = Callable(), keeps: Callable = Callable()) -> void:
+	if hands_of(whose).pull(handle, moves, lands, keeps):
 		return
 	throw_lever(handle)
 	if moves.is_valid():
