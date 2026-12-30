@@ -1,0 +1,118 @@
+class_name Tideglass
+extends Node3D
+## The pivot stays on the ground. The glass disappears in place on contact.
+signal collected
+
+const PAINT: Shader = preload("res://shaders/tideglass.gdshader")
+const SIZE: float = 0.65
+const FLECKS: float = 0.39
+const HOVER: float = 0.69
+
+@export var found_flag: StringName
+@export var player: Player3D
+
+var _grounded: bool = false
+var _time: float
+var _elapsed: float = -1.0
+
+@onready var _drop: Node3D = $Drop
+@onready var _spark: MeshInstance3D = $Spark
+@onready var _shadow: MeshInstance3D = $Shade
+
+
+func _ready() -> void:
+	_drop.scale = Vector3.ONE * SIZE
+	for child: Node in _drop.get_children():
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if mesh == null:
+			continue
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mesh.name == &"Glass" or mesh.name == &"Brass":
+			var paint: ShaderMaterial = ShaderMaterial.new()
+			paint.shader = PAINT
+			paint.set_shader_parameter(&"brass", mesh.name == &"Brass")
+			mesh.material_override = paint
+	_time = fposmod(global_position.x * 0.61 + global_position.z * 0.48, 6.0)
+	Game.dialogue.restored.connect(_refresh)
+	_refresh()
+
+
+func _refresh() -> void:
+	_elapsed = -1.0
+	visible = not found_flag.is_empty() and not Game.dialogue.is_set(found_flag)
+	set_physics_process(visible)
+	_shadow.show()
+	_drop.show()
+	_float()
+
+
+func _float() -> void:
+	var swell: float = _time * TAU / 2.35
+	var angle: float = _time * TAU / 3.0
+	_drop.position = Vector3.UP * (HOVER + 0.038 * sin(swell))
+	_drop.rotation = Vector3(0.06, angle - 0.20 * sin(angle * 2.0), 0.075 * sin(swell - 0.55))
+	# One catch per revolution. Match the projected width as the lens turns.
+	var phase: float = fposmod(_time, 3.0) / 0.43
+	_spark.visible = phase < 1.0
+	if _spark.visible:
+		_spark.transform = _drop.transform
+		_spark.set_instance_shader_parameter(&"phase", phase - 1.0)
+	_shadow.scale = Vector3.ONE * SIZE * (1.0 - 0.05 * sin(swell))
+
+
+func _physics_process(delta: float) -> void:
+	if not _grounded:
+		_fit_shadow()
+		_grounded = true
+	_time += delta
+	if _elapsed >= 0.0:
+		_elapsed += delta
+		_spark.set_instance_shader_parameter(&"phase", minf(1.0, _elapsed / FLECKS))
+		if _elapsed >= FLECKS:
+			hide()
+			set_physics_process(false)
+		return
+	_float()
+	if player == null or not player.controls_enabled:
+		return
+	var body: CollisionShape3D = player.get_node("Shape") as CollisionShape3D
+	var capsule: CapsuleShape3D = body.shape as CapsuleShape3D
+	if body.disabled or capsule == null:
+		return
+	# The broad middle of the lens touches the player's vertical capsule.
+	var offset: Vector3 = body.to_local(_drop.global_position)
+	var half_axis: float = capsule.height * 0.5 - capsule.radius
+	offset.y -= clampf(offset.y, -half_axis, half_axis)
+	var reach: float = capsule.radius + 0.13 * SIZE
+	if offset.length_squared() > reach * reach:
+		return
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			player.global_position + Vector3.UP * 0.86, _drop.global_position,
+			player.collision_mask, [player.get_rid()])
+	ray.hit_from_inside = true
+	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		return
+	_elapsed = 0.0
+	_drop.hide()
+	_shadow.hide()
+	_spark.transform = _drop.transform
+	_spark.set_instance_shader_parameter(&"phase", 0.0)
+	_spark.show()
+	Game.dialogue.set_flag(found_flag)
+	Game.pockets.earn(1)
+	collected.emit()
+
+
+## A cove height sample can sit above or below the actual triangle.
+func _fit_shadow() -> void:
+	var offset: Vector3 = Vector3.UP * 0.32
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			global_position + offset, global_position - offset)
+	if player != null:
+		ray.exclude = [player.get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty():
+		var normal: Vector3 = hit["normal"]
+		var point: Vector3 = hit["position"]
+		_shadow.global_position = point + normal * 0.02
+		_shadow.global_basis = Basis(Quaternion(Vector3.UP, normal))
