@@ -1048,6 +1048,7 @@ void fragment() {
 	}
 #ifdef REEF_WATER
 	float shelf_light = 0.0;
+	float outer_cove = 0.0;
 	// Lace across the shallow shelf. Keep the displacement shared with swimmers.
 	if (reach > 0.0) {
 		float depth_here = shore_depth;
@@ -1063,17 +1064,18 @@ void fragment() {
 		float chalk_bounce = smoothstep(0.02, 0.24, depth_here)
 				* (1.0 - smoothstep(0.27, 1.38, depth_here + tear * 0.6));
 		shelf_light = reach * shelf_sun * chalk_bounce * (0.70 + tear);
+		outer_cove = reach * smoothstep(11.6, 16.4, length(cove) + 2.0 * tear) * shelf_sun;
 		float swell = 0.5 + 0.5 * sin(surf_time * 1.72 + cove.x * 0.69 + noise * 4.0);
 		float line = 0.042 + swell * 0.068 + tear * 0.082;
 		float wash = 1.0 - smoothstep(0.009, 0.035, abs(depth_here - line));
 		float lace = 1.0 - smoothstep(0.004, 0.031, abs(tear + 0.06));
 		float shelf_mask = 1.0 - smoothstep(0.05, 0.44, depth_here);
 		float froth = max(wash * smoothstep(0.20, 0.46, thread), lace * shelf_mask * smoothstep(0.3, 0.58, noise));
-		float tilt = -n.z + 0.25 * v_height + tear * 0.17;
-		float crest = smoothstep(0.115, 0.205, tilt) * (1.0 - smoothstep(0.215, 0.30, tilt));
-		float chop = crest * smoothstep(0.38, 0.66, noise) * smoothstep(0.41, 0.71, fleck);
-		foam *= 1.0 - reach * edge_band * 0.77 * (1.0 - lace);
-		surf_foam = max(surf_foam, reach * max(froth, 0.89 * chop));
+		float tilt = -n.z + 0.36 * v_height + tear * 0.10;
+		float crest = smoothstep(0.074, 0.146, tilt) * (1.0 - smoothstep(0.154, 0.236, tilt));
+		float chop = crest * smoothstep(0.33, 0.65, noise) * smoothstep(0.35, 0.69, fleck);
+		foam *= 1.0 - reach * edge_band * 0.52 * (1.0 - lace);
+		surf_foam = max(surf_foam, reach * max(froth, chop));
 		water *= mix(vec3(1.0), vec3(0.26, 0.81, 0.73), reach * clamp(0.91 + tear, 0.0, 1.0));
 	}
 #endif
@@ -1194,7 +1196,7 @@ void fragment() {
 		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam)
 				* (1.0 - 0.92 * smoothstep(18.0, 58.0, length(VERTEX)));
 		EMISSION += shown * open_to;
-		EMISSION += vec3(0.016, 0.116, 0.062) * shelf_light * (1.0 - foam);
+		EMISSION += vec3(0.021, 0.142, 0.065) * shelf_light * (1.0 - foam);
 		ALBEDO *= 1.0 - clear * open_to;
 #else
 		// Seen most clearly looking down; at a glance the surface is a mirror.
@@ -1203,6 +1205,13 @@ void fragment() {
 		ALBEDO *= 1.0 - dot(through, vec3(0.333));
 #endif
 	}
+#endif
+#ifdef REEF_WATER
+	// Past the chalk shelf the troughs deepen, leaving the sunlit crests and foam clear.
+	float trough = outer_cove * (1.0 - foam) * (1.0 - smoothstep(0.04, 0.42, v_height + 0.3 * n.z));
+	vec3 tint = mix(vec3(1.0), vec3(0.24, 0.445, 0.43), trough);
+	ALBEDO *= tint;
+	EMISSION *= tint;
 #endif
 	// Before the sun's light, so the sun path still reaches the horizon.
 	if (far_blend > 0.0) {
