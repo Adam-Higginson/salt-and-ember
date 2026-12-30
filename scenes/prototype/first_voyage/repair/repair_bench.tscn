@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/rowboat.tscn" id="1_boat"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/first_voyage/repair/hull_repair.tscn" id="2_hull"]
+[ext_resource type="Script" path="res://scripts/first_voyage/repair/repair_bench.gd" id="3_bench"]
+
+[sub_resource type="Environment" id="Day"]
+background_mode = 1
+background_color = Color(0.145, 0.322, 0.382, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.85, 0.92, 1, 1)
+ambient_light_energy = 0.75
+
+[node name="RepairBench" type="Node3D"]
+script = ExtResource("3_bench")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Day")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, 55, 0)
+shadow_enabled = true
+
+[node name="Rowboat" parent="." instance=ExtResource("1_boat")]
+controls_enabled = false
+
+[node name="Rower" parent="Rowboat" index="6"]
+visible = false
+
+[node name="HullRepair" parent="Rowboat" index="9" instance=ExtResource("2_hull")]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(3, 1.35, 1.2)
+rotation_degrees = Vector3(-25, 67, 0)
+fov = 43
+
+[editable path="Rowboat"]
