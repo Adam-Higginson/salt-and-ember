@@ -344,12 +344,15 @@ func _clear_the_view() -> void:
 	var near: float = INF
 	for view: GeometryInstance3D in _winch_parts:
 		near = minf(near, view.global_position.distance_to(camera.global_position))
-	var gone: float = 1.0 - smoothstep(1.0, 1.9, near)
+	var gone: float = 1.0 - smoothstep(0.6, 1.5, near)
+	# Never right away while somebody pushes it, or they push at nothing.
+	if hands_of(player).is_busy():
+		gone = minf(gone, 0.4)
 	if is_equal_approx(gone, _winch_gone):
 		return
-	_winch_gone = gone
+	_winch_gone = move_toward(_winch_gone, gone, 0.12)
 	for view: GeometryInstance3D in _winch_parts:
-		view.transparency = gone
+		view.transparency = _winch_gone
 
 
 func arrived() -> void:
