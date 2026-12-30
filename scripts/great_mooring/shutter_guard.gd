@@ -18,6 +18,14 @@ const Finish = preload("res://scripts/great_mooring/finish.gd")
 const ONE_COMBO: int = 40
 ## Where the crusher comes down, ahead of it.
 const LANDS_AT: float = 1.8
+## How long it takes to haul its claw out after a combo, in seconds, and how much of that is strain.
+const WRENCHES: float = 0.78
+const STRAINS: float = 0.2
+## The big claw leaves the sand and reaches its height between these two points of the clip.
+## Here that takes this long, so it looks as heavy as it is.
+const LEAVES: float = 0.64
+const UP: float = 0.7
+const HAULS: float = 0.34
 const Silt = preload("res://scripts/great_mooring/shutter_silt.gd")
 
 ## The ones still standing, this one among them. [code]falls.gd[/code] keeps it.
@@ -26,25 +34,26 @@ var _sand: CPUParticles3D
 var _grit: CPUParticles3D
 var _cloud: CPUParticles3D
 var _crumbling: bool = false
+var _wrenching: float = 0.0
 
 
 func _ready() -> void:
 	super()
 	cycle.opening_limit = ONE_COMBO
 	_sand = _spray(34, 0.03, Color("b59f78"), 2.4)
-	_grit = _spray(9, 0.03, Color("6d6560"), 3.0)
+	_grit = _spray(14, 0.035, Color("7a5535"), 3.0)
 	_cloud = _spray(30, 0.03, Color.WHITE, 1.9)
 	var puff: QuadMesh = Silt._haze()
 	var veil: StandardMaterial3D = puff.material as StandardMaterial3D
 	veil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	veil.albedo_color = Color(0.72, 0.56, 0.38, 0.62)
+	veil.albedo_color = Color(0.72, 0.56, 0.38, 0.8)
 	_cloud.mesh = puff
 	_cloud.lifetime = 0.95
 	_cloud.gravity = Vector3.UP * 0.25
 	_cloud.damping_min = 1.6
 	_cloud.damping_max = 2.4
-	_cloud.scale_amount_min = 1.1
-	_cloud.scale_amount_max = 2.8
+	_cloud.scale_amount_min = 1.6
+	_cloud.scale_amount_max = 4.0
 	var fade: Gradient = Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.08, 0.45, 1.0])
 	fade.colors = PackedColorArray([Color("e9d2a4b0"), Color("e9d2a4c0"), Color("d3b98870"),
@@ -64,9 +73,12 @@ func lock_sign() -> LockOn.Sign:
 
 
 func _start_fight() -> void:
+	# Whichever sees them first says so for both.
+	var is_first: bool = not fellows.any(func(one: ShutterGuard) -> bool:
+		return one.mood == Mood.FIGHTING)
 	super()
 	var sounds: GuardSounds = get_node_or_null(^"Sounds") as GuardSounds
-	if sounds != null and fellows.size() > 0 and fellows[0] == self:
+	if sounds != null and is_first:
 		sounds.challenge()
 
 
@@ -74,10 +86,38 @@ func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 		flips_lunging: bool = false) -> bool:
 	var counted: bool = super(push, damage_done, flips_lunging)
 	var sounds: GuardSounds = get_node_or_null(^"Sounds") as GuardSounds
-	if counted and cycle.state == CrabCycle.State.IDLE and sounds != null:
-		sounds.wrench()
-		_burst(_sand, 0.9)
+	if counted and cycle.state == CrabCycle.State.IDLE:
+		_wrenching = WRENCHES
+		if sounds != null:
+			sounds.wrench()
+		_burst(_sand, LANDS_AT)
 	return counted
+
+
+## Whether it is still hauling its claw out. It neither walks nor swings until it has.
+func is_wrenching() -> bool:
+	return _wrenching > 0.0 and not is_dead()
+
+
+# How far through the authored recovery it is: it strains where it is stuck, then it comes.
+func _hauled() -> float:
+	var spent: float = WRENCHES - _wrenching
+	if spent < STRAINS:
+		return lerpf(0.49, LEAVES, spent / STRAINS)
+	if spent < STRAINS + HAULS:
+		return lerpf(LEAVES, UP, (spent - STRAINS) / HAULS)
+	return lerpf(UP, 1.0, (spent - STRAINS - HAULS) / (WRENCHES - STRAINS - HAULS))
+
+
+func _claw_stuck() -> bool:
+	return super() or (is_wrenching() and _hauled() <= LEAVES)
+
+
+func _animate(delta: float) -> void:
+	if is_wrenching() and _player != null:
+		_pose(&"Recovery", _hauled(), delta)
+	else:
+		super(delta)
 
 
 func _on_turn(next: CrabCycle.State) -> void:
@@ -127,6 +167,7 @@ func _spray(amount: int, size: float, tint: Color, pace: float) -> CPUParticles3
 # Over the clip: it leans back and shakes as it gathers itself, gives under each cut, and
 # once beaten goes to sand instead of lying in the way of the other.
 func _act_out(delta: float) -> void:
+	_wrenching = maxf(_wrenching - delta, 0.0)
 	super(delta)
 	if _body == null:
 		return
@@ -141,12 +182,15 @@ func _act_out(delta: float) -> void:
 	var hurt: float = clampf(_flinch_left / FLINCH_SECONDS, 0.0, 1.0)
 	if is_dead():
 		hurt = 0.0
-	var gives: float = sin(hurt * PI)
+	# At its most two frames after the cut.
+	var gives: float = smoothstep(0.0, 0.16, 1.0 - hurt) * smoothstep(0.0, 0.84, hurt)
+	# The claw is in the sand, and must not come up with the rest of it.
+	var rolls: float = 0.07 if _claw_stuck() else 0.16
 	_body.rotation.x = -back
-	_body.rotation.z = roll + 0.16 * gives
+	_body.rotation.z = roll + rolls * gives
 	_body.position.y = -0.016
 	var left: float = 1.0 - sunk_amount()
-	_body.scale = Vector3(1.0 + 0.05 * gives, 1.0 - 0.16 * gives, 1.0 + 0.05 * gives) \
+	_body.scale = Vector3(1.0 + 0.05 * gives, 1.0 - 0.12 * gives, 1.0 + 0.05 * gives) \
 			* MODEL_SIZE
 	if is_dead():
 		# It falls in on itself behind the sand it throws up.
@@ -205,6 +249,8 @@ func _on_duellist_defeated() -> void:
 
 
 func _approach(delta: float, distance: float, seen: bool) -> void:
+	if is_wrenching():
+		return
 	if seen and cycle.state == CrabCycle.State.IDLE and _is_anothers_turn():
 		_bide(delta, distance)
 	else:
@@ -221,7 +267,7 @@ func _approach(delta: float, distance: float, seen: bool) -> void:
 
 func _is_anothers_turn() -> bool:
 	for other: ShutterGuard in fellows:
-		if other != self and other.cycle.state != CrabCycle.State.IDLE:
+		if other != self and (other.cycle.state != CrabCycle.State.IDLE or other.is_wrenching()):
 			return true
 	return false
 
@@ -233,7 +279,7 @@ func _bide(delta: float, _distance: float) -> void:
 	_turn_to(_heed, delta)
 	var lead: Vector3 = Vector3.ZERO
 	for other: ShutterGuard in fellows:
-		if other != self and other.cycle.state != CrabCycle.State.IDLE:
+		if other != self and (other.cycle.state != CrabCycle.State.IDLE or other.is_wrenching()):
 			lead = (other.global_position - _heed).slide(Vector3.UP).normalized()
 	var mine: Vector3 = (global_position - _heed).slide(Vector3.UP)
 	var aside: float = signf(lead.cross(mine).y) * WAITS_ASIDE

@@ -7,12 +7,18 @@ const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
 const MOUTH: Vector3 = Vector3(-12, 10.4, 35)
 const TOP: Vector3 = Vector3(-12, 10.4, 41)
 const FOOT: Vector3 = Vector3(-12, 6, 49.4)
+## The way the lens faces as you come in: the light on the water and the barred shutter together.
+const FIRST_LOOK: Vector3 = Vector3(0.32, 0, 1)
 const Guard = preload("res://scripts/great_mooring/shutter_guard.gd")
 const GUARD: PackedScene = preload("res://scenes/prototype/great_mooring/shutter_guard.tscn")
 ## Set once both of them are beaten.
 const CLEARED: String = "guards"
+## How long after the last one falls the beams let go, in seconds.
+const UNBARS: float = 1.5
 ## A save from before there were guards is through the shutter already.
 const PASSED: String = "mill_shutter_disturbed"
+## Old brass on the beams, duller than the gold you can hook.
+const BRASS: Color = Color("8f6a30")
 const SHUTTER: Vector3 = Vector3(-4, 6, 53.6)
 const POSTS: Array[Vector3] = [Vector3(-6.0, 6.05, 49.3), Vector3(-1.8, 6.05, 49.3)]
 ## Where you wake if they beat you, in sight of them and out of theirs.
@@ -24,6 +30,8 @@ var _landing: Marker3D
 var _bars: Array[Node3D] = []
 var _since_rattle: float = 9.0
 var _is_barred: bool = false
+# The mist where the spring lands. It thins as the lens comes near, so it never hides anybody.
+var _spray: MultiMeshInstance3D
 
 var _roar: AudioStreamPlayer3D
 
@@ -105,7 +113,16 @@ func build() -> void:
 func _kerb(rock: Cave) -> void:
 	var kerb: Vector3 = (TOP + FOOT) * 0.5 + Vector3(2.4, 0.5, 0)
 	var slope: Basis = Basis.looking_at((FOOT - TOP).normalized())
-	barrier(kerb, Vector3(0.24, 0.9, TOP.distance_to(FOOT)), slope)
+	# The lens may pass over it. Stopped by a rail nobody can see, it jumps at their back.
+	var rail: StaticBody3D = StaticBody3D.new()
+	var length: BoxShape3D = BoxShape3D.new()
+	length.size = Vector3(0.24, 0.9, TOP.distance_to(FOOT))
+	var collision: CollisionShape3D = CollisionShape3D.new()
+	collision.shape = length
+	rail.add_child(collision)
+	rail.transform = Transform3D(slope, kerb)
+	add_child(rail)
+	(player.camera_rig.get_node(^"Pitch/SpringArm3D") as SpringArm3D).add_excluded_object(rail.get_rid())
 	barrier(Vector3(-9.6, 10.85, 39.2), Vector3(0.2, 0.9, 3.5))
 	var back: Transform3D = rock.into.affine_inverse()
 	for i: int in 9:
@@ -151,6 +168,7 @@ func _spring(rock: Cave) -> void:
 	water.mesh = pool
 	water.transform = Transform3D(Basis.from_scale(Vector3(3.3, 1, 2.0)), Vector3(-0.9, 6.09, 44.5))
 	add_child(water)
+	_spray = fall.get_node_or_null(^"Mist") as MultiMeshInstance3D
 	drone(&"channel", Vector3(1, 6.4, 44.6), -12.0, 14.0)
 	var crack: Vector3 = rock.into.affine_inverse() * Vector3(-0.5, 20, 42.6)
 	var roof: Vector3 = rock.surface(rock.into * crack) + Vector3.DOWN * 0.3
@@ -251,7 +269,7 @@ func try_shutter() -> void:
 		if near(SHUTTER, 1.5) and _since_rattle > 3.0:
 			_rattle()
 		return
-	if not use(SHUTTER, "Lift door", 1.96):
+	if not use(SHUTTER, "Try door", 1.96):
 		return
 	_rattle()
 	for guard: Guard in guards:
@@ -271,10 +289,12 @@ func _bar() -> void:
 		for edge: float in [-0.21, 0.21]:
 			piece(Vector3(2.1, 0.05, 0.18), IRON, Vector3(-side * 0.98, edge, 0), beam)
 		for at: float in [0.08, 0.72, 1.36]:
-			drum(Vector3(-side * at, 0, -0.08), 0.07, 0.06, GOLD, Vector3.BACK, beam)
+			drum(Vector3(-side * at, 0, -0.08), 0.08, 0.05, IRON, Vector3.BACK, beam)
+			drum(Vector3(-side * at, 0, -0.1), 0.045, 0.06, BRASS, Vector3.BACK, beam)
 		# Half of the clasp each, so that together they are one round boss.
-		drum(Vector3(-side * 2.02, 0, -0.07 - 0.1 * i), 0.34 - 0.12 * i, 0.07, DARK.darkened(0.45) if i == 0 else GOLD,
-				Vector3.BACK, beam)
+		var face: float = -0.07 - 0.1 * i
+		drum(Vector3(-side * 2.02, 0, face), 0.34 - 0.13 * i, 0.07, IRON, Vector3.BACK, beam)
+		drum(Vector3(-side * 2.02, 0, face - 0.03), 0.28 - 0.13 * i, 0.07, BRASS, Vector3.BACK, beam)
 
 
 func _hangs(which: int) -> float:
@@ -286,7 +306,7 @@ func _rattle() -> void:
 	knock(preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), SHUTTER + Vector3.UP, 0.0, 0.8)
 	for i: int in 2:
 		var jolt: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-		for turn: float in [0.035, -0.025, 0.015, 0.0]:
+		for turn: float in [0.08, -0.05, 0.03, 0.0]:
 			jolt.tween_property(_bars[i], "rotation:z", turn * (1 if i == 0 else -1), 0.06)
 
 
@@ -316,11 +336,12 @@ func _on_guard_beaten(guard: Guard) -> void:
 	# From here on a lost fight has nothing to do with this stair.
 	_landing.remove_from_group(Duellist.LANDING_GROUP)
 	mark(CLEARED)
-	get_tree().create_timer(1.5, false, true).timeout.connect(func() -> void:
-		_unbar()
+	get_tree().create_timer(UNBARS, false, true).timeout.connect(_unbar)
+	# Seen as soon as the last one is falling to sand, before anybody can run into the lens.
+	get_tree().create_timer(0.6, false, true).timeout.connect(func() -> void:
 		# Behind them as the view comes back, whichever way the fight left them.
 		player.camera_rig.look_along(Vector3.BACK)
-		look.at_work(player, Vector3(-7.4, 7.9, 47.6), SHUTTER + Vector3.UP * 1.7, 2.0))
+		look.at_work(player, Vector3(-6.1, 7.9, 47.2), SHUTTER + Vector3.UP * 1.7, 0.6 + UNBARS))
 
 
 # Whoever is left goes back to the shutter. One that was beaten stays beaten.
@@ -330,12 +351,22 @@ func _on_beaten() -> void:
 	for guard: Guard in guards:
 		guard.go_home()
 	player.face_towards(FOOT)
-	player.camera_rig.look_along(FOOT - TOP)
+	player.camera_rig.look_along(FIRST_LOOK)
 	companion.appear(Vector3.BACK)
+
+
+func _clear_the_mist() -> void:
+	var lens: Camera3D = get_viewport().get_camera_3d()
+	var mist: ShaderMaterial = _spray.material_override as ShaderMaterial if _spray != null else null
+	if lens == null or mist == null:
+		return
+	var off: float = lens.global_position.distance_to(to_global(Vector3(1.1, 6.6, 44.6)))
+	mist.set_shader_parameter(&"mist", lerpf(0.02, 0.1, smoothstep(3.0, 7.5, off)))
 
 
 func tick(delta: float) -> void:
 	_since_rattle += delta
+	_clear_the_mist()
 	# On the way home the open air is heard from the shutter.
 	if done("chain"):
 		_roar.max_distance = 80.0

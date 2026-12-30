@@ -290,7 +290,7 @@ func _start() -> void:
 	_player.global_position = at + Vector3.UP * 0.05
 	_player.reset_motion()
 	_player.face_towards(toward)
-	_player.camera_rig.look_along(toward - at)
+	_player.camera_rig.look_along(Falls.FIRST_LOOK if space == "falls" else toward - at)
 	_player.reset_physics_interpolation()
 	# It noted where the scene stands the player, which is the waterfall. A rescue mustn't
 	# go all the way back there.

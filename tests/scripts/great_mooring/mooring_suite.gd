@@ -187,8 +187,8 @@ func beat_guards(ticks: int = 7200) -> bool:
 			_let_go_of_stick()
 			if lock.target != null:
 				await press(runner, "lock_on")
-			return await until(func() -> bool: return player.controls_enabled \
-					and player.camera_rig.held_shot() == null, "the end of the fight")
+			return await until(func() -> bool: return not falls.is_barred() \
+					and player.controls_enabled and player.camera_rig.held_shot() == null, "the end of the fight")
 		var foe: Guard = lock.target as Guard
 		if foe == null or foe.is_dead():
 			_let_go_of_stick()

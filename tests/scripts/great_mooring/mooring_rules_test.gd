@@ -37,7 +37,7 @@ func test_the_shutter_waits_for_both_guards_and_losing_to_them_starts_again() ->
 	var falls: Falls = trial.spaces["falls"] as Falls
 	place_player_3d(runner, Vector3(-4, 6.04, 52.8))
 	await physics_ticks(runner, 10)
-	await use("Lift door")
+	await use("Try door")
 	await physics_ticks(runner, 5)
 	assert_int(trial.door.phase).is_equal(Door.Phase.CLOSED)
 	assert_bool(falls.is_fighting()).is_true()

@@ -3,7 +3,7 @@ extends "res://scripts/combat/rockclaw_sounds.gd"
 ## quicken into the blow, and one sharp one says that it has made up its mind: now move.
 
 const QUICKENING: Array[float] = [0.45, 0.58]
-const LATE: Array[float] = [0.8, 0.88, 0.94]
+const LATE: Array[float] = [0.88, 0.94]
 const LOUDEST: float = 2.0
 
 var _was_committed: bool = false
@@ -22,6 +22,13 @@ func _ready() -> void:
 			several.add_stream(0, voice.stream)
 			several.random_pitch = 1.07
 			voice.stream = several
+	if _footsteps != null:
+		# Its own voice, so that the snaps after it don't cut it short.
+		var now: AudioStreamPlayer3D = get_node(^"Snap").duplicate() as AudioStreamPlayer3D
+		now.name = &"Now"
+		now.pitch_scale = 1.32
+		now.volume_db = LOUDEST
+		add_child(now)
 
 
 ## It has seen them: two low snaps.
@@ -33,10 +40,12 @@ func challenge() -> void:
 	get_tree().create_timer(0.17, false, true).timeout.connect(_snap.bind(0.86, -2.0))
 
 
-## It tears its claw out of the sand.
+## It strains at its stuck claw, and tears it out of the sand.
 func wrench() -> void:
-	if _footsteps != null:
-		play(&"Pop")
+	if _footsteps == null:
+		return
+	play(&"Tug")
+	get_tree().create_timer(0.26, false, true).timeout.connect(play.bind(&"Pop"))
 
 
 func _physics_process(delta: float) -> void:
@@ -51,10 +60,18 @@ func _physics_process(delta: float) -> void:
 			_snap(1.0, -5.0)
 	for mark: float in LATE:
 		if before < mark and progress >= mark:
-			_snap(1.12, -4.0)
+			_snap(1.12, -9.0)
 	if _crab.cycle.is_committed() and not _was_committed:
-		_snap(1.32, LOUDEST)
+		play(&"Now")
 	_was_committed = _crab.cycle.is_committed()
+
+
+# The first two snaps come from the beach, and would play as the last one here was left.
+func _cue(sound: StringName, mark: float, progress: float) -> void:
+	if sound != &"Snap":
+		super(sound, mark, progress)
+	elif _last < mark and progress >= mark:
+		_snap(1.0, -6.0)
 
 
 func _snap(pitch: float, volume: float) -> void:
