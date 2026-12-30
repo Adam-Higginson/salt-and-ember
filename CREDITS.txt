@@ -56,6 +56,10 @@ Audio made on the ElevenLabs paid plan (elevenlabs.io), under its commercial lic
   The player's knife, pan and dodge (eleven_text_to_sound_v2, mixed with original
   instrumental layers) and their hurt cries (eleven_text_to_sound_v3). Kept out of the
   public repository.
+The Great Mooring's machines, water and air (seventeen edited
+  eleven_text_to_sound_v3 recordings, elevenlabs.io, 30 December 2026) were made on
+  the ElevenLabs paid plan, under its commercial licence. Kept in the private art
+  pack; public builds use bundled effects.
 The chain launchers use three edited ElevenLabs Sound Effects v2 mixes
   (elevenlabs.io, 26 December 2026). Winch, tension and loose chain recordings
   are kept in the private art pack. Public builds use bundled effects.

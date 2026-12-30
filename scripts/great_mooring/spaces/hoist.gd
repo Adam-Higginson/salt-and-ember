@@ -27,11 +27,14 @@ var _boarding: float = 0.0
 # Just ridden: nothing offers the way back until they have stepped off.
 var _fresh: bool = false
 var _ride: Camera3D
+var _running: AudioStreamPlayer3D
 
 
 func build() -> void:
 	_deck = float_deck(Vector3(SHAFT.x, TOP, SHAFT.z), Vector3(2.9, 0.3, 2.9))
 	_rails(_deck, true)
+	_running = drone(&"hoist_runs", Vector3.UP * 2.0, -2.0, 40.0, _deck)
+	_running.stop()
 	# Rides along above and behind, so the hall opens round the twins as they rise.
 	_ride = Camera3D.new()
 	_ride.fov = 74.0
@@ -157,7 +160,8 @@ func _gate_side() -> Vector3:
 func _arrive() -> void:
 	for shape: CollisionShape3D in _guard:
 		shape.set_deferred(&"disabled", true)
-	knock(Grapple.MISS_SOUND, _deck.position, 0.0, 0.6)
+	_running.stop()
+	say(&"stone_plate", _deck.position, -1.0, 0.7)
 	_let_go()
 	_fresh = is_aboard(player)
 	if _goal == TOP:
@@ -236,7 +240,8 @@ func _is_call_pressed(space: Room) -> bool:
 func _move(goal: float) -> void:
 	_goal = goal
 	throw_lever(_call, goal == FOOT)
-	knock(Grapple.CHAIN_SOUND, _deck.position, 0.0, 0.7)
+	say(&"lever", CALL, -7.0)
+	_running.play()
 	if goal == FOOT:
 		_set_grille(false, 0.5)
 	if is_aboard(player) and player.camera_rig.held_shot() == null:

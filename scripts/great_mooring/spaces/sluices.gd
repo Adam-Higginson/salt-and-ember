@@ -4,6 +4,9 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 
 const PLATE: Vector3 = Vector3(0, 6, 1.2)
 const WHEELS: Array[Vector3] = [Vector3(-3, 6, -3.6), Vector3(3, 6, -3.6)]
+## A shut gate, and how loud an open one pours.
+const QUIET: float = -60.0
+const POUR: float = -1.0
 const SPILL: Array[Vector3] = [Vector3(-5.4, 6, -6.6), Vector3(5.4, 6, -6.6)]
 const TRAVEL: float = 3.6
 
@@ -11,6 +14,7 @@ const TRAVEL: float = 3.6
 var pouring: Array[bool] = [false, true]
 var _leaves: Array[Node3D] = []
 var _falls: Array[MeshInstance3D] = []
+var _rush: Array[AudioStreamPlayer3D] = []
 var _hands: Array[Node3D] = []
 var _pawls: Array[Node3D] = []
 var _sunk: MeshInstance3D
@@ -31,6 +35,7 @@ func build() -> void:
 		var at: Vector3 = SPILL[i]
 		block(at + Vector3(0, -0.02, 6.4), Vector3(1.9, 0.08, 15), Color("17778d"))
 		_falls.append(chunk(self, at + Vector3.UP * 3.3, Vector3(2.2, 6.6, 0.4), COLD))
+		_rush.append(drone(&"channel", at + Vector3.UP, QUIET, 34.0))
 		var leaf: Node3D = Node3D.new()
 		leaf.position = at + Vector3(0, 6.9, 0.1)
 		add_child(leaf)
@@ -122,7 +127,7 @@ func _set_free(free: bool) -> void:
 	for i: int in 2:
 		create_tween().tween_property(_pawls[i], "position:y",
 				WHEELS[i].y + (2.35 if free else 1.95), 0.18)
-	knock(Grapple.BITE_SOUND, PLATE, 2.0, 0.6 if free else 0.5)
+	say(&"stone_plate", PLATE, -1.0, 1.0 if free else 0.85)
 
 
 func _rattle(i: int) -> void:
@@ -140,7 +145,7 @@ func _turn(i: int) -> void:
 	_turning = 1.3
 	create_tween().tween_property(_hands[i], "rotation:z", _hands[i].rotation.z - PI, 1.1) \
 			.set_trans(Tween.TRANS_SINE)
-	knock(Grapple.MISS_SOUND, WHEELS[i], -2.0, 0.7)
+	say(&"valve", WHEELS[i], -5.0, 0.95 + 0.1 * i)
 	pouring[0] = not pouring[0]
 	if i == 1:
 		pouring[1] = not pouring[1]
@@ -154,14 +159,18 @@ func _turn(i: int) -> void:
 func _show(seconds: float) -> void:
 	for i: int in 2:
 		var high: float = SPILL[i].y + 6.9 + (TRAVEL if pouring[i] else 0.0)
+		var loud: float = POUR if pouring[i] else QUIET
 		var thick: Vector3 = Vector3.ONE if pouring[i] else Vector3(1, 0.001, 1)
 		if seconds <= 0.0:
 			_leaves[i].position.y = high
+			_rush[i].volume_db = loud
 			_falls[i].scale = thick
 			_falls[i].visible = pouring[i]
 			continue
 		_falls[i].show()
 		var slide: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 		slide.tween_property(_leaves[i], "position:y", high, seconds)
+		slide.tween_method(func(share: float) -> void: _rush[i].volume_db = linear_to_db(share),
+				db_to_linear(_rush[i].volume_db), db_to_linear(loud), seconds)
 		slide.tween_property(_falls[i], "scale", thick, seconds)
 		slide.chain().tween_callback(func() -> void: _falls[i].visible = pouring[i])

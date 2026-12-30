@@ -12,6 +12,7 @@ const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
 const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
 const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const Door = preload("res://scripts/great_mooring/lift_door.gd")
+const Tones = preload("res://scripts/great_mooring/tones.gd")
 const Map = preload("res://scripts/great_mooring/map_data.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
 const CHAMBER: PackedScene = preload(
@@ -73,6 +74,7 @@ var _action: Label
 var _title: Label
 var _title_time: float = 4.0
 var _wet: bool = false
+var _tones: Tones
 var _reloading: bool = false
 # The campaign's own answers to what this trial sets, put back on leaving.
 var _before: Dictionary[StringName, bool] = {}
@@ -163,6 +165,8 @@ func _build() -> void:
 	hoist = Hoist.new()
 	_prepare(hoist, "Hoist", Transform3D.IDENTITY)
 	(spaces["mill"] as Mill).hoist = hoist
+	_tones = Tones.new()
+	add_child(_tones)
 	door = Door.new()
 	door.name = "LiftDoor"
 	door.position = Vector3(-4, 6, 54)
@@ -276,6 +280,8 @@ func _physics_process(delta: float) -> void:
 	_return.bottom = DEPTHS[space]
 	_splash()
 	var deep: float = 1.0 if space in DEEP and _player.global_position.y < 0.0 else 0.0
+	_tones.breathe(delta, 1.0 if _player.global_position.y < 0.0 else 0.0,
+			(spaces["chamber"] as Chamber).is_hushed())
 	if not is_equal_approx(_blend, deep):
 		_blend = move_toward(_blend, deep, delta / 1.6)
 		_tint()

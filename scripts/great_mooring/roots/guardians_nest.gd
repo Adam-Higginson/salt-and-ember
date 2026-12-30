@@ -27,6 +27,7 @@ var _sluices: Array[MeshInstance3D] = []
 var _shot: int = -1
 var _eyes: Array[MeshInstance3D] = []
 var _tell: Node3D
+var _filling: AudioStreamPlayer3D
 var _beam: MeshInstance3D
 var _jet: MeshInstance3D
 var _pool: MeshInstance3D
@@ -260,6 +261,11 @@ func _shaft(at: Vector3, size: Vector3, tint: Color, turn: Basis = Basis.IDENTIT
 
 
 func _pressure() -> void:
+	_filling = AudioStreamPlayer3D.new()
+	_filling.position = SPOUT
+	_filling.unit_size = 12.0
+	_filling.volume_db = 2.0
+	add_child(_filling)
 	_tell = Node3D.new()
 	add_child(_tell)
 	for i: int in 16:
@@ -307,7 +313,8 @@ func hooked(caught: HookCatch) -> void:
 			continue
 		if to_local(caught.point).distance_to(HOOKS[i]) < 1.2:
 			_sluices[i].show()
-			knock(Grapple.MISS_SOUND, HOOKS[i], 0.0, 0.6)
+			say(&"lever", HOOKS[i], -6.0, 0.8)
+			drone(&"channel", HOOKS[i], -4.0, 26.0, _sluices[i])
 			mark("sluice%d" % i)
 			if _sluices[1 - i].visible:
 				_clear()
@@ -316,7 +323,8 @@ func hooked(caught: HookCatch) -> void:
 				create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
 						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
 						.tween_property(_teeth, "position:y", LOOSE, 0.45).set_delay(0.35)
-				knock(Grapple.CHAIN_SOUND, SPOUT, 0.0, 0.7)
+				get_tree().create_timer(0.35, false, true).timeout.connect(
+						say.bind(&"teeth_rise", SPOUT, 0.0, 1.5))
 
 
 func _aim(at: Vector3) -> void:
@@ -332,6 +340,9 @@ func _aim(at: Vector3) -> void:
 		line.basis = Basis.looking_at(_impact - SPOUT, Vector3.UP)
 		line.scale.z = SPOUT.distance_to(_impact)
 	_beam.show()
+	_filling.stream = Sounds.clip(&"maw_fills")
+	_filling.pitch_scale = _filling.stream.get_length() / TELL
+	_filling.play()
 
 
 func _pulse(delta: float) -> void:
@@ -359,6 +370,8 @@ func _pulse(delta: float) -> void:
 
 
 func _blast() -> void:
+	_filling.stop()
+	say(&"maw_bursts", _impact, 2.0, randf_range(0.92, 1.06))
 	_tell.hide()
 	_beam.hide()
 	_jet.show()
@@ -374,6 +387,7 @@ func _blast() -> void:
 
 
 func _clear() -> void:
+	_filling.stop()
 	mark("nest")
 	_tell.hide()
 	_beam.hide()
@@ -384,4 +398,4 @@ func _clear() -> void:
 	var opening: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
 			.set_trans(Tween.TRANS_SINE)
 	opening.tween_property(_teeth, "position:y", 4.2, LIFT_TIME)
-	knock(Grapple.CHAIN_SOUND, SPOUT, 2.0, 0.5)
+	say(&"teeth_rise", SPOUT, 8.0)

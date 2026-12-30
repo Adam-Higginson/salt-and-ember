@@ -2,6 +2,7 @@ extends Node3D
 ## Everything the chain chamber sounds like, played from the chain itself.
 ## Recordings the public build doesn't have fall back to ones it does.
 
+const Sounds = preload("res://scripts/great_mooring/sounds.gd")
 const Takes = preload("res://scripts/night/night_recordings.gd")
 const RUN: String = "res://assets/third_party/elevenlabs/sea/chain_runs.ogg"
 const GROAN: String = "res://assets/third_party/elevenlabs/opening/chain_groan.ogg"
@@ -17,6 +18,9 @@ const TIMBER: AudioStream = preload("res://assets/audio/ship/door_knock_2.ogg")
 const RUMBLE: AudioStream = preload("res://assets/audio/briar/fight/rumble_1.ogg")
 const DEEP: AudioStream = preload("res://assets/audio/grave/deep_water.ogg")
 const BED_DB: float = -15.0
+
+## Whether even the air should hold still.
+var is_hushed: bool = false
 
 var _bed: AudioStreamPlayer3D
 var _fade: Tween
@@ -57,20 +61,22 @@ func close_jaws() -> void:
 
 ## Shut. Then nothing at all, the water included.
 func slam() -> void:
-	_play(IRON, -1.0, 0.56)
-	_play(IRON_LOW, -3.0, 0.48)
+	_play(Sounds.clip(&"jaws_slam"), 9.0, 0.95)
+	_play(IRON_LOW, 0.0, 0.48)
 	_play(TIMBER, -3.0, 0.5)
 	_ease_bed(-60.0, 0.5)
+	is_hushed = true
 
 
 ## Something below takes hold of the other end.
 func answer() -> void:
 	_play(RUMBLE, 0.0, 0.62)
 	_play(_part, -5.0, 0.7)
-	_play(_groan, -3.0, 0.62)
+	_play(Sounds.clip(&"chain_wakes"), 6.0, 0.9)
 
 
 func settle() -> void:
+	is_hushed = false
 	_ease_bed(BED_DB - 5.0, 3.0)
 
 

@@ -31,6 +31,7 @@ func build() -> void:
 	lamp(Vector3(-3, 9.8, 44), Color("7fb3c9"), 12, 1.6)
 	_lamp(Vector3(-1.6, 8.6, 51.1), 7)
 	_lamp(Vector3(-6.4, 8.6, 51.1), 7)
+	drone(&"fall", Vector3(-12, 11.6, 31), 0.0, 34.0)
 
 
 func tick(_delta: float) -> void:

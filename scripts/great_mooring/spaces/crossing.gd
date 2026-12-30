@@ -183,13 +183,14 @@ func tick(delta: float) -> void:
 			if _wait <= 0.0:
 				_stage = 6
 				slide_gate(_gate, 2.9, 1.6)
-				knock(Grapple.MISS_SOUND, _gate.position, 0.0, 0.55)
+				say(&"stone_plate", STAMP, 0.0, 0.9)
+				say(&"gate_rises", _gate.position, 5.0, 1.3)
 				mark("culvert")
 
 
 # One board gives first: a moment to feel it going.
 func _crack() -> void:
-	knock(Grapple.MISS_SOUND, HEAD.lerp(TAIL, 0.5), 2.0, 0.8)
+	say(&"beam_cracks", HEAD.lerp(TAIL, 0.5), 5.0)
 	player.camera_rig.shake(0.05, Vector3.DOWN)
 	var board: StaticBody3D = _planks[_planks.size() / 2]
 	create_tween().tween_property(board, "position:y", board.position.y - 0.1, 0.12)
@@ -197,7 +198,7 @@ func _crack() -> void:
 
 func _drop_bridge() -> void:
 	_stage = 3
-	knock(Grapple.STOP_SOUND, HEAD.lerp(TAIL, 0.5), 5.0, 0.55)
+	say(&"bridge_falls", HEAD.lerp(TAIL, 0.5), 5.0)
 	player.camera_rig.shake(0.18, Vector3.DOWN)
 	for i: int in _planks.size():
 		var plank: StaticBody3D = _planks[i]

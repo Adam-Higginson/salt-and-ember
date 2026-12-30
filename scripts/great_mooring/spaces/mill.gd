@@ -264,6 +264,7 @@ func start() -> void:
 	_feed_wheel()
 	_wheel.restored_preview = true
 	slide_gate(_east, 4.2, 5.0)
+	say(&"gate_rises", _east.position, 6.0)
 	var sink: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	sink.tween_property(_pool, "position:y", POOL_TOP, 11.0)
 	sink.tween_callback(_drained)
@@ -286,6 +287,8 @@ func _feed_wheel() -> void:
 	var to: Vector3 = Vector3(5.1, 13.3, 4.6)
 	_stream = Node3D.new()
 	add_child(_stream)
+	drone(&"wheel_turns", on_wheel(Vector3(0, 2.0, 0)), 2.0, 60.0, _stream)
+	drone(&"channel", to, -5.0, 30.0, _stream)
 	var flat: MeshInstance3D = chunk(_stream, (from + to) * 0.5,
 			Vector3(2.2, 0.16, from.distance_to(to)), Color("17778d"))
 	flat.basis = Basis.looking_at((to - from).normalized())
@@ -437,7 +440,8 @@ func tick(_delta: float) -> void:
 		return
 	if use(on_wheel(LOFT_LEVER) + Vector3(0, 0, 0), "Pull", 2.0):
 		throw_lever(_loft_lever)
-		knock(Grapple.MISS_SOUND, on_wheel(LOFT_LEVER), 0.0, 0.7)
+		say(&"lever", on_wheel(LOFT_LEVER), -6.0, 0.9)
+		say(&"gate_rises", _stair_bars.position, 5.0, 1.25)
 		_open_below(1.8)
 		mark("loft")
 		_lowering = true

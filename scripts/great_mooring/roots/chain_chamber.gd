@@ -306,6 +306,11 @@ func _look_round(seconds: float) -> void:
 	_tilt.tween_callback(_end_look)
 
 
+## The breath held between the jaws and the answer.
+func is_hushed() -> bool:
+	return _voice.is_hushed
+
+
 func tick(_delta: float) -> void:
 	_sun.set_shader_parameter(&"flash", _shaft.light_energy / _shaft_full)
 	if _tilt and not look.is_on():

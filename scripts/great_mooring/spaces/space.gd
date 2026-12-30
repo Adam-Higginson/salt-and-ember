@@ -6,6 +6,7 @@ const Map = preload("res://scripts/great_mooring/map_data.gd")
 const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
 const Room = preload("res://scripts/great_mooring/room.gd")
+const Sounds = preload("res://scripts/great_mooring/sounds.gd")
 const Look = preload("res://scripts/great_mooring/spaces/look.gd")
 const THICK: float = 0.5
 const DOOR_HEIGHT: float = 4.5
@@ -278,12 +279,34 @@ func stand_clem(at: Vector3, toward: Vector3) -> void:
 
 
 ## One of the game's own sounds, once, at a place in this space.
+## One of the dungeon's own sounds, from a place in this space.
+func say(title: StringName, at: Vector3, volume: float = 0.0, pitch: float = 1.0) -> void:
+	knock(Sounds.clip(title), at, volume, pitch)
+
+
+## A sound that goes on and on, heard [param reach] metres off.
+func drone(title: StringName, at: Vector3, volume: float, reach: float,
+		holder: Node3D = self) -> AudioStreamPlayer3D:
+	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	voice.stream = Sounds.loop(title)
+	voice.bus = &"Ambience"
+	voice.volume_db = volume
+	voice.unit_size = 7.0
+	voice.max_distance = reach
+	voice.position = at
+	holder.add_child(voice)
+	voice.play()
+	return voice
+
+
 func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float = 1.0) -> void:
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	voice.stream = stream
 	voice.volume_db = volume
 	voice.pitch_scale = pitch
 	voice.unit_size = 12.0
+	# Close to, no louder than asked: the engine would lift them all to the same.
+	voice.max_db = minf(volume, 6.0)
 	voice.position = at
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
