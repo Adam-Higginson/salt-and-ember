@@ -23,8 +23,9 @@ var _pressed: bool
 
 func _ready() -> void:
 	super._ready()
-	# The hall has its own skylight. The lake has its own distance fog.
-	if room_id == 2 or room_id == 11:
+	# The hall has its own skylight. The lake has its own distance fog. The
+	# chain chamber's light is placed by hand in its scene.
+	if room_id in [2, 11, 13]:
 		return
 	# A connected cave shares the hall sky and fog, but keeps its local lights.
 	var deep: bool = room_id >= 6

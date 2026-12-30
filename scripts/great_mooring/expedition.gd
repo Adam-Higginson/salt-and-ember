@@ -216,8 +216,8 @@ func _cross_threshold() -> void:
 
 
 func _show_title(id: int) -> void:
-	# Keep the counterweight instructions off the plate studs and controls.
-	_notice.position.y = 35.0 if id == 4 else 174.0
+	# Keep the words off the counterweight's studs, and off the chain and the twins.
+	_notice.position.y = 35.0 if id in [4, 13] else 174.0
 	_title.text = TITLES[id]
 	_title_time = 3.3
 	_remaining = 0

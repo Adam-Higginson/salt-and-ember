@@ -61,6 +61,35 @@ func test_windlass_accepts_a_tap_just_before_the_ratchet_catches() -> void:
 	assert_bool(trial.current.done("restored")).is_true()
 
 
+func test_a_secured_chain_is_still_awake_after_coming_back() -> void:
+	var trial: Expedition = auto_free(PREVIEW.instantiate())
+	trial.preview_room = 13
+	var runner: GdUnitSceneRunner = scene_runner(trial)
+	await physics_ticks(runner, 4)
+	var hum: ChainHum = trial.current.get_node(^"Hum") as ChainHum
+	assert_bool(hum.is_humming).is_false()
+	trial.current.mark("restored")
+	trial.current.go(13)
+	await physics_ticks(runner, 6)
+	hum = trial.current.get_node(^"Hum") as ChainHum
+	assert_bool(hum.is_humming).is_true()
+	await _use(runner, Chamber.LIFT)
+	assert_int(trial.current.room_id).is_equal(2)
+
+
+func test_moving_takes_the_camera_back_from_the_first_look() -> void:
+	var trial: Expedition = auto_free(PREVIEW.instantiate())
+	trial.preview_room = 13
+	var runner: GdUnitSceneRunner = scene_runner(trial)
+	await physics_ticks(runner, 4)
+	var player: Player3D = trial.current.player
+	assert_object(player.camera_rig.held_shot()).is_not_null()
+	var start: float = player.global_position.z
+	await walk(runner, "move_up", 20)
+	assert_object(player.camera_rig.held_shot()).is_null()
+	assert_float(player.global_position.z).is_less(start - 0.2)
+
+
 func _use(runner: GdUnitSceneRunner, at: Vector3) -> void:
 	place_player_3d(runner, at + Vector3.UP * 0.04)
 	await physics_ticks(runner, 16)

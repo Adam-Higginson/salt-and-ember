@@ -1,6 +1,1458 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/great_mooring/roots/chain_chamber.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/great_mooring/roots/set_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/art/painted_look.gd" id="painted"]
+[ext_resource type="Script" path="res://scripts/intro/chain_hum.gd" id="hum"]
+[ext_resource type="Shader" path="res://shaders/great_mooring/sky_hole.gdshader" id="hole"]
+[ext_resource type="Shader" path="res://shaders/great_mooring/black_water.gdshader" id="water"]
+
+[sub_resource type="Environment" id="Air"]
+background_mode = 1
+background_color = Color(0.028, 0.02, 0.045, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.4, 0.44, 0.74, 1)
+ambient_light_energy = 0.34
+tonemap_mode = 2
+tonemap_exposure = 1.1
+ssao_enabled = true
+ssao_radius = 1.6
+ssao_intensity = 2.2
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.04
+fog_enabled = true
+fog_light_color = Color(0.13, 0.14, 0.3, 1)
+fog_light_energy = 0.5
+fog_density = 0.008
+fog_sky_affect = 0.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0035
+volumetric_fog_albedo = Color(0.86, 0.76, 0.9, 1)
+volumetric_fog_length = 60.0
+volumetric_fog_ambient_inject = 0.0
+
+[sub_resource type="FastNoiseLite" id="HoleNoise"]
+seed = 11
+frequency = 0.02
+
+[sub_resource type="NoiseTexture2D" id="HoleTexture"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("HoleNoise")
+
+[sub_resource type="ShaderMaterial" id="HoleMaterial"]
+shader = ExtResource("hole")
+shader_parameter/noise = SubResource("HoleTexture")
+
+[sub_resource type="QuadMesh" id="HoleMesh"]
+material = SubResource("HoleMaterial")
+size = Vector2(11, 9)
+
+[sub_resource type="ShaderMaterial" id="WaterMaterial"]
+shader = ExtResource("water")
+shader_parameter/noise = SubResource("HoleTexture")
+
+[sub_resource type="PlaneMesh" id="WaterMesh"]
+material = SubResource("WaterMaterial")
+size = Vector2(70, 60)
+
+[sub_resource type="StandardMaterial3D" id="ShellMaterial"]
+cull_mode = 1
+albedo_color = Color(0.17, 0.15, 0.22, 1)
+roughness = 1.0
+metallic_specular = 0.0
+
+[sub_resource type="SphereMesh" id="ShellMesh"]
+material = SubResource("ShellMaterial")
+radius = 36.0
+height = 72.0
+
+[sub_resource type="StandardMaterial3D" id="BedMaterial"]
+albedo_color = Color(0.05, 0.036, 0.045, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BedMesh"]
+material = SubResource("BedMaterial")
+size = Vector3(26, 3, 17)
+
+[sub_resource type="Gradient" id="SoftDot"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="SoftDotTexture"]
+gradient = SubResource("SoftDot")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="FogMaterial" id="LowMist"]
+density = 0.05
+albedo = Color(0.62, 0.56, 0.78, 1)
+height_falloff = 1.4
+edge_fade = 0.6
+
+[sub_resource type="StandardMaterial3D" id="DropMaterial"]
+shading_mode = 0
+blend_mode = 1
+transparency = 1
+albedo_color = Color(0.95, 0.8, 0.6, 0.5)
+
+[sub_resource type="BoxMesh" id="DropMesh"]
+material = SubResource("DropMaterial")
+size = Vector3(0.022, 0.34, 0.022)
+
+[sub_resource type="ParticleProcessMaterial" id="DropFall"]
+emission_shape = 3
+emission_box_extents = Vector3(2.6, 0.4, 1.8)
+direction = Vector3(0, -1, 0)
+spread = 0.0
+initial_velocity_min = 1.0
+initial_velocity_max = 2.0
+
+[sub_resource type="StandardMaterial3D" id="MoteMaterial"]
+shading_mode = 0
+blend_mode = 1
+transparency = 1
+billboard_mode = 1
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("SoftDotTexture")
+albedo_color = Color(1, 0.8, 0.48, 0.6)
+
+[sub_resource type="QuadMesh" id="MoteMesh"]
+material = SubResource("MoteMaterial")
+size = Vector2(0.045, 0.045)
+
+[sub_resource type="Gradient" id="MoteFade"]
+offsets = PackedFloat32Array(0, 0.3, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="MoteFadeTexture"]
+gradient = SubResource("MoteFade")
+
+[sub_resource type="ParticleProcessMaterial" id="MoteDrift"]
+emission_shape = 3
+emission_box_extents = Vector3(8, 6, 7)
+direction = Vector3(0.3, -1, 0.2)
+spread = 60.0
+initial_velocity_min = 0.05
+initial_velocity_max = 0.22
+gravity = Vector3(0, -0.03, 0)
+color_ramp = SubResource("MoteFadeTexture")
+
+[sub_resource type="StandardMaterial3D" id="GritMaterial"]
+albedo_color = Color(0.36, 0.18, 0.1, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="GritMesh"]
+material = SubResource("GritMaterial")
+size = Vector3(0.09, 0.06, 0.07)
+
+[sub_resource type="ParticleProcessMaterial" id="GritFall"]
+particle_flag_rotate_y = true
+emission_shape = 3
+emission_box_extents = Vector3(2.8, 7, 1.8)
+direction = Vector3(0, -1, 0)
+spread = 35.0
+initial_velocity_min = 0.2
+initial_velocity_max = 1.6
+angle_max = 360.0
+scale_min = 0.35
+scale_max = 1.7
 
 [node name="ChainChamber" type="Node3D"]
 script = ExtResource("1")
+
+[node name="Air" type="WorldEnvironment" parent="."]
+environment = SubResource("Air")
+
+[node name="PaintedLook" type="Node" parent="." node_paths=PackedStringArray("world")]
+editor_description = "The painted finish the ship and home waters wear. This room only."
+script = ExtResource("painted")
+world = NodePath("../Air")
+keep_scene_grade = true
+haze_strength = 0.0
+far_start = 8.0
+far_end = 34.0
+far_brush = 1.8
+near_paint = 0.35
+
+[node name="Light" type="Node3D" parent="."]
+
+[node name="Shaft" type="SpotLight3D" parent="Light"]
+editor_description = "Daylight from the hole in the roof. It starts dim and grows with each turn of the windlass. The energy here is its brightest."
+transform = Transform3D(-0.223, -0.8387, 0.4968, 0, 0.5096, 0.8604, -0.9748, 0.1919, -0.1136, 15.5, 31, -8.5)
+light_color = Color(1, 0.76, 0.46, 1)
+light_energy = 38.0
+light_volumetric_fog_energy = 1.5
+shadow_enabled = true
+shadow_blur = 1.6
+spot_range = 70.0
+spot_attenuation = 0.5
+spot_angle = 20.0
+spot_angle_attenuation = 0.6
+
+[node name="Hole" type="MeshInstance3D" parent="Light"]
+transform = Transform3D(-0.901, -0.2772, 0.3337, 0, 0.7691, 0.6391, -0.4338, 0.5758, -0.693, 13, 27.5, -15)
+cast_shadow = 0
+mesh = SubResource("HoleMesh")
+
+[node name="Spill" type="OmniLight3D" parent="Light"]
+editor_description = "The shaft bounced off the landing, so the near side of the chain and the twins read."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 7, 2.5)
+light_color = Color(1, 0.68, 0.42, 1)
+light_energy = 6.0
+light_volumetric_fog_energy = 0.0
+omni_range = 23.0
+
+[node name="Warmth" type="OmniLight3D" parent="Light"]
+editor_description = "Off until the chain answers, then the lanterns' glow filling the cavern."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, -9)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.0
+light_volumetric_fog_energy = 0.1
+omni_range = 34.0
+omni_attenuation = 0.7
+
+[node name="Cool" type="OmniLight3D" parent="Light"]
+editor_description = "Violet on the far rock, so the walls are dark and never flat black."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 13, -16)
+light_color = Color(0.42, 0.46, 0.9, 1)
+light_energy = 3.0
+light_volumetric_fog_energy = 0.0
+omni_range = 30.0
+omni_attenuation = 0.8
+
+[node name="CoolBehind" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 10)
+light_color = Color(0.42, 0.46, 0.9, 1)
+light_energy = 1.7
+light_volumetric_fog_energy = 0.0
+omni_range = 24.0
+omni_attenuation = 0.8
+
+[node name="Below" type="OmniLight3D" parent="Light"]
+editor_description = "The only teal in the room: whatever is down there."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.7, -8)
+light_color = Color(0.16, 0.8, 0.86, 1)
+light_energy = 3.0
+light_volumetric_fog_energy = 0.1
+omni_range = 8.5
+
+[node name="Shell" type="MeshInstance3D" parent="."]
+editor_description = "Dark rock behind the rock, so no gap ever shows the void."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -6)
+cast_shadow = 0
+mesh = SubResource("ShellMesh")
+
+[node name="Water" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6, -28)
+cast_shadow = 0
+mesh = SubResource("WaterMesh")
+
+[node name="Bed" type="MeshInstance3D" parent="."]
+editor_description = "What shows between the paving stones."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.62, 8.4)
+mesh = SubResource("BedMesh")
+
+[node name="Effects" type="Node3D" parent="."]
+
+[node name="Drips" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, -8)
+cast_shadow = 0
+amount = 26
+lifetime = 1.6
+randomness = 1.0
+visibility_aabb = AABB(-6, -20, -6, 12, 24, 12)
+process_material = SubResource("DropFall")
+draw_pass_1 = SubResource("DropMesh")
+
+[node name="Motes" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 7, -6)
+cast_shadow = 0
+amount = 90
+lifetime = 9.0
+preprocess = 9.0
+visibility_aabb = AABB(-12, -10, -12, 24, 20, 24)
+process_material = SubResource("MoteDrift")
+draw_pass_1 = SubResource("MoteMesh")
+
+[node name="Grit" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11, -8)
+emitting = false
+amount = 90
+lifetime = 2.2
+one_shot = true
+explosiveness = 0.55
+visibility_aabb = AABB(-6, -30, -6, 12, 40, 12)
+process_material = SubResource("GritFall")
+draw_pass_1 = SubResource("GritMesh")
+
+[node name="MistLeft" type="FogVolume" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, -0.9, -12)
+size = Vector3(13, 2.4, 12)
+shape = 0
+material = SubResource("LowMist")
+
+[node name="MistRight" type="FogVolume" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.9, -13)
+size = Vector3(13, 2.2, 13)
+shape = 0
+material = SubResource("LowMist")
+
+[node name="Hum" type="AudioStreamPlayer3D" parent="."]
+editor_description = "The great chain's own hum, the one from the summit. It starts when the chain answers."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -8)
+script = ExtResource("hum")
+
+[node name="Shots" type="Node3D" parent="."]
+
+[node name="Arrival" type="Camera3D" parent="Shots"]
+editor_description = "Where the first look up the chain comes to rest. The tilt starts above this and settles here."
+transform = Transform3D(1, 0, 0, 0, 0.9962, -0.0872, 0, 0.0872, 0.9962, 0, 3.4, 15.2)
+fov = 66.0
+
+[node name="Answer" type="Camera3D" parent="Shots"]
+editor_description = "The lanterns climbing the walls. It starts here and rises a little with them. Any move or press gives the camera back."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 3.0, 13.2)
+fov = 68.0
+
+[node name="Lamps" type="Node3D" parent="."]
+editor_description = "A lantern hangs at each of these. They catch from the lowest to the highest."
+
+[node name="Lamp1" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1611, 2.75, -24.6891)
+
+[node name="Lamp2" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6298, 4.0333, -23.4151)
+
+[node name="Lamp3" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.7464, 5.3167, -21.4297)
+
+[node name="Lamp4" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.3669, 6.6, -18.8243)
+
+[node name="Lamp5" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.3705, 7.8833, -15.7193)
+
+[node name="Lamp6" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6646, 9.1667, -12.2581)
+
+[node name="Lamp7" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.1895, 10.45, -8.6003)
+
+[node name="Lamp8" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1611, 2.75, -24.6891)
+
+[node name="Lamp9" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4499, 3.6167, -23.5029)
+
+[node name="Lamp10" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.431, 4.4833, -21.6761)
+
+[node name="Lamp11" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.981, 5.35, -19.2842)
+
+[node name="Lamp12" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.9947, 6.2167, -16.4261)
+
+[node name="Lamp13" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.3888, 7.0833, -13.2198)
+
+[node name="Lamp14" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.1058, 7.95, -9.7979)
+
+[node name="Lamp15" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3958, 13.15, -25.5723)
+
+[node name="Lamp16" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.0475, 14.1, -23.7714)
+
+[node name="Lamp17" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2229, 15.05, -21.2229)
+
+[node name="Lamp18" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.7714, 16, -18.0475)
+
+[node name="Lamp19" type="Marker3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5723, 16.95, -14.3958)
+
+[node name="Rock" type="Node3D" parent="."]
+
+[node name="Gallery" type="Node3D" parent="."]
+
+[node name="Roots" type="Node3D" parent="."]
+
+[node name="Green" type="Node3D" parent="."]
+
+[node name="Cliff1" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.4647, 0.0647, 0.8831, 0.0062, 0.9975, -0.0698, -0.8855, -0.0269, -0.4639, -19.1715, 3.4528, 5.6292)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 18, 5)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Cliff2" type="Node3D" parent="Rock"]
+transform = Transform3D(0.0733, 0.0704, 0.9948, -0.0116, 0.9975, -0.0698, -0.9972, -0.0064, 0.0739, -23.2036, 3.0223, -6.3471)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 18, 5)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Cliff3" type="Node3D" parent="Rock"]
+transform = Transform3D(0.3152, 0.087, 0.945, -0.0655, 0.9954, -0.0698, -0.9468, -0.0399, 0.3194, -21.2413, 2.7736, -17.7066)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 18, 5)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Cliff4" type="Node3D" parent="Rock"]
+transform = Transform3D(0.8223, 0.0544, 0.5665, -0.018, 0.9974, -0.0698, -0.5688, 0.0472, 0.8211, -13.6158, 4.3431, -28.7959)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 18, 5)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Cliff5" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9899, 0.0523, -0.1319, -0.0619, 0.9956, -0.0698, 0.1277, 0.0772, 0.9888, 1.5436, 4.0754, -31.1791)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 18, 5)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Cliff6" type="Node3D" parent="Rock"]
+transform = Transform3D(0.8314, -0.0505, -0.5533, 0.0142, 0.9975, -0.0698, 0.5555, 0.0501, 0.83, 11.229, 3.9484, -29.17)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 18, 5)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Cliff7" type="Node3D" parent="Rock"]
+transform = Transform3D(0.33, -0.0407, -0.9431, -0.0766, 0.9946, -0.0698, 0.9409, 0.0953, 0.3251, 21.5326, 3.1432, -18.9188)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 18, 5)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Cliff8" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.0707, -0.0685, -0.9951, 0.0149, 0.9975, -0.0698, 0.9974, -0.0198, -0.0695, 25.0035, 2.7828, -7.7173)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 18, 5)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Cliff9" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.4975, -0.0827, -0.8635, -0.0445, 0.9966, -0.0698, 0.8663, 0.0038, -0.4994, 19.9337, 3.8831, 5.2567)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 18, 5)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Cliff10" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.6159, 0.1692, 0.7694, -0.0359, 0.9696, -0.2419, -0.787, -0.1766, -0.5911, -19.2594, 20.1254, 4.7014)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 17, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff11" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.0806, 0.2369, 0.9682, -0.0589, 0.9685, -0.2419, -0.995, -0.0765, -0.0641, -21.9282, 18.7544, -8.322)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 17, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff12" type="Node3D" parent="Rock"]
+transform = Transform3D(0.3959, 0.2174, 0.8922, 0.0124, 0.9702, -0.2419, -0.9182, 0.1068, 0.3815, -19.1843, 19.5046, -18.1626)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 17, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff13" type="Node3D" parent="Rock"]
+transform = Transform3D(0.8703, 0.1077, 0.4807, 0.0135, 0.9702, -0.2419, -0.4924, 0.217, 0.8429, -10.5517, 19.5859, -27.848)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 17, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff14" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9996, -0.0291, -0.002, 0.0278, 0.9699, -0.2419, 0.009, 0.2418, 0.9703, -0.1465, 20.334, -31.9515)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 17, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff15" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9419, -0.1303, -0.3096, 0.0545, 0.9688, -0.2419, 0.3315, 0.211, 0.9196, 10.8754, 19.4414, -28.9045)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 17, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff16" type="Node3D" parent="Rock"]
+transform = Transform3D(0.362, -0.2232, -0.9051, -0.0065, 0.9703, -0.2419, 0.9322, 0.0934, 0.3498, 19.6962, 19.506, -19.2451)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 17, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff17" type="Node3D" parent="Rock"]
+transform = Transform3D(0.0936, -0.2356, -0.9673, -0.0627, 0.9683, -0.2419, 0.9936, 0.0833, 0.0759, 21.9275, 17.6769, -7.8682)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 17, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff18" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.6348, -0.1922, -0.7484, -0.0086, 0.9703, -0.2419, 0.7726, -0.1471, -0.6176, 19.2502, 20.1143, 4.0199)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 17, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff19" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.6867, 0.3883, 0.6146, -0.0321, 0.8284, -0.5592, -0.7263, -0.4037, -0.5564, -14.6947, 33.9578, 2.5221)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 15, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff20" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.0848, 0.5543, 0.828, -0.0505, 0.8275, -0.5592, -0.9951, -0.0892, -0.0422, -16.533, 34.1526, -9.5402)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 15, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff21" type="Node3D" parent="Rock"]
+transform = Transform3D(0.7214, 0.3795, 0.5792, 0.0129, 0.8289, -0.5592, -0.6924, 0.4109, 0.5931, -11.4077, 32.2, -19.572)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 15, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff22" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9998, -0.016, -0.0066, 0.0096, 0.829, -0.5592, 0.0144, 0.559, 0.829, -0.5171, 32.7568, -23.6029)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 15, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff23" type="Node3D" parent="Rock"]
+transform = Transform3D(0.7131, -0.4071, -0.5708, 0.0255, 0.8286, -0.5592, 0.7006, 0.3842, 0.6013, 12.5324, 33.0465, -20.262)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 15, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff24" type="Node3D" parent="Rock"]
+transform = Transform3D(0.2526, -0.5506, -0.7957, 0.0431, 0.8279, -0.5592, 0.9666, 0.1069, 0.2328, 17.8666, 33.8399, -11.0117)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 15, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Cliff25" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.5031, -0.5103, -0.6975, -0.0633, 0.8266, -0.5592, 0.8619, -0.2372, -0.4481, 13.6706, 31.8106, 1.6218)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(15.5, 15, 5)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="RightArch1" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9703, 0, -0.2419, 0, 1, 0, 0.2419, 0, 0.9703, 4.9062, 5.9, -27.6776)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.36542, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightLedge1" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9279, -0.2837, -0.2419, 0.2924, 0.9563, 0, 0.2314, -0.0707, 0.9703, 4.3062, 1.25, -25.2713)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.44937, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightFooting1" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9703, 0, -0.2419, 0, 1, 0, 0.2419, 0, 0.9703, 4.5723, -3.6, -26.3386)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.36542, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="RightArch2" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.8962, 0, -0.4436, 0, 1, 0, 0.4436, 0, 0.8962, 8.9961, 7.1833, -26.1755)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.36542, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightLedge2" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.8571, -0.262, -0.4436, 0.2924, 0.9563, 0, 0.4242, -0.1297, 0.8962, 7.8959, 2.5333, -23.9529)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.44937, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightFooting2" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.8962, 0, -0.4436, 0, 1, 0, 0.4436, 0, 0.8962, 8.3839, -2.3167, -24.9387)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.36542, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="RightArch3" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.7808, 0, -0.6248, 0, 1, 0, 0.6248, 0, 0.7808, 12.6707, 8.4667, -23.8345)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.36542, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightLedge3" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.7467, -0.2283, -0.6248, 0.2924, 0.9563, 0, 0.5975, -0.1827, 0.7808, 11.1212, 3.8167, -21.8981)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.44937, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightFooting3" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.7808, 0, -0.6248, 0, 1, 0, 0.6248, 0, 0.7808, 11.8085, -1.0333, -22.757)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.36542, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="RightArch4" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.6293, 0, -0.7771, 0, 1, 0, 0.7771, 0, 0.6293, 15.7605, 9.75, -20.7626)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.36542, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightLedge4" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.6018, -0.184, -0.7771, 0.2924, 0.9563, 0, 0.7432, -0.2272, 0.6293, 13.8332, 5.1, -19.2019)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.44937, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightFooting4" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.6293, 0, -0.7771, 0, 1, 0, 0.7771, 0, 0.6293, 14.6881, 0.25, -19.8942)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.36542, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="RightArch5" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.4488, 0, -0.8936, 0, 1, 0, 0.8936, 0, 0.4488, 18.1229, 11.0333, -17.1016)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.36542, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightLedge5" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.4292, -0.1312, -0.8936, 0.2924, 0.9563, 0, 0.8546, -0.2613, 0.4488, 15.9067, 6.3833, -15.9886)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.44937, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightFooting5" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.4488, 0, -0.8936, 0, 1, 0, 0.8936, 0, 0.4488, 16.8897, 1.5333, -16.4823)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.36542, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="RightArch6" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.2476, 0, -0.9689, 0, 1, 0, 0.9689, 0, 0.2476, 19.6487, 12.3167, -13.0206)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.36542, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightLedge6" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.2367, -0.0724, -0.9689, 0.2924, 0.9563, 0, 0.9265, -0.2833, 0.2476, 17.2459, 7.6667, -12.4066)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.44937, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightFooting6" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.2476, 0, -0.9689, 0, 1, 0, 0.9689, 0, 0.2476, 18.3117, 2.8167, -12.6789)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.36542, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="RightArch7" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.0349, 0, -0.9994, 0, 1, 0, 0.9994, 0, 0.0349, 20.2676, 13.6, -8.7078)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.36542, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightLedge7" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.0334, -0.0102, -0.9994, 0.2924, 0.9563, 0, 0.9557, -0.2922, 0.0349, 17.7892, 8.95, -8.6212)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.44937, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="RightFooting7" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.0349, 0, -0.9994, 0, 1, 0, 0.9994, 0, 0.0349, 18.8885, 4.1, -8.6596)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.36542, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="LeftArch1" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9703, 0, 0.2419, 0, 1, 0, -0.2419, 0, 0.9703, -4.9062, 5.9, -27.6776)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.12945, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftLedge1" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.948, 0.2069, 0.2419, -0.2132, 0.977, 0, -0.2364, -0.0516, 0.9703, -4.3062, 1.25, -25.2713)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.20886, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftFooting1" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9703, 0, 0.2419, 0, 1, 0, -0.2419, 0, 0.9703, -4.5723, -3.6, -26.3386)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.12945, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="LeftArch2" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9013, 0, 0.4331, 0, 1, 0, -0.4331, 0, 0.9013, -8.784, 6.7667, -26.279)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.12945, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftLedge2" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.8806, 0.1922, 0.4331, -0.2132, 0.977, 0, -0.4232, -0.0924, 0.9013, -7.7098, 2.1167, -24.0437)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.20886, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftFooting2" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9013, 0, 0.4331, 0, 1, 0, -0.4331, 0, 0.9013, -8.1862, -2.7333, -25.0351)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.12945, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="LeftArch3" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.7951, 0, 0.6065, 0, 1, 0, -0.6065, 0, 0.7951, -12.2988, 7.6333, -24.125)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.12945, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftLedge3" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.7768, 0.1696, 0.6065, -0.2132, 0.977, 0, -0.5925, -0.1293, 0.7951, -10.7948, 2.9833, -22.1532)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.20886, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftFooting3" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.7951, 0, 0.6065, 0, 1, 0, -0.6065, 0, 0.7951, -11.4619, -1.8667, -23.0278)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.12945, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="LeftArch4" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.6561, 0, 0.7547, 0, 1, 0, -0.7547, 0, 0.6561, -15.3055, 8.5, -21.3049)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.12945, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftLedge4" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.641, 0.1399, 0.7547, -0.2132, 0.977, 0, -0.7373, -0.1609, 0.6561, -13.4338, 3.85, -19.6779)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.20886, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftFooting4" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.6561, 0, 0.7547, 0, 1, 0, -0.7547, 0, 0.6561, -14.264, -1, -20.3995)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.12945, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="LeftArch5" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.4899, 0, 0.8718, 0, 1, 0, -0.8718, 0, 0.4899, -17.6798, 9.3667, -17.935)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.12945, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftLedge5" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.4786, 0.1045, 0.8718, -0.2132, 0.977, 0, -0.8517, -0.1859, 0.4899, -15.5178, 4.7167, -16.72)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.20886, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftFooting5" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.4899, 0, 0.8718, 0, 1, 0, -0.8718, 0, 0.4899, -16.4767, -0.1333, -17.2589)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.12945, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="LeftArch6" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.3035, 0, 0.9528, 0, 1, 0, -0.9528, 0, 0.3035, -19.3236, 10.2333, -14.1545)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.12945, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftLedge6" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.2965, 0.0647, 0.9528, -0.2132, 0.977, 0, -0.9309, -0.2032, 0.3035, -16.9605, 5.5833, -13.4019)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.20886, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftFooting6" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.3035, 0, 0.9528, 0, 1, 0, -0.9528, 0, 0.3035, -18.0086, 0.7333, -13.7357)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.12945, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="LeftArch7" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.1045, 0, 0.9945, 0, 1, 0, -0.9945, 0, 0.1045, -20.1689, 11.1, -10.1198)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.12945, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftLedge7" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.1021, 0.0223, 0.9945, -0.2132, 0.977, 0, -0.9716, -0.2121, 0.1045, -17.7025, 6.45, -9.8606)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.20886, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="LeftFooting7" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.1045, 0, 0.9945, 0, 1, 0, -0.9945, 0, 0.1045, -18.7965, 1.6, -9.9756)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.12945, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="HighArch1" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, -7.4697, 16.3, -28.5229)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.76475, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighLedge1" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9201, 0.1908, 0.342, -0.203, 0.9792, 0, -0.3349, -0.0694, 0.9397, -6.601, 11.65, -26.1361)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.85638, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighFooting1" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, -6.9772, 6.8, -27.1697)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.76475, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="HighArch2" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.8434, 0, 0.5373, 0, 1, 0, -0.5373, 0, 0.8434, -11.7346, 17.25, -26.4197)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.76475, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighLedge2" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.8258, 0.1712, 0.5373, -0.203, 0.9792, 0, -0.5261, -0.1091, 0.8434, -10.3699, 12.6, -24.2775)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.85638, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighFooting2" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.8434, 0, 0.5373, 0, 1, 0, -0.5373, 0, 0.8434, -10.9609, 7.75, -25.2052)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.76475, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="HighArch3" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -15.4432, 18.2, -23.4432)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.76475, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighLedge3" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.6924, 0.1436, 0.7071, -0.203, 0.9792, 0, -0.6924, -0.1436, 0.7071, -13.6472, 13.55, -21.6472)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.85638, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighFooting3" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -14.425, 8.7, -22.425)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.76475, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="HighArch4" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.5373, 0, 0.8434, 0, 1, 0, -0.8434, 0, 0.5373, -18.4197, 19.15, -19.7346)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.76475, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighLedge4" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.5261, 0.1091, 0.8434, -0.203, 0.9792, 0, -0.8258, -0.1712, 0.5373, -16.2775, 14.5, -18.3699)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.85638, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighFooting4" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.5373, 0, 0.8434, 0, 1, 0, -0.8434, 0, 0.5373, -17.2052, 9.65, -18.9609)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.76475, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="HighArch5" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.342, -20.5229, 20.1, -15.4697)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/arch.glb"
+size = Vector3(4.76475, 8.2, 2.2)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighLedge5" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.3349, 0.0694, 0.9397, -0.203, 0.9792, 0, -0.9201, -0.1908, 0.342, -18.1361, 15.45, -14.601)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/slab.glb"
+size = Vector3(4.85638, 1, 2.6)
+tint = Color(1.05, 0.86, 0.76, 1)
+
+[node name="HighFooting5" type="Node3D" parent="Gallery"]
+transform = Transform3D(0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.342, -19.1697, 10.6, -14.9772)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/wall.glb"
+size = Vector3(4.76475, 8.6, 1.6)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Pier1" type="Node3D" parent="Rock"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 15.4, 0.4, -8.8)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+size = Vector3(11, 13, 11)
+tint = Color(1.35, 1.14, 1.14, 1)
+
+[node name="Pier2" type="Node3D" parent="Rock"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.4, 0.4, -8.8)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+size = Vector3(11, 13, 11)
+tint = Color(1.35, 1.14, 1.14, 1)
+
+[node name="Boulder1" type="Node3D" parent="Rock"]
+transform = Transform3D(0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.342, -14.2, 2, 3.2)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+size = Vector3(8, 7.5, 7)
+tint = Color(1.35, 1.14, 1.14, 1)
+
+[node name="Boulder2" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, -0.342, -14.6, 1.2, 10.4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+size = Vector3(8, 6, 7)
+tint = Color(1.35, 1.14, 1.14, 1)
+
+[node name="Boulder3" type="Node3D" parent="Rock"]
+transform = Transform3D(0.2588, 0, -0.9659, 0, 1, 0, 0.9659, 0, 0.2588, 15.2, 3.4, 5.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+size = Vector3(8, 10, 8)
+tint = Color(1.35, 1.14, 1.14, 1)
+
+[node name="Boulder4" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, -0.342, 16.6, 2, 12.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+size = Vector3(8, 8, 7)
+tint = Color(1.35, 1.14, 1.14, 1)
+
+[node name="Boulder5" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, 13.4, 4.6, -2.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+size = Vector3(9, 12, 5)
+tint = Color(1.35, 1.14, 1.14, 1)
+
+[node name="Boulder6" type="Node3D" parent="Rock"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -11.4, -3.2, -1.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+size = Vector3(6, 6, 4)
+tint = Color(1.35, 1.14, 1.14, 1)
+
+[node name="Boulder7" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, 9.4, -3.6, -1.4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/basalt.glb"
+size = Vector3(6, 5, 3.4)
+tint = Color(1.35, 1.14, 1.14, 1)
+
+[node name="Behind1" type="Node3D" parent="Rock"]
+transform = Transform3D(-1, 0, 0, 0, 0.9945, -0.1045, -0, -0.1045, -0.9945, -13, 5, 20.4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(10, 15, 4)
+tint = Color(1, 0.82, 0.74, 1)
+
+[node name="Behind2" type="Node3D" parent="Rock"]
+transform = Transform3D(-1, 0, 0, 0, 0.9945, -0.1045, -0, -0.1045, -0.9945, -4.5, 5, 20.4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(10, 15, 4)
+tint = Color(1, 0.82, 0.74, 1)
+
+[node name="Behind3" type="Node3D" parent="Rock"]
+transform = Transform3D(-1, 0, 0, 0, 0.9945, -0.1045, -0, -0.1045, -0.9945, 4.5, 5, 20.4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(10, 15, 4)
+tint = Color(1, 0.82, 0.74, 1)
+
+[node name="Behind4" type="Node3D" parent="Rock"]
+transform = Transform3D(-1, 0, 0, 0, 0.9945, -0.1045, -0, -0.1045, -0.9945, 13, 5, 20.4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(10, 15, 4)
+tint = Color(1, 0.82, 0.74, 1)
+
+[node name="Side1" type="Node3D" parent="Rock"]
+transform = Transform3D(0.1454, 0.1265, 0.9812, -0.0404, 0.9917, -0.1219, -0.9885, -0.0219, 0.1493, -18.6, 4.5, 6.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(11, 17, 4)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Side2" type="Node3D" parent="Rock"]
+transform = Transform3D(0.11, 0.3422, 0.9332, -0.021, 0.9395, -0.342, -0.9937, 0.018, 0.1105, -16.8, 19, 6.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(12, 15, 4)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Side3" type="Node3D" parent="Rock"]
+transform = Transform3D(0.1468, 0.1309, 0.9805, -0.0692, 0.9901, -0.1219, -0.9867, -0.05, 0.1544, -18.6, 4.5, 15.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(11, 17, 4)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Side4" type="Node3D" parent="Rock"]
+transform = Transform3D(0.1024, 0.3457, 0.9327, -0.0523, 0.9382, -0.342, -0.9934, -0.0137, 0.1141, -16.8, 19, 15.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(12, 15, 4)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Side5" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.0394, -0.1246, -0.9914, -0.0657, 0.9904, -0.1219, 0.9971, 0.0603, -0.0472, 18.6, 4.5, 6.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(11, 17, 4)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Side6" type="Node3D" parent="Rock"]
+transform = Transform3D(0.1249, -0.3411, -0.9317, 0.015, 0.9396, -0.342, 0.9921, 0.0288, 0.1224, 16.8, 19, 6.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(12, 15, 4)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Side7" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.1181, -0.1251, -0.9851, -0.0343, 0.992, -0.1219, 0.9924, 0.0194, -0.1215, 18.6, 4.5, 15.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(11, 17, 4)
+tint = Color(1, 0.82, 0.74, 1)
+shadow = false
+
+[node name="Side8" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.0468, -0.3425, -0.9384, -0.0178, 0.9395, -0.342, 0.9987, 0.0007, -0.05, 16.8, 19, 15.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(12, 15, 4)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Behind5" type="Node3D" parent="Rock"]
+transform = Transform3D(-1, 0, 0, 0, 0.9397, -0.342, -0, -0.342, -0.9397, -9, 18.5, 18.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(12, 15, 4)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Behind6" type="Node3D" parent="Rock"]
+transform = Transform3D(-1, 0, 0, 0, 0.9397, -0.342, -0, -0.342, -0.9397, 2, 18.5, 18.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(12, 15, 4)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Behind7" type="Node3D" parent="Rock"]
+transform = Transform3D(-1, 0, 0, 0, 0.9397, -0.342, -0, -0.342, -0.9397, 12, 18.5, 18.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
+size = Vector3(12, 15, 4)
+tint = Color(0.8, 0.66, 0.7, 1)
+shadow = false
+
+[node name="Behind8" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.9986, 0.0523, 0, 0.0523, 0.9986, 0, -0, 0, -1, -6, 16, 16)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(14, 9, 9)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Fern1" type="Node3D" parent="Green"]
+transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 8.2, 0.7, 15.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(2.2, 1.8, 2.2)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern2" type="Node3D" parent="Green"]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, -5.4, 0.7, 16.2)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(1.9, 1.5, 1.9)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Brow1" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9976, 0.0698, 0, -0.0698, 0.9976, 0, 0, 0, 1, 11.2, 8.2, 0.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(11, 6, 6)
+tint = Color(1.3, 1.05, 1.05, 1)
+
+[node name="Brow2" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9029, -0.079, 0.4226, 0.0872, 0.9962, 0, -0.421, 0.0368, 0.9063, -13.6, 12.5, -1.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(12, 9, 9)
+tint = Color(1.2, 0.95, 1, 1)
+
+[node name="Roof1" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9368, 0.0742, 0.342, -0.0789, 0.9969, 0, -0.341, -0.027, 0.9397, -4.1042, 30, -19.2763)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(20, 12, 18)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof2" type="Node3D" parent="Rock"]
+transform = Transform3D(0.2581, -0.0189, 0.9659, 0.073, 0.9973, 0, -0.9633, 0.0705, 0.2588, -12.557, 28, -11.3646)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(18, 12, 16.2)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof3" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.6394, 0.0663, 0.766, 0.1031, 0.9947, 0, -0.762, 0.079, -0.6428, -9.9586, 27, 0.3562)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(18, 12, 16.2)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof4" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.9848, -0.007, -0.1736, -0.0071, 1, 0, 0.1736, 0.0012, -0.9848, 1.7365, 26, 1.8481)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(18, 12, 16.2)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof5" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.5736, -0.0019, -0.8192, -0.0034, 1, 0, 0.8191, 0.0028, -0.5736, 9.8298, 27, -1.1171)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(17, 12, 15.3)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof6" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9029, 0.0785, -0.4226, -0.0866, 0.9962, 0, 0.421, 0.0366, 0.9063, 7.1845, 33, -23.4072)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(14, 12, 12.6)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof7" type="Node3D" parent="Rock"]
+transform = Transform3D(0.0869, 0.0073, -0.9962, -0.0832, 0.9965, 0, 0.9927, 0.0829, 0.0872, 16.9353, 33, -9.4816)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(13, 12, 11.7)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof8" type="Node3D" parent="Rock"]
+transform = Transform3D(0.7067, 0.0233, 0.7071, -0.033, 0.9995, 0, -0.7067, -0.0233, 0.7071, -14.1421, 36, -22.1421)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(20, 12, 18)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof9" type="Node3D" parent="Rock"]
+transform = Transform3D(0.9988, 0.0492, 0, -0.0492, 0.9988, 0, 0, 0, 1, 0, 37, -28)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(18, 12, 16.2)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof10" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.9976, 0.0688, -0, 0.0688, 0.9976, 0, 0, -0, -1, 0, 36, -5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(20, 12, 18)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof11" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.8171, -0.058, -0.5736, -0.0708, 0.9975, 0, 0.5721, 0.0406, -0.8192, 10.3244, 32, 6.7447)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(18, 12, 16.2)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Roof12" type="Node3D" parent="Rock"]
+transform = Transform3D(-0.1728, -0.0173, 0.9848, -0.0997, 0.995, 0, -0.9799, -0.0982, -0.1736, -18.7113, 34, -4.7007)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
+size = Vector3(18, 12, 16.2)
+tint = Color(0.8, 0.6, 0.72, 1)
+shadow = false
+
+[node name="Root1" type="Node3D" parent="Roots"]
+transform = Transform3D(0.371, 0.9182, 0.1392, -0.9272, 0.3746, 0, -0.0521, -0.129, 0.9903, -12.6, 11.5, -7.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/root.glb"
+size = Vector3(17, 9, 5)
+tint = Color(0.92, 0.78, 0.72, 1)
+
+[node name="Root2" type="Node3D" parent="Roots"]
+transform = Transform3D(0.383, 0.6634, 0.6428, -0.866, 0.5, 0, -0.3214, -0.5567, 0.766, -15, 9.5, -4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/root.glb"
+size = Vector3(15, 8, 5)
+tint = Color(0.92, 0.78, 0.72, 1)
+
+[node name="Root3" type="Node3D" parent="Roots"]
+transform = Transform3D(0.1664, 0.1983, 0.9659, -0.766, 0.6428, 0, -0.6209, -0.7399, 0.2588, -13.5, 7.6, 2.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/root.glb"
+size = Vector3(11, 6, 4)
+tint = Color(0.92, 0.78, 0.72, 1)
+
+[node name="Root4" type="Node3D" parent="Roots"]
+transform = Transform3D(-0.5219, -0.8352, -0.1736, -0.848, 0.5299, 0, 0.092, 0.1473, -0.9848, 13.5, 17, -14)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/root.glb"
+size = Vector3(15, 8, 4)
+tint = Color(0.92, 0.78, 0.72, 1)
+
+[node name="Root5" type="Node3D" parent="Roots"]
+transform = Transform3D(-0.2289, -0.2542, -0.9397, -0.7431, 0.6691, 0, 0.6288, 0.6983, -0.342, 14.5, 10.5, 2.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/root.glb"
+size = Vector3(9, 5, 3)
+tint = Color(0.92, 0.78, 0.72, 1)
+
+[node name="Fern3" type="Node3D" parent="Green"]
+transform = Transform3D(0.953, 0, -0.3031, 0, 1, 0, 0.3031, 0, 0.953, -9.6, 0.75, 8.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(2.4, 1.92, 2.4)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern4" type="Node3D" parent="Green"]
+transform = Transform3D(-0.9843, 0, -0.1766, 0, 1, 0, 0.1766, 0, -0.9843, -10.6, 0.8, 5.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(1.9, 1.52, 1.9)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern5" type="Node3D" parent="Green"]
+transform = Transform3D(0.6049, 0, 0.7963, 0, 1, 0, -0.7963, 0, 0.6049, -9.9, 0.5, 2.2)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(1.5, 1.2, 1.5)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern6" type="Node3D" parent="Green"]
+transform = Transform3D(-0.9634, 0, -0.2679, 0, 1, 0, 0.2679, 0, -0.9634, 11.2, 0.7, 10.4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(2, 1.6, 2)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern7" type="Node3D" parent="Green"]
+transform = Transform3D(0.9856, 0, 0.1691, 0, 1, 0, -0.1691, 0, 0.9856, 6.6, 0.35, 0.7)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(1, 0.8, 1)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern8" type="Node3D" parent="Green"]
+transform = Transform3D(-0.9844, 0, -0.1757, 0, 1, 0, 0.1757, 0, -0.9844, -6.4, 0.3, 0.7)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(0.9, 0.72, 0.9)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern9" type="Node3D" parent="Green"]
+transform = Transform3D(0.9909, 0, -0.1347, 0, 1, 0, 0.1347, 0, 0.9909, -10.4, 5.4, 3.4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(2.2, 1.76, 2.2)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern10" type="Node3D" parent="Green"]
+transform = Transform3D(0.6534, 0, -0.757, 0, 1, 0, 0.757, 0, 0.6534, 13, 8.7, 4.4)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(2.4, 1.92, 2.4)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern11" type="Node3D" parent="Green"]
+transform = Transform3D(-0.3317, 0, -0.9434, 0, 1, 0, 0.9434, 0, -0.3317, 12.2, 7.2, -6.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(2.2, 1.76, 2.2)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Fern12" type="Node3D" parent="Green"]
+transform = Transform3D(-0.0698, 0, 0.9976, 0, 1, 0, -0.9976, 0, -0.0698, -12.2, 7.4, -6.5)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/fern.glb"
+size = Vector3(2.2, 1.76, 2.2)
+tint = Color(0.75, 0.72, 0.55, 1)
+
+[node name="Ivy1" type="Node3D" parent="Green"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 6.2, -3.9)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/crossmoss.glb"
+size = Vector3(6, 2.6, 2.6)
+tint = Color(0.8, 0.78, 0.5, 1)
+
+[node name="Ivy2" type="Node3D" parent="Green"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.8, 6, -3.6)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/crossmoss.glb"
+size = Vector3(6, 2.6, 2.6)
+tint = Color(0.8, 0.78, 0.5, 1)
+
+[node name="Ivy3" type="Node3D" parent="Green"]
+transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, -11, 4.7, 1.2)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/crossmoss.glb"
+size = Vector3(4.5, 2.2, 2.4)
+tint = Color(0.8, 0.78, 0.5, 1)
+
+[node name="Ivy4" type="Node3D" parent="Green"]
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 8, 5.3, 1.9)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/crossmoss.glb"
+size = Vector3(2.8, 1.7, 1.2)
+tint = Color(0.8, 0.78, 0.5, 1)
+
+[node name="Ivy5" type="Node3D" parent="Green"]
+transform = Transform3D(0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, 0.342, 13, 7.4, 3)
+script = ExtResource("piece")
+model = "res://assets/third_party/tripo/great_mooring/crossmoss.glb"
+size = Vector3(4, 2.4, 3)
+tint = Color(0.8, 0.78, 0.5, 1)
