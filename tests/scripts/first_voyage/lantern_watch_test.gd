@@ -2,6 +2,17 @@ extends GameTestSuite
 const Film = preload("res://scripts/first_voyage/lantern_watch.gd")
 
 
+func before_test() -> void:
+	# A second island in this process must start with its own uncollected finds.
+	Game.dialogue.reset()
+	Game.pockets.reset()
+
+
+func after_test() -> void:
+	Game.dialogue.reset()
+	Game.pockets.reset()
+
+
 func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	var island := load(Film.HOME) as PackedScene
 	assert_object(island).is_not_null()
