@@ -25,6 +25,8 @@ const BURST: float = 0.4
 const LIFT_TIME: float = 2.2
 ## How far the teeth jump when the first spillway opens.
 const LOOSE: float = 0.45
+## How long the shape takes to cross the foot of the stair.
+const PASSES_IN: float = 1.7
 
 var _teeth: StaticBody3D
 var _bait: Node3D
@@ -162,14 +164,16 @@ func _stair() -> void:
 
 
 # A long back goes by the one flame, out through the door to the nest, and nothing is
-# there when you get down. It is only ever a shape: it has no body to meet.
+# there when you get down. It is only ever a shape: it has no body to meet, and it is gone
+# before anybody running down can reach it.
 func _go_by() -> void:
 	_has_passed = true
 	var shape: Node3D = Node3D.new()
 	add_child(shape)
 	var dark: StandardMaterial3D = StandardMaterial3D.new()
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.albedo_color = Color("05060a")
+	dark.albedo_color = Color("040509")
+	dark.roughness = 1.0
+	dark.metallic_specular = 0.05
 	var along: Vector3 = (inside(Vector3(0, 0, 0)) - inside(Vector3(1, 0, 0))).normalized()
 	for part: Vector3 in [Vector3(0, 1.0, 2.3), Vector3(1.5, 1.2, 2.9), Vector3(3.2, 0.9, 2.2),
 			Vector3(4.7, 0.6, 1.3), Vector3(6.0, 0.35, 0.7)]:
@@ -180,17 +184,19 @@ func _go_by() -> void:
 		var lump: MeshInstance3D = MeshInstance3D.new()
 		lump.mesh = ball
 		lump.basis = Basis.looking_at(along.cross(Vector3.UP)) \
-				* Basis.from_scale(Vector3(1.35, part.z * 0.62, 0.35))
+				* Basis.from_scale(Vector3(1.2, part.z * 0.42, 0.6))
 		lump.position = -along * part.x + Vector3.UP * part.y
 		shape.add_child(lump)
-	shape.position = inside(Vector3(15.2, -8.0, 104.5))
+	shape.position = inside(Vector3(14.4, -8.0, 106.2))
 	var voice: AudioStreamPlayer3D = drone(&"deep_tone", Vector3.ZERO, -30.0, 40.0, shape)
 	voice.pitch_scale = 0.62
 	var swell: Tween = voice.create_tween()
-	swell.tween_property(voice, "volume_db", 2.0, 1.6)
-	swell.tween_property(voice, "volume_db", -40.0, 3.4)
+	swell.tween_property(voice, "volume_db", 2.0, 0.5)
+	swell.tween_property(voice, "volume_db", -40.0, 1.1)
+	# What it weighs, heard over the water: a drag of something heavy, and after it is gone.
+	knock(preload("res://assets/audio/briar/fight/rumble_1.ogg"), inside(Vector3(11.2, -7.6, 104.0)), 6.0, 0.45)
 	var glide: Tween = create_tween()
-	glide.tween_property(shape, "position", inside(Vector3(2.5, -8.3, 104.5)), 5.2)
+	glide.tween_property(shape, "position", inside(Vector3(1.0, -8.3, 106.2)), PASSES_IN)
 	glide.tween_callback(shape.queue_free)
 
 
@@ -574,7 +580,7 @@ func tick(delta: float) -> void:
 		mark("stair")
 	follow = done("clem_back")
 	var at: Vector3 = player.global_position
-	if not _has_passed and not done("nest") and at.y < -2.2 and at.z > 94.0 and at.z < 100.0:
+	if not _has_passed and not done("nest") and at.y < -1.5 and at.z > 91.9 and at.z < 95.5:
 		_go_by()
 	var in_nest: bool = here().y < 1.0 and here().z < 12.9
 	if (done("nest") or not in_nest and _warning <= 0.0) and _splash <= 0.0:

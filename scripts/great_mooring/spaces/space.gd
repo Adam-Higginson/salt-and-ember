@@ -29,11 +29,12 @@ var _rock: Cave
 
 const OLD_BRASS: Color = Color("8a6a36")
 
-## Clem's own call and point, made by tools/anim/plunge_clips.py.
+## Clem's own call and point, made by tools/anim/hail_clips.py.
 const HAIL: StringName = &"Hail_Below"
 const HAIL_CLIP: String = "res://assets/placeholder/anims/hail/%s/Hail_Below.glb"
 ## Worried until the wave is over, then only pointing.
 const CALLS_FOR: float = 1.45
+const CROWN: Shader = preload("res://shaders/great_mooring/water_crown.gdshader")
 const SPRAY: Shader = preload("res://shaders/great_mooring/spray_drop.gdshader")
 const FOAM: Shader = preload("res://shaders/great_mooring/pool_ring.gdshader")
 
@@ -563,37 +564,33 @@ func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float =
 	voice.play(from)
 
 
-# White water thrown up where something heavy went in, gone in half a second.
+## White water thrown up where something heavy went in, gone in half a second.
 func crown(at: Vector3, size: float) -> void:
-	var puff: QuadMesh = QuadMesh.new()
-	puff.size = Vector2(0.8, 0.95)
-	var foam: ShaderMaterial = ShaderMaterial.new()
-	foam.shader = SPRAY
-	foam.set_shader_parameter(&"colour", Color(0.72, 0.86, 0.9, 0.42))
-	puff.material = foam
-	var spray: CPUParticles3D = CPUParticles3D.new()
-	spray.mesh = puff
-	spray.amount = 14
-	spray.lifetime = 0.6
-	spray.one_shot = true
-	spray.explosiveness = 0.95
-	spray.particle_flag_align_y = true
-	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	spray.emission_sphere_radius = 0.3 * size
-	spray.direction = Vector3.UP
-	spray.spread = 28.0
-	spray.initial_velocity_min = 1.6 * size
-	spray.initial_velocity_max = 3.0 * size
-	spray.gravity = Vector3.DOWN * 6.5
-	spray.scale_amount_min = 0.55
-	spray.scale_amount_max = 1.1
-	var fade: Gradient = Gradient.new()
-	fade.set_color(1, Color(1, 1, 1, 0))
-	spray.color_ramp = fade
-	spray.position = at
-	add_child(spray)
-	spray.finished.connect(spray.queue_free)
-	spray.emitting = true
+	var cone: CylinderMesh = CylinderMesh.new()
+	cone.top_radius = 0.95
+	cone.bottom_radius = 0.5
+	cone.height = 1.0
+	cone.radial_segments = 48
+	cone.rings = 4
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var water: ShaderMaterial = ShaderMaterial.new()
+	water.shader = CROWN
+	cone.material = water
+	var sheet: MeshInstance3D = MeshInstance3D.new()
+	sheet.mesh = cone
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sheet)
+	var rise: Callable = func(age: float) -> void:
+		var tall: float = maxf(0.8 * size * sin(PI * (0.14 + 0.82 * age)), 0.05)
+		var wide: float = size * lerpf(0.55, 0.95, 1.0 - pow(1.0 - age, 2.0))
+		sheet.scale = Vector3(wide, tall, wide)
+		sheet.position = at + Vector3.UP * (tall * 0.5 - 0.04)
+		water.set_shader_parameter(&"spent", age)
+	rise.call(0.0)
+	var leap: Tween = sheet.create_tween()
+	leap.tween_method(rise, 0.0, 1.0, 0.6)
+	leap.tween_callback(sheet.queue_free)
 
 
 ## Drops and a ring where something goes into the water. Whoever calls it makes the sound.

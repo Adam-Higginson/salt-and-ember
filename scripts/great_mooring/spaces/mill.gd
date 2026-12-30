@@ -656,7 +656,9 @@ func _keep_pace() -> void:
 # Once for each thing they have to show you, from up there: that they are here, and the gate.
 func _signal() -> void:
 	var about: String = "stair" if done("loft") else "well"
-	if _signalled != about and here().y < 3.0:
+	var at: Vector3 = here()
+	# Not while they are still on the way in, or it is called to nobody.
+	if _signalled != about and at.y < 3.0 and Vector2(at.x, at.z).length() < 16.0:
 		_signalled = about
 		hail(_clem_view())
 	elif not (clem.get_node(^"Animator") as CrewAnimator).is_directed():

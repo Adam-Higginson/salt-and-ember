@@ -294,9 +294,9 @@ func show_clem() -> bool:
 func _knock() -> void:
 	_quiet = 0.0
 	hail(SHAFT + Vector3(4.0, TOP, 0.6))
-	# Carried down the shaft, so it comes out where the lever is.
+	# Once the call is out. Carried down the shaft, so it comes out where the lever is.
 	for i: int in 3:
-		get_tree().create_timer(0.1 + 0.24 * i, false, true).timeout.connect(knock.bind(
+		get_tree().create_timer(1.0 + 0.24 * i, false, true).timeout.connect(knock.bind(
 				preload("res://assets/audio/ship/door_knock_2.ogg"),
 				SHAFT + Vector3.UP * (DOOR_TOP - 1.0), 3.0, 0.82 + 0.03 * i))
 

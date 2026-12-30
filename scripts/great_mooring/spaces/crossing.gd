@@ -260,7 +260,11 @@ func _heaps(rock: Cave) -> void:
 			[Vector3(37.2, -3.2, 81.4), 0.4],
 			[Vector3(24.85, -1.3, 82.05), 0.62], [Vector3(25.0, -1.22, 82.85), 0.27],
 			[Vector3(24.95, -1.28, 86.0), 0.46], [Vector3(25.05, -1.2, 85.45), 0.2],
-			[Vector3(22.7, -1.35, 81.5), 0.55]]:
+			[Vector3(22.7, -1.35, 81.5), 0.55],
+			# Where the water meets the steps.
+			[Vector3(30.6, -3.3, 81.45), 0.4], [Vector3(31.35, -3.25, 81.2), 0.24],
+			[Vector3(33.9, -3.28, 81.5), 0.3], [Vector3(35.6, -3.32, 81.25), 0.42],
+			[Vector3(36.3, -3.25, 81.6), 0.26]]:
 		var at: Vector3 = heap[0]
 		var size: float = heap[1]
 		var turn: float = at.x * 5.0 + at.z * 3.0
@@ -325,7 +329,7 @@ func _trickles(rock: Cave) -> void:
 		var way: Vector2 = Vector2(out.x, out.z)
 		trickle.build([foot + way * 0.05, foot + way * 0.45, foot + way * 0.8], at.y + 0.7,
 				at.y + 0.7 - SURFACE, wide, 60 + i)
-		haze(Vector3(at.x, SURFACE + 0.7, at.z) + out * 0.7, Vector2(1.6 + wide * 3.0, 2.0), 0.2,
+		haze(Vector3(at.x, SURFACE + 0.7, at.z) + out * 0.7, Vector2(1.6 + wide * 3.0, 2.0), 0.1,
 				Basis.looking_at(-out))
 
 
@@ -599,7 +603,7 @@ func _crack() -> void:
 
 func _splinter_paint() -> StandardMaterial3D:
 	var brown: StandardMaterial3D = StandardMaterial3D.new()
-	brown.albedo_color = Color("4d3426")
+	brown.albedo_color = Color("7a553c")
 	brown.roughness = 0.95
 	brown.vertex_color_use_as_albedo = true
 	return brown
@@ -608,15 +612,19 @@ func _splinter_paint() -> StandardMaterial3D:
 # Slivers of board, and the dust of years off the ropes.
 func _splinters(at: Vector3, count: int) -> void:
 	var sliver: BoxMesh = BoxMesh.new()
-	sliver.size = Vector3(0.022, 0.15, 0.014)
+	sliver.size = Vector3(0.03, 0.15, 0.012)
 	sliver.material = _splinter_paint()
+	var shard: BoxMesh = BoxMesh.new()
+	shard.size = Vector3(0.09, 0.26, 0.02)
+	shard.material = sliver.material
 	var puff: QuadMesh = QuadMesh.new()
 	puff.size = Vector2(0.55, 0.55)
 	var dust: ShaderMaterial = ShaderMaterial.new()
 	dust.shader = SPRAY
 	dust.set_shader_parameter(&"colour", Color(0.62, 0.5, 0.4, 0.16))
 	puff.material = dust
-	for made: Array in [[sliver, count, 1.1, 3.2, 9.8], [puff, int(count * 0.5), 1.3, 0.9, 0.7]]:
+	for made: Array in [[sliver, count, 1.1, 3.2, 9.8],
+			[shard, int(count * 0.4), 1.2, 2.2, 9.8], [puff, int(count * 0.5), 1.3, 0.9, 0.7]]:
 		var bits: CPUParticles3D = CPUParticles3D.new()
 		bits.mesh = made[0]
 		bits.amount = made[1]
