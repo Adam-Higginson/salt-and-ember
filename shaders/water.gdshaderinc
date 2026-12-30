@@ -1214,6 +1214,14 @@ void fragment() {
 		// Clear at your feet; far off, the sea keeps the look it always had from the land.
 		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam)
 				* (1.0 - 0.92 * smoothstep(18.0, 58.0, length(VERTEX)));
+		// Wind across the shallow sand tongue outside the jetty puts a veil
+		// of reflected sky back over it before the bottom falls away.
+		if (outer_bank.z > 0.0) {
+			float tongue = 1.0 - smoothstep(12.0, 19.0, distance(bed.xz, vec2(-90.0, 67.0)));
+			float inland = min(bed.x + 97.0, dot(bed.xz - vec2(-91.0, 60.0), vec2(0.70, 0.714)));
+			float veil = 1.0 - smoothstep(4.0, 17.0, inland + noise * 1.5);
+			open_to *= 1.0 - tongue * veil * smoothstep(0.0, 0.75, -bed.y);
+		}
 		EMISSION += shown * open_to;
 		EMISSION += vec3(0.021, 0.142, 0.065) * shelf_light * (1.0 - foam);
 		ALBEDO *= 1.0 - clear * open_to;
