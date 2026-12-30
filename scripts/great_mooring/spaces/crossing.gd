@@ -77,6 +77,7 @@ func build() -> void:
 	_still_water()
 	_strew(rock)
 	_edges(rock)
+	_on_the_steps(rock)
 	_trickles(rock)
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.arch(back * Vector3(22.2, 6, 88.9), Vector3.BACK, 2.0, 4.3)
@@ -215,6 +216,17 @@ func _edges(rock: Cave) -> void:
 			var size: float = big * (1.0 + 0.35 * sin(i * 2.9 + from.x))
 			rock.boulder(back * at + Vector3(0, 0.12 * sin(i * 3.7), 0), Vector3(size * 1.15, size * 0.75, size),
 					i * 1.7 + from.z, Vector2(0.22 * sin(i * 2.3), 0.22 * sin(i * 3.9 + from.x)))
+
+
+# Fallen stones on the ends of the steps, well to the side of whoever climbs them.
+func _on_the_steps(rock: Cave) -> void:
+	var back: Transform3D = rock.into.affine_inverse()
+	for stone: Vector4 in [Vector4(30.9, 82.2, 0.3, 0.4), Vector4(30.0, 81.4, 0.46, 1.9),
+			Vector4(31.2, 80.75, 0.24, 2.7), Vector4(30.2, 80.1, 0.36, 0.9), Vector4(31.0, 79.4, 0.32, 3.6),
+			Vector4(29.8, 78.9, 0.42, 2.2), Vector4(36.3, 81.6, 0.42, 1.2), Vector4(35.7, 80.0, 0.34, 2.9)]:
+		var high: float = lerpf(BED, -2.6, clampf((stone.y - 78.9) / 4.2, 0.0, 1.0))
+		rock.boulder(back * Vector3(stone.x, high, stone.y), Vector3(1.2, 0.72, 0.95) * stone.z, stone.w,
+				Vector2(0.3 * sin(stone.w * 3.0), 0.25 * cos(stone.w * 2.0)))
 
 
 # Black water a long way down, and something faint and green under it.

@@ -76,6 +76,9 @@ func build() -> void:
 	_lamp(SHAFT + Vector3(-2.2, FOOT + 2.5, 1.95), 8)
 	_lamp(SHAFT + Vector3(1.45, TOP + 2.6, -1.5), 8)
 	_top_light = get_child(-1) as OmniLight3D
+	# The island has found its way in over the wall behind.
+	for root: Vector3 in [Vector3(-0.95, 3.1, 1.9), Vector3(0.75, 3.3, 1.5), Vector3(1.3, 2.5, 0.8)]:
+		moss(SHAFT + Vector3(-1.78, TOP + root.y, root.x), 1.0, root.z, Basis(Vector3.UP, PI / 2))
 
 
 # In the chamber the shaft comes out of a hanging shoulder of rock, on oak props.
@@ -278,10 +281,10 @@ func show_clem() -> bool:
 		return false
 	is_seen_above = true
 	# Clem's own lantern makes the light up there, so the bare wall behind falls away.
-	_top_light.light_energy *= 0.3
+	_top_light.light_energy *= 0.12
 	get_tree().create_timer(2.9, false, true).timeout.connect(func() -> void:
 		is_seen_above = false
-		_top_light.light_energy /= 0.3)
+		_top_light.light_energy /= 0.12)
 	look.then(2.9, CALL + Vector3(-1.7, 1.55, 2.5), CALL + Vector3(0.65, 0.95, -0.3))
 	is_wanted = true
 	_knock()
