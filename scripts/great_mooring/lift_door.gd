@@ -8,6 +8,8 @@ const Room = preload("res://scripts/great_mooring/room.gd")
 const Blend = preload("res://scripts/great_mooring/lift_blend.gd")
 const Pose = preload("res://scripts/great_mooring/lift_pose.gd")
 const Sound = preload("res://scripts/great_mooring/lift_sound.gd")
+const Silt = preload("res://scripts/great_mooring/shutter_silt.gd")
+const DISTURBED: String = "mill_shutter_disturbed"
 const BAR: float = 0.38
 const DROP: float = 0.55
 
@@ -17,17 +19,14 @@ var elapsed: float = 0.0
 var _blends: Array[Blend] = []
 var _pose: Pose = Pose.new()
 var _sound: Sound = Sound.new()
-var _camera: Camera3D = Camera3D.new()
+var _room: Room
 var _player: Player3D
 var _clem: Crewmate
 var _stop: CollisionShape3D = CollisionShape3D.new()
-var _spirit: LanternSpirit
-var _offset: Vector3
 var _from: Vector3
 var _stand: Vector3
 var _approach: float
 var _side: float
-var _shoulder: float
 var _dust: Array[CPUParticles3D] = []
 
 
@@ -68,8 +67,6 @@ func build() -> void:
 		_lamp_glow(side)
 	if not fit(MODEL_SLUICE_HEADER, Vector3(0, 3.98, 0), Vector3(3.79, 0.78, 1.15)):
 		block(Vector3(0, 3.98, 0), Vector3(3.79, 0.78, 1.15), END)
-	_camera.fov = 53
-	add_child(_camera)
 
 
 func _lamp_glow(side: float) -> void:
@@ -160,13 +157,10 @@ func offer(room: Room) -> void:
 				_blends.append(blend)
 	if not room.use(to_global(Vector3(0, 0, side * BAR)), "Lift door", 1.96):
 		return
+	_room = room
+	_side = side
 	_player = player
 	_clem = room.clem
-	_spirit = player.get_node(^"LanternSpirit") as LanternSpirit
-	_offset = _spirit.follow_offset
-	_side = side
-	_shoulder = -1.0 if to_local(_clem.global_position).x > 0.0 else 1.0
-	_spirit.follow_offset = Vector3(-_shoulder * side * 1.06, 1.72, 0.36)
 	for blend: Blend in _blends:
 		if is_instance_valid(blend):
 			blend.begin()
@@ -177,16 +171,8 @@ func offer(room: Room) -> void:
 	player.controls_enabled = false
 	player.reset_motion()
 	player.turn_towards(_stand + Vector3.FORWARD * side * 2, 0.19)
-	# Cut across the companion's lane, then push in on the free shoulder.
-	_frame(0)
-	player.camera_rig.hold_shot(_camera, true)
 	elapsed = 0
 	phase = Phase.ALIGN
-
-
-func _frame(weight: float) -> void:
-	_camera.position = Vector3(_shoulder * 1.41, 1.26 - 0.08 * weight, _side * (2.88 - 0.45 * weight))
-	_camera.look_at(to_global(Vector3(0, 0.82, _side * 0.58)))
 
 
 func _physics_process(delta: float) -> void:
@@ -196,7 +182,6 @@ func _physics_process(delta: float) -> void:
 	elapsed += delta
 	match phase:
 		Phase.ALIGN:
-			_frame(smoothstep(0, _approach + 0.46, elapsed))
 			var goal: Vector3 = _from.lerp(_stand, smoothstep(0.0, _approach, elapsed))
 			var step: Vector3 = goal - _player.global_position
 			step.y = 0
@@ -209,11 +194,18 @@ func _physics_process(delta: float) -> void:
 				elapsed = 0
 				phase = Phase.LIFT
 		Phase.LIFT:
-			_frame(smoothstep(0, _approach + 0.46, _approach + elapsed))
 			_pose.sample(elapsed)
 			leaf.position.y = Pose.rise(elapsed)
+			if before < Pose.CONTACT and elapsed >= Pose.CONTACT and not _room.done(DISTURBED):
+				Silt.trickle(self, _side)
 			if before < Pose.HEAVE and elapsed >= Pose.HEAVE:
 				_sound.start_lift()
+				if _room.done(DISTURBED):
+					Silt.trickle(self, _side)
+				else:
+					_room.mark(DISTURBED)
+					Silt.shower(self, _side)
+					_sound.crumble()
 			if before < 2.1 and elapsed >= 2.1:
 				_sound.latch()
 			if elapsed >= Pose.DURATION:
@@ -256,12 +248,8 @@ func _clear(hero_gap: float, clem_gap: float) -> bool:
 
 func _release() -> void:
 	_pose.finish()
-	if is_instance_valid(_spirit):
-		_spirit.follow_offset = _offset
 	if is_instance_valid(_player):
 		_player.controls_enabled = true
-		if is_instance_valid(_player.camera_rig) and _player.camera_rig.held_shot() == _camera:
-			_player.camera_rig.release_shot(true)
 
 
 func _exit_tree() -> void:

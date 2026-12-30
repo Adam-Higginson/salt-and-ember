@@ -26,6 +26,7 @@ func _both_wings(first: int) -> void:
 	var mouth: Vector3 = trial.current.to_global(Works.DOOR + Vector3.BACK * 2)
 	place_player_3d(runner, mouth + Vector3.UP * 0.04)
 	await physics_ticks(runner, 4)
+	assert_bool(trial.current.done(Door.DISTURBED)).is_false()
 	await _lift(runner, trial, 1.0)
 	assert_bool(await walk_to_3d(runner, trial.current.player, Vector3(0, 0, 23))).is_true()
 	assert_int(trial.current.room_id).is_equal(2)
@@ -68,10 +69,12 @@ func _lift(runner: GdUnitSceneRunner, trial: Expedition, side: float) -> void:
 	await walk(runner, "interact", 1)
 	assert_bool(player.controls_enabled).is_false()
 	for i: int in 240:
+		assert_object(player.camera_rig.held_shot()).is_null()
 		if player.controls_enabled:
 			break
 		await physics_ticks(runner, 1)
 	assert_bool(player.controls_enabled).is_true()
+	assert_bool(trial.current.done(Door.DISTURBED)).is_true()
 	assert_int(door.phase).is_equal(Door.Phase.OPEN)
 	assert_object(player.camera_rig.held_shot()).is_null()
 
@@ -114,6 +117,7 @@ func test_resume_after_reunion_can_secure_chain_and_leave() -> void:
 	first.checkpoint_path = path
 	var runner: GdUnitSceneRunner = scene_runner(first)
 	await physics_ticks(runner, 4)
+	first.current.mark(Door.DISTURBED)
 	first.current.mark("clawshot")
 	first.current.go(13)
 	await physics_ticks(runner, 4)
@@ -125,6 +129,7 @@ func test_resume_after_reunion_can_secure_chain_and_leave() -> void:
 	await physics_ticks(runner, 4)
 	assert_int(trial.current.room_id).is_equal(13)
 	assert_bool(trial.current.done("clawshot")).is_true()
+	assert_bool(trial.current.done(Door.DISTURBED)).is_true()
 	assert_bool(trial.current.clem.visible).is_true()
 	await _use(runner, Vector3(10, 0, 1))
 	assert_int(trial.current.room_id).is_equal(13)

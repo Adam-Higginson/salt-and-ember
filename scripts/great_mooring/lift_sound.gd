@@ -2,6 +2,7 @@ extends Node3D
 ## Anchor this to the sill. The pawl is overhead and the timber lands underfoot.
 
 const Takes = preload("res://scripts/night/night_recordings.gd")
+const GRIT: AudioStream = preload("res://assets/audio/reef/sand_puff.wav")
 const RUN: String = "res://assets/third_party/elevenlabs/sea/chain_runs.ogg"
 const PAWL: String = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
 const LINKS: AudioStream = preload("res://assets/audio/ship/lantern_drop.ogg")
@@ -22,6 +23,10 @@ func start_lift() -> void:
 	_play(BLOCK, 0.55, -11.0, 0.74)
 	_moving.append(_play(STRAIN, 1.16, -6.0, 0.88))
 	_moving.append(_play(_chain, 2.55, -14.0, 1.09))
+
+
+func crumble() -> void:
+	_play(GRIT, 2.8, -13.0, 0.78)
 
 
 func latch() -> void:

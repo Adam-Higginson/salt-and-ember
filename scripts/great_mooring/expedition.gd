@@ -103,6 +103,10 @@ func _request(id: int) -> void:
 	if _pending >= 0:
 		return
 	_pending = id
+	# The deferred reload may be several physics ticks away. Don't spend the
+	# first shower on a lift the player has already cancelled.
+	if _door:
+		_door.set_physics_process(false)
 	_change.call_deferred()
 
 
