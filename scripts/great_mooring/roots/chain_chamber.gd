@@ -72,6 +72,10 @@ func _ready() -> void:
 	_voice = Voice.new()
 	_voice.position = CHAIN + Vector3.UP * GRIP
 	add_child(_voice)
+	# The shader works in the world, so its rings have to be told where the chain is.
+	var foot: Vector3 = to_global(CHAIN)
+	(_water.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter(
+			&"centre", Vector2(foot.x, foot.z))
 	_stir(0.25)
 	_warmth.light_energy = 0.0
 	_dim_shaft()
@@ -106,7 +110,9 @@ func build() -> void:
 	add_child(GoldRing.make(NEAR_RING, NEAR_FOOT, Vector3.LEFT, 4.0))
 	for ring: Vector3 in [FAR_RING, NEAR_RING]:
 		var foot: Vector3 = Vector3(ring.x + signf(ring.x + 5) * 0.35, 0, ring.z)
-		block(foot + Vector3.UP * 1.75, Vector3(0.3, 3.5, 0.3), END, Basis.IDENTITY, true)
+		barrier(foot + Vector3.UP * 1.75, Vector3(0.3, 3.5, 0.3))
+		if not fit(MODEL_OAK, foot + Vector3.UP * 1.75, Vector3(0.44, 3.6, 0.44)):
+			block(foot + Vector3.UP * 1.75, Vector3(0.3, 3.5, 0.3), OAK)
 	barrier(Vector3(0, 5, DEPTH + 0.4), Vector3(26, 12, 1))
 	barrier(Vector3(0, 5, -0.4), Vector3(26, 12, 0.3))
 	for i: int in 2:
@@ -122,20 +128,22 @@ func build() -> void:
 	_shaft_rock()
 	_make_chain()
 	for place: Node in $Lamps.get_children():
-		_lamp((place as Node3D).position, 9, 1.9)
+		_lamp((place as Node3D).position, 10, 2.4)
 
 
 # The hoist's shaft goes on up as a pillar of rock, so its top stays a surprise.
 func _shaft_rock() -> void:
 	for side: Vector3 in [Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
 		var axes: Basis = Basis.looking_at(-side, Vector3.UP)
-		for i: int in 6:
-			var course: int = i / 2
-			var high: float = 7.6 + 0.5 * sin(i * 3.7 + side.x)
-			var at: Vector3 = Vector3(10, 11.5 + course * 6.4, 2) + side * (2.75 + 0.3 * sin(i * 2.3)) \
-					+ axes.x * (1.3 if i % 2 else -1.3)
-			if not fit(MODEL_BASALT, at, Vector3(3.2, high, 1.7), axes * Basis(Vector3.UP, PI * (i % 2))):
-				block(at, Vector3(3.0, high, 1.5), SLATE, axes)
+		for course: int in 2:
+			var at: Vector3 = Vector3(10, 9.4 + course * 9.0, 2) + side * (3.0 + 0.4 * course)
+			var turn: Basis = axes * Basis(Vector3.UP, PI if side.z == 0.0 else 0.0)
+			if not fit(MODEL_POOL_CLIFF, at, Vector3(7.0, 11.5, 2.4), turn):
+				block(at, Vector3(6.0, 9.0, 2.0), SLATE, axes)
+		# What grows on it hides where the pillar's foot meets the oak.
+		for i: int in 3:
+			var hang: Vector3 = Vector3(10, 4.6 + 0.5 * sin(i * 2.7), 2) + side * 4.1 + axes.x * (i - 1) * 2.2
+			fit(MODEL_MOSS, hang, Vector3(2.9, 1.7 + 0.5 * (i % 2), 1.1), axes * Basis(Vector3.UP, PI))
 
 
 # Old paving, each stone settled its own way over one flat collision plane.
@@ -279,8 +287,10 @@ func _end_look() -> void:
 
 ## Steps back while the lanterns climb, with the same way out as the arrival.
 func _look_round(seconds: float) -> void:
-	_end_look()
-	look.hold(player, _answer, seconds + 1.2)
+	if not look.is_on():
+		return
+	if _tilt:
+		_tilt.kill()
 	_tilt = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tilt.tween_property(_answer, "rotation:x", _answer.rotation.x + deg_to_rad(11.0), seconds) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -397,6 +407,10 @@ func _seat_jaws(animate: bool) -> void:
 	if not animate:
 		return
 	_voice.close_jaws()
+	# From the pull itself, so the jaws, the hush and the lanterns are one held sight.
+	if look.hold(player, _answer, 0.5 + HUSH + _wake_time() + 1.2):
+		# Long enough that nobody walks out before the first lanterns catch.
+		look.keep(HUSH + 2.5)
 	var tug: Tween = create_tween()
 	tug.tween_interval(0.5)
 	tug.tween_callback(_jaw_contact)
@@ -406,6 +420,10 @@ func _seat_jaws(animate: bool) -> void:
 			.set_ease(Tween.EASE_OUT)
 	tug.tween_interval(0.35)
 	tug.tween_callback(_wake.bind(true))
+
+
+func _wake_time() -> float:
+	return 1.6 + LAMP_GAP * _lamps.size()
 
 
 func _jaw_contact() -> void:
@@ -422,7 +440,7 @@ func _pull_from_below() -> void:
 	create_tween().tween_method(_set_split, 0.0, 1.0, 0.8)
 	create_tween().tween_method(_stir, 0.25, 1.0, 1.2)
 	player.camera_rig.shake(0.2, Vector3.UP)
-	_look_round(1.6 + LAMP_GAP * _lamps.size())
+	_look_round(_wake_time())
 
 
 ## The hum from the summit, and the lanterns catching from the levers upwards.
@@ -465,7 +483,7 @@ func _catch_lamp(light: OmniLight3D) -> void:
 func _kindle(light: OmniLight3D, amount: float) -> void:
 	light.light_energy = 3.6 * amount
 	if _panes.has(light):
-		_panes[light].emission_energy_multiplier = 1.65 * amount
+		_panes[light].emission_energy_multiplier = 3.2 * amount
 
 
 # Every lantern here starts cold, the lift's included. See _wake.

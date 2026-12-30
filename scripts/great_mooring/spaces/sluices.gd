@@ -102,8 +102,8 @@ func tick(delta: float) -> void:
 	for i: int in 2:
 		var asked: bool = use(WHEELS[i] + Vector3.BACK * 0.6, "Turn", 1.9)
 		if _turning > 0.0:
-			# A press while it is still going round is kept for when it stops.
-			if asked and _free:
+			# A press late in the turn is kept for when it stops. An early one is a slip.
+			if asked and _free and _turning < 0.85:
 				_queued = i
 			continue
 		if not asked and _queued != i:

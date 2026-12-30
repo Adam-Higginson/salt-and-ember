@@ -32,9 +32,9 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float r = length(at - centre);
 	float crest = smoothstep(0.004, 0.06, n.x * n.x + n.z * n.z);
-	float pool = exp(-r * r * 0.035);
+	float pool = exp(-r * r * 0.011);
 	ALBEDO = deep;
-	EMISSION = glow * pool * (0.10 + 0.5 * crest) * (0.7 + 0.5 * stir);
+	EMISSION = glow * pool * (0.13 + 0.5 * crest) * (0.7 + 0.5 * stir);
 	ROUGHNESS = 0.16;
 	SPECULAR = 0.6;
 }

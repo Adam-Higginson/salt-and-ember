@@ -39,10 +39,10 @@ volumetric_fog_albedo = Color(0.65, 0.81, 1, 1)
 
 [sub_resource type="Environment" id="DeepAir"]
 background_mode = 1
-background_color = Color(0.028, 0.02, 0.045, 1)
+background_color = Color(0.016, 0.022, 0.036, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.4, 0.44, 0.74, 1)
-ambient_light_energy = 0.34
+ambient_light_color = Color(0.42, 0.53, 0.7, 1)
+ambient_light_energy = 0.4
 tonemap_mode = 2
 tonemap_exposure = 1.1
 ssao_enabled = true
@@ -52,13 +52,13 @@ glow_enabled = true
 glow_intensity = 0.45
 glow_bloom = 0.04
 fog_enabled = true
-fog_light_color = Color(0.13, 0.14, 0.3, 1)
+fog_light_color = Color(0.09, 0.15, 0.24, 1)
 fog_light_energy = 0.5
 fog_density = 0.008
 fog_sky_affect = 0.0
 volumetric_fog_enabled = true
-volumetric_fog_density = 0.0035
-volumetric_fog_albedo = Color(0.86, 0.76, 0.9, 1)
+volumetric_fog_density = 0.0022
+volumetric_fog_albedo = Color(0.84, 0.84, 0.88, 1)
 volumetric_fog_length = 60.0
 volumetric_fog_ambient_inject = 0.0
 

@@ -344,8 +344,9 @@ func _is_in_hall() -> bool:
 func _turn_cradle(delta: float) -> void:
 	# It rests at the bottom and at the loft, for a hook on its way, and it stays at
 	# the loft for as long as somebody up there needs it to come down again.
-	var hauling: bool = launcher != null and (launcher.is_flying()
-			or launcher.is_aiming() and is_aboard())
+	# From the first moment of aiming until they land, so a late shot is a good one.
+	var hauling: bool = launcher != null and (launcher.is_aiming() or launcher.state in [
+			Grapple.State.OUT, Grapple.State.TAUT, Grapple.State.PULLING])
 	if _rest > 0.0:
 		_cradle_ring.set_lit(true)
 		if not hauling:

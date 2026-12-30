@@ -6,9 +6,9 @@ shader_type spatial;
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D brush : filter_linear_mipmap, repeat_enable;
-uniform vec3 pit : source_color = vec3(0.16, 0.09, 0.11);
-uniform vec3 rust : source_color = vec3(0.50, 0.25, 0.15);
-uniform vec3 flake : source_color = vec3(0.80, 0.45, 0.24);
+uniform vec3 pit : source_color = vec3(0.15, 0.115, 0.11);
+uniform vec3 rust : source_color = vec3(0.37, 0.235, 0.17);
+uniform vec3 flake : source_color = vec3(0.60, 0.37, 0.22);
 uniform vec3 moss : source_color = vec3(0.29, 0.36, 0.13);
 uniform vec3 salt : source_color = vec3(0.66, 0.60, 0.52);
 uniform vec3 ember : source_color = vec3(1.0, 0.56, 0.2);
@@ -44,8 +44,8 @@ void fragment() {
 	float mid = wash(0.1);
 	float fine = wash(0.34);
 	float worn = smoothstep(0.02, 0.24, light) * 0.42 + broad * 0.52 + mid * 0.36 - 0.12;
-	vec3 paint = mix(pit, rust, smoothstep(0.36, 0.56, worn));
-	paint = mix(paint, flake, smoothstep(0.56, 0.72, worn + (fine - 0.5) * 0.4) * 0.8);
+	vec3 paint = mix(pit, rust, smoothstep(0.24, 0.66, worn));
+	paint = mix(paint, flake, smoothstep(0.58, 0.86, worn + (fine - 0.5) * 0.18) * 0.6);
 	paint *= 0.72 + 0.56 * mid;
 
 	// Moss sits on what faces the sky and creeps down the damp side.
@@ -53,7 +53,7 @@ void fragment() {
 	float damp = smoothstep(0.1, 0.75, up + (broad - 0.5) * 1.6 + (fine - 0.5) * 0.7);
 	paint = mix(paint, moss * (0.62 + 0.8 * fine), damp * 0.78);
 	float crust = smoothstep(0.66, 0.76, mid + (fine - 0.5) * 0.45) * smoothstep(0.3, -0.5, up);
-	paint = mix(paint, salt, crust * 0.6);
+	paint = mix(paint, salt, crust * 0.22);
 
 	NORMAL_MAP = texture(normal_texture, UV).rgb;
 	NORMAL_MAP_DEPTH = 0.8;

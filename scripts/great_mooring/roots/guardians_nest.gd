@@ -18,6 +18,8 @@ const RADIUS: float = 1.95
 const TELL: float = 1.6
 const BURST: float = 0.4
 const LIFT_TIME: float = 1.05
+## How far the teeth jump when the first spillway opens.
+const LOOSE: float = 0.45
 
 var _teeth: StaticBody3D
 var _bait: Node3D
@@ -79,6 +81,8 @@ func restore() -> void:
 		_teeth.position.y = 4.2
 		for eye: MeshInstance3D in _eyes:
 			eye.hide()
+	elif done("sluice0") or done("sluice1"):
+		_teeth.position.y = LOOSE
 	for i: int in 2:
 		_rings[i].set_lit(not done("nest"))
 
@@ -307,6 +311,12 @@ func hooked(caught: HookCatch) -> void:
 			mark("sluice%d" % i)
 			if _sluices[1 - i].visible:
 				_clear()
+			else:
+				# Half the weight is off: the teeth jump, and stick.
+				create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
+						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
+						.tween_property(_teeth, "position:y", LOOSE, 0.45).set_delay(0.35)
+				knock(Grapple.CHAIN_SOUND, SPOUT, 0.0, 0.7)
 
 
 func _aim(at: Vector3) -> void:

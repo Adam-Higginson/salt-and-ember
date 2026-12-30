@@ -10,8 +10,12 @@ var _player: Player3D
 var _shot: Node3D
 var _left: float = 0.0
 var _age: float = 0.0
+# Nothing gives the camera back before this: the second view has to be seen.
+var _kept: float = GRACE
 var _let_go: bool = false
 var _cut: Tween
+# Cuts straight back to the player from a far view, never flying through what's between.
+var _cut_back: bool = false
 
 
 ## Looks at [param at] from [param from], both in the world.
@@ -19,11 +23,20 @@ func at_work(player: Player3D, from: Vector3, at: Vector3, seconds: float) -> bo
 	if not _may_begin(player):
 		return false
 	_place(from, at)
-	return hold(player, self, seconds, true)
+	if not hold(player, self, seconds, true):
+		return false
+	_cut_back = true
+	return true
 
 
 ## Cuts to a second view, [param after] seconds into this one.
+## Nothing the player presses ends this look for the first so many seconds.
+func keep(seconds: float) -> void:
+	_kept = seconds
+
+
 func then(after: float, from: Vector3, at: Vector3) -> void:
+	_kept = after + 1.0
 	_cut = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_cut.tween_interval(after)
 	_cut.tween_callback(_place.bind(from, at))
@@ -37,7 +50,9 @@ func hold(player: Player3D, shot: Node3D, seconds: float, cut: bool = false) -> 
 	_shot = shot
 	_left = seconds
 	_age = 0.0
+	_kept = GRACE
 	_let_go = false
+	_cut_back = false
 	_player.controls_enabled = false
 	_player.camera_rig.hold_shot(shot, cut)
 	return true
@@ -56,7 +71,7 @@ func finish(cut: bool = false) -> void:
 	if is_instance_valid(_player):
 		_player.controls_enabled = true
 		if _player.camera_rig.held_shot() == _shot:
-			_player.camera_rig.release_shot(cut)
+			_player.camera_rig.release_shot(cut or _cut_back)
 	_shot = null
 
 
@@ -82,7 +97,7 @@ func _physics_process(delta: float) -> void:
 	var asked: bool = _let_go and pushed
 	for press: StringName in [&"interact", &"ui_accept", &"jump", &"lock_on"]:
 		asked = asked or Input.is_action_just_pressed(press)
-	if _left <= 0.0 or asked and _age > GRACE:
+	if _left <= 0.0 or asked and _age > _kept:
 		finish()
 
 

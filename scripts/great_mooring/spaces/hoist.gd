@@ -140,6 +140,9 @@ func run(delta: float) -> void:
 		return
 	_level = move_toward(_level, _goal, PACE * delta)
 	_deck.position.y = _level
+	# Down at the twins in the shaft, then up as the hall opens round them.
+	_ride.basis = Basis.looking_at(Vector3(2.4,
+			lerpf(-2.0, -0.8, smoothstep(0.0, 4.5, _level)), 0))
 	if has_clem or is_aboard(clem) and done("clem_back"):
 		clem.global_position = Vector3(clem.global_position.x, _level,
 				clem.global_position.z)
