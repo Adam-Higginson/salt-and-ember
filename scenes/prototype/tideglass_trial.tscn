@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tideglass/tideglass_trial.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/islands/cove.tscn" id="2"]
+[ext_resource type="Script" path="res://ui/purse_chip.gd" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/ui/leather.wav" id="4"]
+
+[node name="TideglassTrial" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Cove" parent="." instance=ExtResource("2")]
+
+[node name="Start" type="Marker3D" parent="."]
+position = Vector3(-21.8, 1, 7.49)
+rotation_degrees = Vector3(0, -80, 0)
+
+[node name="Purse" type="CanvasLayer" parent="."]
+script = ExtResource("3")
+
+[node name="Delay" type="Timer" parent="."]
+wait_time = 0.06
+one_shot = true
+
+[node name="Tuck" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4")
+volume_db = 3.0
