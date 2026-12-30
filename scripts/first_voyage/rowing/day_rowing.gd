@@ -20,6 +20,7 @@ const RANGE: float = 215.0
 var island_landing: Vector3 = JETTY
 var west_enabled: bool = false
 var west_berth_heading: float = WEST_LAUNCH
+var west_launch_heading: float = WEST_LAUNCH
 var aboard: bool = false
 var _player: Player3D
 var _wall: KeepClear
@@ -185,7 +186,7 @@ func board() -> bool:
 	# Keep the broadside facing the beach through the last repair. Turn
 	# into the safe channel on the cut to the rowing camera.
 	if _west_mooring:
-		boat.heading = WEST_LAUNCH
+		boat.heading = west_launch_heading
 		boat.ride()
 		boat.reset_physics_interpolation()
 	_embark()

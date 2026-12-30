@@ -34,6 +34,8 @@ var presence: HudPresence = HudPresence.new()
 
 ## Holds back the hint about showing the toolbar, while something is hunting you.
 var hint_held: bool = false
+## Steering keeps the walking player still but doesn't use the toolbar.
+var rowing: bool = false
 
 ## The world's conversation, once joined, or null.
 var _conversation: Conversation = null
@@ -156,7 +158,7 @@ func _needed() -> Array[HudPresence.Part]:
 	if _needs_hearts():
 		needed.append(HudPresence.Part.HEARTS)
 	# Busy hands (chopping, filling a pot) work from the toolbar.
-	if not player.controls_enabled:
+	if not player.controls_enabled and not rowing:
 		needed.append(HudPresence.Part.TOOLBAR)
 	for node: Node in get_tree().get_nodes_in_group(KeyHint.GROUP):
 		if node is ControlLessons and (node as ControlLessons).is_about_the_toolbar() \

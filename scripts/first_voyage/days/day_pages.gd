@@ -60,7 +60,7 @@ const WORDS: Dictionary[StringName, String] = {
 	OUTING: "Out past the rocks\n\nDoes our little boat still\nfloat? Clem left the bailer\nat the hideout. From the\nmill it’s uphill, away from\nthe sea. Our two lanterns\npast the garden gate mark\nthe path into the woods.",
 	HIDEOUT: "Our hideout\n\nFrom our deck I can hear\nthe falls. The steps across\nthe little bridge wind down\nto our red boat. I wonder\nif I can beat the water\nto the beach.",
 	BOAT: "",
-	AFLOAT: "We’re afloat!\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. We’ll land where we\nput out.",
+	AFLOAT: "We’re afloat!\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. With the oars still,\nwe glide a little way.",
 	SHOAL: "We found the golden shoal!\n\nThey dance in our wake when\nwe turn. There’s a high rock\nbeyond them. Gull’s Rest!",
 	LENS: "Gull’s Rest\n\nA lens under the sail!\nOur spyglass is up in\nthe woods, on the deck\nof the hut.",
 	SPYGLASS: "Our old spyglass\n\nWith the lens in place\nwe can see beyond\nGull’s Rest. I wonder\nwho’s out there.",

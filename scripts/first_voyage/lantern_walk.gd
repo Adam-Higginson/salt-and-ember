@@ -8,6 +8,10 @@ const HoneyFinds = preload("res://scripts/first_voyage/home_shelf/island_finds.g
 const HONEY := preload("res://data/items/meadow_honey.tres")
 const Fire = preload("res://scripts/first_voyage/bay_fire.gd")
 const STORY := &"stranded_lantern"
+# The straight bearing to the island cuts through the western cliffs.
+const POINT := Vector3(-95, 0, 62)
+const OUTER_BANK := Vector3(-95, 0, 36)
+const BEACH_MOUTH := Vector3(-51, 0, -29)
 enum Stage { CHART, HORN, SIGHTED, BEACH }
 var stage := Stage.CHART
 var room := Room.new()
@@ -24,6 +28,8 @@ var _missed_at := Vector3.INF
 var _gate_hint: bool = false
 var _busy: bool = false
 var _ashore: bool = false
+var _pulled: bool = false
+var _homeward: bool = false
 var _at_chart: bool = false
 var _turn_back := Vector3.INF
 var _last_landing := Vector3.INF
@@ -65,6 +71,13 @@ func _build_boat() -> void:
 	parts.build()
 	parts.refresh(0)
 	rowing.west_berth_heading = 2.65
+	rowing.west_launch_heading = atan2(DayRowing.WEST.x - POINT.x, DayRowing.WEST.z - POINT.z)
+	rowing.boat.stroked.connect(_first_pull)
+	_rings.hide()
+	_rings.set_process(false)
+	var crossing := preload("res://scripts/first_voyage/rowing/crossing.gd").new()
+	world.add_child(crossing)
+	crossing.setup(rowing)
 
 
 func begin_walk() -> void:
@@ -350,7 +363,16 @@ func _process(delta: float) -> void:
 	if not viewing:
 		super(delta)
 		if _ready_to_play and _aboard() and not notes.page.visible:
-			notes.prompt.text = _hint()
+			# Keep one direction at a time, clear of the toolbar and Clem.
+			notes.prompt.text = ""
+			var hint := _rowing_hint()
+			if not hint.is_empty():
+				notes.objective.text = hint
+			# Don't immediately suggest undoing the launch. Landing still
+			# works and its prompt returns when we stop or turn back.
+			if _leaving_shore():
+				_detector.clear_busy()
+				_detector.focused = null
 		return
 	shoal.advance(delta)
 	# Credit the sighting on contact even if the player lowers the glass
@@ -433,7 +455,7 @@ func _local_action() -> String:
 		if not hull.is_discovered():
 			return "Try to launch our boat"
 		if hull.is_repaired():
-			return "Take the oars"
+			return "Take the oars with Clem"
 		var bit: int = 1 << _slot
 		if hull.repairs.seen & hull.repairs.loose & bit:
 			return "Fit the %s" % Repairs.LABELS[_slot]
@@ -581,6 +603,86 @@ func _look_in() -> void:
 	_frame_detail(hull, Vector3(3.7, 0.43, 0.26), Vector3(0, -0.09, 0), 37)
 
 
+# This outing belongs to both twins. The village timetable normally decides
+# who comes along, but here the walking twin is already lent to the story.
+func _crew(aboard: bool) -> void:
+	_hud.rowing = aboard
+	if aboard:
+		days.mate.along = true
+		_walker.stop()
+	super(aboard)
+
+
+func _first_pull() -> void:
+	if _aboard() and not _pulled:
+		_pulled = true
+		_save()
+
+
+func _at_sea(delta: float) -> void:
+	# Leave the golden lights and their journal entry to the lens outing.
+	_check_recovery(delta)
+
+
+func _leaving_shore() -> bool:
+	if not rowing.can_land() or rowing.near_island() != _homeward:
+		return false
+	var away := rowing.boat.global_position - (DayRowing.ISLAND if _homeward else DayRowing.WEST_PIER)
+	return rowing.boat.velocity.dot(Vector2(away.x, away.z).normalized()) > 0.5
+
+
+func _boat_action() -> String:
+	if not _aboard():
+		return super()
+	if not rowing.can_land():
+		return ""
+	if rowing.near_island():
+		return "Step ashore" if _homeward else "Land at Gull’s Rest"
+	return "Land at home" if _homeward else "Step ashore"
+
+
+func _rowing_hint() -> String:
+	if _return_time > 0.0:
+		return _hint()
+	if not _pulled:
+		return "%s   Row and steer" % InputGlyphs.name_of(InputGlyphs.WALK)
+	# Leave the view clear under way. The corner prompt handles landing.
+	if rowing.can_land() or (rowing.boat.velocity.length() > 0.6 and not rowing.near_limit()):
+		return ""
+	return "Hold %s to return to shore" % InputGlyphs.name_of(&"interact")
+
+
+# Steering follows the bow even while the player looks over the side.
+func _bearing(target: Vector3) -> String:
+	if not _aboard():
+		return super(target)
+	var offset := target - rowing.boat.global_position
+	var forward := Rowboat.forward_of(rowing.boat.heading)
+	var ahead := Vector3(forward.x, 0, forward.y)
+	var angle := ahead.signed_angle_to(offset.slide(Vector3.UP), Vector3.UP)
+	var arrow := "↑" if absf(angle) < 0.17 else ("←" if angle > 0 else "→")
+	return "   %s %d m" % [arrow, roundi(offset.length())]
+
+
+func _course() -> String:
+	var here := rowing.boat.global_position
+	if _homeward:
+		if here.z < BEACH_MOUTH.z - 6:
+			return "Out of the inlet" + _bearing(BEACH_MOUTH)
+		if here.z < OUTER_BANK.z - 6:
+			return "Round the headland" + _bearing(OUTER_BANK)
+		if here.z < POINT.z - 6:
+			return "Round the headland" + _bearing(POINT)
+		return "Our beach" + _bearing(DayRowing.WEST)
+	if here.z > POINT.z - 2 and here.x > POINT.x + 3:
+		return "Past the headland" + _bearing(POINT)
+	if here.z > OUTER_BANK.z + 4:
+		return "Round the headland" + _bearing(OUTER_BANK)
+	if here.z > BEACH_MOUTH.z + 6:
+		return "Gull’s Rest" + _bearing(BEACH_MOUTH)
+	return "Gull’s Rest" if rowing.near_island() else "Gull’s Rest" + _bearing(DayRowing.ISLAND_BERTH)
+
+
 func _arrive() -> void:
 	super()
 	clem.set_present(true)
@@ -589,6 +691,7 @@ func _arrive() -> void:
 
 func _inspect() -> void:
 	if hull.is_repaired():
+		_homeward = rowing.at_island()
 		_use_boat()
 		if _aboard():
 			clem.set_present(false)
@@ -676,7 +779,9 @@ func _evening_goal() -> String:
 	if stage == Stage.SIGHTED:
 		return "Tell Clem how to reach the lantern"
 	if _aboard():
-		return "Gull’s Rest" + _bearing(DayRowing.ISLAND_BERTH)
+		return _course()
+	if rowing.at_island() and player.global_position.distance_to(DayRowing.ISLAND) < 18.0:
+		return "Gull’s Rest"
 	if wood.active():
 		return wood.hint()
 	if wood.nearby() and not lunch.net_taken:
@@ -713,6 +818,7 @@ func _save() -> void:
 	if not _ready_to_play or _busy:
 		return
 	book.sections["stranded"] = {"stage": stage, "hung": hung, "tin": tinderbox,
+			"pulled": _pulled, "homeward": _homeward,
 			"fire": apiary.record(), "slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
 	super()
 
@@ -732,6 +838,12 @@ func _load_checkpoint() -> bool:
 	_slot = saved.get("slot", 0)
 	_slot = clampi(_slot, 0, 2)
 	_ashore = saved.get("ashore", false)
+	_pulled = saved.get("pulled", book.rowed)
+	_homeward = saved.get("homeward", false)
+	_return_time = 0.0
+	if _aboard():
+		# Loading at sea while already afloat skips the boarding signal.
+		_crew(true)
 	_at_chart = saved.get("at_chart", false)
 	room.arrange(hung, tinderbox)
 	shoal.settle(stage >= Stage.SIGHTED)

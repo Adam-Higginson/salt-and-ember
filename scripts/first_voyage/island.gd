@@ -803,6 +803,10 @@ func _at_sea(delta: float) -> void:
 		_clem_says("Look! The lights follow us! See that sail past the rocks?"
 				if days.mate.along else "The lights follow the boat! There’s a sail past the rocks.")
 		_save()
+	_check_recovery(delta)
+
+
+func _check_recovery(delta: float) -> void:
 	if Input.is_action_pressed("interact") and not rowing.can_land():
 		_return_time += delta
 		if _return_time >= RETURN_SECONDS:

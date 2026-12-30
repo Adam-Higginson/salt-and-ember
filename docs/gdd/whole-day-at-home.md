@@ -36,7 +36,11 @@ Everybody has work, a midday meal in company, an evening and a door to go in at.
 - **Tom, Kit and Otis** sleep in the jetty cottage; **Bea, Sol and Fern** at the garden cottage; **Ada, Len and May** at the porch; **Jo, Tess and Dot** in the field cottage; **Mara, Ash and Ivo** on the ridge.
 - Jo's shop is open from about 8 am to 7.15 pm.
 
-If Clem isn't by the boat you can still row, alone.
+If Clem isn't by the boat you can still row, alone. In the stranded lantern
+opening the twins set out together regardless of the timetable. Taking the
+oars adds the rowing page. The heading follows the bow while you look around.
+Rays on the sand, the old arch and the shape beyond the reef are there to
+notice if you look down. You can row straight past them.
 
 ## The Needle & Net
 

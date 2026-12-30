@@ -376,6 +376,8 @@ vec3 lamp_light(vec3 world, vec3 eye, vec3 n, vec3 n_swell) {
 #ifdef REEF_WATER
 // World XZ and strength. Only the chalk cove in the first voyage sets this.
 uniform vec3 chalk_shore = vec3(0.0);
+// XZ of the outer bank. Only the twins' first crossing turns this on.
+instance uniform vec3 outer_bank = vec3(0.0);
 // The reef's sea only (#1143): shaders/reef/reef_sea.gdshader. Nothing else defines it.
 #include "res://shaders/reef/reef_optics.gdshaderinc"
 uniform sampler2D bed_map : repeat_disable, filter_linear;
@@ -1015,6 +1017,14 @@ void fragment() {
 			edge_band = mix(edge_band, lapping, calm);
 		}
 		edge_band *= edge_foam;
+#ifdef REEF_WATER
+		// Keep the hull's contact line broken instead of painting a white
+		// plinth under the transom when seen close up from the rowing seat.
+		if (outer_bank.z > 0.0 && calm < 0.85) {
+			edge_band *= mix(0.15 + 0.68 * smoothstep(0.46, 0.73, fine), 1.0,
+					smoothstep(6.0, 9.0, eye_dist));
+		}
+#endif
 		// Which side of the thing this is: the gap grows away from it, so its
 		// slope across the water points out from it. Brighter where that
 		// points at the sun (the foam on the thing's sunny side).
@@ -1207,6 +1217,16 @@ void fragment() {
 		EMISSION += shown * open_to;
 		EMISSION += vec3(0.021, 0.142, 0.065) * shelf_light * (1.0 - foam);
 		ALBEDO *= 1.0 - clear * open_to;
+		// Looking down over the gunwale, the pale bottom gives way to a
+		// blue trench. Preserve the skim of light and the real refracted bed.
+		if (outer_bank.z > 0.0) {
+			float bank = 1.0 - smoothstep(19.0, 41.0, distance(v_world.xz, outer_bank.xy));
+			float below = smoothstep(3.15, 6.7, thickness * max(0.0, -down_ray.y));
+			float peek = bank * smoothstep(0.33, 0.85, -down_ray.y) * (1.0 - foam);
+			vec3 blue = mix(vec3(0.56, 0.96, 1.0), vec3(0.025, 0.095, 0.19), below);
+			ALBEDO *= mix(vec3(1.0), blue, peek);
+			EMISSION *= mix(vec3(1.0), mix(vec3(0.84, 0.99, 1.06), vec3(0.19, 0.29, 0.43), below), peek);
+		}
 #else
 		// Seen most clearly looking down; at a glance the surface is a mirror.
 		vec3 through = kept * mix(clarity, 1.0, bare) * (1.0 - fresnel) * (1.0 - foam);
@@ -1372,8 +1392,14 @@ void fragment() {
 		float off = dot(miss, miss) * (0.7 + 0.6 * noise);
 		EMISSION += vec3(1.0, 0.52, 0.16) * glow_below.w * (exp(-off * 9.0) * 1.1 + exp(-off * 1.1) * 0.22);
 	}
-	EMISSION = mix(EMISSION, sea_mist.rgb, sea_mist.a);
-	ALBEDO *= 1.0 - sea_mist.a;
+	// Looking down through a few metres of air, there is far less mist
+	// than along the horizon. Leave the other voyages' atmosphere intact.
+	float veil = sea_mist.a;
+	if (outer_bank.z > 0.0) {
+		veil *= mix(0.08, 1.0, smoothstep(7.0, 28.0, length(VERTEX)));
+	}
+	EMISSION = mix(EMISSION, sea_mist.rgb, veil);
+	ALBEDO *= 1.0 - veil;
 #endif
 	ROUGHNESS = mix(mix(roughness_water, 0.35, rain_far * rain_dulling), 0.85, foam);
 	METALLIC = 0.0;

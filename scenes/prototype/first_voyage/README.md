@@ -85,7 +85,7 @@ or half a heart. Try each separately and together. In the outing, reload
 after eating and check that the timed bonuses retain only their remaining time and the
 soup does not heal twice.
 
-## The stranded lantern · phases 1–4
+## The stranded lantern · through the first crossing
 
 Open `scenes/prototype/first_voyage/supper_watch.tscn` and choose Run Current
 Scene. This local rehearsal has separate `first_voyage_lantern` slots. The
@@ -117,8 +117,15 @@ Scene. This local rehearsal has separate `first_voyage_lantern` slots. The
    smoke entry and take the wax. The jar of honey is optional.
 8. Try these routes in either order, before or after inspecting the boat.
    Save with a smoking bundle, reload and finish the harvest. Fit each part
-   and reload again. The existing dive still gives the rowlock alongside the
-   shell. The redesigned dive, lantern recovery and supper come later.
+   and reload again. For the rowlock, cook Gran’s stock and follow the striped
+   fish into the flooded passage.
+9. Take the oars at the pier. Clem comes aboard with either twin. Check the
+   rowing page, try a stroke and coast. Follow the bow-relative directions
+   past the headland. Try looking down from the boat as you round the point.
+   Repeat looking straight ahead. Both routes lead to the same landing.
+10. Save afloat and reload. Check Clem, the course, and the option to return
+    home while stopped. Row to the sandy inlet at Gull’s Rest, step ashore
+    and reboard. The lantern pickup and homecoming are still to come.
 
 ## Supper at the oak · previous rehearsal
 

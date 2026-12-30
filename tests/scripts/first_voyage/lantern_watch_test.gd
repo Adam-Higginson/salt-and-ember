@@ -204,11 +204,54 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	if run.lunch.attending():
 		run.lunch.station.stand_up()
 
-	# The introduction has a sand landing. Both twins need ground and a way back.
-	run.rowing._embark()
-	run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
-	assert_bool(run.rowing.land()).is_true()
+	# The outing lends Clem to the twins, even when the village wouldn't
+	# send them. Board by the normal interaction, including after a reload.
+	await physics_ticks(runner, 3)
+	var kit := run.hull.repairs
+	for slot: int in kit.PARTS.size():
+		kit.inspect(slot)
+		kit.gather(kit.PARTS[slot])
+		kit.fit(slot)
+	run.hull._refresh()
+	run.parts.refresh(kit.fitted)
+	run._place(DayRowing.WEST_PIER)
+	await physics_ticks(runner, 4)
+	run._rejoin(run._outbound[2])
+	run._use()
+	assert_bool(run.rowing.aboard).is_true()
+	assert_bool(run.rowing.boat.controls_enabled).is_true()
+	assert_bool(run._hud.rowing).is_true()
+	assert_bool(run.rowing._clem.visible).is_true()
+	assert_bool(run.clem.is_present()).is_false()
+	assert_bool(run.days.pages.written.has(DayPages.AFLOAT)).is_true()
+	assert_bool(run._pulled).is_false()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.rowing._clem.visible).is_true()
+	assert_bool(run._pulled).is_false()
+	# A real stroke finishes the lesson. Recovering and taking the oars
+	# again must not repeat it or send the old lights quest to the book.
+	for tick: int in 180:
+		run.rowing.boat.row(1.0, 0.0, 1.0 / 60.0)
+		if run._pulled:
+			break
+	assert_bool(run._pulled).is_true()
+	run.rowing.boat.global_position = run.RINGS
+	run._at_sea(0.1)
+	assert_bool(run.book.visited).is_false()
+	run.rowing.recover()
 	run._arrive()
+	assert_bool(run._hud.rowing).is_false()
+	assert_bool(run.clem.is_present()).is_true()
+	run._use()
+	assert_bool(run.rowing.aboard).is_true()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run._pulled).is_true()
+	assert_bool(run.days.mate.along).is_true()
+	# The introduction has a sand landing. Both twins need ground and a way back.
+	run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
+	assert_bool(run._action().is_empty()).is_false()
+	run._use()
+	assert_bool(run.rowing.at_island()).is_true()
 	await physics_ticks(runner, 12)
 	assert_bool(run.player.is_on_floor()).is_true()
 	assert_bool(run.world.swimmer.is_swimming()).is_false()
@@ -216,7 +259,12 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 		var probe := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.2,
 				feet - Vector3.UP * 0.18, IslandPiece.SOLID_LAYER)
 		assert_bool(run.world.get_world_3d().direct_space_state.intersect_ray(probe).is_empty()).is_false()
-	assert_bool(run.rowing.board()).is_true()
+	run._use()
+	assert_bool(run.rowing.aboard).is_true()
+	assert_bool(run._homeward).is_true()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run._homeward).is_true()
+	assert_bool(run.rowing._clem.visible).is_true()
 	await physics_ticks(runner, 3)
 	run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
 	assert_bool(run.rowing.land()).is_true()
