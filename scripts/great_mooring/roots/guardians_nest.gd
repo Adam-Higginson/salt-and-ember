@@ -370,7 +370,7 @@ func _pour(i: int) -> void:
 # The water drops back while the Maw fills, and while the teeth come up, or it hides them both.
 func _settle_pours(delta: float) -> void:
 	_hush = maxf(0.0, _hush - delta)
-	var goal: float = POURS - (14.0 if _hush > 0.0 else 10.0 if _warning > 0.0 else 0.0)
+	var goal: float = POURS - (22.0 if _hush > 0.0 else 10.0 if _warning > 0.0 else 0.0)
 	for voice: AudioStreamPlayer3D in _pours:
 		voice.volume_db = move_toward(voice.volume_db, goal, (80.0 if goal < voice.volume_db else 14.0) * delta)
 
@@ -880,7 +880,11 @@ func _clear() -> void:
 	opening.tween_property(_teeth, "position:y", 4.2, 0.18)
 	_hush = LIFT_TIME + 0.7
 	holds_breath = LIFT_TIME + 0.5
-	say(&"teeth_rise", SPOUT, 8.0)
+	var grinds: AudioStreamPlayer3D = say(&"teeth_rise", SPOUT, 8.0)
+	# It lets up as they top out, so that the pawl has a gap to drop into.
+	var eases: Tween = grinds.create_tween()
+	eases.tween_interval(LIFT_TIME - 0.6)
+	eases.tween_property(grinds, "volume_db", -16.0, 0.3)
 	# Home on the pawl, and the rock takes the weight.
 	get_tree().create_timer(LIFT_TIME, false, true).timeout.connect(
 			say.bind(&"stone_plate", SPOUT, 5.0, 0.7))

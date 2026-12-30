@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bilrrp5bnaww6"]
 
 [ext_resource type="Shader" path="res://shaders/lantern_flame.gdshader" id="1_flame"]
 

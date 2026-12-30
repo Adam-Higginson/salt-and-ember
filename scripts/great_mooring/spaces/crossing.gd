@@ -591,6 +591,7 @@ func tick(delta: float) -> void:
 				clem.face_towards(player.global_position)
 			_clear_halo()
 			if not _has_hailed and not _bound and not done("launcher") and player.global_position.y < 0.0 \
+					and player.global_position.y > SURFACE \
 					and player.is_on_floor() and player.controls_enabled:
 				_ashore += delta
 				if _ashore > 0.5:
@@ -714,7 +715,7 @@ func _flail() -> void:
 					face.set_mood.bind(FaceMoods.AUTO, 1.0, 0.5))
 
 
-# Safe, and wanting you to know it: once you are on your feet again, and can look.
+# Safe, and wanting you to know it: once you are out of the water, and can look.
 func _hail_from_above() -> void:
 	_has_hailed = true
 	hail(player.global_position)
