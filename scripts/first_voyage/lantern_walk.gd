@@ -59,6 +59,7 @@ func _build_boat() -> void:
 	super()
 	gull.beach_landing = true
 	rowing.protect_chalk_shore()
+	rowing.add_wake(days.sky)
 	hull.repairs = Repairs.new()
 	hull.add_child(parts)
 	parts.build()

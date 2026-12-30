@@ -61,6 +61,7 @@ func _ready() -> void:
 	_ribbon_mesh = ImmediateMesh.new()
 	_ribbon = _drawn("Ribbon", _ribbon_mesh)
 	_bow_wave = _drawn("BowWave", bow_mesh())
+	_bow_wave.hide()
 
 
 func _process(delta: float) -> void:
@@ -105,6 +106,18 @@ func lay(stern: Vector2, speed: float, delta: float) -> void:
 	_spots.append(stern)
 	_born.append(_clock)
 	_power.append(power_of(speed, still_speed, full_speed))
+
+
+## A mooring or save restore can move the boat across the island in one frame.
+func clear_trail() -> void:
+	_spots.clear()
+	_born.clear()
+	_power.clear()
+	_clock = 0.0
+	_bow = 0.0
+	if _ribbon_mesh != null:
+		_ribbon_mesh.clear_surfaces()
+		_bow_wave.hide()
 
 
 ## How many spots of wake there are now.

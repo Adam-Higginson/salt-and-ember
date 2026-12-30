@@ -26,6 +26,8 @@ var _wall: KeepClear
 var _rocks: Array[KeepClear] = []
 var _chalk: Array[KeepClear] = []
 var _sea: Sea
+var _wake: BoatWake
+var _sky: VoyageSky
 var _terrain: Terrain3D
 var _walking_camera: Camera3D
 var _walking_mode: Node.ProcessMode
@@ -54,6 +56,8 @@ func _physics_process(delta: float) -> void:
 			boat.heading = _departure_heading()
 			boat.ride()
 		return
+	if _wake != null:
+		_light_wake()
 	# The boat is not a physics body. Reject only the blocked component,
 	# letting a glancing stroke slide along the shore.
 	for rock: KeepClear in _rocks:
@@ -99,6 +103,32 @@ func setup(world: Node3D) -> void:
 		var rock: KeepClear = world.get_node_or_null(path) as KeepClear
 		if rock != null:
 			_rocks.append(rock)
+
+
+## A separate foam material keeps the storm boat's colour and spray intact.
+func add_wake(sky: VoyageSky) -> void:
+	_sky = sky
+	_wake = (preload("res://scenes/prototype/weather/boat_wake.tscn")
+			as PackedScene).instantiate() as BoatWake
+	_wake.half_width = 0.86
+	_wake.stern_distance = 1.04
+	_wake.spread = 0.34
+	_wake.spacing = 0.16
+	var foam := _wake.material.duplicate() as ShaderMaterial
+	foam.render_priority = 5
+	foam.set_shader_parameter(&"opacity", 0.97)
+	foam.set_shader_parameter(&"lift", 0.065)
+	foam.set_shader_parameter(&"churn", 1.0)
+	_wake.material = foam
+	_wake.set_process(false)
+	boat.add_child(_wake)
+
+
+func _light_wake() -> void:
+	var foam: ShaderMaterial = _wake.material
+	foam.set_shader_parameter(&"sun_direction", _sky.towards_light())
+	foam.set_shader_parameter(&"foam_color", Color(0.97, 0.99, 1).lerp(Color("626882"), _sky.dark))
+	foam.set_shader_parameter(&"warm_color", Color(1, 0.95, 0.86).lerp(Color("787397"), _sky.dark))
 
 
 ## The two chalk arms project beyond the old island circle. Keep the channel
@@ -245,6 +275,8 @@ func restore(data: Dictionary) -> void:
 		else:
 			_moor(island,west)
 		return
+	if _wake != null:
+		_wake.clear_trail()
 	var x: float = data.get("x", BERTH.x)
 	var z: float = data.get("z", BERTH.z)
 	var here: Vector3 = Vector3(x, 0.0, z)
@@ -278,6 +310,12 @@ func _embark() -> void:
 
 
 func _set_aboard(value: bool) -> void:
+	if _wake != null:
+		_wake.set_process(value)
+		if value:
+			_wake.material.set_shader_parameter(&"calm_pools", _sea._calm_pools())
+		else:
+			_wake.clear_trail()
 	aboard = value
 	boat.controls_enabled = value
 	_rower.visible = value
