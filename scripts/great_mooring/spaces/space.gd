@@ -541,8 +541,8 @@ func splash(at: Vector3, size: float) -> void:
 			# Seen from close by, so fine spray instead of a few fat drops.
 			var spray: CPUParticles3D = part as CPUParticles3D
 			spray.amount = int(40 + 50 * size)
-			spray.scale_amount_min = 0.1
-			spray.scale_amount_max = 0.38
+			spray.scale_amount_min = 0.12
+			spray.scale_amount_max = 0.38 if size < 0.9 else 0.46
 
 
 ## The height of the water a place in the world is in.

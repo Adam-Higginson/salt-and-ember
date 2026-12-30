@@ -63,20 +63,22 @@ void fragment() {
 	SPECULAR = 0.4;
 
 	if (split > 0.001) {
+		// Drawn for a link nearly twice the size.
+		vec3 spot = at * 1.77;
 		// The model is thin along x and wide along z.
-		float across = -at.z;
+		float across = -spot.z;
 		// One jagged line round the near bar, bright in the middle.
 		float round_bar = across * 0.9 + 3.0;
 		float jag = abs(fract(round_bar * 0.62) - 0.5) * 1.5
 				+ abs(fract(round_bar * 1.9 + 0.3) - 0.5) * 0.34;
-		float gap = abs(at.y + 3.0 - jag - across * 0.25);
+		float gap = abs(spot.y + 3.0 - jag - across * 0.25);
 		// One bar only, closing to a point at either side of it.
 		float along = clamp((across - 1.3) / 2.5, 0.0, 1.0);
 		float taper = sin(along * PI) * step(1.3, across);
-		float side = smoothstep(-0.2, 0.2, at.x) * step(1.3, across);
+		float side = smoothstep(-0.2, 0.2, spot.x) * step(1.3, across);
 		// Two short cracks run off the big one.
-		float up_crack = abs(at.y + 3.0 - jag - across * 0.25 - (across - 2.2) * 1.5);
-		float low_crack = abs(at.y + 3.0 - jag - across * 0.25 + (across - 2.6) * 1.7);
+		float up_crack = abs(spot.y + 3.0 - jag - across * 0.25 - (across - 2.2) * 1.5);
+		float low_crack = abs(spot.y + 3.0 - jag - across * 0.25 + (across - 2.6) * 1.7);
 		float twigs = max((1.0 - smoothstep(0.0, 0.045, up_crack)) * smoothstep(2.9, 2.2, across) * step(2.2, across),
 				(1.0 - smoothstep(0.0, 0.04, low_crack)) * smoothstep(3.2, 2.6, across) * step(2.6, across));
 		float wide = 0.015 + (0.05 + 0.06 * fine) * taper;

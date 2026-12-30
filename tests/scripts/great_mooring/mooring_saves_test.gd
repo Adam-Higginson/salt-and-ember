@@ -79,9 +79,14 @@ func test_clem_stays_up_on_the_walkway_until_the_hoist() -> void:
 			Vector3(10.5, -1, 84)], "the culvert and back"):
 		return
 	assert_float(clem.global_position.y).is_equal_approx(6.0, 0.3)
-	# A rescue brings you back near here, never to the waterfall.
+
+
+func test_a_rescue_just_after_loading_never_goes_back_to_the_waterfall() -> void:
+	await _load("mill", STEPS["nest"].slice(0, 5))
+	# Before a step is taken: walking pushes the oldest places off the list.
+	assert_int(trial._return._footings.size()).is_greater(0)
 	for footing: Vector3 in trial._return._footings:
-		assert_float(footing.distance_to(Vector3(17, -1, 84))).is_less(12.0)
+		assert_float(footing.distance_to(player.global_position)).is_less(4.0)
 
 
 func test_after_the_chain_you_can_ride_up_and_leave() -> void:

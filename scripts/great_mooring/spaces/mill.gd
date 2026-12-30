@@ -28,7 +28,9 @@ const STAIR_WAY: float = -2.1164
 const ARM: float = 8.0
 const HANG: float = 2.7
 const LANE: float = 4.1
-const PACE: float = 0.4
+const PACE: float = 0.55
+## The loft is met for the first time on the move, so it is given longer to be seen.
+const LOFT_PAUSE: float = 8.0
 const LOW_STOP: float = 0.26
 const LOFT_STOP: float = 4.0
 const PAUSE: float = 4.5
@@ -567,6 +569,9 @@ func _turn_cradle(delta: float) -> void:
 		_cradle_ring.set_lit(true)
 		if not hauling:
 			_rest -= delta
+			# Off as soon as there is somebody to carry.
+			if is_aboard() and _turned < 3.0:
+				_rest = minf(_rest, 1.0)
 		if (_lowering or _is_in_loft()) and _turned > 3.0:
 			_rest = maxf(_rest, 0.1)
 			if is_aboard() and not hauling:
@@ -576,13 +581,13 @@ func _turn_cradle(delta: float) -> void:
 	_cradle_ring.set_lit(false)
 	var before: float = _turned
 	# With nobody to carry it is lighter, and comes round again sooner.
-	_turned += delta * PACE * (1.0 if is_aboard() or _is_in_loft() else 2.0)
+	_turned += delta * PACE * (1.0 if is_aboard() or _is_in_loft() else 1.45)
 	if before < LOW_STOP and _turned >= LOW_STOP:
 		_turned = LOW_STOP
 		_rest = PAUSE
 	elif (is_aboard() or _is_in_loft()) and before < LOFT_STOP and _turned >= LOFT_STOP:
 		_turned = LOFT_STOP
-		_rest = PAUSE
+		_rest = LOFT_PAUSE
 	if _turned >= TAU:
 		_turned -= TAU
 	_place_cradle()

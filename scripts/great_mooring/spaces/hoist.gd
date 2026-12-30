@@ -7,6 +7,8 @@ const TOP: float = 6.0
 ## A little proud of the floor, so whoever steps on stands on the deck and not the stone.
 const FOOT: float = -8.93
 const PACE: float = 3.0
+## As low as the deck can be with rock still all round it.
+const HIDDEN: float = -2.0
 ## The call lever, by the shaft's foot.
 const CALL: Vector3 = Vector3(-25.6, -9, 89.4)
 const DOOR_TOP: float = -5.0
@@ -248,11 +250,20 @@ func _is_call_pressed(space: Room) -> bool:
 
 # The deck starts as the lever does.
 func _pull_down() -> void:
-	pull_lever(player, _call, _move.bind(FOOT, true))
+	pull_lever(player, _call, _move.bind(FOOT, true), _watch_it_land)
+
+
+# The twins have been apart since the bridge: this is seen, not only heard.
+func _watch_it_land() -> void:
+	if has_clem and is_moving():
+		look.at_work(player, SHAFT + Vector3(-6.2, -6.9, 0.4), SHAFT + Vector3(0, -7.7, 0), 2.4)
 
 
 func _move(goal: float, by_hand: bool = false) -> void:
 	_goal = goal
+	if goal == FOOT and not is_aboard(player):
+		# Well on its way already, inside the shaft where nobody sees it.
+		_level = minf(_level, HIDDEN)
 	if not by_hand:
 		throw_lever(_call, goal == FOOT)
 	say(&"lever", CALL, -7.0)

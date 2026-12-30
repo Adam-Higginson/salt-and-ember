@@ -75,7 +75,8 @@ func build() -> void:
 		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.0, 0.85, 0.95) * lump.w,
 				lump.y, Vector2(0.15, 0.12))
 	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
-	hew(rock, 0.35, 0.85)
+	# Not so wet that the runs down it smear the big face by the way in.
+	hew(rock, 0.35, 0.22)
 	# Green round the crack the daylight comes through, and where it falls.
 	for i: int in 5:
 		trail(rock, Vector3(33.0 + 1.9 * sin(i * 1.26), 16.4, 86.4 + 1.9 * cos(i * 1.26)),
@@ -364,7 +365,8 @@ func tick(delta: float) -> void:
 			if _wait <= 0.0:
 				_drop_bridge()
 		3:
-			clem.face_towards(player.global_position)
+			if not _bound or clem_got_there(player.global_position):
+				clem.face_towards(player.global_position)
 			if player.global_position.y < 0.0:
 				mark("parted")
 			if done("launcher") and player.is_on_floor() \
@@ -392,6 +394,13 @@ func _crack() -> void:
 	player.camera_rig.shake(0.05, Vector3.DOWN)
 	var board: StaticBody3D = _planks[_planks.size() / 2]
 	create_tween().tween_property(board, "position:y", board.position.y - 0.1, 0.12)
+	(clem.get_node(^"Animator") as CrewAnimator).direct(&"React_Flinch")
+
+
+# To the broken end, to see where the other half went.
+func _look_down() -> void:
+	if _stage == 3 and not done("launcher"):
+		send_clem([TAIL + Vector3(0, 0, -0.75)], 5.0)
 
 
 func _drop_bridge() -> void:
@@ -399,6 +408,7 @@ func _drop_bridge() -> void:
 	_wreck.show()
 	say(&"bridge_falls", HEAD.lerp(TAIL, 0.5), 5.0)
 	player.camera_rig.shake(0.18, Vector3.DOWN)
+	get_tree().create_timer(0.45, false, true).timeout.connect(_look_down)
 	for i: int in _planks.size():
 		var plank: StaticBody3D = _planks[i]
 		plank.collision_layer = 0

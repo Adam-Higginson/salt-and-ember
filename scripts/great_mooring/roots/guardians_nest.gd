@@ -571,6 +571,9 @@ func hooked(caught: HookCatch) -> void:
 			say(&"lever", HOOKS[i], -6.0, 0.8)
 			drone(&"channel", HOOKS[i], -4.0, 26.0, _sluices[i])
 			mark("sluice%d" % i)
+			_boil_late(_sluices[i])
+			# They land with their back to it. Give them a breath.
+			_cool = maxf(_cool, 1.8)
 			if _sluices[1 - i].visible:
 				_clear()
 			else:
@@ -580,6 +583,15 @@ func hooked(caught: HookCatch) -> void:
 						.tween_property(_teeth, "position:y", LOOSE, 0.45).set_delay(0.9)
 				get_tree().create_timer(0.9, false, true).timeout.connect(
 						say.bind(&"teeth_rise", SPOUT, 6.0, 1.5))
+
+
+# The water boils where it lands, so not before it has landed.
+func _boil_late(fall: Node3D) -> void:
+	for title: String in ["Mist", "Drops"]:
+		var foam: Node3D = fall.find_child(title, true, false) as Node3D
+		if foam:
+			foam.hide()
+			create_tween().tween_callback(foam.show).set_delay(0.42)
 
 
 func _aim(at: Vector3) -> void:
@@ -638,7 +650,7 @@ func _fade(water: MeshInstance3D, strength: float) -> void:
 
 func _blast() -> void:
 	_filling.stop()
-	say(&"maw_bursts", _impact, 2.0, randf_range(0.92, 1.06))
+	say(&"maw_bursts", _impact, 6.0, randf_range(0.92, 1.06))
 	_tell.hide()
 	_beam.hide()
 	_jet.show()
@@ -652,6 +664,7 @@ func _blast() -> void:
 	_cool = 1.05 if done("sluice0") or done("sluice1") else 1.85
 	if here().distance_to(_impact) <= RADIUS and player.controls_enabled:
 		player.camera_rig.shake(0.09, Vector3.UP)
+		HookLauncher.rumble(0.7, 0.8, 0.2)
 		player.knock_back(global_basis * Vector3.BACK * 10.0, 0.24)
 	if done("fed"):
 		_clear()
@@ -663,7 +676,9 @@ func _clear() -> void:
 	_tell.hide()
 	_beam.hide()
 	for eye: MeshInstance3D in _eyes:
-		eye.hide()
+		var shuts: Tween = create_tween()
+		shuts.tween_property(eye, "scale:x", 0.02, 0.45).set_trans(Tween.TRANS_QUAD)
+		shuts.tween_callback(eye.hide)
 	for ring: GoldRing in _rings:
 		ring.set_lit(false)
 	var opening: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \

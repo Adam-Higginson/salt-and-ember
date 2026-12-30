@@ -379,11 +379,22 @@ func _splash() -> void:
 		var hard: float = clampf(absf(_player.velocity.y) / 9.0, 0.45, 1.5)
 		pool.splash(pool.to_local(Vector3(feet.x, pool.water_top(feet), feet.z)), hard)
 		_player.reset_motion()
-		current.knock(preload("res://assets/audio/reef/plunge_body.wav"), current.to_local(feet), 3.0, 0.9)
+		if hard >= 0.9:
+			# The knees give when the feet find the bottom.
+			get_tree().create_timer(0.14, false, true).timeout.connect(_crouch)
+		current.knock(preload("res://assets/audio/reef/plunge_body.wav"), current.to_local(feet), 6.0, 0.9)
 		current.knock(preload("res://assets/audio/water/pot_dip.wav"), current.to_local(feet), 4.0, 0.6)
 	if wet != _wet:
 		_player.wade_factor = WADE if wet else 1.0
 	_wet = wet
+
+
+func _crouch() -> void:
+	for child: Node in _player.find_children("*", "CharacterModel", true, false):
+		var body: CharacterModel = child as CharacterModel
+		if body and _player.controls_enabled:
+			body.act(CharacterModel.LANDING, 0.0, 0.0, body.clip_length(CharacterModel.LANDING),
+					CharacterModel.Pose.RECOVER, 0.06)
 
 
 func _tint() -> void:

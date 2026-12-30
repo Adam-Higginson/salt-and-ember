@@ -110,10 +110,12 @@ func test_the_rooms_are_built_from_the_map_that_was_checked() -> void:
 	assert_int(rows.size()).is_equal(Map.ROOMS.size())
 	for row: Dictionary in rows:
 		var built: Array = Map.ROOMS[row["id"]]
-		var middle: Array = row.get("box", row.get("disc"))
-		assert_array([built[0], built[1], built[5], built[7]]).override_failure_message(
+		var at: Array = row.get("box", row.get("disc"))
+		# A round room is as deep as it is wide.
+		assert_array(built).override_failure_message(
 				"%s has moved: run tools/mooring/map.py --write" % row["id"]).is_equal(
-				[middle[0], middle[1], row.get("walk", row["floor"]), row["top"]])
+				[at[0], at[1], at[2], at.back(), row.get("yaw", 0.0), row.get("walk", row["floor"]),
+				row["floor"], row["top"]])
 
 
 func test_the_teeth_and_the_rock_beside_them_stop_you() -> void:

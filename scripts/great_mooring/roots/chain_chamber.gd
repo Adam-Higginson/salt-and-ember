@@ -19,18 +19,19 @@ const NEAR_FOOT: Vector3 = Vector3(-2.9, 0, 7.5)
 const STEPS: int = 3
 ## How high the capstan stands, for a child to push at chest height.
 const CAPSTAN: float = 1.1
-## Where the chain hangs, and how much bigger it is than the forged pattern.
+## Where the chain hangs, and how much bigger it is than the forged pattern. Any bigger, and
+## what fits in one look is the long side of a link, which could be a tree.
 const CHAIN: Vector3 = Vector3(0, 0, -8)
-const LINK: float = 2.3
+const LINK: float = 1.3
 const PITCH: float = 3.9 * LINK
 ## How far one turn of the windlass lifts it.
 const RISE: float = 1.2
 const GRIP: float = 2.6
 const JAW: float = 1.45
 ## How far the lips of the jaws stand from the middle of the chain, before JAW.
-const BITE: float = 2.15
+const BITE: float = 1.22
 const OPEN: float = 9.0
-const SHUT: float = 6.8
+const SHUT: float = 5.1
 const DEPTH: float = 17.0
 ## Beats after the jaws meet, in seconds: the hush, then the answer from below.
 const SUNBEAM: Shader = preload("res://shaders/great_mooring/sunbeam.gdshader")
@@ -152,6 +153,8 @@ func _shaft_rock() -> void:
 	rock.square = 3.0
 	rock.sharp = 5.0
 	rock.into = Transform3D(Basis.IDENTITY, Vector3(10, 0, 2))
+	# Back in the shadow, or it is looked at before the chain is.
+	rock.dim = 0.34
 	# From the top down, so that it is the outside of it which is rock.
 	rock.turned(PackedVector2Array([Vector2(5.0, 26), Vector2(4.2, 15), Vector2(3.6, 8),
 			Vector2(3.4, 5.9), Vector2(2.6, 5.3)]), 0.5)
@@ -660,7 +663,7 @@ func _make_chain() -> void:
 	_chain.position = CHAIN
 	var rust: ShaderMaterial = null
 	var iron: ArrayMesh
-	for i: int in range(-3, 7):
+	for i: int in range(-5, 13):
 		var link: Node3D = Node3D.new()
 		_chain.add_child(link)
 		link.scale = Vector3.ONE * LINK
@@ -685,7 +688,7 @@ func _make_chain() -> void:
 			link.add_child(fallback)
 		link.position.y = GRIP - STEPS * RISE + i * PITCH
 		# Both ways round show their holes to anyone coming in.
-		link.rotation.y = deg_to_rad(50.0) - (PI / 2 if i % 2 != 0 else 0.0)
+		link.rotation.y = deg_to_rad(28.0) - (PI / 2 if i % 2 != 0 else 0.0)
 		if i == 0:
 			var centre: float = 1.08 if forged else 1.2
 			var radius: float = 0.64 if forged else 0.53
@@ -709,12 +712,13 @@ func _collar(link: Node3D, reach: float) -> void:
 		band.cap_top = false
 		band.cap_bottom = false
 		band.flip_faces = inside
-		band.material = Finish.surface(GOLD, false)
+		# Dull: bright gold is what the hook takes hold of.
+		band.material = Finish.surface(PATINA, false)
 		var view: MeshInstance3D = MeshInstance3D.new()
 		view.mesh = band
 		link.add_child(view)
 	for y: float in [-0.25, 0.25]:
-		hoop(Vector3.UP * y, reach + 0.05, 0.23, GOLD, Vector3.UP, link)
+		hoop(Vector3.UP * y, reach + 0.05, 0.23, PATINA, Vector3.UP, link)
 	for i: int in 16:
 		var out: Vector3 = Vector3.BACK.rotated(Vector3.UP, TAU * i / 16.0)
 		drum(out * reach, 0.065, 0.09, PATINA, out, link)
@@ -798,7 +802,7 @@ func _bite(jaw: Node3D, side: float) -> void:
 	iron.albedo_color = Color("4a2f26")
 	iron.roughness = 0.8
 	iron.metallic_specular = 0.3
-	for y: float in [0.98, -0.46]:
+	for y: float in [0.85, -0.33]:
 		var outline: Array[Vector2] = [Vector2(-side * 0.9, 2.2)]
 		for i: int in 9:
 			var way: float = deg_to_rad(58.0 - 14.5 * i)
@@ -809,9 +813,9 @@ func _bite(jaw: Node3D, side: float) -> void:
 			var out: Vector3 = Vector3(side, 0, 0).rotated(Vector3.UP, 0.62 * (i - 1))
 			var tooth: CylinderMesh = CylinderMesh.new()
 			tooth.radial_segments = 6
-			tooth.top_radius = 0.09
-			tooth.bottom_radius = 0.3
-			tooth.height = 1.1
+			tooth.top_radius = 0.06
+			tooth.bottom_radius = 0.2
+			tooth.height = 0.7
 			tooth.material = Finish.surface(PATINA, false)
 			var view: MeshInstance3D = MeshInstance3D.new()
 			view.mesh = tooth
