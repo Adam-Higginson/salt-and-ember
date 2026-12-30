@@ -9,7 +9,7 @@ from pathlib import Path
 import random
 import bpy
 import bmesh
-from mathutils import Vector, noise
+from mathutils import Vector, noise, Matrix
 from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -81,19 +81,23 @@ def ground(x, z):
     h += .47*exp(-.28*(x-3.8)**2-.44*(z-10.1)**2)
     # Ease the beach into the lee of the western spur. The exposed ledge
     # on the east remains in open water for the lantern's approach.
-    bay = sqrt((x+6.02)**2 + (z-11.73)**2) - 5.64 + .044*n(x,z)
-    bank = min(bay, 10.79+.21*x-z)
-    cover = smooth(-9,-4,x) * (1-smooth(1.61,3.28,x)) * smooth(3.4,5.83,z)
-    strand = .245*bank + .04*n(1.3*x,1.3*z) + .086*smooth(.55,3.6,bank)
+    bay = sqrt((x+6.76)**2 + (z-11.43)**2) - 5.79 + .029*n(x,z)
+    front = 11.15+.16*x-z
+    bank = min(bay, front) - .31*max(0.,1.-abs(front-bay)/1.24)**2
+    cover = smooth(-9,-4,x) * (1-smooth(1.61,3.28,x)) * smooth(3.1,5.69,z)
+    strand = .185*bank + .022*n(1.3*x,1.3*z) + .086*smooth(.55,3.6,bank)
     strand -= 1.12*smooth(.16,1.9,z-10.6)
     h += (strand-h)*cover
     # A flat patch big enough for both twins, including the first stride.
     landing = sqrt((x-.42)**2 + ((z-9.35)*1.17)**2)
-    h += (.28-h)*(1-smooth(.91,1.62,landing))
+    h += (.28-h)*(1-smooth(.72,1.31,landing))
     if h < 0:
         edge = sqrt(((x+3.05)*.83)**2+((z-7.63)*1.26)**2)+.32*n(x,z)
         shallow = .43*h/(.43-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
         h += (shallow-h)*(1-smooth(3.7,7.36,edge))
+        # Reef below the arch. Keep open water through the throat.
+        reef = smooth(5.72,7.64,x)*(1-smooth(9.2,11.6,x))*(1-smooth(3.3,6.2,abs(z-2.)))
+        h += (max(h,-.51+.14*n(x,z))-h)*reef
     return max(-3.8, h)-5.0*smooth(11.9,14.4,max(abs(x),abs(z)))
 
 
@@ -124,9 +128,9 @@ def beach():
     fins.scale=(5.96,4.15,7.59)
     for i,(x,z,w) in enumerate([(-9.6,8.35,3.1),(-8.5,9.2,2.),(-6.4,7.7,2.8),
             (-5.7,7.4,1.85),(-4.7,6.8,1.5),(4.17,13.39,2.6),(6.11,13.1,2.86),
-            (8.4,11.65,3.1),(10.5,9.8,2.5),(11.8,5.8,1.86),(5.65,10.3,2.26)]):
-        prop=mark('WrackStone%02d'%i,(x,z,-w*(.29 if x>3 else .262)))
-        prop.rotation_euler.z=x*4.96
+            (10.98,11.65,2.63),(10.5,9.8,2.5),(11.8,5.8,1.86),(5.65,10.3,2.26)]):
+        prop=mark('WrackStone%02d'%i,(x,z,-w*(.316 if x>3 else .26)))
+        prop.rotation_euler.z=x*4.96 + (5.28 if x>0 else .62)
         prop.scale=(w,w*.89,w*.58)
     mark('Landing',(0,9.35,ground(0,9.35)))
 
@@ -173,9 +177,9 @@ def rocks():
             (-5.13,3.93,2.07,3.45,3.6),(-3.65,3.54,1.61,2.98,2.72),
             (-9.64,7.31,1.04,2.6,2.8),(-11.04,3.18,2.42,2.73,3.8),
             (-10.7,-1.12,2.2,3.7,3.1),(5.42,3.65,2.27,2.38,3.6),
-            (6.07,6.43,1.39,2.39,3.2),(7.48,8.66,1.35,3.3,3.55),
-            (10.12,7.85,1.64,3.62,3.34),(9.46,9.84,.99,2.61,2.3),
-            (6.84,10.57,1.06,2.64,3.0),(5.74,11.88,.84,2.54,2.29)]:
+            (6.07,6.43,1.39,2.39,3.2),(6.56,8.66,1.35,2.38,3.55),
+            (11.01,7.85,1.49,2.45,3.08),(10.92,9.84,.99,2.46,2.3),
+            (6.43,10.57,1.06,2.29,3.0),(5.74,11.88,.84,2.54,2.29)]:
         block(vs,fs,x,z,h,w,d,h+.95,rand(-.58,.38),.33,.25)
     # Split shelves along the foot of the hill leave a sandy walk up the middle.
     shelf_state = rng.getstate()
@@ -219,18 +223,18 @@ def rocks():
         block(vs,fs,x,z,y+w*rand(.14,.32),w,w*rand(.54,1.16),w*.67,rand(0,pi))
     for x,z,w in [(-8.94,7.36,2.44),(-7.17,7.11,2.3),(-6.08,6.44,1.82),
                   (-4.6,5.5,1.5),(-3.21,5.31,1.29),(-2.14,5.74,.89),
-                  (4.96,10.94,1.57),(4.91,12.72,1.84),(6.42,12.4,1.91),(8.42,12.17,2.27)]:
+                  (4.96,10.94,1.57),(4.91,12.72,1.84),(6.42,12.4,1.91),(10.92,11.61,1.92)]:
         block(vs,fs,x,z,w*.37,w,w*1.16,w*.74,rand(-1.,1.),.33,.21,.12)
     # Apron of shell fragments cast up along the strand.
     shingle_state = rng.getstate()
     for x,z,h,w,d in [(3.02,13.55,.47,1.58,1.82),(4.49,13.15,.89,2.45,2.26),
-                      (5.91,12.45,1.29,2.62,2.5),(7.54,12.82,1.07,3.11,2.5),
+                      (5.91,12.45,1.29,2.62,2.5),(6.68,12.82,1.07,2.37,2.5),
                       (-6.39,7.41,.91,2.71,2.28),(-5.08,6.84,.63,1.81,1.54)]:
         block(vs,fs,x,z,h,w,d,h+.79,rand(-.71,.58),.23,.22,.11)
     for _ in range(132):
         a=rand(.49,1.41)
-        radius=rand(5.85,6.81)
-        x,z=-6.02+radius*cos(a),11.73-radius*sin(a)
+        radius=rand(5.99,6.85)
+        x,z=-6.76+radius*cos(a),11.43-radius*sin(a)
         w=rand(.038,.175)
         block(vs,fs,x,z,ground(x,z)+w*.19,w,w*.78,w*.57,rand(0,pi))
     rng.setstate(shingle_state)
@@ -268,6 +272,11 @@ def bridge():
                       (11.34,2.21,2.06,2.52,2.25),(11.45,5.06,.96,1.83,1.91)]:
         side=1 if x<8 else -1
         block(vs,fs,x,z,h,w,d,h+1.22,rand(-.42,.42),.15*side,.43*side,.09)
+    shelf_state = rng.getstate()
+    for x,z,h,w,d in [(6.68,-.86,.74,1.88,1.93),(7.04,-1.25,.61,1.12,1.28),
+                      (10.54,.45,.7,1.89,1.66),(10.16,-.35,.54,1.34,1.28)]:
+        block(vs,fs,x,z,h,w,d,h+1.52,rand(-.36,.52),.18,.14)
+    rng.setstate(shelf_state)
     mesh('Buttress',vs,fs,True)
 
 
@@ -309,6 +318,39 @@ def timber():
             h=ground(x,z) + (.63 if j==0 else .21*sin(j*.84))-.19*(j==6)
             root.append((x,z,h,(7-j)*.044))
         logs.append(root)
+    # Wind oak fork marks use the tree's own right, forward and up axes.
+    # Grow into the existing limbs, then run the forks through the same
+    # tapered wood pass as the roots. Keep the other bays' oak unchanged.
+    first_fork = len(logs)
+    forks = [
+        [(2.12,.60,7.61,.085),(2.46,.72,7.93,.068),(2.87,.71,8.05,.051),
+         (3.22,.63,8.66,.039),(3.67,.68,8.98,.008)],
+        [(2.46,.4,10.84,.12),(2.05,.31,11.29,.105),(1.56,.13,11.42,.076),
+         (1.21,.15,11.96,.061),(.67,.23,12.06,.039),(.38,.08,12.23,.011)],
+        [(1.56,.13,11.42,.067),(1.28,-.14,11.48,.05),(.81,-.56,11.91,.042),
+         (.64,-1.2,12.42,.012)],
+        [(3.41,.81,10.397,.046),(3.98,1,10.4,.067),(4.57,1.18,10.6,.078),(5.12,1.35,10.56,.065),
+         (5.45,1.4,10.79,.056),(5.92,1.43,10.81,.057),(6.47,1.36,11.6,.03),
+         (6.74,1.35,11.81,.009)],
+        [(5.12,1.35,10.56,.062),(5.64,1.87,11.11,.048),(6.21,2,11.17,.029),
+         (6.46,2.35,11.64,.009)],
+        [(4.78,1.2,10.58,.08),(5.12,.72,11.44,.063),(5.72,.22,11.93,.044),
+         (5.74,-.21,12.53,.025),(6.4,-.33,12.62,.009)],
+        [(3.95,1.,11.97,.112),(4.86,.63,11.45,.087),(5.56,.44,11.54,.068),
+         (5.8,.38,11.92,.049),(6.55,.34,12.25,.025),(6.96,.15,12.98,.009)],
+        [(6.5,1.3,12.84,.078),(6.92,1.24,12.93,.062),(7.47,1.11,12.77,.04),
+         (7.93,1.02,12.95,.011)]
+    ]
+    foot = bpy.data.objects['PineFoot'].location
+    tree = (Matrix.Translation(foot + Vector((.12,0,-1.36))) @ Matrix.Rotation(-.21,4,'Z')
+            @ Matrix.Rotation(-.085,4,'X') @ Matrix.Rotation(.29,4,'Y')
+            @ Matrix.Diagonal((.72,.49,.378,1)))
+    for branch in forks:
+        twig = []
+        for x,z,y,r in branch:
+            pos = tree @ point(x,z,y)
+            twig.append((pos.x,-pos.y,pos.z,r*.67))
+        logs.append(twig)
     vs,fs,colors=[],[],[]
     for idx,log in enumerate(logs):
         if idx<8:
@@ -319,7 +361,8 @@ def timber():
         widths=[v[3] for v in log]
         for _ in range(2):
             widths=[widths[0]]+[a+(b-a)*u for a,b in zip(widths,widths[1:]) for u in (.31,.69)]+[widths[-1]]
-        path=[p+Vector((.022*sin(i*1.05),.031*cos(.74*i+idx),.028*sin(.96*i+idx))) for i,p in enumerate(path)]
+        ripple = .28 if idx >= first_fork else 1.
+        path=[p+ripple*Vector((.022*sin(i*1.05),.031*cos(.74*i+idx),.028*sin(.96*i+idx))) for i,p in enumerate(path)]
         side=Vector((0,0,1))
         for j,p in enumerate(path):
             axis=(path[min(j+1,len(path)-1)]-path[max(0,j-1)]).normalized()
@@ -331,6 +374,8 @@ def timber():
                 r=widths[j]*(1+.155*cos(5*a+j*.5)+.08*sin(a*3+idx))
                 vs.append(p+(side*cos(a)+up*sin(a))*r)
                 shade=(.51 if idx>=21 else (.63 if 8<=idx<21 else 1.04))*(.77+.2*cos(a*5)+.17*sin(3*a+idx)+rand(-.09,.09))
+                if idx >= first_fork:
+                    shade *= .39
                 colors.append((min(1.,shade),shade*.61,shade*.33))
             if j:
                 stitch(fs,k-16,16)

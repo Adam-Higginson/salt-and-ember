@@ -88,8 +88,38 @@ func _pine() -> void:
 	tree.position = foot + Vector3(0.12, -1.36, 0)
 	tree.rotation = Vector3(-0.085, -0.21, -0.29)
 	tree.scale = Vector3(0.72, 0.378, 0.49)
+	_shape_crown(tree)
 	painter._keep_the_camera_out(tree, foot)
 	solid(foot + Vector3(0.65, 0.78, 0), Vector3(0.62, 2.0, 0.61))
+
+
+# The bay oak includes the shrubs on its original bank. Keep only the high
+# sprays and sweep their tips along the exposed forks above the landing.
+func _shape_crown(tree: Node3D) -> void:
+	var sprays := tree.get_node(^"Sprays") as MultiMeshInstance3D
+	var source := sprays.multimesh
+	var crown := MultiMesh.new()
+	crown.transform_format = source.transform_format
+	crown.use_custom_data = true
+	crown.mesh = source.mesh
+	crown.instance_count = source.instance_count
+	var kept := 0
+	for i: int in crown.instance_count:
+		var leaf := source.get_instance_transform(i)
+		var p := leaf.origin
+		if p.y < 9.82 or p.x < -2.79 or (p.y < 10.91 and p.x > 2.8):
+			continue
+		var tip := smoothstep(2.4, 6.5, p.x)
+		p.x = 1.21 + p.x * 0.95 + 0.34 * tip
+		p.y = 13.54 + (p.y - 12.75) * (0.86 - 0.2 * tip) + 0.13 * p.x - 0.51 * tip
+		p.y -= 0.74 * (1.0 - smoothstep(-0.6, 2.1, p.x))
+		leaf.origin = p
+		leaf.basis = leaf.basis.scaled(Vector3.ONE * 0.83)
+		crown.set_instance_transform(kept, leaf)
+		crown.set_instance_custom_data(kept, source.get_instance_custom_data(i))
+		kept += 1
+	crown.visible_instance_count = kept
+	sprays.multimesh = crown
 
 
 func _places(path: NodePath) -> PackedVector3Array:

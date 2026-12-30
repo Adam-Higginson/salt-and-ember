@@ -58,6 +58,13 @@ void fragment() {
 	rock += vec3(.24,.21,.17)*smoothstep(.41,.68,up.y)*smoothstep(.27,.49,seam);
 	rock *= mix(vec3(.39,.5,.66),vec3(1.),smoothstep(-.62,.47,up.y-up.x*.36));
 	vec3 paint = sand ? COLOR.rgb * (.62 + .35 * shift + .14*noise3(p*25.)) * smoothstep(-.49,.67,p.y) : rock * COLOR.rgb;
+	// A broken wet band on the exposed chalk, touched with ochre bladderwrack.
+	if (!sand && !wood) {
+		float wash = 1.-smoothstep(.06,.57,p.y-.34*(vein-.72));
+		float shell = smoothstep(.64,.79,fleck+.22*vein);
+		paint *= mix(vec3(1.),vec3(.49,.59,.64),wash);
+		paint += vec3(.24,.21,.15)*shell*wash*smoothstep(.02,.22,p.y);
+	}
 	float wet = .061 + sin(2.*TIME + p.x*2.3 + p.z)*.043 + .15 * (vein-.6);
 	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
 	paint = mix(paint, vec3(.92,.86,.74), foam * smoothstep(.38,.98,vein) * (sand ? .62 : .31));
