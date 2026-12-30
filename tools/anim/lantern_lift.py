@@ -105,6 +105,11 @@ def solve(body,spec,t):
     for digit, gap in (("Index", 23 if boy else -3), ("Middle", 8), ("Ring", 10), ("Little", 20 if boy else 11)):
         pose.turn("Right"+digit+"Proximal", O.turned(O.LEFT, -gap*press))
         pose.turn("Right"+digit+"Distal", O.turned(O.LEFT, -10*press))
+        if digit in ("Ring", "Little"):
+            # The bail drops away at its sides. Leave room for the rolled edge.
+            release = O.ease((f-38)/10)
+            pose.turn("Right"+digit+"Intermediate", O.turned(O.LEFT,-10*release))
+            pose.turn("Right"+digit+"Distal", O.turned(O.LEFT,-16*release))
     # Sweep both thumbs down behind the brass before opposing the fingers.
     # Release the spread only as the outer joints wrap underneath the arc.
     spread = O.ease((f-10)/16) * (1-O.ease((f-40)/13))
