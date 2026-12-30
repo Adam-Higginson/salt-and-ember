@@ -176,7 +176,7 @@ func offer(room: Room) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if phase == Phase.CLOSED:
+	if phase == Phase.CLOSED or Input.is_action_pressed(&"quick_load"):
 		return
 	var before: float = elapsed
 	elapsed += delta

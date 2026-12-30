@@ -44,15 +44,31 @@ static func _scatter(door: Node3D, origin: Vector3, width: float, count: int, fi
 				Color("dfb47255"), Color.TRANSPARENT])
 		spray.color_ramp = fade
 	else:
-		var grit: BoxMesh = BoxMesh.new()
-		grit.size = Vector3(0.023, 0.016, 0.027)
-		grit.material = Finish.surface(Color("99673d"), false)
-		spray.mesh = grit
+		spray.mesh = _chip()
+		spray.particle_flag_rotate_y = true
+		spray.angle_min = -180
+		spray.angle_max = 180
 		spray.angular_velocity_min = -420
 		spray.angular_velocity_max = 420
 	door.add_child(spray)
 	spray.finished.connect(spray.queue_free)
 	spray.restart()
+
+
+static func _chip() -> ArrayMesh:
+	# An off-centre splinter with four uneven faces. Wind each face outwards.
+	var a: Vector3 = Vector3(-0.013, -0.009, -0.007)
+	var b: Vector3 = Vector3(0.011, -0.006, -0.004)
+	var c: Vector3 = Vector3(0.003, -0.002, 0.015)
+	var d: Vector3 = Vector3(-0.005, 0.012, 0.002)
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_material(Finish.surface(Color("734d2e"), false))
+	tool.set_smooth_group(-1)
+	for point: Vector3 in [a, c, b, a, b, d, b, c, d, c, a, d]:
+		tool.add_vertex(point)
+	tool.generate_normals()
+	return tool.commit()
 
 
 static func _haze() -> QuadMesh:
