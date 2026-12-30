@@ -6,9 +6,10 @@ const BRIDGE: String = "res://assets/third_party/tripo/great_mooring/millbridge.
 const COUNT: int = 48
 const RADIUS: float = 13.5
 const HALF: float = 1.8
-
-
-var open_entrance: bool = false
+## The ways out: which chord each leaves from, and how far out it runs.
+const WAYS: Dictionary[int, float] = {0: 27.0, 6: 21.4, 14: 17.9, 34: 21.4, 40: 21.4}
+## The one gap in the inner rail, over the deep water under the wheel.
+const GATE: int = 29
 
 
 func build() -> void:
@@ -24,7 +25,8 @@ func build() -> void:
 			var r: float = RADIUS + side * HALF
 			span(a.z * r + Vector3.DOWN * 0.39, b.z * r + Vector3.DOWN * 0.39,
 					0.22, 0.44, END)
-			if side < 0 or i not in [47, 0, 3, 4, 13, 14, 33, 34]:
+			if side < 0 and i != GATE or side > 0 and i not in WAYS \
+					and (i + 1) % COUNT not in WAYS:
 				_rail(a.z * r, b.z * r)
 			if i % 3 == 0 and side < 0:
 				var base: Vector3 = a.z * (r + 1.8)
@@ -32,10 +34,8 @@ func build() -> void:
 				for s: float in [-1.0, 1.0]:
 					span(base + Vector3.DOWN * 3.5,
 							base + a.x * s * 2.8 + Vector3.DOWN * 0.48, 0.36, 0.36, OAK)
-	_bridge(0, 27.0)
-	_bridge(4, 19.7)
-	_bridge(14, 20.3)
-	_bridge(34, 20.3)
+	for way: int in WAYS:
+		_bridge(way, WAYS[way])
 
 
 func _bridge(index: int, end: float) -> void:
@@ -48,8 +48,6 @@ func _bridge(index: int, end: float) -> void:
 		barrier(center + Vector3.DOWN * 0.24, Vector3(4.0, 0.48, end - start), axes)
 		for side: float in [-1.0, 1.0]:
 			barrier(center + Vector3(side * 1.99, 0.93, 0), Vector3(0.14, 1.94, 12.06))
-		if not open_entrance:
-			barrier(axes.z * end + Vector3.UP * 1.5, Vector3(4.2, 3.0, 0.3), axes)
 		return
 	var panels: int = ceili((end - start) / 3.0)
 	var length: float = (end - start) / panels
@@ -65,8 +63,6 @@ func _bridge(index: int, end: float) -> void:
 			var p: Vector3 = axes.z * lerpf(start, end, float(i) / count)
 			var q: Vector3 = axes.z * lerpf(start, end, float(i + 1) / count)
 			_rail(p + offset, q + offset)
-	if index != 0 or not open_entrance:
-		barrier(axes.z * end + Vector3.UP * 1.5, Vector3(4.2, 3.0, 0.3), axes)
 
 
 func _boards(at: Vector3, size: Vector3, axes: Basis, solid: bool = true) -> void:

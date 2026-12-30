@@ -9,48 +9,6 @@ const PATINA: Color = Color("88704b")
 const LICHEN: Color = Color("939686")
 
 
-func grotto(x: float, z: float, water_y: float) -> void:
-	lamp(Vector3(0, 7, 4), Color("78a6cc"), 27, 2.4)
-	block(Vector3.UP * water_y, Vector3(x * 2, 0.12, z * 2), SEA)
-	block(Vector3.UP * 19, Vector3(x * 2, 1, z * 2), DARK)
-	for s: float in [-1.0, 1.0]:
-		block(Vector3(s * x, 5, 0), Vector3(1, 30, z * 2), DARK, Basis.IDENTITY, true)
-		block(Vector3(0, 5, s * z), Vector3(x * 2, 30, 1), DARK, Basis.IDENTITY, true)
-		for i: int in 10:
-			var foot: Vector3 = Vector3(s * (x - 1.3), 0, lerpf(-z, z, (i + 0.5) / 10.0))
-			drum(foot, 1.3, 40, SLATE)
-			drum(foot + Vector3.UP * 4, 1.36, 0.33, PATINA if room_id == 11 else DARK)
-			var tide: Vector3 = foot + Vector3.UP * water_y
-			if not fit(MODEL_PILLAR, tide + Vector3.UP * 0.7, Vector3(2.92, 2.4, 2.92)):
-				_tide_mark(tide, 1.3)
-			var root: Vector3 = foot + Vector3.UP * 17
-			# The thick end of the root lies along local +X. Seat it in the pillar.
-			var sweep: Basis = Basis(Vector3.BACK, s * 1.07)
-			if s < 0:
-				sweep *= Basis(Vector3.UP, PI)
-			var tip: Vector3 = root + Vector3(-2.5 * s, -5, sin(i) * 0.8)
-			if not fit(MODEL_ROOT, tip, Vector3(11.2, 2.2, 2.1), sweep):
-				for j: int in 5:
-					var next: Vector3 = root + Vector3(-s, -2.0, sin(i + j) * 2)
-					span(root, next, 1.4 - j * 0.25, 1.4 - j * 0.25, ROOT)
-					root = next
-			if i % 2 == 0:
-				lamp(foot + Vector3(-s * 2, 3, 0), VEIN, 10, 0.84)
-
-
-func _tide_mark(at: Vector3, radius: float) -> void:
-	# Clinging salt crust fractures into individual white flecks above the waterline.
-	var count: int = ceili(radius * 44)
-	for i: int in count:
-		var turn: Basis = Basis(Vector3.UP, i * TAU / count)
-		var height: float = 0.1 + 0.42 * pow(absf(sin(i * 17.7 + at.x)), 6)
-		var point: Vector3 = at + turn.z * radius + Vector3.UP * (height * 0.51 + 0.045)
-		var hue: Color = LICHEN if i % 3 != 1 else Color("647380")
-		block(point, Vector3(0.15, height, 0.048), hue, turn * Basis(Vector3.BACK, 0.08))
-		if i % 17 == 0:
-			moss(point + turn.z * 0.05 + Vector3.UP * 0.34, 0.49, 0.34, turn)
-
-
 func taper(at: Vector3, top: float, bottom: float, height: float, tint: Color,
 		holder: Node3D = self) -> MeshInstance3D:
 	var mesh: CylinderMesh = CylinderMesh.new()
@@ -86,8 +44,7 @@ func arch(at: Vector3) -> void:
 		for side: float in [-1, 1]:
 			var jamb: Vector3 = at + Vector3.RIGHT * side * 2.1
 			barrier(jamb + Vector3.UP * 2, Vector3(1, 4, 1))
-			if room_id != 12:
-				_lamp(jamb + Vector3(0, 2.5, 0.82), 8)
+			_lamp(jamb + Vector3(0, 2.5, 0.82), 8)
 	else:
 		for s: float in [-1.0, 1.0]:
 			var foot: Vector3 = at + Vector3.RIGHT * s * 2.1
@@ -96,8 +53,7 @@ func arch(at: Vector3) -> void:
 			block(foot + Vector3(0, 3.72, 0.67), Vector3(0.4, 0.46, 0.11), IRON)
 			block(foot + Vector3(0, 3.72, 0.76), Vector3.ONE * 0.14, PATINA)
 			block(foot + Vector3(0, 2.5, 0.55), Vector3(0.35, 1.31, 0.17), END)
-			if room_id != 12:
-				_lamp(foot + Vector3(0, 2.5, 0.78), 8)
+			_lamp(foot + Vector3(0, 2.5, 0.78), 8)
 			block(at + Vector3(1.36 * s, 1.74, 0.46), Vector3(0.44, 3.46, 0.42), END)
 			for y: float in [0.26, 3.11]:
 				block(at + Vector3(1.36 * s, y, 0.46), Vector3(0.5, 0.21, 0.47), IRON)

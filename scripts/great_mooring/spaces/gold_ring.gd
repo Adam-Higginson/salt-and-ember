@@ -1,0 +1,54 @@
+extends Grip
+## A gold ring for the clawshot. Every ring in the mooring looks like this one,
+## and every one carries you: only a lit ring can be hooked.
+
+const Finish = preload("res://scripts/great_mooring/finish.gd")
+const GOLD: Color = Color("e7a646")
+const RADIUS: float = 0.62
+
+var _mouth: Marker3D = Marker3D.new()
+var _foot: Marker3D = Marker3D.new()
+var _glow: OmniLight3D = OmniLight3D.new()
+
+
+func _init() -> void:
+	_mouth.name = "Ring"
+	_foot.name = "Landing"
+	add_child(_mouth)
+	add_child(_foot)
+	var band: TorusMesh = TorusMesh.new()
+	band.outer_radius = RADIUS
+	band.inner_radius = RADIUS * 0.7
+	band.rings = 32
+	band.ring_segments = 10
+	band.material = Finish.surface(GOLD, false)
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.name = "Band"
+	view.mesh = band
+	view.rotation.x = PI / 2
+	add_child(view)
+	_glow.light_color = Color("ffd488")
+	_glow.omni_range = 4.5
+	_glow.light_energy = 2.2
+	_glow.position = Vector3(0, 0, 0.7)
+	add_child(_glow)
+
+
+## A ring at [param at] that faces [param out] and sets you down at [param foot],
+## all in the coordinates of the node it will be added to.
+static func make(at: Vector3, foot: Vector3, out: Vector3, forgiving: float = 3.0) -> Grip:
+	var ring_node: Grip = new()
+	var axes: Basis = Basis.looking_at(-out.slide(Vector3.UP).normalized())
+	ring_node.transform = Transform3D(axes, at)
+	(ring_node.get_node(^"Landing") as Marker3D).position = axes.inverse() * (foot - at)
+	ring_node.help = forgiving
+	return ring_node
+
+
+## Whether it can be hooked. An unlit ring still hangs there to be seen.
+func set_lit(lit: bool) -> void:
+	_glow.visible = lit
+	if lit and not is_in_group(GROUP):
+		add_to_group(GROUP)
+	elif not lit and is_in_group(GROUP):
+		remove_from_group(GROUP)

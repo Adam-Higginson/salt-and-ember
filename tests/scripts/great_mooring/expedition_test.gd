@@ -1,151 +1,231 @@
-extends GameTestSuite
-## The two wings are independent, and either order must open the way down.
-
-const PREVIEW = preload("res://scenes/prototype/great_mooring/expedition.tscn")
-const Expedition = preload("res://scripts/great_mooring/expedition.gd")
-const Companion = preload("res://scripts/night/clem_follows.gd")
-const Door = preload("res://scripts/great_mooring/lift_door.gd")
-const Works = preload("res://scripts/great_mooring/upper/works.gd")
-const Sluice = preload("res://scripts/great_mooring/upper/sluices.gd")
-const Balance = preload("res://scripts/great_mooring/upper/balance.gd")
+extends MooringSuite
+## The whole dungeon on foot, from the waterfall to the chain and back out.
 
 
-func test_water_first() -> void:
-	await _both_wings(3)
+func test_the_whole_mooring_on_foot() -> void:
+	await open("falls")
+	if not await _to_the_sluices():
+		return
+	if not await _over_the_bridge():
+		return
+	if not await _up_to_the_loft():
+		return
+	if not await _down_to_the_chain():
+		return
+	if not await _out_again():
+		return
+	assert_bool(trial.finished).is_true()
+	# Nothing ever put the player somewhere: the hook is the fastest thing here.
+	assert_float(furthest).override_failure_message(
+			"Moved %.2f m in one tick at %s" % [furthest, furthest_at]).is_less(0.6)
 
 
-func test_counterweight_first() -> void:
-	await _both_wings(4)
-
-
-func _both_wings(first: int) -> void:
-	var trial: Expedition = auto_free(PREVIEW.instantiate())
-	trial.preview_room = 1
-	var runner: GdUnitSceneRunner = scene_runner(trial)
-	await physics_ticks(runner, 4)
-	var mouth: Vector3 = trial.current.to_global(Works.DOOR + Vector3.BACK * 2)
-	place_player_3d(runner, mouth + Vector3.UP * 0.04)
-	await physics_ticks(runner, 4)
-	assert_bool(trial.current.done(Door.DISTURBED)).is_false()
-	await _lift(runner, trial, 1.0)
-	assert_bool(await walk_to_3d(runner, trial.current.player, Vector3(0, 0, 23))).is_true()
-	assert_int(trial.current.room_id).is_equal(2)
-	if first == 3:
-		await _guard_threshold(runner, trial)
-	for wing: int in [first, 7 - first]:
-		var entrance: String = "To03" if wing == 3 else "To04"
-		var gate: Node3D = trial.current.find_child(entrance, true, false) as Node3D
-		await _use(runner, gate.global_position.normalized() * 16.9)
-		assert_int(trial.current.room_id).is_equal(wing)
-		if wing == 3:
-			await _use(runner, Sluice.BRAKE)
-			await physics_ticks(runner, 110)
-			await _use(runner, Vector3(-4.5, 0, -1))
-			await _use(runner, Vector3(4.5, 0, -1))
-			assert_bool(trial.current.done("sluices")).is_true()
-		else:
-			for i: int in 2:
-				await _use(runner, Vector3(1.8, 0, -1))
-				await physics_ticks(runner, 40)
-			await _use(runner, Vector3(-Balance.TRAVEL, 0, 1))
-			await physics_ticks(runner, 190)
-			assert_bool(trial.current.done("balance")).is_true()
-		await _use(runner, Works.DOOR)
-		if wing == first:
-			assert_int(trial.current.room_id).is_equal(first)
-			await _use(runner, Works.HALL)
-			assert_int(trial.current.room_id).is_equal(2)
-	assert_int(trial.current.room_id).is_equal(5)
-
-
-func _lift(runner: GdUnitSceneRunner, trial: Expedition, side: float) -> void:
-	var player: Player3D = trial.current.player
-	var door: Door = trial.get_node(^"LiftDoor") as Door
-	var target: Vector3 = door.global_position - Vector3.BACK * side
+func _to_the_sluices() -> bool:
+	if not await go_to([Vector3(-12, 0, 41), Vector3(-12, 0, 50.2), Vector3(-4, 0, 50.4)], "the shutter"):
+		return false
 	# Walking alone stops at the panel. The player chooses when to lift it.
-	assert_bool(await walk_to_3d(runner, player, target, 115, 0.2)).is_false()
-	assert_float((player.global_position.z - door.global_position.z) * side).is_greater(0.0)
-	assert_int(door.phase).is_equal(Door.Phase.CLOSED)
-	await walk(runner, "interact", 1)
-	assert_bool(player.controls_enabled).is_false()
-	for i: int in 240:
-		assert_object(player.camera_rig.held_shot()).is_null()
-		if player.controls_enabled:
-			break
-		await physics_ticks(runner, 1)
-	assert_bool(player.controls_enabled).is_true()
-	assert_bool(trial.current.done(Door.DISTURBED)).is_true()
-	assert_int(door.phase).is_equal(Door.Phase.OPEN)
+	assert_bool(await walk_to_3d(runner, player, Vector3(-4, 0, 55), 110, 0.3)).is_false()
+	assert_int(trial.door.phase).is_equal(Door.Phase.CLOSED)
+	if not await heave_shutter():
+		return false
+	assert_bool(trial.done(Door.DISTURBED)).is_true()
 	assert_object(player.camera_rig.held_shot()).is_null()
+	if not await go_to([Vector3(-4, 0, 60), Vector3(-4, 0, 67)], "the hall"):
+		return false
+	assert_str(trial.space).is_equal("mill")
+	if not await go_to(round_walk(0, Mill.SLUICE_WAY), "the sluices"):
+		return false
+	if not await go_to([Vector3(-20.3, 0, 66.7), Vector3(-23.4, 0, 63.6),
+			in_space("sluices", Sluices.PLATE)], "the plate", 0.4):
+		return false
+	if not await use("Call Clem"):
+		return false
+	for wheel: int in [1, 0]:
+		var at: Vector3 = in_space("sluices", Sluices.WHEELS[wheel] + Vector3.BACK * 1.2)
+		if not await go_to([at], "a wheel", 0.4):
+			return false
+		await physics_ticks(runner, 150)
+		if not await use("Turn"):
+			return false
+	await physics_ticks(runner, 10)
+	if not await until(func() -> bool: return trial.done("sluices"), "the spillways shut"):
+		return false
+	assert_str(trial.space).is_equal("sluices")
+	return true
 
 
-func _guard_threshold(runner: GdUnitSceneRunner, trial: Expedition) -> void:
-	var door: Door = trial.get_node(^"LiftDoor") as Door
-	var twin: Crewmate = trial.current.clem
-	trial.current.follow = false
-	(trial.get_node(^"Companion") as Companion).halt()
-	var sill: Vector3 = door.global_position + Vector3.UP * 0.04
-	place_player_3d(runner, sill + Vector3.FORWARD * 6)
-	twin.global_position = sill + Vector3.BACK * 2
-	await physics_ticks(runner, 5)
-	assert_int(door.phase).is_equal(Door.Phase.OPEN)
-	twin.global_position = sill + Vector3.FORWARD * 3
-	await physics_ticks(runner, 8)
-	assert_int(door.phase).is_equal(Door.Phase.FALL)
-	twin.global_position = sill
-	await physics_ticks(runner, 40)
-	assert_int(door.phase).is_equal(Door.Phase.OPEN)
-	twin.global_position = sill + Vector3.FORWARD * 3
-	await physics_ticks(runner, 55)
-	assert_int(door.phase).is_equal(Door.Phase.CLOSED)
-	trial.current.follow = true
-	(trial.get_node(^"Companion") as Companion).join()
+func _over_the_bridge() -> bool:
+	if not await go_to([in_space("sluices", Vector3(0, 6, 4)), Vector3(-23.4, 0, 63.6),
+			Vector3(-20.3, 0, 66.7)], "the hall again"):
+		return false
+	if not await go_to(round_walk(Mill.SLUICE_WAY, Mill.EAST_WAY), "the east gate"):
+		return false
+	await physics_ticks(runner, 60)
+	if not await go_to([Vector3(18.6, 0, 88.9), Vector3(22.8, 0, 88.9), Vector3(25.25, 0, 87)],
+			"the bridge"):
+		return false
+	var crossing: Crossing = trial.spaces["crossing"] as Crossing
+	if not await until(func() -> bool: return crossing._stage == 2, "Clem over the bridge"):
+		return false
+	var hearts: int = _halves()
+	await walk_to_3d(runner, player, Vector3(25.25, 0, 76), 260, 0.5)
+	if not await until(func() -> bool: return trial.done("parted") and player.is_on_floor(), "the fall"):
+		return false
+	assert_int(_halves()).is_equal(hearts)
+	if not await go_to([Vector3(33.2, 0, 79.5), Vector3(33.4, 0, 86), Vector3(33.6, 0, 89.2)], "the chest"):
+		return false
+	await walk_to_3d(runner, player, Vector3(33.6, 0, 91), 40, 0.2)
+	await press(runner, "interact")
+	for i: int in 60:
+		await physics_ticks(runner, 20)
+		if trial.done("launcher") and player.controls_enabled:
+			break
+		await press(runner, "interact")
+	if not trial.done("launcher"):
+		fail("The chest gave no launcher: at %s, opening %s, open %s, has %s, controls %s" % [
+				player.global_position, crossing.chest.is_opening(), crossing.chest.is_opened(),
+				Game.dialogue.is_set(Crossing.OWNED), player.controls_enabled])
+		return false
+	trial._draw_launcher()
+	if not await go_to([Vector3(31, 0, 84)], "the first shot"):
+		return false
+	if not await hook_ring(func() -> Vector3: return Vector3(23.5, 1.6, 84), "the culvert's ring"):
+		return false
+	if not await until(func() -> bool: return trial.done("culvert"), "the plate stamped"):
+		return false
+	await physics_ticks(runner, 110)
+	return await go_to([Vector3(17, 0, 84), Vector3(10, 0, 84)], "the well")
 
 
-func _use(runner: GdUnitSceneRunner, at: Vector3) -> void:
-	place_player_3d(runner, at + Vector3.UP * 0.04)
-	await physics_ticks(runner, 4)
-	await walk(runner, "interact", 1)
-	await physics_ticks(runner, 4)
+func _up_to_the_loft() -> bool:
+	assert_str(trial.space).is_equal("mill")
+	if not await go_to([in_space("mill", Mill.on_wheel(Vector3(-9, 0, 9.5))),
+			in_space("mill", Mill.on_wheel(Vector3(-2.2, 0, 8.6)))], "the cradle's stop"):
+		return false
+	var hall: Mill = mill()
+	if not await until(func() -> bool: return hall._rest > 3.0, "the cradle to come round", 1500):
+		return false
+	var ring: Callable = func() -> Vector3: return hall._cradle_ring.ring()
+	if not await hook_ring(ring, "the cradle"):
+		return false
+	assert_bool(hall.is_aboard()).is_true()
+	if not await until(func() -> bool: return hall._turned > 3.55, "the ride up", 1200):
+		return false
+	if not await hook_ring(func() -> Vector3: return hall._loft_ring.ring(), "the loft"):
+		return false
+	if not await go_to([in_space("mill", Mill.on_wheel(Mill.LOFT_LEVER + Vector3.LEFT * 0.9))], "the lever", 0.4):
+		return false
+	if not await use("Pull"):
+		return false
+	assert_bool(trial.done("loft")).is_true()
+	if not await until(func() -> bool: return is_equal_approx(hall._turned, Mill.LOFT_STOP),
+			"the cradle at the loft", 1500):
+		return false
+	if not await hook_ring(ring, "the cradle again"):
+		return false
+	if not await until(func() -> bool: return is_equal_approx(hall._turned, Mill.LOW_STOP),
+			"the ride down", 1200):
+		return false
+	return await go_to([in_space("mill", Mill.on_wheel(Vector3(-3, 0, 8.6))),
+			in_space("mill", Mill.on_wheel(Vector3(-11, 0, 9))),
+			in_space("mill", Mill.on_walk(Mill.STAIR_WAY, 14.5))], "the stair")
 
 
-func test_resume_after_reunion_can_secure_chain_and_leave() -> void:
-	var path: String = "user://mooring_%s_%d.cfg" % [
-		OS.get_environment("TEST_SHARD"), OS.get_process_id()]
-	var first: Expedition = auto_free(PREVIEW.instantiate())
-	first.resume_trial = false
-	first.checkpoint_path = path
-	var runner: GdUnitSceneRunner = scene_runner(first)
-	await physics_ticks(runner, 4)
-	first.current.mark(Door.DISTURBED)
-	first.current.mark("clawshot")
-	first.current.go(13)
-	await physics_ticks(runner, 4)
-	first.process_mode = Node.PROCESS_MODE_DISABLED
-	first.get_parent().remove_child(first)
-	var trial: Expedition = auto_free(PREVIEW.instantiate())
-	trial.checkpoint_path = path
-	runner = scene_runner(trial)
-	await physics_ticks(runner, 4)
-	assert_int(trial.current.room_id).is_equal(13)
-	assert_bool(trial.current.done("clawshot")).is_true()
-	assert_bool(trial.current.done(Door.DISTURBED)).is_true()
-	assert_bool(trial.current.clem.visible).is_true()
-	await _use(runner, Vector3(10, 0, 1))
-	assert_int(trial.current.room_id).is_equal(13)
+func _down_to_the_chain() -> bool:
+	if not await go_to([Vector3(11.0, 0, 92.6), Vector3(11.2, 0, 104.8), Vector3(8, 0, 106)], "the nest"):
+		return false
+	assert_str(trial.space).is_equal("nest")
+	for i: int in 2:
+		for tries: int in 5:
+			if not await go_to([in_space("nest", Nest.HOOKS[i] + Vector3(0, 0, 5.5))], "a shot", 0.6):
+				return false
+			if await _quick_hook(in_space("nest", Nest.HOOKS[i])):
+				break
+		await physics_ticks(runner, 30)
+		if not trial.done("sluice%d" % i):
+			fail("Spillway %d stayed shut" % i)
+			return false
+	assert_bool(trial.done("nest")).is_true()
+	await physics_ticks(runner, 80)
+	if not await go_to([in_space("nest", Vector3(0, 0, 4)), in_space("nest", Vector3(0, 0, -11.3)),
+			in_space("nest", Nest.WAY_OUT), Vector3(-19, 0, 101.7), Vector3(-22.5, 0, 101.4)], "the chamber"):
+		return false
+	assert_str(trial.space).is_equal("chamber")
+	return true
+
+
+# One go at a ring between blasts. A blast can spoil it, as it can for anyone.
+func _quick_hook(at: Vector3) -> bool:
+	var nest: Nest = trial.spaces["nest"] as Nest
+	await until(func() -> bool: return nest._warning > 0.0, "a blast to come")
+	var away: Vector3 = player.global_position + Vector3.RIGHT * 3.4
+	await walk_to_3d(runner, player, away, 80, 0.4)
+	await until(func() -> bool: return nest._warning <= 0.0 and nest._splash <= 0.0, "the blast over")
+	runner.simulate_action_press("lock_on")
+	for i: int in 22:
+		_aim_at(at)
+		await physics_ticks(runner, 1)
+	var ready: bool = hook.aim != null and hook.aim.kind == HookCatch.Kind.LAND
+	await press(runner, "use_tool")
+	runner.simulate_action_release("lock_on")
+	await until(func() -> bool: return not hook.is_busy(), "the hook back", 400)
+	return ready
+
+
+func _out_again() -> bool:
+	if not await go_to([Hoist.CALL + Vector3(-1.0, 0, 0.4)], "the call lever", 0.5):
+		return false
+	if not await until(func() -> bool: return trial.hoist.has_clem and not trial.hoist._bound,
+			"Clem at the hoist", 2400):
+		return false
+	if not await use("Pull"):
+		return false
+	if not await until(func() -> bool: return trial.done("clem_back"), "Clem down"):
+		return false
+	if not await go_to([in_space("chamber", Chamber.WINCH + Vector3(0.6, 0, 1.2))], "the windlass", 0.4):
+		return false
 	for i: int in 3:
-		await _use(runner, Vector3(0, 0, 3))
-		await physics_ticks(runner, 40)
-	await _use(runner, Vector3(-3.5, 0, 3))
-	await physics_ticks(runner, 155)
-	await _use(runner, Vector3(3.5, 0, 3))
-	assert_bool(trial.current.done("restored")).is_true()
-	await _use(runner, Vector3(10, 0, 1))
-	assert_int(trial.current.room_id).is_equal(2)
-	place_player_3d(runner, Vector3(0, 0.04, 25))
-	await physics_ticks(runner, 4)
-	await _lift(runner, trial, -1.0)
-	assert_bool(await walk_to_3d(runner, trial.current.player, Vector3(0, 0, 34))).is_true()
-	assert_int(trial.current.room_id).is_equal(1)
-	await _use(runner, trial.current.to_global(Vector3(-3, 0, 10)))
-	assert_bool(FileAccess.file_exists(path)).is_false()
+		if not await use("Turn"):
+			return false
+		await physics_ticks(runner, 60)
+	if not await go_to([in_space("chamber", Vector3(-3, 0, 6))], "the gap", 0.4):
+		return false
+	if not await hook_ring(func() -> Vector3: return in_space("chamber", Chamber.FAR_RING), "the far ring"):
+		return false
+	if not await go_to([in_space("chamber", Chamber.LEFT + Vector3.BACK * 1.2)], "the far lever", 0.4):
+		return false
+	if not await until(func() -> bool: return (trial.spaces["chamber"] as Chamber)._clem_hold == 2,
+			"Clem on the lever"):
+		return false
+	if not await use("Pull"):
+		return false
+	assert_bool(trial.done("chain")).is_true()
+	await physics_ticks(runner, 200)
+	if not await go_to([in_space("chamber", Vector3(-10, 0, 7.4))], "the way back", 0.4):
+		return false
+	if not await hook_ring(func() -> Vector3: return in_space("chamber", Chamber.NEAR_RING), "the near ring"):
+		return false
+	if not await go_to([Vector3(-26, 0, 88), Hoist.SHAFT], "the hoist", 0.4):
+		return false
+	if not await use("Ride up"):
+		return false
+	var risen: Callable = func() -> bool:
+		return player.global_position.y > 5.9 and not trial.hoist.is_moving()
+	if not await until(risen, "the hall", 900):
+		return false
+	assert_float((trial.get_node(^"Clem") as Node3D).global_position.y).is_greater(5.5)
+	await physics_ticks(runner, 60)
+	if not await go_to(round_walk(Mill.HOIST_WAY, 0), "the entrance"):
+		return false
+	if not await go_to([Vector3(-4, 0, 60), Vector3(-4, 0, 55)], "the shutter"):
+		return false
+	if trial.door.phase == Door.Phase.CLOSED and not await heave_shutter():
+		return false
+	if not await go_to([Vector3(-4, 0, 50.4), Vector3(-12, 0, 50.2), Vector3(-12, 0, 42),
+			Vector3(-12, 0, 35), Vector3(-12, 0, 32.4)], "the waterfall"):
+		return false
+	# Clem comes home too.
+	assert_float((trial.get_node(^"Clem") as Node3D).global_position.distance_to(
+			player.global_position)).is_less(8.0)
+	await walk_to_3d(runner, player, Vector3(-12, 0, 31), 60, 0.3)
+	return true

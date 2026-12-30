@@ -1,245 +1,386 @@
 extends Node3D
-## Standalone room-by-room trial. Keep the campaign and its save slots untouched.
+## The Great Mooring, all of it: every space stands where the map puts it and is
+## always there, so walking from one to the next never loads or moves the player.
+## A trial of its own. It leaves the campaign and its save slots alone.
 
-const Room = preload("res://scripts/great_mooring/room.gd")
+const Space = preload("res://scripts/great_mooring/spaces/space.gd")
+const Falls = preload("res://scripts/great_mooring/spaces/falls.gd")
+const Mill = preload("res://scripts/great_mooring/spaces/mill.gd")
+const Sluices = preload("res://scripts/great_mooring/spaces/sluices.gd")
+const Crossing = preload("res://scripts/great_mooring/spaces/crossing.gd")
+const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
+const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
+const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const Door = preload("res://scripts/great_mooring/lift_door.gd")
-const Mill = preload("res://scripts/great_mooring/mill_visit.gd")
+const Map = preload("res://scripts/great_mooring/map_data.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
-const CHECKPOINT: String = "user://mooring_trial_v1.cfg"
-const PATHS: Array[String] = [
-	"", "01_waterfall", "", "03_sluices", "04_balance", "05_bridge",
-	"06_plunge_pool", "07_lost_gallery", "08_workshop", "09_great_wheel",
-	"10_flooded_vault", "11_sunless_lake", "12_guardians_nest", "13_chain_chamber"
-]
-const TITLES: Array[String] = [
-	"", "Behind the waterfall", "Mill Hall", "The sluice gates", "The counterweights",
-	"The crossing", "The plunge pool", "The lost gallery", "The keeper’s workshop",
-	"The great wheel", "The flooded vault", "The sunless lake", "The guardian’s nest",
-	"The chain chamber"
+const CHAMBER: PackedScene = preload(
+		"res://scenes/prototype/great_mooring/rooms/13_chain_chamber.tscn")
+const CHECKPOINT: String = "user://mooring_trial_v2.cfg"
+const TITLE: String = "The Great Mooring"
+## The rooms on the map that make up each space.
+const PARTS: Dictionary[String, Array] = {
+	"falls": ["mouth", "falls", "way_in"],
+	"mill": ["porch", "hall", "well", "to_sluices"],
+	"sluices": ["sluices"],
+	"crossing": ["to_crossing", "crossing", "pier_way", "culvert"],
+	"nest": ["stair", "nest", "root_way"],
+	"chamber": ["chamber"],
+}
+## What can be seen from each.
+const SEEN: Dictionary[String, Array] = {
+	"falls": ["falls", "mill"],
+	"mill": ["falls", "mill", "sluices", "crossing", "nest"],
+	"sluices": ["mill", "sluices"],
+	"crossing": ["mill", "crossing"],
+	"nest": ["mill", "nest", "chamber"],
+	"chamber": ["nest", "chamber"],
+}
+## Falling below this in each brings you back to where you last stood.
+const DEPTHS: Dictionary[String, float] = {
+	"falls": 3.0, "mill": -4.0, "sluices": 3.0, "crossing": -6.0, "nest": -9.75, "chamber": -10.3,
+}
+const DEEP: Array[String] = ["nest", "chamber"]
+## How far into a space you must be before it takes over from the last one.
+const OVER: float = 0.5
+const WADE: float = 0.55
+const BLENDED: Array[StringName] = [
+	&"background_color", &"ambient_light_color", &"ambient_light_energy", &"tonemap_exposure",
+	&"ssao_radius", &"ssao_intensity", &"glow_intensity", &"fog_light_color", &"fog_light_energy",
+	&"fog_density", &"volumetric_fog_density", &"volumetric_fog_albedo",
 ]
 
 ## Turn off to start from the waterfall and replace the trial checkpoint.
 @export var resume_trial: bool = true
-## Jump to a room for testing. Leaves the player's checkpoint alone.
-@export_range(0, 13) var preview_room: int = 0
-var current: Room
+## Start in this space for testing, with what comes before it done. Leaves the
+## player's checkpoint alone.
+@export_enum("saved", "falls", "mill", "sluices", "crossing", "well", "nest", "chamber", "end")
+var preview: String = "saved"
+@export var hall_air: Environment
+@export var deep_air: Environment
+@export var chest_cues: ChestCues
+
+var current: Space
+var space: String = "falls"
+var spaces: Dictionary[String, Space] = {}
 var flags: Dictionary[String, bool] = {}
 var checkpoint_path: String = CHECKPOINT
-var _door: Door
-var _neighbour: Room
-var _notice: Label
+var finished: bool = false
+var hoist: Hoist
+var door: Door
+var _blend: float = 0.0
 var _action: Label
 var _title: Label
-var _remaining: float
-var _title_time: float
-var _pending: int = -1
-var _finished: bool = false
-
+var _title_time: float = 4.0
+var _wet: bool = false
+var _reloading: bool = false
+# The campaign's own answers to what this trial sets, put back on leaving.
+var _before: Dictionary[StringName, bool] = {}
 
 @onready var _player: Player3D = $Player
 @onready var _clem: Crewmate = $Clem
 @onready var _companion: Companion = $Companion
+@onready var _launcher: Grapple = $Grapple
+@onready var _return: SafeReturn = $SafeReturn
+@onready var _air: WorldEnvironment = $Air
+
+
+func _enter_tree() -> void:
+	for flag: StringName in [Crossing.OWNED, Crossing.CHEST_FLAG]:
+		_before[flag] = Game.dialogue.is_set(flag)
+
+
+func _exit_tree() -> void:
+	for flag: StringName in _before:
+		_tell_story(flag, _before[flag])
 
 
 func _ready() -> void:
+	chest_cues.player = _player
+	_air.environment = hall_air.duplicate() as Environment
 	var hud: CanvasLayer = CanvasLayer.new()
 	add_child(hud)
 	_title = _caption(hud, 12, 17)
-	_notice = _caption(hud, 174, 12)
+	_title.text = TITLE
 	_action = _caption(hud, 220, 14)
 	_player.camera_rig.look_up = 35.0
-	# Keep the spirit off the central sightline to distant clawshot rings.
-	_player.get_node(^"LanternSpirit").set(&"follow_offset", Vector3(0.66, 1.43, 0.08))
-	(_player.get_node(^"LanternSpirit/Body") as Node3D).scale = Vector3.ONE * 0.91
 	_companion.setup(_player, _clem)
 	_ground_shadow(_player)
 	_ground_shadow(_clem)
-	var first: int = 1
-	var prior: int = 0
-	if preview_room > 0:
-		first = preview_room
+	_load()
+	for flag: StringName in _before:
+		_tell_story(flag, done("launcher"))
+	if done("launcher"):
+		_player.give_missing_tools()
+		_draw_launcher()
+	_build()
+	_start()
+	_save()
+	_launcher.bit.connect((spaces["nest"] as Nest).hooked)
+	(spaces["falls"] as Falls).left_for_home.connect(finish)
+
+
+func done(key: String) -> bool:
+	return flags.get(key, false)
+
+
+func _load() -> void:
+	if preview != "saved":
 		checkpoint_path = ""
-		if first >= 5:
-			flags.assign({"sluices": true, "balance": true})
-		if first >= 6:
-			flags["separated"] = true
-		if first >= 9:
-			flags["clawshot"] = true
-	elif resume_trial:
-		var save: ConfigFile = ConfigFile.new()
-		if not checkpoint_path.is_empty() and save.load(checkpoint_path) == OK:
-			first = save.get_value("trial", "room", 1)
-			first = clampi(first, 1, 13)
-			prior = save.get_value("trial", "previous", 0)
-			for key: String in save.get_value("trial", "solved", []):
+		var order: Array[String] = ["falls", "mill", "sluices", "crossing", "well", "nest",
+				"chamber", "end"]
+		var steps: Dictionary[String, Array] = {
+			"mill": [Door.DISTURBED], "crossing": ["sluices"], "well": ["parted", "launcher", "culvert"],
+			"nest": ["loft", "stair"], "chamber": ["nest", "sluice0", "sluice1"],
+			"end": ["clem_back", "chain"]}
+		for i: int in order.find(preview) + 1:
+			for key: String in steps.get(order[i], []):
 				flags[key] = true
-			if first == 5 and flags.has("separated"):
-				first = 6
-	_enter(first, prior)
+		space = {"well": "mill", "end": "chamber"}.get(preview, preview)
+		return
+	if not resume_trial or checkpoint_path.is_empty():
+		return
+	var save: ConfigFile = ConfigFile.new()
+	if save.load(checkpoint_path) != OK:
+		return
+	space = save.get_value("trial", "space", "falls")
+	if space not in PARTS:
+		space = "falls"
+	for key: String in save.get_value("trial", "solved", []):
+		flags[key] = true
+
+
+func _build() -> void:
+	var half_turn: Basis = Basis(Vector3.UP, PI)
+	_add("falls", Falls.new(), Transform3D.IDENTITY)
+	_add("mill", Mill.new(), Transform3D(half_turn, Vector3(-4, 6, 83)))
+	_add("sluices", Sluices.new(), Space.spot("sluices"))
+	_add("crossing", Crossing.new(), Transform3D.IDENTITY)
+	_add("nest", Nest.new(), Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-4, -9, 110.5)))
+	_add("chamber", CHAMBER.instantiate() as Space, Transform3D(Basis.IDENTITY, Vector3(-33, -9, 86)))
+	hoist = Hoist.new()
+	_prepare(hoist, "Hoist", Transform3D.IDENTITY)
+	(spaces["mill"] as Mill).hoist = hoist
+	door = Door.new()
+	door.name = "LiftDoor"
+	door.position = Vector3(-4, 6, 54)
+	add_child(door)
+	for one: Space in _all():
+		one.restore()
+
+
+func _add(key: String, one: Space, at: Transform3D) -> void:
+	spaces[key] = one
+	_prepare(one, key.to_pascal_case(), at)
+
+
+func _prepare(one: Space, title: String, at: Transform3D) -> void:
+	one.name = title
+	one.transform = at
+	one.player = _player
+	one.clem = _clem
+	one.companion = _companion
+	one.launcher = _launcher
+	one.flags = flags
+	one.recorded.connect(_save)
+	add_child(one)
+
+
+func _all() -> Array[Space]:
+	var every: Array[Space] = []
+	every.assign(spaces.values())
+	every.append(hoist)
+	return every
+
+
+## Where a save puts you: the way into the space you were in, or as near to it as
+## the story still lets you be.
+func _start() -> void:
+	var at: Vector3 = Vector3(-12, 10.4, 34.5)
+	var toward: Vector3 = Vector3(-12, 10.4, 41)
+	if done("clem_back") or done("chain"):
+		space = "chamber"
+		at = Vector3(-26.4, -9, 91.5)
+		toward = Vector3(-33, -9, 84)
+	elif space == "chamber":
+		at = Vector3(-21.6, -9, 101.7)
+		toward = Vector3(-33, -9, 96)
+	elif done("nest"):
+		space = "nest"
+		at = Vector3(-2.6, -9, 110.5)
+		toward = Vector3(-8, -9, 110.5)
+	elif space == "nest":
+		at = Vector3(8.3, -9, 106)
+		toward = Vector3(-4, -9, 110.5)
+	elif done("loft"):
+		space = "mill"
+		at = spaces["mill"].to_global(Mill.on_walk(Mill.STAIR_WAY, 14.6) + Vector3.UP * Mill.LOW)
+		toward = spaces["mill"].to_global(Mill.on_walk(Mill.STAIR_WAY, 17) + Vector3.UP * Mill.LOW)
+	elif done("culvert"):
+		space = "mill"
+		at = Vector3(13.6, -1, 84)
+		toward = Vector3(-4, -1, 83)
+	elif done("parted"):
+		space = "crossing"
+		at = Vector3(32.4, -2.6, 86.5)
+		toward = Vector3(33.6, -2.6, 90.4)
+	elif space == "crossing":
+		at = Vector3(20.3, 6, 88.9)
+		toward = Vector3(29, 6, 88.9)
+	elif space == "sluices":
+		at = Vector3(-24.6, 6, 62.4)
+		toward = Vector3(-28.4, 6, 58.6)
+	elif space == "mill":
+		at = Vector3(-4, 6, 57.6)
+		toward = Vector3(-4, 6, 83)
+	_player.global_position = at + Vector3.UP * 0.05
+	_player.reset_motion()
+	_player.face_towards(toward)
+	_player.camera_rig.look_along(toward - at)
+	_player.reset_physics_interpolation()
+	current = spaces[space]
+	var together: bool = not done("parted") or done("clem_back")
+	if together:
+		_companion.join()
+		var ahead: Vector3 = (toward - at).normalized()
+		_clem.global_position = at + ahead.cross(Vector3.UP) * 1.0
+		_clem.reset_physics_interpolation()
+		_clem.face_towards(toward)
+	_blend = 1.0 if space in DEEP else 0.0
+	_show_near()
+	_tint()
+	current.arrived()
 
 
 func _physics_process(delta: float) -> void:
-	if _pending >= 0 or not current or _finished:
+	if finished or _reloading:
 		return
-	_remaining -= delta
-	_title_time -= delta
-	_notice.visible = _remaining > 0
-	_title.modulate.a = clampf(_title_time, 0, 1)
-	if _neighbour:
-		_cross_threshold()
+	_find_space()
+	for one: Space in _all():
+		one.run(delta)
 	current.advance(delta)
-	if _door:
-		_door.offer(current)
-	if current.follow:
+	door.offer(current)
+	hoist.offer(current)
+	if current.follow and not hoist.is_moving() and not hoist.is_boarding():
 		_companion.step(delta, false)
-	_action.visible = not current.prompt.is_empty()
+	_action.visible = not current.prompt.is_empty() and _player.controls_enabled
 	if _action.visible:
 		_action.text = "%s   %s" % [InputGlyphs.name_of(&"interact"), current.prompt]
-	if _player.global_position.y < -14 or Input.is_action_just_pressed(&"quick_load"):
-		_request(current.room_id)
+	_title_time -= delta
+	_title.modulate.a = clampf(_title_time, 0, 1)
+	_return.bottom = DEPTHS[space]
+	_splash()
+	var deep: float = 1.0 if space in DEEP and _player.global_position.y < 0.0 else 0.0
+	if not is_equal_approx(_blend, deep):
+		_blend = move_toward(_blend, deep, delta / 1.6)
+		_tint()
+	_show_near()
+	if Input.is_action_just_pressed(&"quick_load") and not checkpoint_path.is_empty():
+		_reloading = true
+		get_tree().reload_current_scene.call_deferred()
 
 
-func _request(id: int) -> void:
-	if _pending >= 0:
+# The space on the map the player has properly walked into. Standing in a doorway
+# changes nothing, so stopping or turning back there can't flip the save.
+func _find_space() -> void:
+	var at: Vector3 = _player.global_position
+	if _is_in(space, at, -OVER):
 		return
-	_pending = id
-	# The deferred reload may be several physics ticks away. Don't spend the
-	# first shower on a lift the player has already cancelled.
-	if _door:
-		_door.set_physics_process(false)
-	_change.call_deferred()
+	for key: String in PARTS:
+		if key != space and _is_in(key, at, 0.0):
+			if key == "falls" and not done(Door.DISTURBED):
+				continue
+			space = key
+			current = spaces[key]
+			current.arrived()
+			_save()
+			return
 
 
-func _change() -> void:
-	var id: int = _pending
-	_pending = -1
-	if id == 0:
-		_finished = true
-		_action.hide()
-		_title.modulate.a = 1
-		_title.text = "The Great Mooring"
-		_notice.show()
-		_notice.text = "The mill is running again.  ·  End of the greybox"
-		if not checkpoint_path.is_empty() and FileAccess.file_exists(checkpoint_path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(checkpoint_path))
-		return
-	_enter(id, current.previous if id == current.room_id else current.room_id)
+static func _is_in(key: String, at: Vector3, inset: float) -> bool:
+	for part: String in PARTS[key]:
+		var row: Array = Map.ROOMS[part]
+		var low: float = row[6]
+		var top: float = row[7]
+		var size: Vector2 = Space.half(part)
+		var local: Vector3 = Space.spot(part).affine_inverse() * at
+		if at.y < low - 1.0 or at.y > top + 0.5:
+			continue
+		if part in ["hall", "well"]:
+			if Vector2(local.x, local.z).length() < size.x - inset:
+				return true
+		elif absf(local.x) < size.x - inset and absf(local.z) < size.y - inset:
+			return true
+	return false
 
 
-func _enter(id: int, prior: int) -> void:
-	if _door:
-		_door.free()
-		_door = null
-	if current:
-		_companion.halt()
-		current.free()
-	_player.controls_enabled = true
-	_player.show()
-	_player.reset_motion()
-	(_player.camera_rig.get_node("Camera3D") as Camera3D).make_current()
-	if _neighbour:
-		_neighbour.free()
-		_neighbour = null
-	var linked: bool = id in [1, 2] and (not flags.has("separated") or flags.has("restored"))
-	current = _make_room(id, prior, linked)
-	if linked:
-		_neighbour = _make_room(3 - id, id, true)
-		_door = Door.new()
-		_door.name = "LiftDoor"
-		_door.position.z = 29.0
-		add_child(_door)
-	_show_title(id)
-	var start: Vector3 = current.to_global(current.spawn)
-	var aim: Vector3 = current.to_global(current.look)
-	_player.global_position = start
-	_player.face_towards(aim)
-	_player.camera_rig.look_along(aim - start)
-	_player.reset_physics_interpolation()
-	if current.follow:
-		_companion.join()
-		_clem.global_position = start + Vector3.LEFT
-		_clem.face_towards(aim)
-		_clem.reset_physics_interpolation()
-	else:
-		_clem.set_present(false)
-	current.arrived()
-	_save()
+func _show_near() -> void:
+	var from: String = space
+	var seen: Array = SEEN[from]
+	var riding_high: bool = hoist.is_aboard(_player) and _player.global_position.y > -1.0
+	for key: String in spaces:
+		var near: bool = key in seen
+		if key == "nest" and from == "mill":
+			near = _player.global_position.y < 3.0
+		elif key == "mill" and from == "nest":
+			near = _player.global_position.y > -8.0
+		if riding_high:
+			near = key in ["mill", "sluices", "crossing"]
+		spaces[key].visible = near
+	(spaces["chamber"].get_node(^"Shell") as Node3D).visible = from == "chamber"
 
 
-func _make_room(id: int, prior: int, linked: bool) -> Room:
-	var room: Room
-	if id == 2:
-		room = Mill.new()
-	else:
-		var path: String = "res://scenes/prototype/great_mooring/rooms/%s.tscn" % PATHS[id]
-		var scene: PackedScene = load(path) as PackedScene
-		room = scene.instantiate() as Room
-	room.room_id = id
-	room.previous = prior
-	room.player = _player
-	room.clem = _clem
-	room.flags = flags
-	var apart: bool = flags.has("separated") and not flags.has("restored")
-	var together: bool = id == 13 or (id <= 5 and not apart)
-	room.follow = together
-	room.travelled.connect(_request)
-	room.message_sent.connect(_say)
-	room.recorded.connect(_save)
-	room.linked_entrance = linked
-	if linked and id == 1:
-		# Mill bridge end (+27) meets the far end of the cave tunnel (-16).
-		room.position.z = 43.0
-	add_child(room)
-	return room
+# Deep water breaks a fall, slows the legs and throws up a ring.
+func _splash() -> void:
+	var feet: Vector3 = _player.global_position
+	var wet: bool = false
+	for one: Space in spaces.values():
+		wet = wet or one.visible and one.is_in_water(feet)
+	if wet and not _wet:
+		_player.reset_motion()
+		current.knock(preload("res://assets/audio/water/pot_dip.wav"), current.to_local(feet), 6.0, 0.6)
+	if wet != _wet:
+		_player.wade_factor = WADE if wet else 1.0
+	_wet = wet
 
 
-func _cross_threshold() -> void:
-	# Leave a margin at both ends so stopping or reversing inside never flips the save.
-	var z: float = _player.global_position.z
-	if current.room_id == 1 and z >= 27.0:
-		return
-	if current.room_id == 2 and z <= 31.0:
-		return
-	var old: Room = current
-	if old is Mill:
-		(old as Mill).release_view()
-	current = _neighbour
-	_neighbour = old
-	current.previous = old.room_id
-	_show_title(current.room_id)
-	# Cross on foot without applying the camera preset used for a fresh spawn.
-	if current is Mill:
-		(current as Mill).announce()
-	else:
-		current.arrived()
-	_save()
+func _tint() -> void:
+	for key: StringName in BLENDED:
+		var from: Variant = hall_air.get(key)
+		var to: Variant = deep_air.get(key)
+		_air.environment.set(key, lerp(from, to, _blend))
+	_air.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 
 
-func _show_title(id: int) -> void:
-	# Keep the words off the counterweight's studs, and off the chain and the twins.
-	_notice.position.y = 35.0 if id in [4, 13] else 174.0
-	_title.text = TITLES[id]
-	_title_time = 3.3
-	_remaining = 0
+func finish() -> void:
+	finished = true
 	_action.hide()
-	_notice.hide()
+	_title.modulate.a = 1
+	if not checkpoint_path.is_empty() and FileAccess.file_exists(checkpoint_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(checkpoint_path))
 
 
 func _save() -> void:
-	if checkpoint_path.is_empty():
+	if checkpoint_path.is_empty() or finished:
 		return
 	var save: ConfigFile = ConfigFile.new()
-	save.set_value("trial", "room", current.room_id)
-	save.set_value("trial", "previous", current.previous)
+	save.set_value("trial", "space", space)
 	save.set_value("trial", "solved", flags.keys())
 	if save.save(checkpoint_path) != OK:
-		_say("Could not save the room checkpoint.", 5)
+		push_warning("The mooring trial couldn't be saved")
 
 
-func _say(message: String, seconds: float) -> void:
-	_notice.text = message
-	_remaining = seconds
-	_notice.show()
+func _tell_story(flag: StringName, on: bool) -> void:
+	if on:
+		Game.dialogue.set_flag(flag)
+	elif Game.dialogue.is_set(flag):
+		Game.dialogue.clear(flag)
+
+
+func _draw_launcher() -> void:
+	for i: int in Toolbar.SLOT_COUNT:
+		if _player.toolbar.get_tool(i) == Grapple.TOOL:
+			_player.toolbar.select(i)
 
 
 func _caption(hud: CanvasLayer, y: float, size: int) -> Label:
@@ -249,7 +390,6 @@ func _caption(hud: CanvasLayer, y: float, size: int) -> Label:
 	label.add_theme_font_size_override(&"font_size", size)
 	label.add_theme_constant_override(&"outline_size", 4)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	label.offset_left = -222
 	label.offset_right = 222

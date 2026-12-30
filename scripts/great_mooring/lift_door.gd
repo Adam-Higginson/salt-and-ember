@@ -155,7 +155,7 @@ func offer(room: Room) -> void:
 			blend.watch(person)
 			if blend.body:
 				_blends.append(blend)
-	if not room.use(to_global(Vector3(0, 0, side * BAR)), "Lift door", 1.96):
+	if not room.use(room.to_local(to_global(Vector3(0, 0, side * BAR))), "Lift door", 1.96):
 		return
 	_room = room
 	_side = side

@@ -1,0 +1,419 @@
+extends "res://scripts/great_mooring/spaces/space.gd"
+## Mill Hall and the well under it: one tall room round one wheel. It stands half
+## turned, so the entrance is at local +Z. Heights are above the walkway.
+##
+## Positions on the machinery are given on the wheel: along its face (towards the
+## loft), up, and along its axle.
+
+const HALL: PackedScene = preload("res://scenes/prototype/great_mooring/rooms/02_mill_hall.tscn")
+const Wheel = preload("res://scripts/great_mooring/wheel.gd")
+const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
+const Deck = preload("res://scripts/great_mooring/walkway.gd")
+const WHEEL_YAW: float = -0.57
+const WHEEL: Vector3 = Vector3(-0.82, 3.66, 0.67)
+const LOW: float = -7.0
+const BED: float = -8.5
+const POOL_TOP: float = -7.35
+const FLOODED: float = -2.3
+## Which way each door lies, from the middle.
+const SLUICE_WAY: float = PI / 4
+const EAST_WAY: float = -1.8283
+const PIER_WAY: float = -1.0610
+const HOIST_WAY: float = 1.8138
+const CULVERT_WAY: float = -1.6325
+const STAIR_WAY: float = -2.1164
+
+## The cradle's arm turns on the wheel's axle, beside it. Turns are from its lowest.
+const ARM: float = 8.0
+const HANG: float = 2.7
+const LANE: float = 4.1
+const PACE: float = 0.4
+const LOW_STOP: float = 0.26
+const LOFT_STOP: float = 4.0
+const PAUSE: float = 4.5
+## On the wheel: the loft's middle, its ring, where you land and its lever.
+const LOFT: Vector3 = Vector3(15, 5.5, 3.2)
+const LOFT_RING: Vector3 = Vector3(13.2, 7.9, 3.2)
+const LOFT_LANDING: Vector3 = Vector3(14.5, 5.5, 3.2)
+const LOFT_LEVER: Vector3 = Vector3(16.3, 5.5, 3.2)
+const POOL: Vector2 = Vector2(11.5, 6.3)
+
+var hoist: Node3D
+var _wheel: Wheel
+var _pool: Sea
+var _east: StaticBody3D
+var _stair_bars: StaticBody3D
+var _rail: StaticBody3D
+var _grating: StaticBody3D
+var _stream: Node3D
+var _cradle: AnimatableBody3D
+var _cradle_ring: GoldRing
+var _arm: Node3D
+var _loft_ring: GoldRing
+var _loft_lever: Node3D
+var _turned: float = 0.0
+var _rest: float = 0.0
+var _lowering: bool = false
+var _clem_way: float = 0.0
+var _clem_goal: float = INF
+var _was_culvert: bool = false
+
+
+func build() -> void:
+	var hall: Node3D = HALL.instantiate() as Node3D
+	add_child(hall)
+	_wheel = hall.get_node(^"GreatWaterwheel") as Wheel
+	_pool = hall.get_node(^"Masonry/MillPool") as Sea
+	shell("to_sluices")
+	ring_wall(22.0, -3.8, 14.3, 1.6, 48, STONE, [
+		Vector4(0, 2.6, 0, 5.4), Vector4(SLUICE_WAY, 2.0, 0, 4.4),
+		Vector4(EAST_WAY, 2.0, 0, 4.4), Vector4(PIER_WAY, 1.6, 0, 3.9)])
+	# The ground round the well, and the hole the hoist comes up through.
+	ring_wall(19.2, -4.0, -3.5, 5.6, 48, DARK, [Vector4(HOIST_WAY, 1.8, -4.0, -3.5)])
+	ring_wall(16.8, BED - 0.5, -3.7, 0.6, 48, DARK, [
+		Vector4(CULVERT_WAY, 1.6, LOW, -4.0), Vector4(STAIR_WAY, 1.35, LOW, -4.0)])
+	_roof()
+	_well_floor()
+	_doors()
+	_cradle_works()
+	_loft()
+	_chain_tail()
+	block(Vector3(0, -0.25, 25.25), Vector3(9.4, 0.46, 4.5), STONE, Basis.IDENTITY, true)
+
+
+## From the wheel's own directions to this space's.
+static func on_wheel(at: Vector3) -> Vector3:
+	return Vector3(WHEEL.x, 0, WHEEL.z) + Basis(Vector3.UP, WHEEL_YAW) * at
+
+
+static func off_wheel(at: Vector3) -> Vector3:
+	return Basis(Vector3.UP, -WHEEL_YAW) * (at - Vector3(WHEEL.x, 0, WHEEL.z))
+
+
+static func on_walk(way: float, radius: float = Deck.RADIUS) -> Vector3:
+	return Vector3.BACK.rotated(Vector3.UP, way) * radius
+
+
+func _roof() -> void:
+	block(Vector3.UP * 16.0, Vector3(21, 0.5, 21), DARK)
+	for i: int in 24:
+		var axes: Basis = Basis(Vector3.UP, TAU * i / 24.0)
+		span(axes.z * 22.8 + Vector3.UP * 14.4, axes.z * 9.0 + Vector3.UP * 16.0, 6.1, 0.5, DARK)
+
+
+func _well_floor() -> void:
+	var axes: Basis = Basis(Vector3.UP, WHEEL_YAW)
+	# A round floor in strips along the wheel, round the pool under it. The strips
+	# end inside the round wall, clear of the passages beyond.
+	var centre: Vector3 = off_wheel(Vector3.ZERO)
+	var deep: float = (17.0 - POOL.y) / 5.0
+	for i: int in range(-5, 6):
+		if i == 0:
+			continue
+		var from: float = signf(i) * (POOL.y + deep * (absi(i) - 1))
+		var to: float = signf(i) * (POOL.y + deep * absi(i))
+		var edge: float = minf(absf(from - centre.z), absf(to - centre.z))
+		var reach: float = sqrt(maxf(0.0, 17.0 * 17.0 - edge * edge))
+		block(on_wheel(Vector3(centre.x, LOW - 0.9, (from + to) * 0.5)),
+				Vector3(reach * 2, 1.8, deep), STONE, axes, true)
+	for side: float in [-1.0, 1.0]:
+		var out: float = centre.x + side * 16.2
+		block(on_wheel(Vector3((side * POOL.x + out) * 0.5, LOW - 0.9, 0)),
+				Vector3(absf(out - side * POOL.x), 1.8, POOL.y * 2), STONE, axes, true)
+	block(on_wheel(Vector3(0, BED - 0.25, 0)), Vector3(POOL.x * 2, 0.5, POOL.y * 2), DARK, axes, true)
+	# The way up out of the water, by the black stair.
+	flight(on_wheel(Vector3(-11.6, LOW, 0)), on_wheel(Vector3(-8.2, BED, 0)), 5.0)
+	var frame: AABB = AABB(Vector3(-POOL.x, BED - 0.4, -POOL.y),
+			Vector3(POOL.x * 2, POOL_TOP - BED + 0.4, POOL.y * 2))
+	pools = [frame]
+	pool_frame = Transform3D(axes, on_wheel(Vector3.ZERO))
+	lamp(on_wheel(Vector3(-9, -3.4, 8.5)), Color("5fb7c4"), 15, 2.6)
+	lamp(on_wheel(Vector3(5, -3.4, -8.5)), Color("5fb7c4"), 15, 2.0)
+	for side: float in [-1.0, 1.0]:
+		_lamp(on_walk(STAIR_WAY + side * 0.14, 16.2) + Vector3.UP * (LOW + 2.4), 8)
+
+
+func _doors() -> void:
+	_east = _door_bars(EAST_WAY, 22.0, 0, 4.0, 4.4)
+	_grating = _door_bars(PIER_WAY, 22.0, 0, 3.2, 3.9)
+	_stair_bars = _door_bars(STAIR_WAY, 16.8, LOW, 2.7, 3.0)
+	# Chains that say which gate the wheel hauls, and which the loft does.
+	var above: Vector3 = on_walk(EAST_WAY, 21.0) + Vector3.UP * 5.4
+	span(on_walk(EAST_WAY, 21.0) + Vector3.UP * 4.4, above, 0.12, 0.12, GOLD)
+	span(above, WHEEL + Vector3.UP * 1.2, 0.1, 0.1, GOLD)
+	var hatch: Vector3 = on_walk(STAIR_WAY, 16.3) + Vector3.UP * -4.0
+	var high: Vector3 = Vector3(hatch.x, 9.4, hatch.z)
+	span(hatch, high, 0.1, 0.1, GOLD)
+	span(high, on_wheel(LOFT_LEVER) + Vector3.UP * 3.9, 0.08, 0.08, GOLD)
+	span(on_wheel(LOFT_LEVER) + Vector3.UP * 3.9, on_wheel(LOFT_LEVER) + Vector3.UP * 0.7,
+			0.08, 0.08, GOLD)
+	# The one gate in the walkway's inner rail.
+	var a: Vector3 = on_walk(TAU * Deck.GATE / Deck.COUNT, Deck.RADIUS - Deck.HALF)
+	var b: Vector3 = on_walk(TAU * (Deck.GATE + 1) / Deck.COUNT, Deck.RADIUS - Deck.HALF)
+	_rail = StaticBody3D.new()
+	_rail.transform = Transform3D(Basis.looking_at(b - a), (a + b) * 0.5)
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.14, 2, a.distance_to(b))
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = box
+	shape.position.y = 1.0
+	_rail.add_child(shape)
+	for h: float in [0.4, 0.95]:
+		chunk(_rail, Vector3.UP * h, Vector3(0.1, 0.1, a.distance_to(b)), GOLD)
+	add_child(_rail)
+
+
+func _door_bars(way: float, radius: float, low: float, wide: float, tall: float) -> StaticBody3D:
+	return bars(on_walk(way, radius) + Vector3.UP * low, Basis(Vector3.UP, way), wide, tall)
+
+
+func _cradle_works() -> void:
+	_arm = Node3D.new()
+	_arm.transform = Transform3D(Basis(Vector3.UP, WHEEL_YAW), WHEEL)
+	add_child(_arm)
+	for a: float in [LANE - 1.0, LANE + 0.95]:
+		chunk(_arm, Vector3(0, -3.0, a), Vector3(0.34, 11.0, 0.24), OAK)
+	chunk(_arm, Vector3(0, 2.7, LANE), Vector3(1.5, 1.3, 1.6), IRON)
+	drum(Vector3(0, -ARM, LANE), 0.09, 2.5, IRON, Vector3.BACK, _arm)
+	_cradle = float_deck(Vector3.ZERO, Vector3(3.4, 0.3, 2.3))
+	_cradle.basis = Basis(Vector3.UP, WHEEL_YAW)
+	for x: float in [-1.6, 1.6]:
+		for z: float in [-1.05, 1.05]:
+			var post: MeshInstance3D = piece(Vector3(0.09, 3.0, 0.09), IRON,
+					Vector3(x * 0.55, 1.4, z), _cradle)
+			post.rotation.z = signf(x) * 0.55
+	_cradle_ring = GoldRing.make(Vector3(0, 2.3, 0), Vector3.ZERO, Vector3.LEFT, 5.0) as GoldRing
+	_cradle.add_child(_cradle_ring)
+	_place_cradle()
+
+
+func _loft() -> void:
+	var axes: Basis = Basis(Vector3.UP, WHEEL_YAW)
+	block(on_wheel(LOFT + Vector3.DOWN * 0.21), Vector3(4.6, 0.42, 5), BOARD, axes, true)
+	for side: float in [-1.0, 1.0]:
+		var edge: Vector3 = on_wheel(LOFT + Vector3(0, 1.0, side * 2.45))
+		barrier(edge, Vector3(4.6, 2, 0.14), axes)
+		for h: float in [-0.05, -0.5]:
+			block(edge + Vector3.UP * h, Vector3(4.6, 0.12, 0.12), OAK, axes)
+		for x: float in [-2.2, 2.2]:
+			block(on_wheel(LOFT + Vector3(x, 4.7, side * 2.45)), Vector3(0.2, 9.6, 0.2), IRON, axes)
+	barrier(on_wheel(LOFT + Vector3(2.3, 1, 0)), Vector3(0.14, 2, 5), axes)
+	block(on_wheel(LOFT + Vector3(2.3, 0.95, 0)), Vector3(0.12, 0.12, 5), OAK, axes)
+	_loft_ring = GoldRing.make(on_wheel(LOFT_RING), on_wheel(LOFT_LANDING), -axes.x, 4.0) as GoldRing
+	add_child(_loft_ring)
+	span(on_wheel(LOFT_RING) + Vector3.UP * 0.6, on_wheel(LOFT_RING) + Vector3.UP * 7.4,
+			0.12, 0.12, IRON)
+	_loft_lever = lever(on_wheel(LOFT_LEVER))
+	_lamp(on_wheel(LOFT + Vector3(1.6, 2.4, -2.0)), 9)
+
+
+func _chain_tail() -> void:
+	var from: Vector3 = inside(Map.CHAIN_TOP)
+	var to: Vector3 = inside(Map.CHAIN_END)
+	var axis: Vector3 = (to - from).normalized()
+	var pitch: float = 3.9 * 0.82
+	var turn: Basis = Basis(Quaternion(Vector3.UP, axis))
+	for i: int in ceili(from.distance_to(to) / pitch):
+		var at: Vector3 = from + axis * pitch * i
+		if at.y > 16.5 or Vector2(at.x, at.z).length() > 23.5:
+			continue
+		var axes: Basis = turn * Basis(Vector3.UP, 0.44 + (PI / 2 if i % 2 else 0.0))
+		if not fit(MODEL_LINK, at, Vector3(2.62, 4.73, 0.85), axes):
+			for side: float in [-1.0, 1.0]:
+				block(at + axes.x * side * 0.9, Vector3(0.5, 4.0, 0.5), IRON, axes)
+				block(at + axes.y * side * 1.85, Vector3(2.2, 0.5, 0.5), IRON, axes)
+
+
+func restore() -> void:
+	_wheel.restored_preview = done("sluices")
+	_loft_ring.set_lit(true)
+	_was_culvert = done("culvert")
+	if done("sluices"):
+		slide_gate(_east, 4.2, 0.0)
+		_feed_wheel()
+		_drained()
+	else:
+		_cradle_ring.set_lit(false)
+	if done("loft"):
+		_open_below(0.0)
+		_loft_lever.rotation.x = 0.55
+	if not is_together() and done("culvert"):
+		_clem_way = _station()
+		_clem_goal = _clem_way
+		stand_clem(to_global(on_walk(_clem_way)), to_global(on_wheel(Vector3(0, LOW, 0))))
+
+
+## Whether the twins are side by side, or could be.
+func is_together() -> bool:
+	return not done("parted") or done("clem_back")
+
+
+## The tank is full: water down the flume, and the whole hall wakes.
+func start() -> void:
+	_feed_wheel()
+	_wheel.restored_preview = true
+	slide_gate(_east, 4.2, 7.0)
+	var sink: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sink.tween_property(_pool, "position:y", POOL_TOP, 11.0)
+	sink.tween_callback(_drained)
+
+
+# The pool that never drains, trimmed to the space under the wheel.
+func _drained() -> void:
+	var water: PlaneMesh = (_pool.mesh as PlaneMesh).duplicate() as PlaneMesh
+	water.size = POOL * 2
+	water.subdivide_width = 120
+	water.subdivide_depth = 66
+	_pool.mesh = water
+	_pool.transform = Transform3D(Basis(Vector3.UP, WHEEL_YAW),
+			Vector3(WHEEL.x, POOL_TOP, WHEEL.z))
+
+
+func _feed_wheel() -> void:
+	var stream: Color = Color("57c8df")
+	var from: Vector3 = Vector3(16.4, 13.9, 16.1)
+	var to: Vector3 = Vector3(5.1, 13.3, 4.6)
+	_stream = Node3D.new()
+	add_child(_stream)
+	var flat: MeshInstance3D = chunk(_stream, (from + to) * 0.5,
+			Vector3(2.2, 0.16, from.distance_to(to)), Color("17778d"))
+	flat.basis = Basis.looking_at((to - from).normalized())
+	var last: Vector3 = to
+	for i: int in range(1, 6):
+		var t: float = i / 5.0
+		var next: Vector3 = to + (to - from).slide(Vector3.UP).normalized() * t * 0.8 \
+				+ Vector3.DOWN * t * t * 2.0
+		var fall: MeshInstance3D = chunk(_stream, (last + next) * 0.5,
+				Vector3(2.0, 0.2, last.distance_to(next) + 0.05), stream)
+		fall.basis = Basis.looking_at((next - last).normalized())
+		last = next
+
+
+func _place_cradle() -> void:
+	var angle: float = -PI / 2 - _turned
+	_cradle.position = on_wheel(Vector3(ARM * cos(angle),
+			WHEEL.y + ARM * sin(angle) - HANG, LANE))
+	_arm.basis = Basis(Vector3.UP, WHEEL_YAW) * Basis(Vector3.BACK, -_turned)
+
+
+func is_aboard() -> bool:
+	var on: Vector3 = _cradle.to_local(player.global_position)
+	return absf(on.x) < 1.9 and absf(on.z) < 1.4 and on.y > -0.3 and on.y < 1.4
+
+
+func run(delta: float) -> void:
+	if done("sluices") and _stream == null:
+		start()
+	if done("sluices"):
+		_turn_cradle(delta)
+	if is_together() or not done("culvert"):
+		return
+	if not _was_culvert:
+		_was_culvert = true
+		_come_from_pier()
+	if not (hoist as Hoist).has_clem:
+		_keep_pace()
+
+
+func _turn_cradle(delta: float) -> void:
+	# It waits for a hook on its way, and for the rider it will take back down.
+	var hauling: bool = launcher != null and launcher.is_flying()
+	if _rest > 0.0:
+		_cradle_ring.set_lit(true)
+		if not hauling:
+			_rest -= delta
+		if _lowering and _turned > 3.0:
+			_rest = maxf(_rest, 0.1)
+			if is_aboard() and not hauling:
+				_rest = 0.0
+				_lowering = false
+		return
+	_cradle_ring.set_lit(false)
+	var before: float = _turned
+	_turned += delta * PACE
+	if before < LOW_STOP and _turned >= LOW_STOP:
+		_turned = LOW_STOP
+		_rest = PAUSE
+	elif _lowering and before < LOFT_STOP and _turned >= LOFT_STOP:
+		_turned = LOFT_STOP
+		_rest = 0.1
+	if _turned >= TAU:
+		_turned -= TAU
+	_place_cradle()
+
+
+# Out of the pier's passage on to the walkway, and the grating drops behind.
+func _come_from_pier() -> void:
+	slide_gate(_grating, 3.7, 0.5)
+	_clem_way = _station()
+	_clem_goal = _clem_way
+	var way: PackedVector3Array = [Vector3(24.6, 6, 73.0), Vector3(22.4, 6, 72),
+			Vector3(17.6, 6, 72), to_global(on_walk(PIER_WAY, 17.5))]
+	way.append_array(_round_walk(PIER_WAY, _clem_way))
+	send_clem(way, 4.6)
+	get_tree().create_timer(9.0, false, true).timeout.connect(slide_gate.bind(_grating, 0.0, 0.8))
+
+
+# Where on the walkway Clem ought to be to help.
+func _station() -> float:
+	if done("stair"):
+		return HOIST_WAY
+	if done("loft"):
+		return STAIR_WAY
+	if is_instance_valid(_cradle) and is_aboard():
+		return lerpf(CULVERT_WAY - 0.3, 1.0, clampf((_turned - 0.6) / 3.4, 0.0, 1.0))
+	if here().y > 3.0:
+		return 1.0
+	return CULVERT_WAY - 0.3
+
+
+# Shares the walkway with nobody, so the way round is always the open side: past
+# the entrance.
+func _round_walk(from: float, to: float) -> PackedVector3Array:
+	var points: PackedVector3Array = []
+	var count: int = maxi(1, ceili(absf(to - from) / 0.2))
+	for i: int in range(1, count + 1):
+		points.append(to_global(on_walk(lerpf(from, to, float(i) / count))))
+	return points
+
+
+func _keep_pace() -> void:
+	var walker: GroundWalker = clem.get_node(^"Walker") as GroundWalker
+	if walker.is_walking and _clem_goal == _clem_way:
+		return
+	if clem_got_there(_clem_view()):
+		return
+	var flat: Vector3 = to_local(clem.global_position)
+	var at: float = atan2(flat.x, flat.z)
+	var goal: float = _station()
+	if absf(goal - _clem_way) < 0.16:
+		if not walker.is_walking:
+			clem.face_towards(_clem_view())
+		return
+	_clem_way = goal
+	_clem_goal = INF
+	send_clem(_round_walk(at, goal), 5.0)
+
+
+func _clem_view() -> Vector3:
+	if done("loft") and not done("stair"):
+		return to_global(on_walk(STAIR_WAY, 17.0) + Vector3.UP * LOW)
+	return player.global_position
+
+
+func tick(_delta: float) -> void:
+	follow = is_together()
+	if done("loft") or here().y < 4.5:
+		return
+	if use(on_wheel(LOFT_LEVER) + Vector3(0, 0, 0), "Pull", 2.0):
+		throw_lever(_loft_lever)
+		knock(Grapple.MISS_SOUND, on_wheel(LOFT_LEVER), 0.0, 0.7)
+		_open_below(1.8)
+		mark("loft")
+		_lowering = true
+
+
+func _open_below(seconds: float) -> void:
+	slide_gate(_stair_bars, 2.9, seconds)
+	slide_gate(_rail, -1.15, seconds)
+	(_rail.get_child(0) as CollisionShape3D).set_deferred(&"disabled", true)

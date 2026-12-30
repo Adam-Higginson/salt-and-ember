@@ -1,0 +1,158 @@
+extends "res://scripts/great_mooring/spaces/space.gd"
+## Two spillways and two locked wheels. Standing on the brass plate frees them, so
+## one twin stands while the other turns. The right wheel moves both spillways.
+
+const PLATE: Vector3 = Vector3(0, 6, 1.2)
+const WHEELS: Array[Vector3] = [Vector3(-3, 6, -3.6), Vector3(3, 6, -3.6)]
+const SPILL: Array[Vector3] = [Vector3(-5.4, 6, -6.6), Vector3(5.4, 6, -6.6)]
+const TRAVEL: float = 3.6
+
+## Whether each spillway pours. The left starts shut.
+var pouring: Array[bool] = [false, true]
+var _leaves: Array[Node3D] = []
+var _falls: Array[MeshInstance3D] = []
+var _hands: Array[Node3D] = []
+var _pawls: Array[Node3D] = []
+var _sunk: MeshInstance3D
+var _clem_on: bool = false
+var _free: bool = false
+var _turning: float = 0.0
+
+
+func build() -> void:
+	shell("sluices")
+	_sunk = plate(PLATE)
+	lamp(PLATE + Vector3.UP * 3.4, GLOW, 7, 2.2)
+	# The head tank stands over the back wall.
+	block(Vector3(0, 13.2, -6.2), Vector3(15, 1.4, 2.6), END)
+	for i: int in 2:
+		var at: Vector3 = SPILL[i]
+		block(at + Vector3(0, -0.02, 6.4), Vector3(1.9, 0.08, 15), Color("17778d"))
+		_falls.append(chunk(self, at + Vector3.UP * 3.3, Vector3(2.2, 6.6, 0.4), COLD))
+		var leaf: Node3D = Node3D.new()
+		leaf.position = at + Vector3(0, 6.9, 0.1)
+		add_child(leaf)
+		if not fit(MODEL_SLUICE_LEAF, Vector3.ZERO, Vector3(2.7, 2.6, 0.4), Basis.IDENTITY, leaf):
+			chunk(leaf, Vector3.ZERO, Vector3(2.7, 2.6, 0.4), OAK)
+		_leaves.append(leaf)
+		for side: float in [-1.0, 1.0]:
+			block(at + Vector3(side * 1.5, 4.2, 0.1), Vector3(0.3, 8.4, 0.5), END)
+		_wheel(WHEELS[i])
+		# A brass cable from each wheel to what it moves.
+		var from: Vector3 = WHEELS[i] + Vector3(0, 1.2, -0.3)
+		var high: Vector3 = Vector3(from.x, 12.2, -6)
+		span(from, high, 0.06, 0.06, GOLD)
+		span(high, Vector3(at.x, 12.2, -6), 0.06, 0.06, GOLD)
+		if i == 1:
+			span(high, Vector3(SPILL[0].x, 12.2, -5.9), 0.06, 0.06, GOLD)
+	_lamp(Vector3(-1.9, 9.0, 7.1), 8)
+	_lamp(Vector3(1.9, 9.0, 7.1), 8)
+	_show(0.0)
+
+
+func _wheel(at: Vector3) -> void:
+	block(at + Vector3.UP * 0.5, Vector3(0.6, 1.0, 0.5), DARK, Basis.IDENTITY, true)
+	var hand: Node3D = Node3D.new()
+	hand.position = at + Vector3(0, 1.2, 0.3)
+	add_child(hand)
+	hoop(Vector3.ZERO, 0.52, 0.09, GOLD, Vector3.BACK, hand)
+	for i: int in 3:
+		var spoke: MeshInstance3D = chunk(hand, Vector3.ZERO, Vector3(0.96, 0.07, 0.07), IRON)
+		spoke.rotation.z = PI * i / 3.0
+	_hands.append(hand)
+	# The pawl that bites the wheel until the plate goes down.
+	var pawl: Node3D = Node3D.new()
+	pawl.position = at + Vector3(0, 1.95, 0.32)
+	add_child(pawl)
+	chunk(pawl, Vector3.DOWN * 0.16, Vector3(0.16, 0.4, 0.16), IRON)
+	_pawls.append(pawl)
+	# A brass strip in the floor from the plate to the wheel.
+	span(PLATE + Vector3.UP * 0.02, at + Vector3(0, 0.02, 0.3), 0.14, 0.03, GOLD)
+
+
+func restore() -> void:
+	if done("sluices"):
+		pouring = [false, false]
+		_show(0.0)
+
+
+func arrived() -> void:
+	_clem_on = false
+	follow = true
+
+
+func tick(delta: float) -> void:
+	if done("sluices"):
+		follow = true
+		_set_free(false)
+		return
+	var standing: bool = Vector2(here().x - PLATE.x, here().z - PLATE.z).length() < 1.0
+	if _clem_on:
+		clem_got_there(to_global(Vector3(0, 6, -4)))
+	var held: bool = _clem_on and not _bound
+	weigh(_sunk, PLATE, standing or held)
+	_set_free(standing or held)
+	_turning = maxf(0.0, _turning - delta)
+	if standing and not _clem_on and use(PLATE, "Call Clem"):
+		_clem_on = true
+		follow = false
+		send_clem([to_global(PLATE + Vector3(-1.0, 0, 0.6)), to_global(PLATE)])
+	for i: int in 2:
+		if not use(WHEELS[i] + Vector3.BACK * 0.6, "Turn", 1.9) or _turning > 0.0:
+			continue
+		if _free:
+			_turn(i)
+		else:
+			_rattle(i)
+
+
+func _set_free(free: bool) -> void:
+	if free == _free:
+		return
+	_free = free
+	for i: int in 2:
+		create_tween().tween_property(_pawls[i], "position:y",
+				WHEELS[i].y + (2.35 if free else 1.95), 0.18)
+	knock(Grapple.BITE_SOUND, PLATE, 2.0, 0.6 if free else 0.5)
+
+
+func _rattle(i: int) -> void:
+	_turning = 0.5
+	var shake: Tween = create_tween()
+	for turn: float in [0.09, -0.07, 0.05, 0.0]:
+		shake.tween_property(_hands[i], "rotation:z", turn, 0.06)
+	knock(Grapple.MISS_SOUND, WHEELS[i], -4.0, 1.5)
+	# They can see what it is that's holding it.
+	if not _clem_on:
+		clem.face_towards(to_global(PLATE))
+
+
+func _turn(i: int) -> void:
+	_turning = 1.3
+	create_tween().tween_property(_hands[i], "rotation:z", _hands[i].rotation.z - PI, 1.1) \
+			.set_trans(Tween.TRANS_SINE)
+	knock(Grapple.MISS_SOUND, WHEELS[i], -2.0, 0.7)
+	pouring[0] = not pouring[0]
+	if i == 1:
+		pouring[1] = not pouring[1]
+	_show(1.1)
+	if not pouring[0] and not pouring[1]:
+		_clem_on = false
+		follow = true
+		mark("sluices")
+
+
+func _show(seconds: float) -> void:
+	for i: int in 2:
+		var high: float = SPILL[i].y + 6.9 + (TRAVEL if pouring[i] else 0.0)
+		var thick: Vector3 = Vector3.ONE if pouring[i] else Vector3(1, 0.001, 1)
+		if seconds <= 0.0:
+			_leaves[i].position.y = high
+			_falls[i].scale = thick
+			_falls[i].visible = pouring[i]
+			continue
+		_falls[i].show()
+		var slide: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		slide.tween_property(_leaves[i], "position:y", high, seconds)
+		slide.tween_property(_falls[i], "scale", thick, seconds)
+		slide.chain().tween_callback(func() -> void: _falls[i].visible = pouring[i])

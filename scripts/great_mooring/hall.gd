@@ -5,62 +5,16 @@ extends "res://scripts/great_mooring/blockout.gd"
 
 const Portal = preload("res://scripts/great_mooring/route.gd")
 const MillPool = preload("res://scripts/great_mooring/mill_pool.gd")
-const FLUME: String = "res://assets/third_party/tripo/great_mooring/millflume.glb"
 const ARCADE: String = "res://assets/third_party/tripo/great_mooring/millbay.glb"
-const CLIFF: String = "res://assets/third_party/tripo/great_mooring/millcliff.glb"
 const UPPER_FLOOR: float = 6.55
-
-
-var open_entrance: bool = false
 
 
 func build() -> void:
 	MillPool.build(self)
-	for i: int in 32:
-		var axes: Basis = Basis(Vector3.UP, TAU * i / 32.0)
-		if i in [1, 31]:
-			var shift: float = 1.34 if i == 1 else -1.34
-			block(axes.z * 22 + axes.x * shift + Vector3.UP * 6,
-					Vector3(1.87, 32, 1.6), DARK, axes, true)
-		elif i != 0:
-			block(axes.z * 22.0 + Vector3.UP * 6, Vector3(4.55, 32, 1.6), DARK, axes, true)
-		else:
-			block(axes.z * 22.0 + Vector3.UP * 14, Vector3(4.55, 16, 1.6), DARK, axes)
-		if ResourceLoader.exists(CLIFF):
-			continue
-		# A faceted wall rising away from the parapet, clad in dark rock.
-		for j: int in 3:
-			var h: float = sin(3.8 * i + 4.3 * j)
-			var tilt: Basis = axes * Basis(Vector3.RIGHT, 0.21 * h)
-			var ledge: Vector3 = axes.z * (20.83 + h * 0.53) + Vector3.UP * (15.64 + h)
-			block(ledge + axes.x * (j - 1) * 1.5, Vector3(2.4, 7, 2.9), DARK, tilt)
-		if i % 3 == 1:
-			moss(axes.z * 19.6 + Vector3.UP * 14.3, 2.4, 1.64, axes.rotated(Vector3.UP, PI))
-	block(Vector3.UP * 23, Vector3(48, 1, 48), DARK)
-	if ResourceLoader.exists(CLIFF):
-		_overhang()
-	else:
-		_ceiling()
 	_arcade(false)
 	_arcade(true)
 	_entrance()
-	_routes()
 	_aqueduct()
-
-
-func _overhang() -> void:
-	# Irregular ledges break up the round masonry above the second storey.
-	for i: int in 16:
-		var angle: float = TAU * i / 16.0
-		var out: Vector3 = Vector3.BACK.rotated(Vector3.UP, angle)
-		var at: Vector3 = out * (19.8 + 0.73 * sin(i * 5.3))
-		at.y = 15.99 + 0.6 * cos(i * 1.83)
-		prop(CLIFF, at, Vector3.ONE * (11.7 + 1.1 * sin(i * 3.8)), angle + i * 1.37)
-	for i: int in 9:
-		var angle: float = TAU * i / 9.0
-		var at: Vector3 = Vector3.BACK.rotated(Vector3.UP, angle) * 10.7
-		at.y = 20.39 + sin(i * 2.5)
-		prop(CLIFF, at, Vector3.ONE * 11.9, angle + 0.8 * i)
 
 
 func _arcade(upper: bool) -> void:
@@ -89,7 +43,7 @@ func _arcade(upper: bool) -> void:
 		_railing(axes, lip, step)
 		if i % 4 == 2 or i % 7 == 1:
 			moss(lip + axes.x * 0.47, 1.72, 0.63, axes)
-		if not upper and i in [0, 1, 2, 7, 17, 23]:
+		if not upper and i in [0, 1, 3, 7, 17, 20, 23]:
 			continue
 		var bottom: float = floor_y if upper else -2.95
 		var height: float = crown - bottom - 0.33
@@ -178,107 +132,21 @@ func _entrance() -> void:
 		forged_ring(hook, 0.221, Vector3.BACK)
 		_lamp(Vector3(side * 4.28, 2.45, 22.6), 5.0)
 	block(Vector3(0, 5.9, 23.2), Vector3(11, 0.8, 8), END, Basis.IDENTITY, true)
-	if open_entrance:
-		for side: float in [-1, 1]:
-			block(Vector3(side * 3.5, 2.75, 27.1), Vector3(3, 5.5, 0.55), OAK, Basis.IDENTITY, true)
-		block(Vector3(0, 4.95, 27.1), Vector3(4, 1.38, 0.55), OAK, Basis.IDENTITY, true)
-		return
-	block(Vector3(0, 2.75, 27.1), Vector3(10, 5.5, 0.55), OAK, Basis.IDENTITY, true)
-	if not fit(MODEL_GATE, Vector3(0, 2.75, 26.77), Vector3(4.48, 5.5, 0.29), Basis(Vector3.UP, PI)):
-		for i: int in 13:
-			block(Vector3((i - 6) * 0.34, 2.73, 26.82), Vector3(0.33, 5.5, 0.09), END)
-		for h: float in [0.95, 3.12, 4.8]:
-			block(Vector3(0, h, 26.73), Vector3(4.4, 0.21, 0.13), IRON)
-			for i: int in 6:
-				block(Vector3((i - 2.5) * 0.72, h, 26.65), Vector3(0.07, 0.07, 0.05), GOLD)
-	forged_ring(Vector3(0, 1.88, 26.63), 0.24, Vector3.FORWARD)
-
-
-func _routes() -> void:
-	var lift: Basis = Basis(Vector3.UP, PI / 6)
-	barrier(lift.z * 19.86 + Vector3.UP * 2.45, Vector3(4.4, 5.0, 0.28), lift)
-	for s: float in [-1.0, 1.0]:
-		block(lift.z * 19.8 + lift.x * s * 2 + Vector3.UP, Vector3(0.42, 16, 0.42), IRON, lift)
-		var jib: Vector3 = lift.z * 19.6 + lift.x * s * 1.05 + Vector3.UP * 5.26
-		if not fit(MODEL_PULLEY, jib, Vector3(1.09, 1.32, 0.62), lift):
-			drum(jib, 0.54, 0.27, END, -lift.z)
-			drum(jib - lift.z * 0.15, 0.17, 0.12, GOLD, -lift.z)
-	if not fit(MODEL_GRILLE, lift.z * 19.8 + Vector3.UP * 1.6, Vector3(3.96, 3.2, 0.27), lift):
-		for i: int in 9:
-			block(lift.z * 19.8 + lift.x * (i - 4) * 0.44 + Vector3.UP * 1.6,
-					Vector3(0.13, 3.2, 0.13), IRON, lift)
-	for h: float in [0.24, 3.2, 5.0]:
-		block(lift.z * 19.8 + Vector3.UP * h, Vector3(4.4, 0.32, 0.44), END, lift)
-	_lamp(lift.z * 19.1 + Vector3.UP * 4.95, 5.0)
-	forged_ring(lift.z * 19.46 + Vector3.UP * 4.02, 0.51, lift.z)
+	for side: float in [-1, 1]:
+		block(Vector3(side * 3.5, 2.75, 27.1), Vector3(3, 5.5, 0.55), OAK, Basis.IDENTITY, true)
+	block(Vector3(0, 4.95, 27.1), Vector3(4, 1.38, 0.55), OAK, Basis.IDENTITY, true)
 
 
 func _aqueduct() -> void:
-	# Align the lip with the sluice stream and leave the wheel free underneath.
-	if prop(FLUME, Vector3(-10.38, 6.79, -1.50), Vector3.ONE * 21.9, -PI / 2.0):
-		return
-	block(Vector3(-10.5, 14.13, -1.5), Vector3(22, 0.42, 3.2), END)
+	# From the head tank over the sluices, through the wall, to the wheel's far side.
+	var from: Vector3 = Vector3(16.4, 13.3, 16.1)
+	var to: Vector3 = Vector3(5.1, 12.7, 4.6)
+	span(from, to, 2.6, 0.36, END)
+	var across: Vector3 = (to - from).cross(Vector3.UP).normalized()
 	for side: float in [-1.0, 1.0]:
-		for panel: int in 8:
-			var at: Vector3 = Vector3(-20.125 + panel * 2.75, 14.87, -1.5 + side * 1.53)
-			if fit(MODEL_BUCKET, at, Vector3(2.78, 1.27, 0.23)):
-				continue
-			block(at, Vector3(2.75, 1.27, 0.23), OAK)
-		block(Vector3(-10.5, 15.56, -1.5 + side * 1.53), Vector3(22, 0.13, 0.3), BOARD)
-	for i: int in 9:
-		var x: float = -20.5 + i * 2.55
-		block(Vector3(x, 13.8, -1.5), Vector3(0.36, 0.26, 3.85), END)
+		var edge: Vector3 = across * side * 1.25 + Vector3.UP * 0.5
+		span(from + edge, to + edge, 0.2, 1.0, OAK)
+	for t: float in [0.15, 0.5, 0.85]:
+		var at: Vector3 = from.lerp(to, t)
 		for side: float in [-1.0, 1.0]:
-			block(Vector3(x, 14.8, -1.5 + side * 1.68), Vector3(0.29, 1.85, 0.15), IRON)
-			for h: float in [14.17, 15.46]:
-				block(Vector3(x, h, -1.5 + side * 1.77), Vector3(0.09, 0.09, 0.05), GOLD)
-	for z: float in [-3, 0]:
-		if not fit(MODEL_SPOKE, Vector3(-10.3, 5.6, z), Vector3(0.93, 16.5, 0.93)):
-			block(Vector3(-10.3, 5.6, z), Vector3(0.83, 16.5, 0.82), END)
-		for h: float in [-0.52, 0.4, 1.26]:
-			block(Vector3(-10.3, h, z), Vector3(1.14, 0.21, 1.18), IRON)
-		for side: float in [-1.0, 1.0]:
-			span(Vector3(-10.3, 9.6, z), Vector3(-10.3 + side * 3, 13.79, z), 0.55, 0.54, OAK)
-		block(Vector3(-10.3, 13.4, z), Vector3(1.62, 0.58, 0.98), END)
-		moss(Vector3(-10.3, 0.49, z + 0.58), 1.16, 0.78)
-
-
-func _ceiling() -> void:
-	# Short teeth in the centre, deeper fractured shelves where roof meets wall.
-	var rock: SurfaceTool = SurfaceTool.new()
-	rock.begin(Mesh.PRIMITIVE_TRIANGLES)
-	rock.set_smooth_group(-1)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 12376
-	for i: int in 87:
-		var axis: Vector3 = Vector3.BACK.rotated(Vector3.UP, i * TAU / 87)
-		var top: Vector3 = axis * rng.randf_range(18.7, 20.7) + Vector3.UP * 22.65
-		_tooth(rock, rng, top, rng.randf_range(2.7, 4.9), rng.randf_range(7.0, 11.5))
-		for j: int in 3:
-			_tooth(rock, rng, top - axis * rng.randf_range(1, 3.4),
-					rng.randf_range(0.6, 1.3), rng.randf_range(6.0, 11.2))
-	for i: int in 220:
-		var axis: Vector3 = Vector3.BACK.rotated(Vector3.UP, rng.randf_range(0, TAU))
-		var top: Vector3 = axis * rng.randf_range(0, 17) + Vector3.UP * 22.65
-		_tooth(rock, rng, top, rng.randf_range(1.2, 3.1), rng.randf_range(1.2, 5.3))
-	rock.generate_normals()
-	rock.set_material(Finish.surface(Color("293848"), false))
-	var view: MeshInstance3D = MeshInstance3D.new()
-	view.mesh = rock.commit()
-	add_child(view)
-
-
-func _tooth(rock: SurfaceTool, rng: RandomNumberGenerator, top: Vector3,
-		radius: float, height: float) -> void:
-	var tip: Vector3 = top + Vector3.DOWN * height + Vector3.RIGHT * rng.randf_range(-0.6, 0.6)
-	var rim: PackedVector3Array = []
-	var edge: PackedVector3Array = []
-	for i: int in 6:
-		var spoke: Vector3 = Vector3.RIGHT.rotated(Vector3.DOWN, i * TAU / 6)
-		rim.append(top + spoke * radius * rng.randf_range(0.86, 1.2))
-		edge.append(top.lerp(tip, rng.randf_range(0.56, 0.83)) + spoke * radius * 0.52)
-	for i: int in 6:
-		var j: int = (i + 1) % 6
-		for point: Vector3 in [rim[i], edge[i], edge[j], rim[i], edge[j], rim[j],
-				edge[i], tip, edge[j]]:
-			rock.add_vertex(point)
+			block(at + across * side * 1.42 + Vector3.UP * 0.8, Vector3(0.14, 3.0, 0.14), IRON)

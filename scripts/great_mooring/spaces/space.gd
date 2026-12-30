@@ -1,0 +1,293 @@
+extends "res://scripts/great_mooring/roots/grotto.gd"
+## One space of the connected dungeon. The world is in island metres, as on the
+## map, and every space is always there: nothing loads as you walk.
+
+const Map = preload("res://scripts/great_mooring/map_data.gd")
+const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
+const Companion = preload("res://scripts/night/clem_follows.gd")
+const Room = preload("res://scripts/great_mooring/room.gd")
+const THICK: float = 0.5
+const DOOR_HEIGHT: float = 4.5
+
+var launcher: Grapple
+var companion: Companion
+## Water to land in, in island metres. The top of each box is the surface.
+var pools: Array[AABB] = []
+## How the pools lie in this space, for one that is turned to its room.
+var pool_frame: Transform3D = Transform3D.IDENTITY
+## Below this height in island metres, you are put back on the last safe floor.
+var fall_line: float = -INF
+var _bound: bool = false
+
+
+## Each physics tick, whether or not the player is here.
+func run(_delta: float) -> void:
+	pass
+
+
+## Set the finished things as they were left, without playing them again.
+func restore() -> void:
+	pass
+
+
+## From island metres to this space's own.
+func inside(at: Vector3) -> Vector3:
+	return transform.affine_inverse() * at
+
+
+static func spot(key: String) -> Transform3D:
+	var row: Array = Map.ROOMS[key]
+	var x: float = row[0]
+	var z: float = row[1]
+	var turn: float = row[4]
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), Vector3(x, 0, z))
+
+
+static func half(key: String) -> Vector2:
+	var row: Array = Map.ROOMS[key]
+	var x: float = row[2]
+	var z: float = row[3]
+	return Vector2(x, z)
+
+
+## Plain walls, floor and roof for a room on the map, open wherever it joins
+## another. [param clear] names faces to leave out: "e", "w", "s" or "n".
+func shell(key: String, tint: Color = STONE, floored: bool = true, clear: String = "",
+		roofed: bool = true) -> void:
+	var row: Array = Map.ROOMS[key]
+	var low: float = row[6]
+	var top: float = row[7]
+	var size: Vector2 = half(key)
+	var into: Transform3D = transform.affine_inverse() * spot(key)
+	if floored:
+		_slab(into, Vector3(0, low - THICK * 0.5, 0), Vector3(size.x * 2, THICK, size.y * 2), tint)
+	if roofed:
+		_slab(into, Vector3(0, top + THICK * 0.5, 0),
+				Vector3(size.x * 2 + 1, THICK, size.y * 2 + 1), DARK)
+	for face: int in 4:
+		if "ewsn"[face] in clear:
+			continue
+		var across: bool = face < 2
+		var away: float = 1.0 if face % 2 == 0 else -1.0
+		var reach: float = size.y if across else size.x
+		var out: float = ((size.x if across else size.y) + THICK * 0.5) * away
+		var gaps: Array[Vector4] = _openings(key, face)
+		if gaps.size() == 1 and gaps[0].y >= reach - 0.01:
+			continue
+		gaps.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.x < b.x)
+		var from: float = -reach
+		for gap: Vector4 in gaps:
+			_wall(into, across, out, from, gap.x - gap.y, low - THICK, top, tint)
+			_wall(into, across, out, gap.x - gap.y, gap.x + gap.y, low - THICK, gap.z, tint)
+			_wall(into, across, out, gap.x - gap.y, gap.x + gap.y, gap.w, top, tint)
+			from = gap.x + gap.y
+		_wall(into, across, out, from, reach, low - THICK, top, tint)
+
+
+# Each opening: middle along the wall, half its width, bottom and top.
+func _openings(key: String, face: int) -> Array[Vector4]:
+	var found: Array[Vector4] = []
+	var size: Vector2 = half(key)
+	var row: Array = Map.ROOMS[key]
+	var top: float = row[7]
+	for join: String in Map.JOINS:
+		var names: PackedStringArray = join.split("/")
+		if key not in names:
+			continue
+		var other: String = names[1] if names[0] == key else names[0]
+		var at: Vector3 = spot(key).affine_inverse() * Map.JOINS[join]
+		var across: bool = absf(absf(at.x) - size.x) < absf(absf(at.z) - size.y)
+		var mine: int = (0 if at.x > 0 else 1) if across else (2 if at.z > 0 else 3)
+		if mine != face:
+			continue
+		var wide: float = size.y if across else size.x
+		if other not in ["hall", "well"]:
+			var axis: Vector3 = spot(key).basis.z if across else spot(key).basis.x
+			var theirs: Vector2 = half(other)
+			var along: bool = absf(spot(other).basis.x.dot(axis)) > 0.7
+			wide = minf(wide, theirs.x if along else theirs.y)
+		if wide > 3.0:
+			wide = 1.6
+		var beyond: Array = Map.ROOMS[other]
+		var over: float = beyond[7]
+		found.append(Vector4(at.z if across else at.x, wide, at.y,
+				minf(minf(top, over), at.y + DOOR_HEIGHT)))
+	return found
+
+
+func _wall(into: Transform3D, across: bool, out: float, from: float, to: float,
+		low: float, top: float, tint: Color) -> void:
+	if to - from < 0.03 or top - low < THICK + 0.03 and top - low < 0.03:
+		return
+	var middle: float = (from + to) * 0.5
+	var at: Vector3 = Vector3(out, (low + top) * 0.5, middle) if across \
+			else Vector3(middle, (low + top) * 0.5, out)
+	var size: Vector3 = Vector3(THICK, top - low, to - from) if across \
+			else Vector3(to - from, top - low, THICK)
+	_slab(into, at, size, tint)
+
+
+func _slab(into: Transform3D, at: Vector3, size: Vector3, tint: Color) -> void:
+	block(into * at, size, tint, into.basis, true)
+
+
+## A solid block given by two opposite corners in island metres.
+func mass(a: Vector3, b: Vector3, tint: Color = STONE) -> void:
+	block(inside((a + b) * 0.5), (b - a).abs(), tint, basis.inverse(), true)
+
+
+## A flight of stairs. You walk on a smooth slope under the treads.
+func flight(a: Vector3, b: Vector3, width: float, tint: Color = STONE) -> void:
+	var level: Vector3 = (b - a).slide(Vector3.UP)
+	var slope: Basis = Basis.looking_at((b - a).normalized())
+	barrier((a + b) * 0.5 - slope.y * 0.2, Vector3(width, 0.4, a.distance_to(b)), slope)
+	var count: int = maxi(1, ceili(absf(b.y - a.y) / 0.27))
+	var base: float = minf(a.y, b.y) - 0.3
+	for i: int in count:
+		var at: Vector3 = a.lerp(b, (i + 0.5) / count)
+		var tall: float = at.y - base
+		block(Vector3(at.x, base + tall * 0.5, at.z), Vector3(width, tall, level.length() / count),
+				tint, Basis.looking_at(level.normalized()))
+
+
+## Walls or floor in a ring round this space's middle. Each opening is its angle,
+## half its width, its bottom and its top.
+func ring_wall(radius: float, low: float, top: float, deep: float, count: int, tint: Color,
+		openings: Array[Vector4] = []) -> void:
+	var wide: float = 2.0 * (radius + deep * 0.5) * tan(PI / count) + 0.04
+	for i: int in count:
+		var angle: float = TAU * i / count
+		var free: bool = true
+		for gap: Vector4 in openings:
+			if absf(angle_difference(angle, gap.x)) * radius < gap.y + wide * 0.5:
+				free = false
+		if free:
+			_ring_piece(angle, radius, 0, Vector3(wide, top - low, deep), low, tint)
+	for gap: Vector4 in openings:
+		for side: float in [-1.0, 1.0]:
+			_ring_piece(gap.x, radius, side * (gap.y + wide * 0.5),
+					Vector3(wide, top - low, deep), low, tint)
+		if gap.z > low + 0.05:
+			_ring_piece(gap.x, radius, 0, Vector3(gap.y * 2, gap.z - low, deep), low, tint)
+		if gap.w < top - 0.05:
+			_ring_piece(gap.x, radius, 0, Vector3(gap.y * 2, top - gap.w, deep), gap.w, tint)
+
+
+func _ring_piece(angle: float, radius: float, shift: float, size: Vector3, low: float,
+		tint: Color) -> void:
+	var axes: Basis = Basis(Vector3.UP, angle)
+	block(axes.z * radius + axes.x * shift + Vector3.UP * (low + size.y * 0.5), size, tint,
+			axes, true)
+
+
+## A barred gate that slides up into the wall.
+func bars(at: Vector3, axes: Basis, wide: float, tall: float) -> StaticBody3D:
+	var gate: StaticBody3D = StaticBody3D.new()
+	gate.transform = Transform3D(axes, at)
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(wide, tall, 0.3)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = box
+	shape.position.y = tall * 0.5
+	gate.add_child(shape)
+	var count: int = ceili(wide / 0.42)
+	for i: int in count + 1:
+		chunk(gate, Vector3((float(i) / count - 0.5) * (wide - 0.14), tall * 0.5, 0),
+				Vector3(0.12, tall, 0.12), IRON)
+	for h: float in [0.25, tall * 0.55, tall - 0.2]:
+		chunk(gate, Vector3(0, h, 0), Vector3(wide, 0.16, 0.18), IRON)
+	add_child(gate)
+	return gate
+
+
+## Slides [param gate] by [param height] from where it was built.
+func slide_gate(gate: StaticBody3D, height: float, seconds: float) -> void:
+	var rest: float = gate.get_meta(&"rest", gate.position.y)
+	gate.set_meta(&"rest", rest)
+	if seconds <= 0.0:
+		gate.position.y = rest + height
+		return
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
+			.tween_property(gate, "position:y", rest + height, seconds) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## A long handle on a stone block. Returns the part that swings.
+func lever(at: Vector3) -> Node3D:
+	block(at + Vector3.UP * 0.35, Vector3(0.7, 0.7, 0.7), DARK, Basis.IDENTITY, true)
+	var handle: Node3D = Node3D.new()
+	handle.position = at + Vector3.UP * 0.7
+	handle.rotation.x = -0.55
+	add_child(handle)
+	chunk(handle, Vector3.UP * 0.5, Vector3(0.12, 1.0, 0.12), IRON)
+	drum(Vector3.UP * 1.0, 0.09, 0.42, GOLD, Vector3.RIGHT, handle)
+	return handle
+
+
+func throw_lever(handle: Node3D, thrown: bool = true) -> void:
+	create_tween().tween_property(handle, "rotation:x", 0.55 if thrown else -0.55, 0.28) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A brass plate that sinks under whoever stands on it.
+func plate(at: Vector3) -> MeshInstance3D:
+	block(at + Vector3.UP * 0.01, Vector3(1.9, 0.05, 1.9), IRON)
+	return chunk(self, at + Vector3.UP * 0.09, Vector3(1.6, 0.12, 1.6), GOLD)
+
+
+func weigh(plate_view: MeshInstance3D, at: Vector3, down: bool) -> void:
+	plate_view.position.y = move_toward(plate_view.position.y, at.y + (0.0 if down else 0.09), 0.012)
+
+
+## Sends Clem along [param points], in island metres, at a run.
+func send_clem(points: PackedVector3Array, pace: float = 4.4) -> void:
+	companion.halt()
+	clem.set_present(true)
+	clem.directed = true
+	var walker: GroundWalker = clem.get_node(^"Walker") as GroundWalker
+	walker.follow_ground = false
+	walker.speed = pace
+	walker.walk_via(points)
+	(clem.get_node(^"Animator") as CrewAnimator).direct(&"Jog_Fwd", &"loop")
+	_bound = true
+
+
+## Whether Clem has just got there. Stands them still, looking at [param toward].
+func clem_got_there(toward: Vector3) -> bool:
+	if not _bound or (clem.get_node(^"Walker") as GroundWalker).is_walking:
+		return false
+	_bound = false
+	(clem.get_node(^"Animator") as CrewAnimator).release_pose()
+	clem.face_towards(toward)
+	return true
+
+
+func stand_clem(at: Vector3, toward: Vector3) -> void:
+	companion.halt()
+	_bound = false
+	clem.set_present(true)
+	clem.directed = true
+	(clem.get_node(^"Walker") as GroundWalker).follow_ground = false
+	(clem.get_node(^"Reach") as Interactable3D).enabled = false
+	clem.global_position = at
+	clem.reset_physics_interpolation()
+	clem.face_towards(toward)
+
+
+## One of the game's own sounds, once, at a place in this space.
+func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float = 1.0) -> void:
+	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	voice.stream = stream
+	voice.volume_db = volume
+	voice.pitch_scale = pitch
+	voice.unit_size = 12.0
+	voice.position = at
+	add_child(voice)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
+## Whether somebody whose feet are at [param world] is in deep water here.
+func is_in_water(world: Vector3) -> bool:
+	var at: Vector3 = pool_frame.affine_inverse() * to_local(world + Vector3.UP * 0.5)
+	return pools.any(func(pool: AABB) -> bool: return pool.has_point(at))

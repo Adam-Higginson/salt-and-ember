@@ -1,0 +1,200 @@
+extends "res://scripts/great_mooring/spaces/space.gd"
+## The hoist between the chain chamber and the hall. You ride it: nothing loads.
+
+const Mill = preload("res://scripts/great_mooring/spaces/mill.gd")
+const SHAFT: Vector3 = Vector3(-23, 0, 88)
+const TOP: float = 6.0
+## A little proud of the floor, so whoever steps on stands on the deck and not the stone.
+const FOOT: float = -8.93
+const PACE: float = 3.0
+## The call lever, by the shaft's foot.
+const CALL: Vector3 = Vector3(-25.6, -9, 89.4)
+const DOOR_TOP: float = -5.0
+## The way to it from the middle of the hall, in island terms.
+const WAY: float = Mill.HOIST_WAY + PI
+
+## Clem is waiting here, or on the way down.
+var has_clem: bool = false
+var _deck: AnimatableBody3D
+var _guard: Array[CollisionShape3D] = []
+var _grille: StaticBody3D
+var _call: Node3D
+var _goal: float = TOP
+# The deck itself reads back a tick late, because it moves with the physics.
+var _level: float = TOP
+var _shut: bool = true
+var _boarding: float = 0.0
+
+
+func build() -> void:
+	_deck = float_deck(Vector3(SHAFT.x, TOP, SHAFT.z), Vector3(2.9, 0.3, 2.9))
+	_rails(_deck, true)
+	# Closed walls through the rock, so the lit hall comes as a surprise.
+	for side: float in [-1.0, 1.0]:
+		mass(SHAFT + Vector3(side * 1.6, DOOR_TOP, -1.85), SHAFT + Vector3(side * 1.85, 2.5, 1.85), DARK)
+		mass(SHAFT + Vector3(-1.85, DOOR_TOP, side * 1.6), SHAFT + Vector3(1.85, 2.5, side * 1.85), DARK)
+		for back: float in [-1.0, 1.0]:
+			block(SHAFT + Vector3(side * 1.72, 0.7, back * 1.72), Vector3(0.24, 19.6, 0.24), IRON)
+	mass(SHAFT + Vector3(-1.6, -9.4, -1.6), SHAFT + Vector3(1.6, -9.3, 1.6), DARK)
+	block(SHAFT + Vector3.UP * 10.4, Vector3(3.8, 0.3, 3.8), IRON)
+	drum(SHAFT + Vector3.UP * 10.0, 0.5, 0.3, GOLD, Vector3.BACK)
+	# Rails at the top on the three sides with no way on.
+	for rail: Array in [[Vector3(-1.75, 0, 0), Vector3(0.14, 2, 3.5)],
+			[Vector3(0, 0, 1.75), Vector3(3.5, 2, 0.14)],
+			[Vector3(0, 0, -1.75), Vector3(3.5, 2, 0.14)]]:
+		var at: Vector3 = rail[0]
+		var size: Vector3 = rail[1]
+		barrier(SHAFT + at + Vector3.UP * (TOP + 1), size)
+		block(SHAFT + at + Vector3.UP * (TOP + 0.95), Vector3(size.x, 0.12, size.z), OAK)
+	var way: Basis = Basis(Vector3.UP, WAY)
+	var door: Vector3 = Mill.on_walk(WAY, 17.6)
+	_grille = bars(Vector3(-4, TOP, 83) + door, way, 4.0, 3.4)
+	_call = lever(CALL)
+	_lamp(SHAFT + Vector3(-2.2, FOOT + 2.5, 1.95), 8)
+	_lamp(SHAFT + Vector3(1.45, TOP + 2.6, -1.5), 8)
+
+
+# Low rails round the deck that hold the riders in while it moves.
+func _rails(deck_body: AnimatableBody3D, solid_when_moving: bool) -> void:
+	for i: int in 4:
+		var axes: Basis = Basis(Vector3.UP, PI * 0.5 * i)
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(2.9, 2.4, 0.1)
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		shape.shape = box
+		shape.transform = Transform3D(axes, axes.z * 1.42 + Vector3.UP * 1.2)
+		shape.disabled = solid_when_moving
+		deck_body.add_child(shape)
+		_guard.append(shape)
+
+
+func restore() -> void:
+	var low: bool = done("clem_back") or done("chain")
+	_goal = FOOT if low else TOP
+	_level = _goal
+	_deck.position.y = _level
+	has_clem = false
+	_set_grille(not low and done("chain"), 0.0)
+
+
+func is_moving() -> bool:
+	return not is_equal_approx(_level, _goal)
+
+
+func is_boarding() -> bool:
+	return _boarding > 0.0
+
+
+func is_aboard(body: Node3D) -> bool:
+	var on: Vector3 = body.global_position - _deck.global_position
+	return absf(on.x) < 1.4 and absf(on.z) < 1.4 and on.y > -0.4 and on.y < 1.5
+
+
+func run(delta: float) -> void:
+	# Clem waits by the grille until the player's stair is behind them.
+	if done("stair") and not done("clem_back") and not has_clem:
+		if clem.global_position.distance_to(_gate_side()) < 2.0 \
+				and not (clem.get_node(^"Walker") as GroundWalker).is_walking:
+			has_clem = true
+			_set_grille(true, 0.6)
+			send_clem([SHAFT + Vector3.UP * TOP], 2.6)
+	if has_clem and _bound and clem_got_there(CALL):
+		_set_grille(false, 0.6)
+	if _boarding > 0.0:
+		_board(delta)
+	if not is_moving():
+		return
+	_level = move_toward(_level, _goal, PACE * delta)
+	_deck.position.y = _level
+	if has_clem or is_aboard(clem) and done("clem_back"):
+		clem.global_position = Vector3(clem.global_position.x, _level,
+				clem.global_position.z)
+	if not is_moving():
+		_arrive()
+
+
+func _gate_side() -> Vector3:
+	return Vector3(-4, TOP, 83) + Mill.on_walk(WAY)
+
+
+func _arrive() -> void:
+	for shape: CollisionShape3D in _guard:
+		shape.set_deferred(&"disabled", true)
+	knock(Grapple.MISS_SOUND, _deck.position, 0.0, 0.6)
+	if _goal == TOP:
+		_set_grille(true, 0.7)
+	if has_clem:
+		has_clem = false
+		_bound = false
+		mark("clem_back")
+	if done("clem_back"):
+		companion.join()
+
+
+func _set_grille(open: bool, seconds: float) -> void:
+	_shut = not open
+	slide_gate(_grille, 3.2 if open else 0.0, seconds)
+
+
+## The lever and the deck, for whoever is near. [param room] is where they stand.
+func offer(room: Node3D) -> void:
+	var space: Room = room as Room
+	if is_moving() or _boarding > 0.0:
+		return
+	var low: bool = is_equal_approx(_goal, FOOT)
+	if not done("clem_back"):
+		if done("nest") and _is_call_pressed(space) and has_clem and not _bound:
+			_move(FOOT)
+		elif _shut and player.global_position.y > 4.0 \
+				and space.use(space.to_local(_gate_side() + Vector3.UP * 0.02), "Open", 2.2):
+			_rattle()
+		return
+	if is_aboard(player):
+		if done("chain") and space.use(space.to_local(player.global_position),
+				"Ride up" if low else "Ride down"):
+			_boarding = 2.5
+			if space.follow:
+				send_clem([SHAFT + Vector3(0.7, _level, 0.6)], 3.6)
+	elif not low and _is_call_pressed(space):
+		_move(FOOT)
+	elif low and _shut and done("chain") and player.global_position.y > 4.0 \
+			and space.use(space.to_local(_gate_side()), "Call", 2.2):
+		_move(TOP)
+
+
+# The other half has a moment to step on. Nobody is ever left behind.
+func _board(delta: float) -> void:
+	_boarding -= delta
+	if not is_aboard(player):
+		_boarding = 0.0
+		_bound = false
+		companion.join()
+		return
+	if clem_got_there(player.global_position) or is_aboard(clem) and not _bound or _boarding <= 0.0:
+		_boarding = 0.0
+		if not is_aboard(clem):
+			stand_clem(SHAFT + Vector3(0.7, _level, 0.6), player.global_position)
+		companion.halt()
+		_move(TOP if is_equal_approx(_goal, FOOT) else FOOT)
+
+
+func _is_call_pressed(space: Room) -> bool:
+	return space.use(space.to_local(CALL + Vector3.UP * 0.02), "Pull")
+
+
+func _move(goal: float) -> void:
+	_goal = goal
+	throw_lever(_call, goal == FOOT)
+	knock(Grapple.CHAIN_SOUND, _deck.position, 0.0, 0.7)
+	if goal == FOOT:
+		_set_grille(false, 0.5)
+	for shape: CollisionShape3D in _guard:
+		shape.set_deferred(&"disabled", false)
+
+
+func _rattle() -> void:
+	var rest: float = _grille.position.x
+	var shake: Tween = create_tween()
+	for step: float in [0.05, -0.04, 0.03, 0.0]:
+		shake.tween_property(_grille, "position:x", rest + step, 0.05)
+	knock(Grapple.MISS_SOUND, _grille.position, -3.0, 1.3)

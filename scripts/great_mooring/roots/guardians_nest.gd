@@ -1,11 +1,18 @@
-extends "res://scripts/great_mooring/roots/grotto.gd"
-## The Maw. Its teeth are a portcullis. Bait draws a jet into the copper bowl,
-## or two side channels can drain the pressure holding the teeth down.
+extends "res://scripts/great_mooring/spaces/space.gd"
+## The black stair, the Maw and the passage behind it. Its teeth are a portcullis.
+## Bait draws a jet into the copper bowl, or two gold rings haul the spillways open
+## and drain the pressure holding the teeth down.
+##
+## The nest is turned a quarter round on the map: its front is east, so here the
+## Maw is at local -Z.
 
 const NET: Vector3 = Vector3(-5, 0, 8)
 const PAN: Vector3 = Vector3(-8, 0, 2)
-const DOOR: Vector3 = Vector3(0, 0, -11)
-const RINGS: Array[Vector3] = [Vector3(8, 0, 2), Vector3(4, 0, 6)]
+const HOOKS: Array[Vector3] = [Vector3(9, 3.1, -0.5), Vector3(4.9, 3.1, -0.5)]
+const PLATES: Array[Vector3] = [Vector3(9, 0, 1.4), Vector3(4.9, 0, 1.4)]
+## Where the foot of the stair comes in, and the passage behind the teeth.
+const WAY_IN: Vector3 = Vector3(4.5, 0, 11.6)
+const WAY_OUT: Vector3 = Vector3(8.8, 0, -11.5)
 const SPOUT: Vector3 = Vector3(0, 4.4, -0.4)
 const RADIUS: float = 1.95
 const TELL: float = 1.6
@@ -25,39 +32,55 @@ var _impact: Vector3
 var _cool: float = 1.1
 var _warning: float = 0.0
 var _splash: float = 0.0
-var _tripped: bool = false
+var _rings: Array[GoldRing] = []
 
 
 func build() -> void:
-	follow = false
-	grotto(15, 15, -0.37)
+	shell("stair", DARK, true, "wn")
+	shell("nest", DARK)
+	shell("root_way", DARK)
+	_stair()
+	block(Vector3.UP * -0.43, Vector3(21, 0.12, 26), SEA)
 	landing(Vector3(0, -0.5, 7), Vector3(21, 1, 12), STONE)
 	landing(Vector3(0, -0.5, -5), Vector3(4.3, 1, 12), SLATE)
-	landing(Vector3(0, -0.5, -12), Vector3(11, 1, 4), STONE)
+	landing(Vector3(2.5, -0.5, -11.5), Vector3(16, 1, 3), STONE)
 	for s: float in [-1.0, 1.0]:
-		barrier(Vector3(s * 2, 0.5, -6), Vector3(0.25, 1.0, 8))
+		barrier(Vector3(s * 2, 1, -5.7), Vector3(0.25, 2.0, 8.6))
+		# The rock either side of the teeth. Nobody goes round.
+		barrier(Vector3(s * 6.85, 5.5, -1.45), Vector3(7.3, 11, 0.5))
 		var handrail: Vector3 = Vector3(s * 2, 0.5, -6)
 		if not fit(MODEL_RAIL, handrail, Vector3(8, 1, 0.25), Basis(Vector3.UP, PI / 2)):
 			for i: int in 4:
 				var post: Vector3 = Vector3(s * 2, 0.49, -9.87 + i * 2.58)
 				block(post, Vector3(0.25, 0.98, 0.25), SLATE)
-				block(post + Vector3.UP * 0.44, Vector3(0.27, 0.09, 0.27), PATINA)
 			block(Vector3(s * 2, 0.82, -6), Vector3(0.14, 0.12, 8), END)
-		for i: int in 9:
-			block(Vector3(s * 2, 0.045, -9.5 + i * 1.22), Vector3(0.25, 0.1, 1.2), STONE)
-		pile(Vector3(9 * s, 0.75, 7), Vector3(0.33, 1.55, 0.33))
-		_lamp(Vector3(9 * s, 2, 7), 7)
+		_lamp(Vector3(9 * s, 2, 12.4), 7)
 	lamp(Vector3(0, 3.8, 5.8), Color("ffb76e"), 9, 3.2)
-	arch(DOOR)
+	lamp(WAY_OUT + Vector3(-1, 3, 0), Color("ffb76e"), 7, 1.4)
 	_feeding_bowl()
 	_spillways()
 	_maw()
 	_pressure()
-	if done("guardian"):
+
+
+# From the well's floor down to the nest, with something moving at the bottom.
+func _stair() -> void:
+	mass(Vector3(9.6, -1.4, 91), Vector3(12.8, -1, 93.5), DARK)
+	flight(inside(Vector3(11.2, -1, 93.5)), inside(Vector3(11.2, -9, 103.9)), 3.2, SLATE)
+	# Walls that meet the round wall of the well at its door.
+	mass(Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 104.3), DARK)
+	mass(Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5), DARK)
+	mass(Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91), DARK)
+	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 1.5)
+
+
+func restore() -> void:
+	if done("nest"):
 		_teeth.position.y = 4.2
-		_teeth.collision_layer = 0
 		for eye: MeshInstance3D in _eyes:
 			eye.hide()
+	for i: int in 2:
+		_rings[i].set_lit(not done("nest"))
 
 
 func _feeding_bowl() -> void:
@@ -102,22 +125,18 @@ func _feeding_bowl() -> void:
 
 func _spillways() -> void:
 	for i: int in 2:
-		var handle: Vector3 = Vector3(9 - 5 * i, 3, -1.7)
-		_shaft(handle + Vector3.UP * 1.5, Vector3(1.45, 10, 1.5), DARK)
-		block(handle + Vector3(0, 0.53, 0.9), Vector3(0.43, 0.74, 0.28), PATINA)
-		block(handle + Vector3(0, 0.59, 1.06), Vector3(0.23, 0.23, 0.14), GOLD)
-		hoop(handle + Vector3.BACK * 1.12, 0.65, 0.152, GOLD, Vector3.BACK)
-		block(RINGS[i], Vector3(1.86, 0.064, 1.86), IRON)
-		# The low side of the casting must clear the iron backing all around.
-		var plate: Vector3 = RINGS[i] + Vector3.UP * 0.072
-		if not fit(MODEL_PLATE, plate, Vector3(1.8, 0.09, 1.8)):
-			block(RINGS[i], Vector3(1.8, 0.076, 1.8), GOLD)
-			for sx: float in [-0.75, 0.75]:
-				for sz: float in [-0.75, 0.75]:
-					drum(RINGS[i] + Vector3(sx, 0.04, sz), 0.075, 0.03, PATINA)
-		lamp(handle + Vector3.BACK * 2, Color("f6bc78"), 6, 1.9)
-		var water: MeshInstance3D = chunk(self, handle + Vector3.DOWN * 2.3,
-				Vector3(1.65, 5.1, 1.6), COLD)
+		var hook: Vector3 = HOOKS[i]
+		_shaft(hook + Vector3(0, 1.4, -1.0), Vector3(1.45, 10, 1.5), DARK)
+		block(hook + Vector3(0, 0.75, -0.1), Vector3(0.12, 1.0, 0.12), IRON)
+		var ring: GoldRing = GoldRing.make(hook, PLATES[i], Vector3.BACK, 5.0) as GoldRing
+		add_child(ring)
+		_rings.append(ring)
+		block(PLATES[i], Vector3(1.86, 0.064, 1.86), IRON)
+		var plate_at: Vector3 = PLATES[i] + Vector3.UP * 0.072
+		if not fit(MODEL_PLATE, plate_at, Vector3(1.8, 0.09, 1.8)):
+			block(PLATES[i], Vector3(1.8, 0.076, 1.8), GOLD)
+		var water: MeshInstance3D = chunk(self, hook + Vector3(0, -2.3, -0.7),
+				Vector3(1.65, 5.1, 1.0), COLD)
 		water.visible = done("sluice%d" % i)
 		_sluices.append(water)
 
@@ -251,69 +270,41 @@ func _pressure() -> void:
 
 
 func arrived() -> void:
-	if not done("guardian"):
-		if done("clawshot"):
-			equip()
-			claw.bit.connect(_unseal)
-		if done("fed"):
-			_aim(PAN)
-		elif done("fish"):
-			say("You still have the sprats. The empty dish is streaked with scales.", 5)
-		else:
-			say("Something stirs behind the stone jaws. Mind the spray.", 5)
+	if done("fed") and not done("nest"):
+		_aim(PAN)
 
 
 func tick(delta: float) -> void:
-	if rescue(-1.1):
+	if done("loft") and here().y < 5.5:
+		mark("stair")
+	follow = done("clem_back")
+	var in_nest: bool = here().y < 1.0 and here().z < 12.9
+	if done("nest") or not in_nest and _warning <= 0.0 and _splash <= 0.0:
 		return
 	_pulse(delta)
-	if done("guardian"):
-		if use(DOOR, "Follow the sound of the chain", 2.8):
-			go(13)
-		return
 	if done("fed") or player.is_stumbling():
 		return
-	if not done("fish") and use(NET, "Take a handful of sprats"):
+	if not done("fish") and use(NET, "Take"):
 		mark("fish")
 		_bait.hide()
-		say("The eyes follow the sprats. ThereÃ¢â‚¬â„¢s a dish by the water.")
-	if use(PAN, "Bait the feeding dish" if done("fish") else "Inspect the dish"):
-		if done("fish"):
-			_bait.position = PAN + Vector3.UP * 0.62
-			_bait.show()
-			mark("fed")
-			_aim(PAN)
-			say("The dish is in its sights. Stand clear!", TELL)
-		else:
-			say("The dish is full of fish bones.")
-	if claw == null or claw.state != Grapple.State.READY:
-		return
-	var shot: int = _spillway_target()
-	if shot >= 0:
-		var hook: Vector3 = Vector3(9 - 5 * shot, 3, -0.7)
-		if sight(hook, "Hook the spillway") and fire(hook):
-			_shot = shot
+	if done("fish") and use(PAN, "Put down"):
+		_bait.position = PAN + Vector3.UP * 0.62
+		_bait.show()
+		mark("fed")
+		_aim(PAN)
 
 
-func _spillway_target() -> int:
-	var best: float = 0.92
-	var target: int = -1
+## The hook has bitten. If it was a spillway's ring, it hauls the spillway open.
+func hooked(caught: HookCatch) -> void:
 	for i: int in 2:
-		if _sluices[i].visible:
+		if done("nest") or done("fed") or _sluices[i].visible:
 			continue
-		if near(RINGS[i], 2.15):
-			return i
-		# Beyond the brass pads the shot is free. Stay clear of the stone cheek.
-		if player.position.x < 1.0:
-			continue
-		var hook: Vector3 = Vector3(9 - 5 * i, 3, -0.7)
-		if player.position.distance_to(hook) > 10.5:
-			continue
-		var score: float = alignment(hook)
-		if score > best:
-			best = score
-			target = i
-	return target
+		if to_local(caught.point).distance_to(HOOKS[i]) < 1.2:
+			_sluices[i].show()
+			knock(Grapple.MISS_SOUND, HOOKS[i], 0.0, 0.6)
+			mark("sluice%d" % i)
+			if _sluices[1 - i].visible:
+				_clear()
 
 
 func _aim(at: Vector3) -> void:
@@ -339,7 +330,7 @@ func _pulse(delta: float) -> void:
 			_pool.hide()
 			_jet.hide()
 		return
-	if done("guardian"):
+	if done("nest"):
 		return
 	if _warning > 0:
 		_warning = maxf(0, _warning - delta)
@@ -350,11 +341,9 @@ func _pulse(delta: float) -> void:
 		return
 	_cool = maxf(0, _cool - delta)
 	var heard: bool = done("fish") or done("sluice1") or done("sluice0")
-	if _cool == 0 and (player.position.z < 6.5 or heard):
-		_aim(player.position)
-		if not _tripped:
-			_tripped = true
-			say("The bright circle marks the next blast. Move!", TELL)
+	# It waits for a hook to finish: nobody can dodge on the end of a chain.
+	if _cool == 0 and player.controls_enabled and (here().z < 6.5 or heard):
+		_aim(here())
 
 
 func _blast() -> void:
@@ -365,31 +354,22 @@ func _blast() -> void:
 	_pool.show()
 	_splash = BURST
 	_cool = 1.05 if done("sluice0") or done("sluice1") else 1.85
-	if player.position.distance_to(_impact) <= RADIUS:
+	if here().distance_to(_impact) <= RADIUS and player.controls_enabled:
 		player.camera_rig.shake(0.09, Vector3.UP)
-		player.knock_back(Vector3.BACK * 10.0, 0.24)
+		player.knock_back(global_basis * Vector3.BACK * 10.0, 0.24)
 	if done("fed"):
 		_clear()
 
 
-func _unseal(_caught: HookCatch) -> void:
-	if _shot < 0 or done("guardian") or done("fed"):
-		return
-	_sluices[_shot].show()
-	mark("sluice%d" % _shot)
-	if _sluices[1 - _shot].visible:
-		_clear()
-	else:
-		say("The jets come faster. The second spillway is still shut.")
-	_shot = -1
-
-
 func _clear() -> void:
-	mark("guardian")
+	mark("nest")
 	_tell.hide()
 	_beam.hide()
 	for eye: MeshInstance3D in _eyes:
 		eye.hide()
-	var opening: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	for ring: GoldRing in _rings:
+		ring.set_lit(false)
+	var opening: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
+			.set_trans(Tween.TRANS_SINE)
 	opening.tween_property(_teeth, "position:y", 4.2, LIFT_TIME)
-	say("The pressure falls. The teeth draw back.")
+	knock(Grapple.CHAIN_SOUND, SPOUT, 2.0, 0.5)

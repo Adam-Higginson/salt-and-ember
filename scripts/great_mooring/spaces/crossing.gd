@@ -1,0 +1,199 @@
+extends "res://scripts/great_mooring/spaces/space.gd"
+## The bridge that parts the twins, and the pool below it where the clawshot is.
+
+const CHEST: PackedScene = preload("res://scenes/prototype/props/treasure_chest.tscn")
+const TOOL: HandTool = preload("res://data/tools/chain_launchers.tres")
+const CHEST_FLAG: StringName = &"home_opened_mooring_chest"
+const OWNED: StringName = &"has_chain_launchers"
+const HEAD: Vector3 = Vector3(25.25, 6, 85.5)
+const TAIL: Vector3 = Vector3(25.25, 6, 75.5)
+const PIER: Vector3 = Vector3(25.4, 6, 74.4)
+const STAMP: Vector3 = Vector3(27.4, 6, 73.6)
+const LIT_DOOR: Vector3 = Vector3(22.6, 6, 72)
+const LEDGE: Vector3 = Vector3(23.4, -1, 84)
+const SURFACE: float = -3.05
+
+var chest: TreasureChest
+var _planks: Array[StaticBody3D] = []
+var _head_chain: StaticBody3D
+var _gate: StaticBody3D
+var _plate: MeshInstance3D
+var _ring: Grip
+var _stage: int = 0
+var _wait: float = 0.0
+
+
+func build() -> void:
+	shell("crossing", STONE, false)
+	shell("to_crossing")
+	shell("pier_way")
+	shell("culvert", DARK)
+	mass(Vector3(22, -4.9, 69), Vector3(37, -4.4, 93), DARK)
+	# The near ledge juts out over the pool. The far one is a solid pier.
+	mass(Vector3(22, 5.4, 85.5), Vector3(28.5, 6, 93))
+	mass(Vector3(22, -4.4, 69), Vector3(29, 6, 75.5))
+	for x: Vector2 in [Vector2(22, 24.1), Vector2(26.4, 28.5)]:
+		_parapet(Vector3(x.x, 6, 85.6), Vector3(x.y, 6, 85.6))
+	for x: Vector2 in [Vector2(22, 24.1), Vector2(26.4, 29)]:
+		_parapet(Vector3(x.x, 6, 75.4), Vector3(x.y, 6, 75.4))
+	_parapet(Vector3(28.4, 6, 85.5), Vector3(28.4, 6, 93))
+	_parapet(Vector3(28.9, 6, 69), Vector3(28.9, 6, 75.5))
+	_bridge()
+	# The bank, and the slope up to it from deep water.
+	mass(Vector3(29.5, -4.4, 83), Vector3(37, -2.6, 93))
+	flight(Vector3(33.25, -2.6, 83.1), Vector3(33.25, -4.4, 78.9), 7.4)
+	mass(Vector3(25, -4.4, 82), Vector3(29.5, -3.25, 87.5))
+	mass(Vector3(22, -4.4, 81.5), Vector3(25, -1, 86.5))
+	block(Vector3(29.5, SURFACE - 0.03, 84.25), Vector3(15, 0.06, 17.5), Color("17778d"))
+	pools = [AABB(Vector3(22, -4.6, 75.5), Vector3(15, SURFACE + 4.6, 17.5))]
+	_gate = bars(Vector3(22.05, -1, 84), Basis(Vector3.UP, PI / 2), 3.4, 3.0)
+	_ring = GoldRing.make(Vector3(23.5, 1.6, 84), LEDGE, Vector3.RIGHT, 5.0)
+	add_child(_ring)
+	_plate = plate(STAMP)
+	# A chain over the wall ties the plate to the culvert's gate.
+	span(STAMP + Vector3(0, 0.05, 0), Vector3(22.1, 6.05, 73.6), 0.12, 0.04, GOLD)
+	span(Vector3(22.1, 6.0, 75.4), Vector3(22.1, 2.2, 84), 0.07, 0.07, GOLD)
+	chest = CHEST.instantiate() as TreasureChest
+	chest.contents = TOOL
+	chest.flag = CHEST_FLAG
+	chest.afterglow = 0.25
+	chest.position = Vector3(33.6, -2.6, 90.4)
+	add_child(chest)
+	_roof_light(Vector3(33, 16.2, 86.5), Vector3(33.6, -2.4, 90.2), 0.42)
+	var key: SpotLight3D = SpotLight3D.new()
+	key.position = Vector3(33, 15.8, 86.5)
+	add_child(key)
+	key.look_at_from_position(key.position, Vector3(33.6, -2.6, 90.0), Vector3.RIGHT)
+	key.light_color = Color("ffe3b0")
+	key.light_energy = 34.0
+	key.spot_range = 26
+	key.spot_angle = 13
+	key.shadow_enabled = true
+	lamp(Vector3(29, 11, 81), Color("7aa8c9"), 20, 2.4)
+	_lamp(Vector3(22.5, 8.8, 74.4), 9)
+	_lamp(Vector3(22.5, 8.8, 86.5), 9)
+	_lamp(Vector3(17, 1.4, 82.6), 6)
+
+
+func _parapet(a: Vector3, b: Vector3) -> void:
+	span(a + Vector3.UP * 0.95, b + Vector3.UP * 0.95, 0.14, 0.12, OAK)
+	span(a + Vector3.UP * 0.5, b + Vector3.UP * 0.5, 0.1, 0.1, OAK)
+	var axis: Vector3 = b - a
+	barrier((a + b) * 0.5 + Vector3.UP, Vector3(0.14, 2, axis.length()),
+			Basis.looking_at(axis.normalized()))
+
+
+func _bridge() -> void:
+	for i: int in 5:
+		var plank: StaticBody3D = StaticBody3D.new()
+		plank.position = HEAD.lerp(TAIL, (i + 0.5) / 5.0)
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(2.3, 0.3, 2.02)
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		shape.shape = box
+		shape.position.y = -0.15
+		plank.add_child(shape)
+		if not fit(MODEL_CROSS_PLANK, Vector3.DOWN * 0.12, Vector3(2.3, 0.26, 2.0),
+				Basis.IDENTITY, plank):
+			for j: int in 4:
+				chunk(plank, Vector3(0, -0.12, (j - 1.5) * 0.5), Vector3(2.3, 0.22, 0.44), BOARD)
+		for side: float in [-1.0, 1.0]:
+			chunk(plank, Vector3(side * 1.1, 0.9, 0), Vector3(0.07, 0.07, 2.02), OAK)
+			var rail: BoxShape3D = BoxShape3D.new()
+			rail.size = Vector3(0.1, 1.8, 2.02)
+			var guard: CollisionShape3D = CollisionShape3D.new()
+			guard.shape = rail
+			guard.position = Vector3(side * 1.12, 0.9, 0)
+			plank.add_child(guard)
+		add_child(plank)
+		_planks.append(plank)
+	_head_chain = StaticBody3D.new()
+	_head_chain.position = HEAD + Vector3(0, 0.8, 0.1)
+	var bar: BoxShape3D = BoxShape3D.new()
+	bar.size = Vector3(2.3, 1.6, 0.16)
+	var stop: CollisionShape3D = CollisionShape3D.new()
+	stop.shape = bar
+	_head_chain.add_child(stop)
+	chunk(_head_chain, Vector3.ZERO, Vector3(2.3, 0.09, 0.09), IRON)
+	add_child(_head_chain)
+
+
+func restore() -> void:
+	_stage = 0
+	if done("parted"):
+		_stage = 3
+		for plank: StaticBody3D in _planks:
+			plank.queue_free()
+		_planks.clear()
+		_head_chain.queue_free()
+	if done("culvert"):
+		_stage = 6
+		slide_gate(_gate, 2.9, 0.0)
+
+
+func arrived() -> void:
+	if not done("parted"):
+		follow = false
+	if done("parted") and not done("culvert"):
+		stand_clem(PIER, player.global_position)
+
+
+func tick(delta: float) -> void:
+	_wait = maxf(0.0, _wait - delta)
+	if not done("launcher") and Game.dialogue.is_set(OWNED):
+		mark("launcher")
+	match _stage:
+		0:
+			# Clem is first at the bridge, always: only they can drop its chain.
+			if player.global_position.x > 21.0:
+				follow = false
+				_stage = 1
+				send_clem([HEAD + Vector3(0, 0, 2.2), HEAD, TAIL, PIER], 5.0)
+		1:
+			if _head_chain and clem.global_position.z < 81.0:
+				_head_chain.queue_free()
+				_head_chain = null
+			if clem_got_there(player.global_position):
+				_stage = 2
+		2:
+			clem.face_towards(player.global_position)
+			var at: Vector3 = player.global_position
+			if at.y > 5.0 and at.z < 81.6 and at.z > 75.8:
+				_drop_bridge()
+		3:
+			clem.face_towards(player.global_position)
+			if player.global_position.y < 0.0:
+				mark("parted")
+			if done("launcher") and player.is_on_floor() \
+					and player.global_position.distance_to(LEDGE) < 2.2 \
+					and player.global_position.y > -1.3:
+				_stage = 4
+				send_clem([STAMP])
+		4:
+			if clem_got_there(LEDGE):
+				_stage = 5
+				_wait = 0.7
+		5:
+			_plate.position.y = move_toward(_plate.position.y, STAMP.y, 0.02)
+			if _wait <= 0.0:
+				_stage = 6
+				slide_gate(_gate, 2.9, 1.6)
+				knock(Grapple.MISS_SOUND, _gate.position, 0.0, 0.55)
+				mark("culvert")
+
+
+func _drop_bridge() -> void:
+	_stage = 3
+	knock(Grapple.STOP_SOUND, HEAD.lerp(TAIL, 0.5), 5.0, 0.55)
+	player.camera_rig.shake(0.18, Vector3.DOWN)
+	for i: int in _planks.size():
+		var plank: StaticBody3D = _planks[i]
+		plank.collision_layer = 0
+		var fall: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD) \
+				.set_ease(Tween.EASE_IN)
+		var late: float = absf(i - 2.0) * 0.07
+		fall.tween_property(plank, "position:y", SURFACE - 1.2, 1.25).set_delay(late)
+		fall.tween_property(plank, "rotation", Vector3(0.7 * (i - 2), 0.3, 0.5 - 0.3 * i), 1.25) \
+				.set_delay(late)
+		fall.chain().tween_callback(plank.queue_free)
+	_planks.clear()

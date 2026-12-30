@@ -6,9 +6,7 @@ const Finish = preload("res://scripts/great_mooring/finish.gd")
 const CURRENT: Shader = preload("res://shaders/great_mooring/current.gdshader")
 const MODEL_SHUTTER: String = "res://assets/third_party/tripo/great_mooring/liftshutter.glb"
 const MODEL_MAW: String = "res://assets/third_party/tripo/great_mooring/maw.glb"
-const MODEL_CLAW: String = "res://assets/third_party/tripo/great_mooring/claw.glb"
 const MODEL_BASALT: String = "res://assets/third_party/tripo/great_mooring/basalt.glb"
-const MODEL_FERN: String = "res://assets/third_party/tripo/great_mooring/fern.glb"
 const MODEL_OAK: String = "res://assets/third_party/tripo/great_mooring/oak.glb"
 const MODEL_LANTERN: String = "res://assets/third_party/tripo/great_mooring/lantern.glb"
 const MODEL_VALVE: String = "res://assets/third_party/tripo/great_mooring/valve.glb"
@@ -25,16 +23,13 @@ const MODEL_SLUICE_HEADER: String = "res://assets/third_party/tripo/great_moorin
 const MODEL_SLUICE_STAND: String = "res://assets/third_party/tripo/great_mooring/sluicestand.glb"
 const MODEL_GATE: String = "res://assets/third_party/tripo/great_mooring/gate.glb"
 const MODEL_CROSS_PLANK: String = "res://assets/third_party/tripo/great_mooring/crossplank.glb"
-const MODEL_CROSS_POST: String = "res://assets/third_party/tripo/great_mooring/crosspost.glb"
 const MODEL_POOL_RAIL: String = "res://assets/third_party/tripo/great_mooring/poolrail.glb"
 const MODEL_POOL_GATE: String = "res://assets/third_party/tripo/great_mooring/poolgate.glb"
 const MODEL_POOL_CLIFF: String = "res://assets/third_party/tripo/great_mooring/poolcliff.glb"
 const MODEL_MOSS: String = "res://assets/third_party/tripo/great_mooring/crossmoss.glb"
 const MODEL_WEIGHT: String = "res://assets/third_party/tripo/great_mooring/balancesinker.glb"
-const MODEL_TRACK: String = "res://assets/third_party/tripo/great_mooring/balancetrack.glb"
 const MODEL_BALLAST: String = "res://assets/third_party/tripo/great_mooring/balancecase.glb"
 const MODEL_PAN: String = "res://assets/third_party/tripo/great_mooring/balancepan.glb"
-const MODEL_CRATE: String = "res://assets/third_party/tripo/great_mooring/crate.glb"
 const MODEL_PULLEY: String = "res://assets/third_party/tripo/great_mooring/pulley.glb"
 const MODEL_SLAB: String = "res://assets/third_party/tripo/great_mooring/slab.glb"
 const MODEL_BENCH: String = "res://assets/third_party/tripo/great_mooring/bench.glb"
@@ -66,6 +61,8 @@ var _solid: StaticBody3D
 
 func _ready() -> void:
 	build()
+	if _solid:
+		add_child(_solid)
 	for color: Color in _groups:
 		var surface: Material = coating(color)
 		var cube: BoxMesh = BoxMesh.new()
@@ -101,7 +98,10 @@ func block(at: Vector3, size: Vector3, color: Color, axes: Basis = Basis.IDENTIT
 func barrier(at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY) -> void:
 	if not _solid:
 		_solid = StaticBody3D.new()
-		add_child(_solid)
+		# Joins the room once it is whole: every shape added to a body already in the
+		# world makes the physics rebuild all of it.
+		if is_node_ready():
+			add_child(_solid)
 	var shape: BoxShape3D = BoxShape3D.new()
 	shape.size = size
 	var collision: CollisionShape3D = CollisionShape3D.new()
@@ -268,7 +268,7 @@ func prop(path: String, at: Vector3, dimensions: Vector3, yaw: float = 0.0,
 		return null
 	var model: Node3D = scene.instantiate() as Node3D
 	model.transform = Transform3D(Basis(Vector3.UP, yaw).scaled_local(dimensions), at)
-	if path in [MODEL_CLAW, MODEL_VALVE]:
+	if path == MODEL_VALVE:
 		# The underground mill has no sky reflection for polished metal.
 		for child: Node in model.find_children("*", "MeshInstance3D", true, false):
 			var mesh: MeshInstance3D = child as MeshInstance3D

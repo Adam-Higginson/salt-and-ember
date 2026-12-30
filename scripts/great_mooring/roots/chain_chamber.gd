@@ -1,4 +1,4 @@
-extends "res://scripts/great_mooring/roots/grotto.gd"
+extends "res://scripts/great_mooring/spaces/space.gd"
 ## Lift the brass collar until the two jaws can hold it. The chain has no end in sight.
 ##
 ## The rock, the lights and the camera are in 13_chain_chamber.tscn, to be moved
@@ -6,10 +6,16 @@ extends "res://scripts/great_mooring/roots/grotto.gd"
 
 const Voice = preload("res://scripts/great_mooring/roots/chain_voice.gd")
 const OLD_IRON: Shader = preload("res://shaders/great_mooring/old_iron.gdshader")
-const LEFT: Vector3 = Vector3(-3.5, 0, 3)
+## Clem holds the right lever. The left one is over the gap.
+const LEFT: Vector3 = Vector3(-10.7, 0, 3)
 const RIGHT: Vector3 = Vector3(3.5, 0, 3)
 const WINCH: Vector3 = Vector3(0, 0, 2.8)
-const LIFT: Vector3 = Vector3(10, 0, 1)
+## The gap in the floor, and the rings that carry you over it and back.
+const GAP: Vector2 = Vector2(-9, -4)
+const FAR_RING: Vector3 = Vector3(-11.7, 2.7, 6)
+const FAR_FOOT: Vector3 = Vector3(-10.4, 0, 6)
+const NEAR_RING: Vector3 = Vector3(-2.2, 2.7, 7.5)
+const NEAR_FOOT: Vector3 = Vector3(-2.9, 0, 7.5)
 const STEPS: int = 3
 ## Where the chain hangs, and how much bigger it is than the forged pattern.
 const CHAIN: Vector3 = Vector3(0, 0, -8)
@@ -31,8 +37,9 @@ var _jaws: Array[Node3D] = []
 var _handles: Array[Node3D] = []
 var _height: int = 0
 var _turn: Tween
-var _clem_side: int = -1
-var _travelling: bool = false
+## Clem has the right lever: 1 on the way, 2 holding it.
+var _clem_hold: int = 0
+var _looked: bool = false
 var _capstan: Node3D
 var _turning: bool = false
 var _queued_turn: bool = false
@@ -54,7 +61,6 @@ var _awake: bool = false
 @onready var _answer: Camera3D = $Shots/Answer
 @onready var _grit: GPUParticles3D = $Effects/Grit
 @onready var _water: MeshInstance3D = $Water
-@onready var _look: PaintedLook = $PaintedLook
 @onready var _shaft_full: float = _shaft.light_energy
 @onready var _spill_full: float = _spill.light_energy
 @onready var _warmth_full: float = _warmth.light_energy
@@ -62,23 +68,26 @@ var _awake: bool = false
 
 func _ready() -> void:
 	super._ready()
-	# The painted finish changes the whole view, so hand it back with the room.
-	_look.tree_exiting.connect(func() -> void: _look.enabled = false)
 	_voice = Voice.new()
 	_voice.position = CHAIN + Vector3.UP * GRIP
 	add_child(_voice)
-	if done("restored"):
-		_height = STEPS
-		_chain.position.y = _height * RISE
-		_seat_jaws(false)
-	else:
-		_stir(0.25)
-		_warmth.light_energy = 0.0
-		_dim_shaft()
+	_stir(0.25)
+	_warmth.light_energy = 0.0
+	_dim_shaft()
 
 
-func _process(delta: float) -> void:
-	super._process(delta)
+func restore() -> void:
+	if not done("chain"):
+		return
+	_height = STEPS
+	_chain.position.y = _height * RISE
+	for light: MeshInstance3D in _teeth:
+		light.show()
+	_seat_jaws(false)
+	_wake(false)
+
+
+func _process(_delta: float) -> void:
 	# The iron shivers with the hum, just enough to see.
 	var shiver: float = _hum.shake * 0.02
 	var now: float = Time.get_ticks_msec() * 0.001
@@ -87,12 +96,16 @@ func _process(delta: float) -> void:
 
 
 func build() -> void:
-	spawn = Vector3(0, 0.05, 6.4)
-	arch(LIFT)
 	_floor()
 	_parapet()
-	for side: float in [-1.0, 1.0]:
-		barrier(Vector3(side * 12.4, 5, DEPTH * 0.5), Vector3(1, 12, DEPTH + 1))
+	barrier(Vector3(-12.4, 5, DEPTH * 0.5), Vector3(1, 12, DEPTH + 1))
+	# The root passage comes in at the end of the right wall.
+	barrier(Vector3(12.4, 5, 6.7), Vector3(1, 12, 14.4))
+	add_child(GoldRing.make(FAR_RING, FAR_FOOT, Vector3.RIGHT, 4.0))
+	add_child(GoldRing.make(NEAR_RING, NEAR_FOOT, Vector3.LEFT, 4.0))
+	for ring: Vector3 in [FAR_RING, NEAR_RING]:
+		var foot: Vector3 = Vector3(ring.x + signf(ring.x + 5) * 0.35, 0, ring.z)
+		block(foot + Vector3.UP * 1.75, Vector3(0.3, 3.5, 0.3), END, Basis.IDENTITY, true)
 	barrier(Vector3(0, 5, DEPTH + 0.4), Vector3(26, 12, 1))
 	barrier(Vector3(0, 5, -0.4), Vector3(26, 12, 0.3))
 	for i: int in 2:
@@ -112,7 +125,13 @@ func build() -> void:
 
 # Old paving, each stone settled its own way over one flat collision plane.
 func _floor() -> void:
-	barrier(Vector3(0, -0.6, DEPTH * 0.5), Vector3(24, 1.2, DEPTH))
+	var near_side: float = 12.0 - GAP.y
+	barrier(Vector3(12.0 - near_side * 0.5, -0.6, DEPTH * 0.5), Vector3(near_side, 1.2, DEPTH))
+	var far_side: float = GAP.x + 12.0
+	barrier(Vector3(far_side * 0.5 - 12.0, -0.6, DEPTH * 0.5), Vector3(far_side, 1.2, DEPTH))
+	for edge: float in [GAP.x, GAP.y]:
+		var out: float = -0.2 if edge == GAP.x else 0.2
+		block(Vector3(edge + out, -0.8, DEPTH * 0.5), Vector3(0.4, 1.4, DEPTH), DARK)
 	var row: int = 0
 	var z: float = 0.0
 	while z < DEPTH:
@@ -124,8 +143,12 @@ func _floor() -> void:
 			var turn: Basis = Basis(Vector3.UP, 0.022 * sin(row * 7.0 + col * 5.0)
 					+ PI * ((row + col) % 2))
 			var sunk: float = 0.03 * absf(sin(row * 3.3 + col * 8.1))
-			fit(MODEL_SLAB, Vector3(x + wide * 0.5, -0.09 - sunk, z + deep * 0.5),
-					Vector3(wide - 0.05, 0.2, deep - 0.05), turn)
+			var middle: float = x + wide * 0.5
+			var over: bool = x + wide > GAP.x + 0.2 and x < GAP.y - 0.2
+			if not over and not fit(MODEL_SLAB, Vector3(middle, -0.09 - sunk, z + deep * 0.5),
+					Vector3(wide - 0.05, 0.2, deep - 0.05), turn):
+				block(Vector3(middle, -0.1, z + deep * 0.5), Vector3(wide - 0.05, 0.2, deep - 0.05),
+						STONE)
 			x += wide
 			col += 1
 		z += deep
@@ -136,6 +159,8 @@ func _floor() -> void:
 func _parapet() -> void:
 	for i: int in 13:
 		var x: float = -11.0 + i * 1.84
+		if x > GAP.x and x < GAP.y:
+			continue
 		var height: float = 0.5 - 0.16 * absf(sin(i * 2.3))
 		var at: Vector3 = Vector3(x, height * 0.5, 0.05 + 0.06 * sin(i * 5.1))
 		var turn: Basis = Basis(Vector3.UP, 0.07 * sin(i * 3.7))
@@ -158,8 +183,8 @@ func _lever(at: Vector3, side: float) -> void:
 	drum(Vector3.UP * 0.6, 0.085, 0.5, PATINA, Vector3.RIGHT, handle)
 	handle.rotation.x = -0.55
 	_handles.append(handle)
-	pile(at + Vector3(side * 1.5, 0.61, -2), Vector3(0.29, 1.23, 0.29))
-	_lamp(at + Vector3(side * 1.5, 1.64, -2), 8)
+	pile(at + Vector3(side * 0.9, 0.61, -2), Vector3(0.29, 1.23, 0.29))
+	_lamp(at + Vector3(side * 0.9, 1.64, -2), 8)
 
 
 func _windlass() -> void:
@@ -182,18 +207,16 @@ func _windlass() -> void:
 	for i: int in STEPS:
 		var light: MeshInstance3D = chunk(self, Vector3(-0.16 + i * 0.16, 0.8, 3.3),
 				Vector3(0.09, 0.09, 0.05), GLOW)
-		light.visible = done("restored")
+		light.hide()
 		_teeth.append(light)
 
 
 func arrived() -> void:
-	# Low, so the chain stands over the twins from the first step.
-	player.camera_rig.pitch = deg_to_rad(3.0)
-	if done("restored"):
-		_wake(false)
-		say("The jaws are locked. The lift leads back to Mill Hall.")
+	if _looked or done("clem_back"):
 		return
-	say("Clem made it! The collar is below the brass lines on the jaws.", 5)
+	_looked = true
+	# Low, so the chain stands over the player from the first step.
+	player.camera_rig.pitch = deg_to_rad(3.0)
 	_look_up()
 
 
@@ -251,75 +274,63 @@ func _wants_control() -> bool:
 func tick(_delta: float) -> void:
 	if _tilt and _wants_control():
 		_end_look()
-	if player.position.y < -1:
-		player.position = spawn
-		player.reset_motion()
-	if use(LIFT, "Ride to Mill Hall" if done("restored") else "Inspect lift", 2.7):
-		if done("restored"):
-			go(2)
-		else:
-			say("A safety catch holds the lift until both jaws close.")
-		return
+	# Clem keeps to the near side: the gap is the player's to cross.
+	follow = done("clem_back") and _clem_hold == 0 and here().x > GAP.y
 	if not Input.is_action_pressed(&"interact") or not near(WINCH):
 		_turning = false
 	if not near(WINCH):
 		_queued_turn = false
-	if done("restored"):
+	if done("chain"):
 		return
-	var tapped: bool = _height < STEPS and use(WINCH, "Turn windlass · hold or tap")
+	if _height < STEPS:
+		_wind()
+		return
+	if _clem_hold == 0 and not (_turn and _turn.is_running()):
+		_clem_hold = 1
+		send_clem([to_global(RIGHT + Vector3.BACK * 0.85)], 4.2)
+	elif _clem_hold == 1 and clem_got_there(to_global(RIGHT)):
+		_clem_hold = 2
+		throw_lever(_handles[1])
+		knock(Grapple.MISS_SOUND, RIGHT, 0.0, 0.7)
+		create_tween().tween_callback(func() -> void:
+			clem.face_towards(to_global(LEFT))).set_delay(0.9)
+	if use(LEFT + Vector3.BACK * 0.6, "Pull"):
+		if _clem_hold < 2:
+			return
+		_seat_jaws(true)
+		mark("chain")
+
+
+func _wind() -> void:
+	var tapped: bool = use(WINCH, "Turn")
+	if tapped and not done("clem_back"):
+		# Too heavy for one.
+		var slip: Tween = create_tween()
+		slip.tween_property(_capstan, "rotation:y", 0.12, 0.16)
+		slip.tween_property(_capstan, "rotation:y", 0.0, 0.3).set_trans(Tween.TRANS_BOUNCE)
+		knock(Grapple.MISS_SOUND, WINCH, -4.0, 0.8)
+		return
 	if _turn and _turn.is_running():
 		if tapped and _turn.get_total_elapsed_time() >= 0.45:
 			_queued_turn = true
 		return
-	if _travelling and not (clem.get_node(^"Walker") as GroundWalker).is_walking:
-		(clem.get_node(^"Animator") as CrewAnimator).release_pose()
-		_travelling = false
-		_handles[_clem_side].rotation.x = 0.55
-		say("Clem has one lever. Pull the other.")
-	if _height < STEPS and (tapped or _turning or _queued_turn):
-		_queued_turn = false
-		_turning = true
-		_height += 1
-		_voice.haul(_height)
-		_loosen()
-		_turn = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-		_turn.tween_property(_chain, "position:y", _height * RISE, 0.55)
-		_turn.tween_property(_capstan, "rotation:y", _height * PI / 3, 0.55)
-		_turn.chain().tween_callback(_click)
-		# On its own, so the slower light never holds up the next turn or the levers.
-		var brighten: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-		brighten.tween_property(_shaft, "light_energy", _shaft_at(_height), 0.9)
-		brighten.tween_property(_spill, "light_energy", _spill_full * _share(_height), 0.9)
-		if _height == STEPS:
-			_turning = false
-			say("The brass lines meet. Each jaw needs a hand.")
-		elif _height == 1:
-			say("The collar rises towards the stripes.")
+	if not tapped and not _turning and not _queued_turn:
 		return
-	for i: int in 2:
-		var at: Vector3 = LEFT if i == 0 else RIGHT
-		if use(at, "Call Clem to this lever" if _clem_side < 0 else "Pull lever"):
-			_try_lever(i)
-
-
-func _try_lever(side: int) -> void:
-	if _height < STEPS:
-		say("The jaw misses. Raise the brass collar with the centre wheel.")
-	elif _clem_side < 0:
-		follow = false
-		_clem_side = side
-		_travelling = true
-		var walker: GroundWalker = clem.get_node(^"Walker") as GroundWalker
-		walker.stop()
-		walker.speed = 4.2
-		var point: Vector3 = LEFT if side == 0 else RIGHT
-		walker.walk_to_point(point + Vector3.BACK * 0.85, Vector3.FORWARD)
-		(clem.get_node(^"Animator") as CrewAnimator).direct(&"Jog_Fwd", &"loop")
-	elif _travelling or side == _clem_side:
-		say("Clem can hold this one. Take the other.")
-	else:
-		_seat_jaws(true)
-		mark("restored")
+	_queued_turn = false
+	_turning = true
+	_height += 1
+	_voice.haul(_height)
+	_loosen()
+	_turn = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	_turn.tween_property(_chain, "position:y", _height * RISE, 0.55)
+	_turn.tween_property(_capstan, "rotation:y", _height * PI / 3, 0.55)
+	_turn.chain().tween_callback(_click)
+	# On its own, so the slower light never holds up the next turn or the levers.
+	var brighten: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	brighten.tween_property(_shaft, "light_energy", _shaft_at(_height), 0.9)
+	brighten.tween_property(_spill, "light_energy", _spill_full * _share(_height), 0.9)
+	if _height == STEPS:
+		_turning = false
 
 
 func _click() -> void:
@@ -402,8 +413,7 @@ func _wake(animate: bool) -> void:
 		for light: OmniLight3D in _lamps:
 			_kindle(light, 1.0)
 		return
-	follow = true
-	say("The chain holds. A split runs through the link above. The lift rattles awake.", 6)
+	_clem_hold = 0
 	var order: Array[OmniLight3D] = _lamps.duplicate()
 	order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
 		return a.position.y < b.position.y)

@@ -4,8 +4,6 @@
 [ext_resource type="Script" path="res://scripts/great_mooring/walkway.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/great_mooring/mechanisms/great_waterwheel.tscn" id="3"]
 
-[ext_resource type="Script" path="res://scripts/great_mooring/route.gd" id="4"]
-
 [ext_resource type="Shader" path="res://shaders/great_mooring/sunbeam.gdshader" id="5"]
 
 [sub_resource type="ShaderMaterial" id="Shaft"]
@@ -23,31 +21,6 @@ height = 20.0
 cap_top = false
 cap_bottom = false
 
-[sub_resource type="Environment" id="Environment_hall"]
-background_mode = 1
-background_color = Color(0.055, 0.095, 0.13, 1)
-ambient_light_source = 3
-ambient_light_color = Color(0.58, 0.73, 0.89, 1)
-ambient_light_energy = 0.61
-tonemap_mode = 2
-ssao_enabled = true
-ssao_radius = 1.0
-ssao_intensity = 2.3
-ssao_power = 1.6
-ssao_light_affect = 0.36
-glow_enabled = true
-glow_intensity = 0.85
-glow_bloom = 0.04
-adjustment_enabled = true
-adjustment_saturation = 0.93
-fog_enabled = true
-fog_light_color = Color(0.2, 0.36, 0.46, 1)
-fog_light_energy = 0.65
-fog_density = 0.005
-volumetric_fog_enabled = true
-volumetric_fog_density = 0.002
-volumetric_fog_albedo = Color(0.65, 0.81, 1, 1)
-
 [node name="MillHall" type="Node3D"]
 
 [node name="Masonry" type="Node3D" parent="."]
@@ -62,25 +35,11 @@ position = Vector3(-0.82, 3.66, 0.67)
 rotation = Vector3(0, -0.57, 0)
 hall_assembly = true
 
-[node name="SluiceGates" type="Node3D" parent="."]
-position = Vector3(-18.0628, 0, -4.84)
-rotation = Vector3(0, 1.30899694, 0)
-script = ExtResource("4")
-sluice = true
-
-[node name="Counterweights" type="Node3D" parent="."]
-position = Vector3(18.0628, 0, -4.84)
-rotation = Vector3(0, -1.30899694, 0)
-script = ExtResource("4")
-
 [node name="GalleryLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 9, -6)
 light_color = Color(0.57, 0.76, 1, 1)
 light_energy = 6.0
 omni_range = 29.0
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_hall")
 
 [node name="Shaft" type="MeshInstance3D" parent="."]
 position = Vector3(8.75, 12.8, 3.6)
@@ -134,25 +93,3 @@ position = Vector3(0, -4, 9)
 light_color = Color(0.06, 0.97, 1, 1)
 light_energy = 3.5
 omni_range = 10.0
-
-[node name="Connections" type="Node3D" parent="."]
-
-[node name="From01" type="Marker3D" parent="Connections"]
-position = Vector3(0, 0, 27)
-rotation = Vector3(0, 3.14159265, 0)
-
-[node name="To03" type="Marker3D" parent="Connections"]
-position = Vector3(-19.6083, 0, -5.25403)
-rotation = Vector3(0, 1.30899694, 0)
-
-[node name="To04" type="Marker3D" parent="Connections"]
-position = Vector3(19.6083, 0, -5.25403)
-rotation = Vector3(0, -1.30899694, 0)
-
-[node name="LiftC" type="Marker3D" parent="Connections"]
-position = Vector3(9.85, 0, 17.0607)
-rotation = Vector3(0, -2.61799388, 0)
-
-[node name="Below09" type="Marker3D" parent="Connections"]
-position = Vector3(-0.82, -7, 0.67)
-rotation = Vector3(0, -0.57, 0)

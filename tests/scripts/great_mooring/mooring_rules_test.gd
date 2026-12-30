@@ -1,0 +1,129 @@
+extends MooringSuite
+## The rules a player leans on in the Great Mooring: you can't be shut in, hurt by
+## a fall the story asks for, or lose what you have done.
+
+
+func test_the_shutter_never_closes_on_anybody() -> void:
+	await open("falls")
+	place_player_3d(runner, Vector3(-4, 6.04, 52.6))
+	await physics_ticks(runner, 10)
+	if not await heave_shutter():
+		return
+	var twin: Crewmate = trial.get_node(^"Clem") as Crewmate
+	trial.current.companion.halt()
+	trial.current.follow = false
+	place_player_3d(runner, Vector3(-4, 6.04, 60))
+	trial.set_physics_process(false)
+	var sill: Vector3 = trial.door.global_position + Vector3.UP * 0.04
+	twin.global_position = sill
+	await physics_ticks(runner, 40)
+	assert_int(trial.door.phase).is_equal(Door.Phase.OPEN)
+	twin.global_position = sill + Vector3.BACK * 5
+	await physics_ticks(runner, 10)
+	assert_int(trial.door.phase).is_equal(Door.Phase.FALL)
+	twin.global_position = sill
+	await physics_ticks(runner, 40)
+	assert_int(trial.door.phase).is_equal(Door.Phase.OPEN)
+	twin.global_position = sill + Vector3.BACK * 5
+	await physics_ticks(runner, 60)
+	assert_int(trial.door.phase).is_equal(Door.Phase.CLOSED)
+
+
+func test_the_wheels_are_locked_until_somebody_holds_the_plate() -> void:
+	await open("sluices")
+	var room: Sluices = trial.current as Sluices
+	var before: Array[bool] = room.pouring.duplicate()
+	if not await go_to([in_space("sluices", Sluices.WHEELS[1] + Vector3.BACK * 1.2)], "a wheel", 0.4):
+		return
+	await use("Turn")
+	await physics_ticks(runner, 40)
+	assert_array(room.pouring).is_equal(before)
+	if not await go_to([in_space("sluices", Sluices.PLATE)], "the plate", 0.4):
+		return
+	await use("Call Clem")
+	# Either order works, and every turn can be undone.
+	for wheel: int in [0, 0, 0, 1]:
+		await go_to([in_space("sluices", Sluices.WHEELS[wheel] + Vector3.BACK * 1.2)], "a wheel", 0.4)
+		await physics_ticks(runner, 120)
+		await use("Turn")
+		await physics_ticks(runner, 90)
+	assert_bool(trial.done("sluices")).is_true()
+
+
+func test_dropping_through_the_rail_into_the_deep_water_is_free() -> void:
+	await open("well")
+	var hall: Mill = mill()
+	trial.flags["loft"] = true
+	hall.restore()
+	var gate: float = TAU * (Mill.Deck.GATE + 0.5) / Mill.Deck.COUNT
+	place_player_3d(runner, in_space("mill", Mill.on_walk(gate) + Vector3.UP * 0.05))
+	await physics_ticks(runner, 10)
+	var whole: int = _halves()
+	await walk_to_3d(runner, player, in_space("mill", Mill.on_walk(gate, 9.5)), 90, 0.4)
+	await until(func() -> bool: return player.is_on_floor() and player.global_position.y < 0.0, "the drop")
+	assert_int(_halves()).is_equal(whole)
+	# And there is a way out of the water, up by the stair.
+	assert_bool(await go_to([in_space("mill", Mill.on_wheel(Vector3(-7, 0, 0))),
+			in_space("mill", Mill.on_wheel(Vector3(-13, 0, 0)))], "out of the water")).is_true()
+	assert_float(player.global_position.y).is_greater(-1.2)
+
+
+func test_bait_ends_the_maw_too_and_a_blast_never_costs_the_fish() -> void:
+	await open("nest")
+	var nest: Nest = trial.spaces["nest"] as Nest
+	if not await go_to([in_space("nest", Nest.NET + Vector3(0, 0, 1.4))], "the net", 0.5):
+		return
+	await use("Take")
+	await until(func() -> bool: return nest._splash > 0.0, "a blast")
+	await physics_ticks(runner, 60)
+	assert_bool(trial.done("fish")).is_true()
+	place_player_3d(runner, in_space("nest", Nest.PAN + Vector3(0, 0.05, 1.5)))
+	await physics_ticks(runner, 4)
+	await use("Put down")
+	await until(func() -> bool: return trial.done("nest"), "the teeth lift", 400)
+	await physics_ticks(runner, 80)
+	assert_bool(await go_to([in_space("nest", Vector3(0, 0, 4)),
+			in_space("nest", Vector3(0, 0, -11))], "through the teeth")).is_true()
+
+
+func test_the_teeth_and_the_rock_beside_them_stop_you() -> void:
+	await open("nest")
+	trial.set_physics_process(false)
+	for x: float in [0.0, 1.6]:
+		place_player_3d(runner, in_space("nest", Vector3(x, 0.05, 2)))
+		await physics_ticks(runner, 4)
+		assert_bool(await walk_to_3d(runner, player, in_space("nest", Vector3(x, 0, -5)), 110, 0.5)).is_false()
+
+
+func test_a_fall_puts_you_back_in_the_same_room() -> void:
+	await open("nest")
+	place_player_3d(runner, in_space("nest", Vector3(4, 0.05, 2.0)))
+	await physics_ticks(runner, 30)
+	var edge: Vector3 = in_space("nest", Vector3(4, 0, -0.6))
+	await walk_to_3d(runner, player, edge, 60, 0.2)
+	await physics_ticks(runner, 120)
+	assert_float(player.global_position.y).is_greater(-9.3)
+	assert_bool(player.controls_enabled).is_true()
+	assert_str(trial.space).is_equal("nest")
+
+
+func test_moving_takes_the_camera_back_from_the_first_look() -> void:
+	await open("chamber")
+	assert_object(player.camera_rig.held_shot()).is_not_null()
+	var start: Vector3 = player.global_position
+	await walk(runner, "move_up", 20)
+	assert_object(player.camera_rig.held_shot()).is_null()
+	assert_float(player.global_position.distance_to(start)).is_greater(0.2)
+
+
+func test_no_room_talks_in_pop_ups() -> void:
+	# Hints were messages once. Only the short button prompt is left.
+	for one: Node3D in (await _spaces()):
+		assert_bool(one.has_signal(&"message_sent")).is_false()
+
+
+func _spaces() -> Array[Node3D]:
+	await open("falls")
+	var all: Array[Node3D] = []
+	all.assign(trial.spaces.values())
+	return all
