@@ -8,6 +8,9 @@ const OWNED: StringName = &"has_chain_launchers"
 const HEAD: Vector3 = Vector3(25.25, 6, 85.5)
 const TAIL: Vector3 = Vector3(25.25, 6, 75.5)
 const PIER: Vector3 = Vector3(25.4, 6, 74.4)
+## Made for this drop alone by tools/anim/plunge_clips.py.
+const LONG_FALL: StringName = &"Bridge_Fall"
+const FALL_CLIP: String = "res://assets/placeholder/anims/fall/Bridge_Fall.glb"
 const STAMP: Vector3 = Vector3(27.4, 6, 73.6)
 const LIT_DOOR: Vector3 = Vector3(22.6, 6, 72)
 const LEDGE: Vector3 = Vector3(23.4, -1, 84)
@@ -22,6 +25,8 @@ const ROPE: Color = Color("a98a5c")
 
 var chest: TreasureChest
 ## What still hangs from both ends once the bridge has gone.
+# Ticks spent falling since the bridge went, or -1 when nobody is falling with it.
+var _aloft: int = -1
 var _wreck: Node3D
 var _planks: Array[StaticBody3D] = []
 var _rails: Array[MeshInstance3D] = []
@@ -365,6 +370,7 @@ func tick(delta: float) -> void:
 			if _wait <= 0.0:
 				_drop_bridge()
 		3:
+			_flail()
 			if not _bound or clem_got_there(player.global_position):
 				clem.face_towards(player.global_position)
 			if player.global_position.y < 0.0:
@@ -395,6 +401,30 @@ func _crack() -> void:
 	var board: StaticBody3D = _planks[_planks.size() / 2]
 	create_tween().tween_property(board, "position:y", board.position.y - 0.1, 0.12)
 	(clem.get_node(^"Animator") as CrewAnimator).direct(&"React_Flinch")
+	# Learnt now, so the fall itself never waits for it.
+	var body: CharacterModel = _body()
+	if body:
+		body.learn(LONG_FALL, FALL_CLIP)
+
+
+func _body() -> CharacterModel:
+	for child: Node in player.find_children("*", "CharacterModel", true, false):
+		return child as CharacterModel
+	return null
+
+
+# Nine metres is a long way down: their whole body says so. It waits for the ordinary fall to
+# begin, which would play over it.
+func _flail() -> void:
+	if _aloft < 0:
+		return
+	_aloft = _aloft + 1 if player.falling else 0
+	if _aloft < 3:
+		return
+	_aloft = -1
+	var body: CharacterModel = _body()
+	if body and player.global_position.y > 2.0 and body.learn(LONG_FALL, FALL_CLIP):
+		body.act(LONG_FALL, 0.0, 0.0, body.clip_length(LONG_FALL), CharacterModel.Pose.JUMP, 0.1)
 
 
 # To the broken end, to see where the other half went.
@@ -405,6 +435,7 @@ func _look_down() -> void:
 
 func _drop_bridge() -> void:
 	_stage = 3
+	_aloft = 0
 	_wreck.show()
 	say(&"bridge_falls", HEAD.lerp(TAIL, 0.5), 5.0)
 	player.camera_rig.shake(0.18, Vector3.DOWN)
