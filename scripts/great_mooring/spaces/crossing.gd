@@ -93,10 +93,18 @@ func build() -> void:
 			Vector4(21.55, 6.02, 86.78, 0.4), Vector4(21.2, 6.0, 87.1, 0.3), Vector4(22.75, 6.0, 86.5, 0.26)]:
 		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.15, 0.75, 0.9) * lump.w,
 				lump.x * 7.0, Vector2(0.2, 0.15))
-	rock.boulder(back * Vector3(22.35, 7.75, 87.05), Vector3(0.75, 0.2, 0.42), 0.35, Vector2(0.12, 0.1))
-	rock.boulder(back * Vector3(21.8, 8.9, 87.0), Vector3(0.6, 0.24, 0.36), 0.1, Vector2(0.1, -0.12))
-	moss(Vector3(22.35, 7.95, 87.35), 1.1, 0.75, Basis(Vector3.UP, 0.35))
-	moss(Vector3(21.75, 9.15, 87.3), 0.9, 1.0, Basis(Vector3.UP, 0.1))
+	# Where it has split: broken lumps, no two alike, that stand a hand's breadth out of the face.
+	for lump: Array in [[Vector3(22.72, 7.62, 86.88), Vector3(0.34, 0.27, 0.3), 0.5, Vector2(0.36, -0.3)],
+			[Vector3(22.2, 7.84, 86.86), Vector3(0.44, 0.36, 0.28), 1.7, Vector2(-0.28, 0.4)],
+			[Vector3(21.72, 7.58, 86.84), Vector3(0.26, 0.42, 0.3), 2.9, Vector2(0.3, 0.27)],
+			[Vector3(22.0, 9.0, 86.82), Vector3(0.38, 0.5, 0.28), 0.9, Vector2(-0.4, -0.26)],
+			[Vector3(21.55, 9.28, 86.8), Vector3(0.3, 0.26, 0.26), 2.1, Vector2(0.26, 0.42)]]:
+		var middle: Vector3 = lump[0]
+		var size: Vector3 = lump[1]
+		var turned: float = lump[2]
+		var tipped: Vector2 = lump[3]
+		rock.boulder(back * middle, size, turned, tipped)
+	trail(rock, Vector3(21.9, 8.75, 87.1), 1.1, 0.7)
 	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
 	# Not so wet that the runs down it smear the big face by the way in.
 	hew(rock, 0.35, 0.22)
@@ -149,8 +157,8 @@ func build() -> void:
 	key.shadow_enabled = true
 	# Dusk up here, and next to nothing over the water: it is a long way down.
 	lamp(Vector3(30, 11.5, 82), Color("6a7cb0"), 22, 1.2)
-	lamp(Vector3(33.4, 0.2, 89.8), Color("ffd08a"), 5.5, 2.6)
-	lamp(Vector3(30, -1.5, 79), Color("4fb3b8"), 13, 2.6)
+	lamp(Vector3(33.4, 0.2, 89.8), Color("ffd08a"), 5.5, 3.6)
+	lamp(Vector3(30, -1.5, 79), Color("5d88b2"), 13, 2.6)
 	# Behind the far side, so that it stands out from the dark, and one to walk towards.
 	lamp(Vector3(30.6, 8, 71), Color("7d9ad8"), 13, 3.0)
 	_lamp(Vector3(26.9, 7.7, 75.1), 7)
@@ -179,7 +187,9 @@ func _edges(rock: Cave) -> void:
 	# Buttresses that hold the far pier up out of the water: x, y, z and half its height.
 	var turn: float = 0.0
 	for prop_up: Vector4 in [Vector4(23.2, 0.2, 75.5, 4.6), Vector4(26.4, -1.0, 74.9, 3.4),
-			Vector4(29.0, 0.0, 74.4, 5.0), Vector4(29.1, -1.2, 71.0, 3.8)]:
+			Vector4(29.0, 0.0, 74.4, 5.0), Vector4(29.1, -1.2, 71.0, 3.8),
+			# The spurs that break the big face over the pool.
+			Vector4(24.6, -1.6, 75.7, 2.7), Vector4(27.6, -0.4, 75.55, 3.6), Vector4(28.3, -2.4, 75.9, 1.7)]:
 		turn += 0.9
 		rock.boulder(back * Vector3(prop_up.x, prop_up.y, prop_up.z), Vector3(0.9, prop_up.w, 0.7),
 				0.35 * sin(turn), Vector2(0.06, 0.1))
@@ -189,7 +199,12 @@ func _edges(rock: Cave) -> void:
 		[Vector3(26.7, 5.35, 75.4), Vector3(29.0, 5.35, 75.3), 5, 0.5],
 		[Vector3(28.85, 5.3, 75.0), Vector3(28.85, 5.3, 69.6), 9, 0.65],
 		[Vector3(29.3, -2.95, 92.6), Vector3(29.4, -2.95, 83.4), 8, 0.55],
-		[Vector3(36.7, -2.4, 84.4), Vector3(36.6, -2.4, 91.6), 5, 0.75]]
+		[Vector3(36.7, -2.4, 84.4), Vector3(36.6, -2.4, 91.6), 5, 0.75],
+		# The steps up to the grapple's ledge, seen from low down in the pool.
+		[Vector3(25.4, -3.4, 82.0), Vector3(29.3, -3.4, 82.05), 6, 0.36],
+		[Vector3(22.4, -1.15, 81.5), Vector3(24.95, -1.15, 81.55), 4, 0.42],
+		[Vector3(25.0, -1.2, 82.6), Vector3(25.05, -1.2, 86.0), 4, 0.36],
+		[Vector3(29.5, -2.85, 83.0), Vector3(29.45, -4.0, 79.2), 7, 0.38]]
 	for line: Array in lines:
 		var from: Vector3 = line[0]
 		var to: Vector3 = line[1]
@@ -516,7 +531,7 @@ func _crack() -> void:
 	player.camera_rig.shake(0.05, Vector3.DOWN)
 	var board: StaticBody3D = _planks[_planks.size() / 2]
 	create_tween().tween_property(board, "position:y", board.position.y - 0.1, 0.12)
-	_splinters(board.position, 14)
+	_splinters(board.position, 9)
 	(clem.get_node(^"Animator") as CrewAnimator).direct(&"React_Flinch")
 	# Learnt now, so the fall itself never waits for it.
 	var body: CharacterModel = _body()
@@ -551,8 +566,8 @@ func _splinters(at: Vector3, count: int) -> void:
 		bits.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 		bits.emission_box_extents = Vector3(1.0, 0.05, 0.7)
 		bits.particle_flag_align_y = true
-		bits.scale_amount_min = 0.45
-		bits.scale_amount_max = 1.2
+		bits.scale_amount_min = 0.22
+		bits.scale_amount_max = 1.5
 		var ramp: Gradient = Gradient.new()
 		ramp.set_color(1, Color(1, 1, 1, 0))
 		bits.color_ramp = ramp

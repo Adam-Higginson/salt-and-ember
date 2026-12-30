@@ -841,10 +841,16 @@ func _bite(jaw: Node3D, side: float) -> void:
 	plan.rotation.x = PI / 2
 	jaw.add_child(plan)
 	var middle: float = -side * SHUT / JAW
-	var iron: StandardMaterial3D = StandardMaterial3D.new()
-	iron.albedo_color = Color("4a2f26")
-	iron.roughness = 0.8
-	iron.metallic_specular = 0.3
+	# The casting's own flaking iron, darker than the arms so the chain between them is what shines.
+	var iron: ShaderMaterial = ShaderMaterial.new()
+	iron.shader = OLD_IRON
+	iron.set_shader_parameter(&"brush",
+			(Finish.surface(STONE) as ShaderMaterial).get_shader_parameter(&"brush"))
+	iron.set_shader_parameter(&"wear", 0.42)
+	iron.set_shader_parameter(&"rust", Color(0.2, 0.15, 0.135))
+	iron.set_shader_parameter(&"rough", 0.9)
+	var edging: ShaderMaterial = iron.duplicate() as ShaderMaterial
+	edging.set_shader_parameter(&"wear", 0.1)
 	for y: float in [0.85, -0.33]:
 		var outline: Array[Vector2] = [Vector2(-side * 0.9, 2.2)]
 		for i: int in 9:
@@ -852,6 +858,21 @@ func _bite(jaw: Node3D, side: float) -> void:
 			outline.append(Vector2(middle + side * BITE * cos(way), BITE * sin(way)))
 		outline.append(Vector2(-side * 0.9, -2.2))
 		relief(Vector3(0, 0, -y), outline, 0.52, IRON, plan).material_override = iron
+		# A darker lip above and below the edges that are seen, with rivets between.
+		var lip: Array[Vector2] = []
+		for point: Vector2 in outline:
+			lip.append(point + (point - Vector2(-side * 0.3, 0)).normalized() * 0.05)
+		for rim: float in [-0.21, 0.21]:
+			relief(Vector3(0, 0, -y - rim), lip, 0.11, IRON, plan).material_override = edging
+		for end: Array in [[outline[0], outline[1], 1.0], [outline[-1], outline[-2], -1.0]]:
+			var from: Vector2 = end[0]
+			var to: Vector2 = end[1]
+			var way: float = end[2]
+			var out: Vector2 = (to - from).orthogonal().normalized()
+			out *= signf(out.y) * way
+			for i: int in 4:
+				var at: Vector2 = from.lerp(to, 0.14 + 0.24 * i) + out * 0.04
+				drum(Vector3(at.x, y, at.y), 0.085, 0.12, OLD_BRASS, Vector3(out.x, 0, out.y), jaw)
 		for i: int in 3:
 			var out: Vector3 = Vector3(side, 0, 0).rotated(Vector3.UP, 0.62 * (i - 1))
 			var tooth: CylinderMesh = CylinderMesh.new()
@@ -876,7 +897,12 @@ func _jaw_casting(jaw: Node3D, side: float) -> void:
 		for child: Node in jaw.find_children("*", "MeshInstance3D", true, false):
 			var mesh: MeshInstance3D = child as MeshInstance3D
 			mesh.material_override = _rusted(mesh)
-		chunk(jaw, centre + Vector3(-side * 0.7, 0, 2.2), Vector3(2.4, 0.22, 0.16), PATINA)
+		# The sight line, a brass bar bolted on through a boss at either end.
+		var line: Vector3 = centre + Vector3(-side * 0.7, 0, 2.2)
+		drum(line, 0.09, 2.4, PATINA, Vector3.RIGHT, jaw)
+		for end: float in [-1.2, 1.2]:
+			drum(line + Vector3(end, 0, 0), 0.17, 0.22, PATINA, Vector3.RIGHT, jaw)
+			drum(line + Vector3(end, 0, 0.12), 0.09, 0.14, IRON, Vector3.BACK, jaw)
 		_bite(jaw, side)
 		return
 	chunk(jaw, Vector3.ZERO, Vector3(4, 1, 2), IRON)

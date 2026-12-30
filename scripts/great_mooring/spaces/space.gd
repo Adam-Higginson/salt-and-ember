@@ -31,7 +31,9 @@ const OLD_BRASS: Color = Color("8a6a36")
 
 ## Clem's own call and point, made by tools/anim/plunge_clips.py.
 const HAIL: StringName = &"Hail_Below"
-const HAIL_CLIP: String = "res://assets/placeholder/anims/fall/Hail_Below.glb"
+const HAIL_CLIP: String = "res://assets/placeholder/anims/hail/%s/Hail_Below.glb"
+## Worried until the wave is over, then only pointing.
+const CALLS_FOR: float = 1.45
 const SPRAY: Shader = preload("res://shaders/great_mooring/spray_drop.gdshader")
 const FOAM: Shader = preload("res://shaders/great_mooring/pool_ring.gdshader")
 
@@ -240,7 +242,7 @@ func trail(rock: Cave, at: Vector3, drop: float, wide: float) -> void:
 				if pale == null:
 					continue
 				_bark = pale.duplicate() as StandardMaterial3D
-				_bark.albedo_color = Color(0.55, 0.52, 0.5)
+				_bark.albedo_color = Color(0.3, 0.27, 0.26)
 				_bark.roughness = 0.95
 			mesh.material_override = _bark
 
@@ -503,8 +505,17 @@ func stand_clem(at: Vector3, toward: Vector3) -> void:
 func hail(toward: Vector3) -> void:
 	clem.face_towards(toward)
 	var animator: CrewAnimator = clem.get_node(^"Animator") as CrewAnimator
-	if animator.character and animator.character.learn(HAIL, HAIL_CLIP):
+	# Clem is always the other twin.
+	var path: String = HAIL_CLIP % ("girl" if Game.look == PlayerLook.Body.BOY else "boy")
+	if animator.character and animator.character.learn(HAIL, path):
 		animator.direct(HAIL)
+		var face: ShapeFace = animator.character.get_node_or_null(^"Face") as ShapeFace
+		if face:
+			face.set_mood(&"surprised", 1.0, 0.15)
+			get_tree().create_timer(CALLS_FOR, false, true).timeout.connect(
+					face.set_mood.bind(&"worried", 1.0, 0.2))
+			get_tree().create_timer(CALLS_FOR + 1.4, false, true).timeout.connect(
+					face.set_mood.bind(FaceMoods.AUTO, 1.0, 0.5))
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	voice.bus = &"MooringCavern"
 	voice.unit_size = 14.0
@@ -569,8 +580,8 @@ func splash(at: Vector3, size: float) -> void:
 			spray.mesh = dab
 			spray.particle_flag_align_y = true
 			spray.amount = int(40 + 50 * size)
-			spray.scale_amount_min = 0.35
-			spray.scale_amount_max = 1.0
+			spray.scale_amount_min = 0.2
+			spray.scale_amount_max = 1.15
 		elif part is MeshInstance3D:
 			# The same ring, painted for black water. The splash itself runs it out.
 			var foam: ShaderMaterial = (part as MeshInstance3D).material_override as ShaderMaterial

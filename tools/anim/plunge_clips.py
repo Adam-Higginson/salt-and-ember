@@ -72,31 +72,7 @@ def fall():
 
 F.CLIPS["Bridge_Fall"] = fall()
 
-def hail():
-    """Clem, up at a rail: leans out, a hand to the mouth, waves, then points down at what you want."""
-    mouth = dict(la=(0.135, -0.185, 1.0), lf=(-0.2, -0.25, 1.0), lb=(-0.75, -0.55, 0.0), le=(0.8, 0.1, -0.7))
-    keys = [(0.0, dict(F.START)),
-            (0.26, dict(mouth, hips=(0, 0.03, -0.015), bend=14, tip=7, nod=2, twist=6,
-                        ra=(-0.36, -0.10, 1.26), rf=(-0.35, -0.2, 0.9), rb=(0.1, -1, -0.1), re=(-0.8, 0.6, -0.3)))]
-    for i in range(5):
-        side = 1 if i % 2 else -1
-        keys.append((0.44 + 0.17 * i, dict(mouth, hips=(0, 0.035, -0.018), bend=16, tip=8, nod=3 + 2 * (i % 2),
-                                          twist=6 - 2 * side, lean=1.5 * side,
-                                          ra=(-0.36 + 0.10 * side, -0.10, 1.50 - 0.02 * abs(side)),
-                                          rf=(0.45 * side - 0.1, -0.1, 1.0), rb=(0.1, -1, 0.0), re=(-0.8, 0.6, -0.3))))
-    keys += [(1.42, dict(hips=(0, 0.04, -0.03), bend=20, tip=10, nod=14, twist=14, lean=0,
-                         la=(0.25, -0.12, 0.80), lf=(0.2, -0.5, -0.85), lb=(-0.9, 0.1, -0.2), le=(0.6, 1, -0.4),
-                         ra=(-0.19, -0.47, 1.00), rf=(-0.02, -0.88, -0.47), rb=(0.75, 0.2, -0.6), re=(-0.8, 0.4, -0.5))),
-             (1.56, dict(bend=21, nod=16, ra=(-0.18, -0.50, 0.97))),
-             (1.98, dict(bend=20, nod=14, ra=(-0.185, -0.49, 0.98))),
-             (2.45, dict(F.START))]
-    return keys
-
-
-F.CLIPS["Hail_Below"] = hail()
-
 if __name__ == "__main__":
     folder = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
     os.makedirs(folder, exist_ok=True)
-    for name in ("Bridge_Fall", "Hail_Below"):
-        F.make(name, folder)
+    F.make("Bridge_Fall", folder)

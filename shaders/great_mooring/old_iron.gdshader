@@ -12,6 +12,9 @@ uniform vec3 flake : source_color = vec3(0.47, 0.26, 0.15);
 uniform vec3 moss : source_color = vec3(0.29, 0.36, 0.13);
 uniform vec3 salt : source_color = vec3(0.66, 0.60, 0.52);
 uniform vec3 ember : source_color = vec3(1.0, 0.56, 0.2);
+// How worn the paint is, and how matt, for iron that has no painted model of its own.
+uniform float wear : hint_range(0.0, 1.0) = 1.0;
+uniform float rough : hint_range(0.0, 1.0) = 0.42;
 // 0 whole, 1 split and glowing. Only the link above the collar has one.
 instance uniform float split : hint_range(0.0, 1.0) = 0.0;
 // Warmth coming up the chain from below: 0 cold iron, 1 and over a link that is lit from within.
@@ -45,7 +48,7 @@ void fragment() {
 	float broad = wash(0.03);
 	float mid = wash(0.1);
 	float fine = wash(0.34);
-	float worn = smoothstep(0.02, 0.24, light) * 0.42 + broad * 0.4 + mid * 0.2 + 0.02;
+	float worn = smoothstep(0.02, 0.24, light * wear) * 0.42 * wear + broad * 0.4 + mid * 0.2 + 0.02;
 	vec3 paint = mix(pit, rust, smoothstep(0.24, 0.66, worn));
 	paint = mix(paint, flake, smoothstep(0.58, 0.86, worn + (fine - 0.5) * 0.18) * 0.22);
 	paint *= 0.72 + 0.56 * mid;
@@ -60,17 +63,17 @@ void fragment() {
 	NORMAL_MAP = texture(normal_texture, UV).rgb;
 	NORMAL_MAP_DEPTH = 0.8;
 	ALBEDO = paint;
-	ROUGHNESS = 0.42;
-	METALLIC = 0.35;
+	ROUGHNESS = rough;
+	METALLIC = 0.35 * (1.0 - smoothstep(0.42, 0.9, rough));
 	SPECULAR = 0.4;
 
 	if (glow > 0.001) {
 		// It shows where the iron is worn thin and in the seams of the rust, never as a flat wash.
-		float seam = smoothstep(0.075, 0.0, abs(broad - 0.5 + (mid - 0.5) * 0.4));
+		float seam = smoothstep(0.048, 0.0, abs(broad - 0.5 + (mid - 0.5) * 0.4));
 		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 		float breath = 0.9 + 0.1 * sin(TIME * TAU / 3.2 - at.y * 0.4 + seed * 6.0);
 		EMISSION += mix(vec3(0.9, 0.2, 0.03), vec3(1.0, 0.42, 0.1), seam)
-				* glow * breath * (0.035 + 0.12 * broad * broad + 1.0 * seam * smoothstep(0.42, 0.62, fine + mid * 0.3) + 0.4 * edge);
+				* glow * breath * (0.02 + 0.07 * broad * broad + 1.0 * seam * smoothstep(0.42, 0.62, fine + mid * 0.3) + 0.06 * edge);
 	}
 
 	if (split > 0.001) {

@@ -3,7 +3,7 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 // A drop of spray: a soft dab of paint drawn out along the way it flies. The particles are
 // turned to their flight, so their own y is that way.
 
-uniform vec4 colour : source_color = vec4(0.72, 0.86, 0.9, 0.5);
+uniform vec4 colour : source_color = vec4(0.66, 0.82, 0.88, 0.36);
 
 void vertex() {
 	vec3 way = MODEL_MATRIX[1].xyz;
@@ -21,7 +21,7 @@ void fragment() {
 	// Fat at the front, thin behind.
 	p.x *= 1.0 + 0.7 * smoothstep(-0.2, 1.0, p.y);
 	ALBEDO = colour.rgb;
-	ALPHA = colour.a * smoothstep(1.0, 0.15, length(p)) * COLOR.a
+	ALPHA = colour.a * smoothstep(1.0, 0.0, length(p)) * COLOR.a
 			// One that flies at the lens would be a great white blot.
 			* smoothstep(0.7, 2.4, -VERTEX.z);
 }

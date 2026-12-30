@@ -22,6 +22,7 @@ var has_clem: bool = false
 var _deck: AnimatableBody3D
 var _guard: Array[CollisionShape3D] = []
 var _grille: StaticBody3D
+var _top_light: OmniLight3D
 var _call: Node3D
 var _goal: float = TOP
 # The deck itself reads back a tick late, because it moves with the physics.
@@ -74,6 +75,7 @@ func build() -> void:
 	_call = lever(CALL)
 	_lamp(SHAFT + Vector3(-2.2, FOOT + 2.5, 1.95), 8)
 	_lamp(SHAFT + Vector3(1.45, TOP + 2.6, -1.5), 8)
+	_top_light = get_child(-1) as OmniLight3D
 
 
 # In the chamber the shaft comes out of a hanging shoulder of rock, on oak props.
@@ -275,7 +277,11 @@ func show_clem() -> bool:
 	if not look.at_work(player, above + Vector3(1.95, 1.3, -0.75), above + Vector3(-0.1, 0.92, 0), 5.2):
 		return false
 	is_seen_above = true
-	get_tree().create_timer(2.9, false, true).timeout.connect(func() -> void: is_seen_above = false)
+	# Clem's own lantern makes the light up there, so the bare wall behind falls away.
+	_top_light.light_energy *= 0.3
+	get_tree().create_timer(2.9, false, true).timeout.connect(func() -> void:
+		is_seen_above = false
+		_top_light.light_energy /= 0.3)
 	look.then(2.9, CALL + Vector3(-1.7, 1.55, 2.5), CALL + Vector3(0.65, 0.95, -0.3))
 	is_wanted = true
 	_knock()
