@@ -75,18 +75,73 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	assert_float(player.stamina.left).is_equal(1.0)
 	var fed: float = swimmer._breath_lasts()
 	assert_float(fed).is_greater(ordinary)
+	assert_float(fed).is_equal_approx(2.0 * ordinary, 0.001)
+	var cheaper: float = swimmer.meal_swim_cost
+	assert_float(cheaper).is_less(1.0)
+	swimmer._tire_on_top(true, false, swimmer.feel.crawl_seconds * 0.25)
+	assert_float(player.stamina.left).is_equal_approx(1.0 - 0.25 * cheaper, 0.001)
+	player.stamina.refill()
+	var previous: ReefSwimmer.State = swimmer.state
+	swimmer.state = ReefSwimmer.State.UNDER
+	swimmer.kicking = true
+	swimmer._breathe(0.1 * swimmer.feel.kick_seconds * fed / swimmer.feel.breath_seconds)
+	assert_float(player.stamina.left).is_equal_approx(1.0 - 0.1 * cheaper, 0.001)
+	player.stamina.refill()
+	swimmer.kicking = false
+	swimmer._breathe(fed * 0.1)
+	assert_float(player.stamina.left).is_equal_approx(0.9, 0.001)
+	player.stamina.refill()
+	swimmer.state = previous
+	assert_float(player.stamina.meal_recovery).is_equal(1.0)
 	var served: Dictionary = lunch.snapshot()
 	lunch.restore(simmering)
 	assert_float(swimmer._breath_lasts()).is_equal(ordinary)
+	assert_float(swimmer.meal_swim_cost).is_equal(1.0)
 	lunch.restore(served)
+	assert_float(swimmer.meal_swim_cost).is_equal(cheaper)
 	assert_float(swimmer._breath_lasts()).is_equal(fed)
 	lunch.set_supper(true)
 	assert_float(swimmer._breath_lasts()).is_equal(ordinary)
 	lunch.restore(served)
 	assert_float(swimmer._breath_lasts()).is_equal(ordinary)
+	assert_float(swimmer.meal_swim_cost).is_equal(1.0)
 	assert_bool(lunch.cooked).is_true()
 	assert_str(lunch.action()).is_empty()
 	assert_int(gear.size()).is_equal(had - 1)
+	# Replay the same checkpoint with the other preparations. Restoring soup
+	# must not pay out another heal, even after taking more damage.
+	lunch.set_supper(false)
+	var hearts: Hearts = (player.get_node(^"Duellist") as Duellist).hearts
+	hearts.hurt(4)
+	var hurt: int = hearts.halves
+	for cuts: int in [0, 1]:
+		var pot := Lunch.Broth.new()
+		for step: int in cuts:
+			pot.cut()
+		pot.pour(1.0)
+		pot.slide_in()
+		pot.pan.tick(Lunch.STOCK.amount)
+		lunch.restore({"simmering": true, "meal": pot.snapshot()})
+		lunch._share()
+		assert_float(swimmer._breath_lasts()).is_equal(fed)
+		assert_float(swimmer.meal_swim_cost).is_equal(1.0)
+		var saved: Dictionary = lunch.snapshot()
+		if cuts == 0:
+			assert_int(hearts.halves).is_equal(hurt)
+			lunch.restore(saved)
+			assert_float(player.stamina.meal_recovery).is_greater(1.0)
+			lunch.set_supper(true)
+			assert_float(player.stamina.meal_recovery).is_equal(1.0)
+			lunch.set_supper(false)
+		else:
+			assert_int(hearts.halves).is_greater(hurt)
+			hearts.hurt()
+			var remaining: int = hearts.halves
+			lunch.restore(saved)
+			assert_int(hearts.halves).is_equal(remaining)
+			assert_float(player.stamina.meal_recovery).is_equal(1.0)
+	lunch.set_supper(true)
+	lunch.restore(served)
 	# Loading during the raised-net pose must cancel a pending handoff too.
 	var before_load: int = gear.size()
 	net._swing = NetFishing.DIPS

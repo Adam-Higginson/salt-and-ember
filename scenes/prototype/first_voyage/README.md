@@ -22,10 +22,19 @@ The study resets on replay. Use the outing below to check persistence.
    Cooking XP award and extra breath on the dive until supper.
 
 This is a camera and interaction study. The fire starts lit. The hands
-work at the board, while pouring and ladling use the props alone. Thyme
-changes the flavour description and garnish. Whole, partly cut and
-filleted herring give different versions of the same meal. All three
-grant the same dive benefit and use the existing Cooking XP rules.
+work at the board, while pouring and ladling use the props alone. Read the illustrated card
+beside the bowls before sharing. All three preparations double underwater
+breath until supper and use the existing Cooking XP rules.
+
+- Whole herring makes clear stock. Stamina refills 20% faster until supper.
+- Partly chopped herring makes rustic soup. It restores one heart immediately.
+- Fully chopped herring makes hearty stew. Crawling on the surface and
+  kicking underwater spend 20% less stamina until supper.
+
+Thyme and ladling during the golden window each add ten percentage points
+or half a heart. Try each separately and together. In the outing, reload
+after eating and check that the timed bonuses remain until supper and the
+soup does not heal twice.
 
 ## The stranded lantern · phases 1 and 2
 

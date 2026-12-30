@@ -2,6 +2,8 @@ extends RefCounted
 ## One fish stays on the board or in the pot even when the twins walk away.
 ## Only this rehearsal accepts a whole catch, partly cut fish or a fillet.
 
+enum Dish { STOCK, SOUP, STEW }
+
 const CUTS: Reaction = preload("res://data/reactions/fillet_herring.tres")
 const STOCK: Reaction = preload("res://data/reactions/fish_stock.tres")
 const PAN: Item = preload("res://data/items/saucepan.tres")
@@ -18,6 +20,10 @@ var water: float = 0.0
 var seasoned: bool = false
 var heating: bool = false
 var quality: int = 1
+var stars: int = 0
+var caught_gold: bool = false
+var hearts_restored: int = 0
+var before_supper: bool = true
 
 
 func _init(fish_quality: int = 1) -> void:
@@ -82,10 +88,31 @@ func _start_simmer() -> void:
 		heating = true
 
 
-func dish_name() -> String:
+func dish() -> Dish:
 	if cuts == 0:
-		return "Rich fish stock"
-	return "Chunky fish soup" if prepared() else "Rustic fish soup"
+		return Dish.STOCK
+	return Dish.STEW if prepared() else Dish.SOUP
+
+
+func dish_name() -> String:
+	return ["Clear fish stock", "Rustic fish soup", "Hearty fish stew"][dish()]
+
+
+## Each step is ten percentage points, or one half-heart in the soup.
+func strength() -> int:
+	return 2 + int(seasoned) + int(caught_gold)
+
+
+func recovery_bonus() -> int:
+	return 10 * strength() if dish() == Dish.STOCK else 0
+
+
+func swim_discount() -> int:
+	return 10 * strength() if dish() == Dish.STEW else 0
+
+
+func healing() -> int:
+	return strength() if dish() == Dish.SOUP else 0
 
 
 func taste() -> String:
@@ -115,10 +142,12 @@ func progress() -> float:
 func serve() -> int:
 	if not ready():
 		return 0
-	var dish: ItemInstance = pan.get_contents()[0]
-	pan.remove_item(dish)
+	var portion: ItemInstance = pan.get_contents()[0]
+	caught_gold = golden()
+	pan.remove_item(portion)
 	heating = false
-	return dish.quality
+	stars = portion.quality
+	return stars
 
 
 func snapshot() -> Dictionary:

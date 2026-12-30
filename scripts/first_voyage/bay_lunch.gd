@@ -22,6 +22,8 @@ var simmering: bool = false
 var cooked: bool = false
 var _swimmer: ReefSwimmer
 var _supper: bool = false
+var _recovery: int = 0
+var _discount: int = 0
 var _player: Player3D
 var _tool: NetFishing
 var _shoal: Shoal
@@ -259,24 +261,33 @@ func _share() -> void:
 	var stars: int = meal.serve()
 	simmering = false
 	cooked = true
+	_recovery = meal.recovery_bonus()
+	_discount = meal.swim_discount()
+	meal.before_supper = not _supper
 	if not _supper:
 		_player.stamina.refill()
 	set_supper(_supper)
 	_show_meal()
 	_sound(preload("res://assets/audio/ui/wood.wav"), 0.9)
 	var fighter := _player.get_node(^"Duellist") as Duellist
-	fighter.hearts.heal(stars)
+	var before: int = fighter.hearts.halves
+	fighter.hearts.heal(meal.healing())
+	meal.hearts_restored = fighter.hearts.halves - before
 	Game.crafts.grant(Crafts.COOKING, &"bay_stock", Crafts.share_of_stars(stars), pot + Vector3.UP)
 	changed.emit()
 
 
 func set_supper(called: bool) -> void:
 	_supper = called
-	_swimmer.meal_breath = 2.0 if cooked and not called else 1.0
+	var active: bool = cooked and not called
+	_swimmer.meal_breath = 2.0 if active else 1.0
+	_swimmer.meal_swim_cost = 1.0 - _discount / 100.0 if active else 1.0
+	_player.stamina.meal_recovery = 1.0 + _recovery / 100.0 if active else 1.0
 
 
 func snapshot() -> Dictionary:
-	return {"caught": caught, "learned": learned, "simmering": simmering,
+	return {"recovery": _recovery, "discount": _discount,
+			"caught": caught, "learned": learned, "simmering": simmering,
 			"meal": meal.snapshot() if simmering and meal != null else {}, "cooked": cooked}
 
 
@@ -286,6 +297,9 @@ func restore(state: Dictionary) -> void:
 	caught = state.get("caught", false)
 	learned = state.get("learned", false)
 	cooked = state.get("cooked", false)
+	# Health is saved by the outing. Only ongoing modifiers are restored here.
+	_recovery = clampi(str(state.get("recovery", 0)).to_int(), 0, 40) if cooked else 0
+	_discount = clampi(str(state.get("discount", 0)).to_int(), 0, 40) if cooked else 0
 	set_supper(_supper)
 	simmering = state.get("simmering", false) and not cooked
 	meal = null

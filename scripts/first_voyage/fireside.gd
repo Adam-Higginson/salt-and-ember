@@ -6,6 +6,7 @@ signal changed()
 
 enum Focus { THYME, FISH, POT, JUG }
 
+const Card = preload("res://scripts/first_voyage/broth_card.gd")
 const Board = preload("res://scripts/first_voyage/fire_board.gd")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const WOOD: AudioStream = preload("res://assets/audio/ui/wood.wav")
@@ -365,6 +366,9 @@ func _process(delta: float) -> void:
 	heat = 1.85 if _beat > 0 and not meal.ready() else 1.0
 	if _ladle > 0.0 and _ladle <= delta:
 		board.stream.clear()
+		var result := Card.new()
+		_layer.add_child(result)
+		result.reveal(meal)
 	_ladle = maxf(0.0, _ladle - delta)
 	_slide = maxf(0.0, _slide - delta)
 	_inspect = maxf(0.0, _inspect - delta)
@@ -442,8 +446,9 @@ func _process(delta: float) -> void:
 	_label.visible = _ladle <= 0 and _slide <= 0
 	_label.text = _words()
 	_label.reset_size()
-	_label.offset_left = -_label.size.x * 0.5
-	_label.offset_right = -_label.offset_left
+	var shift: float = get_viewport().get_visible_rect().size.x * 0.085 if _served else 0.0
+	_label.offset_left = shift - _label.size.x * 0.5
+	_label.offset_right = shift + _label.size.x * 0.5
 
 
 func _highlight() -> void:
@@ -481,7 +486,7 @@ func _words() -> String:
 	var use_key: String = InputGlyphs.name_of(&"interact")
 	var other: String = InputGlyphs.name_of(&"use_tool")
 	if _served:
-		return "%s     %s  Share with Clem" % [meal.dish_name(), use_key]
+		return "%s  Share with Clem" % use_key
 	if _taste > 0:
 		return meal.taste()
 	var direction: String = InputGlyphs.stick_name(false) if InputGlyphs.on_pad() else (

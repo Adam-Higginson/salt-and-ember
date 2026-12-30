@@ -108,3 +108,34 @@ func test_thyme_can_go_in_first_or_last_and_preparation_changes_the_taste() -> v
 	assert_str(chopped.taste()).is_not_equal(whole.taste())
 	assert_int(whole.serve()).is_greater(0)
 	assert_int(chopped.serve()).is_greater(0)
+
+
+func test_thyme_and_golden_timing_each_improve_the_right_bonus() -> void:
+	for cuts: int in [0, 1, int(Broth.CUTS.amount)]:
+		var plain := _finish(cuts, false, false)
+		var thyme := _finish(cuts, true, false)
+		var golden := _finish(cuts, false, true)
+		var both := _finish(cuts, true, true)
+		assert_int(thyme.strength()).is_greater(plain.strength())
+		assert_int(golden.strength()).is_greater(plain.strength())
+		assert_int(both.strength()).is_greater(maxi(thyme.strength(), golden.strength()))
+		for result: Broth in [plain, thyme, golden, both]:
+			assert_int(result.stars).is_greater(0)
+			assert_bool(result.recovery_bonus() > 0).is_equal(cuts == 0)
+			assert_bool(result.healing() > 0).is_equal(cuts == 1)
+			assert_bool(result.swim_discount() > 0).is_equal(result.prepared())
+
+
+func _finish(cuts: int, thyme: bool, golden: bool) -> Broth:
+	var food := Broth.new()
+	for step: int in cuts:
+		food.cut()
+	food.pour(1.0)
+	food.slide_in()
+	if thyme:
+		food.add_thyme()
+	food.pan.tick(Broth.STOCK.amount)
+	if not golden:
+		food.pan.tick(Broth.PAN.golden_window + 1.0)
+	food.serve()
+	return food

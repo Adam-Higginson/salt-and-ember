@@ -16,6 +16,9 @@ var left: float = 1.0
 ## Whether it was all spent and hasn't filled again since.
 var is_winded: bool = false
 
+## A meal speeds up filling after the ordinary rest delay.
+var meal_recovery: float = 1.0
+
 var _rested: float = 0.0
 
 
@@ -47,7 +50,7 @@ func rest(delta: float, pause: float, refill_seconds: float) -> void:
 	var filling: float = _rested - maxf(before, pause)
 	if filling <= 0.0:
 		return
-	left = minf(1.0, left + filling / maxf(refill_seconds, 0.001))
+	left = minf(1.0, left + filling * meal_recovery / maxf(refill_seconds, 0.001))
 	if is_full():
 		is_winded = false
 
