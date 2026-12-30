@@ -25,7 +25,7 @@ func _ready() -> void:
 	lunch.pages = days.pages
 	days.pages.write(DayPages.LUNCH)
 	lunch.drank.connect(func() -> void:
-		notes.tell("Twice the breath underwater until supper."))
+		notes.tell("Twice the breath underwater for 5 minutes."))
 	var seat: Vector3 = lunch.pot + Vector3(0, 0, 1.25).rotated(Vector3.UP, BayFrame.FACING - 0.95)
 	_place(seat + Vector3.UP * 0.25)
 	player.face_towards(lunch.pot)
@@ -48,7 +48,7 @@ func _ready() -> void:
 
 func _after() -> void:
 	notes.show()
-	notes.tell("Drink before diving." if lunch.cooked else "The fire will keep.")
+	notes.tell("Drink before diving." if lunch.cooked and not lunch.simmering else "The fire will keep.")
 	_hint_meal()
 
 
@@ -58,7 +58,7 @@ func _hint_meal() -> void:
 	if eater.has_food_in_hand() and not eater.is_eating():
 		drink = "%s  Drink     " % InputGlyphs.name_of(&"use_tool")
 	notes.prompt.text = "%s%s  %s" % [drink, InputGlyphs.name_of(&"interact"),
-			"Cook again" if lunch.cooked else "Return to the fire"]
+			"Cook again" if lunch.cooked and not lunch.simmering else "Return to the fire"]
 
 
 func _input(event: InputEvent) -> void:
@@ -82,16 +82,10 @@ func _input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"interact") or (player.get_node(^"Eater") as Eater).is_eating():
 		return
 	get_viewport().set_input_as_handled()
-	if lunch.cooked:
-		for slot: int in Toolbar.SLOT_COUNT:
-			var held: ItemInstance = player.toolbar.get_item(slot)
-			if held != null and held.item.id == &"flask" and held.contents.get_contents().is_empty():
-				player.toolbar.take_item(slot)
+	if lunch.cooked and not lunch.simmering and not player.toolbar.has_item(NetFishing.HERRING.id):
 		if not player.toolbar.add(ItemInstance.new(NetFishing.HERRING)):
-			notes.tell("Drink a flask to make room.")
+			notes.tell("Make room for a herring.")
 			return
-		lunch.restore({"caught": true, "discoveries": lunch.discoveries.duplicate()})
-		lunch.net_taken = true
 	var seat: Vector3 = lunch.pot + Vector3(0, 0, 1.25).rotated(Vector3.UP, BayFrame.FACING - 0.95)
 	_place(seat + Vector3.UP * 0.25)
 	player.face_towards(lunch.pot)

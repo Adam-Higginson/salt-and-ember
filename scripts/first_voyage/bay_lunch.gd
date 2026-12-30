@@ -12,6 +12,7 @@ const POT: PackedScene = preload("res://scenes/prototype/dressing/island_cooking
 const STOCK: Reaction = preload("res://data/reactions/fish_stock.tres")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const Station = preload("res://scripts/first_voyage/fireside.gd")
+const BUFF_SECONDS := 300.0
 const REACH: float = 1.85
 
 var net: Vector3
@@ -27,7 +28,7 @@ var discoveries: Array[StringName] = []
 var pages: DayPages
 var _eater: Eater
 var _swimmer: ReefSwimmer
-var _supper: bool = false
+var seconds_left: float = 0.0
 var _recovery: int = 0
 var _discount: int = 0
 var _player: Player3D
@@ -142,6 +143,12 @@ func _keep_catch(count: int) -> int:
 
 
 func _process(delta: float) -> void:
+	# Game time only. Menus pause the world and the recipe stand pauses lunch.
+	if seconds_left > 0.0 and not attending():
+		seconds_left = maxf(0.0, seconds_left - delta)
+		if seconds_left == 0.0:
+			_apply_meal()
+			changed.emit()
 	if meal == null or not meal.heating or not attending() or station.reading():
 		return
 	var before: bool = meal.ready()
@@ -166,6 +173,11 @@ func _sit() -> void:
 	_net_post.hide()
 	_kettle.hide()
 	_logs.hide()
+	# Bring the existing painted fire up to the stone footing during cooking.
+	for flame: String in ["Flame1", "Flame2", "Flame3", "Glow", "Embers"]:
+		var node := _logs.get_parent().get_node(flame) as Node3D
+		node.position.y += Station.Board.RISE
+		station.fire.append(node)
 	add_child(station)
 	station.left.connect(_leave)
 	station.serve_requested.connect(_pack)
@@ -177,6 +189,11 @@ func _leave() -> void:
 	_net_post.show()
 	_kettle.show()
 	_logs.show()
+	for node: Node3D in station.fire:
+		node.position.y -= Station.Board.RISE
+		node.scale = Vector3.ONE
+		if node is OmniLight3D:
+			(node as OmniLight3D).light_energy = 1.6
 	station.queue_free()
 	changed.emit()
 
@@ -204,10 +221,12 @@ func action() -> String:
 	var feet: Vector3 = _player.global_position
 	if _at_net():
 		return "Take Tom’s net"
-	if cooked or feet.distance_to(pot) >= REACH:
+	if feet.distance_to(pot) >= REACH:
 		return ""
-	if meal != null:
+	if simmering:
 		return "Back to the fire"
+	if cooked:
+		return "Cook again" if _fish_slot() >= 0 else ""
 	return "Cook with Clem" if _fish_slot() >= 0 else "Look in the pot"
 
 
@@ -253,28 +272,30 @@ func use() -> String:
 	if attending():
 		return ""
 	learned = true
-	if meal == null:
+	if not simmering:
 		var slot: int = _fish_slot()
 		if slot < 0:
 			return "We need a herring. Try the shallows."
 		meal = Broth.new(_player.toolbar.take_item(slot).quality)
 		simmering = true
-	if _player.toolbar.is_full():
+	if not Broth.can_pack(_player.toolbar):
 		return "Make room for a flask, then come back to the pot."
 	_sit()
 	return ""
 
 
 func _pack() -> void:
-	if cooked or meal == null or not meal.ready() or _player.toolbar.is_full():
+	if not simmering or meal == null or not meal.ready() or not Broth.can_pack(_player.toolbar):
 		return
-	var flask := ItemInstance.new(preload("res://data/items/flask.tres"))
+	var slot: int = Broth.empty_flask(_player.toolbar)
+	var flask: ItemInstance = _player.toolbar.take_item(slot) if slot >= 0 else null
+	if flask == null:
+		flask = ItemInstance.new(preload("res://data/items/flask.tres"))
 	var stars: int = meal.serve()
 	flask.contents.add_item(meal.portion)
 	_player.toolbar.add(flask)
 	simmering = false
 	cooked = true
-	meal.before_supper = not _supper
 	if not discoveries.has(meal.portion.preparation):
 		discoveries.append(meal.portion.preparation)
 		discovered.emit()
@@ -296,23 +317,22 @@ func _eat(food: ItemInstance) -> void:
 	eaten = true
 	_recovery = food.strength * 10 if food.preparation == &"stock" else 0
 	_discount = food.strength * 10 if food.preparation == &"stew" else 0
-	if not _supper:
-		_player.stamina.refill()
-	set_supper(_supper)
+	seconds_left = BUFF_SECONDS
+	_player.stamina.refill()
+	_apply_meal()
 	drank.emit()
 	changed.emit()
 
 
-func set_supper(called: bool) -> void:
-	_supper = called
-	var active: bool = eaten and not called
+func _apply_meal() -> void:
+	var active: bool = seconds_left > 0.0
 	_swimmer.meal_breath = 2.0 if active else 1.0
 	_swimmer.meal_swim_cost = 1.0 - _discount / 100.0 if active else 1.0
 	_player.stamina.meal_recovery = 1.0 + _recovery / 100.0 if active else 1.0
 
 
 func snapshot() -> Dictionary:
-	return {"eaten": eaten, "discoveries": discoveries.duplicate(), "recovery": _recovery, "discount": _discount,
+	return {"seconds_left": seconds_left, "eaten": eaten, "discoveries": discoveries.duplicate(), "recovery": _recovery, "discount": _discount,
 			"caught": caught, "learned": learned, "simmering": simmering,
 			"meal": meal.snapshot() if simmering and meal != null else {}, "cooked": cooked}
 
@@ -334,8 +354,9 @@ func restore(state: Dictionary) -> void:
 	# Health is saved by the outing. Only ongoing modifiers are restored here.
 	_recovery = clampi(str(state.get("recovery", 0)).to_int(), 0, 40) if cooked else 0
 	_discount = clampi(str(state.get("discount", 0)).to_int(), 0, 40) if cooked else 0
-	set_supper(_supper)
-	simmering = state.get("simmering", false) and not cooked
+	seconds_left = clampf(str(state.get("seconds_left", 0)).to_float(), 0, BUFF_SECONDS) if eaten else 0.0
+	_apply_meal()
+	simmering = state.get("simmering", false)
 	meal = null
 	if simmering:
 		var saved: Dictionary = state.get("meal", {})

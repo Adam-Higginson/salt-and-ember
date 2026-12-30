@@ -22,8 +22,6 @@ var cutting_board: Node3D
 var tray: Node3D
 var salt := Clay.new()
 var grains: Array[Node3D] = []
-var sprinkle: float = 0.0
-var sprinkle_to: Vector3
 var jug_from: Vector3 = JUG
 var pot: Node3D
 var highlight := ShaderMaterial.new()
@@ -47,6 +45,16 @@ var bowls: Array[Node3D] = []
 var flakes: Array[MeshInstance3D] = []
 var swirl: float = 0.0
 var tilt: float = 0.0
+var flow_rate: float = 0.0
+var pour_angle: float = 0.0
+var stir_speed: float = 0.0
+var ladle_angle: float = 0.0
+var lift: float = 0.0
+var boiling: float = 0.0
+var kindling := Node3D.new()
+var drops: Array[MeshInstance3D] = []
+var bubbles: Array[MeshInstance3D] = []
+var foam_time: float = 0.0
 var steam := Serving.wisps(Vector2(0.4, 0.46))
 var steam_light: OmniLight3D
 
@@ -113,6 +121,13 @@ func build() -> void:
 	highlight.set_shader_parameter(&"max_width", 0.012)
 	_worktop()
 	_pottery()
+	add_child(kindling)
+	kindling.hide()
+	var timber := rod(Vector3(-0.17, 0, 0), Vector3(0.17, 0, 0), 0.044, bark)
+	timber.reparent(kindling, false)
+	for side: float in [-1.0, 1.0]:
+		var end := rod(Vector3(0.17 * side, 0, 0), Vector3(0.173 * side, 0, 0), 0.039, oak)
+		end.reparent(kindling, false)
 	# Support the raised fire on a stone footing that reaches into the bank.
 	art("res://assets/placeholder/home_props/cove_stone.glb",
 			PIT - Vector3.UP * (RISE + 0.16), Vector3(1.04, RISE + 0.23, 0.94), 0.12, Color("786055"))
@@ -159,21 +174,6 @@ func _worktop() -> void:
 			var fleck := box(at, Vector3.ONE * 0.009, white)
 			fleck.hide()
 			grains.append(fleck)
-
-
-func sprinkle_at(at: Vector3) -> void:
-	sprinkle = 0.65
-	sprinkle_to = at
-
-
-func _scatter(delta: float) -> void:
-	sprinkle = maxf(0, sprinkle - delta)
-	for i: int in grains.size():
-		var t: float = clampf((0.65 - sprinkle - i * 0.011) / 0.5, 0, 1)
-		var grain: Node3D = grains[i]
-		grain.visible = t > 0 and t < 1
-		grain.position = (SALT + Vector3.UP * 0.09).lerp(sprinkle_to, t) \
-				+ Vector3(0.055 * cos(i * 3.4) * t, 1.18 * t * (1.0 - t), sin(i * 2.4) * 0.038 * t)
 
 
 func _pottery() -> void:
@@ -268,6 +268,17 @@ func _pot() -> void:
 				colour("608535" if i % 2 else "ffd8a8"))
 		bit.scale.x = 1.7
 		flakes.append(bit)
+	var glint: Material = colour("fff1be")
+	var amber: Material = colour("edab50")
+	var bead := SphereMesh.new()
+	bead.radius = 0.009
+	bead.height = 0.018
+	bead.radial_segments = 8
+	bead.rings = 4
+	for i: int in 14:
+		bubbles.append(piece(Vector3.ZERO, bead, glint))
+		if i < 6:
+			drops.append(piece(Vector3.ZERO, bead, amber))
 	add_child(spoon)
 	spoonful = rod(Vector3.ZERO, Vector3.UP * 0.005, 0.046, colour("efad4f"))
 	spoonful.hide()
@@ -307,7 +318,8 @@ func _paint_edge(root: Node3D, edge: Material) -> void:
 
 
 func set_board(food: Broth, delta: float) -> void:
-	_scatter(delta)
+	for grain: Node3D in grains:
+		grain.hide()
 	var weight: float = 1.0 - exp(-delta * 16.0)
 	for i: int in fish.size():
 		var part: Node3D = fish[i]
@@ -354,25 +366,27 @@ func fill_bowls(food: Broth) -> void:
 			bit.position = Vector3(0.037, 0.002, 0).rotated(Vector3.UP, i * 2.4)
 
 
-func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bool) -> void:
+func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bool, held: bool) -> void:
 	if not pouring and tilt <= 0.0:
 		jug_from = JUG
 	tilt = move_toward(tilt, 1.0 if pouring else 0.0, delta * 2.6)
 	jug.position = jug_from.lerp(PIT + Vector3(0.286, 0.968, 0.012), smoothstep(0.0, 0.8, tilt))
-	jug.rotation.z = 1.48 * smoothstep(0.32, 1.0, tilt)
+	jug.rotation.z = (0.39 + 1.09 * pour_angle) * smoothstep(0.32, 1.0, tilt)
+	flow_rate = smoothstep(0.18, 1.0, pour_angle) if held and pouring and tilt > 0.86 else 0.0
 	liquid.visible = food.water > 0 and not served
 	liquid.position.y = lerpf(0.544, 0.674, food.water)
 	liquid.scale = Vector3(1, 0, 1) * lerpf(0.99, 1.0, food.water) + Vector3.UP
 	if not served:
 		stream.ends_at = PIT.y + liquid.position.y
 		stream.cut_at = stream.ends_at
-		stream.advance(jug.transform * lip, 1.0 if pouring and tilt > 0.86 else 0.0, 0, delta)
+		stream.advance(jug.transform * lip, flow_rate, 0, delta)
 	var tint: Color = Color("88c5cf").lerp(Color("e68629"), 1.0 if served else food.progress())
 	surface.set_shader_parameter(&"colour", Color("ffd453") if food.golden() else tint)
 	steam.visible = food.heating
 	steam.transparency = 1.0 - food.progress()
 	steam_light.light_energy = 0.32 if food.golden() else 0.15
-	swirl += delta * (4.5 if turning else 0.39)
+	swirl += delta * (stir_speed * 0.78 if turning else 0.39)
+	_boil(food, delta, served)
 	for i: int in flakes.size():
 		var bit: MeshInstance3D = flakes[i]
 		var herb: bool = i % 2 != 0
@@ -385,10 +399,39 @@ func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bo
 	spoonful.hide()
 	spoon.visible = food.heating
 	var rest := Vector3(0.115, 0.657, 0)
-	var stir := Vector3(0.122 * cos(swirl), 0.655, 0.122 * sin(swirl))
+	var stir := Vector3(0.093 * cos(ladle_angle), 0.655 + lift * 0.12, 0.093 * sin(ladle_angle))
 	spoon.position = spoon.position.lerp(stir if turning else rest, 1.0 - exp(-delta * 14))
+	if turning and lift > 0.12:
+		spoonful.show()
+		spoonful.position = spoon.position + Vector3.UP * 0.012
 	for bowl: Node3D in bowls:
 		bowl.visible = served
+
+
+func _boil(food: Broth, delta: float, served: bool) -> void:
+	foam_time += delta * (1.15 + boiling * 2.7)
+	var splashing: bool = absf(stir_speed) > 6.0 or flow_rate > 0.55
+	for i: int in bubbles.size():
+		var bead: MeshInstance3D = bubbles[i]
+		var phase: float = fposmod(foam_time + i * 0.39, 1.0)
+		var direction := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4 + swirl * 0.4)
+		bead.visible = food.heating and i < 3 + int(boiling * 10.0 + food.progress())
+		bead.position = direction * (0.07 + 0.027 * (i % 5)) + Vector3.UP * 0.674
+		bead.scale = Vector3.ONE * (0.1 + sin(PI * phase) * (0.6 + boiling))
+		if i < drops.size():
+			var drop: MeshInstance3D = drops[i]
+			drop.visible = not served and splashing and food.water > 0.2
+			drop.position = direction * (0.07 + phase * 0.245)
+			drop.position.y = liquid.position.y + 0.125 * sin(PI * phase) - 0.11 * phase * phase
+			drop.scale = Vector3.ONE * (1.0 - phase * 0.68)
+
+
+func rub(at: Vector3, fraction: float, offset: float) -> void:
+	for i: int in grains.size():
+		var t: float = clampf(fraction * 1.6 - 0.6 * i / grains.size(), 0.0, 1.0)
+		grains[i].show()
+		grains[i].position = at + Vector3(offset * (1.0 - t) + cos(i * 2.4) * (0.015 + t * 0.045),
+				0.245 * (1.0 - t * t), sin(i * 2.4) * (0.012 + t * 0.033))
 
 
 func serve_portion(portion: int, phase: float, delta: float) -> void:

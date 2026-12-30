@@ -141,7 +141,7 @@ func begin_walk() -> void:
 		notes.stock_unread = true
 		notes.recipe_badge.flash())
 	lunch.drank.connect(func() -> void:
-		notes.tell("Twice the breath underwater until supper." if not _bell else "A warm meal."))
+		notes.tell("Twice the breath underwater for 5 minutes."))
 	lunch.changed.connect(_save)
 	world.add_child(wood)
 	wood.setup(world, player)
@@ -183,7 +183,7 @@ func _offer_resume() -> void:
 func _finish_lunch() -> void:
 	days.clock.resume(lunch)
 	notes.show()
-	if lunch.cooked:
+	if lunch.cooked and not lunch.simmering:
 		notes.tell("Packed in your flask. %s  Drink before diving." % InputGlyphs.name_of(&"use_tool"))
 
 
@@ -214,7 +214,6 @@ func _stairs() -> void:
 
 
 func _afternoon() -> void:
-	lunch.set_supper(_bell or inside or morning)
 	days.clock.real_minutes_per_day = 64.0
 	if _bell or inside:
 		days.clock.pause(self)

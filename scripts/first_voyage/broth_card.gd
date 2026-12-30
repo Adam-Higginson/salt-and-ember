@@ -41,22 +41,21 @@ func _draw() -> void:
 	var finish: String = "Wild thyme" if food.seasoned else "From the bay"
 	if food.salted():
 		finish = "Salt & thyme" if food.seasoned else "Sea salt"
+	elif food.careful():
+		finish = "Gently stirred"
 	if food.caught_gold:
 		finish += "  ·  Golden finish"
 	_line(finish, 137, 11, RUST)
 	draw_line(Vector2(25, 145), Vector2(137, 145), Color("ae754c"), 0.65, true)
-	if food.before_supper:
-		_line("Double underwater breath", 164, 12, SEA)
-		if food.healing() == 0:
-			var bonus: String = "Stamina refills %d%% faster" % food.recovery_bonus()
-			if food.swim_discount() > 0:
-				bonus = "Swim fast for %d%% less stamina" % food.swim_discount()
-			_line(bonus, 183, 12, SEA)
-			_line("After eating until supper", 215, 13, RUST)
-		else:
-			_line("After eating until supper", 180, 11, RUST)
+	_line("Double underwater breath", 164, 12, SEA)
+	if food.healing() == 0:
+		var bonus: String = "Stamina refills %d%% faster" % food.recovery_bonus()
+		if food.swim_discount() > 0:
+			bonus = "Swim fast for %d%% less stamina" % food.swim_discount()
+		_line(bonus, 183, 12, SEA)
+		_line("For 5 minutes after eating", 215, 13, RUST)
 	else:
-		_line("Supper has been called", 169, 12, RUST)
+		_line("For 5 minutes after eating", 180, 11, RUST)
 	if food.healing() > 0:
 		var healing: String = ["½ heart", "1 heart", "1½ hearts", "2 hearts"][food.healing() - 1]
 		_line("Restores up to " + healing, 205, 12, SEA)

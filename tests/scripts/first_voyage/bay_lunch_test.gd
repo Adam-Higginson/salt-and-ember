@@ -94,6 +94,38 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	assert_object(lunch.meal.on_board).is_null()
 	assert_int(lunch.meal.cuts).is_equal(0)
 	assert_bool(lunch.meal.place(NetFishing.HERRING, &"board")).is_true()
+	station._choose(Lunch.Station.Focus.FISH)
+	station._tool()
+	station._process(0.55)
+	assert_int(lunch.meal.cuts).is_zero()
+	click.pressed = true
+	station._input(click)
+	motion.relative = Vector2.DOWN * station.get_viewport().get_visible_rect().size.y * 0.25
+	station._input(motion)
+	click.pressed = false
+	station._input(click)
+	station._process(0.4)
+	assert_int(lunch.meal.cuts).is_equal(1)
+	station._process(0.4)
+	station._choose(Lunch.Station.Focus.JUG)
+	station.use()
+	station.use()
+	station._process(0.6)
+	assert_float(lunch.meal.water).is_zero()
+	click.pressed = true
+	station._input(click)
+	motion.relative = Vector2.LEFT * station.get_viewport().get_visible_rect().size.y * 0.18
+	station._input(motion)
+	# Drive the gradual tilt at normal frame intervals.
+	for frame: int in 24:
+		station._process(1.0 / 60.0)
+	click.pressed = false
+	station._input(click)
+	var partial: float = lunch.meal.water
+	assert_float(partial).is_greater(0.0)
+	station._process(0.25)
+	assert_float(lunch.meal.water).is_equal(partial)
+	station._finish_gesture()
 	for i: int in int(Lunch.Broth.CUTS.amount):
 		lunch.meal.slice(NetFishing.HERRING)
 	lunch.meal.pour(1.0)
@@ -106,8 +138,11 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	var room: Dictionary = gear.to_dict()
 	for slot: int in Toolbar.SLOT_COUNT:
 		if not gear.is_full():
-			gear.add(ItemInstance.new(preload("res://data/items/flask.tres")))
+			var full := ItemInstance.new(preload("res://data/items/flask.tres"))
+			full.contents.add_item(ItemInstance.new(Lunch.Broth.STOCK.result))
+			gear.add(full)
 	assert_bool(gear.is_full()).is_true()
+	assert_bool(Lunch.Broth.can_pack(gear)).is_false()
 	assert_str(lunch.use()).is_not_empty()
 	assert_bool(lunch.attending()).is_false()
 	assert_bool(lunch.simmering).is_true()
@@ -165,6 +200,8 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	player.stamina.refill()
 	swimmer.state = previous
 	assert_float(player.stamina.meal_recovery).is_equal(1.0)
+	assert_float(lunch.seconds_left).is_equal(300.0)
+	lunch._process(100.0)
 	var served: Dictionary = lunch.snapshot()
 	lunch.restore(simmering)
 	assert_float(swimmer._breath_lasts()).is_equal(ordinary)
@@ -172,17 +209,49 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	lunch.restore(served)
 	assert_float(swimmer.meal_swim_cost).is_equal(cheaper)
 	assert_float(swimmer._breath_lasts()).is_equal(fed)
-	lunch.set_supper(true)
+	assert_float(lunch.seconds_left).is_equal(200.0)
+	lunch._process(199.0)
+	assert_float(swimmer._breath_lasts()).is_equal(fed)
+	lunch._process(1.0)
 	assert_float(swimmer._breath_lasts()).is_equal(ordinary)
-	lunch.restore(served)
+	lunch.restore(lunch.snapshot())
 	assert_float(swimmer._breath_lasts()).is_equal(ordinary)
 	assert_float(swimmer.meal_swim_cost).is_equal(1.0)
 	assert_bool(lunch.cooked).is_true()
+	assert_int(gear.size()).is_equal(had)
+	var catch_gear: Dictionary = gear.to_dict()
+	while lunch._fish_slot() >= 0:
+		gear.take_item(lunch._fish_slot())
 	assert_str(lunch.action()).is_empty()
+	gear.restore(catch_gear)
+	# A second actual catch can simmer alongside the first meal's benefit.
+	lunch.restore(served)
+	gear.add(ItemInstance.new(NetFishing.HERRING))
+	assert_str(lunch.action()).is_not_empty()
+	lunch.use()
+	assert_bool(lunch.attending()).is_true()
+	lunch.meal.pour(0.45)
+	lunch.station.stand_up()
+	lunch.restore(lunch.snapshot())
+	assert_bool(lunch.cooked).is_true()
+	assert_bool(lunch.simmering).is_true()
+	assert_float(lunch.meal.water).is_equal_approx(0.45, 0.001)
+	lunch.use()
+	lunch.meal.slide_in()
+	lunch.meal.pour(1.0)
+	lunch._process(Lunch.STOCK.amount)
+	lunch.station._next_step()
+	lunch.station.use()
+	lunch.station.stand_up()
+	assert_float(lunch.seconds_left).is_equal(200.0)
+	assert_bool(eater.begin()).is_true()
+	eater._physics_process(eater.seconds)
+	assert_float(lunch.seconds_left).is_equal(300.0)
+	assert_float(swimmer.meal_swim_cost).is_equal(1.0)
+	assert_float(player.stamina.meal_recovery).is_greater(1.0)
 	assert_int(gear.size()).is_equal(had)
 	# Replay the same checkpoint with the other preparations. Restoring soup
 	# must not pay out another heal, even after taking more damage.
-	lunch.set_supper(false)
 	var hearts: Hearts = (player.get_node(^"Duellist") as Duellist).hearts
 	hearts.hurt(4)
 	var hurt: int = hearts.halves
@@ -206,9 +275,8 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 			assert_int(hearts.halves).is_equal(hurt)
 			lunch.restore(saved)
 			assert_float(player.stamina.meal_recovery).is_greater(1.0)
-			lunch.set_supper(true)
+			lunch._process(Lunch.BUFF_SECONDS)
 			assert_float(player.stamina.meal_recovery).is_equal(1.0)
-			lunch.set_supper(false)
 		else:
 			assert_int(hearts.halves).is_greater(hurt)
 			hearts.hurt()
@@ -216,7 +284,6 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 			lunch.restore(saved)
 			assert_int(hearts.halves).is_equal(remaining)
 			assert_float(player.stamina.meal_recovery).is_equal(1.0)
-	lunch.set_supper(true)
 	lunch.restore(served)
 	# Loading during the raised-net pose must cancel a pending handoff too.
 	var before_load: int = gear.size()

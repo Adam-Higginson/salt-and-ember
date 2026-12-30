@@ -22,13 +22,47 @@ var board: VesselContents
 var pan: VesselContents
 var cuts: int = 0
 var water: float = 0.0
+var slow_water: float = 0.0
+var gentle_turn: float = 0.0
+var even_cut: bool = false
+var fuel: float = 0.0
+var draft: float = 0.0
+
 var seasoned: bool = false
 var heating: bool = false
 var quality: int = 1
 var stars: int = 0
 var caught_gold: bool = false
 var portion: ItemInstance
-var before_supper: bool = true
+
+
+static func empty_flask(gear: Toolbar) -> int:
+	for slot: int in Toolbar.SLOT_COUNT:
+		var bottle: ItemInstance = gear.get_item(slot)
+		if bottle != null and bottle.item.id == &"flask" and bottle.contents.get_contents().is_empty():
+			return slot
+	return -1
+
+
+static func can_pack(gear: Toolbar) -> bool:
+	return not gear.is_full() or empty_flask(gear) >= 0
+
+
+func tending(delta: float, blowing: bool) -> float:
+	if not heating or ready():
+		return 1.0
+	fuel = move_toward(fuel, 0.0, delta * 0.16)
+	draft = move_toward(draft, 1.0 if blowing else 0.0, delta * (1.7 if blowing else 0.75))
+	return 1.0 + fuel * 0.45 + draft * 0.65
+
+
+func stir(radians: float, speed: float) -> void:
+	if heating and speed > 0.35 and speed < 5.8:
+		gentle_turn = minf(TAU, gentle_turn + absf(radians))
+
+
+func careful() -> bool:
+	return gentle_turn >= TAU - 0.01 and (slow_water >= 0.5 or even_cut)
 
 
 func _init(fish_quality: int = 1) -> void:
@@ -132,9 +166,11 @@ func add_thyme() -> void:
 	seasoned = true
 
 
-func pour(amount: float) -> void:
+func pour(amount: float, gentle: bool = false) -> void:
 	if amount <= 0.0 or water >= 1.0:
 		return
+	if gentle:
+		slow_water += minf(amount, 1.0 - water)
 	water = minf(1.0, water + amount)
 	if water >= 1.0:
 		pan.add_item(ItemInstance.new(WATER))
@@ -242,7 +278,7 @@ func serve() -> int:
 	caught_gold = golden()
 	pan.remove_item(portion)
 	heating = false
-	if salted():
+	if salted() or careful():
 		portion.quality = mini(ItemInstance.MAX_QUALITY, portion.quality + 1)
 	stars = portion.quality
 	portion.preparation = preparation()
@@ -251,7 +287,8 @@ func serve() -> int:
 
 
 func snapshot() -> Dictionary:
-	return {"board_item": String(on_board.id) if on_board != null else "", "salt_on": String(salt_on),
+	return {"slow_water": slow_water, "gentle_turn": gentle_turn, "even_cut": even_cut,
+			"fuel": fuel, "draft": draft, "board_item": String(on_board.id) if on_board != null else "", "salt_on": String(salt_on),
 			"fish_added": fish_added, "herb_cuts": herb_cuts,
 			"cuts": cuts, "quality": quality, "water": water, "seasoned": seasoned,
 			"heating": heating, "pot": pan.to_dict()}
@@ -261,6 +298,11 @@ func restore(data: Dictionary) -> void:
 	for i: int in clampi(str(data.get("cuts", 0)).to_int(), 0, int(CUTS.amount)):
 		cut()
 	pour(str(data.get("water", 0.0)).to_float())
+	slow_water = clampf(str(data.get("slow_water", 0)).to_float(), 0, water)
+	gentle_turn = clampf(str(data.get("gentle_turn", 0)).to_float(), 0, TAU)
+	even_cut = data.get("even_cut", false)
+	fuel = clampf(str(data.get("fuel", 0)).to_float(), 0, 1)
+	draft = clampf(str(data.get("draft", 0)).to_float(), 0, 1)
 	herb_cuts = clampi(str(data.get("herb_cuts", 0)).to_int(), 0, HERB_CUTS)
 	seasoned = data.get("seasoned", false)
 	if data.get("fish_added", data.get("heating", false)):

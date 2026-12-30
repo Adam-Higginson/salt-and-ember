@@ -51,8 +51,8 @@ func open(food: Broth, discoveries: Array[StringName], voyage: DayPages) -> void
 					art.get_height() * (0.37 if side == 0 else 0.43))
 			if side == 1:
 				page.heading = "Before the dive"
-				page.lines = PackedStringArray(["Drink from the flask.", "Twice the breath till supper.",
-						_known[i].note if i > 0 else "A pinch of salt helps."])
+				page.lines = PackedStringArray(["Drink from the flask.", "Twice the breath for 5 min.",
+						_known[i].note if i > 0 else "Stir in slow circles."])
 	reading = BookReading.new(journal)
 	_tick()
 	show_spread(reading)

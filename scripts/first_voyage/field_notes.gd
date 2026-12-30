@@ -103,7 +103,7 @@ func turn(by: int) -> void:
 		var broth := preload("res://data/recipes/grans_broth.tres")
 		_sketch.texture = broth.spread
 		if not variations.is_empty():
-			_addition.text = broth.title + "\n\n" + "\n".join(broth.steps) + "\nDrink for double breath\nuntil supper.\n"
+			_addition.text = broth.title + "\n\n" + "\n".join(broth.steps) + "\nDouble breath for 5 minutes\nafter drinking.\n"
 			for recipe: Recipe in preload("res://scripts/first_voyage/camp_broth.gd").recipes(variations).slice(1):
 				_addition.text += "\n" + recipe.title + "\n" + recipe.note
 		_sketch.scale = Vector2.ONE * 0.42
