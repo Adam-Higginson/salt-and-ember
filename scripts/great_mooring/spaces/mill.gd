@@ -12,7 +12,8 @@ const Deck = preload("res://scripts/great_mooring/walkway.gd")
 const WHEEL_YAW: float = -0.57
 const WHEEL: Vector3 = Vector3(-0.82, 3.66, 0.67)
 const LOW: float = -7.0
-const BED: float = -8.5
+## Waist deep, so whoever wades there and the camera behind them stay out of the water.
+const BED: float = -8.2
 const POOL_TOP: float = -7.35
 const FLOODED: float = -2.3
 ## Which way each door lies, from the middle.
@@ -37,6 +38,9 @@ const LOFT_RING: Vector3 = Vector3(13.2, 7.9, 3.2)
 const LOFT_LANDING: Vector3 = Vector3(14.5, 5.5, 3.2)
 const LOFT_LEVER: Vector3 = Vector3(16.3, 5.5, 3.2)
 const POOL: Vector2 = Vector2(11.5, 6.3)
+## Where the lanterns hang over the walkway, in the order they catch: from the hoist round
+## to the way out.
+const LANTERNS: Array[float] = [2.2, 1.35, 0.95, 0.42, -0.42, -0.8, -1.4, -2.6]
 
 var hoist: Node3D
 var _wheel: Wheel
@@ -57,6 +61,8 @@ var _lowering: bool = false
 var _clem_way: float = 0.0
 var _clem_goal: float = INF
 var _was_culvert: bool = false
+var _gallery: OmniLight3D
+var _is_lit: bool = false
 
 
 func build() -> void:
@@ -64,9 +70,9 @@ func build() -> void:
 	add_child(hall)
 	_wheel = hall.get_node(^"GreatWaterwheel") as Wheel
 	_pool = hall.get_node(^"Masonry/MillPool") as Sea
-	var gallery: OmniLight3D = hall.get_node(^"GalleryLight") as OmniLight3D
-	gallery.light_color = Color("a79fc6")
-	gallery.light_energy = 1.6
+	_gallery = hall.get_node(^"GalleryLight") as OmniLight3D
+	_gallery.light_color = Color("a79fc6")
+	_gallery.light_energy = 1.6
 	(hall.get_node(^"WheelFill") as OmniLight3D).light_energy = 3.6
 	(hall.get_node(^"Pool") as OmniLight3D).light_energy = 0.9
 	hew(cave("to_sluices"), 0.1, 0.5)
@@ -79,6 +85,7 @@ func build() -> void:
 		Vector4(CULVERT_WAY, 1.6, LOW, -4.0), Vector4(STAIR_WAY, 1.35, LOW, -4.0)])
 	_roof()
 	_well_floor()
+	_footings()
 	_doors()
 	_cradle_works()
 	_loft()
@@ -184,6 +191,39 @@ func _well_floor() -> void:
 		_lamp(on_walk(STAIR_WAY + side * 0.14, 16.2) + Vector3.UP * (LOW + 2.4), 8)
 
 
+# The piers that carry the axle were built on two stumps of the bedrock, which only show
+# once the water is gone. They keep clear of the cradle as it swings by.
+func _footings() -> void:
+	var axes: Basis = Basis(Vector3.UP, WHEEL_YAW)
+	for side: float in [-1.0, 1.0]:
+		var middle: Vector3 = Vector3(0, 0, side * 7.0)
+		# Great blocks, one on another, wider as they go down.
+		var stump: Cave = Cave.new()
+		for i: int in 5:
+			var low: float = i / 4.0
+			for half_way: float in [-1.0, 1.0]:
+				var at: Vector3 = middle + Vector3(half_way * lerpf(1.15, 1.3, low) + 0.25 * sin(i * 2.7),
+						-2.5 - i * 1.13, 0.1 * sin(i * 3.9))
+				stump.boulder(on_wheel(at), Vector3(1.3 + 0.15 * low + 0.18 * sin(i * 1.9 + half_way),
+						0.72, 0.95 + 0.15 * low), WHEEL_YAW + 0.1 * sin(i * 4.3 + half_way),
+						Vector2(0.05 * sin(i * 3.3), 0.08 * sin(i * 2.1 + half_way)))
+		hew(stump, 0.8, 0.9)
+		barrier(on_wheel(middle + Vector3.UP * -4.6), Vector3(4.6, 5.0, 2.2), axes)
+	# Fallen rock at the corners of the pool, where a square edge would show.
+	var fallen: Cave = Cave.new()
+	for i: int in 4:
+		var corner: Vector3 = Vector3(POOL.x * (1 if i % 2 else -1), LOW, POOL.y * (1 if i < 2 else -1))
+		for j: int in 3:
+			var big: float = [0.95, 0.6, 0.42][j]
+			var off: Vector3 = Vector3(signf(corner.x) * (0.5 - j * 1.15), 0, signf(corner.z) * 0.6)
+			fallen.boulder(on_wheel(corner + off) + Vector3.UP * big * 0.25,
+					Vector3(big * 1.2, big * 0.8, big), i * 1.9 + j * 2.3,
+					Vector2(0.2 * sin(i * 3.1 + j), 0.22 * sin(i + j * 2.7)))
+		barrier(on_wheel(corner + Vector3(signf(corner.x) * 0.5, 0.4, signf(corner.z) * 0.6)),
+				Vector3(1.9, 1.2, 1.6), axes)
+	hew(fallen, 0.6, 0.9)
+
+
 func _doors() -> void:
 	_east = _door_bars(EAST_WAY, 22.0, 0, 4.0, 4.4)
 	_grating = _door_bars(PIER_WAY, 22.0, 0, 3.2, 3.9)
@@ -228,7 +268,10 @@ func _cradle_works() -> void:
 		# In lengths, so only what is right in front of the rider's camera fades.
 		for i: int in 10:
 			_fade(chunk(_arm, Vector3(0, -7.95 + i * 1.1, a), Vector3(0.34, 1.1, 0.24), OAK), 2.6)
-	chunk(_arm, Vector3(0, 2.7, LANE), Vector3(1.5, 1.3, 1.6), IRON)
+	# The weight that balances the rider: an iron drum with brass hoops.
+	drum(Vector3(0, 2.7, LANE), 0.8, 1.5, IRON, Vector3.BACK, _arm)
+	for hoop: float in [-0.55, 0.55]:
+		drum(Vector3(0, 2.7, LANE + hoop), 0.84, 0.14, GOLD, Vector3.BACK, _arm)
 	drum(Vector3(0, -ARM, LANE), 0.09, 2.5, IRON, Vector3.BACK, _arm)
 	_cradle = float_deck(Vector3.ZERO, Vector3(3.4, 0.3, 2.3))
 	_cradle.basis = Basis(Vector3.UP, WHEEL_YAW)
@@ -298,6 +341,8 @@ func restore() -> void:
 		_drained()
 	else:
 		_cradle_ring.set_lit(false)
+	if done("chain"):
+		_light_up(0.0)
 	if done("loft"):
 		_open_below(0.0)
 		_loft_lever.rotation.x = HandsOn.SWING
@@ -305,6 +350,35 @@ func restore() -> void:
 		_clem_way = _station()
 		_clem_goal = _clem_way
 		stand_clem(to_global(on_walk(_clem_way)), to_global(on_wheel(Vector3(0, LOW, 0))))
+
+
+# The chain holds, and the hall is awake for good: its lanterns catch one after another,
+# [param apart] seconds between them, and the gallery turns from dusk to evening.
+func _light_up(apart: float) -> void:
+	_is_lit = true
+	for i: int in LANTERNS.size():
+		if apart > 0.0:
+			get_tree().create_timer(0.4 + i * apart, false, true).timeout.connect(
+					_hang_lantern.bind(LANTERNS[i], 0.8))
+		else:
+			_hang_lantern(LANTERNS[i], 0.0)
+	var warm: Tween = create_tween().set_parallel()
+	var time: float = maxf(0.01, apart * LANTERNS.size())
+	warm.tween_property(_gallery, "light_color", Color("ffc27a"), time)
+	warm.tween_property(_gallery, "light_energy", 6.0, time)
+
+
+func _hang_lantern(way: float, seconds: float) -> void:
+	var at: Vector3 = on_walk(way) + Vector3.UP * 4.3
+	_lamp(at, 11, 1.2)
+	var light: OmniLight3D = get_child(get_child_count() - 1) as OmniLight3D
+	light.light_energy *= 1.7
+	span(at + Vector3.UP * 0.6, at + Vector3.UP * 8.5, 0.05, 0.05, IRON)
+	if seconds > 0.0:
+		var full: float = light.light_energy
+		light.light_energy = 0.0
+		create_tween().tween_property(light, "light_energy", full, seconds) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Whether the twins are side by side, or could be.
@@ -383,6 +457,9 @@ func _is_in_loft() -> bool:
 
 
 func run(delta: float) -> void:
+	# As the hoist brings them up into it.
+	if done("chain") and not _is_lit and here().y > -3.0:
+		_light_up(0.3)
 	# The hall wakes as the player comes out into it, so nobody misses it.
 	if done("sluices") and _stream == null and _is_in_hall():
 		start()
