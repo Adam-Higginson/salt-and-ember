@@ -9,6 +9,8 @@ const Sluices = preload("res://scripts/great_mooring/spaces/sluices.gd")
 const Crossing = preload("res://scripts/great_mooring/spaces/crossing.gd")
 const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
 const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
+const Falls = preload("res://scripts/great_mooring/spaces/falls.gd")
+const Guard = preload("res://scripts/great_mooring/shutter_guard.gd")
 const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const Door = preload("res://scripts/great_mooring/lift_door.gd")
 
@@ -91,6 +93,14 @@ func until(ready: Callable, what: String, ticks: int = 900) -> bool:
 	return false
 
 
+## Waits until the room has nothing more to show for now.
+func sights_seen(what: String) -> bool:
+	var free: Array[int] = [0]
+	return await until(func() -> bool:
+		free[0] = free[0] + 1 if player.controls_enabled and player.camera_rig.held_shot() == null else 0
+		return free[0] > 5, what, 1500)
+
+
 ## Waits for the button prompt, and presses it.
 func use(label: String) -> bool:
 	if not await until(func() -> bool: return trial.current.prompt == label, "prompt " + label, 240):
@@ -147,6 +157,66 @@ func heave_shutter() -> bool:
 	var lifted: Callable = func() -> bool:
 		return trial.door.phase == Door.Phase.OPEN and player.controls_enabled
 	return await until(lifted, "the shutter", 400)
+
+
+## Beats whoever guards the shutter, by the buttons: lock on, hop aside as the claw comes
+## down, and cut while it is stuck.
+func beat_guards(ticks: int = 7200) -> bool:
+	var falls: Falls = trial.spaces["falls"] as Falls
+	var lock: LockOn = player.get_node(^"LockOn") as LockOn
+	var hopped: bool = false
+	for i: int in ticks:
+		if not falls.is_guarded():
+			_let_go_of_stick()
+			if lock.target != null:
+				await press(runner, "lock_on")
+			return await until(func() -> bool: return player.controls_enabled \
+					and player.camera_rig.held_shot() == null, "the end of the fight")
+		var foe: Guard = lock.target as Guard
+		if foe == null or foe.is_dead():
+			_let_go_of_stick()
+			await press(runner, "lock_on")
+			await physics_ticks(runner, 6)
+			continue
+		var gap: float = LockOn.flat_distance(player.global_position, foe.global_position)
+		var state: CrabCycle.State = foe.cycle.state
+		if state == CrabCycle.State.WINDUP and foe.cycle.is_committed():
+			if not hopped and gap < 3.0:
+				hopped = true
+				runner.simulate_action_press("move_left")
+				await physics_ticks(runner, 1)
+				await press(runner, "interact")
+				runner.simulate_action_release("move_left")
+		elif foe.cycle.is_open():
+			if gap > 1.7:
+				runner.simulate_action_press("move_up")
+			else:
+				_let_go_of_stick()
+				await press(runner, "use_tool")
+		else:
+			hopped = false
+			if gap > 2.6:
+				runner.simulate_action_press("move_up")
+			else:
+				_let_go_of_stick()
+		await physics_ticks(runner, 1)
+	_let_go_of_stick()
+	fail("The guards were never beaten. Player at %s with %d half-hearts" % [
+			player.global_position, _halves()])
+	return false
+
+
+## For a test that is about something further on.
+func without_guards() -> void:
+	var falls: Falls = trial.spaces["falls"] as Falls
+	for guard: Guard in falls.guards:
+		guard.queue_free()
+	falls.guards.clear()
+
+
+func _let_go_of_stick() -> void:
+	for action: String in ["move_up", "move_down", "move_left", "move_right"]:
+		runner.simulate_action_release(action)
 
 
 func _halves() -> int:

@@ -38,6 +38,9 @@ const DEPTH: float = 17.0
 const SUNBEAM: Shader = preload("res://shaders/great_mooring/sunbeam.gdshader")
 const HUSH: float = 1.5
 const LAMP_GAP: float = 0.24
+## Where Clem waits by the hoist to be followed home, and how often they call, in seconds.
+const HOME_SPOT: Vector3 = Vector3(6.9, 0, 1.2)
+const CALLS: float = 11.0
 ## How warm the links stay once the light has gone up them.
 const WARMED: float = 0.75
 
@@ -71,6 +74,9 @@ var _voice: Voice
 var _lamps: Array[OmniLight3D] = []
 var _lanterns: Dictionary[OmniLight3D, Node3D] = {}
 var _tilt: Tween
+# Clem has run ahead to the hoist, and calls from there until the player comes.
+var _beckons: bool = false
+var _since_call: float = 0.0
 var _awake: bool = false
 
 var _sun: ShaderMaterial
@@ -150,6 +156,13 @@ func build() -> void:
 		jaw.position = Vector3(OPEN * side, GRIP, CHAIN.z)
 		jaw.scale = Vector3.ONE * JAW
 		_jaw_casting(jaw, side)
+		# A cold edge along the teeth, so the open mouth reads across the water.
+		var edge: OmniLight3D = OmniLight3D.new()
+		edge.light_color = Color("a9cbe6")
+		edge.light_energy = 1.5
+		edge.omni_range = 5.5
+		edge.position = Vector3(-side * 3.4, 1.7, 2.4)
+		jaw.add_child(edge)
 		_jaws.append(jaw)
 		_lever(LEFT if i == 0 else RIGHT, side)
 	_windlass()
@@ -358,6 +371,7 @@ func _clear_the_view() -> void:
 
 
 func arrived() -> void:
+	_beckons = false
 	if _clem_hold > 0 and not done("chain") and not hands_of(clem).is_busy():
 		# Clem came away with the player, so the lever has to be taken again.
 		_clem_hold = 0
@@ -384,7 +398,16 @@ func _look_up() -> void:
 	_tilt.tween_property(_view, "rotation:x", settled.x, 2.9) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tilt.tween_interval(0.25)
-	_tilt.tween_callback(_end_look)
+	_tilt.tween_callback(_show_task)
+
+
+# Down to where it hangs: slack, its collar in the water, and the jaws open on both sides.
+func _show_task() -> void:
+	if not look.is_on():
+		_end_look()
+		return
+	_end_look()
+	look.at_work(player, to_global(Vector3(-1, 4.4, 6.5)), to_global(Vector3(0, 2.4, -8)), 2.8)
 
 
 func _end_look() -> void:
@@ -412,12 +435,13 @@ func is_hushed() -> bool:
 	return _voice.is_hushed
 
 
-func tick(_delta: float) -> void:
+func tick(delta: float) -> void:
 	_sun.set_shader_parameter(&"flash", _shaft.light_energy / _shaft_full)
 	if _tilt and not look.is_on():
 		_end_look()
 	# Clem keeps to the near side: the gap is the player's to cross.
-	follow = done("clem_back") and _clem_hold == 0 and here().x > GAP.y
+	_call_home(delta)
+	follow = done("clem_back") and _clem_hold == 0 and here().x > GAP.y and not _beckons
 	if not Input.is_action_pressed(&"interact") or not near(WINCH):
 		_turning = false
 	if not near(WINCH):
@@ -461,6 +485,7 @@ func _show_hold() -> void:
 
 # Both of them and what they have woken: Clem close to, and you across the gap with the lantern.
 func _show_both() -> void:
+	get_tree().create_timer(1.9, false, true).timeout.connect(_run_ahead)
 	if not look.is_on():
 		_end_look()
 		return
@@ -468,7 +493,39 @@ func _show_both() -> void:
 	if not hands_of(clem).is_busy():
 		hail(player.global_position)
 	var from: Vector3 = RIGHT + Vector3(1.4, 1.35, 2.5)
-	look.at_work(player, to_global(from), to_global(from + Vector3(-7.6, 1.0, -6.4)), 2.4)
+	if look.at_work(player, to_global(from), to_global(from + Vector3(-7.6, 1.0, -6.4)), 5.6):
+		look.then(2.3, to_global(HOME_SPOT + Vector3(-3.4, 1.7, 4.0)), to_global(HOME_SPOT + Vector3(1.0, 1.1, 0)))
+
+
+# It's done, and Clem is off to the hoist: this way home.
+func _run_ahead() -> void:
+	if _is_player_ahead() or hands_of(clem).is_busy():
+		return
+	_beckons = true
+	_since_call = 0.0
+	send_clem([to_global(HOME_SPOT)], 4.4)
+
+
+# Somebody is on the hoist already, or has gone on without waiting.
+func _is_player_ahead() -> bool:
+	return clem.global_position.distance_to(player.global_position) < 3.0 \
+			or to_global(HOME_SPOT).distance_to(player.global_position) < 4.0
+
+
+func _call_home(delta: float) -> void:
+	if not _beckons:
+		return
+	if to_global(HOME_SPOT).distance_to(player.global_position) < 4.0:
+		_beckons = false
+		_bound = false
+		companion.join()
+	elif clem_got_there(player.global_position):
+		hail(player.global_position)
+	elif not _bound:
+		_since_call += delta
+		if _since_call > CALLS:
+			_since_call = 0.0
+			hail(player.global_position)
 
 
 # The jaws won't come until the collar is up and the other lever is held.

@@ -7,6 +7,7 @@ const Map = preload("res://scripts/great_mooring/map_data.gd")
 
 func test_the_shutter_never_closes_on_anybody() -> void:
 	await open("falls")
+	without_guards()
 	place_player_3d(runner, Vector3(-4, 6.04, 52.6))
 	await physics_ticks(runner, 10)
 	if not await heave_shutter():
@@ -29,6 +30,37 @@ func test_the_shutter_never_closes_on_anybody() -> void:
 	twin.global_position = sill + Vector3.BACK * 5
 	await physics_ticks(runner, 60)
 	assert_int(trial.door.phase).is_equal(Door.Phase.CLOSED)
+
+
+func test_the_shutter_waits_for_both_guards_and_losing_to_them_starts_again() -> void:
+	await open("falls")
+	var falls: Falls = trial.spaces["falls"] as Falls
+	place_player_3d(runner, Vector3(-4, 6.04, 52.8))
+	await physics_ticks(runner, 10)
+	await use("Lift door")
+	await physics_ticks(runner, 5)
+	assert_int(trial.door.phase).is_equal(Door.Phase.CLOSED)
+	assert_bool(falls.is_fighting()).is_true()
+	# Its claw is stuck, so the blow counts.
+	falls.guards[0].cycle.tire()
+	falls.guards[0].take_strike(Vector3.ZERO, 999)
+	await physics_ticks(runner, 2)
+	assert_int(falls.guards.size()).is_equal(1)
+	assert_bool(trial.done(Falls.CLEARED)).is_false()
+	(player.get_node(^"Duellist") as Duellist).receive_hit(99, player.global_position + Vector3.FORWARD)
+	await try_again(runner)
+	await physics_ticks(runner, 30)
+	# Back up the stair with the one still standing at its post, and the other still beaten.
+	assert_float(player.global_position.distance_to(Falls.WAKES_AT)).is_less(1.0)
+	assert_int(_halves()).is_greater(1)
+	assert_int(falls.guards.size()).is_equal(1)
+	assert_bool(falls.is_fighting()).is_false()
+	# Its claw is stuck, so the blow counts.
+	falls.guards[0].cycle.tire()
+	falls.guards[0].take_strike(Vector3.ZERO, 999)
+	await physics_ticks(runner, 2)
+	assert_bool(trial.done(Falls.CLEARED)).is_true()
+	assert_bool(falls.is_guarded()).is_false()
 
 
 func test_the_wheels_are_locked_until_somebody_holds_the_plate() -> void:
@@ -123,6 +155,8 @@ func test_a_slipping_windlass_shows_who_is_needed_and_how_to_fetch_them() -> voi
 	hoist.has_clem = true
 	place_player_3d(runner, in_space("chamber", Chamber.WINCH + Vector3(0.6, 0, 1.2)))
 	await physics_ticks(runner, 4)
+	if not await sights_seen("the first look at the chain"):
+		return
 	if not await use("Turn"):
 		return
 	if not await until(func() -> bool: return hoist.is_seen_above, "the look at Clem"):

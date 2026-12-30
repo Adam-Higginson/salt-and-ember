@@ -331,12 +331,18 @@ func _physics_process(delta: float) -> void:
 	for one: Space in _all():
 		one.run(delta)
 	current.advance(delta)
-	door.offer(current)
+	var falls: Falls = spaces["falls"] as Falls
+	if falls.is_guarded():
+		if current == falls:
+			falls.try_shutter()
+	else:
+		door.offer(current)
 	hoist.offer(current)
 	_clem_lamp.burn(delta, _is_clem_away())
 	if current.follow and not _is_clem_away() and not hoist.is_moving() and not hoist.is_boarding():
-		_companion.step(delta, false)
-		_make_room(delta)
+		_companion.step(delta, falls.is_fighting())
+		if not falls.is_fighting():
+			_make_room(delta)
 	_action.visible = not current.prompt.is_empty() and _player.controls_enabled
 	if _action.visible:
 		_action.text = "%s   %s" % [InputGlyphs.name_of(&"interact"), current.prompt]

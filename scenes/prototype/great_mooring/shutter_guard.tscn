@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/creatures/crab.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/great_mooring/shutter_guard.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/combat/rockclaw_sounds.gd" id="3"]
+
+[node name="ShutterGuard" instance=ExtResource("1")]
+editor_description = "A Rockclaw guarding the dungeon's first shutter. The numbers are his from the test beach (#1170)."
+script = ExtResource("2")
+health_override = 40
+windup_seconds = 1.6
+commit_seconds = 0.43
+opening_seconds = 2.6
+flip_seconds = 4.0
+chase_speed = 2.1
+leash = 9.0
+victory_remark = &""
+
+[node name="Sounds" parent="." index="2"]
+script = ExtResource("3")
+

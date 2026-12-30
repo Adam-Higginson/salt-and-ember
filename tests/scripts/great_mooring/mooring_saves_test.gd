@@ -34,6 +34,7 @@ func test_every_place_you_can_stop_is_somewhere_you_can_go_on_from() -> void:
 	var stops: Array[Array] = []
 	for space: String in STEPS:
 		stops.append([space, STEPS[space]])
+	stops.append(["falls", ["guards"]])
 	var solved: Array = STEPS["nest"].duplicate()
 	stops.append(["crossing", solved.slice(0, 3)])
 	stops.append(["crossing", solved.slice(0, 4)])

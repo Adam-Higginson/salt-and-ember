@@ -60,6 +60,8 @@ The Great Mooring's machines, water and air (seventeen edited
   eleven_text_to_sound_v3 recordings, elevenlabs.io, 30 December 2026) were made on
   the ElevenLabs paid plan, under its commercial licence. Kept in the private art
   pack; public builds use bundled effects.
+Rockclaw uses six edited ElevenLabs Sound Effects v2 mixes (elevenlabs.io),
+  with original synthesised impacts. Recordings are kept in the private art pack.
 The chain launchers use three edited ElevenLabs Sound Effects v2 mixes
   (elevenlabs.io, 26 December 2026). Winch, tension and loose chain recordings
   are kept in the private art pack. Public builds use bundled effects.

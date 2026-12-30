@@ -208,6 +208,10 @@ func sees(who: Player3D) -> bool:
 		far = minf(far, homing_sight)
 	if distance > far or rad_to_deg((-global_basis.z).angle_to(away)) > sight_arc * 0.5:
 		return false
+	return _clear_path(who, crouched)
+
+
+func _clear_path(who: Player3D, crouched: bool) -> bool:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 			global_position + Vector3.UP * 0.8,
 			who.global_position + Vector3.UP * (0.6 if crouched else 1.1), SOLID)
@@ -251,18 +255,18 @@ func _fight(delta: float) -> void:
 		_heed = who.global_position
 	if mood == Mood.FIGHTING:
 		var near: bool = _flat(who.global_position).length() <= chase_hearing
-		_press_fight(delta, who, seen or (heard and near))
+		_press_fight(delta, who, seen, heard and near)
 	else:
 		_keep_watch(delta, who, seen, heard)
 
 
-func _press_fight(delta: float, who: Player3D, noticed: bool) -> void:
-	_unnoticed = 0.0 if noticed else _unnoticed + delta
+func _press_fight(delta: float, who: Player3D, seen: bool, heard: bool) -> void:
+	_unnoticed = 0.0 if seen or heard else _unnoticed + delta
 	if is_eating():
 		_eat(delta)
 		return
 	if _is_mid_blow():
-		super._fight(delta)
+		_finish_blow(delta)
 		return
 	var distance: float = _flat(who.global_position).length()
 	if _unnoticed >= lose_seconds or distance > give_up_range \
@@ -274,6 +278,14 @@ func _press_fight(delta: float, who: Player3D, noticed: bool) -> void:
 		return
 	if appetite != null and appetite.tempted_in_a_fight and _go_to_food(who):
 		return
+	_approach(delta, distance, seen)
+
+
+func _finish_blow(delta: float) -> void:
+	super._fight(delta)
+
+
+func _approach(delta: float, distance: float, _seen: bool) -> void:
 	if _unnoticed > 0.6 or distance > notice_range * 0.75:
 		# After you, or off to where it last noticed you.
 		cycle.disengage()
@@ -314,6 +326,10 @@ func _keep_watch(delta: float, who: Player3D, seen: bool, heard: bool) -> void:
 	cycle.disengage()
 	if _turn_down_food(delta):
 		return
+	_watch_post(delta)
+
+
+func _watch_post(delta: float) -> void:
 	if not _walk_to(_post, 0.4):
 		_homing = false
 		_look += delta

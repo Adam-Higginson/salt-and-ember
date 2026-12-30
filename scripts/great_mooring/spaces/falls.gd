@@ -7,7 +7,20 @@ const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
 const MOUTH: Vector3 = Vector3(-12, 10.4, 35)
 const TOP: Vector3 = Vector3(-12, 10.4, 41)
 const FOOT: Vector3 = Vector3(-12, 6, 49.4)
+const Guard = preload("res://scripts/great_mooring/shutter_guard.gd")
+const GUARD: PackedScene = preload("res://scenes/prototype/great_mooring/shutter_guard.tscn")
+## Set once both of them are beaten.
+const CLEARED: String = "guards"
+## A save from before there were guards is through the shutter already.
+const PASSED: String = "mill_shutter_disturbed"
+const SHUTTER: Vector3 = Vector3(-4, 6, 53.6)
+const POSTS: Array[Vector3] = [Vector3(-6.0, 6.05, 49.3), Vector3(-1.8, 6.05, 49.3)]
+## Where you wake if they beat you, in sight of them and out of theirs.
+const WAKES_AT: Vector3 = Vector3(-12, 10.45, 39.4)
 
+## The ones still standing.
+var guards: Array[Guard] = []
+var _landing: Marker3D
 
 var _roar: AudioStreamPlayer3D
 
@@ -188,6 +201,66 @@ func _light() -> void:
 		_lamp(at, 9)
 		block(at + Vector3(0, 0.62, 0.4), Vector3(0.09, 0.09, 1.0), IRON)
 		block(at + Vector3(0, 0.52, 0), Vector3(0.04, 0.2, 0.04), IRON)
+
+
+func restore() -> void:
+	if done(CLEARED) or done(PASSED):
+		return
+	for at: Vector3 in POSTS:
+		var guard: Guard = GUARD.instantiate() as Guard
+		guard.position = at
+		# Looking at the foot of the stair.
+		guard.rotation.y = PI / 2
+		add_child(guard)
+		guard.died.connect(_on_guard_beaten.bind(guard))
+		guards.append(guard)
+	for guard: Guard in guards:
+		guard.fellows = guards
+	_landing = Marker3D.new()
+	_landing.position = WAKES_AT
+	add_child(_landing)
+	_landing.add_to_group(Duellist.LANDING_GROUP)
+	(player.get_node(^"Duellist") as Duellist).defeated.connect(_on_beaten)
+
+
+## Whether either of them still stands in the way.
+func is_guarded() -> bool:
+	return not guards.is_empty()
+
+
+func is_fighting() -> bool:
+	return guards.any(func(guard: Guard) -> bool: return guard.is_after_you())
+
+
+## The shutter can be tried before they are beaten. It rattles, and they come.
+func try_shutter() -> void:
+	if is_fighting() or not use(SHUTTER, "Lift door", 1.96):
+		return
+	knock(preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), SHUTTER + Vector3.UP, 0.0, 0.8)
+	for guard: Guard in guards:
+		guard.rouse()
+
+
+func _on_guard_beaten(guard: Guard) -> void:
+	guards.erase(guard)
+	if is_guarded():
+		return
+	# From here on a lost fight has nothing to do with this stair.
+	_landing.remove_from_group(Duellist.LANDING_GROUP)
+	mark(CLEARED)
+	get_tree().create_timer(1.3, false, true).timeout.connect(func() -> void:
+		look.at_work(player, Vector3(-7.4, 7.9, 47.6), SHUTTER + Vector3.UP * 1.7, 2.0))
+
+
+# Whoever is left goes back to the shutter. One that was beaten stays beaten.
+func _on_beaten() -> void:
+	if not is_guarded():
+		return
+	for guard: Guard in guards:
+		guard.go_home()
+	player.face_towards(FOOT)
+	player.camera_rig.look_along(FOOT - TOP)
+	companion.appear(Vector3.BACK)
 
 
 func tick(_delta: float) -> void:

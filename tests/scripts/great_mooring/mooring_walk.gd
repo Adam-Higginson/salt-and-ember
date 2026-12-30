@@ -27,7 +27,16 @@ func _stop_here() -> void:
 
 
 func _to_the_sluices() -> bool:
-	if not await go_to([Vector3(-12, 0, 41), Vector3(-12, 0, 50.2), Vector3(-4, 0, 50.4)], "the shutter"):
+	if not await go_to([Vector3(-12, 0, 41), Vector3(-12, 0, 50.2),
+			Vector3(-9.0, 0, 50.5)], "the foot of the stair"):
+		return false
+	if not await beat_guards():
+		return false
+	assert_bool(trial.done(Falls.CLEARED)).is_true()
+	await _stop_here()
+	if quits and not await go_to([Vector3(-12, 0, 41), Vector3(-12, 0, 50.2)], "the stair again"):
+		return false
+	if not await go_to([Vector3(-4, 0, 50.4)], "the shutter"):
 		return false
 	# Walking alone stops at the panel. The player chooses when to lift it.
 	assert_bool(await walk_to_3d(runner, player, Vector3(-4, 0, 55), 110, 0.3)).is_false()
@@ -224,6 +233,8 @@ func _out_again() -> bool:
 		return false
 	assert_bool(trial.done("chain")).is_true()
 	await physics_ticks(runner, 200)
+	if not await sights_seen("what they have woken"):
+		return false
 	if quits:
 		await _stop_here()
 		return await _up_and_out()
