@@ -118,6 +118,7 @@ func _ready() -> void:
 	shore.setup(world, book, notes)
 	world.add_child(gull)
 	gull.setup(world)
+	rowing.island_landing = gull.landing
 	world.add_child(hut)
 	hut.setup(world, book, notes)
 	add_child(home)

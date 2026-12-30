@@ -1,0 +1,355 @@
+"""Gull's Rest. Run Blender 4.4 -b -P tools/props/gulls_rest.py from the project root.
+
+Positions are (east, south, height) in metres from the island's rowing marker.
+The editable master stays in reports/.blender. Export only our geometry and named sockets.
+Existing private props, living plants and gulls are attached at runtime.
+"""
+from math import cos, sin, exp, pi, tau, sqrt, atan2
+from pathlib import Path
+import random
+import bpy
+import bmesh
+from mathutils import Vector, noise
+from mathutils.bvhtree import BVHTree
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "assets/placeholder/bay/gulls_rest.glb"
+MASTER = ROOT / "reports/.blender/gulls_rest.blend"
+bpy.ops.wm.read_factory_settings(use_empty=True)
+rng = random.Random(1154)
+rand = rng.uniform
+noise.seed_set(1154)
+
+
+def smooth(a, b, x):
+    t = min(1., max(0., (x-a)/(b-a)))
+    return t*t*(3-2*t)
+
+
+def n(x, z, h=0.):
+    return noise.noise(Vector((x, z, h)), noise_basis="PERLIN_NEW")
+
+
+def point(x, z, h):
+    return Vector((x, -z, h))
+
+
+def mark(name, p):
+    obj = bpy.data.objects.new(name, None)
+    obj.location = point(*p)
+    obj.empty_display_type = 'SPHERE'
+    obj.empty_display_size = .14
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def mesh(name, verts, faces, closed=False, colors=None, shade=True):
+    data = bpy.data.meshes.new(name)
+    data.from_pydata(verts, [], faces)
+    if closed:
+        bm = bmesh.new()
+        bm.from_mesh(data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bm.to_mesh(data)
+        bm.free()
+    if colors:
+        paint = data.color_attributes.new(name='Pigment', type='FLOAT_COLOR', domain='POINT')
+        for dot, color in zip(paint.data, colors):
+            dot.color = (*color, 1.)
+        data.color_attributes.active_color = paint
+    if shade:
+        for f in data.polygons:
+            f.use_smooth = True
+    data.update()
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def ground(x, z):
+    # The beach curls round a shallow turquoise basin. Keep the wash channel
+    # in front of the driftwood clear, and both landing places above water.
+    d = 2.72 * exp(-.014*(x+1.3)**2 - .035*(z+2.0)**2)
+    h = .84 + d + (.095 + .19*smooth(.2, 2.1, d))*n(.58*x, .58*z)
+    lip = 5.33 + 6.19*smooth(-1.96, 2.35, x) + .19*sin(x*2.3)
+    coast = min(lip-z, 11.63-sqrt(.84*x*x+z*z)+.28*sin(x+z))
+    h -= 4.2*smooth(5.95+.35*sin(z), 7.48+.5*sin(z), x)
+    h -= .69*(1-smooth(-.4, 5.2, coast))
+    h -= 2.64*(1-smooth(-3.5, .83, coast))
+    h = .28+(h-.28)*smooth(1.29, 3.02, sqrt(x*x+(z-9.24)**2))
+    h -= .99*smooth(9.57+.67*smooth(0, 3, x), 11.25, z)
+    h += .47*exp(-.28*(x-3.8)**2-.44*(z-10.1)**2)
+    if h < 0:
+        edge = sqrt(((x+3.05)*.83)**2+((z-7.63)*1.26)**2)+.32*n(x,z)
+        shallow = .47*h/(.47-h) + .052*n(1.7*x,1.7*z)*smooth(0,.52,-h)
+        h += (shallow-h)*(1-smooth(2.24,6.9,edge))
+    return max(-3.8, h)-5.0*smooth(11.9,14.4,max(abs(x),abs(z)))
+
+
+def lawn(x, z):
+    return smooth(1.19,1.54,ground(x,z)+.42*n(1.24*x,1.24*z))
+
+
+def beach():
+    verts, faces, colors = [], [], []
+    for j in range(145):
+        for i in range(145):
+            x, z = (i-72)*.2, (j-72)*.2
+            h = ground(x,z)
+            green = lawn(x,z)
+            sand = (.89,.609,.344)
+            turf = (.271,.202,.029)
+            colors.append(tuple(a+(b-a)*green for a,b in zip(sand,turf)))
+            k = len(verts)
+            verts.append(point(x,z,h))
+            if i and j:
+                faces.append((k-146,k-1,k,k-145))
+    mesh('Strand', verts, faces, colors=colors)
+    for name,x,z in [('PineFoot',-1.25,-2.5),('LensFoot',1.72,-2.3)]:
+        mark(name,(x,z,ground(x,z)))
+    fins=mark('Pinnacles',(-9.32,3.32,-.79))
+    fins.rotation_euler[1]=.86
+    fins.rotation_euler[2]=-.215
+    fins.scale=(5.96,4.15,7.59)
+    for i,(x,z,w) in enumerate([(-9.6,8.35,3.1),(-8.5,9.2,2.),(-6.4,7.7,2.8),
+            (-5.7,7.4,1.85),(-4.7,6.8,1.5),(5.66,12.03,1.66),(6.93,12.45,2.02),
+            (8.4,11.65,3.1),(10.5,9.8,2.5),(11.8,5.8,1.86),(5.65,10.3,2.26)]):
+        prop=mark('WrackStone%02d'%i,(x,z,-w*.355))
+        prop.rotation_euler.z=x*4.96
+        prop.scale=(w,w*.89,w*.58)
+    mark('Landing',(0,9.35,ground(0,9.35)))
+
+
+def stitch(faces, first, count):
+    for i in range(count):
+        a = first + i
+        b = first + (i+1)%count
+        faces.append((a,b,b+count,a+count))
+
+
+def signed(x, power):
+    return (1 if x>0 else -1)*abs(x)**power
+
+
+def block(verts, faces, x, z, top, w, depth, height, angle, lean=.22, tilt=.1, worn=.1):
+    # Split strata, chipped corners and a much wider submerged foot.
+    sides = 14
+    phase = rand(0,tau)
+    for j,(h,scale) in enumerate([(-1,.76),(-.7,1),(-.33,.94),(-.15,.85),(-.055,.67),(0,.41)]):
+        k = len(verts)
+        for i in range(sides):
+            a = i*tau/sides
+            s = scale*(1+worn*(sin(5*a+phase)+.54*cos(3*a+.43*j+phase)+rand(-.25,.25)))
+            u = signed(cos(a),.68)*s*.5*w
+            v = signed(sin(a),.68)*s*.5*depth
+            q = u*cos(angle)-v*sin(angle)
+            r = v*cos(angle)+u*sin(angle)
+            y = top+h*height+tilt*q+.05*r + height*worn*rand(-.43,.43)
+            verts.append(point(x+q+h*lean*height,z+r,y))
+        if j:
+            stitch(faces,k-sides,sides)
+        if j in (0,5):
+            faces.append(tuple(range(k,k+sides)))
+
+
+def stairs_x(z):
+    return 2.59+1.26*sin((6.55-z)*.475)
+
+
+def rocks():
+    vs,fs=[],[]
+    for x,z,h,w,d in [(-8.98,5.6,1.5,3.4,3.7),(-6.93,4.7,1.71,3.6,3.6),
+            (-5.13,3.93,2.07,3.45,3.6),(-3.65,3.54,1.61,2.98,2.72),
+            (-9.64,7.31,1.04,2.6,2.8),(-11.04,3.18,2.42,2.73,3.8),
+            (-10.7,-1.12,2.2,3.7,3.1),(5.42,3.65,2.27,2.38,3.6),
+            (6.07,6.43,1.39,2.39,3.2),(7.48,8.66,1.35,3.3,3.55),
+            (10.12,7.85,1.64,3.62,3.34),(9.46,9.84,.99,2.61,2.3),
+            (6.84,10.57,.72,2.64,3.0),(5.85,11.51,.49,2.02,2.04)]:
+        block(vs,fs,x,z,h,w,d,h+.95,rand(-.58,.38),.33,.25)
+    for i in range(38):
+        a = .02 + i*pi/39
+        x,z = -10.78*cos(a),-10.42*sin(a)
+        if x>6.:
+            x=6.14+.39*cos(z)
+        w=rand(1.6,3.5)
+        h=rand(.74,1.96)
+        block(vs,fs,x,z,h,w,rand(1.9,3.4),h+1.52,a,.15,rand(-.2,.26))
+    for i in range(7):
+        x,z=rand(4.33,5.85),rand(3.58,5.01)
+        block(vs,fs,x,z,ground(x,z)+.38,rand(1.18,1.83),1.46,1.15,rand(-.5,.5),.16,.19)
+    mesh('Bluffs',vs,fs,True)
+    vs,fs=[],[]
+    block(vs,fs,-3.43,-.85,4.05,3.33,2.97,2.3,.04,.18,.085,.065)
+    top=max(vs,key=lambda p:p.z)
+    mark('ButtonNest',(top.x,-top.y,top.z-.035))
+    mesh('Roost',vs,fs,True)
+    vs,fs=[],[]
+    for i in range(15):
+        z=6.55-i*.52
+        x=stairs_x(z)
+        block(vs,fs,x,z,ground(x,z)+.095,rand(1.34,1.71),.86,.48,
+              .52*cos((6.55-z)*.475),.05,rand(-.032,.032),.059)
+    mesh('Treads',vs,fs,True)
+    vs,fs=[],[]
+    for i in range(340):
+        x,z=rand(-10,10),rand(1.1,12.3)
+        y=ground(x,z)
+        if y< -1.2 or abs(x-stairs_x(z))<.84 or (abs(x)<1.2 and z>8.51):
+            continue
+        w=rand(.055,.38) if -2.45<x<5.28 else rand(.28,1.36)
+        block(vs,fs,x,z,y+w*rand(.14,.32),w,w*rand(.54,1.16),w*.67,rand(0,pi))
+    for x,z,w in [(-8.94,7.36,2.44),(-7.17,7.11,2.3),(-6.08,6.44,1.82),
+                  (-4.6,5.5,1.5),(-3.21,5.31,1.29),(-2.14,5.74,.89),
+                  (4.96,10.94,1.57),(5.26,11.75,1.38),(6.42,12.4,1.91),(8.42,12.17,2.27)]:
+        block(vs,fs,x,z,w*.37,w,w*1.16,w*.74,rand(-1.,1.),.33,.21,.12)
+    mesh('Shingle',vs,fs,True)
+
+
+def arch_point(a,t):
+    # A thick mass with a low scooped-out soffit, eroded back on the wave side.
+    f=sin(a)
+    cx=8.27-3.28*cos(a)
+    c=cos(t)
+    r=(1.03+.41*(1-f))*signed(c,.64)
+    d=1.49+.19*sin(5*a)+.16*cos(7*a)
+    z=3.38+d*signed(sin(t),.81)+.21*cos(6*a)
+    x=cx-r*cos(a)+.12*sin(z*2.2+a)
+    y=-.91+(3.37+.56*signed(c,.61))*f**.78+.12*cos(a*5)
+    y+=.17*n(x*1.5,z*1.4,y)+.08*sin(9*a+t*2.0)+.05*n(x*4,z*5,y)
+    y+=.52*smooth(7.2,5,x) if x<7.2 else 0
+    return point(x,z,y)
+
+
+def bridge():
+    vs,fs=[],[]
+    for i in range(61):
+        for j in range(32):
+            vs.append(arch_point(pi*i/60,tau*j/32))
+        if i:
+            stitch(fs,(i-1)*32,32)
+    mesh('TidalArch',vs,fs,True)
+    top=max((p for p in vs if 7.91<p.x<8.76),key=lambda p:p.z)
+    mark('ArchNest',(top.x,-top.y,top.z-.03))
+    vs,fs=[],[]
+    for x,z,h,w,d in [(5.89,4.12,2.59,2.57,2.25),(6.36,3.62,2.94,2.12,2.89),
+                      (10.56,3.4,2.52,2.22,2.49),(11.22,4.53,1.69,1.65,2.14),
+                      (11.34,2.21,2.06,2.52,2.25),(11.45,5.06,.96,1.83,1.91)]:
+        side=1 if x<8 else -1
+        block(vs,fs,x,z,h,w,d,h+1.22,rand(-.42,.42),.15*side,.43*side,.09)
+    mesh('Buttress',vs,fs,True)
+
+
+def timber():
+    # Irregular taper and broken forks along the length of each trunk.
+    logs=[
+        [(1.71,9.68,.39,.025),(2.48,9.56,.61,.105),(3.41,9.83,1.08,.146),
+         (4.04,9.91,1.12,.143),(4.66,10.03,.92,.095),(5.55,10.1,.35,.014)],
+        [(1.82,8.94,.43,.021),(2.67,9.39,.69,.145),(3.25,9.91,.97,.114),
+         (4.23,10.34,.72,.115),(5.07,10.48,.43,.04)],
+        [(2.36,8.39,.61,.017),(2.94,9.17,.82,.124),(3.64,9.68,1.18,.115),
+         (4.44,9.92,1.2,.078),(5.33,9.83,.98,.03)],
+        [(2.6,9.45,.67,.087),(2.53,9.35,1.15,.07),(2.30,8.89,1.55,.036),(1.49,8.69,1.58,.009)],
+        [(2.52,9.25,1.14,.059),(2.43,9,1.54,.035),(1.77,9,1.78,.013)],
+        [(3.65,9.68,1.18,.058),(3.5,9,1.35,.035),(3.05,8.75,1.43,.012)],
+        [(2.35,10.51,.32,.019),(3.18,10.37,.81,.084),(4.07,10.1,.87,.078),(5.34,10,.36,.029)],
+        [(2.11,10.35,.32,.046),(2.89,10.24,.53,.088),(4.13,10.43,.67,.073),(5.2,10.64,.29,.018)],
+    ]
+    # Salt scours one side of each branch. Scattered twigs and a half buried
+    # fork support the drift line where it rests against the beach.
+    for i in range(13):
+        cx,cz=rand(2.41,4.93),rand(9.24,10.51)
+        angle=rand(-1.,1.)
+        length=rand(.58,1.13)
+        line=[]
+        for j in range(5):
+            u=(j-2)*.5
+            x=cx+length*u*cos(angle)
+            z=cz+length*u*sin(angle)+rand(-.087,.087)
+            h=.63+.042*(i%6)+(.19 if i%2 else -.17)*u+rand(-.085,.05)
+            line.append((x,z,h,.066-.042*abs(u)))
+        logs.append(line)
+    for i in range(7):
+        a=pi*i/6
+        root=[]
+        for j in range(7):
+            x=-.62+cos(a)*.31*j+.1*sin(j*1.81+i)
+            z=-2.5+sin(a)*.42*j+.15*sin(2.2*j+i*2)
+            h=ground(x,z) + (.63 if j==0 else .21*sin(j*.84))-.19*(j==6)
+            root.append((x,z,h,(7-j)*.044))
+        logs.append(root)
+    vs,fs,colors=[],[],[]
+    for idx,log in enumerate(logs):
+        if idx<8:
+            log=[(x,z,y-.08+rand(-.14,.082),r) for x,z,y,r in log]
+        path=[point(*p[:3]) for p in log]
+        for _ in range(2):
+            path=[path[0]]+[a.lerp(b,u) for a,b in zip(path,path[1:]) for u in (.31,.69)]+[path[-1]]
+        widths=[v[3] for v in log]
+        for _ in range(2):
+            widths=[widths[0]]+[a+(b-a)*u for a,b in zip(widths,widths[1:]) for u in (.31,.69)]+[widths[-1]]
+        path=[p+Vector((.022*sin(i*1.05),.031*cos(.74*i+idx),.028*sin(.96*i+idx))) for i,p in enumerate(path)]
+        side=Vector((0,0,1))
+        for j,p in enumerate(path):
+            axis=(path[min(j+1,len(path)-1)]-path[max(0,j-1)]).normalized()
+            side=(side-axis.dot(side)*axis).normalized()
+            up=axis.cross(side)
+            k=len(vs)
+            for i in range(16):
+                a=tau*i/16
+                r=widths[j]*(1+.155*cos(5*a+j*.5)+.08*sin(a*3+idx))
+                vs.append(p+(side*cos(a)+up*sin(a))*r)
+                shade=(.51 if idx>=21 else (.63 if 8<=idx<21 else 1.04))*(.77+.2*cos(a*5)+.17*sin(3*a+idx)+rand(-.09,.09))
+                colors.append((min(1.,shade),shade*.61,shade*.33))
+            if j:
+                stitch(fs,k-16,16)
+            if j==0 or j==len(path)-1:
+                fs.append(tuple(range(k,k+16)))
+    mesh("DriftAndRoots",vs,fs,True,colors)
+
+
+def planting():
+    # Tiny triangles are planting marks only. They become wind-driven instances.
+    for name in ['Tufts','Blossoms']:
+        vs,fs=[],[]
+        def spray(p):
+            k=len(vs)
+            vs.extend((p,p+Vector((.02,0,0)),p+Vector((0,.02,0))))
+            fs.append((k,k+1,k+2))
+        if name=='Tufts':
+            for _ in range(15600):
+                x,z=rand(-10,6),rand(-9,6)
+                if lawn(x,z)<.37 or (z>-1.3 and abs(x-stairs_x(z))<.73):
+                    continue
+                spray(point(x,z,ground(x,z)))
+                if len(fs)>=4700:
+                    break
+            for _ in range(350):
+                spray(arch_point(rand(.72,2.55),rand(-.46,.48)))
+        else:
+            for cx,cz in [(-5.3,1.41),(-3,2.47),(-1.63,3.05),(-.26,3.64),
+                          (4.79,2.49),(5.1,5.91),(-7,-2.38),(2.1,-5.3),(-5,-5.6)]:
+                for _ in range(11):
+                    x,z=cx+rand(-1.21,1.21),cz+rand(-.66,.66)
+                    spray(point(x,z,ground(x,z)))
+        # Wind-cut clumps sit directly on the modelled slabs.
+        bank=BVHTree.FromObject(bpy.data.objects["Bluffs"],bpy.context.evaluated_depsgraph_get())
+        for _ in range(2400 if name=="Tufts" else 225):
+            x,z=rand(-10.,-2.2),rand(1.97,5.35)
+            p,normal,_,_=bank.ray_cast(point(x,z,7),Vector((0,0,-1)))
+            if p is None or normal.z<.62 or p.z<ground(x,z) or p.z<1.25:
+                continue
+            if n(x,z*.73)>.0 or z<3.76:
+                spray(p)
+        obj=mesh(name,vs,fs)
+        obj.display_type='WIRE'
+
+
+beach()
+rocks()
+bridge()
+timber()
+planting()
+MASTER.parent.mkdir(exist_ok=True, parents=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(MASTER))
+bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', export_yup=True,
+                          export_vertex_color="ACTIVE", export_materials="EXPORT")

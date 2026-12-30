@@ -14,7 +14,8 @@ const SAIL: ShaderMaterial = preload("res://assets/placeholder/materials/sail_ca
 const Shore = preload("res://scripts/first_voyage/gull_shore.gd")
 
 var beach_landing: bool = false
-var nest_site: Marker3D
+var nest_site: Node3D
+var landing := LANDING
 var _glass: MeshInstance3D
 
 
@@ -24,8 +25,9 @@ func setup(_world: HomeWaters) -> void:
 		var shore := Shore.new()
 		add_child(shore)
 		shore.build(_world.walk.player)
-		nest_site = shore.get_node(^"ButtonNest") as Marker3D
-		var summit := Vector3(1.72, shore.height(1.72, -2.3), -2.3)
+		nest_site = shore.nest()
+		landing = shore.to_global(shore.anchor(^"Landing"))
+		var summit := shore.anchor(^"LensFoot")
 		# Nestle the salvaged lens into the grass at the top of the steps.
 		_lens(summit + Vector3.UP * 0.19)
 		_glass.scale *= 0.54

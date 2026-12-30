@@ -58,7 +58,6 @@ func _discovered() -> bool:
 func _build_boat() -> void:
 	super()
 	gull.beach_landing = true
-	rowing.island_landing = DayRowing.ISLAND + GullIsland.Shore.LANDING
 	hull.repairs = Repairs.new()
 	hull.add_child(parts)
 	parts.build()

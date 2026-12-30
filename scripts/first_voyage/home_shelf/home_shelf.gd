@@ -39,7 +39,7 @@ var _carried: Label
 
 ## [param nest_from] is Gull's Rest. [param busy] says when Clem is wanted by the boat.
 func setup(world: ReefWaters, book: Logbook, notes: Notes, nest_from: Node3D,
-		busy: Callable, site: Marker3D = null) -> void:
+		busy: Callable, site: Node3D = null) -> void:
 	_world = world
 	_player = world.walk.player
 	_book = book
