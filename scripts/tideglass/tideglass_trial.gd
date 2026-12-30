@@ -4,8 +4,8 @@ extends Node3D
 const DROP: PackedScene = preload("res://scenes/props/tideglass.tscn")
 const CHECKPOINT: String = "user://tideglass_trial.cfg"
 const SHORE: Array[Vector2] = [
-	Vector2(-19.0, 8.06), Vector2(-17.4, 7.53), Vector2(-15.8, 7.08),
-	Vector2(-14.2, 6.65), Vector2(-12.0, 6.24), Vector2(-11.4, 3.0),
+	Vector2(-19.0, 7.0), Vector2(-17.4, 6.71), Vector2(-15.8, 6.43),
+	Vector2(-14.2, 6.15), Vector2(-12.0, 5.76), Vector2(-11.4, 3.0),
 	Vector2(-11.4, 0.0), Vector2(-11.4, -3.5),
 ]
 
@@ -62,6 +62,8 @@ func _ready() -> void:
 	_place(deck.to_global(Vector3(1.3, -0.15, -1.6)), "deck")
 	if not start_on_deck:
 		Island.stand_at(_island.player, $Start as Node3D)
+		# See the trail over the player's head without changing steering.
+		_island.player.camera_rig.pitch = deg_to_rad(-29.0)
 	if night:
 		var sun: DirectionalLight3D = $Cove/Sun
 		sun.light_color = Color("94b9ef")

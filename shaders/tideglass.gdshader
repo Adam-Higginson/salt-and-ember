@@ -2,7 +2,6 @@ shader_type spatial;
 render_mode specular_schlick_ggx;
 
 uniform bool brass = false;
-instance uniform float flash = 0.0;
 varying vec3 local;
 
 void vertex() {
@@ -61,7 +60,7 @@ void fragment() {
 		METALLIC = 0.65;
 		ROUGHNESS = 0.32 + 0.08 * detail + 0.29 * cut;
 		EMISSION = metal * 0.32 + champagne * (1.0 - cut) *
-				(0.33 * shine * facet + 0.30 * rim + 0.95 * pow(sun, 22.0) + flash);
+				(0.33 * shine * facet + 0.30 * rim + 0.95 * pow(sun, 22.0));
 	} else {
 		// Sample several depths along the refracted eye ray. Keep the lens
 		// opaque so it holds its colour against bright water and white foam.
@@ -112,7 +111,7 @@ void fragment() {
 				+ bubble(vec3(0.34,0.35,-0.07),0.022,air_ray)
 				+ bubble(vec3(0.08,-0.46,0.06),0.019,air_ray);
 		ALBEDO = body * 0.40;
-		EMISSION = max(vec3(0.0), body * 0.78 + reflected + close_up * air + mint * flash * 0.42);
+		EMISSION = max(vec3(0.0), body * 0.78 + reflected + close_up * air);
 		ROUGHNESS = 0.13;
 	}
 }

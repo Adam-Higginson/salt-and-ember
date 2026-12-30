@@ -8,9 +8,10 @@ void vertex() {
 	// Keep the point facing the eye and let the world occlude it.
 	vec3 centre = MODELVIEW_MATRIX[3].xyz;
 	if (phase < 0.0) {
+		float size = length(MODELVIEW_MATRIX[1].xyz);
 		float wide = length(vec2(MODELVIEW_MATRIX[0].x, MODELVIEW_MATRIX[2].x * 0.44));
-		centre += vec3(wide * (-0.087 + 0.071 * (phase + 1.0)), 0.122, 0.168);
-		VERTEX.xy *= 0.36;
+		centre += vec3(wide * (-0.087 + 0.071 * (phase + 1.0)), 0.122 * size, 0.168 * size);
+		VERTEX.xy *= 0.36 * size;
 	}
 	MODELVIEW_MATRIX = mat4(vec4(1,0,0,0), vec4(0,1,0,0), vec4(0,0,1,0), vec4(centre,1));
 }

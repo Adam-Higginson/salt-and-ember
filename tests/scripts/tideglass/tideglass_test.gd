@@ -4,17 +4,17 @@ const DROP: PackedScene = preload("res://scenes/props/tideglass.tscn")
 const FLAG: StringName = &"cove_tideglass_test"
 
 
-func test_wall_blocks_pickup_and_mid_flight_restore_never_pays_twice() -> void:
+func test_wall_blocks_pickup_and_mid_sparkle_restore_never_pays_twice() -> void:
 	Game.dialogue.reset()
 	Game.pockets.reset()
 	var player: Player3D = new_player_3d_on_floor()
 	var world: Node = player.get_parent()
-	var wall: StaticBody3D = static_box(Vector3(3, 2, 0.08), Vector3(0, 1, -0.6))
+	var wall: StaticBody3D = static_box(Vector3(3, 2, 0.025), Vector3(0, 1, -0.43))
 	world.add_child(wall)
 	var drop: Tideglass = DROP.instantiate() as Tideglass
 	drop.found_flag = FLAG
 	drop.player = player
-	drop.position = Vector3.FORWARD * 1.1
+	drop.position = Vector3.FORWARD * 0.47
 	world.add_child(drop)
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	await physics_ticks(runner, 5)
@@ -33,6 +33,29 @@ func test_wall_blocks_pickup_and_mid_flight_restore_never_pays_twice() -> void:
 	Game.dialogue.restore(flags)
 	await physics_ticks(runner, 18)
 	assert_bool(drop.visible).is_false()
+	assert_int(Game.pockets.coins).is_equal(1)
+	Game.dialogue.reset()
+	Game.pockets.reset()
+
+
+func test_running_beside_glass_leaves_it_for_the_return_trip() -> void:
+	Game.dialogue.reset()
+	Game.pockets.reset()
+	var player: Player3D = new_player_3d_on_floor()
+	var world: Node = player.get_parent()
+	var drop: Tideglass = DROP.instantiate() as Tideglass
+	drop.found_flag = FLAG
+	drop.player = player
+	drop.position = Vector3(0.7, 0, -2)
+	world.add_child(drop)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 4)
+	await walk(runner, "move_up", 68)
+	assert_float(player.global_position.z).is_less(drop.position.z)
+	assert_bool(drop.visible).is_true()
+	assert_int(Game.pockets.coins).is_zero()
+	place_player_3d(runner, Vector3(drop.position.x, 0, player.global_position.z))
+	await walk(runner, "move_down", 68)
 	assert_int(Game.pockets.coins).is_equal(1)
 	Game.dialogue.reset()
 	Game.pockets.reset()
