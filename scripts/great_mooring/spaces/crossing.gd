@@ -22,6 +22,10 @@ const FRIGHT: float = 1.9
 ## Waist deep, so that neither the player nor the camera goes under.
 const BED: float = -3.95
 const BLACK_WATER: Shader = preload("res://shaders/great_mooring/black_water.gdshader")
+## How black the rock goes under the bridge, and once somebody is down there and has to see.
+const DROWNED: float = 0.78
+const POOL_LIGHT: float = 2.6
+const BELOW: float = 0.1
 const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
 const ROPE: Color = Color("a98a5c")
 const HEMP: Shader = preload("res://shaders/great_mooring/hemp.gdshader")
@@ -41,6 +45,8 @@ var _cords: Array[Node3D] = []
 var _worn: StandardMaterial3D
 var _head_chain: StaticBody3D
 var _gate: StaticBody3D
+var _walls: MeshInstance3D
+var _pool_light: OmniLight3D
 var _plate: MeshInstance3D
 var _ring: Grip
 var _stage: int = 0
@@ -71,7 +77,7 @@ func build() -> void:
 	_bridge()
 	# The bank, and the slope up to it from deep water.
 	crag(rock, Vector3(29.5, -4.4, 83), Vector3(37, -2.6, 93))
-	hewn_flight(rock, Vector3(33.25, -2.6, 83.1), Vector3(33.25, BED, 78.9), 7.4)
+	_worn_flight(rock)
 	crag(rock, Vector3(25, -4.4, 82), Vector3(29.5, -3.25, 87.5))
 	crag(rock, Vector3(22, -4.4, 81.5), Vector3(25, -1, 86.5))
 	_still_water()
@@ -108,6 +114,7 @@ func build() -> void:
 	rock.arch(back * Vector3(22.2, 6, 72.0), Vector3.BACK, 1.6, 3.9)
 	# Not so wet that the runs down it smear the big face by the way in.
 	hew(rock, 0.35, 0.22)
+	_walls = get_child(-1) as MeshInstance3D
 	# Green round the crack the daylight comes through, and where it falls.
 	for i: int in 5:
 		trail(rock, Vector3(33.0 + 1.9 * sin(i * 1.26), 16.4, 86.4 + 1.9 * cos(i * 1.26)),
@@ -158,7 +165,9 @@ func build() -> void:
 	# Dusk up here, and next to nothing over the water: it is a long way down.
 	lamp(Vector3(30, 11.5, 82), Color("6a7cb0"), 22, 1.2)
 	lamp(Vector3(33.4, 0.2, 89.8), Color("ffd08a"), 5.5, 3.6)
-	lamp(Vector3(30, -1.5, 79), Color("5d88b2"), 13, 2.6)
+	lamp(Vector3(30, -1.5, 79), Color("5d88b2"), 13, POOL_LIGHT)
+	_pool_light = get_child(-1) as OmniLight3D
+	_deepen(1.0)
 	# Behind the far side, so that it stands out from the dark, and one to walk towards.
 	lamp(Vector3(30.6, 8, 71), Color("7d9ad8"), 13, 3.0)
 	_lamp(Vector3(26.9, 7.7, 75.1), 7)
@@ -198,7 +207,8 @@ func _edges(rock: Cave) -> void:
 		[Vector3(28.45, 5.3, 85.4), Vector3(28.5, 5.3, 92.6), 11, 0.6],
 		[Vector3(26.7, 5.35, 75.4), Vector3(29.0, 5.35, 75.3), 5, 0.5],
 		[Vector3(28.85, 5.3, 75.0), Vector3(28.85, 5.3, 69.6), 9, 0.65],
-		[Vector3(29.3, -2.95, 92.6), Vector3(29.4, -2.95, 83.4), 8, 0.55],
+		[Vector3(29.25, -2.78, 92.6), Vector3(29.3, -2.78, 89.2), 4, 0.6],
+		[Vector3(29.2, -2.8, 87.4), Vector3(29.3, -2.75, 83.4), 5, 0.5],
 		[Vector3(36.7, -2.4, 84.4), Vector3(36.6, -2.4, 91.6), 5, 0.75],
 		# The steps up to the grapple's ledge, seen from low down in the pool.
 		[Vector3(25.4, -3.4, 82.0), Vector3(29.3, -3.4, 82.05), 6, 0.36],
@@ -213,6 +223,32 @@ func _edges(rock: Cave) -> void:
 			var size: float = big * (1.0 + 0.35 * sin(i * 2.9 + from.x))
 			rock.boulder(back * at + Vector3(0, 0.12 * sin(i * 3.7), 0), Vector3(size * 1.15, size * 0.75, size),
 					i * 1.7 + from.z, Vector2(0.22 * sin(i * 2.3), 0.22 * sin(i * 3.9 + from.x)))
+
+
+# The steps out of the water. Every tread is three slabs that have settled each their own way,
+# over one smooth slope that is walked on.
+func _worn_flight(rock: Cave) -> void:
+	var top: Vector3 = Vector3(33.25, -2.6, 83.1)
+	var foot: Vector3 = Vector3(33.25, BED, 78.9)
+	var slope: Basis = Basis.looking_at((foot - top).normalized())
+	barrier((top + foot) * 0.5 - slope.y * 0.2, Vector3(7.4, 0.4, top.distance_to(foot)), slope)
+	var back: Transform3D = rock.into.affine_inverse()
+	for i: int in 5:
+		var from: Vector3 = top.lerp(foot, i / 5.0)
+		var to: Vector3 = top.lerp(foot, (i + 1) / 5.0)
+		var left: float = 29.4 - 0.25 * sin(i * 2.1)
+		for part: int in 3:
+			# Never the same joints one above the other.
+			var right: float = 37.1 if part == 2 else 29.55 + 7.4 * (part + 1) / 3.0 + 0.55 * sin(i * 2.6 + part * 1.9)
+			var sunk: float = 0.045 * sin(i * 3.1 + part * 2.3)
+			var front: float = 0.22 * sin(i * 1.7 + part * 2.9)
+			rock.ledge(back * Vector3(left, (from.y + to.y) * 0.5 + sunk, from.z + 0.3),
+					back * Vector3(right, BED - 0.3, to.z - 0.1 + front))
+			left = right - 0.03
+		# The nosing has broken at the ends, where nobody treads.
+		for end: Vector2 in [Vector2(29.6, 0.34), Vector2(36.8, 0.3)]:
+			rock.boulder(back * Vector3(end.x + 0.2 * sin(i * 2.7), to.y + 0.05, to.z + 0.05),
+					Vector3(1.3, 0.6, 0.9) * end.y * (1.0 + 0.4 * sin(i * 4.1 + end.x)), i * 1.3, Vector2(0.2, 0.15))
 
 
 # Fallen stones beside the steps, clear of whoever climbs them, and two heaps on the grapple's
@@ -232,6 +268,12 @@ func _heaps(rock: Cave) -> void:
 				Vector2(0.35 * sin(turn), 0.3 * cos(turn * 1.7)))
 
 
+# 1 while the bridge is up: nothing to be seen down there but where the water is.
+func _deepen(share: float) -> void:
+	_walls.set_instance_shader_parameter(&"drown", lerpf(BELOW, DROWNED, share))
+	_pool_light.light_energy = POOL_LIGHT * lerpf(1.0, 0.3, share)
+
+
 # Black water a long way down, and something faint and green under it.
 func _still_water() -> void:
 	var still: ShaderMaterial = ShaderMaterial.new()
@@ -239,7 +281,7 @@ func _still_water() -> void:
 	still.set_shader_parameter(&"noise",
 			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
 	still.set_shader_parameter(&"deep", Color("04101c"))
-	still.set_shader_parameter(&"glow", Color("0e7f8c"))
+	still.set_shader_parameter(&"glow", Color("095660"))
 	still.set_shader_parameter(&"crests", 0.25)
 	still.set_shader_parameter(&"rough", 0.42)
 	still.set_shader_parameter(&"shine", 0.35)
@@ -463,6 +505,7 @@ func restore() -> void:
 			plank.queue_free()
 		_planks.clear()
 		_drop_ropes(0.0)
+		_deepen(0.0)
 		_wreck.show()
 		_head_chain.queue_free()
 	if done("culvert"):
@@ -554,11 +597,19 @@ func _crack() -> void:
 		body.learn(LONG_FALL, FALL_CLIP)
 
 
+func _splinter_paint() -> StandardMaterial3D:
+	var brown: StandardMaterial3D = StandardMaterial3D.new()
+	brown.albedo_color = Color("4d3426")
+	brown.roughness = 0.95
+	brown.vertex_color_use_as_albedo = true
+	return brown
+
+
 # Slivers of board, and the dust of years off the ropes.
 func _splinters(at: Vector3, count: int) -> void:
 	var sliver: BoxMesh = BoxMesh.new()
 	sliver.size = Vector3(0.022, 0.15, 0.014)
-	sliver.material = Finish.surface(BOARD, false)
+	sliver.material = _splinter_paint()
 	var puff: QuadMesh = QuadMesh.new()
 	puff.size = Vector2(0.55, 0.55)
 	var dust: ShaderMaterial = ShaderMaterial.new()
@@ -627,12 +678,13 @@ func _drop_bridge() -> void:
 	_stage = 3
 	_aloft = 0
 	_wreck.show()
+	create_tween().tween_method(_deepen, 1.0, 0.0, FALLS_IN + 0.3)
 	say(&"bridge_falls", HEAD.lerp(TAIL, 0.5), 5.0)
 	player.camera_rig.shake(0.18, Vector3.DOWN)
 	get_tree().create_timer(0.45, false, true).timeout.connect(_look_down)
 	for i: int in _planks.size():
 		var plank: StaticBody3D = _planks[i]
-		_splinters(plank.position, 16)
+		_splinters(plank.position, 8)
 		plank.collision_layer = 0
 		var fall: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD) \
 				.set_ease(Tween.EASE_IN)

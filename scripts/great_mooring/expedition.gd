@@ -389,6 +389,7 @@ func _splash() -> void:
 		pool.splash(pool.to_local(Vector3(feet.x, pool.water_top(feet), feet.z)), hard)
 		_player.reset_motion()
 		if hard >= 0.9:
+			pool.crown(pool.to_local(Vector3(feet.x, pool.water_top(feet), feet.z)), hard)
 			# The knees give when the feet find the bottom.
 			get_tree().create_timer(0.14, false, true).timeout.connect(_crouch)
 		current.knock(preload("res://assets/audio/reef/plunge_body.wav"), current.to_local(feet), 6.0, 0.9)

@@ -24,6 +24,8 @@ instance uniform float sharp = 3.0;
 instance uniform float swept = 0.0;
 // Holds rock back behind what matters more.
 instance uniform float dim = 1.0;
+// How far the rock goes to black below a high place, so that a drop looks like one.
+instance uniform float drown = 0.0;
 
 varying vec3 world;
 varying vec3 facing;
@@ -80,7 +82,7 @@ void fragment() {
 	green *= growth * smoothstep(0.03, 0.055, wash + growth * 0.02) * mix(1.0, 0.35, level);
 	paint = mix(paint, mix(moss_dark, moss_light, smoothstep(0.03, 0.07, tuft) * open), green);
 
-	ALBEDO = paint * dim;
+	ALBEDO = paint * dim * mix(1.0 - drown, 1.0, smoothstep(-2.0, 5.6, world.y));
 	ROUGHNESS = mix(mix(0.92, 0.55, wet), mix(0.08, 0.25, swept), pool);
 	SPECULAR = mix(0.18, 0.5, max(wet * 0.4, pool));
 	// The painting's own relief, from the side that shows most.

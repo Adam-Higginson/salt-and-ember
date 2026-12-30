@@ -563,6 +563,39 @@ func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float =
 	voice.play(from)
 
 
+# White water thrown up where something heavy went in, gone in half a second.
+func crown(at: Vector3, size: float) -> void:
+	var puff: QuadMesh = QuadMesh.new()
+	puff.size = Vector2(0.8, 0.95)
+	var foam: ShaderMaterial = ShaderMaterial.new()
+	foam.shader = SPRAY
+	foam.set_shader_parameter(&"colour", Color(0.72, 0.86, 0.9, 0.42))
+	puff.material = foam
+	var spray: CPUParticles3D = CPUParticles3D.new()
+	spray.mesh = puff
+	spray.amount = 14
+	spray.lifetime = 0.6
+	spray.one_shot = true
+	spray.explosiveness = 0.95
+	spray.particle_flag_align_y = true
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	spray.emission_sphere_radius = 0.3 * size
+	spray.direction = Vector3.UP
+	spray.spread = 28.0
+	spray.initial_velocity_min = 1.6 * size
+	spray.initial_velocity_max = 3.0 * size
+	spray.gravity = Vector3.DOWN * 6.5
+	spray.scale_amount_min = 0.55
+	spray.scale_amount_max = 1.1
+	var fade: Gradient = Gradient.new()
+	fade.set_color(1, Color(1, 1, 1, 0))
+	spray.color_ramp = fade
+	spray.position = at
+	add_child(spray)
+	spray.finished.connect(spray.queue_free)
+	spray.emitting = true
+
+
 ## Drops and a ring where something goes into the water. Whoever calls it makes the sound.
 func splash(at: Vector3, size: float) -> void:
 	WaterSplash.make(self, to_global(at), size)
@@ -573,7 +606,7 @@ func splash(at: Vector3, size: float) -> void:
 			# Seen from close by, so soft dabs of spray instead of hard beads.
 			var spray: CPUParticles3D = part as CPUParticles3D
 			var dab: QuadMesh = QuadMesh.new()
-			dab.size = Vector2(0.036, 0.12) * (0.75 + 0.35 * size)
+			dab.size = Vector2(0.026, 0.085) * (0.75 + 0.35 * size)
 			var paint: ShaderMaterial = ShaderMaterial.new()
 			paint.shader = SPRAY
 			dab.material = paint
