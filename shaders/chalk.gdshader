@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
+uniform bool split = false;
+uniform bool pinnacle = false;
+uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool wood = false;
 uniform bool wrack = false;
 uniform bool sand = false;
@@ -60,7 +63,7 @@ void fragment() {
 	rock *= mix(vec3(.39,.5,.66),vec3(1.),smoothstep(-.62,.47,up.y-up.x*.36));
 	vec3 paint = sand ? COLOR.rgb * (.62 + .35 * shift + .14*noise3(p*25.)) * smoothstep(-.49,.67,p.y) : rock * COLOR.rgb;
 	// A broken wet band on the exposed chalk, touched with ochre bladderwrack.
-	if (!sand && !wood && !wrack) {
+	if (!sand && !wood && !wrack && !pinnacle) {
 		float wash = 1.-smoothstep(.11,.67,p.y-.43*(vein-.72));
 		float shell = smoothstep(.64,.79,fleck+.22*vein);
 		paint *= mix(vec3(1.),vec3(.49,.59,.64),wash);
@@ -78,6 +81,26 @@ void fragment() {
 		float tufts = smoothstep(.48,.73,salt*.43 + vein*.36 + .25*fleck);
 		paint = mix(paint, vec3(.36,.265,.043) * (.36 + fleck + .43*shift), bank*tufts);
 		paint += vec3(.13,.112,.092)*smoothstep(.32,.83,up.y)*fleck*(1.-bank*tufts);
+		if (split) {
+			float bedding = p.y - .37*p.x + .19*noise3(q*1.8) + .10*salt;
+			float ledge = abs(fract(bedding*1.6)-.5);
+			float joint = smoothstep(.004,.035+fwidth(bedding),ledge);
+			float fissure = smoothstep(.43,.71,vein + .31*fleck);
+			paint = paint * 1.16 + vec3(.27,.237,.21) * (.28 + shift) * COLOR.rgb;
+			paint *= mix(1.,.42+.58*joint,fissure);
+			paint *= .64 + .47*fleck + .36*salt;
+		}
+	}
+	// Leave the detail of the imported pinnacles visible beneath the chalk wash.
+	if (pinnacle) {
+		vec3 art = texture(albedo_texture, UV).rgb;
+		float value = dot(art, vec3(.28,.58,.14));
+		float crack = smoothstep(.12,.47,value);
+		vec3 milk = mix(art, vec3(value), .47) * vec3(1.26,1.21,1.17);
+		float plane = smoothstep(-.04,.28,up.y - up.x*.91 + .14*(fleck-.5));
+		paint = milk * mix(.59,1.11,crack) * (.84 + .28*fleck);
+		paint *= mix(vec3(.51,.55,.69), vec3(1.03,1.,.94), plane);
+		paint *= mix(vec3(.67,.64,.71), vec3(1.), smoothstep(.24,1.55,p.y));
 	}
 	float wet = .061 + sin(2.*TIME + p.x*2.3 + p.z)*.043 + .15 * (vein-.6);
 	float foam = 1. - smoothstep(.024,.098,abs(p.y - wet));
@@ -113,6 +136,15 @@ void light() {
 		float sun = smoothstep(.12, .52, incidence);
 		if (sand) sun *= .79;
 		vec3 warmth = mix(vec3(.75,.73,.86), vec3(1.53,1.29,1.), sun);
+		// Pale planes facing the open sea catch warm light reflected from the shelf.
+		if (!sand && !wood && !wrack) {
+			float ridge = smoothstep(.16,.86,up.y-.88*up.x+.07*up.z);
+			float bounce = ((pinnacle || split) ? 1.10 : .23) * smoothstep(.5,1.85,p.y);
+			// Preserve the grain when the sun strikes the seaward face directly.
+			bounce *= 1. - .94*sun;
+			warmth *= 1. - ((pinnacle || split) ? .57 : .13)*sun;
+			DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * bounce * ridge * vec3(1.,.84,.64) / PI;
+		}
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * warmth * (.62*facing + .48*sun + .095*smoothstep(.03,.87,up.y-up.x*.59)) / PI;
 	} else {
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * facing / PI;

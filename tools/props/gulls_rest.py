@@ -130,7 +130,7 @@ def beach():
         mark(name,(x,z,ground(x,z)))
     fins=mark('Pinnacles',(-8.91,3.33,-.64))
     fins.rotation_euler[1]=.875
-    fins.rotation_euler[2]=-.238
+    fins.rotation_euler[2]=-.306
     fins.scale=(4.68,3.51,7.98)
     for i,(x,z,w) in enumerate([(-9.6,8.35,3.1),(-8.5,9.2,2.),(-6.4,7.7,2.8),
             (-5.7,7.4,1.85),(-5.31,6.59,1.26),(4.65,13.18,2.34),(6.46,13.28,2.49),
@@ -207,6 +207,29 @@ def rocks():
         x,z=rand(4.33,5.85),rand(3.58,5.01)
         block(vs,fs,x,z,ground(x,z)+.38,rand(1.18,1.83),1.46,1.15,rand(-.5,.5),.16,.19)
     mesh('Bluffs',vs,fs,True)
+    vs,fs=[],[]
+    # The smaller tilted chalk beds break through the weathered west shelf.
+    # The same joint runs along each ring, ending in a chipped brow.
+    section = [(-.61,-.12),(-.42,-.4),(.26,-.48),(.51,-.22),(.46,.23),
+               (.22,.36),(.03,.49),(-.14,.52),(-.23,.31),(-.34,.50),(-.54,.29)]
+    for x,z,top,width,depth,slope in [(-5.86,4.89,4.07,1.76,1.26,.63),
+                                      (-6.04,4.47,2.61,1.34,1.21,.69),
+                                      (-10.12,4.87,2.49,2.36,1.82,.71)]:
+        for ring,(t,scale) in enumerate([(0,1.18),(.36,1.04),(.554,.922),(.593,.864),(.7,.859),
+                                         (.746,.781),(.87,.69),(.96,.46),(1,.22)]):
+            start = len(vs)
+            for i,(u,v) in enumerate(section):
+                h = t*top
+                chip = n(i*.63,t*5,x)*.17
+                vs.append(point(x-(top-h)*slope + (u*scale+chip)*width,
+                                z+v*scale*depth+.34*(1.-t)+chip,
+                                h+u*scale*.36+chip*.91))
+            if ring:
+                stitch(fs,start-len(section),len(section))
+            if ring in (0,8):
+                fs.append(tuple(range(start,start+len(section))))
+    shards = mesh('SplitChalk',vs,fs,True)
+    shards.data.set_sharp_from_angle(angle=.69)
     vs,fs=[],[]
     block(vs,fs,-3.43,-.85,3.86,3.33,2.97,2.3,.04,.18,.085,.065)
     top=max(vs,key=lambda p:p.z)

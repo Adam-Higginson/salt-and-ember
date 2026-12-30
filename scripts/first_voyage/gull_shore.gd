@@ -41,6 +41,11 @@ func build(traveller: Node3D = null) -> void:
 				part.material_override = weed
 			&"DriftAndRoots":
 				part.material_override = wood
+			&"SplitChalk":
+				var pale := _stone.duplicate() as ShaderMaterial
+				pale.set_shader_parameter(&"split", true)
+				part.material_override = pale
+				_surface(part)
 			&"Treads", &"Shingle":
 				# Follow the slope underneath instead of catching feet on each lip.
 				part.material_override = _stone
@@ -73,8 +78,16 @@ func nest() -> Node3D:
 
 func _bluffs() -> void:
 	var pin := _coast.get_node(^"Pinnacles") as Node3D
-	var fins := art(FINS, pin.position, pin.scale, 0, Color(1.49, 1.37, 1.23))
+	var fins := ThirdPartyModel.new()
+	fins.path = FINS
+	fins.stretch = true
+	fins.fit_size = pin.scale
+	fins.position = pin.position
 	fins.rotation = pin.rotation
+	fins.surface = ShaderMaterial.new()
+	fins.surface.shader = CHALK
+	fins.surface.set_shader_parameter(&"pinnacle", true)
+	add_child(fins)
 	if fins.model:
 		for child: Node in fins.model.find_children("*", "MeshInstance3D", true, false):
 			_surface(child as MeshInstance3D)
