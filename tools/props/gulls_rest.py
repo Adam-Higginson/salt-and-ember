@@ -287,7 +287,28 @@ def rocks():
         w=rand(.027,.108)
         block(vs,fs,x,z,ground(x,z)+w*.19,w,w*.78,w*.57,rand(0,pi))
     rng.setstate(shingle_state)
+    # A submerged chalk spur extends out from the eastern arm. Leave
+    # room for the boat and its oars above the highest point of the bed.
+    reef_state = rng.getstate()
     mesh('Shingle',vs,fs,True)
+    vs,fs=[],[]
+    for x,z,h,w,d in [(6.11,15.26,-1.35,3.28,3.87),(5.2,16.34,-.98,3.43,2.94),
+                      (4.65,17.34,-.81,2.65,2.21),(3.54,17.45,-.97,1.44,1.82),
+                      (5.86,17.66,-.78,1.98,1.73),(6.89,16.54,-.92,2.31,2.6)]:
+        block(vs,fs,x,z,h,w,d,4.8,rand(-.7,.4),.09,.21,.066)
+    # Continue the reef underneath the raised tide line to meet the seabed.
+    for x,z,h,w,d in [(2.89,13.83,-.53,1.52,1.61),(4.26,13.64,-.51,2.65,2.76),
+                      (5.72,13.52,-.51,2.73,2.36),(7.06,13.35,-.56,2.57,2.88),
+                      (6.28,12.11,-.63,2.95,3.04),(4.83,15.04,-1.18,2.88,2.13),
+                      (3.41,15.34,-1.74,2.17,2.05),(2.98,17.36,-2.12,1.28,1.87),
+                      (4.23,18.08,-2.11,2.62,1.46),(6.64,17.84,-2.27,2.19,1.13)]:
+        block(vs,fs,x,z,h,w,d,6.3,rand(-.7,.4),.06,.19,.092)
+    for p in vs:
+        p.z = min(p.z,-.75 if p.y < -14.7 else -.45)
+        if p.z < -3.6:
+            p.z += (p.z+3.6)*2.7
+    rng.setstate(reef_state)
+    mesh('ReefSpur',vs,fs,True)
 
 
 def arch_point(a,t):
@@ -621,7 +642,43 @@ def bladderwrack():
                     pigment.append((.31*tint,.191*tint,.019*tint))
                 if j:
                     fs.extend([(k-3,k-2,k+1,k),(k-2,k-1,k+2,k+1)])
-    mesh("Wrack",vs,fs,colors=pigment)
+    fixed = len(vs)
+    # Sweep the long floating ends of the wrack across the submerged rock.
+    reef_state = rng.getstate()
+    bank=BVHTree.FromObject(bpy.data.objects["ReefSpur"],bpy.context.evaluated_depsgraph_get())
+    segments = 15
+    for cx,cz,width in [(3.29,17.04,.39),(4.08,16.76,.76),(5.37,17.28,.67),(6.21,17.64,.58)]:
+        for _ in range(32):
+            x = cx+rand(-width,width)
+            z = cz+rand(-.56,.56)
+            hit,_,_,_=bank.ray_cast(point(x,z,0),Vector((0,0,-1)))
+            if hit is None or hit.z < -1.38:
+                continue
+            reach = rand(.65,1.48)
+            top = rand(-.069,.107) - .15*abs(x-cx)/width
+            w = rand(.038,.083)
+            phase = rand(0,tau)
+            tint = rand(.56,1.46)
+            for j in range(segments):
+                t = j/(segments-1)
+                k = len(vs)
+                h = hit.z+(top-hit.z)*sin(t*2.14) + .043*sin(9*t+phase)
+                centre = point(x-reach*t**1.7+.11*t*sin(t*6+phase),z+.76*t+.14*t*sin(t*5+phase),h-.076*(1-t))
+                size = w*(1+.27*sin(t*12+phase))*(1-t**6)
+                for side in (-1,0,1):
+                    vs.append(centre+Vector((size*side*cos(t*7+phase),-size*side,.016*(1-abs(side))+size*side*sin(t*7+phase))))
+                    value = tint*(1.2 if not side else .65)
+                    pigment.append((.195*value,.162*value,.014*value))
+                if j:
+                    fs.extend([(k-3,k-2,k+1,k),(k-2,k-1,k+2,k+1)])
+    rng.setstate(reef_state)
+    wrack = mesh("Wrack",vs,fs,colors=pigment).data
+    # The first UV coordinate is the freedom to move under wave action.
+    uv = wrack.uv_layers.new(name="UVMap")
+    for loop in wrack.loops:
+        offset = loop.vertex_index - fixed
+        u = (offset//3 % segments)/(segments-1) if offset >= 0 else 0.
+        uv.data[loop.index].uv = (u,0)
 
 
 def roosts():

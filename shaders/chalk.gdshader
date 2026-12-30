@@ -25,6 +25,14 @@ float noise3(vec3 a) {
 }
 
 void vertex() {
+	// UV.x runs from the anchored base to the loose end of each kelp blade.
+	// The wrack stranded on the chalk stays still.
+	if (wrack && UV.x > 0.0) {
+		float surge = TIME * 1.72 + 0.69 * VERTEX.x + 0.42 * VERTEX.z;
+		float ripple = TIME * 3.14 - 2.74 * VERTEX.x + 1.33 * VERTEX.z;
+		VERTEX += UV.x * UV.x * vec3(0.15 * sin(surge),
+				0.085 * cos(surge) + 0.033 * sin(ripple), 0.083 * cos(surge));
+	}
 	local = VERTEX;
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	up = normalize(MODEL_NORMAL_MATRIX * NORMAL);
