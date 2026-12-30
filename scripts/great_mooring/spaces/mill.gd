@@ -551,7 +551,7 @@ func _feed_wheel() -> void:
 		var at: Vector3 = on_wheel(Vector3(step.x, 0, step.y))
 		over.append(Vector2(at.x, at.z))
 	_spill(over, 13.2, RIM, 0.7)
-	_spill(over, RIM, POOL_TOP, 0.4)
+	_spill(over, RIM + 1.1, POOL_TOP, 0.45)
 	# Off the end of the flume in a torn sheet.
 	var on: Vector3 = (to - from).slide(Vector3.UP).normalized()
 	var off: PackedVector2Array = []

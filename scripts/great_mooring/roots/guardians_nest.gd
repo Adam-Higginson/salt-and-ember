@@ -23,6 +23,8 @@ const SPOUT: Vector3 = Vector3(0, 4.4, -0.4)
 const RADIUS: float = 1.95
 ## How far over the camera tips on the black stair.
 const LEAN: float = -0.66
+## And where it settles in front of the Maw.
+const LEVEL: float = -0.05
 ## What the face tips back on, and how far it goes: up and back in metres, and its tilt.
 const JAW: Vector3 = Vector3(0, 4.0, -1.6)
 const DRAWN: Vector3 = Vector3(0, 0.24, -0.3)
@@ -148,7 +150,8 @@ func _stair() -> void:
 	crag(rock, Vector3(9.6, -1.4, 91), Vector3(12.8, -1, 93.5))
 	hewn_flight(rock, inside(Vector3(11.2, -1, 93.5)), inside(Vector3(11.2, -9, 103.9)), 3.2)
 	# Walls that meet the round wall of the well at its door.
-	crag(rock, Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 104.3))
+	crag(rock, Vector3(9.1, -9.5, 93.0), Vector3(9.6, 2.2, 102.9))
+	crag(rock, Vector3(9.1, -9.5, 102.9), Vector3(9.65, -8.0, 103.9))
 	crag(rock, Vector3(9.1, -4.6, 104.3), Vector3(9.6, 2.2, 107.5))
 	crag(rock, Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91))
 	var back: Transform3D = rock.into.affine_inverse()
@@ -176,9 +179,10 @@ func _go_by() -> void:
 	shape.name = "GoneBy"
 	add_child(shape)
 	var dark: StandardMaterial3D = StandardMaterial3D.new()
-	dark.albedo_color = Color("040509")
-	dark.roughness = 1.0
-	dark.metallic_specular = 0.05
+	# Black, but wet: the flame runs along its back, or it is a hole cut in the picture.
+	dark.albedo_color = Color("0b0d14")
+	dark.roughness = 0.42
+	dark.metallic_specular = 0.5
 	var along: Vector3 = (inside(Vector3(0, 0, 0)) - inside(Vector3(1, 0, 0))).normalized()
 	for part: Vector3 in [Vector3(0, 1.0, 2.3), Vector3(1.5, 1.2, 2.9), Vector3(3.2, 0.9, 2.2),
 			Vector3(4.7, 0.6, 1.3), Vector3(6.0, 0.35, 0.7)]:
@@ -643,12 +647,17 @@ func _look_down(at: Vector3, delta: float) -> void:
 	var on_stair: bool = at.x > 9.6 and at.z > 92.6 and at.y > -8.7
 	if on_stair and player.velocity.z > 0.5 and not rig.is_steered():
 		_leans = true
-	if rig.is_steered() or rig.held_shot() != null or at.x < 4.0 or at.y > -0.9 and not on_stair:
+	if rig.is_steered() or rig.held_shot() != null or at.y > -0.9 and not on_stair:
 		_leans = false
 	if not _leans:
 		return
-	var goal: float = LEAN if on_stair else (-0.42 if at.x > 7.5 else -0.16)
-	rig.pitch = lerpf(rig.pitch, goal, 1.0 - exp(-(3.5 if on_stair else 2.5) * delta))
+	if on_stair:
+		rig.pitch = lerpf(rig.pitch, LEAN, 1.0 - exp(-3.5 * delta))
+		return
+	# Up to meet the Maw's eyes as they come through the door.
+	var inside_door: bool = at.x < 9.6
+	rig.pitch = lerpf(rig.pitch, LEVEL if inside_door else -0.35, 1.0 - exp(-7.0 * delta))
+	_leans = not inside_door or rig.pitch < LEVEL - 0.01
 
 
 func hooked(caught: HookCatch) -> void:
