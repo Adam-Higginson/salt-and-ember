@@ -3,6 +3,7 @@ extends Node3D
 ## shallows are real Shoal fish, so a missed throw or an early lunch is recoverable.
 
 signal changed()
+signal all_read
 signal discovered()
 signal drank()
 
@@ -10,6 +11,8 @@ const Joinery = preload("res://scripts/first_voyage/bay_joinery.gd")
 const FIRE: PackedScene = preload("res://scenes/prototype/props/heather_fire.tscn")
 const POT: PackedScene = preload("res://scenes/prototype/dressing/island_cooking_pot.tscn")
 const STOCK: Reaction = preload("res://data/reactions/fish_stock.tres")
+const Session = preload("res://scripts/cooking/cooking_session.gd")
+const Recipes = preload("res://scripts/cooking/recipe_session.gd")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const Station = preload("res://scripts/first_voyage/fireside.gd")
 const BUFF_SECONDS := 300.0
@@ -36,7 +39,10 @@ var _tool: NetFishing
 var _shoal: Shoal
 var _rack: Node3D
 var _net_post: Node3D
-var meal: Broth
+var menu: Session.Setup
+var meal: Session
+var unread: Array[StringName] = []
+var leftovers: Dictionary = {}
 var station: Station
 var _kettle: Node3D
 var _logs: Node3D
@@ -151,10 +157,31 @@ func _process(delta: float) -> void:
 			changed.emit()
 	if meal == null or not meal.heating or not attending() or station.reading():
 		return
+	if meal.off_heat or (meal.ready() and not Session.can_pack(_player.toolbar)):
+		return
 	var before: bool = meal.ready()
 	meal.pan.tick(delta * station.heat)
+	if not meal.ready() and meal.pan.get_active_reactions().is_empty():
+		meal.heating = false
 	if not before and meal.ready():
 		_sound(preload("res://assets/audio/ui/wood.wav"), 1.4)
+		_discover()
+		changed.emit()
+
+
+func _discover() -> void:
+	var key: StringName = meal.preparation()
+	if key != &"" and not discoveries.has(key):
+		discoveries.append(key)
+		unread.append(key)
+		discovered.emit()
+
+
+func _read(key: StringName) -> void:
+	if unread.has(key):
+		unread.erase(key)
+		if unread.is_empty():
+			all_read.emit()
 		changed.emit()
 
 
@@ -182,6 +209,8 @@ func _sit() -> void:
 	station.left.connect(_leave)
 	station.serve_requested.connect(_pack)
 	station.changed.connect(changed.emit)
+	station.journal.seen.connect(_read)
+	station.journal.unread = unread
 	station.begin(_player, meal, discoveries, pages)
 
 
@@ -225,6 +254,8 @@ func action() -> String:
 		return ""
 	if simmering:
 		return "Back to the fire"
+	if menu != null:
+		return "Cook again" if cooked else "Cook"
 	if cooked:
 		return "Cook again" if _fish_slot() >= 0 else ""
 	return "Cook with Clem" if _fish_slot() >= 0 else "Look in the pot"
@@ -271,23 +302,33 @@ func use() -> String:
 		return hint()
 	if attending():
 		return ""
-	learned = true
+	if menu == null:
+		learned = true
 	if not simmering:
-		var slot: int = _fish_slot()
-		if slot < 0:
-			return "We need a herring. Try the shallows."
-		meal = Broth.new(_player.toolbar.take_item(slot).quality)
+		if menu != null:
+			var next := Recipes.new(menu, _player.toolbar)
+			if not leftovers.is_empty():
+				next.restore({"places": leftovers})
+				leftovers = {}
+			meal = next
+		else:
+			if _fish_slot() < 0:
+				return "We need a herring. Try the shallows."
+			var broth := Broth.new()
+			broth.use_inventory(_player.toolbar)
+			meal = broth
 		simmering = true
-	if not Broth.can_pack(_player.toolbar):
+	if not Session.can_pack(_player.toolbar) and menu == null and (meal as Broth).committed:
 		return "Make room for a flask, then come back to the pot."
 	_sit()
 	return ""
 
 
 func _pack() -> void:
-	if not simmering or meal == null or not meal.ready() or not Broth.can_pack(_player.toolbar):
+	if not simmering or meal == null or not meal.ready() or not Session.can_pack(_player.toolbar):
 		return
-	var slot: int = Broth.empty_flask(_player.toolbar)
+	_discover()
+	var slot: int = Session.empty_flask(_player.toolbar)
 	var flask: ItemInstance = _player.toolbar.take_item(slot) if slot >= 0 else null
 	if flask == null:
 		flask = ItemInstance.new(preload("res://data/items/flask.tres"))
@@ -296,11 +337,10 @@ func _pack() -> void:
 	_player.toolbar.add(flask)
 	simmering = false
 	cooked = true
-	if not discoveries.has(meal.portion.preparation):
-		discoveries.append(meal.portion.preparation)
-		discovered.emit()
+	if menu != null:
+		leftovers = meal.snapshot().get("places", {})
 	_sound(preload("res://assets/audio/ui/wood.wav"), 0.9)
-	Game.crafts.grant(Crafts.COOKING, &"bay_stock", Crafts.share_of_stars(stars), pot + Vector3.UP)
+	Game.crafts.grant(Crafts.COOKING, menu.xp_source if menu != null else &"bay_stock", Crafts.share_of_stars(stars), pot + Vector3.UP)
 	changed.emit()
 
 
@@ -308,11 +348,14 @@ func try_drink(event: InputEvent) -> bool:
 	if not PadPress.pressed(event, &"use_tool") or attending() or _swimmer.is_swimming():
 		return false
 	var food: ItemInstance = _eater.food_in_hand()
-	return food != null and food.preparation != &"" and _eater.begin()
+	return food != null and (food.preparation != &"" or (menu != null and menu.for_item(food.item) != null)) and _eater.begin()
 
 
 func _eat(food: ItemInstance) -> void:
 	if food.preparation == &"":
+		if menu != null and menu.for_item(food.item) != null:
+			drank.emit()
+			changed.emit()
 		return
 	eaten = true
 	_recovery = food.strength * 10 if food.preparation == &"stock" else 0
@@ -332,7 +375,7 @@ func _apply_meal() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"seconds_left": seconds_left, "eaten": eaten, "discoveries": discoveries.duplicate(), "recovery": _recovery, "discount": _discount,
+	return {"unread": unread.duplicate(), "leftovers": leftovers, "seconds_left": seconds_left, "eaten": eaten, "discoveries": discoveries.duplicate(), "recovery": _recovery, "discount": _discount,
 			"caught": caught, "learned": learned, "simmering": simmering,
 			"meal": meal.snapshot() if simmering and meal != null else {}, "cooked": cooked}
 
@@ -347,10 +390,16 @@ func restore(state: Dictionary) -> void:
 	# Earlier outings ate at the pot.
 	eaten = cooked and state.get("eaten", cooked)
 	discoveries.clear()
+	unread.clear()
+	leftovers = state.get("leftovers", {})
 	for entry: Variant in state.get("discoveries", []):
 		var key := StringName(str(entry))
-		if ItemInstance.PREPARATIONS.has(key) and not discoveries.has(key):
+		var known: bool = menu.by_id(key) != null if menu != null else ItemInstance.PREPARATIONS.has(key)
+		if known and not discoveries.has(key):
 			discoveries.append(key)
+			var unseen: Array = state.get("unread", [])
+			if unseen.has(String(key)) or unseen.has(key):
+				unread.append(key)
 	# Health is saved by the outing. Only ongoing modifiers are restored here.
 	_recovery = clampi(str(state.get("recovery", 0)).to_int(), 0, 40) if cooked else 0
 	_discount = clampi(str(state.get("discount", 0)).to_int(), 0, 40) if cooked else 0
@@ -360,13 +409,20 @@ func restore(state: Dictionary) -> void:
 	meal = null
 	if simmering:
 		var saved: Dictionary = state.get("meal", {})
-		meal = Broth.new(str(saved.get("quality", 1)).to_int())
+		if menu != null:
+			meal = Recipes.new(menu, _player.toolbar)
+			meal.restore(saved)
+			_show_meal()
+			return
+		var broth := Broth.new(str(saved.get("quality", 1)).to_int())
+		meal = broth
+		meal.inventory = _player.toolbar
 		if saved.is_empty():
 			# A whole fish was already in the pot in the earlier rehearsal.
 			for i: int in int(Broth.CUTS.amount):
-				meal.cut()
+				broth.cut()
 			meal.pour(1.0)
-			meal.slide_in()
+			broth.slide_in()
 			meal.pan.tick(minf(str(state.get("seconds", 0.0)).to_float(), STOCK.amount))
 		else:
 			meal.restore(saved)

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/cooking/station_setup.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="i"]
+[ext_resource type="Script" path="res://scripts/data/recipe.gd" id="r"]
+[ext_resource type="Resource" path="res://data/items/tomato.tres" id="2"]
+[ext_resource type="Resource" path="res://data/items/onion.tres" id="3"]
+[ext_resource type="Resource" path="res://data/items/chilli.tres" id="4"]
+[ext_resource type="Resource" path="res://data/items/rainwater.tres" id="5"]
+[ext_resource type="Resource" path="res://data/items/saucepan.tres" id="6"]
+[ext_resource type="Resource" path="res://data/items/chopping_board.tres" id="7"]
+[ext_resource type="Resource" path="res://data/elements/fire.tres" id="8"]
+[ext_resource type="Resource" path="res://data/elements/cut.tres" id="9"]
+[ext_resource type="Resource" path="res://data/recipes/tomato_soup.tres" id="10"]
+[ext_resource type="Resource" path="res://data/recipes/spicy_tomato_soup.tres" id="11"]
+[ext_resource type="Resource" path="res://data/cooking/garden_notes.tres" id="12"]
+
+[resource]
+script = ExtResource("1")
+id = &"garden"
+ingredients = Array[ExtResource("i")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+recipes = Array[ExtResource("r")]([ExtResource("10"), ExtResource("11")])
+liquid = ExtResource("5")
+pan = ExtResource("6")
+board = ExtResource("7")
+heat = ExtResource("8")
+cut = ExtResource("9")
+steps = PackedStringArray("slice_tomato", "dice_tomato", "chop_onion", "chop_chilli", "boil_water", "tomato_soup", "tomato_soup_shortcut", "spicy_tomato_soup", "spicy_tomato_soup_shortcut")
+shortcut_tips = Dictionary[String, String]({
+"tomato_soup_shortcut": "Boil the water first",
+"spicy_tomato_soup_shortcut": "Chop the chilli first"
+})
+tray_positions = PackedVector3Array(-0.91, 0.577, 0.69, -0.66, 0.577, 0.69, -0.79, 0.602, 0.426)
+sizes = PackedVector3Array(0.18, 0.164, 0.18, 0.16, 0.18, 0.16, 0.29, 0.096, 0.105)
+xp_source = &"garden_pot"
+introduction = ExtResource("12")

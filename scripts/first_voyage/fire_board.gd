@@ -7,6 +7,7 @@ const Serving = preload("res://scripts/visuals/stew_serving.gd")
 const RISE := 0.5
 const PIT := Vector3(0, 0.178, -0.125)
 const Clay = preload("res://scripts/intro/kitchen_pottery.gd")
+const Session = preload("res://scripts/cooking/cooking_session.gd")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const Stream = preload("res://scripts/cleaning/pour.gd")
 const JUG := Vector3(0.485, 0.535, 0.26)
@@ -27,7 +28,7 @@ var pot: Node3D
 var highlight := ShaderMaterial.new()
 var marked: Node3D
 var fish_home: Array[Vector3] = []
-var pieces := Node3D.new()
+var pieces: Node3D
 var jug := Node3D.new()
 var lip := Vector3(-0.048, 0.184, 0)
 var fish: Array[Node3D] = []
@@ -59,7 +60,11 @@ var steam := Serving.wisps(Vector2(0.4, 0.46))
 var steam_light: OmniLight3D
 
 
-func build() -> void:
+var shown: Dictionary[Item, Node3D] = {}
+var stages: Dictionary[Item, Item] = {}
+
+
+func build(food: Session) -> void:
 	light_at(Vector3(-0.14, 0.91, 0.75), 0.12, 0.61)
 	var bench: ThirdPartyModel = art(
 			"res://assets/third_party/tripo/fireside_driftwood_bench/fireside_driftwood_bench.glb",
@@ -75,45 +80,17 @@ func build() -> void:
 	cutting_board = board
 	if board.model == null:
 		cutting_board = box(Vector3(-0.07, 0.571, 0.59), Vector3(0.79, 0.072, 0.42), oak)
-	for path: String in [NetFishing.HERRING.model_path, NetFishing.HERRING.cut_stages[0],
-			NetFishing.HERRING.cut_stages[1], "res://assets/third_party/meshy/herring/stages/fillet.glb"]:
-		var fillet: bool = fish.size() == 3
-		var length: float = [0.53, 0.38, 0.34, 0.32][fish.size()]
-		var part: ThirdPartyModel = art(path, FISH, Vector3(length, 0.06, 0.14) if fillet
-				else Vector3(0.074, 0.174, length), 0)
-		if not fillet:
-			part.basis = Basis(Vector3.UP, PI / 2) * Basis(Vector3.BACK, PI / 2)
-			part.position.z -= 0.075
-		else:
-			part.position.y -= 0.035
-		if part.model == null:
-			var stub: MeshInstance3D = box(FISH, Vector3(length, 0.065, 0.12), sea)
-			fish.append(stub)
-		else:
-			fish.append(part)
 	var blade: ThirdPartyModel = art("res://assets/third_party/meshy/kitchen_knife/model/model.glb",
 			KNIFE, Vector3(0.326, 0.074, 0.021), 0)
 	knife = blade if blade.model != null else box(KNIFE, Vector3(0.32, 0.054, 0.018), faded)
-	var thyme: ThirdPartyModel = art(
-			"res://assets/third_party/tripo/fireside_wild_thyme/fireside_wild_thyme.glb",
-			Vector3(-0.257, 0.638, 0.49), Vector3(0.062, 0.235, 0.205), 0)
-	if thyme.model != null:
-		thyme.basis = Basis(Vector3.UP, 0.77) * Basis(Vector3.BACK, PI / 2)
-		thyme.position -= thyme.basis.y * 0.11
-		sprig = thyme
+	if food is Broth:
+		_fish_tray()
 	else:
-		sprig = art("res://assets/placeholder/households/thyme_bunch.glb",
-				Vector3(-0.36, 0.61, 0.456), Vector3(0.17, 0.065, 0.092), -0.3)
-	herb_home = sprig.position
-	for part: Node3D in fish:
-		fish_home.append(part.position)
-	add_child(pieces)
-	var source := sprig as ThirdPartyModel
-	for i: int in Broth.HERB_CUTS + 1:
-		var piece_node: ThirdPartyModel = art(source.path, Vector3.ZERO, source.fit_size, 0)
-		piece_node.reparent(pieces, false)
-		piece_node.basis = Basis(Vector3.UP, 0.37 * i) * sprig.basis.scaled(Vector3.ONE * 0.46)
-		piece_node.position = Vector3(0.07 * (i - 1), 0, 0.013 * (i % 2))
+		for i: int in food.solids.size():
+			var slot := Node3D.new()
+			add_child(slot)
+			slot.position = food.setup.tray_positions[i]
+			shown[food.solids[i]] = slot
 	highlight.shader = preload("res://shaders/outline.gdshader")
 	highlight.set_shader_parameter(&"outline_color", Color("ffcf64"))
 	highlight.set_shader_parameter(&"thickness", 5.0)
@@ -138,6 +115,94 @@ func build() -> void:
 	for child: Node in get_children().slice(first):
 		child.reparent(hearth, false)
 	hearth.position = PIT
+
+
+func _fish_tray() -> void:
+	for path: String in [NetFishing.HERRING.model_path, NetFishing.HERRING.cut_stages[0],
+			NetFishing.HERRING.cut_stages[1], "res://assets/third_party/meshy/herring/stages/fillet.glb"]:
+		var fillet: bool = fish.size() == 3
+		var length: float = [0.53, 0.38, 0.34, 0.32][fish.size()]
+		var part: ThirdPartyModel = art(path, FISH, Vector3(length, 0.06, 0.14) if fillet
+				else Vector3(0.074, 0.174, length), 0)
+		if not fillet:
+			part.basis = Basis(Vector3.UP, PI / 2) * Basis(Vector3.BACK, PI / 2)
+			part.position.z -= 0.075
+		else:
+			part.position.y -= 0.035
+		if part.model == null:
+			var stub: MeshInstance3D = box(FISH, Vector3(length, 0.065, 0.12), sea)
+			fish.append(stub)
+		else:
+			fish.append(part)
+	var thyme: ThirdPartyModel = art(
+			"res://assets/third_party/tripo/fireside_wild_thyme/fireside_wild_thyme.glb",
+			Vector3(-0.257, 0.638, 0.49), Vector3(0.062, 0.235, 0.205), 0)
+	if thyme.model != null:
+		thyme.basis = Basis(Vector3.UP, 0.77) * Basis(Vector3.BACK, PI / 2)
+		thyme.position -= thyme.basis.y * 0.11
+		sprig = thyme
+	else:
+		sprig = art("res://assets/placeholder/households/thyme_bunch.glb",
+				Vector3(-0.36, 0.61, 0.456), Vector3(0.17, 0.065, 0.092), -0.3)
+	herb_home = sprig.position
+	for part: Node3D in fish:
+		fish_home.append(part.position)
+	pieces = Node3D.new()
+	add_child(pieces)
+	var source := sprig as ThirdPartyModel
+	for i: int in Broth.HERB_CUTS + 1:
+		var piece_node: ThirdPartyModel = art(source.path, Vector3.ZERO, source.fit_size, 0)
+		piece_node.reparent(pieces, false)
+		piece_node.basis = Basis(Vector3.UP, 0.37 * i) * sprig.basis.scaled(Vector3.ONE * 0.46)
+		piece_node.position = Vector3(0.07 * (i - 1), 0, 0.013 * (i % 2))
+
+
+func model(food: Session, item: Item) -> Node3D:
+	if food is Broth:
+		var broth := food as Broth
+		if item == NetFishing.HERRING:
+			return fish[broth.cuts]
+		return sprig if broth.herb_cuts == 0 else pieces
+	return shown[item]
+
+
+func centre(food: Session, item: Item) -> Vector3:
+	var node: Node3D = model(food, item)
+	if food is Broth:
+		return node.position + (Vector3.BACK * 0.065 if item == NetFishing.HERRING else Vector3(-0.064, 0, 0.058))
+	return node.position + Vector3.UP * 0.048
+
+
+func _show_tray(food: Session, weight: float) -> void:
+	for i: int in food.solids.size():
+		var item: Item = food.solids[i]
+		var slot: Node3D = shown[item]
+		slot.visible = food.available(item)
+		if not slot.visible:
+			continue
+		var stage: Item = food.stage(item)
+		if stages.get(item) != stage:
+			for child: Node in slot.get_children():
+				child.queue_free()
+			stages[item] = stage
+			var size: Vector3 = food.setup.sizes[i]
+			if item != stage:
+				size = Vector3(0.19, 0.055, 0.123)
+			var part: ThirdPartyModel = art(stage.model_path, Vector3.ZERO, size, 0)
+			part.reparent(slot, false)
+			if item != stage and not food.can_slice(item) and part.model != null:
+				# A finished cut reads as a small pile, even with a single-piece model.
+				part.scale = Vector3(0.24, 0.58, 0.29)
+				for index: int in 8:
+					var morsel := art(stage.model_path, Vector3.ZERO, size * part.scale, 0)
+					morsel.reparent(slot, false)
+					var angle: float = TAU * index / 8.0
+					morsel.position = Vector3(0.064 * cos(angle), 0.002, 0.042 * sin(angle))
+					morsel.rotation.y = angle * 2.6
+			if part.model == null:
+				box(Vector3.UP * size.y * 0.5, size, colour(stage.color.to_html(false))).reparent(slot, false)
+		var home: Vector3 = CHOP if food.on_board == item else food.setup.tray_positions[i]
+		slot.position = slot.position.lerp(home, weight)
 
 
 func _worktop() -> void:
@@ -317,13 +382,20 @@ func _paint_edge(root: Node3D, edge: Material) -> void:
 		(child as MeshInstance3D).material_overlay = edge
 
 
-func set_board(food: Broth, delta: float) -> void:
+func set_board(food: Session, delta: float) -> void:
 	for grain: Node3D in grains:
 		grain.hide()
 	var weight: float = 1.0 - exp(-delta * 16.0)
+	if not food is Broth:
+		_show_tray(food, weight)
+		return
+	_set_fish(food as Broth, weight, delta)
+
+
+func _set_fish(food: Broth, weight: float, delta: float) -> void:
 	for i: int in fish.size():
 		var part: Node3D = fish[i]
-		part.visible = not food.fish_added and i == food.cuts
+		part.visible = not food.fish_added and i == food.strokes(food.solids[0])
 		var offset := Vector3.ZERO if food.on_board == NetFishing.HERRING else Vector3(-0.664, -0.048, 0.103)
 		part.position = part.position.lerp(fish_home[i] + offset, weight)
 	var place := Vector3(0.046, 0.636, 0.611) if food.on_board == Broth.THYME else herb_home + Vector3(-0.517, -0.024, -0.034)
@@ -335,7 +407,7 @@ func set_board(food: Broth, delta: float) -> void:
 		sprig.position = toss_from.lerp(PIT + Vector3.UP * 0.598, toss)
 		sprig.position.y += 0.29 * sin(PI * toss)
 		sprig.rotation.y += delta * 4.0
-	var show_herb: bool = not food.seasoned or pinch > 0.0
+	var show_herb: bool = not food.has_herbs() or pinch > 0.0
 	sprig.visible = show_herb and food.herb_cuts == 0
 	pieces.position = sprig.position
 	pieces.visible = show_herb and food.herb_cuts > 0
@@ -348,16 +420,23 @@ func toss_thyme() -> void:
 	pinch = 0.56
 
 
-func fill_bowls(food: Broth) -> void:
+func fill_bowls(food: Session) -> void:
 	for bowl: Node3D in bowls:
+		if food.setup != null:
+			for part: Node in bowl.get_children():
+				if part is MeshInstance3D and (part as MeshInstance3D).mesh is CylinderMesh:
+					(part as MeshInstance3D).material_override = surface
+			spoonful.material_override = surface
+			for drop: MeshInstance3D in drops:
+				drop.material_override = surface
 		var garnish := bowl.get_node(^"Garnish") as Node3D
-		garnish.visible = food.cuts > 0 and food.seasoned
+		garnish.visible = food.has_pieces() and food.has_herbs()
 		if garnish.visible:
 			continue
 		# Keep a strained stock clear and leave absent herbs out of plain soup.
 		for i: int in 6:
 			var herb: bool = i % 2 == 1
-			if (herb and not food.seasoned) or (not herb and food.cuts == 0):
+			if (herb and not food.has_herbs()) or (not herb and not food.has_pieces()):
 				continue
 			var bit := flakes[i].duplicate() as MeshInstance3D
 			bowl.add_child(bit)
@@ -366,7 +445,7 @@ func fill_bowls(food: Broth) -> void:
 			bit.position = Vector3(0.037, 0.002, 0).rotated(Vector3.UP, i * 2.4)
 
 
-func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bool, held: bool) -> void:
+func arrange(food: Session, delta: float, pouring: bool, turning: bool, served: bool, held: bool) -> void:
 	if not pouring and tilt <= 0.0:
 		jug_from = JUG
 	tilt = move_toward(tilt, 1.0 if pouring else 0.0, delta * 2.6)
@@ -380,8 +459,8 @@ func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bo
 		stream.ends_at = PIT.y + liquid.position.y
 		stream.cut_at = stream.ends_at
 		stream.advance(jug.transform * lip, flow_rate, 0, delta)
-	var tint: Color = Color("88c5cf").lerp(Color("e68629"), 1.0 if served else food.progress())
-	surface.set_shader_parameter(&"colour", Color("ffd453") if food.golden() else tint)
+	var tint: Color = Color("88c5cf").lerp(food.colour(), 1.0 if served else food.progress())
+	surface.set_shader_parameter(&"colour", tint.lerp(Color("ffcb4a"), 0.52) if food.golden() else tint)
 	steam.visible = food.heating
 	steam.transparency = 1.0 - food.progress()
 	steam_light.light_energy = 0.32 if food.golden() else 0.15
@@ -390,8 +469,8 @@ func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bo
 	for i: int in flakes.size():
 		var bit: MeshInstance3D = flakes[i]
 		var herb: bool = i % 2 != 0
-		bit.visible = food.heating and (food.seasoned if herb else food.cuts > 0)
-		bit.scale.x = (1.9 - food.herb_cuts * 0.45) if herb else 2.8 - 0.38 * food.cuts
+		bit.visible = food.heating and (food.has_herbs() if herb else food.has_pieces())
+		bit.scale.x = (1.9 - food.strokes(food.solids[food.solids.size() - 1]) * 0.45) if herb else 2.8 - 0.38 * food.strokes(food.solids[0])
 		var a: float = i * 2.4 + swirl * (1.0 + 0.035 * (i % 3))
 		bit.position = Vector3(cos(a), 0, sin(a)) * (0.06 + 0.032 * (i % 5))
 		bit.position.y = 0.679 + 0.005 * sin(a * 3.0)
@@ -408,7 +487,7 @@ func arrange(food: Broth, delta: float, pouring: bool, turning: bool, served: bo
 		bowl.visible = served
 
 
-func _boil(food: Broth, delta: float, served: bool) -> void:
+func _boil(food: Session, delta: float, served: bool) -> void:
 	foam_time += delta * (1.15 + boiling * 2.7)
 	var splashing: bool = absf(stir_speed) > 6.0 or flow_rate > 0.55
 	for i: int in bubbles.size():

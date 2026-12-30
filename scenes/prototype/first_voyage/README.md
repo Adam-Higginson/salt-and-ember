@@ -1,5 +1,37 @@
 # First Voyage · Woodland Bay · local preview
 
+## Garden soups
+
+1. Open `scenes/prototype/first_voyage/garden_soup.tscn` and choose Run
+   Current Scene. This rehearsal supplies tomato, onion and chilli. It
+   saves separately to `user://fireside_garden.save`. You start short of
+   hearts so you can try drinking a meal.
+2. Select the jug and then the pot. Hold and tilt left until full. Let it
+   boil while you chop. Starting everything cold works for a lower rating.
+3. Pick up a tomato, choose the board, then use the secondary action and
+   pull down with the primary action held. After two cuts, try adding the
+   slices to the pot. Finish the three remaining cuts and move the dice
+   to the pot. Repeat with three cuts for the onion. Try leaving the bench
+   during prep, stopping the scene and running it again to resume.
+4. Once tomato soup is ready, take it off the heat to hold the finish.
+   Select the pot to ladle it, or pick up the chilli. Choose the pot for
+   whole chilli or chop twice first for the better spicy soup. Heat resumes
+   when the chilli goes in. Serving pays Cooking XP once.
+5. Open the journal and turn through the illustrated recipes. Cooking
+   straight through to spicy discovers both. Each stays new until viewed.
+   Pack away and drink when hurt. Both meals heal without a dive bonus.
+   Choose Cook again for another set of ingredients.
+
+To try another menu, duplicate the scene and `data/cooking/garden.tres`,
+assign the copy to Study's Menu and give it a unique ID for saves. Supply
+one tray position and size per solid, the introduction and illustrated
+Recipe resources for the serveable outputs. Select existing Catalog
+reaction IDs in Steps, including intermediate preparations. Add advice
+for shortcuts keyed by reaction ID. Keep the pan large enough for the
+biggest combination. The current session supports one of each solid,
+one jug and one board, with a single cut sequence per ingredient. New
+gestures still need code.
+
 ## Gran's broth by the sea
 
 For the short rehearsal open `scenes/prototype/first_voyage/fireside.tscn`

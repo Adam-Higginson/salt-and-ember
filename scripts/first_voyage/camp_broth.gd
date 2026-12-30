@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://scripts/cooking/cooking_session.gd"
 ## One fish stays on the board or in the pot even when the twins walk away.
 ## Only this rehearsal accepts a whole catch, partly cut fish or a fillet.
 
@@ -11,62 +11,21 @@ const PAN: Item = preload("res://data/items/saucepan.tres")
 const WATER: Item = preload("res://data/items/boiling_water.tres")
 
 const THYME: Item = preload("res://data/items/thyme.tres")
-const SALT: Item = preload("res://data/items/sea_salt.tres")
 const HERB_CUTS: int = 2
 
-var on_board: Item
-var salt_on: StringName = &""
 var fish_added: bool = false
 var herb_cuts: int = 0
 var board: VesselContents
-var pan: VesselContents
 var cuts: int = 0
-var water: float = 0.0
-var slow_water: float = 0.0
-var gentle_turn: float = 0.0
-var even_cut: bool = false
-var fuel: float = 0.0
-var draft: float = 0.0
-
 var seasoned: bool = false
-var heating: bool = false
 var quality: int = 1
-var stars: int = 0
-var caught_gold: bool = false
-var portion: ItemInstance
-
-
-static func empty_flask(gear: Toolbar) -> int:
-	for slot: int in Toolbar.SLOT_COUNT:
-		var bottle: ItemInstance = gear.get_item(slot)
-		if bottle != null and bottle.item.id == &"flask" and bottle.contents.get_contents().is_empty():
-			return slot
-	return -1
-
-
-static func can_pack(gear: Toolbar) -> bool:
-	return not gear.is_full() or empty_flask(gear) >= 0
-
-
-func tending(delta: float, blowing: bool) -> float:
-	if not heating or ready():
-		return 1.0
-	fuel = move_toward(fuel, 0.0, delta * 0.16)
-	draft = move_toward(draft, 1.0 if blowing else 0.0, delta * (1.7 if blowing else 0.75))
-	return 1.0 + fuel * 0.45 + draft * 0.65
-
-
-func stir(radians: float, speed: float) -> void:
-	if heating and speed > 0.35 and speed < 5.8:
-		gentle_turn = minf(TAU, gentle_turn + absf(radians))
-
-
-func careful() -> bool:
-	return gentle_turn >= TAU - 0.01 and (slow_water >= 0.5 or even_cut)
+var committed: bool = true
 
 
 func _init(fish_quality: int = 1) -> void:
 	quality = fish_quality
+	solids = [NetFishing.HERRING, THYME]
+	liquid = WATER
 	board = VesselContents.new(CUTS.requires[0], [CUTS], 1)
 	board.add_item(ItemInstance.new(NetFishing.HERRING, quality))
 	pan = VesselContents.new(PAN, [_whole_broth(), _fillet_broth()], 2)
@@ -84,9 +43,46 @@ func _fillet_broth() -> Reaction:
 	return broth
 
 
+func use_inventory(gear: Toolbar) -> void:
+	inventory = gear
+	committed = false
+	board = VesselContents.new(CUTS.requires[0], [CUTS], 1)
+
+
+func _commit() -> bool:
+	if committed:
+		return true
+	var slot: int = source_slot(NetFishing.HERRING)
+	if slot < 0:
+		return false
+	var catch_item: ItemInstance = inventory.take_item(slot)
+	quality = catch_item.quality
+	board.add_item(catch_item)
+	committed = true
+	return true
+
+
+func has_pieces() -> bool:
+	return cuts > 0
+
+
+func has_herbs() -> bool:
+	return seasoned
+
+
+func label(item: Item) -> String:
+	if item == NetFishing.HERRING:
+		return ["Fresh herring", "Scored herring", "Split herring", "Herring fillet"][cuts]
+	return ["Wild thyme", "Cut thyme", "Finely chopped thyme"][herb_cuts]
+
+
+func strokes(item: Item) -> int:
+	return cuts if item == NetFishing.HERRING else herb_cuts
+
+
 func available(item: Item) -> bool:
 	if item == NetFishing.HERRING:
-		return not fish_added
+		return not fish_added and (committed or source_slot(item) >= 0)
 	if item == THYME:
 		return not seasoned
 	if item == WATER:
@@ -111,6 +107,8 @@ func accepts(item: Item, destination: StringName) -> bool:
 
 func place(item: Item, destination: StringName) -> bool:
 	if not accepts(item, destination):
+		return false
+	if (item == NetFishing.HERRING or destination == &"herring") and not _commit():
 		return false
 	if item.seasoning:
 		salt_on = destination
@@ -178,7 +176,7 @@ func pour(amount: float, gentle: bool = false) -> void:
 
 
 func slide_in() -> void:
-	if fish_added:
+	if fish_added or not _commit():
 		return
 	var catch_item: ItemInstance = board.get_contents()[0]
 	board.remove_item(catch_item)
@@ -258,17 +256,7 @@ func taste() -> String:
 
 
 func ready() -> bool:
-	return heating and pan.get_contents().size() == 1
-
-
-func golden() -> bool:
-	return not pan.get_golden_moments().is_empty()
-
-
-func progress() -> float:
-	if not heating:
-		return 0.0
-	return 1.0 if ready() else pan.get_active_reactions()[0].get_fraction()
+	return heating and pan.get_contents().size() == 1 and pan.get_contents()[0].item == STOCK.result
 
 
 func serve() -> int:
@@ -287,14 +275,26 @@ func serve() -> int:
 
 
 func snapshot() -> Dictionary:
-	return {"slow_water": slow_water, "gentle_turn": gentle_turn, "even_cut": even_cut,
-			"fuel": fuel, "draft": draft, "board_item": String(on_board.id) if on_board != null else "", "salt_on": String(salt_on),
+	var data: Dictionary = super.snapshot()
+	data.merge({"committed": committed, "board": board.to_dict(),
 			"fish_added": fish_added, "herb_cuts": herb_cuts,
 			"cuts": cuts, "quality": quality, "water": water, "seasoned": seasoned,
-			"heating": heating, "pot": pan.to_dict()}
+			"heating": heating})
+	return data
 
 
 func restore(data: Dictionary) -> void:
+	if data.has("board"):
+		super.restore(data)
+		committed = data.get("committed", true)
+		fish_added = data.get("fish_added", false)
+		seasoned = data.get("seasoned", false)
+		quality = str(data.get("quality", 1)).to_int()
+		cuts = clampi(str(data.get("cuts", 0)).to_int(), 0, int(CUTS.amount))
+		herb_cuts = clampi(str(data.get("herb_cuts", 0)).to_int(), 0, HERB_CUTS)
+		var stored: Dictionary = data["board"]
+		board.restore(stored)
+		return
 	for i: int in clampi(str(data.get("cuts", 0)).to_int(), 0, int(CUTS.amount)):
 		cut()
 	pour(str(data.get("water", 0.0)).to_float())

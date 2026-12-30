@@ -4,10 +4,9 @@ signal left()
 signal serve_requested()
 signal changed()
 
-enum Focus { THYME, FISH, POT, JUG, SALT, BOARD, TRAY, BOOK }
-const DESTINATIONS: Array[StringName] = [&"thyme", &"herring", &"pot", &"", &"", &"board", &"tray", &""]
-const SIZES: Array[Vector2] = [Vector2(0.21, 0.065), Vector2(0.29, 0.074),
-		Vector2(0.31, 0.21), Vector2(0.15, 0.18), Vector2(0.125, 0.086),
+enum Focus { POT, JUG, SALT, BOARD, TRAY, BOOK }
+const DESTINATIONS: Array[StringName] = [&"pot", &"", &"", &"board", &"tray", &""]
+const SIZES: Array[Vector2] = [Vector2(0.31, 0.21), Vector2(0.15, 0.18), Vector2(0.125, 0.086),
 		Vector2(0.45, 0.14), Vector2(0.34, 0.134), Vector2(0.484, 0.307)]
 const EYE := Vector3(-0.05, 1.395, 2.14)
 const AIM := Vector3(-0.11, 0.838, 0.39)
@@ -15,12 +14,12 @@ const AIM := Vector3(-0.11, 0.838, 0.39)
 const Gesture = preload("res://scripts/first_voyage/cook_gesture.gd")
 const Card = preload("res://scripts/first_voyage/broth_card.gd")
 const Board = preload("res://scripts/first_voyage/fire_board.gd")
-const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
+const Session = preload("res://scripts/cooking/cooking_session.gd")
 const WOOD: AudioStream = preload("res://assets/audio/ui/wood.wav")
 
 var journal := preload("res://scripts/first_voyage/fireside_book.gd").new()
 var board := Board.new()
-var meal: Broth
+var meal: Session
 var heat: float = 1.0
 var camera := Camera3D.new()
 var _hands := HandCooking.new()
@@ -39,7 +38,10 @@ var _hud: CanvasLayer
 var _layer := CanvasLayer.new()
 var _label := Label.new()
 var _voice := AudioStreamPlayer.new()
-var focus: Focus = Focus.FISH
+var focus: int = Focus.POT
+var _sliding: Node3D
+var _feedback: String = ""
+var _hint_left: float = 0.0
 var _mouse_mode: Input.MouseMode
 var _reading: bool = false
 var _held: Item
@@ -71,7 +73,7 @@ var _taste: float = 0.0
 var _exited: bool = false
 
 
-func begin(hero: Player3D, food: Broth, discoveries: Array[StringName], pages: DayPages) -> void:
+func begin(hero: Player3D, food: Session, discoveries: Array[StringName], pages: DayPages) -> void:
 	meal = food
 	_player = hero
 	_back = get_viewport().get_camera_3d()
@@ -82,7 +84,7 @@ func begin(hero: Player3D, food: Broth, discoveries: Array[StringName], pages: D
 	if _hud != null:
 		_hud.hide()
 	add_child(board)
-	board.build()
+	board.build(meal)
 	position -= basis * Board.PIT
 	position.y += Board.RISE
 	_body = hero.get_node(^"Model") as Node3D
@@ -108,8 +110,8 @@ func begin(hero: Player3D, food: Broth, discoveries: Array[StringName], pages: D
 	_lens.dof_blur_far_distance = 2.57
 	_lens.dof_blur_far_transition = 3.5
 	_lens.dof_blur_amount = 0.165
-	camera.position = EYE
-	camera.look_at(to_global(AIM))
+	camera.position = EYE if meal.setup == null else meal.setup.eye
+	camera.look_at(to_global(AIM if meal.setup == null else meal.setup.aim))
 	camera.make_current()
 	add_child(_voice)
 	_layer.layer = 96
@@ -135,7 +137,7 @@ func begin(hero: Player3D, food: Broth, discoveries: Array[StringName], pages: D
 	_label.add_theme_stylebox_override("normal", card)
 	_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	for i: int in Focus.size():
+	for i: int in _count():
 		var tag := Label.new()
 		_layer.add_child(tag)
 		_targets.append(tag)
@@ -203,37 +205,55 @@ func stand_up() -> void:
 	left.emit()
 
 
-func _ingredient(item: Focus) -> Item:
-	match item:
-		Focus.FISH: return NetFishing.HERRING
-		Focus.THYME: return Broth.THYME
-		Focus.SALT: return Broth.SALT
-		Focus.JUG: return Broth.WATER
+func _count() -> int:
+	return Focus.size() + meal.solids.size()
+
+
+func slot_for(item: Item) -> int:
+	return Focus.size() + meal.solids.find(item)
+
+
+func _ingredient(item: int) -> Item:
+	if item >= Focus.size():
+		return meal.solids[item - Focus.size()]
+	if item == Focus.SALT:
+		return Session.SALT
+	if item == Focus.JUG:
+		return meal.liquid
 	return null
 
 
-func _available(item: Focus) -> bool:
+func _destination(item: int) -> StringName:
+	return DESTINATIONS[item] if item < Focus.size() else _ingredient(item).id
+
+
+func _available(item: int) -> bool:
 	if _held != null:
-		return meal.accepts(_held, DESTINATIONS[item])
+		return meal.accepts(_held, _destination(item))
 	if item == Focus.BOOK:
 		return true
 	if item == Focus.POT:
-		return meal.heating
+		return meal.heating or meal.ready()
 	var thing: Item = _ingredient(item)
 	return thing != null and meal.available(thing)
 
 
 func _next_step() -> void:
-	if meal.heating:
-		focus = Focus.POT
-	elif not meal.fish_added:
-		focus = Focus.FISH
-	else:
-		focus = Focus.JUG
 	_chopping = false
+	if meal.setup != null and meal.on_board != null and not meal.ready():
+		focus = slot_for(meal.on_board)
+		return
+	if meal.ready() or (meal.heating and meal.pan.get_contents().size() > 1):
+		focus = Focus.POT
+		return
+	for item: Item in meal.solids:
+		if meal.available(item) and (meal.accepts(item, &"pot") or meal.accepts(item, &"board")):
+			focus = slot_for(item)
+			return
+	focus = Focus.JUG if meal.available(meal.liquid) else Focus.POT
 
 
-func _choose(item: Focus) -> void:
+func _choose(item: int) -> void:
 	if item == focus or not _available(item):
 		return
 	focus = item
@@ -242,33 +262,31 @@ func _choose(item: Focus) -> void:
 
 
 func _cycle(direction: int) -> void:
-	for step: int in Focus.size():
-		var target := posmod(focus + direction * (step + 1), Focus.size()) as Focus
+	for step: int in _count():
+		var target := posmod(focus + direction * (step + 1), _count())
 		if _available(target):
 			_choose(target)
 			return
 
 
-func _centre(item: Focus) -> Vector3:
+func _centre(item: int) -> Vector3:
 	match item:
 		Focus.BOOK: return Board.BOOK
 		Focus.BOARD: return Board.CHOP
 		Focus.TRAY: return Board.TRAY + Vector3.UP * 0.045
 		Focus.SALT: return Board.SALT + Vector3.UP * 0.05
-		Focus.FISH:
-			return board.fish[meal.cuts].position + Vector3.BACK * 0.065
-		Focus.THYME:
-			return board.sprig.position + Vector3(-0.064, 0, 0.058)
 		Focus.JUG:
 			return Board.JUG + Vector3.UP * 0.145
+	if item >= Focus.size():
+		return board.centre(meal, _ingredient(item))
 	return Board.PIT + Vector3.UP * 0.59
 
 
 func _pick(cursor: Vector2) -> bool:
 	var best: float = 1.0
-	var chosen: Focus = focus
-	for i: int in Focus.size():
-		var item := i as Focus
+	var chosen: int = focus
+	for i: int in _count():
+		var item := i
 		if not _available(item):
 			continue
 		if _targets[i].visible and _targets[i].get_global_rect().has_point(cursor):
@@ -278,7 +296,9 @@ func _pick(cursor: Vector2) -> bool:
 		if camera.is_position_behind(centre):
 			continue
 		var distance: Vector2 = cursor - camera.unproject_position(centre)
-		var size: Vector2 = SIZES[i]
+		var size: Vector2 = SIZES[i] if i < Focus.size() else Vector2(0.123, 0.081)
+		if i >= Focus.size() and meal.setup == null and i == Focus.size():
+			size.x = 0.29
 		var pixels: float = camera.unproject_position(centre + camera.global_basis.x).distance_to(
 				camera.unproject_position(centre))
 		var score: float = (distance / (size * pixels)).length_squared()
@@ -287,6 +307,10 @@ func _pick(cursor: Vector2) -> bool:
 			chosen = item
 	_choose(chosen)
 	return best < 1.0
+
+
+func read_journal() -> void:
+	_reading = true
 
 
 func reading() -> bool:
@@ -350,6 +374,8 @@ func _input(event: InputEvent) -> void:
 			if _pick((event as InputEventMouseButton).position):
 				use()
 			else:
+				_feedback = meal.guidance(_held)
+				_hint_left = 2.0 if not _feedback.is_empty() else 0.0
 				_cancel_pick()
 		get_viewport().set_input_as_handled()
 		return
@@ -396,6 +422,10 @@ func _input(event: InputEvent) -> void:
 			_cancel_pick()
 			return
 		if not _pick(mouse.position):
+			if _held != null and not meal.guidance(_held).is_empty():
+				_feedback = meal.guidance(_held)
+				_hint_left = 2.0
+				_cancel_pick()
 			return
 		if mouse.button_index == MOUSE_BUTTON_LEFT:
 			var was_free: bool = _held == null
@@ -418,6 +448,10 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"use_tool"):
 		_tool()
 	elif focus == Focus.POT and event.is_action_pressed(&"jump"):
+		if meal.ready() and not meal.off_heat and meal.setup != null:
+			meal.lift()
+			changed.emit()
+			return
 		_taste = 1.8
 		_sound(HandCooking.PLOP, 1.3)
 
@@ -429,9 +463,9 @@ func _cancel_pick() -> void:
 	_dragging = false
 	_chopping = false
 	if previous != null:
-		for i: int in Focus.size():
-			if _ingredient(i as Focus) == previous:
-				focus = i as Focus
+		for i: int in _count():
+			if _ingredient(i) == previous:
+				focus = i
 				return
 
 
@@ -448,7 +482,7 @@ func _tool() -> void:
 		gesture.angle = board.ladle_angle
 		_sound(HandCooking.PLOP)
 	elif _can_chop():
-		_stroke = meal.cuts if focus == Focus.FISH else meal.herb_cuts
+		_stroke = meal.strokes(_ingredient(focus))
 		gesture.start(Gesture.Tool.KNIFE)
 		_chopping = true
 
@@ -536,7 +570,7 @@ func _work(delta: float) -> void:
 				_voice.stop()
 		Gesture.Tool.SALT:
 			if gesture.rubbed >= 1.0:
-				if meal.place(Broth.SALT, gesture.target):
+				if meal.place(Session.SALT, gesture.target):
 					_sound(WOOD, 1.6)
 				_finish_gesture()
 		Gesture.Tool.LADLE:
@@ -562,7 +596,7 @@ func _work(delta: float) -> void:
 			blow = gesture.down and not gesture.fed and gesture.held > 0.16 and feed < 0.12
 			if blow and not _blowing:
 				_sound(preload("res://assets/audio/briar/blow.wav"))
-			if meal.ready():
+			if meal.ready() or not meal.heating:
 				_finish_gesture()
 	_blowing = blow
 	if not _reading:
@@ -586,7 +620,7 @@ func use() -> void:
 		return
 	if _held != null:
 		var item: Item = _held
-		var destination: StringName = DESTINATIONS[focus]
+		var destination: StringName = _destination(focus)
 		if not meal.accepts(item, destination):
 			return
 		var target: Vector3 = _centre(focus)
@@ -601,13 +635,15 @@ func use() -> void:
 			gesture.target = destination
 			gesture.centre = target + Vector3.UP * (0.09 if destination == &"pot" else 0.032)
 			return
+		var moving: Node3D = board.model(meal, item)
 		if not meal.place(item, destination):
 			return
 		if destination == &"pot":
-			if item == Broth.THYME:
+			if moving == board.sprig or moving == board.pieces:
 				board.toss_thyme()
 			else:
-				_slide_start = board.fish[meal.cuts].position
+				_sliding = moving
+				_slide_start = moving.position
 				_slide = 0.65
 			_sound(HandCooking.PLOP)
 			_next_step()
@@ -620,7 +656,10 @@ func use() -> void:
 		return
 	if focus == Focus.POT:
 		if meal.ready():
-			if not Broth.can_pack(_player.toolbar):
+			if not Session.can_pack(_player.toolbar):
+				meal.lift()
+				_feedback = "Make room for a flask. Your meal will keep."
+				_hint_left = 3.0
 				return
 			_ladle = 1.6
 			_served = true
@@ -633,12 +672,19 @@ func use() -> void:
 	_held = _ingredient(focus)
 	_chopping = false
 	if _held != null:
-		focus = Focus.BOARD if meal.accepts(_held, &"board") else Focus.POT
+		for candidate: int in [Focus.BOARD, Focus.POT, Focus.TRAY]:
+			if _available(candidate):
+				focus = candidate
+				return
+		_feedback = meal.guidance(_held)
+		_hint_left = 2.2
+		_cancel_pick()
 
 
 func _process(delta: float) -> void:
 	if _exited or meal == null:
 		return
+	_hint_left = maxf(0.0, _hint_left - delta)
 	_work(delta)
 	_taste = maxf(0, _taste - delta)
 	if _ladle > 0.0 and _ladle <= delta:
@@ -649,11 +695,14 @@ func _process(delta: float) -> void:
 	_ladle = maxf(0.0, _ladle - delta)
 	_slide = maxf(0.0, _slide - delta)
 	var high: bool = _pouring or board.tilt > 0 or _slide > 0 or _ladle > 0
-	var eye := EYE
-	var aim := AIM
+	var eye: Vector3 = EYE if meal.setup == null else meal.setup.eye
+	var aim: Vector3 = AIM if meal.setup == null else meal.setup.aim
 	if _chopping or high:
 		eye = Vector3(0, 2.10, 1.03) if high else Vector3(-0.06, 1.145, 1.306)
 		aim = Vector3(0, 0.68, 0.104) if high else Vector3(-0.05, 0.742, 0.46)
+		if not high and meal.setup != null:
+			eye = meal.setup.knife_eye
+			aim = meal.setup.knife_aim
 		if _ladle > 0:
 			eye = Vector3(0.17, 2.05, 1.14)
 			aim = Vector3(0.19, 0.697, 0.324)
@@ -669,11 +718,11 @@ func _process(delta: float) -> void:
 	elif gesture.tool == Gesture.Tool.SALT:
 		aim = gesture.centre + Vector3.UP * 0.08
 		eye = aim + Vector3(0.02, 0.64, 0.59)
-	journal.refresh()
 	var weight: float = 1.0 - exp(-delta * 5.6)
 	if _reading:
 		aim = Board.BOOK
 		eye = aim + board.stand.basis.z * 1.006
+	journal.refresh(_reading and camera.position.distance_to(eye) < 0.06)
 	_lens.dof_blur_far_distance = lerpf(_lens.dof_blur_far_distance, 1.23 if _reading else 2.57, weight)
 	if _chopping and gesture.tool != Gesture.Tool.KNIFE and _swing <= 0 and _edging >= 0.99:
 		_chopping = false
@@ -686,7 +735,7 @@ func _process(delta: float) -> void:
 		if last > 0.19 and _swing <= 0.19:
 			meal.slice(_ingredient(focus))
 			meal.even_cut = meal.even_cut or _close_cut
-			_sound(WOOD, 0.85 + meal.cuts * 0.11)
+			_sound(WOOD, 0.85 + meal.strokes(_ingredient(focus)) * 0.11)
 			changed.emit()
 	# The knife stays over the board until we reach for the jug.
 	var raised: float = 0.0
@@ -709,9 +758,9 @@ func _process(delta: float) -> void:
 	board.knife.rotation = Vector3(-1.5 * (1.0 - across), -1.61, 0)
 	_player.visible = cutting and camera.position.distance_to(eye) < 0.037
 	_body.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(-0.04, -0.393, 1.07))
-	_left.position = Vector3(-0.32, 0.665, 0.653)
+	_left.position = Vector3(-0.32, 0.665, 0.653) if meal.setup == null else meal.setup.steady_hand
 	_right.rotation = Vector3(0.31, 0.45, 0.0)
-	_right.position = board.knife.position + Vector3(-0.019, 0.021, 0.088)
+	_right.position = board.knife.position + (Vector3(-0.019, 0.021, 0.088) if meal.setup == null else meal.setup.knife_grip)
 	camera.near = 0.562 if _player.visible else 0.025
 	if not _pouring and _voice.stream == HandCooking.TRICKLE:
 		_voice.stop()
@@ -722,7 +771,7 @@ func _process(delta: float) -> void:
 	_move_held()
 	_contact(eye)
 	if _slide > 0:
-		var fillet: Node3D = board.fish[meal.cuts]
+		var fillet: Node3D = _sliding
 		var t: float = 1.0 - _slide / 0.65
 		fillet.show()
 		fillet.position = _slide_start.lerp(Board.PIT + Vector3(0, 0.598, 0), t)
@@ -791,7 +840,7 @@ func _move_held() -> void:
 			board.grains[i].show()
 			board.grains[i].position = handful + Vector3(cos(i * 2.4), sin(i * 2.4), 0) * sqrt(i) * 0.005
 		return
-	var node: Node3D = board.fish[meal.cuts] if _held == NetFishing.HERRING else board.sprig
+	var node: Node3D = board.model(meal, _held)
 	if _dragging:
 		node.position = to_local(camera.project_position(_cursor, 1.35))
 	else:
@@ -804,25 +853,19 @@ func _highlight() -> void:
 	var selecting: bool = not _served and not _busy() and board.tilt == 0.0 and not _reading
 	for i: int in _targets.size():
 		var tag: Label = _targets[i]
-		tag.visible = selecting and _held != null and _available(i as Focus)
+		tag.visible = selecting and _held != null and _available(i)
 		if not tag.visible:
 			continue
-		tag.text = ["Thyme", "Herring", "Pot", "", "", "Board", "Tray", ""][i]
+		tag.text = ["Pot", "", "", "Board", "Tray", ""][i] if i < Focus.size() else _ingredient(i).display_name
 		tag.add_theme_color_override("font_color", Color("ffcc63") if focus == i else Color("fff2cd"))
 		tag.reset_size()
-		tag.position = camera.unproject_position(to_global(_centre(i as Focus))) - tag.size * 0.5
+		tag.position = camera.unproject_position(to_global(_centre(i))) - tag.size * 0.5
 	_name_tag.visible = selecting and _held == null and focus == Focus.POT
 	if not selecting:
 		board.outline(null)
 		return
 	var target: Node3D
 	match focus:
-		Focus.FISH:
-			target = board.fish[meal.cuts]
-			_name_tag.text = ["Fresh herring", "Scored herring", "Split herring", "Herring fillet"][meal.cuts]
-		Focus.THYME:
-			target = board.sprig if meal.herb_cuts == 0 else board.pieces
-			_name_tag.text = ["Wild thyme", "Cut thyme", "Finely chopped thyme"][meal.herb_cuts]
 		Focus.JUG:
 			target = board.jug
 			_name_tag.text = "Fresh water"
@@ -836,10 +879,13 @@ func _highlight() -> void:
 		Focus.TRAY: target = board.tray
 		Focus.BOOK:
 			_name_tag.text = "Journal"
+	if focus >= Focus.size():
+		target = board.model(meal, _ingredient(focus))
+		_name_tag.text = meal.label(_ingredient(focus))
 	board.outline(target)
 	_name_tag.reset_size()
 	var centre: Vector2 = camera.unproject_position(to_global(_centre(focus)))
-	var rise: float = [0.04, 0.04, 0.15, 0.12, 0.052, 0.0, 0.0, 0.22][focus]
+	var rise: float = [0.15, 0.12, 0.052, 0.0, 0.0, 0.22][focus] if focus < Focus.size() else 0.04
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	_name_tag.position = Vector2(clampf(centre.x - _name_tag.size.x * 0.5, 6.0,
 			view.x - _name_tag.size.x - 6), maxf(6, centre.y - view.y * rise - _name_tag.size.y))
@@ -861,7 +907,13 @@ func _words() -> String:
 		return meal.taste()
 	if gesture.tool != Gesture.Tool.NONE:
 		return gesture.words(use_key, InputGlyphs.name_of(&"menu_back") if InputGlyphs.on_pad() else other)
+	if _hint_left > 0 and _held == null:
+		return _feedback
 	if _held != null:
+		var cue: String = meal.guidance(_held)
+		if not cue.is_empty():
+			var target: String = "Tray" if meal.on_board == _held else "Board"
+			return "%s · %s     %s  %s     %s  Cancel" % [_held.display_name, cue, use_key, target, other]
 		var verb: String = "Sprinkle" if _held.seasoning else ("Pour" if _held.liquid else "Place")
 		var name_shown: String = "Water" if _held.liquid else _held.display_name
 		return "%s     %s  %s     %s  Cancel" % [name_shown, use_key, verb, other]
@@ -869,10 +921,17 @@ func _words() -> String:
 		return ""
 	if focus == Focus.BOOK:
 		return "%s  Read journal" % use_key
+	if focus == Focus.POT and not _available(focus):
+		return "Add the prepared ingredients"
 	if focus == Focus.POT:
 		var action: String = "Tend fire"
 		if meal.ready():
-			action = "Ladle while golden" if meal.golden() else "Ladle the broth"
+			action = "Ladle while golden" if meal.golden() else "Ladle the soup"
+			var extra: String = meal.follow_up()
+			if meal.setup != null and not meal.off_heat:
+				return "%s  Ladle%s     %s  Off heat" % [use_key, " or add " + extra.to_lower() if not extra.is_empty() else "", InputGlyphs.name_of(&"jump")]
+			if not extra.is_empty():
+				return "%s  Ladle   ·   Or add %s     %s  Stir" % [use_key, extra.to_lower(), other]
 		return "%s  %s     %s  Stir     %s  Taste" % [use_key, action, other, InputGlyphs.name_of(&"jump")]
 	var chop: String = "     %s  Chop" % other if _can_chop() else ""
 	return "%s     %s  Pick up%s     %s  Journal" % [_name_tag.text, use_key, chop, InputGlyphs.name_of(&"journal")]

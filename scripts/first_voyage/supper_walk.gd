@@ -137,6 +137,7 @@ func begin_walk() -> void:
 	lunch.setup(world, player)
 	lunch.pages = days.pages
 	notes.variations = lunch.discoveries
+	lunch.all_read.connect(func() -> void: notes.stock_unread = false)
 	lunch.discovered.connect(func() -> void:
 		notes.stock_unread = true
 		notes.recipe_badge.flash())
@@ -1286,6 +1287,7 @@ func _input(event: InputEvent) -> void:
 		var unseen: bool = notes.stock_unread
 		super(event)
 		if unseen and not notes.stock_unread:
+			lunch.unread.clear()
 			_save()
 
 

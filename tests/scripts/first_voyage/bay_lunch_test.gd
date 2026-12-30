@@ -53,11 +53,11 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	run._place(lunch.pot + Vector3.UP)
 	lunch.use()
 	assert_bool(lunch.simmering).is_true()
-	assert_int(gear.size()).is_equal(had - 1)
+	assert_int(gear.size()).is_equal(had)
 	# Selecting is reversible. Even a second press only places the catch.
 	var station: Lunch.Station = lunch.station
 	station._process(0.5)
-	var fish: Vector2 = station.camera.unproject_position(station.to_global(station._centre(Lunch.Station.Focus.FISH)))
+	var fish: Vector2 = station.camera.unproject_position(station.to_global(station._centre(station.slot_for(NetFishing.HERRING))))
 	var motion := InputEventMouseMotion.new()
 	motion.position = fish
 	station._input(motion)
@@ -71,15 +71,16 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	station._input(click)
 	assert_object(station._held).is_same(NetFishing.HERRING)
 	assert_object(lunch.meal.on_board).is_null()
-	assert_bool(lunch.meal.fish_added).is_false()
+	assert_bool((lunch.meal as Lunch.Broth).fish_added).is_false()
 	var board_at: Vector2 = station.camera.unproject_position(station.to_global(Lunch.Station.Board.CHOP))
 	click.position = board_at
 	click.pressed = true
 	station._input(click)
 	click.pressed = false
 	station._input(click)
+	assert_int(gear.size()).is_equal(had - 1)
 	assert_object(lunch.meal.on_board).is_same(NetFishing.HERRING)
-	assert_int(lunch.meal.cuts).is_equal(0)
+	assert_int((lunch.meal as Lunch.Broth).cuts).is_equal(0)
 	station.use()
 	station._cancel_pick()
 	assert_object(lunch.meal.on_board).is_same(NetFishing.HERRING)
@@ -92,12 +93,12 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	click.pressed = false
 	station._input(click)
 	assert_object(lunch.meal.on_board).is_null()
-	assert_int(lunch.meal.cuts).is_equal(0)
+	assert_int((lunch.meal as Lunch.Broth).cuts).is_equal(0)
 	assert_bool(lunch.meal.place(NetFishing.HERRING, &"board")).is_true()
-	station._choose(Lunch.Station.Focus.FISH)
+	station._choose(station.slot_for(NetFishing.HERRING))
 	station._tool()
 	station._process(0.55)
-	assert_int(lunch.meal.cuts).is_zero()
+	assert_int((lunch.meal as Lunch.Broth).cuts).is_zero()
 	click.pressed = true
 	station._input(click)
 	motion.relative = Vector2.DOWN * station.get_viewport().get_visible_rect().size.y * 0.25
@@ -105,7 +106,7 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	click.pressed = false
 	station._input(click)
 	station._process(0.4)
-	assert_int(lunch.meal.cuts).is_equal(1)
+	assert_int((lunch.meal as Lunch.Broth).cuts).is_equal(1)
 	station._process(0.4)
 	station._choose(Lunch.Station.Focus.JUG)
 	station.use()
@@ -129,7 +130,7 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	for i: int in int(Lunch.Broth.CUTS.amount):
 		lunch.meal.slice(NetFishing.HERRING)
 	lunch.meal.pour(1.0)
-	lunch.meal.slide_in()
+	(lunch.meal as Lunch.Broth).slide_in()
 	lunch._process(Lunch.STOCK.amount * 0.5)
 	lunch.station.stand_up()
 	var simmering: Dictionary = lunch.snapshot()
@@ -163,7 +164,7 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	var packed: Dictionary = lunch.snapshot()
 	var hands: Dictionary = JSON.parse_string(JSON.stringify(gear.to_dict()))
 	var stars: int = lunch.meal.stars
-	var strength: int = lunch.meal.strength()
+	var strength: int = (lunch.meal as Lunch.Broth).strength()
 	gear.restore(hands)
 	lunch.restore(packed)
 	assert_bool(lunch.discoveries.has(&"stew")).is_true()
@@ -237,7 +238,7 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	assert_bool(lunch.simmering).is_true()
 	assert_float(lunch.meal.water).is_equal_approx(0.45, 0.001)
 	lunch.use()
-	lunch.meal.slide_in()
+	(lunch.meal as Lunch.Broth).slide_in()
 	lunch.meal.pour(1.0)
 	lunch._process(Lunch.STOCK.amount)
 	lunch.station._next_step()
@@ -302,3 +303,69 @@ func test_lunch_uses_a_real_catch_and_survives_loading_while_simmering() -> void
 	await physics_ticks(runner, 5)
 	assert_bool(wreck.fed).is_true()
 	assert_bool(wreck.guard.is_eating()).is_true()
+
+	# Reuse the island and the same station, changing only its menu.
+	run._place(lunch.pot + Vector3.UP)
+	lunch.menu = preload("res://data/cooking/garden.tres")
+	lunch.restore({})
+	gear.restore({})
+	gear.add(ItemInstance.new(NetFishing.HERRING))
+	for ingredient: Item in lunch.menu.ingredients:
+		gear.add(ItemInstance.new(ingredient, 2))
+	var supply: int = gear.size()
+	lunch.use()
+	assert_int(gear.size()).is_equal(supply)
+	var garden := lunch.meal as Lunch.Recipes
+	var spice: Item = preload("res://data/items/chilli.tres")
+	for ingredient: Item in garden.solids:
+		if ingredient == spice:
+			continue
+		assert_bool(garden.place(ingredient, &"board")).is_true()
+		for step: int in garden.remaining(ingredient):
+			garden.slice(ingredient)
+		assert_bool(garden.place(ingredient, &"pot")).is_true()
+	garden.pour(1)
+	lunch._process(20)
+	assert_str(String(garden.preparation())).is_equal("tomato_soup")
+	lunch.station.stand_up()
+	var plain: Dictionary = JSON.parse_string(JSON.stringify(lunch.snapshot()))
+	lunch.restore(plain)
+	lunch.use()
+	assert_bool(lunch.meal.place(spice, &"pot")).is_true()
+	lunch._process(10)
+	assert_int(lunch.unread.size()).is_equal(2)
+	assert_bool(lunch.learned).is_false()
+	assert_bool(gear.has_item(NetFishing.HERRING.id)).is_true()
+	var space: Dictionary = gear.to_dict()
+	for index: int in Toolbar.SLOT_COUNT:
+		if gear.is_full():
+			break
+		gear.add(ItemInstance.new(preload("res://data/items/saucepan.tres")))
+	assert_bool(Lunch.Session.can_pack(gear)).is_false()
+	var was_gold: bool = lunch.meal.golden()
+	lunch._process(20)
+	lunch._pack()
+	assert_bool(lunch.meal.ready()).is_true()
+	assert_bool(lunch.meal.golden()).is_equal(was_gold)
+	gear.restore(space)
+	var xp: int = Game.crafts.xp(Crafts.COOKING)
+	lunch._pack()
+	var paid: int = Game.crafts.xp(Crafts.COOKING)
+	assert_int(paid).is_greater(xp)
+	lunch._pack()
+	assert_int(Game.crafts.xp(Crafts.COOKING)).is_equal(paid)
+	lunch.station.stand_up()
+	hands = JSON.parse_string(JSON.stringify(gear.to_dict()))
+	packed = JSON.parse_string(JSON.stringify(lunch.snapshot()))
+	gear.restore(hands)
+	lunch.restore(packed)
+	assert_str(String(eater.food_in_hand().item.id)).is_equal("spicy_tomato_soup")
+	lunch._read(&"tomato_soup")
+	assert_int(lunch.unread.size()).is_equal(1)
+	assert_bool(lunch.unread.has(&"spicy_tomato_soup")).is_true()
+	hearts.restore(2)
+	assert_bool(eater.begin()).is_true()
+	eater._physics_process(eater.seconds)
+	assert_int(hearts.halves).is_greater(2)
+	assert_float(lunch.seconds_left).is_zero()
+	assert_float(swimmer._breath_lasts()).is_equal(ordinary)

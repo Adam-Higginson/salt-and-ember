@@ -1,5 +1,6 @@
 extends Control
 ## A page beside the two bowls. All numbers come from the meal just served.
+const Session = preload("res://scripts/cooking/cooking_session.gd")
 const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const PAPER: Texture2D = preload("res://assets/first_voyage/broth_card.png")
 const INK := Color("462d22")
@@ -8,10 +9,10 @@ const RUST := Color("834029")
 const GOLD := Color("d48a26")
 const PAGE := Vector2(162, 243)
 
-var food: Broth
+var food: Session
 
 
-func reveal(result: Broth) -> void:
+func reveal(result: Session) -> void:
 	food = result
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = PAGE
@@ -38,26 +39,43 @@ func _draw() -> void:
 	_line(food.dish_name(), 101, 17, INK)
 	for i: int in 3:
 		_star(Vector2(81 + (i - 1) * 17, 115), i < food.stars)
-	var finish: String = "Wild thyme" if food.seasoned else "From the bay"
-	if food.salted():
-		finish = "Salt & thyme" if food.seasoned else "Sea salt"
-	elif food.careful():
+	if food is Broth:
+		_broth(food as Broth)
+		return
+	var recipe: Recipe = food.setup.for_item(food.portion.item)
+	var art: Texture2D = recipe.spread
+	var size_px: Vector2 = art.get_size()
+	draw_texture_rect_region(art, Rect2(6, 4, 150, 82), Rect2(size_px.x * 0.505, size_px.y * 0.055,
+			size_px.x * 0.48, size_px.y * 0.395))
+	_line("Quick method" if food.shortcut else ("Golden finish" if food.caught_gold else "Slow simmer"), 139, 13, RUST)
+	_line("Packed in your flask", 164, 13, SEA)
+	var halves: int = Eater.halves_from(food.portion, 100)
+	var amount: String = "%d" % (halves * 0.5) if halves % 2 == 0 else str(halves * 0.5)
+	_line("Restores up to %s %s" % [amount, "heart" if halves == 2 else "hearts"], 185, 12, SEA)
+	_line(food.tip if food.shortcut else "Drink when hurt", 215, 12, RUST)
+
+
+func _broth(broth: Broth) -> void:
+	var finish: String = "Wild thyme" if broth.seasoned else "From the bay"
+	if broth.salted():
+		finish = "Salt & thyme" if broth.seasoned else "Sea salt"
+	elif broth.careful():
 		finish = "Gently stirred"
-	if food.caught_gold:
+	if broth.caught_gold:
 		finish += "  ·  Golden finish"
 	_line(finish, 137, 11, RUST)
 	draw_line(Vector2(25, 145), Vector2(137, 145), Color("ae754c"), 0.65, true)
 	_line("Double underwater breath", 164, 12, SEA)
-	if food.healing() == 0:
-		var bonus: String = "Stamina refills %d%% faster" % food.recovery_bonus()
-		if food.swim_discount() > 0:
-			bonus = "Swim fast for %d%% less stamina" % food.swim_discount()
+	if broth.healing() == 0:
+		var bonus: String = "Stamina refills %d%% faster" % broth.recovery_bonus()
+		if broth.swim_discount() > 0:
+			bonus = "Swim fast for %d%% less stamina" % broth.swim_discount()
 		_line(bonus, 183, 12, SEA)
 		_line("For 5 minutes after eating", 215, 13, RUST)
 	else:
 		_line("For 5 minutes after eating", 180, 11, RUST)
-	if food.healing() > 0:
-		var healing: String = ["½ heart", "1 heart", "1½ hearts", "2 hearts"][food.healing() - 1]
+	if broth.healing() > 0:
+		var healing: String = ["½ heart", "1 heart", "1½ hearts", "2 hearts"][broth.healing() - 1]
 		_line("Restores up to " + healing, 205, 12, SEA)
 		_line("When eaten", 221, 11, RUST)
 
