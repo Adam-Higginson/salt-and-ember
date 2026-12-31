@@ -39,6 +39,8 @@ var _roar: AudioStreamPlayer3D
 
 func build() -> void:
 	chill = 0.15
+	# Warm like the rock up here, where daylight still comes.
+	masonry = Color(1.15, 0.94, 0.78)
 	var mouth: Cave = cave("mouth", "n")
 	# A broken lip hangs over the water, and two rocks stand in the spray.
 	var here: Transform3D = mouth.into.affine_inverse()
@@ -129,12 +131,11 @@ func _kerb(rock: Cave) -> void:
 		rock.boulder(back * at - Vector3.UP * 0.1, Vector3(0.3 + big * 0.35, big, 0.55 + big * 0.5),
 				0.5 * sin(i * 1.9), Vector2(0.28 * sin(i * 2.7), 0.24 * sin(i * 4.1)))
 	# Fallen from the roof, out of the way of the walk to the shutter.
-	for fallen: Vector4 in [Vector4(1.0, 47.4, 1.0, 0.4), Vector4(2.6, 46.6, 1.6, 2.0),
+	for stone: Vector4 in [Vector4(1.0, 47.4, 1.0, 0.4), Vector4(2.6, 46.6, 1.6, 2.0),
 			Vector4(-4.9, 42.4, 0.8, 0.7),
 			Vector4(-6.6, 39.4, 1.2, 1.1), Vector4(2.6, 49.2, 0.8, 0.9)]:
-		rock.boulder(back * Vector3(fallen.x, 6.1, fallen.y), Vector3(1.0, 0.8, 0.9) * fallen.z, fallen.w,
-				Vector2(0.2, 0.25) * sin(fallen.w * 7.0))
-		barrier(Vector3(fallen.x, 6.4, fallen.y), Vector3(1.5, 1.2, 1.4) * fallen.z)
+		fallen(Vector3(stone.x, 6.0 + stone.z * 0.4, stone.y), stone.z * 0.8, stone.w)
+		barrier(Vector3(stone.x, 6.4, stone.y), Vector3(1.5, 1.2, 1.4) * stone.z)
 
 
 # The mill stream's own fall, from behind.
@@ -155,16 +156,7 @@ func _spring(rock: Cave) -> void:
 	var fall: Waterfall = Waterfall.new()
 	add_child(fall)
 	fall.build([Vector2(2.7, 44.6), Vector2(1.9, 44.6), Vector2(1.1, 44.6)], 11.2, 5.2, 0.7, 11)
-	var pool: CylinderMesh = CylinderMesh.new()
-	pool.top_radius = 1.0
-	pool.bottom_radius = 1.0
-	pool.height = 0.02
-	pool.radial_segments = 28
-	pool.material = coating(Color("0c445b"))
-	var water: MeshInstance3D = MeshInstance3D.new()
-	water.mesh = pool
-	water.transform = Transform3D(Basis.from_scale(Vector3(3.3, 1, 2.0)), Vector3(-0.9, 6.09, 44.5))
-	add_child(water)
+	puddle(Vector3(-0.9, 6.1, 44.5), Vector2(4.4, 2.8), Vector2(2.0, 0.1), 0.85)
 	_spray = fall.get_node_or_null(^"Mist") as MultiMeshInstance3D
 	_aside.position = Vector3(-1.1, 7.9, 51.6)
 	add_child(_aside)

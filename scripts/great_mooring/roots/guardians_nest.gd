@@ -153,6 +153,8 @@ func build() -> void:
 	_feeding_bowl()
 	_spillways()
 	_maw()
+	# What leaks through its teeth, and has its eyes in it.
+	puddle(Vector3(0, 0.03, 1.5), Vector2(3.6, 2.7), Vector2(0, -1.5), 0.55)
 	_pressure()
 	for place: Vector4 in [Vector4(-9.2, 0, 11.8, 1.4), Vector4(-9.4, 0, 6.0, 1.1), Vector4(9.3, 0, 4.4, 1.2),
 			Vector4(9.75, 0, 9.9, 0.75), Vector4(-6.4, 0, 12.6, 0.9)]:
@@ -211,14 +213,17 @@ func _stair() -> void:
 			var foot: Vector3 = step + Vector3(side * 1.92, -2.0, 1.35)
 			var along: Vector3 = Vector3.BACK * 1.2 * side
 			courses(inside(foot - along), inside(foot + along), 4.6 - 0.5 * i, [], 0.0, 1)
-	rock.dim = 0.55
+	rock.dim = 0.3
 	hew(rock, 0.2, 0.3)
 	# What they moored it with before the chain: wedged where it fell, over your head.
 	if fit(MODEL_ANCHOR, inside(ANCHOR), Vector3(4.3, 4.6, 1.15), _anchor_lies()):
-		lamp(inside(ANCHOR + Vector3(-0.5, -1.0, -2.2)), Color("ffc68a"), 6.0, 1.7)
-	# One small flame a long way down.
-	_lamp(inside(Vector3(12.3, -5.6, 105.2)), 6.5, 1.3)
-	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5a78b8"), 9, 0.95)
+		lamp(inside(ANCHOR + Vector3(-0.5, -1.0, -2.2)), Color("ffc68a"), 5.0, 0.8)
+	# One small flame a long way down, and nothing else to walk to.
+	_lamp(inside(Vector3(11.2, -5.9, 106.4)), 8.5, 1.3)
+	links(inside(Vector3(11.2, -5.2, 106.4)), inside(Vector3(11.2, -3.6, 106.4)))
+	paving(inside(Vector3(9.7, -9, 104.0)), inside(Vector3(12.75, -9, 107.4)))
+	courses(inside(Vector3(12.7, -9, 107.35)), inside(Vector3(9.7, -9, 107.35)), 3.6)
+	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5a78b8"), 7, 0.35)
 	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.5)
 
 
@@ -412,8 +417,7 @@ func _spillways() -> void:
 		_shaft(hook + Vector3(0, 1.4, -1.0), Vector3(1.45, 10, 1.5), DARK)
 		# The mouth it stops: an arch over it, with its foot in the water.
 		rib(Vector3(hook.x, -0.6, hook.z - 0.35), 0.95, 5.2, Basis.IDENTITY)
-		# The hole itself, seen once it is out.
-		hoop(hook + Vector3(0, 0, 0.28), 0.74, 0.16, IRON, Vector3.BACK)
+		# The hole itself, seen once it is out. No rim to it: a rim would look like a ring to hook.
 		drum(hook + Vector3(0, 0, 0.24), 0.6, 0.04, Color("070b10"), Vector3.BACK)
 		_plug(i)
 		var water: Waterfall = Waterfall.new()
@@ -445,8 +449,8 @@ func _plug(i: int) -> void:
 	if fit(MODEL_PLUG, Vector3.ZERO, PLUG, Basis.IDENTITY, view) == null:
 		drum(Vector3.ZERO, 0.62, 1.5, STONE, Vector3.BACK, view)
 		hoop(Vector3.BACK * 0.7, 0.68, 0.16, IRON, Vector3.BACK, view)
-		hoop(Vector3.BACK * 0.84, 0.42, 0.12, GoldRing.GOLD, Vector3.BACK, view)
-	var shine: OmniLight3D = lamp(HOOKS[i] + Vector3(0, 0.3, 2.0), Color("ffd08a"), 2.6, 1.3)
+	hoop(Vector3.BACK * 0.84, 0.46, 0.17, GoldRing.COMES, Vector3.BACK, view)
+	var shine: OmniLight3D = lamp(HOOKS[i] + Vector3(0, 0.3, 2.0), GoldRing.COMES_GLOW, 2.6, 1.5)
 	shine.reparent.call_deferred(plug)
 	plug.refused.connect(_shudder.bind(plug, view))
 	plug.started.connect(_scrape.bind(plug))
@@ -515,8 +519,12 @@ func _maw() -> void:
 	relief(Vector3(0, 0, -0.43), [Vector2(-2.65, 3.78), Vector2(-2.31, 4.19),
 		Vector2(0, 4.27), Vector2(2.25, 4.19), Vector2(2.54, 3.75), Vector2(0, 3.89)], 2, DARK)
 	drum(SPOUT - JAW, 0.48, 1.4, IRON, Vector3.BACK, _face)
-	# Dark iron: a gold ring here would look like one to hook.
-	hoop(SPOUT - JAW + Vector3.BACK * 0.7, 0.52, 0.2, IRON, Vector3.BACK, _face)
+	# Broken teeth round it, and no ring: a ring here would look like one to hook.
+	for i: int in 9:
+		var round_it: Vector3 = Vector3.RIGHT.rotated(Vector3.BACK, i * TAU / 9)
+		var tooth: MeshInstance3D = chunk(_face, SPOUT - JAW + Vector3.BACK * 0.74 + round_it * 0.44,
+				Vector3(0.17, 0.2 + 0.05 * sin(i * 2.3), 0.24), IRON)
+		tooth.basis = Basis(Vector3.BACK, i * TAU / 9 - PI / 2)
 	drum(SPOUT - JAW + Vector3.BACK * 0.72, 0.35, 0.04, Color("11161c"), Vector3.BACK, _face)
 	for s: float in [-1, 1]:
 		var cheek: MeshInstance3D = relief(Vector3(0, 0, -0.55), [Vector2(s * 2.13, -1), Vector2(s * 2.1, 3.48),
@@ -528,6 +536,8 @@ func _maw() -> void:
 		cheek.set_instance_shader_parameter(&"damp", 0.8)
 		# Faced with the same cut stone as the walls, on the side you walk past and in front.
 		fit(MODEL_WALL, Vector3(s * 2.12, 1.45, -1.7), Vector3(2.4, 4.0, 0.24), Basis(Vector3.UP, -s * PI / 2))
+		fit(MODEL_WALL, Vector3(s * 2.1, 1.45, -3.7), Vector3(2.1, 4.1, 0.3),
+				Basis(Vector3.UP, -s * PI / 2) * Basis(Vector3.BACK, PI))
 		for i: int in 5:
 			fit(MODEL_SLAB, Vector3(s * 2.3, -0.1 + 0.8 * i, -0.5), Vector3(0.54, 0.16, 0.78),
 					Basis(Vector3.UP, 0.04 * sin(i * 2.3)) * Basis(Vector3.RIGHT, PI / 2))
@@ -542,6 +552,8 @@ func _maw() -> void:
 				var angle: float = i * PI * 0.25
 				var stud: Vector3 = Vector3(cos(angle), sin(angle), 0) * 0.87
 				block(eye + stud + Vector3.BACK * 0.35, Vector3.ONE * 0.07, GOLD)
+		# An eye and not an iron hoop: dark glass fills it, right to the lid.
+		drum(eye - JAW + Vector3.BACK * 0.22, 0.86, 0.06, Color("1a4a52"), Vector3.BACK, _face)
 		var pupil: MeshInstance3D = relief(eye + Vector3.BACK * 0.31, [Vector2(0, 0.67),
 			Vector2(0.13, 0.31), Vector2(0.14, -0.21), Vector2(0, -0.67),
 			Vector2(-0.14, -0.21), Vector2(-0.13, 0.31)], 0.14, GLOW)

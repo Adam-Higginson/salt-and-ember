@@ -37,12 +37,18 @@ const TOOL: HandTool = preload("res://data/tools/chain_launchers.tres")
 const MARK: Shader = preload("res://shaders/hook_mark.gdshader")
 ## How long the chain stays on what it has pulled loose.
 const TUG_FOLLOWS: float = 0.4
+## How near the middle of the view a ring is one they could be going for, as a cosine.
+const IN_VIEW: float = 0.7
 const CLIPS: Dictionary[StringName, String] = {
 	&"Hook_Aim": "res://assets/placeholder/anims/hook/Hook_Aim.glb",
 	&"Hook_Yank": "res://assets/placeholder/anims/hook/Hook_Yank.glb",
 	&"Hook_Fly": "res://assets/placeholder/anims/hook/Hook_Fly.glb",
 	&"Hook_Stop": "res://assets/placeholder/anims/hook/Hook_Stop.glb",
 	&"Hook_Hang": "res://assets/placeholder/anims/hook/Hook_Hang.glb",
+	&"Hook_Haul": "res://assets/placeholder/anims/hook/Hook_Haul.glb",
+	&"Hook_Haul_L": "res://assets/placeholder/anims/hook/Hook_Haul_L.glb",
+	&"Hook_Slack": "res://assets/placeholder/anims/hook/Hook_Slack.glb",
+	&"Hook_Slack_L": "res://assets/placeholder/anims/hook/Hook_Slack_L.glb",
 	&"Hook_Climb": "res://assets/placeholder/anims/hook/Hook_Climb.glb",
 	&"Hook_Brace": "res://assets/placeholder/anims/hook/Hook_Brace.glb",
 	&"Hook_Kick": "res://assets/placeholder/anims/hook/Hook_Kick.glb",
@@ -141,6 +147,10 @@ var _holding: int = -1
 var _carrying: ItemInstance = null
 var _was_at: Vector3 = Vector3.ZERO
 var _time: float = 0.0
+# Since what they were hauling on stopped.
+var _eased: float = 0.0
+# Whether what they hang from moved this tick.
+var _rides: bool = false
 var _winch: AudioStream
 var _taut: AudioStream
 var _slack: AudioStream
@@ -245,7 +255,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					and not _detector.duelling)):
 		get_viewport().set_input_as_handled()
 		if state == State.HANGING and not is_aiming():
-			release(0.0)
+			if not _passes_another():
+				release(0.0)
 		elif state == State.FISHING:
 			_tug.yank()
 		else:
@@ -438,6 +449,23 @@ func release(share: float = 0.75, up: float = 0.0, quiet_seconds: float = 0.0) -
 ## The moving ring you're hanging from, or null.
 func hangs_from() -> Grip:
 	return _anchor.carrier if _hanging else null
+
+
+# On something that moves, with another ring ahead to go to: a press too early is an attempt at
+# that one, and shouldn't drop them. A jump still lets go.
+func _passes_another() -> bool:
+	if _anchor.carrier == null or not _rides:
+		return false
+	var lens: Transform3D = player.camera_rig.camera.global_transform
+	for node: Node in get_tree().get_nodes_in_group(Grip.GROUP):
+		var other: Grip = node as Grip
+		if other == null or other == _anchor.carrier or not other.is_visible_in_tree():
+			continue
+		var way: Vector3 = other.ring() - lens.origin
+		if other.ring().distance_to(_hand()) < _finder.reach \
+				and way.normalized().dot(-lens.basis.z) > IN_VIEW:
+			return true
+	return false
 
 
 ## The launcher that would fire next: the free hand if you're hanging by the other,
@@ -637,6 +665,8 @@ func _take_heavy() -> void:
 	_grip = _caught.heavy.to_local(_caught.point)
 	_sound(_taut, _hand(), 0.8)
 	_sound(_winch, _hand(), 0.72)
+	if not _is_planted():
+		_play(&"Hook_Haul", &"hold")
 	player.camera_rig.shake(0.08, (_caught.point - _hand()).normalized())
 	_enter(State.HEAVING)
 
@@ -681,6 +711,9 @@ func _heave(_delta: float) -> void:
 		if _is_pair():
 			release(0.0)
 			return
+		if not _is_planted():
+			_play(&"Hook_Slack", &"hold")
+			_eased = 0.0
 		_wind_back()
 
 
@@ -861,6 +894,7 @@ func _ride() -> void:
 		release(0.0)
 		return
 	var by: Vector3 = _anchor.carrier.ring() - _anchor.point
+	_rides = not by.is_zero_approx()
 	if by.is_zero_approx():
 		return
 	_anchor.point += by
@@ -872,6 +906,9 @@ func _ride() -> void:
 
 
 func _hang(delta: float) -> void:
+	_eased += delta
+	if _clip == &"Hook_Slack" and _eased > _character.clip_length(&"Hook_Slack"):
+		_play(&"Hook_Hang", &"loop")
 	if _clip == &"Hook_Stop" and _time > _character.clip_length(&"Hook_Stop"):
 		_play(&"Hook_Hang", &"loop")
 	if _is_planted():
@@ -1036,7 +1073,7 @@ func _prompt() -> String:
 	if state == State.FISHING:
 		return "Yank!" if _tug.is_ready() else ""
 	if state == State.HANGING and not is_aiming():
-		return "Let go"
+		return "" if _passes_another() else "Let go"
 	if aim == null:
 		return ""
 	match aim.kind:

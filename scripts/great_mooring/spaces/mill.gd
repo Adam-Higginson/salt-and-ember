@@ -708,6 +708,7 @@ func _set_jammed(stuck: bool) -> void:
 	_jam_light = lamp(on_wheel(Vector3(-7.6, -3.0, 4.6)), Color("ffbf78"), 9.0, 3.2)
 	var band: GoldRing = GoldRing.make(_loose.position, Vector3.ZERO, Vector3.BACK) as GoldRing
 	_jam.add_child(band)
+	band.call(&"be_loose")
 	# It looks like the others, and it is not one that carries anybody.
 	band.remove_from_group(Grip.GROUP)
 

@@ -87,9 +87,10 @@ func build() -> void:
 	over.spot_angle = 30.0
 	over.shadow_enabled = true
 	_strip = StandardMaterial3D.new()
-	_strip.albedo_color = OLD_BRASS
-	_strip.metallic = 0.5
-	_strip.roughness = 0.45
+	# Trodden dull: only the plate is bright.
+	_strip.albedo_color = Color("4a3d2b")
+	_strip.metallic = 0.6
+	_strip.roughness = 0.6
 	_strip.emission_enabled = true
 	_strip.emission = GLOW
 	_strip.emission_energy_multiplier = 0.0

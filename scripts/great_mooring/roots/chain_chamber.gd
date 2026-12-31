@@ -4,6 +4,9 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 ## The rock, the lights and the camera are in 13_chain_chamber.tscn, to be moved
 ## by hand. This script makes what the puzzle moves, and wakes the room.
 
+## Arches of the gallery that have fallen, and the lamps beside them that stay out.
+const FALLEN: Array[String] = ["RightArch3", "LeftArch2", "LeftArch5"]
+const UNLIT: Array[String] = ["Lamp3", "Lamp9", "Lamp12", "Lamp16"]
 const Voice = preload("res://scripts/great_mooring/roots/chain_voice.gd")
 const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const OLD_IRON: Shader = preload("res://shaders/great_mooring/old_iron.gdshader")
@@ -170,6 +173,13 @@ func build() -> void:
 		edge.omni_range = 5.5
 		edge.position = Vector3(-side * 3.4, 1.7, 2.4)
 		jaw.add_child(edge)
+		# What light there is up there is warm, and lies along the top of it.
+		var over: OmniLight3D = OmniLight3D.new()
+		over.light_color = Color("ffb878")
+		over.light_energy = 1.7
+		over.omni_range = 6.0
+		over.position = Vector3(side * 1.2, 3.4, 1.0)
+		jaw.add_child(over)
 		_jaws.append(runner)
 		_lamp_post(LEFT if i == 0 else RIGHT, side)
 	_jaws[0].pair = _jaws[1]
@@ -179,7 +189,29 @@ func build() -> void:
 	_roof_break()
 	_make_chain()
 	for place: Node in $Lamps.get_children():
-		_lamp((place as Node3D).position, 10, 3.7)
+		if String(place.name) in UNLIT:
+			continue
+		# No two burn alike.
+		var big: float = 3.7 * (1.0 + 0.22 * sin(_lamps.size() * 2.3))
+		_lamp((place as Node3D).position, 10, big)
+	_broken_arches()
+
+
+# Three of the gallery's arches have come down, and nobody has lit the lamps by them since.
+func _broken_arches() -> void:
+	for arch_name: String in FALLEN:
+		var arch_view: Node3D = get_node_or_null("Gallery/" + arch_name) as Node3D
+		if arch_view == null or not ResourceLoader.exists(MODEL_WALL):
+			continue
+		arch_view.hide()
+		var axes: Basis = arch_view.transform.basis.orthonormalized()
+		var foot: Vector3 = arch_view.position + Vector3.DOWN * 4.1
+		var turn: float = foot.x
+		for side: float in [-1.0, 1.0]:
+			var tall: float = 5.4 if side * sin(turn) > 0.0 else 2.5
+			fit(MODEL_WALL, foot + axes.x * side * 1.55 + Vector3.UP * tall * 0.5, Vector3(1.2, tall, 1.5), axes)
+		fit(MODEL_SLAB, foot + axes.x * 0.2 + Vector3.UP * 0.75, Vector3(2.6, 0.9, 1.3),
+				axes * Basis(Vector3.BACK, 0.42 * signf(sin(turn))))
 
 
 # The hoist's shaft goes on up as a pillar of rock, so its top stays a surprise.
@@ -190,7 +222,7 @@ func _shaft_rock() -> void:
 	rock.sharp = 5.0
 	rock.into = Transform3D(Basis.IDENTITY, Vector3(10, 0, 2))
 	# Back in the shadow, or it is looked at before the chain is.
-	rock.dim = 0.34
+	rock.dim = 0.13
 	# From the top down, so that it is the outside of it which is rock.
 	rock.turned(PackedVector2Array([Vector2(5.0, 26), Vector2(4.2, 15), Vector2(3.6, 8),
 			Vector2(3.4, 5.9), Vector2(2.6, 5.3)]), 0.5)
@@ -325,7 +357,7 @@ func _runner(side: float) -> HeavyBlock:
 	add_child(block_of_it)
 	drum(eye + Vector3(0, 0.62, -0.16), 0.2, 0.3, IRON, Vector3.BACK, block_of_it)
 	_bands.append(hoop(eye, 0.62, 0.17, GoldRing.COLD, Vector3.BACK, block_of_it))
-	var light: OmniLight3D = lamp(block_of_it.position + eye + Vector3.BACK * 0.8, Color("ffd488"), 4.5, 2.2)
+	var light: OmniLight3D = lamp(block_of_it.position + eye + Vector3.BACK * 0.8, GoldRing.COMES_GLOW, 4.5, 2.2)
 	light.reparent.call_deferred(block_of_it)
 	light.hide()
 	_eyes.append(light)
@@ -333,14 +365,14 @@ func _runner(side: float) -> HeavyBlock:
 	return block_of_it
 
 
-# A gold ring is one that will come. Until the collar is up they are cold iron.
+# A green ring is one that will come. Until the collar is up they are cold iron.
 func _free_jaws(free: bool) -> void:
 	for i: int in 2:
 		_jaws[i].grooves.clear()
 		if free:
 			_jaws[i].grooves.append(Vector2i(0, 1))
 		_eyes[i].visible = free
-		_bands[i].material_override = Finish.surface(GoldRing.GOLD if free else GoldRing.COLD, false)
+		_bands[i].material_override = Finish.surface(GoldRing.COMES if free else GoldRing.COLD, false)
 
 
 func _lamp_post(at: Vector3, side: float) -> void:
@@ -1042,6 +1074,7 @@ func _bite(jaw: Node3D, side: float) -> void:
 	iron.set_shader_parameter(&"rough", 0.9)
 	var edging: ShaderMaterial = iron.duplicate() as ShaderMaterial
 	edging.set_shader_parameter(&"wear", 0.1)
+	iron.set_shader_parameter(&"eaten", 0.5)
 	for y: float in [0.85, -0.33]:
 		var outline: Array[Vector2] = [Vector2(-side * 0.9, 2.2)]
 		for i: int in 9:
@@ -1063,7 +1096,7 @@ func _bite(jaw: Node3D, side: float) -> void:
 			out *= signf(out.y) * way
 			for i: int in 4:
 				var at: Vector2 = from.lerp(to, 0.14 + 0.24 * i) + out * 0.04
-				drum(Vector3(at.x, y, at.y), 0.085, 0.12, OLD_BRASS, Vector3(out.x, 0, out.y), jaw)
+				drum(Vector3(at.x, y, at.y), 0.085, 0.12, IRON, Vector3(out.x, 0, out.y), jaw)
 		for i: int in 3:
 			var out: Vector3 = Vector3(side, 0, 0).rotated(Vector3.UP, 0.62 * (i - 1))
 			var tooth: CylinderMesh = CylinderMesh.new()
@@ -1087,7 +1120,9 @@ func _jaw_casting(jaw: Node3D, side: float) -> void:
 	if fit(MODEL_JAW, centre, extent, facing, jaw):
 		for child: Node in jaw.find_children("*", "MeshInstance3D", true, false):
 			var mesh: MeshInstance3D = child as MeshInstance3D
-			mesh.material_override = _rusted(mesh)
+			var rust: ShaderMaterial = _rusted(mesh)
+			rust.set_shader_parameter(&"eaten", 0.55)
+			mesh.material_override = rust
 		# The sight line, a brass bar bolted on through a boss at either end.
 		var line: Vector3 = centre + Vector3(-side * 0.7, 0, 2.2)
 		drum(line, 0.09, 2.4, PATINA, Vector3.RIGHT, jaw)

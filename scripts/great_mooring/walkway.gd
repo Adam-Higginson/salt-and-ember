@@ -13,6 +13,7 @@ const GATE: int = 29
 
 
 func build() -> void:
+	set_meta(&"step_surface", "wood")
 	for i: int in COUNT:
 		var a: Basis = Basis(Vector3.UP, TAU * i / COUNT)
 		var b: Basis = Basis(Vector3.UP, TAU * (i + 1) / COUNT)

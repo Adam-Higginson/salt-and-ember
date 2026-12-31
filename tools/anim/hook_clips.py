@@ -78,6 +78,34 @@ HANG = dict(ra=(-0.10, -0.50, 0.80), rf=(0.14, -0.60, 0.76), rh=(0.12, -0.60, 0.
             bend=2, twist=6, lean=5, nod=-14, turn=0, loll=0, tip=0, hips=(0, 0, 0))
 
 
+# Hung by one hand with something heavy on the other hook. He reaches for it, then takes it up:
+# the ring shoulder rides to the ear, the chest opens to the side that pulls, the hips swing out
+# at the stone and the elbow comes in.
+REACHES = dict(HANG, la=(0.34, -0.86, -0.38), lf=(0.10, -0.92, -0.38), lh=(0.06, -0.92, -0.38),
+               lt=(0.14, -0.62, -0.77), ls=(0.05, 0.42, -0.91), rt=(-0.10, -0.36, -0.93),
+               rs=(-0.04, 0.50, -0.86), bend=12, twist=-8, lean=5, nod=2, hips=(0, 0.02, 0.05))
+HAULS = dict(HANG, ra=(-0.08, -0.30, 0.95), rf=(0.10, -0.44, 0.89), rh=(0.10, -0.46, 0.88),
+             la=(0.66, 0.10, -0.74), lf=(0.16, -0.88, -0.45), lh=(0.10, -0.90, -0.42),
+             lt=(0.20, -0.70, -0.68), ls=(0.08, 0.16, -0.98), lo=(0.05, -0.5, -0.86),
+             rt=(-0.16, -0.34, -0.93), rs=(-0.06, 0.52, -0.85), ro=(-0.05, 0.1, -0.99),
+             bend=20, twist=24, lean=11, nod=6, turn=-10, loll=5, tip=-9, hips=(0.03, -0.12, 0.03))
+# It moves in jerks, and never two alike.
+EASES = dict(HAULS, la=(0.60, -0.16, -0.78), lf=(0.14, -0.92, -0.36), bend=15, twist=17, lean=8,
+             nod=1, tip=-6, lt=(0.17, -0.58, -0.80), rt=(-0.13, -0.22, -0.97), hips=(0.02, -0.09, 0.01))
+
+
+def jerks():
+    """The chain taking in: give a little, heave, for as long as the longest drag."""
+    keys = [(0, HANG), (6, REACHES), (14, HAULS)]
+    at = 14
+    for slack, heave, more in ((13, 6, 1.0), (15, 5, 1.25), (12, 7, 0.8), (16, 6, 1.15), (13, 6, 0.95)):
+        keys.append((at + slack, EASES))
+        at += slack + heave
+        keys.append((at, dict(HAULS, twist=24 * more, bend=17 + 4 * more, nod=6 * more,
+                              hips=(0.03 * more, -0.12 * more, 0.03))))
+    return keys
+
+
 def planted(pose):
     """Stood on the floor: the left foot out in front, its heel dug in, the right one behind."""
     pose = dict(G.REST, **pose)
@@ -153,6 +181,16 @@ G.CLIPS.update({
         (38, dict(lean=2, twist=2, tip=-3, lt=(0.04, -0.24, -0.97), rt=(-0.12, 0.04, -0.99),
                   rs=(-0.05, 0.36, -0.93), nod=-16)),
         (56, HANG)]),
+    "Hook_Haul": (False, jerks()),
+    # It stops. The hips carry back past rest, the legs after them, and the arm lets go last.
+    "Hook_Slack": (False, [
+        (0, HAULS),
+        (6, dict(HANG, la=(0.62, -0.10, -0.78), lf=(0.18, -0.90, -0.40), lh=(0.12, -0.90, -0.42),
+                 lt=(0.08, 0.02, -1), ls=(0.03, 0.46, -0.89), rt=(-0.08, 0.20, -0.98),
+                 rs=(-0.04, 0.56, -0.83), bend=-3, twist=12, lean=6, nod=-6, tip=5, hips=(0, 0.08, 0))),
+        (15, dict(HANG, la=(0.70, -0.22, -0.68), lt=(0.10, -0.30, -0.95), rt=(-0.10, -0.08, -0.99),
+                  bend=5, twist=4, tip=-2, hips=(0, -0.025, 0))),
+        (24, HANG)]),
     # Up over an edge: haul, a knee over the top, and stand.
     "Hook_Climb": (False, [
         (0, HANG),
@@ -191,14 +229,16 @@ FEET = {"Hook_Brace": {"l": [(0, 0)], "r": [(0, 0)]},
         "Hook_Climb": {"l": [(0, None), (9, None), (14, 22)], "r": [(0, None), (14, None), (20, 22)]}}
 
 # Aiming and the kick are laid over whatever the body is doing, so they keep their keys.
-for clip in ("Hook_Yank", "Hook_Stop", "Hook_Hang", "Hook_Climb", "Hook_Brace"):
+for clip in ("Hook_Yank", "Hook_Stop", "Hook_Hang", "Hook_Climb", "Hook_Brace", "Hook_Haul",
+             "Hook_Slack"):
     loops, keys = G.CLIPS[clip]
     G.CLIPS[clip] = (loops, overlap.settle(keys, loops, FEET.get(clip), overlap.PULLED))
     G.SETTLED |= {clip, clip + "_L"}
 G.SETTLED |= {"Hook_Fly", "Hook_Fly_L"}
 
 # As above with the left launcher. Climbing takes both hands, so it needs no other side.
-for clip in ("Hook_Aim", "Hook_Kick", "Hook_Yank", "Hook_Fly", "Hook_Stop", "Hook_Hang"):
+for clip in ("Hook_Aim", "Hook_Kick", "Hook_Yank", "Hook_Fly", "Hook_Stop", "Hook_Hang", "Hook_Haul",
+             "Hook_Slack"):
     loops, keys = G.CLIPS[clip]
     G.CLIPS[clip + "_L"] = (loops, [(frame, mirrored(pose)) for frame, pose in keys])
 

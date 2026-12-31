@@ -88,7 +88,7 @@ void fragment() {
 		sea += vec3(0.004, 0.043, 0.044) * max(0.0, a + b - 0.69) * (1.0 - lake * 0.92);
 		sea = mix(sea, bed * vec3(0.52, 0.9, 0.89), 0.42 * exp(-depth * 0.91));
 		sea += (vec3(0.56, 0.82, 0.40) * caustic + vec3(0.22, 0.54, 0.51) * glint)
-				* mix(0.085, 0.41, daylight) * (1.0 - lake * 0.94);
+				* mix(0.045, 0.24, daylight) * (1.0 - lake * 0.94);
 
 		// Read up the screen from the water, fading to cool haze off screen.
 		vec2 mirror_uv = SCREEN_UV - vec2(0.0, 0.069 + 0.19 * abs(VIEW.y)) + offset;

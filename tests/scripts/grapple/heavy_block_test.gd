@@ -3,6 +3,7 @@ extends GameTestSuite
 
 const TRIAL: PackedScene = preload("res://scenes/prototype/great_mooring/anchor_trial.tscn")
 const Trial: GDScript = preload("res://scripts/great_mooring/anchor_trial.gd")
+const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 
 var _runner: GdUnitSceneRunner = null
 var _player: Player3D = null
@@ -56,6 +57,39 @@ func test_every_pull_can_be_undone_from_some_ring() -> void:
 		for ring: Vector3 in Trial.RINGS:
 			back.append(_block.next_stop(ring))
 		assert_array(back).contains([at - 1])
+
+
+# On a turning wheel a press that comes too early is meant for the next ring.
+func test_a_bare_press_drops_you_from_a_still_ring_and_not_from_a_moving_one() -> void:
+	await _open()
+	var rings: Array[Grip] = []
+	for x: float in [2.0, 5.0]:
+		var hung: Grip = GoldRing.make(Vector3(x, 3.4, 1.0), Vector3(x, 0, 4), Vector3.BACK, 4.0, true)
+		hung.hangs = true
+		_runner.scene().add_child(hung)
+		rings.append(hung)
+	var held: Grip = rings[0]
+	_player.global_position = Vector3(3.5, 0.05, 6)
+	_player.reset_motion()
+	await _fire(func() -> Vector3: return held.ring())
+	await _settle()
+	assert_int(_hook.state).is_equal(Grapple.State.HANGING)
+	var moving: Tween = held.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	moving.tween_property(held, "position:x", held.position.x - 0.5, 4.0)
+	await physics_ticks(_runner, 5)
+	# The next one, in the middle of the view.
+	var way: Vector3 = rings[1].ring() - _player.camera_rig.camera.global_position
+	_player.camera_rig.yaw = CameraRig.yaw_along(way)
+	_player.camera_rig.pitch = asin(way.normalized().y)
+	await physics_ticks(_runner, 5)
+	await press(_runner, "use_tool")
+	await physics_ticks(_runner, 10)
+	assert_int(_hook.state).is_equal(Grapple.State.HANGING)
+	moving.kill()
+	await physics_ticks(_runner, 5)
+	await press(_runner, "use_tool")
+	await physics_ticks(_runner, 45)
+	assert_int(_hook.state).is_equal(Grapple.State.READY)
 
 
 func _open() -> void:

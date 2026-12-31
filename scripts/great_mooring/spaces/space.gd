@@ -39,6 +39,7 @@ const HAIL_CLIP: String = "res://assets/placeholder/anims/hail/%s/Hail_Below.glb
 const CALLS_FOR: float = 1.45
 const CROWN: Shader = preload("res://shaders/great_mooring/water_crown.gdshader")
 const SPRAY: Shader = preload("res://shaders/great_mooring/spray_drop.gdshader")
+const PUDDLE: Shader = preload("res://shaders/great_mooring/puddle.gdshader")
 const FOAM: Shader = preload("res://shaders/great_mooring/pool_ring.gdshader")
 
 static var _leaf: StandardMaterial3D
@@ -250,7 +251,7 @@ func courses(a: Vector3, b: Vector3, high: float, gaps: Array[Vector3] = [], rea
 		if luck > 0.1:
 			moss(foot + face * 0.26 + Vector3.UP * (tall + 0.05), long * 0.7, 1.1, axes)
 		elif not fallen:
-			_old_ring(foot + face * 0.27 + Vector3.UP * minf(1.9, tall * 0.6), face)
+			_old_iron(foot + face * 0.27 + Vector3.UP * minf(1.9, tall * 0.6), face)
 		if (i + first) % 2 == 0 and not fallen:
 			var pier: Vector3 = foot - way * long * 0.5
 			var up: float = high * 1.12
@@ -267,9 +268,20 @@ func pillar(at: Vector3, high: float, wide: float, axes: Basis, deep: float = 0.
 		# Each a little out of true with the one below.
 		var lies: Basis = axes * Basis(Vector3.UP, 0.05 * sin(i * 2.6 + at.x))
 		var broad: float = wide * (1.0 + 0.05 * sin(i * 3.7 + at.z))
+		if wide > 1.2 and ResourceLoader.exists(MODEL_SLAB):
+			# Two stones to a course in a broad one, the joint never over the last.
+			var cut: float = 0.42 if i % 2 == 0 else 0.58
+			for part: int in 2:
+				var share: float = cut if part == 0 else 1.0 - cut
+				var aside: float = broad * (cut * 0.5 - 0.5 if part == 0 else cut * 0.5)
+				_air_dry(fit(MODEL_SLAB, middle + lies.x * aside, Vector3(broad * share - 0.03, deep, tall - 0.02),
+						lies * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, PI * ((i + part) % 2))))
+			continue
 		# One worn stone to a course, its trodden face outwards.
-		if not fit(MODEL_SLAB, middle, Vector3(broad, deep, tall - 0.02),
-				lies * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, PI * (i % 2))):
+		var stone: Node3D = fit(MODEL_SLAB, middle, Vector3(broad, deep, tall - 0.02),
+				lies * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, PI * (i % 2)))
+		_air_dry(stone)
+		if stone == null:
 			block(middle, Vector3(wide, tall, deep), STONE, axes)
 
 
@@ -296,11 +308,10 @@ func paving(a: Vector3, b: Vector3) -> void:
 			i += 1
 
 
-# Something was tied up here once. What is left has wept rust down the stone.
-func _old_ring(at: Vector3, face: Vector3) -> void:
-	hoop(at + face * 0.05 + Vector3.DOWN * 0.16, 0.17, 0.05, IRON, face)
-	(get_child(-1) as GeometryInstance3D).visibility_range_begin = 1.6
-	drum(at, 0.07, 0.12, IRON, face)
+# Something was fixed here once. The stub that is left has wept rust down the stone. There is
+# never a ring on it: every ring down here is one to hook.
+func _old_iron(at: Vector3, face: Vector3) -> void:
+	drum(at, 0.06, 0.1, IRON, face)
 	(get_child(-1) as GeometryInstance3D).visibility_range_begin = 1.6
 	var stain: Decal = Decal.new()
 	stain.size = Vector3(0.5, 0.5, 1.5)
@@ -330,6 +341,37 @@ static func _rust() -> ImageTexture:
 	image.generate_mipmaps()
 	_rust_run = ImageTexture.create_from_image(image)
 	return _rust_run
+
+
+## A squared stone lying where it fell, [param big] metres to half its length.
+func fallen(at: Vector3, big: float, turn: float) -> void:
+	var lies: Basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, 0.3 * sin(turn * 3.1)) \
+			* Basis(Vector3.BACK, 0.26 * cos(turn * 1.7))
+	var size: Vector3 = Vector3(big * 2.1, big * 1.05, big * 1.35)
+	var stone: Node3D = fit(MODEL_SLAB, at, size, lies)
+	_air_dry(stone)
+	if stone == null:
+		block(at, size, STONE, lies)
+
+
+## Water lying on the floor, [param half] its size, where a trickle comes down at [param lands]
+## from its middle.
+func puddle(at: Vector3, half: Vector2, lands: Vector2, splash: float) -> void:
+	var look_of_it: ShaderMaterial = ShaderMaterial.new()
+	look_of_it.shader = PUDDLE
+	look_of_it.set_shader_parameter(&"noise",
+			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
+	look_of_it.set_shader_parameter(&"half_size", half)
+	look_of_it.set_shader_parameter(&"lands", lands)
+	look_of_it.set_shader_parameter(&"splash", splash)
+	var sheet: PlaneMesh = PlaneMesh.new()
+	sheet.size = half * 2.0
+	sheet.material = look_of_it
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = sheet
+	view.position = at
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
 
 
 ## Fallen stone against a wall, in this space's own metres.

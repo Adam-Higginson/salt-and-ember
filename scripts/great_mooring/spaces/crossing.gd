@@ -94,7 +94,11 @@ func build() -> void:
 	_strew(rock)
 	_edges(rock)
 	_heaps(rock)
+	fallen(Vector3(36.2, -2.2, 92.1), 0.85, 0.5)
+	fallen(Vector3(35.5, -2.4, 91.5), 0.5, 1.9)
+	fallen(Vector3(30.4, -2.3, 92.3), 0.7, 2.6)
 	_trickles(rock)
+	_old_crossing()
 	# Both ways in are ribbed like the passages behind them.
 	rib(Vector3(22.35, 6, 88.9), 2.0, 5.2, Basis(Vector3.UP, PI / 2))
 	rib(Vector3(22.35, 6, 72.0), 1.6, 4.7, Basis(Vector3.UP, PI / 2), true)
@@ -102,6 +106,7 @@ func build() -> void:
 	# Built where people stood, and rock where they didn't.
 	paving(Vector3(22.1, 6, 85.7), Vector3(28.3, 6, 92.7))
 	paving(Vector3(22.1, 6, 69.4), Vector3(28.7, 6, 75.2))
+	paving(Vector3(30.0, -2.6, 84.2), Vector3(36.6, -2.6, 92.6))
 	courses(Vector3(28.4, 6, 92.8), Vector3(22.2, 6, 92.8), 3.2)
 	courses(Vector3(22.2, 6, 69.2), Vector3(28.8, 6, 69.2), 3.2)
 	courses(Vector3(36.8, -2.6, 92.8), Vector3(29.6, -2.6, 92.8), 3.6)
@@ -182,6 +187,20 @@ func build() -> void:
 	drone(&"fall", Vector3(35.8, SURFACE + 0.6, 80.8), -1.0, 26.0)
 
 
+# There was a stone bridge before the rope one. Three of its piers still stand in the pool,
+# each broken off lower than the last, with the falls behind them.
+func _old_crossing() -> void:
+	for pier: Vector4 in [Vector4(31.6, 72.2, 12.6, 0.12), Vector4(34.6, 76.4, 9.8, -0.18),
+			Vector4(36.3, 81.6, 6.6, 0.3)]:
+		var foot: Vector3 = Vector3(pier.x, BED - 0.2, pier.y)
+		var lies: Basis = Basis(Vector3.UP, pier.w + 0.7) * Basis(Vector3.BACK, 0.05 * signf(pier.w))
+		pillar(foot, pier.z, 1.9, lies, 1.5)
+		# What is left of the springing of its arch.
+		fallen(foot + Vector3.UP * (pier.z + 0.25) + lies.x * 0.5, 0.75, pier.w * 9.0)
+		moss(foot + Vector3.UP * (pier.z - 0.2) + lies.z * 0.76, 1.2, 1.6, lies)
+	lamp(Vector3(34.5, 3.0, 73.5), Color("5f8fd8"), 11, 2.6)
+
+
 # The iron a lantern at [param at] hangs from, fixed at [param foot].
 func _bracket(at: Vector3, foot: Vector3) -> void:
 	var hook: Vector3 = at + Vector3.UP * 0.98
@@ -199,7 +218,7 @@ func _strew(rock: Cave) -> void:
 		rock.boulder(back * Vector3(22.6 + i * 0.72, 5.5 - deep * 0.8, 86.0 + sin(i * 2.6) * 0.3),
 				Vector3(0.55, deep, 0.6), i * 1.3)
 	for lump: Vector4 in [Vector4(36.2, -4.0, 77, 1.5), Vector4(35.4, -4.2, 74.5, 1.1),
-			Vector4(30.2, -4.0, 76.4, 1.0), Vector4(36.4, -2.4, 92.2, 1.2), Vector4(30.4, -2.5, 92.4, 0.9)]:
+			Vector4(30.2, -4.0, 76.4, 1.0)]:
 		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.0, 1.1, 0.9) * lump.w, lump.x)
 
 
@@ -235,6 +254,10 @@ func _edges(rock: Cave) -> void:
 		for i: int in count:
 			var at: Vector3 = from.lerp(to, i / float(count - 1))
 			var size: float = big * (1.0 + 0.35 * sin(i * 2.9 + from.x))
+			if i % 3 == 1:
+				# What was built here lies among what was not.
+				fallen(at + Vector3(0, 0.1, 0), size * 0.75, i * 1.7 + from.z)
+				continue
 			rock.boulder(back * at + Vector3(0, 0.12 * sin(i * 3.7), 0), Vector3(size * 1.15, size * 0.75, size),
 					i * 1.7 + from.z, Vector2(0.22 * sin(i * 2.3), 0.22 * sin(i * 3.9 + from.x)))
 
@@ -286,6 +309,9 @@ func _heaps(rock: Cave) -> void:
 		var at: Vector3 = heap[0]
 		var size: float = heap[1]
 		var turn: float = at.x * 5.0 + at.z * 3.0
+		if size >= 0.4:
+			fallen(at, size * 0.85, turn)
+			continue
 		rock.boulder(back * at, Vector3(1.2, 0.8, 0.9) * size, turn,
 				Vector2(0.35 * sin(turn), 0.3 * cos(turn * 1.7)))
 

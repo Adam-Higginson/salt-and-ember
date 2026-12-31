@@ -18,6 +18,10 @@ const WAY_IN: Vector3 = Vector3(-7, 0, 3.7)
 ## over it.
 const STUB: Array[Vector3] = [Vector3(1.32, 0, -7.0), Vector3(2.08, 0.82, -2.0)]
 const SINKS: float = 0.09
+## From a ring, how far along towards the stone and how far to one side it is watched from.
+const WATCHED: Vector2 = Vector2(1.7, 3.9)
+## To which side, for each ring.
+const SIDES: Array[float] = [1.0, 1.0, 1.0]
 ## Half the width of the channel it runs in.
 const RUT: float = 0.72
 ## Its floor, ground to dust by the stone.
@@ -42,6 +46,12 @@ var _dust: CPUParticles3D
 # The bars wait until whoever moved the stone is down and can see them go.
 var _owes_look: bool = false
 var _straining: float = 0.0
+# How far down it lies, once it is home.
+var _rests: Vector3 = Vector3.ZERO
+# A breath between the stone going home and the bars.
+var _quiet: float = 0.0
+var _watch: Camera3D = Camera3D.new()
+var _watched: Vector3 = Vector3.ZERO
 
 
 func build() -> void:
@@ -82,6 +92,9 @@ func build() -> void:
 	# On the stone, whichever way you come at it.
 	lamp(Vector3(-1.9, 3.4, -1.9), Color("ffcf94"), 5.5, 1.5)
 	_build_stone()
+	_watch.fov = 60.0
+	_watch.top_level = true
+	add_child(_watch)
 	for place: Vector4 in [Vector4(-6.2, 0, -5.8, 1.2),
 			Vector4(6.0, 0, -5.9, 0.8), Vector4(-5.9, 0, 6.2, 1.0)]:
 		fern(Vector3(place.x, place.y, place.z), place.w)
@@ -136,7 +149,7 @@ func _kerb(from: Vector2, to: Vector2, beds: Array[Rect2]) -> void:
 					STONE, axes * Basis(Vector3.UP, 0.05 * worn))
 		if worn < 0.7:
 			var edge: Vector2 = at - out * 0.02
-			block(Vector3(edge.x, 0.05, edge.y), Vector3(long + 0.01, 0.06, 0.05), GOLD, axes)
+			block(Vector3(edge.x, 0.05, edge.y), Vector3(long + 0.01, 0.06, 0.05), OLD_BRASS, axes)
 
 
 # Cut stone up to above your head, course on course, and the bare rock over it.
@@ -172,21 +185,12 @@ func _leak() -> void:
 	var foot: Vector2 = Vector2(-6.45, -2.3)
 	var trickle: Waterfall = Waterfall.new()
 	add_child(trickle)
+	drone(&"channel", Vector3(-5.9, 0.6, -2.3), -15.0, 12.0)
 	trickle.build([foot, foot + Vector2(0.4, 0), foot + Vector2(0.7, 0)], 5.6, 5.55, 0.17, 71)
 	for part: Node in trickle.get_children():
 		if "Mist" in part.name:
 			(part as Node3D).visible = false
-	var pool: CylinderMesh = CylinderMesh.new()
-	pool.top_radius = 1.0
-	pool.bottom_radius = 1.0
-	pool.height = 0.02
-	pool.radial_segments = 28
-	pool.material = coating(Color("0c445b"))
-	var puddle: MeshInstance3D = MeshInstance3D.new()
-	puddle.mesh = pool
-	puddle.position = Vector3(-5.9, 0.03, -2.3)
-	puddle.scale = Vector3(0.8, 1, 1.25)
-	add_child(puddle)
+	puddle(Vector3(-5.75, 0.05, -2.2), Vector2(1.5, 2.0), Vector2(-0.35, -0.1), 0.34)
 	_roof_light(Vector3(-5.6, 7.0, -5.6), Vector3(-2.4, 0, -3.2), 0.2)
 	lamp(Vector3(-3.2, 3.4, -4.4), Color("dfe4ff"), 6.0, 1.3)
 
@@ -248,10 +252,10 @@ func _build_stone() -> void:
 	add_child(stone)
 	if fit(MODEL_BLOCK, Vector3.ZERO, Vector3.ONE * WIDE, Basis.IDENTITY, _view) == null:
 		_plain_stone()
-	# A gold ring on every side: here is something to hook.
+	# A green ring on every side: here is something to hook, and it is the stone that comes.
 	for turn: int in 4:
 		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, turn * PI / 2)
-		hoop(way * 1.07 + Vector3.UP * 0.18, 0.46, 0.12, GoldRing.GOLD, way, _view)
+		hoop(way * 1.07 + Vector3.UP * 0.18, 0.5, 0.17, GoldRing.COMES, way, _view)
 	_drag = AudioStreamPlayer3D.new()
 	_drag.stream = Sounds.loop(&"stone_drags")
 	_drag.bus = &"MooringCavern"
@@ -262,6 +266,7 @@ func _build_stone() -> void:
 	stone.add_child(_dust)
 	stone.settled.connect(_settle)
 	stone.refused.connect(_strain)
+	stone.started.connect(_start_watching)
 	launcher.bit.connect(_bitten)
 
 
@@ -319,6 +324,8 @@ func restore() -> void:
 		return
 	stone.at_stop = HOME
 	stone.position = STOPS[HOME]
+	_rests = Vector3.DOWN * SINKS
+	_view.position = _rests
 	_lock()
 	_plate.position.y -= SINKS
 
@@ -331,13 +338,17 @@ func is_at_rest() -> bool:
 func run(delta: float) -> void:
 	var goes: bool = stone.is_moving()
 	if goes and not _drag.playing:
+		_drag.pitch_scale = randf_range(0.95, 1.05)
 		_drag.play()
 	_drag.volume_db = move_toward(_drag.volume_db, 2.0 if goes else -50.0, delta * 230.0)
 	if not goes and _drag.volume_db < -49.0:
 		_drag.stop()
 	_straining = maxf(0.0, _straining - delta)
 	_dust.emitting = goes or _straining > 0.0
-	if _owes_look and player.controls_enabled and not launcher.is_busy():
+	if _is_watching():
+		_keep_watching(goes, delta)
+	_quiet = maxf(0.0, _quiet - delta)
+	if _owes_look and _quiet <= 0.0 and player.controls_enabled and not launcher.is_busy():
 		_owes_look = false
 		_show_bars()
 
@@ -352,6 +363,46 @@ func arrived() -> void:
 func tick(delta: float) -> void:
 	follow = done("clem_back")
 	face_work(stone.global_position, delta, DOWN)
+
+
+# While it comes, you are seen from the side: the ring, whoever hangs there, both chains and it.
+func _start_watching() -> void:
+	var rig: CameraRig = player.camera_rig
+	if launcher.hangs_from() == null or rig.held_shot() != null:
+		return
+	var at: Vector3 = to_local(player.global_position)
+	var ring: int = 0
+	for i: int in HOOKS.size():
+		if at.distance_to(HOOKS[i]) < at.distance_to(HOOKS[ring]):
+			ring = i
+	var along: Vector3 = FACES[ring]
+	_watched = stone.position
+	_watch.position = to_global(HOOKS[ring] + along * WATCHED.x
+			+ along.cross(Vector3.UP) * SIDES[ring] * WATCHED.y + Vector3.UP * 0.1)
+	_frame()
+	_watch.reset_physics_interpolation()
+	rig.hold_shot(_watch)
+
+
+func _is_watching() -> bool:
+	return player.camera_rig.held_shot() == _watch
+
+
+func _keep_watching(goes: bool, delta: float) -> void:
+	_watched = _watched.lerp(stone.position, 1.0 - exp(-5.0 * delta))
+	_frame()
+	if launcher.hangs_from() == null or not goes and launcher.state == Grapple.State.HANGING:
+		player.camera_rig.release_shot()
+
+
+# Between the two of them, but never so far towards the stone that whoever pulls it is lost.
+func _frame() -> void:
+	var to_child: Vector3 = (player.global_position + Vector3.UP * 0.9) - _watch.position
+	var to_stone: Vector3 = to_global(_watched) - _watch.position
+	var apart: float = to_child.angle_to(to_stone)
+	var share: float = minf(0.5, deg_to_rad(36.0) / maxf(apart, 0.01))
+	var way: Vector3 = to_child.normalized().slerp(to_stone.normalized(), share)
+	_watch.basis = Basis.looking_at(way)
 
 
 # From the floor it comes a hand's breadth and then you do: heavy, but not fixed.
@@ -375,12 +426,12 @@ func _give(far: float, seconds: float) -> void:
 	_dust.emitting = true
 	_straining = seconds + 0.2
 	var slides: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	slides.tween_property(_view, "position", way * far, seconds) \
+	slides.tween_property(_view, "position", _rests + way * far, seconds) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	slides.tween_property(_view, "position", Vector3.ZERO, 0.16) \
+	slides.tween_property(_view, "position", _rests, 0.16) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	slides.tween_callback(func() -> void:
-		knock(preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), stone.position, 1.0, 0.5))
+		knock(preload("res://assets/audio/ship/door_knock_2.ogg"), stone.position, 1.0, 0.55))
 
 
 func _settle(stop: int) -> void:
@@ -389,7 +440,11 @@ func _settle(stop: int) -> void:
 		return
 	_lock()
 	create_tween().tween_property(_plate, "position:y", _plate.position.y - SINKS, 0.35)
-	create_tween().tween_property(stone, "position:y", STOPS[HOME].y - SINKS, 0.35)
+	# What you see of it sinks, and not the stone: that would only set off again to come back up.
+	_rests = Vector3.DOWN * SINKS
+	create_tween().tween_property(_view, "position", _rests, 0.35)
+	knock(preload("res://assets/audio/ship/door_knock_2.ogg"), STOPS[HOME] * Vector3(1, 0, 1), 4.0, 0.5)
+	_quiet = 0.8
 	create_tween().tween_property(_glow, "light_energy", 4.5, 0.3)
 	_owes_look = true
 	mark("vault")

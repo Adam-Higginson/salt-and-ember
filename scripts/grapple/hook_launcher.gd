@@ -29,7 +29,7 @@ const EYE: float = 0.10
 const OUT_SAG: float = 0.10
 const BACK_SAG: float = 0.17
 const GLOW: Color = Color(0.34, 0.24, 0.18)
-const STEAM: Color = Color(1.0, 0.97, 0.92, 0.55)
+const STEAM: Color = Color(0.86, 0.87, 0.93, 0.26)
 const SPARK: Color = Color("ff8a2a")
 const FLASH: float = 1.3
 
@@ -74,7 +74,7 @@ func _ready() -> void:
 	add_child(_hook)
 	_chain = RopeLine.chain()
 	add_child(_chain)
-	_steam = _puff(18, 0.55, 0.16, STEAM)
+	_steam = _puff(9, 0.6, 0.3, STEAM)
 	_steam.spread = 16.0
 	_steam.initial_velocity_min = 1.5
 	_steam.initial_velocity_max = 5.5

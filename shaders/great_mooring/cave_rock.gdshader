@@ -62,7 +62,9 @@ void fragment() {
 	float value = dot(near_paint * 0.65 + far_paint * 0.35, vec3(0.3, 0.59, 0.11));
 	float wash = around(stain, p * 0.6, w).g;
 	float open = COLOR.r;
-	float plane = smoothstep(0.23, 0.33, value + (open - 0.5) * 0.09);
+	// Three tones, as a brush would lay them: hollow, body and light, each soft into the next.
+	float tone_here = value + (open - 0.5) * 0.09;
+	float plane = 0.52 * smoothstep(0.17, 0.26, tone_here) + 0.48 * smoothstep(0.29, 0.41, tone_here);
 	plane = mix(plane, 0.5, COLOR.g * swept * 0.7);
 	vec3 deep_shade = mix(shade, vec3(0.085, 0.085, 0.15), chill);
 	vec3 deep_lit = mix(lit, vec3(0.27, 0.27, 0.40), chill);
@@ -82,7 +84,7 @@ void fragment() {
 	float bed = world.y * 1.35 + 0.34 * sin(along * 0.9 + world.y * 0.6) + 0.13 * sin(along * 2.7 + 1.3)
 			+ 0.05 * sin(along * 7.1 - world.y * 3.0) + 0.02 * sin(along * 17.0);
 	float gape = abs(fract(bed) - 0.5) * 2.0;
-	float split = smoothstep(0.9, 0.985, gape) * (1.0 - COLOR.g) * smoothstep(0.2, 0.26, value);
+	float split = smoothstep(0.9, 0.985, gape) * (1.0 - COLOR.g) * smoothstep(0.24, 0.36, value);
 	paint *= 1.0 - 0.55 * split;
 	paint *= 1.0 + 0.3 * smoothstep(0.74, 0.88, gape) * (1.0 - split) * (1.0 - COLOR.g) * open;
 	// Salt, dried white where the water has been.

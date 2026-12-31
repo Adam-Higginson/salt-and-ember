@@ -18,16 +18,16 @@ void fragment() {
 	float grain = slow * 0.55 + quick * 0.45;
 	float edge = out_by + (grain - 0.5) * 0.34;
 	// The line it will reach: always there, brighter as the time runs out.
-	float line = smoothstep(0.06, 0.0, abs(edge - 0.92)) * smoothstep(0.32, 0.5, grain + 0.25 * share);
+	float line = smoothstep(0.2, 0.0, abs(edge - 0.88)) * smoothstep(0.34, 0.62, grain + 0.2 * share);
 	// The well itself, with a lip of foam pushing outwards.
 	float inside = smoothstep(share + 0.04, share - 0.3, edge);
-	float lip = smoothstep(0.13, 0.0, abs(edge - share)) * step(0.02, share);
+	float lip = smoothstep(0.24, 0.0, abs(edge - share)) * step(0.02, share);
 	// Drawn outwards, so it reads as water spreading over the stone.
 	float round_it = atan(at.y, at.x) / TAU;
 	float drawn = texture(noise, vec2(round_it * 6.0, out_by * 0.5 - TIME * 0.45)).r * 0.6
 			+ texture(noise, vec2(round_it * 13.0 + 0.4, out_by * 0.9 - TIME * 0.7)).r * 0.4;
 	float churn = smoothstep(0.42, 0.68, mix(quick, drawn, smoothstep(0.08, 0.35, out_by)));
 	ALBEDO = mix(body, froth, clamp(max(line, lip) + churn * 0.5, 0.0, 1.0));
-	ALPHA = clamp(max(line * mix(0.6, 1.0, share), max(lip * 0.6 * smoothstep(0.35, 0.6, grain + 0.1), inside * mix(0.22, 0.42, churn))), 0.0, 1.0)
-			* smoothstep(1.13, 1.04, out_by);
+	ALPHA = clamp(max(line * mix(0.35, 0.72, share), max(lip * 0.6 * smoothstep(0.35, 0.6, grain + 0.1), inside * mix(0.22, 0.42, churn))), 0.0, 1.0)
+			* smoothstep(1.14, 0.92, out_by);
 }

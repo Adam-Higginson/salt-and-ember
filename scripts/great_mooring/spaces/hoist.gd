@@ -42,6 +42,7 @@ var _running: AudioStreamPlayer3D
 
 func build() -> void:
 	_deck = float_deck(Vector3(SHAFT.x, TOP, SHAFT.z), Vector3(2.9, 0.3, 2.9))
+	_deck.set_meta(&"step_surface", "wood")
 	_rails(_deck, true)
 	_running = drone(&"hoist_runs", Vector3.UP * 2.0, -2.0, 40.0, _deck)
 	_running.stop()
@@ -95,6 +96,18 @@ func _shaft_walls() -> void:
 				mass(SHAFT + Vector3(1.6, low, side * 0.5), SHAFT + Vector3(1.85, high, side * 1.85), tint)
 		if i != 1:
 			mass(SHAFT + Vector3(1.6, low, -1.85), SHAFT + Vector3(1.85, high, 1.85), tint)
+		# Dressed stone over it, course on course, for something to go by.
+		var middle: float = (low + high) * 0.5
+		var tall: float = high - low + 0.02
+		for turn: int in 4:
+			if turn == 1 and i == 1:
+				continue
+			var way: Basis = Basis(Vector3.UP, turn * PI / 2)
+			fit(MODEL_WALL, SHAFT + way.z * -1.68 + Vector3.UP * middle, Vector3(3.4, tall, 0.26),
+					way * Basis(Vector3.BACK, PI * ((i + turn) % 2)))
+	# Two more small flames to pass, one below the niche and one above it.
+	_lamp(SHAFT + Vector3(-1.52, -3.9, 1.52), 4.5, 0.42)
+	_lamp(SHAFT + Vector3(-1.52, 1.7, -1.52), 4.5, 0.42)
 	var niche: Color = DARK.darkened(0.38)
 	mass(SHAFT + Vector3(2.3, -2.4, -0.7), SHAFT + Vector3(2.5, 0.0, 0.7), niche)
 	mass(SHAFT + Vector3(1.6, -2.4, -0.5), SHAFT + Vector3(2.4, -1.75, 0.5), niche)

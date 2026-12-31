@@ -21,5 +21,5 @@ void fragment() {
 	// The rock round it is lit by it, so the edge glows out instead of stopping.
 	float open_air = smoothstep(0.62, 0.36, edge);
 	ALBEDO = mix(lip, sky * energy, open_air);
-	ALPHA = smoothstep(0.92, 0.56, edge);
+	ALPHA = smoothstep(0.96, 0.42, edge);
 }

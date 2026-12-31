@@ -65,6 +65,8 @@ const IRON: Color = Color("3f3938")
 const GOLD: Color = Color("e7a646")
 const GLOW: Color = Color("ffb658")
 
+## What the cut stone is washed with: warm near the daylight, violet at the roots.
+var masonry: Color = Color("c9a9c8")
 var _groups: Dictionary[Color, Array] = {}
 var _wet_surfaces: Dictionary[String, StandardMaterial3D] = {}
 var _kit: Dictionary[String, PackedScene] = {}
@@ -344,9 +346,29 @@ func fit(path: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY,
 	return model
 
 
+## Stones that stand in the air are paler than the same stones trodden on a wet floor.
+func _air_dry(stone: Node3D) -> void:
+	if stone == null:
+		return
+	for child: Node in stone.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		var key: String = "dry"
+		if not _wet_surfaces.has(key):
+			var wet: StandardMaterial3D = mesh.material_override as StandardMaterial3D
+			if wet == null:
+				continue
+			var dry: StandardMaterial3D = wet.duplicate() as StandardMaterial3D
+			dry.albedo_color = Color(0.98, 0.84, 0.8).lerp(masonry, 0.5)
+			dry.albedo_color.a = 1.0
+			dry.roughness = 0.88
+			_wet_surfaces[key] = dry
+		mesh.material_override = _wet_surfaces[key]
+
+
 ## One wet finish per surface in each room, shared across repeated panels.
 func _dampen(mesh: MeshInstance3D, path: String) -> void:
-	if not _wet_surfaces.has(path):
+	var key: String = path + masonry.to_html() if path == MODEL_WALL else path
+	if not _wet_surfaces.has(key):
 		var dry: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
 		if not dry:
 			return
@@ -357,8 +379,7 @@ func _dampen(mesh: MeshInstance3D, path: String) -> void:
 			wet.albedo_color = Color("8595a1")
 			wet.roughness = 0.85
 		if path == MODEL_WALL:
-			# Greener than the ribs were painted: brought round to the same violet stone.
-			wet.albedo_color = Color("c9a9c8")
+			wet.albedo_color = masonry
 			wet.roughness = 0.82
 		if path.begins_with(MODEL_ARCH):
 			# Its paint is very blue: warmed to the rock it stands in.
@@ -367,7 +388,7 @@ func _dampen(mesh: MeshInstance3D, path: String) -> void:
 		if path in [MODEL_WALL, MODEL_RIB, MODEL_RIB_OLD, MODEL_RUBBLE]:
 			# Gone before it can fill the lens.
 			wet.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-			wet.distance_fade_min_distance = 0.25
-			wet.distance_fade_max_distance = 0.5
-		_wet_surfaces[path] = wet
-	mesh.material_override = _wet_surfaces[path]
+			wet.distance_fade_min_distance = 0.3
+			wet.distance_fade_max_distance = 0.7
+		_wet_surfaces[key] = wet
+	mesh.material_override = _wet_surfaces[key]

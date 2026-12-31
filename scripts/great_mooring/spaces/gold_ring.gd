@@ -6,6 +6,9 @@ const Finish = preload("res://scripts/great_mooring/finish.gd")
 const GOLD: Color = Color("e7a646")
 ## What it looks like while it can't be hooked.
 const COLD: Color = Color("5d4a2e")
+## Bright gold carries you to it. A ring of this green comes to you, as the aiming mark says.
+const COMES: Color = Color("2f7d72")
+const COMES_GLOW: Color = Color("8fe8d6")
 const RADIUS: float = 0.62
 const MOUNT: String = "res://assets/third_party/tripo/mooring_ring_mount/mount.glb"
 ## Across the plate, and how far its eye stands out.
@@ -63,6 +66,13 @@ static func _mount(ring_node: Grip) -> void:
 	plate.scale = Vector3.ONE * PLATE
 	plate.position = Vector3(0, RADIUS + 0.2, 0.2)
 	ring_node.add_child(plate)
+
+
+## Makes it the ring of something loose, which comes to whoever hooks it.
+func be_loose() -> void:
+	_band.material = Finish.surface(COMES, false)
+	_glow.light_color = COMES_GLOW
+	_glow.light_energy = 0.7
 
 
 ## Whether it can be hooked. An unlit ring still hangs there to be seen.

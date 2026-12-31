@@ -15,6 +15,8 @@ uniform vec3 ember : source_color = vec3(1.0, 0.56, 0.2);
 // How worn the paint is, and how matt, for iron that has no painted model of its own.
 uniform float wear : hint_range(0.0, 1.0) = 1.0;
 uniform float rough : hint_range(0.0, 1.0) = 0.42;
+// How far the rust has got: the chain is kept, the jaws are not.
+uniform float eaten : hint_range(0.0, 1.0) = 0.0;
 // 0 whole, 1 split and glowing. Only the link above the collar has one.
 instance uniform float split : hint_range(0.0, 1.0) = 0.0;
 // Warmth coming up the chain from below: 0 cold iron, 1 and over a link that is lit from within.
@@ -51,6 +53,9 @@ void fragment() {
 	float worn = smoothstep(0.02, 0.24, light * wear) * 0.42 * wear + broad * 0.4 + mid * 0.2 + 0.02;
 	vec3 paint = mix(pit, rust, smoothstep(0.24, 0.66, worn));
 	paint = mix(paint, flake, smoothstep(0.58, 0.86, worn + (fine - 0.5) * 0.18) * 0.22);
+	// Rust eats inwards from the edges and runs down from every bolt.
+	float bleed = smoothstep(0.42, 0.6, broad * 0.45 + mid * 0.35 + fine * 0.2 + 0.06 * light);
+	paint = mix(paint, mix(flake * 0.62, flake * 1.15, fine), bleed * eaten);
 	paint *= 0.72 + 0.56 * mid;
 
 	// Moss sits on what faces the sky and creeps down the damp side.

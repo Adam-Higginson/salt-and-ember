@@ -87,6 +87,8 @@ void fragment() {
 			inside.y = sign(along);
 		}
 		vec2 cut = at + vec2(board, board * 3.0);
+		// Long, nearly straight grain: a timber was one tree.
+		cut.x *= finish == TIMBER ? 0.45 : 1.0;
 		cut.y += (wash * 0.055 + stroke * 0.005) * (finish == DECK ? 0.24 : 1.0);
 		float grain = dab(cut * vec2(0.062, 0.69));
 		float fibre = dab(cut * vec2(0.17, 2.9));
@@ -96,10 +98,18 @@ void fragment() {
 			paint *= vec3(0.81, 0.72, 0.78);
 		}
 		float patch = smoothstep(0.42, 0.55, grain + (wash - 0.5) * 0.44);
-		paint *= mix(0.7, 1.27, board) * mix(0.81, 1.12, patch);
+		paint *= mix(0.7, 1.27, board) * mix(finish == TIMBER ? 0.92 : 0.81, finish == TIMBER ? 1.05 : 1.12, patch);
 		paint *= 1.0 + (grain - 0.5) * 0.62 + (fibre - 0.5) * 0.54 + (wash - 0.5) * 0.5;
+		if (finish == TIMBER) {
+			// Old wood close to: fine grain, a few long splits, and most of the red gone out of it.
+			float hair = dab(cut * vec2(0.24, 6.7));
+			float check = dab(cut * vec2(0.09, 1.35) + 0.31);
+			paint *= 1.0 + (hair - 0.5) * 0.6;
+			paint = mix(paint, vec3(dot(paint, vec3(0.34, 0.5, 0.16))) * vec3(1.12, 0.98, 0.84), 0.42);
+			paint *= 1.0 - 0.62 * smoothstep(0.035, 0.0, abs(check - 0.44)) * smoothstep(0.4, 0.6, wash);
+		}
 		// Bleached splinters break through a cooler, water-darkened stain.
-		float patina = (1.0 - patch) * (0.23 + 0.2 * wet);
+		float patina = (1.0 - patch) * (0.23 + 0.2 * wet) * (finish == TIMBER ? 0.4 : 1.0);
 		paint = mix(paint, vec3(0.046, 0.066, 0.092), patina);
 		paint += vec3(0.1, 0.068, 0.042) * smoothstep(0.65, 0.8, fibre) * patch;
 		float varnish = smoothstep(0.47, 0.66, wash * 0.74 + grain * 0.26) * max(upward, 0.0);
