@@ -27,7 +27,7 @@ const GIVES: float = 0.13
 ## How the camera tips to see the floor from up on a ring.
 const DOWN: float = -0.42
 ## What you see from the door, and from where, in this space's own metres.
-const FIRST_LOOK: Array[Vector3] = [Vector3(-6.2, 5.3, 5.9), Vector3(1.5, 0.2, -0.8)]
+const FIRST_LOOK: Array[Vector3] = [Vector3(-5.2, 4.4, 5.4), Vector3(1.5, 0.2, -0.8)]
 
 ## Where the bars are.
 var nest: Nest
@@ -151,17 +151,13 @@ func _masonry(rock: Cave) -> void:
 			var high: float = 3.0 + 0.5 * sin(turn * 2.3 + i * 1.9)
 			if not fit(MODEL_WALL, foot + Vector3.UP * high * 0.5, Vector3(2.76, high, 0.5), axes):
 				block(foot + Vector3.UP * high * 0.5, Vector3(2.7, high, 0.5), STONE, axes)
+			barrier(foot + Vector3.UP * high * 0.5, Vector3(2.72, high, 0.5), axes)
 			# Fallen from the top of it, with moss where they left.
 			if (turn + i) % 3 == 0:
 				moss(foot + axes.z * 0.26 + Vector3.UP * (high + 0.1), 1.9, 1.2, axes)
 			elif (turn + i) % 3 == 1:
 				rock.boulder(rock.into.affine_inverse() * (foot + axes.z * 0.42 + Vector3.UP * 0.14),
 						Vector3(0.42, 0.3, 0.3), i * 1.7)
-	# A pier behind each ring, so it is held by something.
-	for i: int in 3:
-		var axes: Basis = Basis.looking_at(-FACES[i])
-		var foot: Vector3 = HOOKS[i] * Vector3(1, 0, 1) - FACES[i] * 0.22
-		pillar(foot, 4.7, 1.5, axes, 0.5)
 
 
 # The same ribs as the passages have, one cracked and strapped, round the way in.

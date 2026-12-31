@@ -77,7 +77,10 @@ void fragment() {
 	paint *= 1.0 + 0.32 * smoothstep(0.15, 0.8, n.y) * (1.0 - COLOR.g) * open;
 
 	// Split along its beds, dark in the crack with a worn lip under it.
-	float bed = world.y * 1.35 + (dot(far_paint, vec3(0.33)) - 0.28) * 5.0;
+	// It wanders by a wave and not by the painting, whose few steps of grey would show.
+	float along = world.x * 0.83 + world.z;
+	float bed = world.y * 1.35 + 0.34 * sin(along * 0.9 + world.y * 0.6) + 0.13 * sin(along * 2.7 + 1.3)
+			+ 0.05 * sin(along * 7.1 - world.y * 3.0) + 0.02 * sin(along * 17.0);
 	float gape = abs(fract(bed) - 0.5) * 2.0;
 	float split = smoothstep(0.9, 0.985, gape) * (1.0 - COLOR.g) * smoothstep(0.2, 0.26, value);
 	paint *= 1.0 - 0.55 * split;

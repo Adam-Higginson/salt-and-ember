@@ -111,6 +111,8 @@ func build() -> void:
 	courses(Vector3(-10.3, 0, 12.7), Vector3(-10.3, 0, 1.4), 4.4)
 	# What is left of the wall the Maw was let into.
 	courses(Vector3(-10.4, -0.8, -2.0), Vector3(-3.9, -0.8, -2.0), 4.6)
+	courses(Vector3(2.42, 0, -5.7), Vector3(2.42, 0, -2.6), 3.7)
+	courses(Vector3(-2.42, 0, -2.6), Vector3(-2.42, 0, -5.7), 3.7)
 	vaulted("root_way", Vector3.LEFT, 3, 1)
 	_stair()
 	_bars = bars(bars_at(), basis.inverse() * Basis(Vector3.UP, PI / 2), 4.4, 4.5)
@@ -199,12 +201,16 @@ func _stair() -> void:
 	crag(rock, Vector3(11.2, -9.5, 90.5), Vector3(12.8, 2.2, 91))
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.square = 3.5
-	# Ribs of it leaning in from both sides, so that it is a crack and not a corridor.
-	for i: int in 8:
-		var side: float = -1.0 if i % 2 else 1.0
-		var beside: Vector3 = Vector3(11.2, -1, 93.6).lerp(Vector3(11.2, -9, 103.9), (i + 0.5) / 9.5)
-		rock.boulder(back * inside(beside + Vector3(side * 2.15, 2.6, 0)),
-				Vector3(0.55, 2.4, 0.9 + 0.3 * sin(i * 2.9)), 0.3 * sin(i * 1.7), Vector2(0.2, side * 0.12))
+	# Somebody built it once. Arch by arch it goes down, and arch by arch it has given way.
+	var level: Basis = basis.inverse()
+	for i: int in 3:
+		var down: float = (i * 2.75 + 0.5) / 10.4
+		var step: Vector3 = Vector3(11.2, -1, 93.5).lerp(Vector3(11.2, -9, 103.9), down)
+		rib(inside(step + Vector3.DOWN * 0.3), 1.6, 4.0, level * Basis(Vector3.UP, PI * (i % 2)), i == 1)
+		for side: float in [-1.0, 1.0]:
+			var foot: Vector3 = step + Vector3(side * 1.92, -2.0, 1.35)
+			var along: Vector3 = Vector3.BACK * 1.2 * side
+			courses(inside(foot - along), inside(foot + along), 4.6 - 0.5 * i, [], 0.0, 1)
 	rock.dim = 0.55
 	hew(rock, 0.2, 0.3)
 	# What they moored it with before the chain: wedged where it fell, over your head.
@@ -321,7 +327,7 @@ func _den(rock: Cave) -> void:
 					0.2 * side, Vector2(0.05, 0.05 * side))
 		# Over the backs of the gate's cheeks, right up to the rails of the way through.
 		for i: int in 6:
-			wall.boulder(back * Vector3(side * (2.75 + 0.1 * sin(i * 2.7)), 0.5 + 1.5 * (i % 3), -3.1 - 1.3 * (i / 3)),
+			wall.boulder(back * Vector3(side * (3.35 + 0.1 * sin(i * 2.7)), 0.5 + 1.5 * (i % 3), -3.1 - 1.3 * (i / 3)),
 					Vector3(0.8, 1.05, 0.95), 0.2 * sin(i * 3.1 + side),
 					Vector2(0.2 * sin(i * 1.7), 0.1 * side))
 	hew(wall, 0.3, 0.8)
@@ -520,6 +526,11 @@ func _maw() -> void:
 		cheek.set_instance_shader_parameter(&"dim", 0.6)
 		cheek.set_instance_shader_parameter(&"growth", 0.2)
 		cheek.set_instance_shader_parameter(&"damp", 0.8)
+		# Faced with the same cut stone as the walls, on the side you walk past and in front.
+		fit(MODEL_WALL, Vector3(s * 2.12, 1.45, -1.7), Vector3(2.4, 4.0, 0.24), Basis(Vector3.UP, -s * PI / 2))
+		for i: int in 5:
+			fit(MODEL_SLAB, Vector3(s * 2.3, -0.1 + 0.8 * i, -0.5), Vector3(0.54, 0.16, 0.78),
+					Basis(Vector3.UP, 0.04 * sin(i * 2.3)) * Basis(Vector3.RIGHT, PI / 2))
 		var eye: Vector3 = Vector3(1.87 * s, 5.54, -0.47)
 		if mask:
 			eye = Vector3(1.8 * s, 5.53, -0.25)

@@ -86,6 +86,8 @@ const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
 
 ## Turn off to start from the waterfall and replace the trial checkpoint.
 @export var resume_trial: bool = true
+## What a quick load does. A test puts something gentler here.
+var start_again: Callable = func() -> void: get_tree().reload_current_scene()
 ## Start in this space for testing, with what comes before it done. Leaves the
 ## player's checkpoint alone.
 @export_enum("saved", "falls", "mill", "sluices", "crossing", "well", "vault", "nest", "chamber", "end")
@@ -375,6 +377,16 @@ func _clear_the_lens() -> void:
 				part.layers = shown_on
 
 
+# Before the pause screen hears of it, or it offers the voyage's own quick save instead.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"quick_load") and not checkpoint_path.is_empty() and not _reloading \
+			and not finished:
+		get_viewport().set_input_as_handled()
+		_reloading = true
+		goes_on = true
+		start_again.call_deferred()
+
+
 func _physics_process(delta: float) -> void:
 	if finished or _reloading:
 		return
@@ -420,10 +432,6 @@ func _physics_process(delta: float) -> void:
 		_mist = _mist.lerp(MIST[space], share)
 		_tint()
 	_show_near()
-	if Input.is_action_just_pressed(&"quick_load") and not checkpoint_path.is_empty():
-		_reloading = true
-		goes_on = true
-		get_tree().reload_current_scene.call_deferred()
 
 
 # Nothing keeps the twins apart, so that Clem can never block the way. Clem steps aside

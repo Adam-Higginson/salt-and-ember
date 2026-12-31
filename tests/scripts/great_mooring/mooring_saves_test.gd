@@ -93,6 +93,23 @@ func test_a_quick_load_goes_on_even_when_the_trial_began_afresh() -> void:
 		assert_bool(Expedition.goes_on).is_false()
 
 
+func test_a_quick_load_is_the_trials_and_never_reaches_the_pause_screen() -> void:
+	await _load("mill", STEPS["mill"])
+	var asked: Array[int] = [0]
+	trial.start_again = func() -> void: asked[0] += 1
+	var press: InputEventAction = InputEventAction.new()
+	press.action = &"quick_load"
+	press.pressed = true
+	trial.get_viewport().push_input(press)
+	assert_bool(trial.get_viewport().is_input_handled()).is_true()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(asked[0]).is_equal(1)
+	assert_bool(Expedition.goes_on).is_true()
+	assert_bool(get_tree().paused).is_false()
+	Expedition.goes_on = false
+
+
 func test_the_wheel_is_stuck_until_the_timber_is_pulled_and_stays_free() -> void:
 	await _load("mill", STEPS["nest"].slice(0, 5))
 	var hall: Mill = mill()

@@ -209,6 +209,8 @@ func _barrel(into: Transform3D, wide: float, high: float, bay: float, z: float) 
 func rib(at: Vector3, wide: float, high: float, axes: Basis, old: bool = false) -> void:
 	var size: Vector3 = Vector3(wide * 2.0 + 0.95, high, 0.72)
 	var middle: Vector3 = at + Vector3.UP * (high * 0.5 - 0.06)
+	for side: float in [-1.0, 1.0]:
+		barrier(at + axes.x * side * (wide + 0.28) + Vector3.UP * high * 0.4, Vector3(0.4, high * 0.8, 0.6), axes)
 	if fit(MODEL_RIB_OLD if old else MODEL_RIB, middle, size, axes):
 		return
 	for side: float in [-1.0, 1.0]:
@@ -221,7 +223,7 @@ func rib(at: Vector3, wide: float, high: float, axes: Basis, old: bool = false) 
 ## this space's own metres, facing the left hand of whoever walks that way backwards: +z for
 ## a wall that runs along +x. No two lengths are as high. Nothing is built within reach of
 ## [param gaps]. A wall made in several calls says how many lengths came before in
-## [param first]. It is only dressing, against a wall that is already solid.
+## [param first]. It is solid, or the camera goes inside it.
 func courses(a: Vector3, b: Vector3, high: float, gaps: Array[Vector3] = [], reach: float = 2.9,
 		first: int = 0) -> void:
 	var way: Vector3 = (b - a).normalized()
@@ -244,6 +246,7 @@ func courses(a: Vector3, b: Vector3, high: float, gaps: Array[Vector3] = [], rea
 		var size: Vector3 = Vector3(long + 0.06, tall, 0.5)
 		if not fit(MODEL_WALL, foot + Vector3.UP * tall * 0.5, size, lies):
 			block(foot + Vector3.UP * tall * 0.5, size, STONE, axes)
+		barrier(foot + Vector3.UP * high * 0.5, Vector3(long, high, 0.5), axes)
 		if luck > 0.1:
 			moss(foot + face * 0.26 + Vector3.UP * (tall + 0.05), long * 0.7, 1.1, axes)
 		elif not fallen:
@@ -256,13 +259,17 @@ func courses(a: Vector3, b: Vector3, high: float, gaps: Array[Vector3] = [], rea
 
 ## A square pier of big stones with its foot at [param at].
 func pillar(at: Vector3, high: float, wide: float, axes: Basis, deep: float = 0.7) -> void:
-	var count: int = maxi(1, roundi(high / (wide * 1.55)))
+	barrier(at + Vector3.UP * high * 0.5, Vector3(wide, high, deep), axes)
+	var count: int = maxi(1, roundi(high / (wide * 0.72)))
 	var tall: float = high / count
 	for i: int in count:
 		var middle: Vector3 = at + Vector3.UP * tall * (i + 0.5)
 		# Each a little out of true with the one below.
-		var lies: Basis = axes * Basis(Vector3.UP, 0.03 * sin(i * 2.6 + at.x)) * Basis(Vector3.BACK, PI * (i % 2))
-		if not fit(MODEL_WALL, middle, Vector3(wide * (1.0 + 0.04 * sin(i * 3.7)), tall + 0.03, deep), lies):
+		var lies: Basis = axes * Basis(Vector3.UP, 0.05 * sin(i * 2.6 + at.x))
+		var broad: float = wide * (1.0 + 0.05 * sin(i * 3.7 + at.z))
+		# One worn stone to a course, its trodden face outwards.
+		if not fit(MODEL_SLAB, middle, Vector3(broad, deep, tall - 0.02),
+				lies * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, PI * (i % 2))):
 			block(middle, Vector3(wide, tall, deep), STONE, axes)
 
 
@@ -292,7 +299,9 @@ func paving(a: Vector3, b: Vector3) -> void:
 # Something was tied up here once. What is left has wept rust down the stone.
 func _old_ring(at: Vector3, face: Vector3) -> void:
 	hoop(at + face * 0.05 + Vector3.DOWN * 0.16, 0.17, 0.05, IRON, face)
+	(get_child(-1) as GeometryInstance3D).visibility_range_begin = 1.6
 	drum(at, 0.07, 0.12, IRON, face)
+	(get_child(-1) as GeometryInstance3D).visibility_range_begin = 1.6
 	var stain: Decal = Decal.new()
 	stain.size = Vector3(0.5, 0.5, 1.5)
 	stain.texture_albedo = _rust()

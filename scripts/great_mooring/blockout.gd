@@ -364,5 +364,10 @@ func _dampen(mesh: MeshInstance3D, path: String) -> void:
 			# Its paint is very blue: warmed to the rock it stands in.
 			wet.albedo_color = Color("d9a27c")
 			wet.roughness = 0.8
+		if path in [MODEL_WALL, MODEL_RIB, MODEL_RIB_OLD, MODEL_RUBBLE]:
+			# Gone before it can fill the lens.
+			wet.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			wet.distance_fade_min_distance = 0.25
+			wet.distance_fade_max_distance = 0.5
 		_wet_surfaces[path] = wet
 	mesh.material_override = _wet_surfaces[path]

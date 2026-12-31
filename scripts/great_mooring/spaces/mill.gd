@@ -178,18 +178,13 @@ func _roof() -> void:
 	well.turned([Vector2(16.55, LOW - 0.1), Vector2(16.6, -5.0), Vector2(17.2, -3.9)], 0.75, [
 			Vector4(CULVERT_WAY, 1.6, LOW - 0.2, -4.0), Vector4(STAIR_WAY, 1.35, LOW - 0.2, -4.0),
 			Vector4(HOIST_WAY, 1.8, LOW - 0.2, -3.4)])
-	# Living rock over the squared ends of the wall either side of the black stair, or a slab of
-	# bricks is the first thing anybody sees of it.
-	var sill: Cave = Cave.new()
-	sill.dim = 0.7
+	# The way down to the black stair: an arch that has slipped, and a pier over the squared
+	# end of the wall either side of it.
+	var sill: Vector3 = on_walk(STAIR_WAY, 16.55) + Vector3.UP * LOW
+	var across: Basis = Basis(Vector3.UP, STAIR_WAY + PI)
+	rib(sill, 1.35, 3.9, across, true)
 	for side: float in [-1.0, 1.0]:
-		for i: int in 5:
-			var out: float = 1.98 + 0.08 * sin(i * 2.7 + side)
-			sill.boulder(on_walk(STAIR_WAY, 16.75 + 0.16 * sin(i * 2.2)) + on_walk(STAIR_WAY + PI * 0.5 * side, out)
-					+ Vector3.UP * (LOW + 0.3 + i * 0.72), Vector3(0.68, 0.98, 0.95),
-					i * 1.3 + side, Vector2(0.12 * side, 0.1 * sin(i * 2.0)))
-	# Dry: the streaks of wet rock smear over stones that are passed this close.
-	hew(sill, 0.1, 0.1)
+		pillar(sill + across.x * side * 2.25 + across.z * 0.05, 4.3, 1.1, across, 0.9)
 	hew(well, 0.45, 0.8)
 	# Bedrock under the masonry between the doors, no higher than the walkway: angle, and how
 	# much of it. It is kept dark, or it is the first thing anybody looks at.
@@ -292,6 +287,7 @@ func _well_floor() -> void:
 # once the water is gone. They keep clear of the cradle as it swings by.
 func _footings() -> void:
 	var axes: Basis = Basis(Vector3.UP, WHEEL_YAW)
+	var has_stone: bool = ResourceLoader.exists(MODEL_WALL)
 	for side: float in [-1.0, 1.0]:
 		var middle: Vector3 = Vector3(0, 0, side * 7.0)
 		# Courses of the same stone: a wide head that carries the whole of the pier, a shaft
@@ -301,17 +297,39 @@ func _footings() -> void:
 			var course: Vector3 = COURSES[row]
 			y -= course.y * 0.5
 			var count: int = 3 - row % 2
-			for i: int in count:
+			for i: int in count if row < 3 or not has_stone else 0:
 				var wide: float = course.x / count
 				var nudge: float = 0.03 * sin(row * 3.1 + i * 1.7 + side)
-				block(on_wheel(middle + Vector3((i + 0.5) * wide - course.x * 0.5, y, nudge)),
-						Vector3(wide - 0.03, course.y - 0.03, course.z + nudge), STONE, axes)
+				var at: Vector3 = on_wheel(middle + Vector3((i + 0.5) * wide - course.x * 0.5, y, nudge))
+				var stone: Vector3 = Vector3(wide - 0.03, course.y - 0.03, course.z + nudge)
+				if not has_stone:
+					block(at, stone, STONE, axes)
+					continue
+				# A worn face on each side of it, and a flag underneath.
+				for face: float in [-1.0, 1.0]:
+					fit(MODEL_SLAB, at + axes.z * face * (stone.z * 0.5 - 0.15), Vector3(stone.x, 0.3, stone.y),
+							axes * Basis(Vector3.UP, 0.0 if face > 0 else PI) * Basis(Vector3.RIGHT, PI / 2))
+				if i == 0 or i == count - 1:
+					var end: float = -1.0 if i == 0 else 1.0
+					fit(MODEL_SLAB, at + axes.x * end * (stone.x * 0.5 - 0.15), Vector3(stone.z, 0.3, stone.y),
+							axes * Basis(Vector3.UP, end * PI / 2) * Basis(Vector3.RIGHT, PI / 2))
 			block(on_wheel(middle + Vector3.UP * y),
 					Vector3(course.x - 0.12, course.y, course.z - 0.12), DARK, axes)
 			# As solid as it looks, or the camera goes inside it.
 			if y < -2.0:
 				barrier(on_wheel(middle + Vector3.UP * y), course, axes)
 			y -= course.y * 0.5
+		# The shaft and the foot are big stones, laid round all four faces: middle, height, size.
+		for part: Array in [[-4.9, 2.42, Vector2(3.16, 2.36)], [-6.85, 1.5, Vector2(3.95, 3.0)]] if has_stone else []:
+			var at: float = part[0]
+			var tall: float = part[1]
+			var broad: Vector2 = part[2]
+			for turn: int in 4:
+				var facing: Basis = Basis(Vector3.UP, turn * PI / 2)
+				var wide: float = broad.x if turn % 2 == 0 else broad.y
+				var out: float = (broad.y if turn % 2 == 0 else broad.x) * 0.5 - 0.12
+				fit(MODEL_WALL, on_wheel(middle + facing.z * out + Vector3.UP * at), Vector3(wide, tall, 0.3),
+						axes * facing * Basis(Vector3.BACK, PI * (turn % 2)))
 		for face: float in [-1.0, 1.0]:
 			moss(on_wheel(middle + Vector3(0.4 * face, -2.55, face * 2.5)), 1.7, 0.8,
 					axes * Basis(Vector3.UP, 0.0 if face > 0 else PI))
