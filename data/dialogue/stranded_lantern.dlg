@@ -135,3 +135,19 @@ twin: We need a plank from the wreck. Think that crab would follow a herring?
 ~ return_parts
 twin: Let’s take what we’ve found to the pier. I’ll hold her still while you fit it.
 -> END
+
+~ balcony
+@wait 1.25
+twin: Hang on. Come here.
+@wait 6.15
+twin: Think we could get out there in ours?
+@wait 16.55
+twin: She looks all right from up here.
+@wait 19.2
+- Let’s stay up here, then. -> shoulder
+
+~ shoulder
+@wait 28.0
+twin: Come on. We can fix her.
+@wait 32.0
+-> END
