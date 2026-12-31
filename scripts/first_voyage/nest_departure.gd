@@ -161,10 +161,8 @@ func reveal(found: bool) -> void:
 	var clem: Crewmate = _run.clem
 	player.hide()
 	clem.hide()
-	balcony.stage(_camera, talk, Game.look == PlayerLook.Body.GIRL)
-	if talk.play(&"stranded_lantern", player, &"balcony"):
-		await talk.ended
-	player.controls_enabled = false
+	# Stage the playable twins under their film doubles so the spring arm
+	# has already cleared the mast before the cut back to control.
 	_run._place(_nest.to_global(balcony.PLAYER_EXIT + Vector3.UP * 0.04))
 	clem.global_position = _nest.to_global(balcony.CLEM_EXIT + Vector3.UP * 0.02)
 	player.face_towards(clem.global_position)
@@ -175,12 +173,14 @@ func reveal(found: bool) -> void:
 	var rig: CameraRig = player.camera_rig
 	rig.look_along(_nest.global_basis * Vector3(-1, 0, -0.42))
 	rig.pitch = deg_to_rad(-23.0)
-	# The free rig follows the relocated player during its next process tick.
-	# Keep the film on screen until that pose reaches the spring arm.
+	balcony.stage(_camera, talk, Game.look == PlayerLook.Body.GIRL)
+	if talk.play(&"stranded_lantern", player, &"balcony"):
+		await talk.ended
+	player.controls_enabled = false
 	balcony.set_process(false)
-	await get_tree().process_frame
-	await get_tree().physics_frame
-	await get_tree().process_frame
+	# Even an immediate skip needs the rig to see the new position.
+	for tick: int in 3:
+		await get_tree().process_frame
 	balcony.finish()
 	player.show()
 	clem.show()
