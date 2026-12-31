@@ -49,7 +49,8 @@ func after_test() -> void:
 
 
 func _measure() -> void:
-	if not is_instance_valid(player):
+	# Between closing the dungeon and opening it again, the player is nowhere.
+	if not is_instance_valid(player) or not player.is_inside_tree():
 		return
 	var at: Vector3 = player.global_position
 	if _last.is_finite() and at.distance_to(_last) > furthest:

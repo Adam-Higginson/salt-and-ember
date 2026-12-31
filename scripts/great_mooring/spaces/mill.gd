@@ -397,7 +397,7 @@ func _cradle_works() -> void:
 	for a: float in [LANE - 1.0, LANE + 0.95]:
 		# In lengths, so only what is right in front of the rider's camera fades.
 		for i: int in 10:
-			_fade(chunk(_arm, Vector3(0, -7.95 + i * 1.1, a), Vector3(0.34, 1.1, 0.24), OAK), 2.6)
+			_fade(chunk(_arm, Vector3(0, -7.95 + i * 1.1, a), Vector3(0.34, 1.1, 0.24), OAK), 1.3)
 	# The weight that balances the rider: an iron drum with brass hoops.
 	drum(Vector3(0, 2.7, LANE), 0.8, 1.5, IRON, Vector3.BACK, _arm)
 	for hoop: float in [-0.55, 0.55]:
@@ -408,7 +408,7 @@ func _cradle_works() -> void:
 	_cradle.basis = Basis(Vector3.UP, WHEEL_YAW)
 	add_child(_cradle)
 	_fade(piece(Vector3(0.14, HANG - GoldRing.RADIUS + 0.24, 0.3), IRON,
-			Vector3(0, (HANG + GoldRing.RADIUS - 0.14) / 2, 0), _cradle), 2.6)
+			Vector3(0, (HANG + GoldRing.RADIUS - 0.14) / 2, 0), _cradle), 1.5)
 	drum(Vector3(0, HANG, 0), 0.17, 0.5, GOLD, Vector3.BACK, _cradle)
 	_cradle_ring = GoldRing.make(Vector3.ZERO, Vector3.ZERO, Vector3.LEFT, 5.0) as GoldRing
 	_cradle_ring.hangs = true
@@ -421,6 +421,7 @@ func _cradle_works() -> void:
 	glow.light_color = Color("ffc27a")
 	glow.light_energy = 1.4
 	glow.omni_range = 5.5
+	glow.light_specular = 0.12
 	_cradle.add_child(glow)
 	_place_cradle()
 
@@ -428,7 +429,7 @@ func _cradle_works() -> void:
 # Fades out of the way when the camera comes up behind the rider.
 func _fade(view: GeometryInstance3D, nearest: float) -> void:
 	view.visibility_range_begin = nearest
-	view.visibility_range_begin_margin = 0.8
+	view.visibility_range_begin_margin = 0.12
 	view.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 

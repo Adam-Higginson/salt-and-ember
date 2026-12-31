@@ -323,6 +323,16 @@ func paving(a: Vector3, b: Vector3) -> void:
 			i += 1
 
 
+## Old paving that the sand has nearly had back, in island metres: each stone is its place and
+## how it lies turned. It stands a finger proud, so there is nothing to trip on.
+func sunken(stones: Array[Vector4]) -> void:
+	for stone: Vector4 in stones:
+		var size: Vector3 = Vector3(1.25 + 0.3 * sin(stone.x * 3.7), 0.2, 0.95 + 0.2 * sin(stone.z * 2.9))
+		var lies: Basis = Basis(Vector3.UP, stone.w) * Basis(Vector3.BACK, 0.05 * sin(stone.x * 5.1 + stone.z)) \
+				* Basis(Vector3.RIGHT, 0.04 * sin(stone.z * 4.3))
+		_air_dry(fit(MODEL_SLAB, inside(Vector3(stone.x, stone.y - 0.075, stone.z)), size, basis.inverse() * lies))
+
+
 # Something was fixed here once. The stub that is left has wept rust down the stone. There is
 # never a ring on it: every ring down here is one to hook.
 func _old_iron(at: Vector3, face: Vector3) -> void:
@@ -593,17 +603,18 @@ func fern(at: Vector3, size: float) -> void:
 	if _leaf == null:
 		_leaf = StandardMaterial3D.new()
 		_leaf.vertex_color_use_as_albedo = true
-		_leaf.albedo_color = Color(0.42, 0.56, 0.44)
+		_leaf.albedo_color = Color(0.3, 0.42, 0.33)
 		_leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_leaf.roughness = 0.75
 		_leaf.metallic_specular = 0.2
 		_leaf.backlight_enabled = true
-		_leaf.backlight = Color(0.12, 0.17, 0.05)
+		_leaf.backlight = Color(0.06, 0.09, 0.03)
 	for child: Node in plant.find_children("*", "MeshInstance3D", true, false):
 		(child as MeshInstance3D).material_override = _leaf
 
 
-## A flight hewn out of the rock, no two treads alike.
+## A flight hewn out of the rock and laid with worn treads, no two alike. Here and there one
+## has gone, or has broken off short.
 func hewn_flight(rock: Cave, a: Vector3, b: Vector3, width: float) -> void:
 	var level: Vector3 = (b - a).slide(Vector3.UP)
 	var way: Vector3 = level.normalized()
@@ -619,6 +630,29 @@ func hewn_flight(rock: Cave, a: Vector3, b: Vector3, width: float) -> void:
 		var reach: Vector3 = across * (1.0 + 0.05 * sin(i * 4.3))
 		rock.ledge(back * (Vector3(start.x, high, start.z) - reach - way * 0.04),
 				back * (Vector3(end.x, minf(a.y, b.y) - 0.3, end.z) + reach))
+		_tread(Vector3((start.x + end.x) * 0.5, high, (start.z + end.z) * 0.5), way, width,
+				level.length() / count, i)
+
+
+# The stones of one step, whose top is at [param at].
+func _tread(at: Vector3, way: Vector3, width: float, deep: float, i: int) -> void:
+	var axes: Basis = Basis(way.cross(Vector3.UP), Vector3.UP, -way)
+	var parts: int = maxi(2, roundi(width / 1.6))
+	var left: float = -0.5
+	for part: int in parts:
+		var right: float = 0.5 if part == parts - 1 else (part + 1.0) / parts - 0.5 + 0.09 * sin(i * 2.7 + part * 1.9)
+		var luck: float = sin(i * 5.3 + part * 3.7)
+		var outer: bool = part == 0 or part == parts - 1
+		var wide: float = (right - left) * width
+		var middle: Vector3 = at + axes.x * (left + right) * 0.5 * width
+		left = right
+		# Bare rock where one has gone, never in the middle where they walk.
+		if outer and luck < -0.86:
+			continue
+		var short: float = 0.13 if luck > 0.8 else 0.0
+		var lies: Basis = axes * Basis(Vector3.BACK, 0.014 * luck) * Basis(Vector3.RIGHT, 0.012 * sin(i * 3.9 + part))
+		_air_dry(fit(MODEL_SLAB, middle + Vector3.DOWN * (0.12 - 0.012 * luck) - way * short * 0.5,
+				Vector3(wide - 0.03, 0.33, deep + 0.09 - short), lies * Basis(Vector3.UP, PI * ((i + part) % 2))))
 
 
 ## Walls or floor in a ring round this space's middle. Each opening is its angle,

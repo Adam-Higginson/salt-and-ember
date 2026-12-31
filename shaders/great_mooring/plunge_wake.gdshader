@@ -8,8 +8,8 @@ void fragment() {
 	float r = length(p * vec2(2.0, 2.6));
 	float eddy = texture(wash, p * 1.3 + vec2(TIME * 0.06, 0.0)).r;
 	float wave = r + (eddy - 0.5) * 0.21;
-	float fringe = texture(wash, p * 4.4 + vec2(0.0, TIME * 0.18)).r;
+	float fringe = texture(wash, p * 1.7 + vec2(0.0, TIME * 0.18)).r;
 	float broken = sin(wave * 36.0 - TIME * 6.0) * 0.09 + fringe * 0.49 + eddy * 0.38;
-	ALBEDO = mix(vec3(0.07, 0.39, 0.44), vec3(0.88, 1.0, 0.98), broken);
-	ALPHA = (1.0 - smoothstep(0.36, 0.92, wave)) * smoothstep(0.15, 0.47, broken - r * 0.27);
+	ALBEDO = mix(vec3(0.07, 0.39, 0.44), vec3(0.5, 0.74, 0.76), broken);
+	ALPHA = (1.0 - smoothstep(0.36, 0.92, wave)) * 0.8 * smoothstep(0.2, 0.62, broken - r * 0.27);
 }

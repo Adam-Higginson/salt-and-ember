@@ -111,9 +111,20 @@ func _shaft_walls() -> void:
 				continue
 			_in_the_dark(fit(MODEL_WALL, SHAFT + way.z * -1.68 + Vector3.UP * middle,
 					Vector3(3.4, tall, 0.26), way * Basis(Vector3.BACK, PI * ((i + turn) % 2))))
+	# A string course of worn stone at each joint, standing out for the light to catch, with a
+	# length of it gone; and a root down each of two corners.
+	for i: int in 2:
+		var ledge: float = bands[i + 1]
+		for turn: int in 4:
+			if (turn + i * 2) % 4 == 2:
+				continue
+			var way: Basis = Basis(Vector3.UP, turn * PI / 2)
+			_air_dry(fit(MODEL_SLAB, SHAFT + way.z * -1.6 + Vector3.UP * ledge, Vector3(3.2, 0.2, 0.2), way))
+	moss(SHAFT + Vector3(-1.47, 1.9, -0.95), 0.9, 3.4, Basis(Vector3.UP, PI / 2))
+	moss(SHAFT + Vector3(0.8, -1.9, -1.47), 1.0, 2.2)
 	# Small flames to pass, with the dark between them.
-	_lamp(SHAFT + Vector3(-1.5, -4.3, 1.5), 2.4, 0.42)
-	_lamp(SHAFT + Vector3(1.5, 1.5, -1.5), 2.4, 0.42)
+	_lamp(SHAFT + Vector3(-1.5, -4.3, 1.5), 2.9, 0.62)
+	_lamp(SHAFT + Vector3(1.5, 1.5, -1.5), 3.2, 0.8)
 	var niche: Color = DARK.darkened(0.38)
 	mass(SHAFT + Vector3(2.3, -2.4, -0.7), SHAFT + Vector3(2.5, 0.0, 0.7), niche)
 	mass(SHAFT + Vector3(1.6, -2.4, -0.5), SHAFT + Vector3(2.4, -1.75, 0.5), niche)
@@ -160,7 +171,10 @@ func _headframe() -> void:
 			var high: float = 5.4 + 0.7 * sin(i * 3.1 + side.x * 2.0 + side.z)
 			var rock: Vector3 = SHAFT + side * 2.55 + axes.x * (i - 1) * 1.5
 			rock.y = DOOR_TOP - 0.25 * absf(sin(i * 5.0 + side.z)) + high * 0.5
-			fit(MODEL_BASALT, rock, Vector3(1.9, high, 1.3), axes * Basis(Vector3.UP, PI * (i % 2)))
+			# Courses of the same stone as inside it, the lowest of them broken away unevenly.
+			for course: int in 2:
+				_in_the_dark(fit(MODEL_WALL, Vector3(rock.x, rock.y + high * (0.5 * course - 0.25), rock.z),
+						Vector3(1.62, high * 0.5 + 0.04, 0.9 - 0.1 * course), axes * Basis(Vector3.BACK, PI * ((i + course) % 2))))
 		if side != Vector3.RIGHT:
 			moss(SHAFT + side * 3.1 + axes.x * 0.6 + Vector3.UP * (DOOR_TOP + 0.5), 2.2, 0.9,
 					Basis.looking_at(-side, Vector3.UP))

@@ -4,6 +4,10 @@ extends RefCounted
 
 const BOY: String = "res://assets/placeholder/anims/lift/boy/Lift_Shutter.glb"
 const GIRL: String = "res://assets/placeholder/anims/lift/girl/Lift_Shutter.glb"
+## The second version of the lift, to compare (tools/anim/lift_clips_new.py): it differs in
+## how the hands let go and come down.
+const BOY_NEW: String = "res://assets/placeholder/anims/lift/boy/Lift_Shutter_New.glb"
+const GIRL_NEW: String = "res://assets/placeholder/anims/lift/girl/Lift_Shutter_New.glb"
 const CLIP: StringName = &"Lift_Shutter"
 const REACH: float = 0.36
 const REST: float = 0.48
@@ -11,6 +15,9 @@ const CONTACT: float = 0.53
 const HEAVE: float = 0.80
 const RELEASE: float = 1.60
 const DURATION: float = 2.40
+
+## Whether to play the second version ([member Expedition.new_door_lift]).
+static var plays_new: bool = false
 
 var _knife: Duellist
 var _body: CharacterModel
@@ -37,7 +44,10 @@ func prepare(player: Player3D) -> void:
 
 func start(player: Player3D) -> void:
 	var body: CharacterModel = player.get_node_or_null(^"Model/Character") as CharacterModel
-	var source: String = BOY if Game.look == PlayerLook.Body.BOY else GIRL
+	var is_boy: bool = Game.look == PlayerLook.Body.BOY
+	var source: String = BOY if is_boy else GIRL
+	if plays_new:
+		source = BOY_NEW if is_boy else GIRL_NEW
 	if not body or not ResourceLoader.exists(source) or not body.learn(CLIP, source):
 		return
 	if not body.direct(CLIP, &"hold", 0.0, 0.16):

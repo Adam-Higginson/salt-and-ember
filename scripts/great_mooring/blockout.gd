@@ -214,6 +214,7 @@ func _lamp(at: Vector3, reach: float, size: float = 0.9) -> void:
 	light.position = at
 	light.light_color = Color("ffae56")
 	light.light_energy = 3.1
+	light.light_specular = 0.2
 	light.omni_range = reach
 	add_child(light)
 

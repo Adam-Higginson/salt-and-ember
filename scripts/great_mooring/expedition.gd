@@ -86,6 +86,8 @@ const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
 
 ## Turn off to start from the waterfall and replace the trial checkpoint.
 @export var resume_trial: bool = true
+## Ticked, the twins lift the first door with the newer of the two animations.
+@export var new_door_lift: bool = false
 ## What a quick load does. A test puts something gentler here.
 var start_again: Callable = func() -> void: get_tree().reload_current_scene()
 ## Start in this space for testing, with what comes before it done. Leaves the
@@ -141,6 +143,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	Door.Pose.plays_new = new_door_lift
 	# After the camera has had its say about who is in its way. See _process.
 	process_priority = 100
 	chest_cues.player = _player

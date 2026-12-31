@@ -68,6 +68,9 @@ func build() -> void:
 	var back: Transform3D = rock.into.affine_inverse()
 	rock.walk_ends = (back * Vector3(-7.5, 6, 45)).x
 	rock.arch(back * Vector3(-12, 10.4, 37.7), Vector3.RIGHT, 3.0, 2.6)
+	# Its feet are cut stone, like the parapet's.
+	for side: float in [-1.0, 1.0]:
+		pillar(Vector3(-12 + side * 3.24, 10.3, 37.4), 2.8, 1.14, Basis.IDENTITY)
 	# The pool's bank, low where the player would look into it.
 	for i: int in 13:
 		var way: float = TAU * i / 13.0
@@ -97,6 +100,10 @@ func build() -> void:
 			Vector4(2.8, 6, 48.4, 0.9),
 			Vector4(-14.0, 6, 50.6, 1.2), Vector4(-8.6, 6, 50.9, 0.9), Vector4(-7.6, 6, 38.2, 1.2)])
 	lining("way_in", Vector3.BACK)
+	# What is left of the path from the stair to the shutter, and round to the spring.
+	sunken([Vector4(-11.4, 6, 50.4, 0.1), Vector4(-10.1, 6, 50.0, -0.25), Vector4(-8.8, 6, 50.5, 0.3), Vector4(-7.6, 6, 49.7, -0.1),
+			Vector4(-6.4, 6, 50.3, 0.2), Vector4(-5.0, 6, 50.6, -0.05), Vector4(-3.7, 6, 50.7, 0.12), Vector4(-4.4, 6, 49.5, -0.35),
+			Vector4(-2.9, 6, 49.3, 0.5), Vector4(-6.9, 6, 48.4, 0.7), Vector4(-3.6, 6, 47.7, 0.15), Vector4(-9.6, 6, 48.5, 0.9)])
 	# Stone either side of the shutter.
 	for side: float in [-1.0, 1.0]:
 		mass(Vector3(-4 + side * 1.9, 6, 53.8), Vector3(-4 + side * 2.6, 11.5, 54.2), DARK)

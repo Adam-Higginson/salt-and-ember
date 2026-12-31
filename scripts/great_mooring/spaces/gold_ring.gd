@@ -38,6 +38,7 @@ func _init() -> void:
 	_glow.light_color = Color("ffd488")
 	_glow.omni_range = 4.5
 	_glow.light_energy = 2.2
+	_glow.light_specular = 0.2
 	_glow.position = Vector3(0, 0, 0.7)
 	add_child(_glow)
 

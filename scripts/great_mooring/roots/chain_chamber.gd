@@ -288,6 +288,9 @@ func _doorway() -> void:
 	for i: int in 3:
 		fit(MODEL_WALL, Vector3(12.9, 1.7 + 3.35 * i, 13.0), Vector3(2.4, 3.4, 0.4), Basis(Vector3.UP, PI))
 	moss(Vector3(11.55, 7.5, 14.4), 1.8, 2.6, faces)
+	# Coursed on from the arch along the back wall, till it gives out into bare rock.
+	courses(Vector3(12.0, 0, DEPTH - 0.35), Vector3(6.6, 0, DEPTH - 0.35), 4.6)
+	rubble(Vector3(5.6, 0, DEPTH - 0.8), 1.7, 0.6)
 
 
 # The hole in the roof goes through something: broken rock round it, and roots.

@@ -14,12 +14,21 @@ uniform float crests : hint_range(0.0, 1.0) = 1.0;
 uniform float rough : hint_range(0.0, 1.0) = 0.16;
 uniform float shine : hint_range(0.0, 1.0) = 0.6;
 
+// 0 long folds, 1 small even ripples, for a pool that somebody wades through.
+uniform float even : hint_range(0.0, 1.0) = 0.0;
+// How much froth gathers wherever something stands in the water.
+uniform float foam : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2D depth_picture : hint_depth_texture, filter_nearest;
+
 varying vec2 at;
 
 float height(vec2 p) {
 	float t = TIME * 0.012;
 	float still = texture(noise, p * vec2(0.02, 0.05) + vec2(t, -t * 0.7)).r;
 	still += 0.5 * texture(noise, p * vec2(0.05, 0.14) - vec2(t * 1.3, t)).r;
+	float small = texture(noise, p * 0.045 + vec2(t * 2.0, t)).r * 0.8
+			+ texture(noise, p.yx * 0.08 - vec2(t, t * 2.2)).r * 0.4;
+	still = mix(still, small, even);
 	float r = length(p - centre);
 	float ring = sin(r * 4.2 - TIME * 2.4) * exp(-r * 0.24) * smoothstep(1.0, 3.0, r);
 	return still * 0.32 + ring * 0.075 * stir;
@@ -40,6 +49,13 @@ void fragment() {
 	float crest = smoothstep(0.1, 0.4, slope) * 0.35 + smoothstep(0.3, 0.42, slope) * 0.4;
 	float pool = exp(-r * r * 0.03) + 0.12 * exp(-r * r * 0.004);
 	ALBEDO = deep;
+	if (foam > 0.0) {
+		vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_picture, SCREEN_UV).r, 1.0);
+		float gap = max(VERTEX.z - behind.z / behind.w, 0.0);
+		float broken = texture(noise, at * 0.13 + TIME * vec2(0.02, -0.014)).r;
+		float edge = smoothstep(0.2, 0.03, gap + (broken - 0.5) * 0.16);
+		ALBEDO = mix(ALBEDO, vec3(0.34, 0.5, 0.54), edge * foam);
+	}
 	EMISSION = glow * pool * (0.12 + 0.55 * crest * crests) * (0.7 + 0.5 * stir);
 	ROUGHNESS = rough;
 	SPECULAR = shine;

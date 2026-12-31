@@ -113,6 +113,7 @@ func build() -> void:
 	courses(Vector3(-10.4, -0.8, -2.0), Vector3(-3.9, -0.8, -2.0), 4.6)
 	courses(Vector3(2.42, 0, -5.7), Vector3(2.42, 0, -2.6), 3.7)
 	courses(Vector3(-2.42, 0, -2.6), Vector3(-2.42, 0, -5.7), 3.7)
+	_throat()
 	vaulted("root_way", Vector3.LEFT, 3, 1)
 	# Beside the way out, where there was only bare rock.
 	courses(Vector3(-6.4, 0, -12.75), Vector3(10.4, 0, -12.75), 3.9, [WAY_OUT], 3.1, 2)
@@ -194,6 +195,24 @@ func _anchor_lies() -> Basis:
 			* Basis(Vector3.RIGHT, 0.16) * Basis(Vector3.BACK, 0.3)
 
 
+# Behind the teeth: two arches, with half the vault between them down on the floor.
+func _throat() -> void:
+	rib(Vector3(0, 0, -2.75), 2.0, 4.5, Basis.IDENTITY)
+	rib(Vector3(0, 0, -5.75), 2.0, 4.7, Basis(Vector3.UP, PI), true)
+	for leaf: Array in [[Vector3(1.75, 3.55, -4.25), 0.62], [Vector3(-1.75, 3.55, -4.25), -0.62]]:
+		var at: Vector3 = leaf[0]
+		var tip: float = leaf[1]
+		# The right-hand one hangs lower: it is on its way down as well.
+		if tip > 0.0:
+			at += Vector3(0.2, -0.22, 0.3)
+			tip += 0.16
+		fit(MODEL_WALL, at, Vector3(2.6, 1.7, 0.4), Basis(Vector3.UP, -signf(at.x) * PI / 2) * Basis(Vector3.RIGHT, absf(tip)))
+	for stone: Vector4 in [Vector4(1.72, 0.2, -4.9, 0.3), Vector4(-1.78, 0.17, -3.7, 0.26), Vector4(1.5, 0.12, -3.9, 0.17)]:
+		fallen(Vector3(stone.x, stone.y, stone.z), stone.w, stone.z * 2.3)
+	moss(Vector3(-1.5, 4.3, -4.4), 1.5, 2.1, Basis(Vector3.UP, PI / 2))
+	moss(Vector3(1.9, 3.7, -5.2), 1.2, 1.5, Basis(Vector3.UP, -PI / 2))
+
+
 # From the well's floor down to the nest, with something moving at the bottom.
 func _stair() -> void:
 	var rock: Cave = cave("stair", "wn", true, true, [-7.5, -6.0, -4.5, -3.0, -1.5, 0.0])
@@ -223,6 +242,10 @@ func _stair() -> void:
 		for side: float in [-1.0, 1.0]:
 			fit(MODEL_WALL, inside(step + Vector3(1.4 if side > 0.0 else -1.6, 0.75, 0)), Vector3(1.72, 3.3, 0.24),
 					level * Basis(Vector3.UP, -side * PI / 2) * Basis(Vector3.BACK, PI * ((i + int(side)) % 2)))
+	# The two sides of the doorway into the nest, where the rock was cut through.
+	for side: float in [-1.0, 1.0]:
+		fit(MODEL_WALL, inside(Vector3(9.4, -7.05, 105.42 - side * 2.0)), Vector3(0.95, 4.5, 0.16),
+				level * Basis(Vector3.UP, 0.0 if side > 0.0 else PI))
 	rock.dim = 0.3
 	hew(rock, 0.2, 0.3)
 	# What they moored it with before the chain: wedged where it fell, over your head.
@@ -233,8 +256,8 @@ func _stair() -> void:
 	links(inside(Vector3(11.2, -5.2, 106.4)), inside(Vector3(11.2, -3.6, 106.4)))
 	paving(inside(Vector3(9.7, -9, 104.0)), inside(Vector3(12.75, -9, 107.4)))
 	courses(inside(Vector3(12.7, -9, 107.35)), inside(Vector3(9.7, -9, 107.35)), 3.6)
-	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5a78b8"), 7, 0.35)
-	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.5)
+	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5a78b8"), 7, 0.2)
+	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.28)
 
 
 # A long back goes by the one flame, out through the door to the nest, and nothing is
@@ -421,6 +444,10 @@ func _spillways() -> void:
 	for i: int in 3:
 		fit(MODEL_WALL, Vector3(RING.x + 0.27, 0.6 + 3.1 * i, RING.z), Vector3(1.5, 3.12, 0.16),
 				Basis(Vector3.UP, -PI / 2) * Basis(Vector3.BACK, PI * (i % 2)))
+		# And at both ends, where one stone would be drawn out over the whole depth of it.
+		for end: float in [0.0, PI]:
+			fit(MODEL_WALL, Vector3(RING.x + 0.95, 0.6 + 3.1 * i, RING.z + 0.76 * cos(end)), Vector3(1.46, 3.12, 0.16),
+					Basis(Vector3.UP, end) * Basis(Vector3.BACK, PI * ((i + 1) % 2)))
 	_ring = GoldRing.make(RING, RING * Vector3(1, 0, 1) + Vector3.LEFT, Vector3.LEFT, 4.0, true)
 	_ring.hangs = true
 	add_child(_ring)

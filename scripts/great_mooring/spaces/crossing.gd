@@ -348,6 +348,8 @@ func _still_water() -> void:
 			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
 	still.set_shader_parameter(&"deep", Color("04101c"))
 	still.set_shader_parameter(&"glow", Color("095660"))
+	still.set_shader_parameter(&"even", 1.0)
+	still.set_shader_parameter(&"foam", 0.6)
 	still.set_shader_parameter(&"crests", 0.25)
 	still.set_shader_parameter(&"rough", 0.42)
 	still.set_shader_parameter(&"shine", 0.35)

@@ -76,6 +76,8 @@ func lamp(at: Vector3, color: Color = GLOW, reach: float = 8.0, energy: float = 
 	light.light_color = color
 	light.omni_range = reach
 	light.light_energy = energy
+	# A soft sheen on a wet floor, never a white spot.
+	light.light_specular = 0.2
 	add_child(light)
 	return light
 
@@ -86,11 +88,12 @@ func _roof_light(source: Vector3, target: Vector3, energy: float = 0.29) -> void
 	beam_material.set_shader_parameter(&"colour", Color("ffdfa3"))
 	beam_material.set_shader_parameter(&"energy", energy)
 	beam_material.set_shader_parameter(&"flash", 0.65)
-	beam_material.set_shader_parameter(&"fade", 1.6)
+	beam_material.set_shader_parameter(&"fade", 1.9)
+	beam_material.set_shader_parameter(&"soft", 6.5)
 	var beam: CylinderMesh = CylinderMesh.new()
 	beam.material = beam_material
-	beam.top_radius = 0.49
-	beam.bottom_radius = 1.68
+	beam.top_radius = 0.4
+	beam.bottom_radius = 2.3
 	beam.height = source.distance_to(target)
 	beam.cap_top = false
 	beam.cap_bottom = false

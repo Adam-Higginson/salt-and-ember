@@ -123,5 +123,7 @@ func _play(stream: AudioStream, db: float, pitch: float, at: Vector3 = global_po
 	add_child(voice)
 	voice.global_position = at
 	voice.finished.connect(voice.queue_free)
-	voice.play(from)
+	# The sound used in place of a recording may be over before that.
+	var over: bool = stream != null and from >= stream.get_length()
+	voice.play(0.0 if over else from)
 	return voice

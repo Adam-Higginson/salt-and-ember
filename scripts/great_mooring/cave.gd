@@ -8,6 +8,8 @@ const PAINT: Shader = preload("res://shaders/great_mooring/cave_rock.gdshader")
 const ROCK: Texture2D = preload("res://assets/placeholder/textures/terrain/rock_albedo.webp")
 const RELIEF: Texture2D = preload("res://assets/placeholder/textures/terrain/rock_normal.webp")
 const STAIN: Texture2D = preload("res://assets/placeholder/textures/terrain/wet_rock_albedo.webp")
+## Brush marks and chipped edges (tools/textures/paint_cave_dabs.py).
+const DABS: Texture2D = preload("res://assets/placeholder/textures/terrain/cave_dabs.webp")
 ## How finely the rock is cut, in metres.
 const STEP: float = 0.34
 ## Below this nothing leans in far enough to stand in front of somebody.
@@ -59,6 +61,7 @@ static func material() -> ShaderMaterial:
 		_paint.set_shader_parameter(&"rock", ROCK)
 		_paint.set_shader_parameter(&"rock_normal", RELIEF)
 		_paint.set_shader_parameter(&"stain", STAIN)
+		_paint.set_shader_parameter(&"dabs", DABS)
 	return _paint
 
 
