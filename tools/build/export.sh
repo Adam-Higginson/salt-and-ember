@@ -20,7 +20,8 @@
 # In this repo's Actions that also needs PRIVATE_BUILD=1, which only the job that
 # sends its build to the private repo may set.
 #
-# WINDOWS_ONLY=1 leaves the Mac build out, which saves time and disk space.
+# WINDOWS_ONLY=1 leaves the Mac build out, which saves time and disk space. In CI
+# it also skips the ETC2 and ASTC textures, which only the Mac build uses.
 #
 # It needs the art in assets/third_party/ (see CLAUDE.md) and the Godot
 # export templates. Set GODOT to use another Godot binary.
@@ -86,6 +87,13 @@ if [ "${WITH_NVIDIA:-}" != 1 ]; then
 	sed -i -E 's@, ?"res://addons/latency_upscaling/plugin\.cfg"@@g' project.godot
 	sed -i -E '/^exclude_filter=/{/latency_upscaling/!s@"$@,addons/latency_upscaling/*"@}' \
 		export_presets.cfg
+fi
+
+# Compressing every 3D texture twice is a big part of a fresh import (#1199).
+# Only in CI: on your own computer the editor would have to import them again.
+if [ -z "$mac" ] && [ -n "${CI:-}" ]; then
+	sed -i 's@^textures/vram_compression/import_etc2_astc=true@textures/vram_compression/import_etc2_astc=false@' \
+		project.godot
 fi
 
 echo "== Importing"
