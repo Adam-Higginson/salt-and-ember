@@ -76,6 +76,8 @@ func _process(delta: float) -> void:
 			_limit = 19.15
 		elif seconds < ANSWER:
 			_limit = ANSWER
+		elif seconds < 26.5:
+			_limit = 26.4
 		else:
 			_limit = 30.7
 		words.release(ticket)

@@ -38,7 +38,7 @@ func frame(seconds: float, speaking: StringName, held: float = 0.0) -> void:
 	var eager := _beat(t, -.4, .14, 1.84, 3.6) + invite
 	var smile := _beat(t, 22.03, 22.4, 24.37, 26.23) + .59 * eager
 	var focus := .29 * study + squint * (.85 + .07 * sin(3.5 * now))
-	var across := _beat(t, -.6, -.1, 2.68, 2.86) + _beat(t, 21.69, 21.85, 25.09, 25.29)
+	var across := _beat(t, -.6, -.1, 2.68, 2.86) + _beat(t, 21.69, 21.85, 25.96, 26.38)
 	_clem.look((.68 * across + .03 * sin(3.6 * now)) * (1.0 - maxf(blink, laugh)),
 			.59 * (study + squint) - .13 * eager)
 	_clem.eyes(blink, focus, .51 * catch + .18 * eager, laugh)
@@ -48,14 +48,15 @@ func frame(seconds: float, speaking: StringName, held: float = 0.0) -> void:
 	# Clem's double take, then let the smile escape just after contact.
 	var glass := 1.0 - smoothstep(1.04, 1.24, t)
 	var surprise := _beat(t, 1.18, 1.35, 1.91, 3.08)
-	var aside := _beat(t, 1.22, 1.38, 3.23, 3.38) + _beat(t, 18.36, 18.58, 24.45, 24.68)
+	var aside := _beat(t, 1.22, 1.38, 3.23, 3.38) + _beat(t, 18.36, 18.58, 25.84, 26.34)
 	var dry := _beat(t, 18.16, 19.15, 22.52, 22.96)
 	var grin := _beat(t, 22.67, 23.44, 24.67, 26.83) + .32 * invite
 	_player.look((-.69 * aside + .03 * sin(2.2 * now)) * (1.0 - shut),
 			.52 * study - .16 * dry + .35 * grin)
 	_player.eyes(shut, .14 * study + .66 * dry + .16 * grin, .52 * surprise, 0.0, glass)
 	_player.brows(.58 * surprise + .36 * dry, .19 * study, .33 * grin)
-	_player.mouth(now, speaking == &"hero", .91 * grin, .9 * dry, 0.0)
+	var snicker := _beat(t, 22.96, 23.29, 23.74, 24.31) * (.31 + .18 * sin(15.0 * t))
+	_player.mouth(now, speaking == &"hero", .91 * grin, .9 * dry, snicker)
 
 
 static func _beat(t: float, start: float, peak: float, end: float, out: float) -> float:

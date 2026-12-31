@@ -147,6 +147,8 @@ twin: She looks all right from up here.
 - Let’s stay up here, then. -> shoulder
 
 ~ shoulder
+@wait 24.35
+twin: Go on, then. Start rowing.
 @wait 28.0
 twin: Come on. We can fix her.
 @wait 32.0
