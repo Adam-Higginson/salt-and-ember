@@ -42,7 +42,10 @@ func _ready() -> void:
 	_echo.hipass = 0.12
 	_echo.predelay_msec = 45.0
 	_echo.wet = 0.2
+	# The one change to the buses that the engine makes without holding the mixer still.
+	AudioServer.lock()
 	AudioServer.add_bus()
+	AudioServer.unlock()
 	var bus: int = AudioServer.bus_count - 1
 	AudioServer.set_bus_name(bus, CAVERN)
 	AudioServer.set_bus_send(bus, &"Master")

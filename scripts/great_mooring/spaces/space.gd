@@ -872,7 +872,9 @@ func knock(stream: AudioStream, at: Vector3, volume: float = 0.0, pitch: float =
 	voice.position = at
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
-	voice.play(from)
+	# The sound used in place of a recording may be over before that.
+	var over: bool = stream != null and from >= stream.get_length()
+	voice.play(0.0 if over else from)
 	return voice
 
 
