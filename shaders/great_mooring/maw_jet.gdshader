@@ -30,5 +30,7 @@ void fragment() {
 		// Torn at the edges, and gone to spray at the lips and on the floor.
 		float torn = smoothstep(0.1, 0.8, face + (grain - 0.5) * 1.3);
 		ALPHA = 0.85 * strength * torn * smoothstep(0.0, 0.1, UV.y) * smoothstep(1.0, 0.84, UV.y);
+		// Thin where it goes by the lens, or it is hard stripes over half the view.
+		ALPHA *= smoothstep(0.7, 2.8, length(VERTEX));
 	}
 }

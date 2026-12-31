@@ -494,6 +494,9 @@ func _clear_the_view() -> void:
 	_winch_gone = move_toward(_winch_gone, gone, 0.12)
 	for view: GeometryInstance3D in _winch_parts:
 		view.transparency = _winch_gone
+	# The lit marks shine through a fade, so they go at its start.
+	for light: MeshInstance3D in _teeth:
+		light.layers = 0 if _winch_gone > 0.4 else 1
 
 
 func arrived() -> void:

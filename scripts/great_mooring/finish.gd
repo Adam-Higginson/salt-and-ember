@@ -33,6 +33,9 @@ static func surface(color: Color, box: bool = true, metre_uv: bool = false) -> M
 	mat.set_shader_parameter(&"finish", _kind(color))
 	mat.set_shader_parameter(&"square_cut", box)
 	mat.set_shader_parameter(&"metre_uv", metre_uv)
+	# The green of what comes to you has to read as green in the darkest corner.
+	if color == Color("2f7d72"):
+		mat.set_shader_parameter(&"ember", 0.16)
 	_coats[key] = mat
 	return mat
 

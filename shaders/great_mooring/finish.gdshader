@@ -7,6 +7,8 @@ uniform vec3 stain : source_color;
 uniform int finish;
 uniform bool square_cut;
 uniform bool metre_uv;
+// Light of its own, for what must keep its colour in shadow.
+uniform float ember = 0.0;
 
 const int TIMBER = 0;
 const int DECK = 1;
@@ -227,5 +229,5 @@ void fragment() {
 	ALBEDO = max(paint, vec3(0.0));
 	ROUGHNESS = rough;
 	METALLIC = polish;
-	EMISSION = shine;
+	EMISSION = shine + stain * ember;
 }

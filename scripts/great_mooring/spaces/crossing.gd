@@ -92,8 +92,8 @@ func build() -> void:
 	crag(rock, Vector3(22, -4.4, 81.5), Vector3(25, -1, 86.5))
 	_still_water()
 	_strew(rock)
-	_edges(rock)
-	_heaps(rock)
+	_edges()
+	_heaps()
 	fallen(Vector3(36.2, -2.2, 92.1), 0.85, 0.5)
 	fallen(Vector3(35.5, -2.4, 91.5), 0.5, 1.9)
 	fallen(Vector3(30.4, -2.3, 92.3), 0.7, 2.6)
@@ -222,13 +222,24 @@ func _strew(rock: Cave) -> void:
 				Vector3(0.55, deep, 0.6), i * 1.3)
 	for lump: Vector4 in [Vector4(36.2, -4.0, 77, 1.5), Vector4(35.4, -4.2, 74.5, 1.1),
 			Vector4(30.2, -4.0, 76.4, 1.0)]:
-		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.0, 1.1, 0.9) * lump.w, lump.x)
+		var at: Vector3 = Vector3(lump.x, lump.y, lump.z)
+		_awash(at + Vector3.UP * lump.w * 0.12, lump.w * 0.95, lump.x)
+		_awash(at + Vector3(0.3, 0.62, -0.2) * lump.w, lump.w * 0.68, lump.x * 2.3 + 1.0)
+		barrier(at, Vector3.ONE * lump.w * 1.5)
+
+
+# Broken stone that the water reaches: the same stone as [method fallen], and still dark with it.
+func _awash(at: Vector3, big: float, turn: float) -> void:
+	var lies: Basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, 0.22 * sin(turn * 3.1)) \
+			* Basis(Vector3.BACK, 0.2 * cos(turn * 1.7))
+	var size: Vector3 = Vector3(big * 2.1, big * 1.05, big * 1.35)
+	if fit(MODEL_SLAB, at, size, lies) == null:
+		block(at, size, STONE, lies)
 
 
 # Nothing here was cut with a ruler: broken rock along the ledges and the water's edge,
 # all of it out of the way of whoever is walking.
-func _edges(rock: Cave) -> void:
-	var back: Transform3D = rock.into.affine_inverse()
+func _edges() -> void:
 	# The far pier is built, not hewn: courses down both its faces and into the water.
 	for row: int in 3:
 		var up: float = -2.9 + row * 3.15
@@ -264,8 +275,7 @@ func _edges(rock: Cave) -> void:
 				# What was built here lies among what was not.
 				fallen(at + Vector3(0, 0.1, 0), size * 0.75, i * 1.7 + from.z)
 				continue
-			rock.boulder(back * at + Vector3(0, 0.12 * sin(i * 3.7), 0), Vector3(size * 1.15, size * 0.75, size),
-					i * 1.7 + from.z, Vector2(0.22 * sin(i * 2.3), 0.22 * sin(i * 3.9 + from.x)))
+			_awash(at + Vector3(0, 0.12 * sin(i * 3.7), 0), size * 0.8, i * 1.7 + from.z)
 
 
 # The steps out of the water. Every tread is three slabs that have settled each their own way,
@@ -298,14 +308,13 @@ func _worn_flight(rock: Cave) -> void:
 			left = right - 0.03
 		# The nosing has broken at the ends, where nobody treads.
 		for end: Vector2 in [Vector2(29.6, 0.34), Vector2(36.8, 0.3)]:
-			rock.boulder(back * Vector3(end.x + 0.2 * sin(i * 2.7), to.y + 0.05, to.z + 0.05),
-					Vector3(1.3, 0.6, 0.9) * end.y * (1.0 + 0.4 * sin(i * 4.1 + end.x)), i * 1.3, Vector2(0.2, 0.15))
+			_awash(Vector3(end.x + 0.2 * sin(i * 2.7), to.y + 0.05, to.z + 0.05),
+					end.y * 0.9 * (1.0 + 0.4 * sin(i * 4.1 + end.x)), i * 1.3)
 
 
 # Fallen stones beside the steps, clear of whoever climbs them, and two heaps on the grapple's
 # ledge: a big one with a small one against it, and a long bare gap between.
-func _heaps(rock: Cave) -> void:
-	var back: Transform3D = rock.into.affine_inverse()
+func _heaps() -> void:
 	for heap: Array in [[Vector3(28.95, -3.1, 82.3), 0.62], [Vector3(29.05, -3.7, 81.2), 0.5],
 			[Vector3(28.75, -3.9, 79.7), 0.68], [Vector3(29.2, -4.05, 78.8), 0.34],
 			[Vector3(37.2, -3.2, 81.4), 0.4],
@@ -322,8 +331,7 @@ func _heaps(rock: Cave) -> void:
 		if size >= 0.4:
 			fallen(at, size * 0.85, turn)
 			continue
-		rock.boulder(back * at, Vector3(1.2, 0.8, 0.9) * size, turn,
-				Vector2(0.35 * sin(turn), 0.3 * cos(turn * 1.7)))
+		_awash(at, size * 0.85, turn)
 
 
 # 1 while the bridge is up: nothing to be seen down there but where the water is.

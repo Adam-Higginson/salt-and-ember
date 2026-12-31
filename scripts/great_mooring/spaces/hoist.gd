@@ -114,8 +114,6 @@ func _shaft_walls() -> void:
 	# Small flames to pass, with the dark between them.
 	_lamp(SHAFT + Vector3(-1.5, -4.3, 1.5), 2.4, 0.42)
 	_lamp(SHAFT + Vector3(1.5, 1.5, -1.5), 2.4, 0.42)
-	for root: Vector2 in [Vector2(-0.6, -2.7), Vector2(0.7, -0.2)]:
-		moss(SHAFT + Vector3(root.x, root.y, -1.5), 0.8, 1.7, Basis.IDENTITY)
 	var niche: Color = DARK.darkened(0.38)
 	mass(SHAFT + Vector3(2.3, -2.4, -0.7), SHAFT + Vector3(2.5, 0.0, 0.7), niche)
 	mass(SHAFT + Vector3(1.6, -2.4, -0.5), SHAFT + Vector3(2.4, -1.75, 0.5), niche)
