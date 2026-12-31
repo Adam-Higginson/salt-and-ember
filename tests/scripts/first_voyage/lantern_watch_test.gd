@@ -1,5 +1,6 @@
 extends GameTestSuite
 const Film = preload("res://scripts/first_voyage/lantern_watch.gd")
+const Bag = preload("res://scripts/first_voyage/home_shelf/belongings.gd")
 
 
 func before_test() -> void:
@@ -294,14 +295,27 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run._load_checkpoint()).is_true()
 	await physics_ticks(runner, 6)
 	assert_str(run._action()).is_equal(run.INSPECT)
+	# With a packed toolbar the find must remain available for a retry.
+	var packed := run.player.toolbar.to_dict()
+	var filler := Item.new()
+	filler.id = &"test_filler"
+	filler.stacks = false
+	for i: int in Toolbar.SLOT_COUNT:
+		if not run.player.toolbar.put_by(ItemInstance.new(filler)):
+			break
+	run._use()
+	assert_object(run._movie).is_null()
+	assert_bool(run._recovered()).is_false()
+	assert_bool(run.shoal.lantern.visible).is_true()
+	run.player.toolbar.restore(packed)
 	run._use()
 	assert_bool(run.player.controls_enabled).is_false()
 	assert_bool(run._hud.visible).is_false()
 	assert_bool(run.shoal.lantern.visible).is_false()
 	assert_bool(run._recovered()).is_false()
 	await physics_ticks(runner, 3)
-	# The film must wait for a real choice, even after enough time for
-	# the whole walk. Skipping from the picker still returns control.
+	# The film must wait for a real choice. Skipping from the picker
+	# should return the twins to the find and leave boarding up to us.
 	var movie := run._movie
 	movie._process(movie.LENGTH)
 	assert_bool(movie.talk.choices_waiting() > 0).is_true()
@@ -324,7 +338,10 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run.player.is_on_floor()).is_true()
 	assert_bool(run._recovered()).is_true()
 	assert_bool(run._lead().is_empty()).is_false()
-	assert_bool(run.rowing.can_board()).is_true()
+	assert_bool(run.rowing.can_board()).is_false()
+	assert_float(run.player.global_position.distance_to(run.Shoal.REST)).is_less(2.05)
+	assert_bool(Game.pockets.has(DayPages.BRASS)).is_false()
+	assert_bool(run.player.toolbar.has_item(run.BRASS_LANTERN.id)).is_true()
 	assert_bool(run._beside_clem()).is_true()
 	assert_bool(run.book.unread).is_true()
 	assert_bool(run._load_checkpoint()).is_true()
@@ -332,27 +349,28 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run.shoal.lantern.visible).is_false()
 	assert_bool(run.shoal._shade.visible).is_false()
 	assert_str(run._action()).is_not_equal(run.INSPECT)
-	assert_bool(run._carried_lamp.visible).is_true()
-	# The twins arrived together. Waiting at the oars must not restart the
-	# old exploration route, even when reloading this checkpoint.
+	assert_bool(run.player.toolbar.has_item(run.BRASS_LANTERN.id)).is_true()
+	assert_int(Bag.carried(run.player, run.BRASS_LANTERN.id)).is_equal(1)
+	# Wait together at the find. Walking to the oars still lets us board.
 	run.strand.pause = 0.0
 	run._ramble(0.1)
 	assert_bool(run._walker.is_walking).is_false()
 	assert_bool(run._beside_clem()).is_true()
-	assert_bool(run.rowing.can_board()).is_true()
+	assert_bool(run.rowing.can_board()).is_false()
 	run._place(landing)
 	await physics_ticks(runner, 6)
+	assert_bool(run.rowing.can_board()).is_true()
 	run._use()
 	assert_bool(run.rowing.aboard).is_true()
 	assert_bool(run._homeward).is_true()
-	assert_bool(run._carried_lamp.visible).is_false()
+	assert_bool(run.player.toolbar.has_item(run.BRASS_LANTERN.id)).is_true()
 	assert_bool(run._load_checkpoint()).is_true()
 	assert_bool(run._homeward).is_true()
 	assert_bool(run.rowing._clem.visible).is_true()
 	await physics_ticks(runner, 3)
 	run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
 	assert_bool(run.rowing.land()).is_true()
-	assert_bool(run._carried_lamp.visible).is_true()
+	assert_bool(run.player.toolbar.has_item(run.BRASS_LANTERN.id)).is_true()
 	# The button and its prompt must travel with the nest when the shore changes.
 	run._place(run.gull.nest_site.global_position + Vector3.UP * 0.1)
 	var found := run.home.finds._near()

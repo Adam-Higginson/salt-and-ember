@@ -10,6 +10,10 @@ const Fire = preload("res://scripts/first_voyage/bay_fire.gd")
 const STORY := &"stranded_lantern"
 const Recovery = preload("res://scripts/first_voyage/lift/sequence.gd")
 const INSPECT := "Inspect the brass lantern"
+const BRASS_LANTERN := preload("res://data/items/brass_lantern.tres")
+# Dry ground on the discovery ledge, beyond the reach of the oars.
+const LEDGE := Shoal.REST + Vector3(.12, -.04, -.75)
+const LEDGE_CLEM := Shoal.REST + Vector3(-.88, -.11, -.63)
 # The straight bearing to the island cuts through the western cliffs.
 const POINT := Vector3(-95, 0, 62)
 const OUTER_BANK := Vector3(-95, 0, 36)
@@ -30,7 +34,6 @@ var _missed_at := Vector3.INF
 var _gate_hint: bool = false
 var _busy: bool = false
 var _movie: Recovery
-var _carried_lamp: Node3D
 var _hud_mode: ProcessMode
 var _ashore: bool = false
 var _pulled: bool = false
@@ -190,9 +193,7 @@ func _ramble(delta: float) -> void:
 			clem.face_towards(player.global_position)
 		return
 	if rowing.at_island():
-		# Once we return to the berth, wait together until the player heads
-		# back inland. The journal also keeps this true after a reload.
-		if _recovered() and player.global_position.distance_to(Recovery.PLAYER_MARK) < 2.2:
+		if _recovered() and player.global_position.distance_to(LEDGE) < 2.2:
 			if _walker.is_walking:
 				_walker.stop()
 			clem.face_towards(player.global_position)
@@ -640,6 +641,9 @@ func _hide_stranded() -> void:
 func _start_recovery() -> void:
 	if _movie != null or _recovered():
 		return
+	if not player.toolbar.has_room_for(ItemInstance.new(BRASS_LANTERN)):
+		notes.tell("Make room for the lantern first.")
+		return
 	_save()
 	_busy = true
 	_return_camera = get_viewport().get_camera_3d()
@@ -664,26 +668,17 @@ func _start_recovery() -> void:
 
 
 func _finish_recovery() -> void:
-	var walked := _movie.elapsed >= Recovery.LENGTH
-	if walked:
-		_close.global_transform = _movie.camera.global_transform
-		_close.fov = _movie.camera.fov
 	days.clock.resume(_movie)
 	_movie.queue_free()
 	_movie = null
-	safe = Recovery.PLAYER_MARK + Vector3.UP * .05
+	safe = LEDGE
 	_place(safe)
-	player.face_towards(DayRowing.ISLAND_BERTH)
-	_rejoin(Recovery.CLEM_MARK)
-	clem.face_towards(DayRowing.ISLAND_BERTH)
-	clem.snap_turn()
+	_rejoin(LEDGE_CLEM)
+	player.face_towards(clem.global_position)
 	strand.pause = 2.4
 	player.show()
 	clem.show()
 	player.camera_rig.look_along((DayRowing.ISLAND_BERTH - safe).slide(Vector3.UP))
-	if walked:
-		player.camera_rig.hold_shot(_close, true)
-		player.camera_rig.release_shot()
 	player.camera_rig.reframe()
 	_return_camera.make_current()
 	player.camera_rig.set_process_unhandled_input(true)
@@ -692,26 +687,14 @@ func _finish_recovery() -> void:
 	_hud.show()
 	notes.show()
 	_busy = false
+	# Stow it before the journal checkpoints the toolbar. Leave the selected
+	# item alone so neither the walk nor boarding requires a free hand.
+	if not player.toolbar.put_by(ItemInstance.new(BRASS_LANTERN)):
+		shoal.settle(true)
+		notes.tell("Make room for the lantern first.")
+		return
 	_write(DayPages.BRASS)
-	_sync_lantern()
-
-
-func _sync_lantern() -> void:
-	if _recovered():
-		_hide_stranded()
-		if _carried_lamp == null:
-			# Carry on the belt to leave both hands free for oars and tools.
-			_carried_lamp = Shoal.SHELL.instantiate() as Node3D
-			_carried_lamp.name = "BrassLantern"
-			player.get_node(^"Model").add_child(_carried_lamp)
-			_carried_lamp.scale = Vector3.ONE * 1.30
-			_carried_lamp.position = Vector3(0.27, 0.40, 0.13)
-			var glass := ShaderMaterial.new()
-			glass.shader = preload("res://scripts/first_voyage/lift/glass.gdshader")
-			for pane: Node in _carried_lamp.find_children("*Glass*", "MeshInstance3D", true, false):
-				(pane as MeshInstance3D).material_override = glass
-	if _carried_lamp != null:
-		_carried_lamp.visible = _recovered() and not _aboard()
+	_hide_stranded()
 
 
 func _chart_line(_speaker: Person) -> void:
@@ -754,8 +737,6 @@ func _look_in() -> void:
 # who comes along, but here the walking twin is already lent to the story.
 func _crew(aboard: bool) -> void:
 	_hud.rowing = aboard
-	if _carried_lamp != null:
-		_carried_lamp.visible = _recovered() and not aboard
 	if aboard:
 		days.mate.along = true
 		_walker.stop()
@@ -944,7 +925,7 @@ func _evening_goal() -> String:
 	if _aboard():
 		return _course()
 	if rowing.at_island() and player.global_position.distance_to(DayRowing.ISLAND) < 18.0:
-		return "Back to our boat" if _recovered() else "Look for brass by the driftwood"
+		return "" if _recovered() else "Look for brass by the driftwood"
 	if wood.active():
 		return wood.hint()
 	if wood.nearby() and not lunch.net_taken:
@@ -1011,7 +992,8 @@ func _load_checkpoint() -> bool:
 	_at_chart = saved.get("at_chart", false)
 	room.arrange(hung, tinderbox)
 	shoal.settle(stage >= Stage.SIGHTED)
-	_sync_lantern()
+	if _recovered():
+		_hide_stranded()
 	var fire_data: Dictionary = saved.get("fire", {})
 	apiary.restore(fire_data, _has_part(2))
 	lunch.hot = apiary.lit
@@ -1019,6 +1001,8 @@ func _load_checkpoint() -> bool:
 	parts.refresh(hull.repairs.fitted)
 	clem.set_present(not _aboard())
 	if rowing.at_island():
+		if _recovered() and safe.distance_to(LEDGE) < 2.2:
+			_rejoin(LEDGE_CLEM)
 		var stop: int = saved.get("shore_stop", 0)
 		strand.next_stop = posmod(stop, strand.STOPS.size())
 		strand.pause = 1.3
