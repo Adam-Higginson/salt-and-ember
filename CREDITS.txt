@@ -177,6 +177,8 @@ oak columns, basalt, ferns, pillar bases, waterwheel parts, walkways, arches,
 gate hardware, masonry, roots, workshop furniture, fishing supplies, crates,
 barrels, pressure plates, chain links and jaws were generated with Tripo Studio.
 The capstan, the broken anchor, the ring mounts and the shutter clasp there too.
+So were the vault's moving block, the Maw's plugs, and the stone arches, shrine niche
+and fallen stones of its passages.
 Mill Hall also uses a complete Tripo Studio wheel, bearing piers, timber flume,
 gallery bays, cavern ledges, arched doors and entrance bridge.
 
