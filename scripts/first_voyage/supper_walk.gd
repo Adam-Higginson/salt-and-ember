@@ -1339,8 +1339,11 @@ func _load_checkpoint() -> bool:
 		_prizes.append(StringName(str(prize)))
 	var taken: bool = state.get("frog_coins", false)
 	pool.restore(taken)
-	if _prizes.has(&"moon_shell") and not _aboard():
-		_place(BayFrame.point(-3, 24, 0.35))
+	# A dive can leave the last floor contact on the seabed. Later dry saves
+	# belong to their own shore, even with the shell still in the collection.
+	if _prizes.has(&"moon_shell") and not _aboard() and safe.y < world.sea.global_position.y:
+		safe = BayFrame.point(-3, 24, 0.35)
+		_place(safe)
 		player.camera_rig.look_along(Vector3(sin(BayFrame.FACING), 0, cos(BayFrame.FACING)))
 		player.camera_rig.reframe()
 	morning = state.get("morning", false)

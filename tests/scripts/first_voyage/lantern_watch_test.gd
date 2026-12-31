@@ -348,6 +348,7 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run.book.unread).is_true()
 	assert_bool(run._load_checkpoint()).is_true()
 	assert_bool(run._recovered()).is_true()
+	assert_float(run.player.global_position.distance_to(run.Shoal.REST)).is_less(2.05)
 	assert_bool(run.shoal.lantern.visible).is_false()
 	assert_bool(run.shoal._shade.visible).is_false()
 	assert_str(run._action()).is_not_equal(run.INSPECT)
@@ -431,6 +432,22 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run.rowing.at_village()).is_true()
 	assert_bool(run.days.pages.written.has(DayPages.TESS)).is_true()
 	assert_int(Bag.carried(run.player, run.BRASS_LANTERN.id)).is_equal(1)
+
+	# A pending presentation must not move a dry checkpoint to the bay.
+	var jetty: Vector3 = run.safe
+	run._prizes.append(&"moon_shell")
+	run._save()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run._prizes.has(&"moon_shell")).is_true()
+	assert_float(run.player.global_position.distance_to(jetty)).is_less(0.05)
+	# A seabed contact saved just after a dive must still recover to shore.
+	run.safe = run.reef.chest.global_position
+	run._save()
+	var saved_feet: Array = run.book.resume()["feet"]
+	var saved_height: float = saved_feet[1]
+	assert_float(saved_height).is_less(run.world.sea.global_position.y)
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_float(run.player.global_position.y).is_greater(run.world.sea.global_position.y)
 
 
 func _finish(runner: GdUnitSceneRunner, talk: Conversation) -> void:
