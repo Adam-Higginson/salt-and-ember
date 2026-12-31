@@ -28,7 +28,7 @@ func _pulse(t: float, a: float, b: float, length: float) -> float:
 	return smoothstep(a,b,t)*(1.-smoothstep(b,b+length,t))
 
 
-func play(seconds: float, watching: bool) -> void:
+func play(seconds: float, watching: bool, reading: float = 0.) -> void:
 	if not face:
 		return
 	var t := seconds - (.19 if watching else 0.)
@@ -39,12 +39,16 @@ func play(seconds: float, watching: bool) -> void:
 	var pull := _pulse(t,1.7,2.82,.64)
 	var wonder := _pulse(t,2.95,3.55,2.66) + _pulse(t,6.96,8.74,2.1)
 	var study := _pulse(t,-6.,-3.25,3.14) + _pulse(t,5.2,6.73,1.45)
-	var smile := _pulse(t,8.95,10.6,3.9)
+	if reading > 0.:
+		var cycle := fmod(reading + (1.4 if watching else 0.), 3.95)
+		blink = maxf(blink, _pulse(cycle,2.5,2.567,.116))
+	var wick := _pulse(t,7.1,8.28,3.88) if watching else 0.
+	var smile := _pulse(t,8.95,10.6,3.9) * (1.-wick)
 	_shape(&"MTH_Close",.38*(1.-wonder)*(1.-smile))
 	_shape(&"MTH_Down",.45*(1.-smile))
 	_shape(&"EYE_Close",blink)
 	_shape(&"BRW_Surprised",.17+.46*study+.57*wonder)
-	_shape(&"BRW_Sorrow",.42*pull+.16*study)
+	_shape(&"BRW_Sorrow",.42*pull+.16*study+.32*wick)
 	_shape(&"EYE_Surprised",(.08+.24*study+.52*wonder)*(1.-blink))
 	_shape(&"EYE_Fun",(.28*pull+.2*smile)*(1.-blink))
 	_shape(&"MTH_O",(.035*study+.17*wonder)* (1.32 if watching else .85))

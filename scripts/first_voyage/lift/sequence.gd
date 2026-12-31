@@ -3,6 +3,8 @@ extends "res://scripts/first_voyage/lift/lift.gd"
 signal finished
 const Curiosity = preload("res://scripts/first_voyage/lift/curiosity.gd")
 const Shoal = preload("res://scripts/first_voyage/lantern_shoal.gd")
+const BOX := preload("res://ui/dialogue_box.tscn")
+const REPLY := 15.55
 const BEFORE := 5.0
 const TOGETHER := 15.04
 const LENGTH := BEFORE + TOGETHER + 2.4
@@ -14,6 +16,9 @@ const PLAYER_MARK := Vector3(-47.92,.105,-41.93)
 const CLEM_MARK := Vector3(-47.13,.165,-41.86)
 var first := Curiosity.new()
 var second := Curiosity.new()
+var talk := Conversation.new()
+var _scripted_lines: DialogueTree
+var _reading := 0.0
 var active := false
 var _stride := 1.0
 var _grip: Vector3
@@ -38,6 +43,13 @@ func start(world: Node3D, girl: bool) -> void:
 	hero.learn(&"WalkBack","res://assets/placeholder/anims/lift/carry_girl.glb" if girl else "res://assets/placeholder/anims/lift/carry_boy.glb")
 	twin.learn(&"WalkBack","res://assets/placeholder/anims/lift/return_boy.glb" if girl else "res://assets/placeholder/anims/lift/return_girl.glb")
 	_remember_grip()
+	_scripted_lines = DialogueLibrary.find(&"stranded_wick")
+	var layer := CanvasLayer.new()
+	layer.layer = 80
+	add_child(layer)
+	talk.box = BOX.instantiate() as DialogueBox
+	layer.add_child(talk.box)
+	add_child(talk)
 	active = true
 	frame(0.)
 
@@ -81,8 +93,19 @@ func _dress() -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
+	if talk.is_active():
+		# Keep the eyes alive while the player considers the wick.
+		_reading += delta
+		second.play(elapsed-BEFORE,true, _reading)
+		first.play(elapsed-BEFORE,false, _reading)
+		return
 	var previous := elapsed
 	elapsed += delta
+	if previous < REPLY and elapsed >= REPLY:
+		elapsed = REPLY
+		talk.end_aside()
+		talk.preview(_scripted_lines,null,null,&"reply",DialogueState.new())
+	_words(previous,elapsed)
 	if previous < 6.18 and elapsed >= 6.18:
 		_sound(Shoal.TAP,-19.)
 	if previous < 8.13 and elapsed >= 8.13:
@@ -91,6 +114,23 @@ func _process(delta: float) -> void:
 		skip()
 	else:
 		frame(elapsed)
+
+
+# The moving shots have no advance arrow. Only the reply waits for input.
+func _words(previous: float, now: float) -> void:
+	_line(previous, now, .28, 4.15, &"start")
+	_line(previous, now, 4.65, 7.77, &"handle")
+	_line(previous, now, 12.12, 15.38, &"wick")
+	_line(previous, now, REPLY+.22, 18.29, &"strange")
+	_line(previous, now, 18.55, LENGTH, &"home")
+
+
+func _line(previous: float, now: float, begin: float, end: float, section: StringName) -> void:
+	if previous < begin and now >= begin:
+		var line := _scripted_lines.steps[_scripted_lines.sections[section]]
+		talk.say_aside(line.speaker, line.text)
+	if previous < end and now >= end:
+		talk.end_aside()
 
 
 func _sound(clip: AudioStream, level: float) -> void:
@@ -105,6 +145,8 @@ func skip() -> void:
 	if not active:
 		return
 	active = false
+	talk.end_aside()
+	talk.drop()
 	if is_instance_valid(_previous):
 		_previous.make_current()
 	hide()

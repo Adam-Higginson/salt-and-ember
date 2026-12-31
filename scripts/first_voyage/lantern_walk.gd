@@ -424,6 +424,8 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"skip_cutscene") or event.is_action_pressed(&"menu_back") \
 				or event.is_action_pressed(&"ui_cancel"):
 			_movie.skip()
+		elif _movie.talk.is_active():
+			_movie.talk._unhandled_input(event)
 		return
 	if not viewing:
 		if not _busy:

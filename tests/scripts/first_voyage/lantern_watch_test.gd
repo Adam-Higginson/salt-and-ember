@@ -300,6 +300,20 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run.shoal.lantern.visible).is_false()
 	assert_bool(run._recovered()).is_false()
 	await physics_ticks(runner, 3)
+	# The film must wait for a real choice, even after enough time for
+	# the whole walk. Skipping from the picker still returns control.
+	var movie := run._movie
+	movie._process(movie.LENGTH)
+	assert_bool(movie.talk.choices_waiting() > 0).is_true()
+	movie._process(movie.LENGTH)
+	assert_bool(run._recovered()).is_false()
+	assert_bool(run.player.controls_enabled).is_false()
+	var move_reply := InputEventAction.new()
+	move_reply.action = &"ui_down"
+	move_reply.pressed = true
+	var first_reply := movie.talk.selected_choice()
+	run._input(move_reply)
+	assert_int(movie.talk.selected_choice()).is_not_equal(first_reply)
 	var skip := InputEventAction.new()
 	skip.action = &"skip_cutscene"
 	skip.pressed = true
