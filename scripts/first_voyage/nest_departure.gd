@@ -159,7 +159,9 @@ func reveal(found: bool) -> void:
 	_nest.add_child(balcony)
 	var player: Player3D = _run.player
 	var clem: Crewmate = _run.clem
-	player.hide()
+	# Keep the camera target visible so its interpolated transform stays current.
+	var model := player.get_node(^"Model") as Node3D
+	model.hide()
 	clem.hide()
 	# Stage the playable twins under their film doubles so the spring arm
 	# has already cleared the mast before the cut back to control.
@@ -182,7 +184,7 @@ func reveal(found: bool) -> void:
 	for tick: int in 3:
 		await get_tree().process_frame
 	balcony.finish()
-	player.show()
+	model.show()
 	clem.show()
 	rig.reframe()
 	rig.camera.make_current()
