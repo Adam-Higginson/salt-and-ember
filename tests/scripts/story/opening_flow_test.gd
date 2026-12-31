@@ -27,6 +27,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	BuildWatch.always = false
 	FrameSettle.most_seconds = 0.0
 	get_tree().paused = false
 	Game.set_look(_look)
@@ -120,6 +121,7 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	_flow.auto_begin = false
 	add_child(_flow)
 	title = await _open_the_title()
+	BuildWatch.always = true
 	(title.voyage_menu.find_child("Continue", true, false) as Button).pressed.emit()
 	await _until(func() -> bool: return _flow.current == &"first_voyage")
 	film = _flow.scene as Watch
@@ -127,6 +129,9 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	if film == null:
 		return
 	await _until(func() -> bool: return film.voyage._ready_to_play)
+	BuildWatch.always = false
+	assert_bool(get_tree().root.disable_3d).is_false()
+	assert_bool(get_tree().root.gui_disable_input).is_false()
 	run = film.voyage as Watch.Morning
 	hold_islanders_still(run.world)
 	assert_bool(film.resume_walk).is_true()

@@ -88,6 +88,7 @@ func _ready() -> void:
 		departure.talk.free()
 		departure.free()
 		voyage.begin_walk()
+		watch.settle()
 		loading.queue_free()
 		return
 	_frame()
