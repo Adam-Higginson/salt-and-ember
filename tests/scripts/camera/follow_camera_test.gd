@@ -162,6 +162,24 @@ func test_zoom_stays_within_its_limits() -> void:
 	assert_float(camera.distance).is_equal_approx(camera.zoom_min, 0.05)
 
 
+func test_stern_view_returns_to_chosen_zoom_and_accepts_input_during_pullback() -> void:
+	var camera := _camera_following(Node3D.new())
+	var runner := scene_runner(camera.get_parent())
+	camera.zoom_to(8.0)
+	camera.open_from_stern()
+	assert_float(camera.distance).is_less(8.0)
+	await physics_ticks(runner, 310)
+	assert_float(camera.distance).is_equal_approx(8.0, 0.05)
+	camera.open_from_stern()
+	var start := camera.distance
+	var yaw := camera.look_yaw
+	camera.look(9.0, 0.0)
+	assert_float(camera.look_yaw).is_greater(yaw)
+	runner.simulate_action_pressed("zoom_in")
+	await physics_ticks(runner, 30)
+	assert_float(camera.distance).is_less(start)
+
+
 func _camera_following(target: Node3D) -> FollowCamera:
 	var world: Node3D = Node3D.new()
 	auto_free(world)

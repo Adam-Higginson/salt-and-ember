@@ -870,6 +870,9 @@ func _inspect() -> void:
 		_use_boat()
 		if _aboard():
 			clem.set_present(false)
+			if _homeward and _recovered() and not _bell:
+				var chase := rowing.get_node(^"Camera") as FollowCamera
+				chase.open_from_stern()
 		return
 	if not hull.is_discovered():
 		_busy = true

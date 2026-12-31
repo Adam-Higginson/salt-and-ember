@@ -4,6 +4,8 @@ const Study := preload("res://scripts/first_voyage/lift/lift.gd")
 const END := DayRowing.VILLAGE + Vector3.UP * .33
 const CUT := 3.2
 const Reaction := preload("res://scripts/first_voyage/lift/curiosity.gd")
+var seats: Array[MeshInstance3D] = []
+var focus := CameraAttributesPractical.new()
 var hero_face := Reaction.new()
 var twin_face := Reaction.new()
 var words := Conversation.new()
@@ -33,6 +35,16 @@ func setup(hull: Rowboat, girl: bool) -> void:
 	layer.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	boat = hull
+	# The rowing figures take their cushions with them when hidden.
+	# Keep the support under each hip from the thwart up to the seat.
+	var cushion := boat.get_node(^"Rower/SeatCushion") as MeshInstance3D
+	for i: int in 2:
+		var seat := MeshInstance3D.new()
+		seat.mesh = cushion.mesh
+		seat.material_override = cushion.material_override
+		seat.scale = Vector3(1.28,1.8 if i == 0 else 1.45,1)
+		add_child(seat)
+		seats.append(seat)
 	start = boat.global_position
 	yaw = boat.heading
 	boat.controls_enabled = false
@@ -48,6 +60,13 @@ func setup(hull: Rowboat, girl: bool) -> void:
 		twin_face.bind(twin)
 	add_child(camera)
 	camera.make_current()
+	camera.attributes = focus
+	focus.dof_blur_far_enabled = true
+	focus.exposure_multiplier = .77
+	focus.dof_blur_far_transition = 1.8
+	# Warm bounce off the hull, with a rim from the lamps along the wall.
+	_bounce(Vector3(34.39,1.94,5.54),Color("ffe6c0"),1.15,3.6)
+	_bounce(Vector3(36.9,2.45,7.),Color("ffbe76"),2.1,3.1)
 	shell = Study.LAMP.instantiate() as Node3D
 	add_child(shell)
 	shell.scale = Vector3.ONE * 1.24
@@ -75,6 +94,15 @@ func setup(hull: Rowboat, girl: bool) -> void:
 	frame(0)
 
 
+func _bounce(spot: Vector3, colour: Color, energy: float, radius: float) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = colour
+	light.light_energy = energy
+	light.omni_range = radius
+	add_child(light)
+	light.global_position = spot
+
+
 func _actor(parts: CharacterParts, clip: String) -> CharacterModel:
 	var actor := CharacterModel.new()
 	actor.parts_override = parts
@@ -90,11 +118,15 @@ func frame(seconds: float) -> void:
 	var close := seconds >= CUT
 	for key: String in ["Clem","Rower"]:
 		(boat.get_node(key) as Node3D).visible = not close
+	for seat: MeshInstance3D in seats:
+		seat.visible = close
 	hero.visible = close
 	twin.visible = close
 	shell.visible = close
 	line.visible = close
 	if not close:
+		focus.dof_blur_amount = .045
+		focus.dof_blur_far_distance = 10.
 		var u := 1.0 - pow(1.0 - seconds / CUT, 2)
 		boat.global_position = start.lerp(END,u)
 		boat.heading = lerp_angle(yaw,PI,u)
@@ -122,8 +154,19 @@ func frame(seconds: float) -> void:
 	twin_face.play(t+5.7,true)
 	hero.hold(&"Landing",t)
 	twin.hold(&"Landing",t)
-	shell.global_position = hero.global_position + Vector3(-.1,.04,.49)
+	seats[0].global_position = boat.to_global(Vector3(-.07,.14,-.14))
+	seats[1].global_position = boat.to_global(Vector3(0,.158,1.03))
+	shell.global_position = boat.to_global(Vector3(.315,.22,-.225))
 	_tether()
+	focus.dof_blur_amount = .132
+	focus.dof_blur_far_distance = 5.85
+	if t >= 2.17:
+		var push := smoothstep(2.17,6.93,t)
+		camera.global_position = Vector3(33.29,.87,4.17).lerp(Vector3(33.64,.83,3.94),push)
+		camera.look_at(Vector3(36.2,1.254,6.65))
+		camera.fov = 23.1
+		focus.dof_blur_far_distance = camera.global_position.distance_to(Vector3(36,1.25,6.55))+.78
+		return
 	var drift := smoothstep(0,6,t)
 	camera.global_position = Vector3(32.75,1.57,4.89).lerp(Vector3(33.69,1.43,4.88),drift)
 	camera.look_at(Vector3(36.0,1.26+.21*exp(-5*pow(t-1.41,2)),6.45))
@@ -135,14 +178,16 @@ func _tether() -> void:
 		return
 	var wrist := rig.global_transform * rig.get_bone_global_pose(rig.find_bone("RightHand"))
 	var grip := wrist.origin.lerp(rig.to_global(rig.get_bone_global_pose(rig.find_bone("RightMiddleProximal")).origin),.88)
-	var cleat := boat.global_position + Vector3(.4,.28,-.6)
+	# Attach to the outside edge of the stern rail in the hull's own space.
+	var cleat := boat.to_global(Vector3(.586,.161,1.005))
 	var cord := line.mesh as ImmediateMesh
 	cord.clear_surfaces()
 	cord.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var across := (grip-cleat).cross(Vector3.RIGHT).normalized()
+	var slack := lerpf(.77,.10,smoothstep(.3,1.87,grip.distance_to(cleat)))
+	var across := (grip-cleat).cross(Vector3(-1,0,-.8)).normalized()
 	for i: int in 17:
 		var u := i/16.
-		var p := grip.lerp(cleat,u) - Vector3.UP*.13*u*(1-u)
+		var p := grip.lerp(cleat,u) - Vector3.UP*slack*u*(1-u)
 		for side: float in [-1.,1.]:
 			cord.surface_set_normal(Vector3.LEFT)
 			cord.surface_add_vertex(to_local(p+across*.013*side))
