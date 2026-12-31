@@ -73,21 +73,33 @@ func _physics_process(delta: float) -> void:
 			set_physics_process(false)
 		return
 	_float()
-	if player == null or not player.controls_enabled:
+	if player == null:
+		return
+	var reef := player.get_parent() as ReefWaters
+	var swimming: bool = reef != null and reef.swimmer != null and reef.swimmer.player == player \
+			and reef.swimmer.is_swimming() and reef.swimmer.is_listening()
+	if not player.controls_enabled and not swimming:
 		return
 	var body: CollisionShape3D = player.get_node("Shape") as CollisionShape3D
 	var capsule: CapsuleShape3D = body.shape as CapsuleShape3D
-	if body.disabled or capsule == null:
+	if body.disabled:
 		return
-	# The broad middle of the lens touches the player's vertical capsule.
 	var offset: Vector3 = body.to_local(_drop.global_position)
-	var half_axis: float = capsule.height * 0.5 - capsule.radius
-	offset.y -= clampf(offset.y, -half_axis, half_axis)
-	var reach: float = capsule.radius + 0.13 * SIZE
+	var reach: float = 0.13 * SIZE
+	var origin: Vector3 = player.global_position + Vector3.UP * 0.86
+	if swimming and body.shape is SphereShape3D:
+		reach += (body.shape as SphereShape3D).radius
+		origin = body.global_position
+	elif capsule != null:
+		var half_axis: float = capsule.height * 0.5 - capsule.radius
+		offset.y -= clampf(offset.y, -half_axis, half_axis)
+		reach += capsule.radius
+	else:
+		return
 	if offset.length_squared() > reach * reach:
 		return
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			player.global_position + Vector3.UP * 0.86, _drop.global_position,
+			origin, _drop.global_position,
 			player.collision_mask, [player.get_rid()])
 	ray.hit_from_inside = true
 	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():

@@ -398,6 +398,8 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run._load_checkpoint()).is_true()
 	assert_bool(run.rowing.near_village()).is_true()
 	var chase := run.rowing.get_node(^"Camera") as FollowCamera
+	var opening := DialogueLibrary.find(&"opening_cinematic")
+	var route_before := opening.sections.duplicate()
 	var original := run.world.get_world_3d().environment
 	var port := run.rowing.boat.get_node(^"OarPort") as Node3D
 	var starboard := run.rowing.boat.get_node(^"OarStarboard") as Node3D
@@ -424,6 +426,7 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 		await physics_ticks(runner, 2)
 	await physics_ticks(runner, 6)
 	assert_bool(replied).is_true()
+	assert_dict(opening.sections).is_equal(route_before)
 	assert_bool(run._bell).is_true()
 	assert_bool(run.rowing.at_village()).is_true()
 	assert_bool(run.player.controls_enabled).is_true()
@@ -457,6 +460,23 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	var dawn: float = run.days.clock.total
 	run.days.clock.tick(1.0)
 	assert_float(run.days.clock.total).is_greater(dawn)
+	run.days.go_to(23 * 60)
+	run._save()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.days.village.is_indoors(RowingMate.WHO)).is_true()
+	assert_bool(run.clem.is_present()).is_false()
+	var passage: Tideglass
+	for child: Node in run.glass_trail.get_children():
+		if child is Tideglass and (child as Tideglass).found_flag == &"home_tideglass_passage":
+			passage = child as Tideglass
+	assert_object(passage).is_not_null()
+	if passage == null:
+		return
+	run._place(passage.global_position + Vector3.UP * (Tideglass.HOVER - ReefSwimmer.MIDDLE))
+	run.world.swimmer.begin_under(Vector3.FORWARD)
+	passage._physics_process(0.0)
+	assert_bool(Game.dialogue.is_set(passage.found_flag)).is_true()
+	run.world.swimmer.let_go()
 
 
 func _finish(runner: GdUnitSceneRunner, talk: Conversation) -> void:

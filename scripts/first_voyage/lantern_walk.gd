@@ -1052,6 +1052,8 @@ func _opening() -> void:
 	_hud.show()
 	# Keep the original campaign and its errand independent of this voyage.
 	var film := DialogueLibrary.find(&"opening_cinematic").duplicate() as DialogueTree
+	# Resource.duplicate() shares the section table with the original film.
+	film.sections = film.sections.duplicate()
 	film.sections[&"time_to_go"] = film.sections[&"last_note"]
 	film.sections[&"bench"] = film.sections[&"lantern_bench"]
 	film.sections[&"follow_down"] = film.sections[&"thyme"]
@@ -1163,8 +1165,9 @@ func _load_checkpoint() -> bool:
 	lunch.hot = apiary.lit
 	wreck.restore_timber(_has_part(1))
 	parts.refresh(hull.repairs.fitted)
-	clem.set_present(not _aboard())
-	if rowing.at_island():
+	if not morning:
+		clem.set_present(not _aboard())
+	if not morning and rowing.at_island():
 		if _recovered() and safe.distance_to(LEDGE) < 2.2:
 			_rejoin(LEDGE_CLEM)
 		var stop: int = saved.get("shore_stop", 0)
