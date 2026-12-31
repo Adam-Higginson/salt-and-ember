@@ -54,10 +54,17 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	# The bus outlives this scene: never leave it silent.
+	# The bus outlives this scene: never leave it silent, nor muffled.
 	var bus: int = AudioServer.get_bus_index(BUS)
-	if bus >= 0:
-		AudioServer.set_bus_volume_db(bus, 0.0)
+	if bus < 0:
+		return
+	AudioServer.set_bus_volume_db(bus, 0.0)
+	if AudioServer.get_bus_effect_count(bus) == 0:
+		return
+	var filter: AudioEffectLowPassFilter = AudioServer.get_bus_effect(bus, 0) \
+			as AudioEffectLowPassFilter
+	if filter != null:
+		filter.cutoff_hz = AmbienceMix.OPEN_CUTOFF_HZ
 
 
 ## Whether [param path] holds a sound that can be loaded.
