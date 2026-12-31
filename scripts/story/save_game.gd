@@ -33,6 +33,7 @@ const VERSION: int = 5
 const WHERE: String = "where"
 ## Named, but nothing more: it opens on the first film.
 const HOME: StringName = &"home"
+const FIRST_VOYAGE: StringName = &"first_voyage"
 ## The storm night, on the home island.
 const NIGHT: StringName = &"night"
 const SHIP: StringName = &"ship"

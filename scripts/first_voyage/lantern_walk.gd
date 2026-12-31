@@ -1123,14 +1123,16 @@ func _village_course() -> String:
 	return label + _bearing(target)
 
 
-func _save() -> void:
-	if not _ready_to_play or _busy:
-		return
+func why_not() -> String:
+	return HomeKeeper.NOT_NOW if _busy else super()
+
+
+func capture() -> Dictionary:
 	book.sections["stranded"] = {"stage": stage, "hung": hung, "tin": tinderbox,
 			"shore_stop": strand.next_stop,
 			"pulled": _pulled, "homeward": _homeward,
 			"fire": apiary.record(), "slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
-	super()
+	return super()
 
 
 func _load_checkpoint() -> bool:

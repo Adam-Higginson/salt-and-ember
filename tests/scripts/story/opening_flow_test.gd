@@ -74,7 +74,74 @@ func test_an_old_format_save_counts_as_no_save() -> void:
 	assert_bool(Boot.has_saved_voyage()).is_false()
 
 
-func test_new_game_takes_an_empty_slot_and_reaches_the_island_film() -> void:
+func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
+	const Watch = preload("res://scripts/first_voyage/lantern_watch.gd")
+	erase_test_save()
+	Game.new_game()
+	var title: HomeTitle = await _open_the_title()
+	(title.voyage_menu.find_child("NewGame", true, false) as Button).pressed.emit()
+	await wait_for_signal(title.choice.visibility_changed, 8.0)
+	title.choice.choose(PlayerLook.Body.GIRL)
+	await _until(func() -> bool: return _flow.current == &"first_voyage")
+	var film := _flow.scene as Watch
+	assert_object(film).is_not_null()
+	if film == null:
+		return
+	assert_str(String(SaveGame.where_of(SaveGame.read()))).is_equal(String(SaveGame.FIRST_VOYAGE))
+	assert_bool(film.resume_walk).is_false()
+	film.cards.skip()
+	await _until(func() -> bool: return film.looking)
+	var run := film.voyage as Watch.Morning
+	hold_islanders_still(run.world)
+	film._lower()
+	await _until(func() -> bool:
+		if film.departure.talk.is_active():
+			film.departure.talk.press()
+		return run._ready_to_play)
+	assert_bool(run._ready_to_play).is_true()
+	assert_bool(run.days.pages.written.has(DayPages.CHART)).is_true()
+	var slot: int = VoyageSlots.current
+	var pause := run._hud.pause_screen()
+	assert_bool(pause._keeper.save(VoyageSlots.Kind.MANUAL, 1)).is_true()
+	var saved := SaveGame.read()
+	var stamped: bool = saved.get("island") == 1
+	assert_bool(stamped).is_true()
+	assert_int(SaveGame.look_of(saved)).is_equal(PlayerLook.Body.GIRL)
+	var changed: Array[String] = []
+	pause.changer = func(path: String) -> void: changed.append(path)
+	pause._leaving_to_title = true
+	pause._leave()
+	assert_array(changed).contains_exactly([OpeningFlow.FLOW_SCENE])
+	_flow.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_flow = OpeningFlow.new()
+	auto_free(_flow)
+	_flow.auto_begin = false
+	add_child(_flow)
+	title = await _open_the_title()
+	(title.voyage_menu.find_child("Continue", true, false) as Button).pressed.emit()
+	await _until(func() -> bool: return _flow.current == &"first_voyage")
+	film = _flow.scene as Watch
+	assert_object(film).is_not_null()
+	if film == null:
+		return
+	await _until(func() -> bool: return film.voyage._ready_to_play)
+	run = film.voyage as Watch.Morning
+	hold_islanders_still(run.world)
+	assert_bool(film.resume_walk).is_true()
+	assert_bool(film.looking).is_false()
+	assert_bool(run.days.pages.written.has(DayPages.CHART)).is_true()
+	assert_bool(run.player.controls_enabled).is_true()
+	assert_int(VoyageSlots.current).is_equal(slot)
+	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
+	_flow.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_legacy_new_game_takes_an_empty_slot_and_reaches_the_island_film() -> void:
+	_flow.legacy_opening = true
 	var old: Dictionary = SaveGame.capture(null, 0.5, null, PlayerLook.Body.GIRL)
 	assert_bool(SaveGame.write(old)).is_true()
 	# Left by whoever played before in this sitting (#997).

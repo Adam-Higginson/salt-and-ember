@@ -11,9 +11,18 @@ func _init() -> void:
 	voyage = Morning.new()
 
 
+func start_campaign(resuming: bool) -> void:
+	resume_walk = resuming
+	voyage.book.campaign = true
+
+
 func _prepare(world: ReefWaters) -> void:
 	super(world)
-	voyage.book.prefix = "user://first_voyage_lantern"
+	if voyage.book.campaign:
+		voyage.book.prefix = VoyageSlots.prefix
+		voyage.add_to_group(HomeKeeper.GROUP)
+	else:
+		voyage.book.prefix = "user://first_voyage_lantern"
 	(world.get_node(^"FarWorld/Ships/ShipTiny") as FarShip).hide()
 
 

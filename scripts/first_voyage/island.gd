@@ -433,6 +433,9 @@ func _home_action() -> String:
 func _input(event: InputEvent) -> void:
 	if not _ready_to_play or home.jo.is_open() or inn_talk.is_talking():
 		return
+	if book.campaign and (event.is_action_pressed("quick_save") or event.is_action_pressed("quick_load")):
+		# The shared pause screen owns campaign quick saves and loads.
+		return
 	if hut.viewing():
 		if event.is_action_pressed("interact") or event.is_action_pressed("menu_back"):
 			hut.close_view()
@@ -529,16 +532,30 @@ func _record_discovery() -> void:
 
 
 func _save() -> void:
-	if not _ready_to_play:
+	if not why_not().is_empty():
 		return
+	if not book.write(capture()):
+		notes.tell("Couldn’t keep this voyage.")
+
+
+func where() -> StringName:
+	return SaveGame.FIRST_VOYAGE
+
+
+func why_not() -> String:
+	if not _ready_to_play or (book.campaign and not VoyageSlots.being_played):
+		return HomeKeeper.NOT_NOW
+	return ""
+
+
+func capture() -> Dictionary:
 	_last_save = 0.0
 	days.catch_up(book, _discovered())
 	book.sections["outing"] = outing.snapshot()
 	book.sections["bailing"] = discovery.snapshot()
 	days.pack(book)
 	home.pack()
-	if not book.keep(_hull_data(), _rowing_data(), safe):
-		notes.tell("Couldn’t keep this voyage.")
+	return book.snapshot(_hull_data(), _rowing_data(), safe)
 
 
 func _load_checkpoint() -> bool:
