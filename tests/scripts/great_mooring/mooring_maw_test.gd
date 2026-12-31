@@ -12,6 +12,22 @@ func test_hanging_and_pulling_both_plugs_lifts_the_teeth() -> void:
 	assert_bool(nest._jet.visible or nest._pool.visible).is_false()
 
 
+## Hooked from the floor it is you that goes, and the stone says so by giving a little.
+func test_a_plug_hooked_from_the_floor_shudders_with_its_light_left_alone() -> void:
+	await open("nest")
+	var nest: Nest = trial.spaces["nest"] as Nest
+	var plug: HeavyBlock = nest.plugs[0]
+	var light: OmniLight3D = plug.find_children("*", "OmniLight3D", true, false)[0] as OmniLight3D
+	var stood: float = light.position.z
+	var caught: HookCatch = HookCatch.new()
+	caught.kind = HookCatch.Kind.HANG
+	caught.heavy = plug
+	nest.hooked(caught)
+	await physics_ticks(runner, 5)
+	assert_float(absf((plug.get_node(^"View") as Node3D).position.z)).is_greater(0.005)
+	assert_float(light.position.z).is_equal_approx(stood, 0.001)
+
+
 func test_the_maw_knocks_down_whoever_hangs_too_long() -> void:
 	await open("nest")
 	place_player_3d(runner, in_space("nest", Vector3(4.5, 0.05, 6.8)))

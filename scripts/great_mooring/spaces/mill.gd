@@ -610,8 +610,11 @@ func _drained() -> void:
 	var still: ShaderMaterial = _pool.material_override as ShaderMaterial
 	var looks: Dictionary[StringName, Variant] = {&"deep_color": Color("03111a"),
 			&"crest_color": Color("071f28"), &"clear_tint": Color("12363c"), &"edge_foam": 0.08,
+			# Small broken ripples, for somebody up to the chest in it.
+			&"paint_waves": 0.6, &"paint_wave_length": 1.3, &"detail_scale": 0.16,
+			&"reflection_bands": 4.0, &"fresnel_power": 3.2,
 			&"edge_foam_width": 0.15, &"crest_foam_from": 1.0, &"glimmer": 0.1,
-			&"detail_strength": 0.1, &"lamp_streaks": 0.9, &"sky_reflection": Color("0f222b"),
+			&"detail_strength": 0.55, &"lamp_streaks": 0.9, &"sky_reflection": Color("173540"),
 			&"night_glow": 0.05}
 	for key: StringName in looks:
 		still.set_shader_parameter(key, looks[key])

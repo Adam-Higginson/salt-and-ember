@@ -490,6 +490,7 @@ func _plug(i: int) -> void:
 	plug.add_child(shape)
 	add_child(plug)
 	var view: Node3D = Node3D.new()
+	view.name = "View"
 	plug.add_child(view)
 	if fit(MODEL_PLUG, Vector3.ZERO, PLUG, Basis.IDENTITY, view) == null:
 		drum(Vector3.ZERO, 0.62, 1.5, STONE, Vector3.BACK, view)
@@ -880,7 +881,7 @@ func _look_down(at: Vector3, delta: float) -> void:
 ## The hook has bitten. From the floor a plug only shudders, and it's you that goes.
 func hooked(caught: HookCatch) -> void:
 	if caught.kind != HookCatch.Kind.HEAVE and caught.heavy in plugs and not caught.heavy.grooves.is_empty():
-		_shudder(caught.heavy, caught.heavy.get_child(-1) as Node3D)
+		_shudder(caught.heavy, caught.heavy.get_node(^"View") as Node3D)
 
 
 # Stone on stone, until it falls free.
