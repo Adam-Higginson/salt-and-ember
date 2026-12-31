@@ -151,7 +151,7 @@ def check(data, grid):
 
 def draw(data, grid, folder):
     k = 9
-    tints = ["#e9b44c", "#c98a3c", "#8a9a5b", "#5f86a0", "#6d6a9c", "#4b7f86", "#845c74", "#b2574a"]
+    tints = ["#e9b44c", "#c98a3c", "#8a9a5b", "#5f86a0", "#6d6a9c", "#4b7f86", "#845c74", "#8f6f8f", "#b2574a"]
     def tint(s):
         digit = s["name"][0]
         return tints[int(digit) - 1] if digit.isdigit() else "#d9d2c0"

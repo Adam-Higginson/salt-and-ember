@@ -167,7 +167,26 @@ func _up_to_the_loft() -> bool:
 
 
 func _down_to_the_chain() -> bool:
-	if not await go_to([Vector3(11.0, 0, 92.6), Vector3(11.2, 0, 104.8), Vector3(8, 0, 106)], "the nest"):
+	if not await go_to([Vector3(11.0, 0, 92.6), Vector3(11.2, 0, 104.8)], "the foot of the stair"):
+		return false
+	assert_str(trial.space).is_equal("nest")
+	await _stop_here()
+	if not await go_to([in_space("vault", Vault.WAY_IN + Vector3(2.2, 0, 0))], "the vault"):
+		return false
+	assert_str(trial.space).is_equal("vault")
+	await _stop_here()
+	if not await sights_seen("the vault") or not await go_to([in_space("vault", Vector3(-2.4, 0, 1.4))], "a shot"):
+		return false
+	if not await bring_stone_home():
+		return false
+	assert_bool(trial.done("vault")).is_true()
+	await _stop_here()
+	# Loading puts you back by the way in, so there is no low wall to go round.
+	if not quits and not await go_to([in_space("vault", Vector3(5.7, 0, -5.4)),
+			in_space("vault", Vector3(5.7, 0, 3.6))], "round the stone"):
+		return false
+	if not await go_to([in_space("vault", Vault.WAY_IN + Vector3(2.2, 0, 0)), Vector3(11.2, 0, 105.6),
+			Vector3(8, 0, 105.7)], "the nest"):
 		return false
 	assert_str(trial.space).is_equal("nest")
 	await _stop_here()

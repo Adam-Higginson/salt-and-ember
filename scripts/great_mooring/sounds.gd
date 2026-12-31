@@ -38,6 +38,8 @@ const SETS: Dictionary[StringName, Array] = {
 			"res://assets/audio/combat/impactMetal_heavy_001.ogg"],
 	&"chain_wakes": ["res://assets/third_party/elevenlabs/mooring/chain_wakes.ogg",
 			"res://assets/audio/ship/hull_creak_3.ogg"],
+	&"stone_drags": ["res://assets/third_party/elevenlabs/mooring/stone_drags.ogg",
+			"res://assets/audio/briar/fight/rumble_1.ogg"],
 	&"lever": ["res://assets/third_party/elevenlabs/mooring/lever.ogg",
 			"res://assets/audio/combat/impactWood_light_002.ogg"],
 }

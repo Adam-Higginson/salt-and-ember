@@ -7,7 +7,7 @@ const STEPS: Dictionary[String, Array] = {
 	"sluices": ["mill_shutter_disturbed"],
 	"crossing": ["mill_shutter_disturbed", "sluices"],
 	"nest": ["mill_shutter_disturbed", "sluices", "parted", "launcher", "culvert", "freed",
-			"loft", "stair"],
+			"loft", "stair", "vault"],
 }
 const DEEPER: Array[String] = ["nest", "clem_back", "chain"]
 
@@ -41,6 +41,10 @@ func test_every_place_you_can_stop_is_somewhere_you_can_go_on_from() -> void:
 	stops.append(["crossing", solved.slice(0, 4)])
 	stops.append(["mill", solved.slice(0, 5)])
 	stops.append(["mill", solved.slice(0, 6)])
+	# With the stone still to be moved, this side of the bars or in with it.
+	for space: String in ["nest", "vault"]:
+		stops.append([space, solved.slice(0, 8)])
+	stops.append(["vault", solved.duplicate()])
 	for key: String in DEEPER:
 		solved.append(key)
 		stops.append(["chamber", solved.duplicate()])

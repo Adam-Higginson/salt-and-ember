@@ -26,9 +26,10 @@ chamber is 9 m below it. The summit is 49 m above the chamber.
 | 3 Sluice room | 6 | 16 x 15 | Back to the hall |
 | 4 Crossing and pool | 6, pool bank -2.6, culvert ledge -1 | 15 x 24 | Culvert under the hall |
 | 5 Wheel well | -1 | 33 across | The hall's own floor opening. Grate in the south-east |
-| 6 Black stair | -1 down to -9 | 3.2 x 16.5 | Nest |
-| 7 Nest | -9 | 26 x 21 | Root passage |
-| 8 Chain chamber | -9, pit -14 | 25 x 34 with the pit | Hoist, 15 m up to the hall |
+| 6 Black stair | -1 down to -9 | 3.2 x 16.5 | Vault to the east, nest to the west behind bars |
+| 7 Stone vault | -9 | 14 x 14 | Back to the foot of the stair |
+| 8 Nest | -9 | 26 x 21 | Root passage |
+| 9 Chain chamber | -9, pit -14 | 25 x 34 with the pit | Hoist, 15 m up to the hall |
 
 **The chain** runs in a straight line from the summit mooring. It comes through the hall's roof, slants
 across the west side 8 m clear of the wheel, goes through the west wall about 4 m above the walkway, and
@@ -71,26 +72,35 @@ the well down. From then on the lower levels are kept dry by the wheel.
    same lever opens, over the deep pool that stays under the wheel: from the walkway you can always drop
    in unhurt. You surface and wade out up a step beside the black stair.
    This drop never counts as a fall. Clem goes to the hoist only once you are on the stair.
-7. **Black stair and nest.** The stair goes down in the dark, and something passes below. In the nest a
+7. **Black stair and stone vault.** The stair goes down in the dark. Something passes below, into the
+   nest, and bars drop behind it. The only open way is the vault across from them. A block of stone too
+   heavy to shift stands in grooves cut in its floor, and the grooves lead round a stub of wall to a
+   brass sun plate like the one Clem stood on. Hook the block from the floor and it gives a hand's
+   breadth, and then it is you that moves.
+   Hang from a gold ring by one hook, as on the wheel, and the other drags the block towards you. There
+   is a ring at the end of each groove: three pulls, no timer, and nothing to get stuck. The plate
+   sinks and the bars lift.
+8. **Nest.** In the nest a
    carved stone maw blasts water at whatever moves. Hook two spillway rings between blasts to drain
    it (each ring carries you to the plate below it), or leave it the bait. Its teeth lift.
-8. **Chain chamber.** Alone, with the chain. The hoist's call lever is beside the shaft: it goes up and
+9. **Chain chamber.** Alone, with the chain. The hoist's call lever is beside the shaft: it goes up and
    comes down with Clem, who was left at the top. Wind the collar up three turns together. Clem holds one
    jaw lever and looks at the other, across a gap. A gold ring hangs beside it, like every ring before:
    the clawshot carries you over and you pull the lever by hand. A second gold ring hangs over the near
    side, in plain view from the far ledge and always live, so you can cross back at any time.
    The jaws shut, there is a hush, and the summit answers.
-9. **Up.** The hoist rises into the hall, now lit and running. Out by the shutter to the fall.
+10. **Up.** The hoist rises into the hall, now lit and running. Out by the shutter to the fall.
 
-New ideas, one to a room: the shutter, the held brake, the clawshot, the moving cradle, the jets. The
+New ideas, one to a room: the shutter, the held brake, the clawshot, the moving cradle, the heavy stone, the jets. The
 chamber uses the brake and the clawshot together and adds nothing new.
 
 ## If you stop or slip
 
 Falls, except the drop into the pool under the wheel, put the player back on
 the last safe floor in the same room, with solved things still solved.
-A flag each for: sluices, parted, launcher, culvert, loft, nest, Clem back, chain. The save also keeps
-which space the player is in. Loading stands them at that space's entrance, except where the way in has
+A flag each for: sluices, parted, launcher, culvert, loft, vault, nest, Clem back, chain. The save also keeps
+which space the player is in. The stone goes back to its
+first place if you stop before it is home. Loading stands them at that space's entrance, except where the way in has
 gone:
 
 | After | Loading stands you |

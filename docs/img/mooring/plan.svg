@@ -2763,8 +2763,9 @@
 <rect x="855" y="918" width="19" height="19" fill="rgb(60,60,51)"/>
 <rect x="873" y="918" width="19" height="19" fill="rgb(60,60,51)"/>
 <rect x="176.4" y="441.0" width="223.20000000000002" height="306.0" transform="rotate(0 288.0 594.0)" fill="#b2574a" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
-<rect x="432.0" y="702.0" width="234.0" height="189.0" transform="rotate(0 549.0 796.5)" fill="#845c74" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
+<rect x="432.0" y="702.0" width="234.0" height="189.0" transform="rotate(0 549.0 796.5)" fill="#8f6f8f" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
 <rect x="671.4" y="621.0" width="28.8" height="148.5" transform="rotate(0 685.8000000000001 695.25)" fill="#4b7f86" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
+<rect x="708.3000000000001" y="657.0" width="126.0" height="126.0" transform="rotate(0 771.3000000000001 720.0)" fill="#845c74" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
 <rect x="393.3" y="702.0" width="43.199999999999996" height="30.599999999999998" transform="rotate(0 414.90000000000003 717.3000000000001)" fill="#d9d2c0" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
 <rect x="783.0" y="423.0" width="135.0" height="216.0" transform="rotate(0 850.5 531.0)" fill="#5f86a0" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
 <circle cx="549.0" cy="549.0" r="148.5" fill="#6d6a9c" fill-opacity=".72" stroke="#14202b" stroke-width="2"/>
@@ -2788,6 +2789,7 @@
 <text x="329.40000000000003" y="329.40000000000003" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">3 Sluice room (6 m)</text>
 <text x="850.5" y="531.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">4 Crossing and pool (6 m)</text>
 <text x="685.8000000000001" y="695.25" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">6 Black stair (-9 m)</text>
-<text x="549.0" y="796.5" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">7 Nest (-9 m)</text>
-<text x="288.0" y="594.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">8 Chain chamber (-9 m)</text>
+<text x="771.3000000000001" y="720.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">7 Stone vault (-9 m)</text>
+<text x="549.0" y="796.5" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">8 Nest (-9 m)</text>
+<text x="288.0" y="594.0" text-anchor="middle" fill="#fff" stroke="#14202b" stroke-width="3" paint-order="stroke">9 Chain chamber (-9 m)</text>
 </svg>

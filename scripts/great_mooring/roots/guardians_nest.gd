@@ -42,8 +42,12 @@ const LOOSE: float = 0.45
 const POURS: float = -4.0
 ## How long the shape takes to cross the foot of the stair.
 const PASSES_IN: float = 1.7
+## How far the bars at the foot of the stair go up.
+const BARS_UP: float = 4.4
 
 var _teeth: StaticBody3D
+## Across the way in from the stair. They stand open until something has gone by.
+var _bars: StaticBody3D
 ## The stone face, hung so that it can draw back before it spits.
 var _face: Node3D
 var _glare: SpotLight3D
@@ -89,6 +93,8 @@ func build() -> void:
 	hew(den, 0.25, 0.7)
 	hew(cave("root_way"), 0.1, 0.6)
 	_stair()
+	_bars = bars(bars_at(), basis.inverse() * Basis(Vector3.UP, PI / 2), 4.4, 4.5)
+	slide_gate(_bars, BARS_UP, 0.0)
 	_still_water()
 	landing(Vector3(0, -0.5, 7), Vector3(21, 1, 12), STONE)
 	landing(Vector3(0, -0.5, -5), Vector3(4.3, 1, 12), SLATE)
@@ -219,6 +225,25 @@ func _go_by() -> void:
 	var glide: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	glide.tween_property(shape, "position", inside(Vector3(1.0, -8.3, 106.2)), PASSES_IN)
 	glide.tween_callback(shape.queue_free)
+	if not done("vault"):
+		glide.tween_callback(_drop_bars)
+
+
+## Where the bars stand, in this space's own metres.
+func bars_at() -> Vector3:
+	return inside(Vector3(9.35, -9, 105.5))
+
+
+func lift_bars() -> void:
+	haul_gate(_bars, BARS_UP)
+
+
+# Behind it, whatever it was.
+func _drop_bars() -> void:
+	slide_gate(_bars, 0.0, 0.32)
+	say(&"gate_rises", _bars.position, 2.0, 1.5, 0.4)
+	get_tree().create_timer(0.32, false, true).timeout.connect(knock.bind(
+			preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), bars_at(), 6.0, 0.5))
 
 
 # One body from a blunt head, along x, to a tail that comes to nothing.
@@ -677,6 +702,13 @@ func _droplets() -> GPUParticles3D:
 func arrived() -> void:
 	if done("fed") and not done("nest"):
 		_aim(PAN)
+
+
+# Down here without having seen it go by: they are down already.
+func run(_delta: float) -> void:
+	if not _has_passed and not done("vault") and player.global_position.y < -7.0 \
+			and _bars.position.y > bars_at().y + 1.0:
+		slide_gate(_bars, 0.0, 0.0)
 
 
 func tick(delta: float) -> void:

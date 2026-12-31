@@ -9,6 +9,7 @@ const Mill = preload("res://scripts/great_mooring/spaces/mill.gd")
 const Sluices = preload("res://scripts/great_mooring/spaces/sluices.gd")
 const Crossing = preload("res://scripts/great_mooring/spaces/crossing.gd")
 const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
+const Vault = preload("res://scripts/great_mooring/roots/stone_vault.gd")
 const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
 const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const ClemLamp = preload("res://scripts/great_mooring/clem_lamp.gd")
@@ -28,6 +29,7 @@ const PARTS: Dictionary[String, Array] = {
 	"sluices": ["sluices"],
 	"crossing": ["to_crossing", "crossing", "pier_way", "culvert"],
 	"nest": ["stair", "nest", "root_way"],
+	"vault": ["vault"],
 	"chamber": ["chamber"],
 }
 ## What can be seen from each.
@@ -36,12 +38,13 @@ const SEEN: Dictionary[String, Array] = {
 	"mill": ["falls", "mill", "sluices", "crossing", "nest"],
 	"sluices": ["mill", "sluices"],
 	"crossing": ["mill", "crossing"],
-	"nest": ["mill", "nest", "chamber"],
+	"nest": ["mill", "nest", "vault", "chamber"],
+	"vault": ["nest", "vault"],
 	"chamber": ["nest", "chamber"],
 }
 ## Falling below this in each brings you back to where you last stood.
 const DEPTHS: Dictionary[String, float] = {
-	"falls": 3.0, "mill": -4.0, "sluices": 3.0, "crossing": -6.0, "nest": -9.75, "chamber": -10.3,
+	"falls": 3.0, "mill": -4.0, "sluices": 3.0, "crossing": -6.0, "nest": -9.75, "vault": -9.75, "chamber": -10.3,
 }
 ## Where the stone underfoot is wet.
 const WET: Array[String] = ["Falls", "Sluices", "Crossing"]
@@ -51,7 +54,7 @@ const TOO_CLOSE: float = 0.85
 const DAZZLES: float = 1.35
 ## How far to one side of the player's way Clem steps, in metres: clear of the camera behind too.
 const ROOM: float = 1.0
-const DEEP: Array[String] = ["nest", "chamber"]
+const DEEP: Array[String] = ["nest", "vault", "chamber"]
 ## How far into a space you must be before it takes over from the last one.
 const OVER: float = 0.5
 const WADE: float = 0.75
@@ -67,12 +70,14 @@ const SHADE: Dictionary[String, Color] = {
 	"falls": Color(0.40, 0.52, 0.76, 0.24), "mill": Color(0.38, 0.42, 0.72, 0.17),
 	"sluices": Color(0.30, 0.44, 0.66, 0.18), "crossing": Color(0.26, 0.36, 0.70, 0.16),
 	"nest": Color(0.32, 0.46, 0.72, 0.30), "chamber": Color(0.42, 0.53, 0.70, 0.40),
+	"vault": Color(0.36, 0.42, 0.68, 0.24),
 }
 ## The colour of the mist in each, and as its alpha how thick it hangs.
 const MIST: Dictionary[String, Color] = {
 	"falls": Color(0.24, 0.34, 0.46, 0.007), "mill": Color(0.20, 0.21, 0.36, 0.006),
 	"sluices": Color(0.14, 0.26, 0.36, 0.008), "crossing": Color(0.10, 0.17, 0.38, 0.0035),
 	"nest": Color(0.07, 0.14, 0.26, 0.003), "chamber": Color(0.09, 0.15, 0.24, 0.0022),
+	"vault": Color(0.10, 0.13, 0.24, 0.003),
 }
 ## The shade once the chain is awake.
 const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
@@ -81,7 +86,7 @@ const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
 @export var resume_trial: bool = true
 ## Start in this space for testing, with what comes before it done. Leaves the
 ## player's checkpoint alone.
-@export_enum("saved", "falls", "mill", "sluices", "crossing", "well", "nest", "chamber", "end")
+@export_enum("saved", "falls", "mill", "sluices", "crossing", "well", "vault", "nest", "chamber", "end")
 var preview: String = "saved"
 @export var hall_air: Environment
 @export var deep_air: Environment
@@ -167,11 +172,11 @@ func done(key: String) -> bool:
 func _load() -> void:
 	if preview != "saved":
 		checkpoint_path = ""
-		var order: Array[String] = ["falls", "mill", "sluices", "crossing", "well", "nest",
-				"chamber", "end"]
+		var order: Array[String] = ["falls", "mill", "sluices", "crossing", "well", "vault",
+				"nest", "chamber", "end"]
 		var steps: Dictionary[String, Array] = {
 			"mill": [Door.DISTURBED], "crossing": ["sluices"], "well": ["parted", "launcher", "culvert"],
-			"nest": ["freed", "loft", "stair"], "chamber": ["nest", "sluice0", "sluice1"],
+			"vault": ["freed", "loft", "stair"], "nest": ["vault"], "chamber": ["nest", "sluice0", "sluice1"],
 			"end": ["clem_back", "chain"]}
 		for i: int in order.find(preview) + 1:
 			for key: String in steps.get(order[i], []):
@@ -199,6 +204,8 @@ func _build() -> void:
 	_add("sluices", Sluices.new(), Space.spot("sluices"))
 	_add("crossing", Crossing.new(), Transform3D.IDENTITY)
 	_add("nest", Nest.new(), Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-4, -9, 110.5)))
+	_add("vault", Vault.new(), Transform3D(Basis.IDENTITY, Vector3(20.7, -9, 102)))
+	(spaces["vault"] as Vault).nest = spaces["nest"] as Nest
 	_add("chamber", CHAMBER.instantiate() as Space, Transform3D(Basis.IDENTITY, Vector3(-33, -9, 86)))
 	hoist = Hoist.new()
 	_prepare(hoist, "Hoist", Transform3D.IDENTITY)
@@ -263,6 +270,15 @@ func _start() -> void:
 		space = "nest"
 		at = Vector3(-2.6, -9, 110.5)
 		toward = Vector3(-8, -9, 110.5)
+	elif space == "vault":
+		at = Vector3(14.9, -9, 105.7)
+		toward = Vector3(20.7, -9, 101)
+		# Somebody who stopped in here has seen it.
+		(spaces["vault"] as Vault).has_looked = preview == "saved"
+	elif space == "nest" and not done("vault"):
+		# This side of the bars, with the one way on in front of them.
+		at = Vector3(11.0, -9, 105.5)
+		toward = Vector3(17, -9, 105.2)
 	elif space == "nest":
 		at = Vector3(8.3, -9, 106)
 		toward = Vector3(-4, -9, 110.5)

@@ -1,0 +1,328 @@
+extends "res://scripts/great_mooring/spaces/space.gd"
+## Off the foot of the black stair: a stone too heavy to shift, in grooves that lead round
+## a stub of wall to a sun plate. Hang from a ring by one hook and the other drags it.
+## Its weight on the plate lifts the bars across the way to the nest.
+
+const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
+const WIDE: float = 2.0
+## At the back, out in the room, across the end of the wall, and home on the plate.
+const STOPS: Array[Vector3] = [Vector3(0, 1, -4.6), Vector3(0, 1, 1.2), Vector3(3.4, 1, 1.2),
+		Vector3(3.4, 1, -3.4)]
+const HOME: int = 3
+## One in line with the end of each groove, and which way it faces.
+const HOOKS: Array[Vector3] = [Vector3(0, 3.5, 6.45), Vector3(6.45, 3.5, 1.2),
+		Vector3(3.4, 3.5, -6.45)]
+const FACES: Array[Vector3] = [Vector3.FORWARD, Vector3.LEFT, Vector3.BACK]
+const WAY_IN: Vector3 = Vector3(-7, 0, 3.7)
+## The low wall between where it starts and where it belongs, by two corners. The plate shows
+## over it.
+const STUB: Array[Vector3] = [Vector3(1.32, 0, -7.0), Vector3(2.08, 0.82, -2.0)]
+const SINKS: float = 0.09
+## How far it gives to somebody who pulls it from the floor, before they do.
+const GIVES: float = 0.13
+## How the camera tips to see the floor from up on a ring.
+const DOWN: float = -0.42
+## What you see from the door, and from where, in this space's own metres.
+const FIRST_LOOK: Array[Vector3] = [Vector3(-6.2, 5.3, 5.9), Vector3(1.5, 0.2, -0.8)]
+
+## Where the bars are.
+var nest: Nest
+var stone: HeavyBlock = HeavyBlock.new()
+## Whether you have been shown the room.
+var has_looked: bool = false
+var _view: Node3D = Node3D.new()
+var _plate: MeshInstance3D
+var _glow: OmniLight3D
+var _drag: AudioStreamPlayer3D
+var _dust: CPUParticles3D
+# The bars wait until whoever moved the stone is down and can see them go.
+var _owes_look: bool = false
+# The ring the camera has turned round for.
+var _faced: Grip
+var _straining: float = 0.0
+var _turning: float = 0.0
+
+
+func build() -> void:
+	var rock: Cave = cave("vault", "", true, true)
+	rock.square = 6.5
+	rock.dim = 0.8
+	for door: Array in rock.doors:
+		var middle: Vector3 = door[0]
+		var across: Vector3 = door[1]
+		var wide: float = door[2]
+		var tall: float = door[3]
+		rock.arch(middle - Vector3.UP * tall, across, wide, tall * 2.0)
+	hew(rock, 0.15, 0.45)
+	landing(Vector3(0, -0.5, 0), Vector3(13.4, 1, 13.4), SLATE)
+	_grooves()
+	_low_wall()
+	_old_works()
+	_plate = plate(STOPS[HOME] * Vector3(1, 0, 1))
+	_glow = lamp(STOPS[HOME] * Vector3(1, 0, 1) + Vector3.UP * 1.5, Color("ffc979"), 5.5, 1.8)
+	for i: int in 3:
+		var hook: GoldRing = GoldRing.make(HOOKS[i], HOOKS[i] * Vector3(1, 0, 1) + FACES[i], FACES[i],
+				4.0, true)
+		hook.hangs = true
+		add_child(hook)
+		# You hang with your back to it, so the camera can come right up against it.
+		for part: Node in hook.find_children("*", "MeshInstance3D", true, false):
+			(part as MeshInstance3D).visibility_range_begin = 1.3
+	_lamp(Vector3(-6.2, 2.4, 0.6), 8, 1.1)
+	_lamp(Vector3(-2.6, 2.6, -6.2), 7, 1.0)
+	_lamp(Vector3(6.2, 2.4, 5.6), 7, 1.0)
+	lamp(Vector3(-1, 4.7, 0), Color("5a78b8"), 13, 0.9)
+	# On the stone, whichever way you come at it.
+	lamp(Vector3(-1.9, 3.4, -1.9), Color("ffcf94"), 5.5, 1.5)
+	_build_stone()
+	for place: Vector4 in [Vector4(-6.2, 0, -5.8, 1.2),
+			Vector4(6.0, 0, -5.9, 0.8), Vector4(-5.9, 0, 6.2, 1.0)]:
+		fern(Vector3(place.x, place.y, place.z), place.w)
+
+
+func to_island(at: Vector3) -> Vector3:
+	return transform * at
+
+
+# Worn into the floor, with bright brass let in along both edges as in the sluice room.
+func _grooves() -> void:
+	for i: int in STOPS.size() - 1:
+		var from: Vector3 = STOPS[i] * Vector3(1, 0, 1)
+		var to: Vector3 = STOPS[i + 1] * Vector3(1, 0, 1)
+		var way: Vector3 = (to - from).normalized()
+		var side: Vector3 = way.cross(Vector3.UP)
+		var ends: float = 0.31
+		for s: float in [-1.0, 1.0]:
+			var a: Vector3 = from - way * ends + side * s * 0.62
+			var b: Vector3 = to + way * ends + side * s * 0.62
+			var long: Vector3 = (b - a).abs()
+			block((a + b) * 0.5 + Vector3.UP * 0.012, Vector3(maxf(long.x, 0.3), 0.024, maxf(long.z, 0.3)), DARK)
+			block((a + b) * 0.5 + Vector3.UP * 0.02, Vector3(maxf(long.x, 0.1), 0.03, maxf(long.z, 0.1)), GOLD)
+
+
+func _low_wall() -> void:
+	var middle: Vector3 = (STUB[0] + STUB[1]) * 0.5
+	var size: Vector3 = STUB[1] - STUB[0]
+	barrier(middle, size)
+	for i: int in 2:
+		var at: Vector3 = Vector3(middle.x, middle.y - 0.08, STUB[0].z + size.z * (i + 0.5) / 2)
+		if not fit(MODEL_WALL, at, Vector3(size.z / 2 + 0.06, size.y - 0.1, size.x - 0.12),
+				Basis(Vector3.UP, PI / 2)):
+			block(at, Vector3(size.x - 0.12, size.y - 0.1, size.z / 2), STONE)
+	# Worn coping, with a taller stone to finish it.
+	for i: int in 4:
+		var long: float = size.z / 4
+		block(Vector3(middle.x, STUB[1].y - 0.07, STUB[0].z + long * (i + 0.5)),
+				Vector3(size.x + 0.08, 0.16, long - 0.03), SLATE)
+	moss(Vector3(STUB[0].x + 0.1, STUB[1].y - 0.02, -4.1), 0.9, 0.3)
+
+
+# What the stone was for: a chain from under the plate, up the wall and over to the bars.
+func _old_works() -> void:
+	var foot: Vector3 = Vector3(4.9, 0.05, -4.6)
+	var turn: Vector3 = Vector3(5.4, 5.3, -5.2)
+	var out: Vector3 = Vector3(-6.6, 4.9, 1.2)
+	links(foot, turn)
+	links(turn, out, 0.45)
+	for at: Vector3 in [turn, out]:
+		drum(at, 0.34, 0.16, OLD_BRASS, Vector3.BACK)
+		drum(at, 0.12, 0.4, IRON, Vector3.BACK)
+	for corner: Vector3 in [Vector3(-6.3, 0, -6.4), Vector3(6.4, 0, -6.4), Vector3(6.4, 0, 6.4)]:
+		if not fit(MODEL_PILLAR, corner + Vector3.UP * 2.2, Vector3(1.5, 4.4, 1.5)):
+			block(corner + Vector3.UP * 2.2, Vector3(1.2, 4.4, 1.2), STONE)
+		barrier(corner + Vector3.UP * 2.2, Vector3(1.2, 4.4, 1.2))
+	for z: float in [-3.4, 3.0]:
+		block(Vector3(0, 5.35, z), Vector3(17, 0.42, 0.5), OAK)
+
+
+func _build_stone() -> void:
+	stone.name = "Stone"
+	stone.stops = STOPS
+	stone.grooves = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3)]
+	stone.pace = 2.2
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(WIDE - 0.04, WIDE - 0.02, WIDE - 0.04)
+	shape.shape = box
+	stone.add_child(shape)
+	stone.add_child(_view)
+	add_child(stone)
+	if fit(MODEL_BLOCK, Vector3.ZERO, Vector3.ONE * WIDE, Basis.IDENTITY, _view) == null:
+		_plain_stone()
+	# A gold ring on every side: here is something to hook.
+	for turn: int in 4:
+		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, turn * PI / 2)
+		hoop(way * 1.07 + Vector3.UP * 0.18, 0.46, 0.12, GoldRing.GOLD, way, _view)
+	_drag = AudioStreamPlayer3D.new()
+	_drag.stream = Sounds.loop(&"stone_drags")
+	_drag.bus = &"MooringCavern"
+	_drag.unit_size = 12.0
+	_drag.volume_db = -50.0
+	stone.add_child(_drag)
+	_dust = _silt()
+	stone.add_child(_dust)
+	stone.settled.connect(_settle)
+	stone.refused.connect(_strain)
+	launcher.bit.connect(_bitten)
+
+
+func _plain_stone() -> void:
+	chunk(_view, Vector3.ZERO, Vector3.ONE * (WIDE - 0.1), STONE)
+	for y: float in [-0.92, 0.0, 0.92]:
+		chunk(_view, Vector3(0, y, 0), Vector3(WIDE, 0.16, WIDE), IRON)
+	for turn: int in 4:
+		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, turn * PI / 2)
+		drum(way * 1.0, 0.36, 0.1, OLD_BRASS, way, _view)
+
+
+func _silt() -> CPUParticles3D:
+	var silt: CPUParticles3D = CPUParticles3D.new()
+	silt.position = Vector3.DOWN * 0.92
+	silt.emitting = false
+	silt.amount = 40
+	silt.lifetime = 0.9
+	silt.local_coords = false
+	silt.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	silt.emission_box_extents = Vector3(1.05, 0.03, 1.05)
+	silt.direction = Vector3.UP
+	silt.spread = 70.0
+	silt.gravity = Vector3(0, -0.5, 0)
+	silt.initial_velocity_min = 0.2
+	silt.initial_velocity_max = 0.7
+	silt.scale_amount_min = 0.5
+	silt.scale_amount_max = 1.2
+	var fades: Gradient = Gradient.new()
+	fades.colors = PackedColorArray([Color(0.6, 0.58, 0.6, 0.3), Color(0.6, 0.58, 0.6, 0)])
+	silt.color_ramp = fades
+	var soft: Gradient = Gradient.new()
+	soft.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	var puff: GradientTexture2D = GradientTexture2D.new()
+	puff.gradient = soft
+	puff.width = 32
+	puff.height = 32
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(1.0, 0.5)
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.vertex_color_use_as_albedo = true
+	paint.albedo_texture = puff
+	paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(0.6, 0.6)
+	quad.material = paint
+	silt.mesh = quad
+	return silt
+
+
+func restore() -> void:
+	if not done("vault"):
+		return
+	stone.at_stop = HOME
+	stone.position = STOPS[HOME]
+	_lock()
+	_plate.position.y -= SINKS
+
+
+## Whether the stone is being dragged, or nothing has been owed since it stopped.
+func is_at_rest() -> bool:
+	return not stone.is_moving() and not _owes_look
+
+
+func run(delta: float) -> void:
+	var goes: bool = stone.is_moving()
+	if goes and not _drag.playing:
+		_drag.play()
+	_drag.volume_db = move_toward(_drag.volume_db, 2.0 if goes else -50.0, delta * 230.0)
+	if not goes and _drag.volume_db < -49.0:
+		_drag.stop()
+	_straining = maxf(0.0, _straining - delta)
+	_dust.emitting = goes or _straining > 0.0
+	if _owes_look and player.controls_enabled and not launcher.is_busy():
+		_owes_look = false
+		_show_bars()
+
+
+func arrived() -> void:
+	if has_looked or done("vault"):
+		return
+	has_looked = true
+	look.at_work(player, to_global(FIRST_LOOK[0]), to_global(FIRST_LOOK[1]), 3.0)
+
+
+func tick(delta: float) -> void:
+	follow = done("clem_back")
+	_face_stone(delta)
+
+
+# The hook swings you round with your back to the wall. The camera comes round as well, so
+# that what the other hook is for is in front of you.
+func _face_stone(delta: float) -> void:
+	var ring_held: Grip = launcher.hangs_from()
+	if ring_held != _faced:
+		_faced = ring_held
+		_turning = 1.1 if ring_held else 0.0
+	if _turning <= 0.0:
+		return
+	_turning -= delta
+	var rig: CameraRig = player.camera_rig
+	if rig.is_steered() or launcher.is_aiming():
+		_turning = 0.0
+		return
+	var way: Vector3 = stone.global_position - player.global_position
+	var share: float = 1.0 - exp(-6.0 * delta)
+	rig.yaw = lerp_angle(rig.yaw, CameraRig.yaw_along(way), share)
+	rig.pitch = lerpf(rig.pitch, DOWN, share)
+
+
+# From the floor it comes a hand's breadth and then you do: heavy, but not fixed.
+func _bitten(caught: HookCatch) -> void:
+	if caught.heavy == stone and caught.kind != HookCatch.Kind.HEAVE and not stone.is_moving():
+		_give(GIVES, 0.34)
+
+
+# Hung in the wrong place for its groove, it strains after you and drops back.
+func _strain() -> void:
+	_give(GIVES * 0.6, 0.5)
+
+
+func _give(far: float, seconds: float) -> void:
+	var way: Vector3 = (player.global_position - stone.global_position).slide(Vector3.UP).normalized()
+	var voice: AudioStreamPlayer3D = say(&"stone_drags", stone.position, 3.0, 0.9, 1.0)
+	var hush: Tween = voice.create_tween()
+	hush.tween_interval(seconds)
+	hush.tween_property(voice, "volume_db", -50.0, 0.18)
+	hush.tween_callback(voice.queue_free)
+	_dust.emitting = true
+	_straining = seconds + 0.2
+	var slides: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	slides.tween_property(_view, "position", way * far, seconds) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	slides.tween_property(_view, "position", Vector3.ZERO, 0.16) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	slides.tween_callback(func() -> void:
+		knock(preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), stone.position, 1.0, 0.5))
+
+
+func _settle(stop: int) -> void:
+	say(&"stone_plate", STOPS[stop] * Vector3(1, 0, 1), 3.0 if stop == HOME else -2.0, 0.8)
+	if stop != HOME or done("vault"):
+		return
+	_lock()
+	create_tween().tween_property(_plate, "position:y", _plate.position.y - SINKS, 0.35)
+	create_tween().tween_property(stone, "position:y", STOPS[HOME].y - SINKS, 0.35)
+	create_tween().tween_property(_glow, "light_energy", 4.5, 0.3)
+	_owes_look = true
+	mark("vault")
+
+
+# Home, and there it stays.
+func _lock() -> void:
+	stone.grooves.clear()
+
+
+func _show_bars() -> void:
+	var from: Vector3 = to_global(WAY_IN + Vector3(2.4, 2.1, 0.5))
+	if look.at_work(player, from, nest.to_global(nest.bars_at()) + Vector3.UP * 1.9, 3.4):
+		look.keep(1.4)
+	nest.lift_bars()

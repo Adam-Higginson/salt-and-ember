@@ -8,6 +8,7 @@ const Mill = preload("res://scripts/great_mooring/spaces/mill.gd")
 const Sluices = preload("res://scripts/great_mooring/spaces/sluices.gd")
 const Crossing = preload("res://scripts/great_mooring/spaces/crossing.gd")
 const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
+const Vault = preload("res://scripts/great_mooring/roots/stone_vault.gd")
 const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
 const Falls = preload("res://scripts/great_mooring/spaces/falls.gd")
 const Guard = preload("res://scripts/great_mooring/shutter_guard.gd")
@@ -144,6 +145,40 @@ func hook_ring(at: Callable, what: String) -> bool:
 		return (hook.hangs_from() != null or not hook.is_busy() and player.is_on_floor()) \
 				and player.global_position.distance_to(before) > 1.5
 	return await until(landed, "carried to " + what, 400)
+
+
+## Hangs from each ring in turn and drags the stone a groove nearer home.
+func bring_stone_home() -> bool:
+	var vault: Vault = trial.spaces["vault"] as Vault
+	for i: int in 3:
+		if not await hook_ring(func() -> Vector3: return in_space("vault", Vault.HOOKS[i]), "ring %d" % i):
+			return false
+		if not await drag_stone(i + 1):
+			return false
+		await press(runner, "use_tool")
+		if not await until(func() -> bool: return player.is_on_floor() and not hook.is_busy(), "down again"):
+			return false
+	return await until(func() -> bool: return vault.is_at_rest(), "the bars") \
+			and await sights_seen("the bars going up")
+
+
+## Hanging by one hook, fires the other at the stone and waits for it to reach [param stop].
+func drag_stone(stop: int) -> bool:
+	var vault: Vault = trial.spaces["vault"] as Vault
+	runner.simulate_action_press("lock_on")
+	for i: int in 45:
+		_aim_at(vault.stone.global_position)
+		await physics_ticks(runner, 1)
+	var sighted: Callable = func() -> bool:
+		_aim_at(vault.stone.global_position)
+		return hook.aim != null and hook.aim.kind == HookCatch.Kind.HEAVE
+	if not await until(sighted, "the stone in the sights", 300):
+		runner.simulate_action_release("lock_on")
+		return false
+	await press(runner, "use_tool")
+	runner.simulate_action_release("lock_on")
+	return await until(func() -> bool: return vault.stone.at_stop == stop and not vault.stone.is_moving() \
+			and hook.state == Grapple.State.HANGING, "the stone at stop %d" % stop, 700)
 
 
 ## Pulls the bridge's timber out of the wheel from where the culvert comes out.
