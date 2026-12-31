@@ -101,6 +101,7 @@ func build() -> void:
 	for side: float in [-1.0, 1.0]:
 		mass(Vector3(-4 + side * 1.9, 6, 53.8), Vector3(-4 + side * 2.6, 11.5, 54.2), DARK)
 	mass(Vector3(-5.9, 10.3, 53.8), Vector3(-2.1, 11.5, 54.2), DARK)
+	_porch()
 	_bar()
 	_water()
 	_spring(rock)
@@ -123,19 +124,47 @@ func _kerb(rock: Cave) -> void:
 	add_child(rail)
 	(player.camera_rig.get_node(^"Pitch/SpringArm3D") as SpringArm3D).add_excluded_object(rail.get_rid())
 	barrier(Vector3(-9.6, 10.85, 39.2), Vector3(0.2, 0.9, 3.5))
-	var back: Transform3D = rock.into.affine_inverse()
-	for i: int in 9:
-		var at: Vector3 = Vector3(-9.9, 10.4, 38.2).lerp(Vector3(-9.9, 10.4, 41), i / 2.6) if i < 3 \
-				else TOP.lerp(FOOT, (i - 2.6) / 6.0) + Vector3(2.12, 0, 0)
-		var big: float = [0.36, 0.28, 0.34, 0.38, 0.3, 0.56, 0.32, 0.66, 0.42][i]
-		rock.boulder(back * at - Vector3.UP * 0.1, Vector3(0.3 + big * 0.35, big, 0.55 + big * 0.5),
-				0.5 * sin(i * 1.9), Vector2(0.28 * sin(i * 2.7), 0.24 * sin(i * 4.1)))
+	# A parapet of cut stone, stepping down with the stairs, its coping gone in places.
+	var side: Basis = Basis(Vector3.UP, PI / 2)
+	for i: int in 3:
+		var tall: float = [1.0, 0.72, 0.95][i]
+		_parapet_stone(Vector3(-9.72, 10.4, 38.2 + i * 1.15), tall, 1.2, side, i != 1)
+	for i: int in 7:
+		var way: float = (i + 0.5) / 7.0
+		var tread: Vector3 = TOP.lerp(FOOT, way) + Vector3(2.66, 0, 0)
+		var broken: float = [0.0, 0.0, 0.34, 0.0, 0.42, 0.1, 0.0][i]
+		var tall: float = tread.y - FOOT.y + 1.0 - broken
+		_parapet_stone(Vector3(tread.x, FOOT.y - 0.05, tread.z), tall, (FOOT.z - TOP.z) / 7.0 + 0.04,
+				side, broken < 0.05)
+	fallen(Vector3(-8.7, 6.25, 46.0), 0.42, 0.9)
+	fallen(Vector3(-8.2, 6.2, 47.2), 0.3, 2.3)
 	# Fallen from the roof, out of the way of the walk to the shutter.
 	for stone: Vector4 in [Vector4(1.0, 47.4, 1.0, 0.4), Vector4(2.6, 46.6, 1.6, 2.0),
 			Vector4(-4.9, 42.4, 0.8, 0.7),
 			Vector4(-6.6, 39.4, 1.2, 1.1), Vector4(2.6, 49.2, 0.8, 0.9)]:
 		fallen(Vector3(stone.x, 6.0 + stone.z * 0.4, stone.y), stone.z * 0.8, stone.w)
 		barrier(Vector3(stone.x, 6.4, stone.y), Vector3(1.5, 1.2, 1.4) * stone.z)
+
+
+# One length of it, [param tall] from its foot, with a coping stone if it still has one.
+func _parapet_stone(foot: Vector3, tall: float, long: float, side: Basis, coped: bool) -> void:
+	var middle: Vector3 = foot + Vector3.UP * tall * 0.5
+	if not fit(MODEL_WALL, middle, Vector3(long, tall, 0.62), side):
+		block(middle, Vector3(long, tall, 0.5), STONE, side)
+	if coped:
+		var top: Vector3 = foot + Vector3.UP * (tall + 0.06)
+		_air_dry(fit(MODEL_SLAB, top, Vector3(0.68, 0.2, long - 0.05), Basis(Vector3.UP, 0.02 * sin(foot.z * 3.0))))
+
+
+# The shutter's passage is cut stone too: walls, floor and all.
+func _porch() -> void:
+	for side: float in [-1.0, 1.0]:
+		var turn: Basis = Basis(Vector3.UP, -side * PI / 2)
+		for i: int in 2:
+			var middle: Vector3 = Vector3(-4 + side * 2.56, 8.6, 52.55 if i == 0 else 54.9)
+			fit(MODEL_WALL, middle, Vector3(2.5 if i == 0 else 1.5, 5.4, 0.34), turn * Basis(Vector3.BACK, PI * i))
+	paving(Vector3(-6.4, 6, 51.6), Vector3(-1.6, 6, 53.4))
+	paving(Vector3(-6.4, 6, 54.5), Vector3(-1.6, 6, 55.6))
 
 
 # The mill stream's own fall, from behind.

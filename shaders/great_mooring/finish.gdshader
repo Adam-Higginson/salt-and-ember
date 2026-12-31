@@ -60,6 +60,14 @@ float dab(vec2 p) {
 }
 
 void fragment() {
+	// Posts, bars and rings thin away as the camera comes right up against them.
+	if (!IN_SHADOW_PASS && (finish == 0 || finish == 3 || finish == 4)) {
+		float near = smoothstep(0.7, 1.7, length(VERTEX));
+		float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		if (near < grain) {
+			discard;
+		}
+	}
 	vec2 at = face + vec2(seed * 5.3, seed * 9.2);
 	vec2 margin = square_cut ? extent - abs(face) : vec2(1.0);
 	vec2 inside = sign(face);
@@ -89,7 +97,7 @@ void fragment() {
 		vec2 cut = at + vec2(board, board * 3.0);
 		// Long, nearly straight grain: a timber was one tree.
 		cut.x *= finish == TIMBER ? 0.45 : 1.0;
-		cut.y += (wash * 0.055 + stroke * 0.005) * (finish == DECK ? 0.24 : 1.0);
+		cut.y += (wash * 0.055 + stroke * 0.005) * (finish == DECK ? 0.24 : 0.38);
 		float grain = dab(cut * vec2(0.062, 0.69));
 		float fibre = dab(cut * vec2(0.17, 2.9));
 		if (finish == DECK) {

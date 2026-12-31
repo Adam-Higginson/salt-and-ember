@@ -212,12 +212,27 @@ func rib(at: Vector3, wide: float, high: float, axes: Basis, old: bool = false) 
 	var middle: Vector3 = at + Vector3.UP * (high * 0.5 - 0.06)
 	for side: float in [-1.0, 1.0]:
 		barrier(at + axes.x * side * (wide + 0.28) + Vector3.UP * high * 0.4, Vector3(0.4, high * 0.8, 0.6), axes)
-	if fit(MODEL_RIB_OLD if old else MODEL_RIB, middle, size, axes):
+	var made: Node3D = fit(MODEL_RIB_OLD if old else MODEL_RIB, middle, size, axes)
+	if made:
+		_clears_the_lens(made)
 		return
 	for side: float in [-1.0, 1.0]:
 		block(at + axes.x * side * (wide + 0.22) + Vector3.UP * high * 0.4,
 				Vector3(0.5, high * 0.8, 0.6), STONE, axes)
 	block(at + Vector3.UP * (high - 0.25), Vector3(wide * 2.0, 0.5, 0.6), STONE, axes)
+
+
+# Thins away when the camera comes right up against it, as it does in every doorway.
+func _clears_the_lens(made: Node3D) -> void:
+	for child: Node in made.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		var paint: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+		if paint == null:
+			continue
+		# The model's own paint is shared, so this reaches every arch at once.
+		paint.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		paint.distance_fade_min_distance = 0.55
+		paint.distance_fade_max_distance = 1.35
 
 
 ## Cut stone standing against the bare rock from [param a] to [param b], which are its feet in

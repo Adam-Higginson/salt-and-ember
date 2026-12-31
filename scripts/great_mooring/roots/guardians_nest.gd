@@ -114,6 +114,8 @@ func build() -> void:
 	courses(Vector3(2.42, 0, -5.7), Vector3(2.42, 0, -2.6), 3.7)
 	courses(Vector3(-2.42, 0, -2.6), Vector3(-2.42, 0, -5.7), 3.7)
 	vaulted("root_way", Vector3.LEFT, 3, 1)
+	# Beside the way out, where there was only bare rock.
+	courses(Vector3(-6.4, 0, -12.75), Vector3(10.4, 0, -12.75), 3.9, [WAY_OUT], 3.1, 2)
 	_stair()
 	_bars = bars(bars_at(), basis.inverse() * Basis(Vector3.UP, PI / 2), 4.4, 4.5)
 	slide_gate(_bars, BARS_UP, 0.0)
@@ -148,7 +150,7 @@ func build() -> void:
 	lamp(Vector3(7, 4.5, 3.2), Color("a9b8d6"), 7, 1.5)
 	lamp(WAY_OUT + Vector3(-1, 3, 0), Color("ffb76e"), 7, 1.4)
 	# One seen through the teeth as they lift, and one at the way on.
-	_lamp(Vector3(0.6, 2.1, -12.6), 7, 1.1)
+	_lamp(Vector3(0.6, 2.1, -12.05), 7, 1.1)
 	_lamp(WAY_OUT + Vector3(-1.6, 2.2, -0.9), 5)
 	_feeding_bowl()
 	_spillways()
@@ -213,6 +215,13 @@ func _stair() -> void:
 			var foot: Vector3 = step + Vector3(side * 1.92, -2.0, 1.35)
 			var along: Vector3 = Vector3.BACK * 1.2 * side
 			courses(inside(foot - along), inside(foot + along), 4.6 - 0.5 * i, [], 0.0, 1)
+	# Cut stone down both sides, sinking with the steps.
+	for i: int in 6:
+		var share: float = (i + 0.5) / 6.0
+		var step: Vector3 = Vector3(11.2, -1, 93.9).lerp(Vector3(11.2, -8.6, 103.4), share)
+		for side: float in [-1.0, 1.0]:
+			fit(MODEL_WALL, inside(step + Vector3(1.4 if side > 0.0 else -1.6, 0.75, 0)), Vector3(1.72, 3.3, 0.24),
+					level * Basis(Vector3.UP, -side * PI / 2) * Basis(Vector3.BACK, PI * ((i + int(side)) % 2)))
 	rock.dim = 0.3
 	hew(rock, 0.2, 0.3)
 	# What they moored it with before the chain: wedged where it fell, over your head.
@@ -407,6 +416,10 @@ func _feeding_bowl() -> void:
 func _spillways() -> void:
 	_shaft(RING + Vector3(0.95, 0.7, 0), Vector3(1.3, 9.0, 1.5), DARK)
 	barrier(RING + Vector3(0.95, 0.7, 0), Vector3(1.3, 9.0, 1.5))
+	# Coursed on the side that you hang against.
+	for i: int in 3:
+		fit(MODEL_WALL, Vector3(RING.x + 0.27, 0.6 + 3.1 * i, RING.z), Vector3(1.5, 3.12, 0.16),
+				Basis(Vector3.UP, -PI / 2) * Basis(Vector3.BACK, PI * (i % 2)))
 	_ring = GoldRing.make(RING, RING * Vector3(1, 0, 1) + Vector3.LEFT, Vector3.LEFT, 4.0, true)
 	_ring.hangs = true
 	add_child(_ring)

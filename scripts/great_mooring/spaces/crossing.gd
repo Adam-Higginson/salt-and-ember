@@ -226,15 +226,18 @@ func _strew(rock: Cave) -> void:
 # all of it out of the way of whoever is walking.
 func _edges(rock: Cave) -> void:
 	var back: Transform3D = rock.into.affine_inverse()
-	# Buttresses that hold the far pier up out of the water: x, y, z and half its height.
-	var turn: float = 0.0
-	for prop_up: Vector4 in [Vector4(23.2, 0.2, 75.5, 4.6), Vector4(26.4, -1.0, 74.9, 3.4),
-			Vector4(29.0, 0.0, 74.4, 5.0), Vector4(29.1, -1.2, 71.0, 3.8),
-			# The spurs that break the big face over the pool.
-			Vector4(24.6, -1.6, 75.7, 2.7), Vector4(27.6, -0.4, 75.55, 3.6), Vector4(28.3, -2.4, 75.9, 1.7)]:
-		turn += 0.9
-		rock.boulder(back * Vector3(prop_up.x, prop_up.y, prop_up.z), Vector3(0.9, prop_up.w, 0.7),
-				0.35 * sin(turn), Vector2(0.06, 0.1))
+	# The far pier is built, not hewn: courses down both its faces and into the water.
+	for row: int in 3:
+		var up: float = -2.9 + row * 3.15
+		for i: int in 3:
+			fit(MODEL_WALL, Vector3(23.35 + i * 2.35, up, 75.66 + 0.05 * sin(i * 2.1 + row)), Vector3(2.4, 3.2, 0.36),
+					Basis(Vector3.BACK, PI * ((i + row) % 2)))
+			fit(MODEL_WALL, Vector3(29.24 + 0.05 * sin(i * 1.7 + row), up, 74.6 - i * 2.35), Vector3(2.4, 3.2, 0.36),
+					Basis(Vector3.UP, PI / 2) * Basis(Vector3.BACK, PI * ((i + row + 1) % 2)))
+	moss(Vector3(25.0, -3.3, 75.9), 1.8, 1.1, Basis.IDENTITY)
+	moss(Vector3(28.0, 0.3, 75.9), 1.4, 1.1, Basis.IDENTITY)
+	fallen(Vector3(24.7, -4.0, 75.6), 0.7, 0.5)
+	fallen(Vector3(27.4, -4.0, 75.5), 0.55, 1.9)
 	# From, to, how many, and how big.
 	var lines: Array[Array] = [
 		[Vector3(28.45, 5.3, 85.4), Vector3(28.5, 5.3, 92.6), 11, 0.6],
@@ -254,7 +257,7 @@ func _edges(rock: Cave) -> void:
 		for i: int in count:
 			var at: Vector3 = from.lerp(to, i / float(count - 1))
 			var size: float = big * (1.0 + 0.35 * sin(i * 2.9 + from.x))
-			if i % 3 == 1:
+			if i % 3 == 1 or from.y > 4.0:
 				# What was built here lies among what was not.
 				fallen(at + Vector3(0, 0.1, 0), size * 0.75, i * 1.7 + from.z)
 				continue

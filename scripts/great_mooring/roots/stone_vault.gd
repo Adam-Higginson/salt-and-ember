@@ -233,6 +233,7 @@ func _old_works() -> void:
 			if side < 0.0 and z > 0.0:
 				continue
 			_rib(Vector3(side * 6.35, 0, z), Vector3(side * 6.35, 5.2, z), 0.5, 0.5, OAK)
+			barrier(Vector3(side * 6.35, 2.6, z), Vector3(0.6, 5.2, 0.6))
 			_rib(Vector3(side * 6.3, 3.7, z), Vector3(side * 4.7, 5.2, z), 0.3, 0.3, OAK)
 			for y: float in [0.3, 3.5]:
 				block(Vector3(side * 6.35, y, z), Vector3(0.6, 0.3, 0.6), IRON)

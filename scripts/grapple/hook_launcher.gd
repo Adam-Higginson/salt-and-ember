@@ -15,6 +15,7 @@ enum Mode {
 }
 
 ## The real models, and the greybox ones that stand in when the art isn't there.
+const PUFF: Shader = preload("res://scripts/combat/briar_puff.gdshader")
 const GUN_ART: String = "res://assets/third_party/tripo/chain_launcher/launcher.glb"
 const HOOK_ART: String = "res://assets/third_party/tripo/chain_launcher/launcher_hook.glb"
 const GUN: PackedScene = preload("res://assets/placeholder/tools/launcher.glb")
@@ -29,7 +30,7 @@ const EYE: float = 0.10
 const OUT_SAG: float = 0.10
 const BACK_SAG: float = 0.17
 const GLOW: Color = Color(0.34, 0.24, 0.18)
-const STEAM: Color = Color(0.86, 0.87, 0.93, 0.26)
+const STEAM: Color = Color(0.95, 0.94, 0.96, 0.42)
 const SPARK: Color = Color("ff8a2a")
 const FLASH: float = 1.3
 
@@ -75,6 +76,10 @@ func _ready() -> void:
 	_chain = RopeLine.chain()
 	add_child(_chain)
 	_steam = _puff(9, 0.6, 0.3, STEAM)
+	# The same painted puffs as everywhere else, not soft grey balls.
+	var painted: ShaderMaterial = ShaderMaterial.new()
+	painted.shader = PUFF
+	(_steam.mesh as QuadMesh).material = painted
 	_steam.spread = 16.0
 	_steam.initial_velocity_min = 1.5
 	_steam.initial_velocity_max = 5.5
