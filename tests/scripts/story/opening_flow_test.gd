@@ -135,6 +135,18 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	assert_bool(run.player.controls_enabled).is_true()
 	assert_int(VoyageSlots.current).is_equal(slot)
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
+	assert_float((run.world.get_node(^"SoundBed") as SoundBed).hush).is_zero()
+	run._place(run.room.to_global(Vector3(0, 0.08, 1.44)))
+	for tick: int in 6:
+		await get_tree().physics_frame
+	assert_bool(run._within_den(run.player.global_position)).is_true()
+	run._use()
+	assert_bool(run.talk.is_active()).is_true()
+	await _until(func() -> bool:
+		if run.talk.is_active():
+			run.talk.press()
+		return run.hung)
+	assert_bool(run.hung).is_true()
 	_flow.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

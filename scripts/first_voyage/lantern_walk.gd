@@ -105,6 +105,9 @@ func begin_walk() -> void:
 	shoal.build()
 	world.add_child(apiary)
 	super()
+	# Continue bypasses the staged handoff. Anchor the boundary to the actual
+	# lookout on both routes, regardless of where the player last stood.
+	_start = den.nest.global_position
 
 
 # Install the interactions before the first journal entry triggers autosave.

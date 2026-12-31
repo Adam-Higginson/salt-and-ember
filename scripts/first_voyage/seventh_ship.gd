@@ -128,7 +128,7 @@ func _prepare(world: ReefWaters) -> void:
 	voyage.prepare(world)
 	voyage.continue_voyage = false
 	voyage.book.prefix = "user://first_voyage_summit"
-	(world.get_node("SoundBed") as SoundBed).hush = 1.0
+	(world.get_node("SoundBed") as SoundBed).hush = 0.0 if resume_walk else 1.0
 	world.walk.player.controls_enabled = false
 
 
