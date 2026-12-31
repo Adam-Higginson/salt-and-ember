@@ -4,8 +4,7 @@ Clem can already picture the crossing. The other twin would like to know if
 their boat actually floats. Cal/Idle input as for lamp_witness.py. After the bake, run
 Godot --headless --import and py tools/anim/motion.py check
 reports/lift/balcony_boy/parts.tres hero_boy clem_boy (repeat for girl).
-Editable
-Blender scenes stay under reports/lift. Only the bone clips go into the game.
+Editable Blender scenes stay under reports/lift. Only the bone clips go into the game.
 
 Metres in opening_clips space (+X actor's left, +Z ahead). Feet stay planted,
 staggered to take the load. Clem is on our right, .45 across and .22 behind
@@ -113,6 +112,7 @@ def action(clem, girl):
 def stage(clem, girl):
     spec = action(clem,girl)
     spec["length"] = 32
+    spec["girl"] = girl
     if clem:
         end = dict(
             x=[(26.8,-.044),(27.54,.029),(28.3,.017),(29.3,-.028),(30.51,-.016),(31.58,.009),(32,.006)],
@@ -191,8 +191,17 @@ def gesture(o, body, spec, t, clem, other, solve):
                       sleeve + o.Vector((.363,-.033,.147)),(.26,-1,-.4),
                       (.36,.50,1),(1,.05,-.38),k((0,.19),(.64,.054),(1.07,.279),(1.4,.263),(1.65,.12),(2.33,.21)))
         else:
-            reach("Right",k((0,1),(.98,1),(1.91,0)),
-                  (-.124,1.175,.21),(-.8,-.96,-.48),(.12,.44,1),(1,-.15,-.05),.135)
+            hold = k((0,1),(.98,1),(1.91,0))
+            # The wide end ring stands out from the tube. Drape the pads
+            # around it, with the thumb outside the brass. Preserve the
+            # original elbow marker for the sibling's separately baked tug.
+            if other is None:
+                reach("Right",hold,(-.124,1.175,.21),(-.8,-.96,-.48),(.12,.44,1),(1,-.15,-.05),.135)
+            else:
+                long_thumb = spec["girl"]
+                reach("Right",hold,(-.142 if long_thumb else -.139,1.175,.21),
+                      (-.8,-.96,-.48),(.12,.44,1),(1,-.15,-.05),.113)
+                pose.turn("RightThumbMetacarpal",o.turned(o.AHEAD,(20 if long_thumb else 15)*hold))
     elif clem:
         reach("Right",k((26.48,0),(27.36,.28),(28.05,1),(29.18,1),(30.12,0)),
               (k((27,-.24),(28.07,-.408),(28.58,-.334),(28.95,-.377),(29.53,-.291)),
