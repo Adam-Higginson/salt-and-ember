@@ -26,11 +26,11 @@ const STAIR_WAY: float = -2.1164
 
 ## The cradle's arm turns on the wheel's axle, beside it. Turns are from its lowest.
 const ARM: float = 8.0
-const HANG: float = 2.7
+const HANG: float = 0.85
 const LANE: float = 4.1
 const PACE: float = 0.55
 ## The loft is met for the first time on the move, so it is given longer to be seen.
-const LOFT_PAUSE: float = 8.0
+const LOFT_PAUSE: float = 5.0
 const LOW_STOP: float = 0.26
 const LOFT_STOP: float = 4.0
 const PAUSE: float = 4.5
@@ -73,7 +73,7 @@ var _stair_bars: StaticBody3D
 var _rail: StaticBody3D
 var _grating: StaticBody3D
 var _stream: Node3D
-var _cradle: AnimatableBody3D
+var _cradle: Node3D
 var _cradle_ring: GoldRing
 var _arm: Node3D
 var _loft_ring: GoldRing
@@ -362,20 +362,20 @@ func _cradle_works() -> void:
 	for hoop: float in [-0.55, 0.55]:
 		drum(Vector3(0, 2.7, LANE + hoop), 0.84, 0.14, GOLD, Vector3.BACK, _arm)
 	drum(Vector3(0, -ARM, LANE), 0.09, 2.5, IRON, Vector3.BACK, _arm)
-	_cradle = float_deck(Vector3.ZERO, Vector3(3.4, 0.3, 2.3))
+	# A ring on a short iron strap, always hanging straight down as the wheel goes round.
+	_cradle = Node3D.new()
 	_cradle.basis = Basis(Vector3.UP, WHEEL_YAW)
-	for x: float in [-1.6, 1.6]:
-		for z: float in [-1.05, 1.05]:
-			var post: MeshInstance3D = piece(Vector3(0.05, 3.0, 0.05), IRON,
-					Vector3(x * 0.55, 1.4, z), _cradle)
-			_fade(post, 2.6)
-			post.rotation.z = signf(x) * 0.55
-	_cradle_ring = GoldRing.make(Vector3(0, 2.3, 0), Vector3.ZERO, Vector3.LEFT, 5.0) as GoldRing
+	add_child(_cradle)
+	_fade(piece(Vector3(0.14, HANG - GoldRing.RADIUS + 0.24, 0.3), IRON,
+			Vector3(0, (HANG + GoldRing.RADIUS - 0.14) / 2, 0), _cradle), 2.6)
+	drum(Vector3(0, HANG, 0), 0.17, 0.5, GOLD, Vector3.BACK, _cradle)
+	_cradle_ring = GoldRing.make(Vector3.ZERO, Vector3.ZERO, Vector3.LEFT, 5.0) as GoldRing
+	_cradle_ring.hangs = true
 	_cradle.add_child(_cradle_ring)
-	_fade(_cradle_ring.get_node(^"Band") as GeometryInstance3D, 3.0)
+	_fade(_cradle_ring.get_node(^"Band") as GeometryInstance3D, 2.2)
 	# The one warm thing down here, and it is where to go.
 	var glow: OmniLight3D = OmniLight3D.new()
-	glow.position = Vector3(0, 2.0, 0)
+	glow.position = Vector3(0, -0.3, 0)
 	glow.light_color = Color("ffc27a")
 	glow.light_energy = 1.4
 	glow.omni_range = 5.5
@@ -605,8 +605,7 @@ func _place_cradle() -> void:
 
 
 func is_aboard() -> bool:
-	var on: Vector3 = _cradle.to_local(player.global_position)
-	return absf(on.x) < 1.9 and absf(on.z) < 1.4 and on.y > -0.3 and on.y < 1.4
+	return launcher != null and launcher.hangs_from() == _cradle_ring
 
 
 func _is_in_loft() -> bool:

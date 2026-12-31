@@ -93,6 +93,8 @@ const SWING_CLEAR: float = 0.15
 const SETTLE: float = 0.35
 ## How near the ground your feet must be to end standing, not hanging, in metres.
 const STANDS: float = 0.3
+## How far something in the way can hold you back from a moving ring before you lose it.
+const SCRAPED_OFF: float = 0.8
 ## How fast you're going when the view is at its widest.
 const RUSH_FROM: float = 6.5
 const RUSH_FULL: float = 19.0
@@ -269,6 +271,8 @@ func _physics_process(delta: float) -> void:
 	elif _held and not player.holds_controls(_controls):
 		# A conversation or a scene wants them.
 		release(0.0)
+	if _hanging:
+		_ride()
 	_hold_aim(delta)
 	match state:
 		State.OUT:
@@ -425,6 +429,11 @@ func release(share: float = 0.75, up: float = 0.0, quiet_seconds: float = 0.0) -
 		_flying = true
 	_let_go(quiet_seconds)
 	let_go.emit()
+
+
+## The moving ring you're hanging from, or null.
+func hangs_from() -> Grip:
+	return _anchor.carrier if _hanging else null
 
 
 ## The launcher that would fire next: the free hand if you're hanging by the other,
@@ -780,6 +789,24 @@ func _arrive() -> void:
 	_anchor = _caught
 	_play(&"Hook_Stop", &"hold")
 	_enter(State.HANGING)
+
+
+# Hung from something on the move, such as a turning wheel: where it goes, you go.
+func _ride() -> void:
+	if _anchor.carrier == null:
+		return
+	if not is_instance_valid(_anchor.carrier):
+		release(0.0)
+		return
+	var by: Vector3 = _anchor.carrier.ring() - _anchor.point
+	if by.is_zero_approx():
+		return
+	_anchor.point += by
+	_anchor.goal += by
+	player.move_and_collide(by)
+	_guns[_holding].tip = _anchor.point
+	if player.global_position.distance_to(_anchor.goal) > SCRAPED_OFF:
+		release(0.0)
 
 
 func _hang(delta: float) -> void:

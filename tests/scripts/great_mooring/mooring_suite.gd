@@ -112,7 +112,8 @@ func use(label: String) -> bool:
 
 ## Holds the aim on a ring until the hook has it, and fires.
 func hook_ring(at: Callable, what: String) -> bool:
-	if not await until(func() -> bool: return player.controls_enabled, "a free hand"):
+	if not await until(func() -> bool: return player.controls_enabled or hook.state == Grapple.State.HANGING,
+			"a free hand"):
 		return false
 	var before: Vector3 = player.global_position
 	var ring: Vector3
@@ -125,7 +126,7 @@ func hook_ring(at: Callable, what: String) -> bool:
 	for i: int in 240:
 		ring = at.call()
 		_aim_at(ring)
-		if hook.aim != null and hook.aim.kind == HookCatch.Kind.LAND \
+		if hook.aim != null and hook.aim.kind in [HookCatch.Kind.LAND, HookCatch.Kind.HANG] \
 				and hook.aim.point.distance_to(ring) < 1.3:
 			found = true
 			break
@@ -140,7 +141,7 @@ func hook_ring(at: Callable, what: String) -> bool:
 	await press(runner, "use_tool")
 	runner.simulate_action_release("lock_on")
 	var landed: Callable = func() -> bool:
-		return not hook.is_busy() and player.is_on_floor() \
+		return (hook.hangs_from() != null or not hook.is_busy() and player.is_on_floor()) \
 				and player.global_position.distance_to(before) > 1.5
 	return await until(landed, "carried to " + what, 400)
 

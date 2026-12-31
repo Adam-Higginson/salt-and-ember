@@ -26,6 +26,8 @@ const BELOW: float = 4.0
 ## How much further off the middle of the view it can still be hooked, in degrees, for one
 ## that everybody has to manage.
 @export_range(0.0, 8.0, 0.5) var help: float = 0.0
+## Whether you hang from the ring itself, and go wherever it goes, rather than being set down.
+@export var hangs: bool = false
 
 @onready var _ring: Marker3D = $Ring
 @onready var _landing: Marker3D = $Landing
@@ -65,6 +67,13 @@ func caught(who: Player3D = null) -> HookCatch:
 	var found: HookCatch = HookCatch.new()
 	found.kind = HookCatch.Kind.LAND
 	found.point = ring()
+	if hangs:
+		found.kind = HookCatch.Kind.HANG
+		found.out = out()
+		found.goal = found.point + found.out * HookAim.OUT + Vector3.DOWN * HookAim.HANG
+		found.help = help
+		found.carrier = self
+		return found
 	var ignoring: Array[RID] = []
 	if who != null:
 		ignoring.append(who.get_rid())

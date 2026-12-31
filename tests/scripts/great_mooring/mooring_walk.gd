@@ -152,12 +152,17 @@ func _up_to_the_loft() -> bool:
 	if not await until(func() -> bool: return is_equal_approx(hall._turned, Mill.LOW_STOP),
 			"the ride down", 1200):
 		return false
+	# Into the shallows, and out by the steps.
+	await press(runner, "use_tool")
+	if not await until(func() -> bool: return player.is_on_floor() and player.controls_enabled, "the drop"):
+		return false
 	if quits:
 		# Loading stands them at the open stair.
 		await _stop_here()
 		return true
-	return await go_to([in_space("mill", Mill.on_wheel(Vector3(-3, 0, 8.6))),
-			in_space("mill", Mill.on_wheel(Vector3(-11, 0, 9))),
+	return await go_to([in_space("mill", Mill.on_wheel(Vector3(-5.5, 0, 3.4))),
+			in_space("mill", Mill.on_wheel(Vector3(-7.6, 0, 0.6))),
+			in_space("mill", Mill.on_wheel(Vector3(-12.4, 0, 0))),
 			in_space("mill", Mill.on_walk(Mill.STAIR_WAY, 14.5))], "the stair")
 
 
