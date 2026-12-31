@@ -181,6 +181,35 @@ func drag_stone(stop: int) -> bool:
 			and hook.state == Grapple.State.HANGING, "the stone at stop %d" % stop, 700)
 
 
+## From beside the capstan: a hook in one jaw, a hook in the other, and both come.
+func close_jaws() -> bool:
+	var room: Chamber = trial.spaces["chamber"] as Chamber
+	if not await until(func() -> bool: return room._clem_hold == 2, "Clem at the capstan") \
+			or not await sights_seen("the jaws' rings"):
+		return false
+	if not await go_to([in_space("chamber", Vector3(-1.6, 0, 1.6))], "between the jaws", 0.4):
+		return false
+	for i: int in 2:
+		var jaw: HeavyBlock = room._jaws[i]
+		var eye: Vector3 = Chamber.EYE * Vector3(-1 if i == 0 else 1, 1, 1)
+		runner.simulate_action_press("lock_on")
+		for tick: int in 45:
+			_aim_at(jaw.to_global(eye))
+			await physics_ticks(runner, 1)
+		var sighted: Callable = func() -> bool:
+			_aim_at(jaw.to_global(eye))
+			return hook.aim != null and hook.aim.heavy == jaw
+		var found: bool = await until(sighted, "jaw %d in the sights" % i, 300)
+		if found:
+			await press(runner, "use_tool")
+		runner.simulate_action_release("lock_on")
+		if not found or i == 0 and not await until(func() -> bool:
+				return hook.state == Grapple.State.HANGING, "the first jaw hooked", 200):
+			return false
+	return await until(func() -> bool: return trial.done("chain"), "both on the move", 200) \
+			and await until(func() -> bool: return room._met, "the jaws together", 500)
+
+
 ## Hangs from the Maw's ring between blasts and pulls a plug, as often as it takes for two.
 func pull_plugs() -> bool:
 	var nest: Nest = trial.spaces["nest"] as Nest

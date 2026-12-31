@@ -433,6 +433,7 @@ func _plug(i: int) -> void:
 	var shine: OmniLight3D = lamp(HOOKS[i] + Vector3(0, 0.3, 2.0), Color("ffd08a"), 2.6, 1.3)
 	shine.reparent.call_deferred(plug)
 	plug.refused.connect(_shudder.bind(plug, view))
+	plug.started.connect(_scrape.bind(plug))
 	plugs.append(plug)
 	if done("sluice%d" % i):
 		_lay(plug)
@@ -824,6 +825,15 @@ func _look_down(at: Vector3, delta: float) -> void:
 func hooked(caught: HookCatch) -> void:
 	if caught.kind != HookCatch.Kind.HEAVE and caught.heavy in plugs and not caught.heavy.grooves.is_empty():
 		_shudder(caught.heavy, caught.heavy.get_child(-1) as Node3D)
+
+
+# Stone on stone, until it falls free.
+func _scrape(plug: HeavyBlock) -> void:
+	var voice: AudioStreamPlayer3D = say(&"stone_drags", plug.position, 2.0, 1.1)
+	var hush: Tween = voice.create_tween()
+	hush.tween_interval(0.7)
+	hush.tween_property(voice, "volume_db", -50.0, 0.2)
+	hush.tween_callback(voice.queue_free)
 
 
 # Out comes a plug, with the water behind it.

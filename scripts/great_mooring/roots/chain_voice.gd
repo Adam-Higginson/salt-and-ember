@@ -24,6 +24,8 @@ var is_hushed: bool = false
 
 var _bed: AudioStreamPlayer3D
 var _fade: Tween
+# Both jaws on their runners, for as long as they take.
+var _grind: AudioStreamPlayer3D
 
 @onready var _run: AudioStream = Takes.clip(RUN, LINKS)
 @onready var _groan: AudioStream = Takes.clip(GROAN, CREAK)
@@ -59,10 +61,13 @@ func catch_tooth(at: Vector3) -> void:
 
 func close_jaws() -> void:
 	_play(_groan, -7.0, 1.12)
+	_grind = _play(Sounds.clip(&"stone_drags"), -1.0, 0.78)
 
 
 ## Shut. Then nothing at all, the water included.
 func slam() -> void:
+	if is_instance_valid(_grind):
+		_grind.queue_free()
 	_play(Sounds.clip(&"jaws_slam"), 9.0, 0.95)
 	_play(IRON_LOW, 0.0, 0.48)
 	_play(TIMBER, -3.0, 0.5)
@@ -106,7 +111,7 @@ func _ease_bed(db: float, seconds: float) -> void:
 
 
 func _play(stream: AudioStream, db: float, pitch: float, at: Vector3 = global_position,
-		from: float = 0.0, near: float = 9.0) -> void:
+		from: float = 0.0, near: float = 9.0) -> AudioStreamPlayer3D:
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	voice.stream = stream
 	voice.unit_size = near
@@ -119,3 +124,4 @@ func _play(stream: AudioStream, db: float, pitch: float, at: Vector3 = global_po
 	voice.global_position = at
 	voice.finished.connect(voice.queue_free)
 	voice.play(from)
+	return voice

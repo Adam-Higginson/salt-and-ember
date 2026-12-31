@@ -44,6 +44,7 @@ const CLIPS: Dictionary[StringName, String] = {
 	&"Hook_Stop": "res://assets/placeholder/anims/hook/Hook_Stop.glb",
 	&"Hook_Hang": "res://assets/placeholder/anims/hook/Hook_Hang.glb",
 	&"Hook_Climb": "res://assets/placeholder/anims/hook/Hook_Climb.glb",
+	&"Hook_Brace": "res://assets/placeholder/anims/hook/Hook_Brace.glb",
 	&"Hook_Kick": "res://assets/placeholder/anims/hook/Hook_Kick.glb",
 	&"Hook_Kick_L": "res://assets/placeholder/anims/hook/Hook_Kick_L.glb",
 	&"Hook_Grip": "res://assets/placeholder/anims/hook/Hook_Grip.glb",
@@ -170,6 +171,8 @@ var _clip: StringName = &""
 var _reselect: int = -1
 # Where the hook bit the heavy thing, in its own space.
 var _grip: Vector3 = Vector3.ZERO
+## And where the first hook has the other one of a pair.
+var _hold_grip: Vector3 = Vector3.ZERO
 # Whether the loose thing has come away yet.
 var _yanked: bool = false
 var _reselect_in: int = 0
@@ -392,7 +395,7 @@ func fire_at(caught: HookCatch) -> bool:
 		return false
 	_fired = true
 	_caught = caught
-	_firing = _next_gun()
+	_firing = _gun_for(caught)
 	var gun: HookLauncher = _guns[_firing]
 	_hauling = caught.kind in [HookCatch.Kind.LAND, HookCatch.Kind.HANG,
 			HookCatch.Kind.LINE, HookCatch.Kind.HEAVE, HookCatch.Kind.TUG]
@@ -401,7 +404,8 @@ func fire_at(caught: HookCatch) -> bool:
 	gun.quick = hook_speed * rate
 	gun.slow = hook_tires * rate
 	gun.fire(gun.muzzle() if gun.visible else _hand())
-	player.face_towards(caught.point)
+	if not _is_planted():
+		player.face_towards(caught.point)
 	player.camera_rig.shake(0.05, player.camera_rig.camera.global_basis.z)
 	if _pose != null:
 		_pose.recoil(_firing == 1)
@@ -445,6 +449,24 @@ func _next_gun() -> int:
 			or _guns[1].mode != HookLauncher.Mode.HOME else 1
 
 
+# One of a pair is taken by the hand on its own side, or the chains would cross.
+func _gun_for(caught: HookCatch) -> int:
+	if _hanging or caught.heavy == null or caught.heavy.pair == null:
+		return _next_gun()
+	var across: Vector3 = caught.heavy.pair.global_position - caught.heavy.global_position
+	var right: Vector3 = (_between(caught.heavy) - player.global_position).cross(Vector3.UP)
+	return 1 if across.dot(right) > 0.0 else 0
+
+
+func _between(heavy: HeavyBlock) -> Vector3:
+	return (heavy.global_position + heavy.pair.global_position) * 0.5
+
+
+## Whether they're stood holding one of a pair.
+func _is_planted() -> bool:
+	return _hanging and _anchor.heavy != null
+
+
 # Both hooks let go of whatever they had.
 func _let_go(quiet_seconds: float = 0.0) -> void:
 	for gun: HookLauncher in _guns:
@@ -462,7 +484,7 @@ func _wind_back() -> void:
 
 func _find() -> HookCatch:
 	var found: HookCatch = _finder.find(player.camera_rig.camera.global_transform)
-	if _hanging and found.heavy != null:
+	if found.heavy != null and (_hanging or found.heavy.pair != null):
 		found.kind = HookCatch.Kind.HEAVE
 	return found
 
@@ -597,6 +619,11 @@ func _take_fish() -> void:
 
 # You're held where you are, so it's the other thing that has to come.
 func _take_heavy() -> void:
+	if not _hanging and _caught.heavy.pair != null:
+		if player.is_on_floor() and _caught.heavy.next_stop(player.global_position) >= 0:
+			_stand_fast()
+			return
+		_caught.heavy.refused.emit()
 	# Nobody can drag the thing they are hanging from.
 	if not _hanging or _anchor.heavy == _caught.heavy \
 			or not _caught.heavy.haul_towards(player.global_position):
@@ -604,6 +631,8 @@ func _take_heavy() -> void:
 		player.camera_rig.shake(0.05, (_caught.point - _hand()).normalized())
 		_wind_back()
 		return
+	if _is_pair():
+		_anchor.heavy.haul_towards(player.global_position)
 	_guns[_firing].hold(_caught.point, true)
 	_grip = _caught.heavy.to_local(_caught.point)
 	_sound(_taut, _hand(), 0.8)
@@ -612,15 +641,46 @@ func _take_heavy() -> void:
 	_enter(State.HEAVING)
 
 
+# One of a pair has the hook, and nothing gives until the other has one too.
+func _stand_fast() -> void:
+	player.reset_motion()
+	_controls = player.take_controls()
+	player.set_physics_process(false)
+	_was_at = player.global_position
+	_flying = false
+	_held = true
+	_hanging = true
+	_anchor = _caught
+	_hold_grip = _caught.heavy.to_local(_caught.point)
+	_holding = _firing
+	_guns[_firing].hold(_caught.point, true)
+	_sound(_taut, _hand(), 0.8)
+	player.camera_rig.shake(0.06, (_caught.point - _hand()).normalized())
+	player.face_towards(_between(_caught.heavy))
+	_play(&"Hook_Brace", &"loop")
+	_enter(State.HANGING)
+
+
+# Whether there is a hook in each of two that belong together.
+func _is_pair() -> bool:
+	return _anchor != null and _anchor.heavy != null and _anchor.heavy.pair == _caught.heavy
+
+
 func _heave(_delta: float) -> void:
 	if not is_instance_valid(_caught.heavy):
 		_wind_back()
 		return
 	_guns[_firing].tip = _caught.heavy.to_global(_grip)
 	_guns[_firing].strain(0.7)
+	if _is_pair():
+		_guns[_holding].tip = _anchor.heavy.to_global(_hold_grip)
+		_guns[_holding].strain(0.7)
 	if not _caught.heavy.is_moving():
 		_sound(STOP_SOUND, _guns[_firing].tip, 0.6)
 		player.camera_rig.shake(0.08, Vector3.DOWN)
+		if _is_pair():
+			release(0.0)
+			return
 		_wind_back()
 
 
@@ -814,6 +874,8 @@ func _ride() -> void:
 func _hang(delta: float) -> void:
 	if _clip == &"Hook_Stop" and _time > _character.clip_length(&"Hook_Stop"):
 		_play(&"Hook_Hang", &"loop")
+	if _is_planted():
+		return
 	if is_aiming():
 		if _caught.is_slim:
 			_swing_round(delta)
@@ -850,7 +912,9 @@ func _leap() -> void:
 		State.PULLING:
 			release(keep, lift)
 		State.HANGING:
-			if _caught.has_top and stick.dot(_caught.out) < 0.3:
+			if _is_planted():
+				release(0.0)
+			elif _caught.has_top and stick.dot(_caught.out) < 0.3:
 				_start_climb()
 			else:
 				var away: Vector3 = stick if stick.length() > 0.2 else _caught.out
@@ -1092,6 +1156,9 @@ func _strike_pose(delta: float) -> void:
 		if not _character.hands_placed.is_connected(_place_guns):
 			_character.hands_placed.connect(_place_guns)
 	var raised: bool = is_aiming() or state in [State.OUT, State.HEAVING, State.TUGGING]
+	if state == State.HEAVING and _is_planted():
+		# Both arms are out along their own chains already.
+		raised = false
 	_pose.amount = move_toward(_pose.amount, 1.0 if raised else 0.0, delta * 9.0)
 	var still: bool = player.travel.length() < 0.2 and not _hanging and player.is_on_floor()
 	_pose.braced = move_toward(_pose.braced, 1.0 if still else 0.0, delta * 6.0)

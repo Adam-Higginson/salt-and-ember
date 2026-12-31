@@ -87,15 +87,16 @@ the well down. From then on the lower levels are kept dry by the wheel.
    anybody who hangs too long and knocks them off, which costs nothing but the climb. With both plugs out
    it runs dry, its eyes close and its teeth lift. Or leave it the bait.
 9. **Chain chamber.** Alone, with the chain. The hoist's call lever is beside the shaft: it goes up and
-   comes down with Clem, who was left at the top. Wind the collar up three turns together. Clem holds one
-   jaw lever and looks at the other, across a gap. A gold ring hangs beside it, like every ring before:
-   the clawshot carries you over and you pull the lever by hand. A second gold ring hangs over the near
-   side, in plain view from the far ledge and always live, so you can cross back at any time.
+   comes down with Clem, who was left at the top. Wind the collar up two turns. Clem runs over and takes
+   the capstan, and the rings on the two great jaws turn from cold iron to gold, one either side of the
+   chain. Hook one from the edge and it holds you where you stand. Hook the other with the free hand and
+   you are hauling both at once, while Clem heaves the last turn. Nothing is timed, and letting go only
+   means hooking it again. Before the collar is up a jaw only shudders.
    The jaws shut, there is a hush, and the summit answers.
 10. **Up.** The hoist rises into the hall, now lit and running. Out by the shutter to the fall.
 
 New ideas, one to a room: the shutter, the held brake, the clawshot, the moving cradle, the heavy stone, the jets. The
-chamber uses the brake and the clawshot together and adds nothing new.
+chamber puts the clawshot, the heavy pull and working with Clem together and adds nothing new.
 
 ## If you stop or slip
 

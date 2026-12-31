@@ -13,11 +13,14 @@ const RIGHT: Vector3 = Vector3(3.5, 0, 3)
 const WINCH: Vector3 = Vector3(0, 0, 2.8)
 ## The gap in the floor, and the rings that carry you over it and back.
 const GAP: Vector2 = Vector2(-9, -4)
-const FAR_RING: Vector3 = Vector3(-11.7, 2.7, 6)
-const FAR_FOOT: Vector3 = Vector3(-10.4, 0, 6)
-const NEAR_RING: Vector3 = Vector3(-2.2, 2.7, 7.5)
-const NEAR_FOOT: Vector3 = Vector3(-2.9, 0, 7.5)
 const STEPS: int = 3
+## The last of them is for Clem, while you pull.
+const YOURS: int = STEPS - 1
+## Where Clem may wait beside it, and for how long they try to get there.
+const CLEM_WAITS: Array[Vector3] = [Vector3(1.5, 0, 3.9), Vector3(1.9, 0, 1.5)]
+const TRIES_FOR: float = 5.0
+## The ring on each jaw, from its middle, as if it were the right-hand one.
+const EYE: Vector3 = Vector3(-1.75, 0.0, 3.55)
 ## How high the capstan stands, for a child to push at chest height.
 const CAPSTAN: float = 1.1
 ## The carved drum, as tall as puts the bars at its head, and how it is turned under them. It
@@ -49,12 +52,16 @@ const CALLS: float = 11.0
 const WARMED: float = 0.75
 
 var _chain: Node3D
-var _jaws: Array[Node3D] = []
-var _handles: Array[Node3D] = []
+var _jaws: Array[HeavyBlock] = []
+var _eyes: Array[OmniLight3D] = []
+var _bands: Array[MeshInstance3D] = []
+## Whether both have met and what follows has begun.
+var _met: bool = false
 var _height: int = 0
 var _turn: Tween
 ## Clem has the right lever: 1 on the way, 2 holding it.
 var _clem_hold: int = 0
+var _clem_tries: float = 0.0
 ## The first look up the chain comes once, on walking in. A save made here has had it.
 var has_looked: bool = false
 var _capstan: Node3D
@@ -144,20 +151,15 @@ func build() -> void:
 	barrier(Vector3(-12.4, 5, DEPTH * 0.5), Vector3(1, 12, DEPTH + 1))
 	# The root passage comes in at the end of the right wall.
 	barrier(Vector3(12.4, 5, 6.7), Vector3(1, 12, 14.4))
-	add_child(GoldRing.make(FAR_RING, FAR_FOOT, Vector3.RIGHT, 4.0, true))
-	add_child(GoldRing.make(NEAR_RING, NEAR_FOOT, Vector3.LEFT, 4.0, true))
-	for ring: Vector3 in [FAR_RING, NEAR_RING]:
-		var foot: Vector3 = Vector3(ring.x + signf(ring.x + 5) * 0.35, 0, ring.z)
-		barrier(foot + Vector3.UP * 1.75, Vector3(0.3, 3.5, 0.3))
-		if not fit(MODEL_OAK, foot + Vector3.UP * 1.75, Vector3(0.44, 3.6, 0.44)):
-			block(foot + Vector3.UP * 1.75, Vector3(0.3, 3.5, 0.3), OAK)
 	barrier(Vector3(0, 5, DEPTH + 0.4), Vector3(26, 12, 1))
-	barrier(Vector3(0, 5, -0.4), Vector3(26, 12, 0.3))
+	# Low enough to fire over.
+	barrier(Vector3(0, 0.1, -0.4), Vector3(26, 2.2, 0.3))
 	for i: int in 2:
 		var side: float = -1 if i == 0 else 1
+		var runner: HeavyBlock = _runner(side)
 		var jaw: Node3D = Node3D.new()
-		add_child(jaw)
-		jaw.position = Vector3(OPEN * side, GRIP, CHAIN.z)
+		runner.add_child(jaw)
+		jaw.name = "Art"
 		jaw.scale = Vector3.ONE * JAW
 		_jaw_casting(jaw, side)
 		# A cold edge along the teeth, so the open mouth reads across the water.
@@ -167,8 +169,10 @@ func build() -> void:
 		edge.omni_range = 5.5
 		edge.position = Vector3(-side * 3.4, 1.7, 2.4)
 		jaw.add_child(edge)
-		_jaws.append(jaw)
-		_lever(LEFT if i == 0 else RIGHT, side)
+		_jaws.append(runner)
+		_lamp_post(LEFT if i == 0 else RIGHT, side)
+	_jaws[0].pair = _jaws[1]
+	_jaws[1].pair = _jaws[0]
 	_windlass()
 	_shaft_rock()
 	_roof_break()
@@ -304,8 +308,41 @@ func _parapet() -> void:
 			block(at, Vector3(1.8, height, 0.62), DARK, turn)
 
 
-func _lever(at: Vector3, side: float) -> void:
-	_handles.append(lever(at, Basis.IDENTITY, PATINA))
+# What each jaw runs on, with the ring that a hook takes it by.
+func _runner(side: float) -> HeavyBlock:
+	var block_of_it: HeavyBlock = HeavyBlock.new()
+	block_of_it.name = "Jaw%s" % ("Left" if side < 0 else "Right")
+	block_of_it.stops = [Vector3(OPEN * side, GRIP, CHAIN.z), Vector3(SHUT * side, GRIP, CHAIN.z)]
+	block_of_it.pace = 1.9
+	var eye: Vector3 = EYE * Vector3(side, 1, 1)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(2.4, 2.4, 0.5)
+	shape.shape = box
+	shape.position = eye
+	block_of_it.add_child(shape)
+	add_child(block_of_it)
+	drum(eye + Vector3(0, 0.62, -0.16), 0.2, 0.3, IRON, Vector3.BACK, block_of_it)
+	_bands.append(hoop(eye, 0.62, 0.17, GoldRing.COLD, Vector3.BACK, block_of_it))
+	var light: OmniLight3D = lamp(block_of_it.position + eye + Vector3.BACK * 0.8, Color("ffd488"), 4.5, 2.2)
+	light.reparent.call_deferred(block_of_it)
+	light.hide()
+	_eyes.append(light)
+	block_of_it.refused.connect(_rattle.bind(block_of_it))
+	return block_of_it
+
+
+# A gold ring is one that will come. Until the collar is up they are cold iron.
+func _free_jaws(free: bool) -> void:
+	for i: int in 2:
+		_jaws[i].grooves.clear()
+		if free:
+			_jaws[i].grooves.append(Vector2i(0, 1))
+		_eyes[i].visible = free
+		_bands[i].material_override = Finish.surface(GoldRing.GOLD if free else GoldRing.COLD, false)
+
+
+func _lamp_post(at: Vector3, side: float) -> void:
 	pile(at + Vector3(side * 0.9, 0.61, -2), Vector3(0.29, 1.23, 0.29))
 	_lamp(at + Vector3(side * 0.9, 1.64, -2), 8)
 
@@ -388,7 +425,7 @@ func arrived() -> void:
 	if _clem_hold > 0 and not done("chain") and not hands_of(clem).is_busy():
 		# Clem came away with the player, so the lever has to be taken again.
 		_clem_hold = 0
-		_handles[1].rotation.x = -HandsOn.SWING
+		_free_jaws(false)
 	if has_looked or done("clem_back"):
 		return
 	has_looked = true
@@ -460,10 +497,13 @@ func tick(delta: float) -> void:
 	if not near(WINCH):
 		_queued_turn = false
 	if done("chain"):
+		if not _met:
+			_watch_them_come(delta)
+		if not _met and _is_home():
+			_met = true
+			_seat_jaws(true)
 		return
-	if _height < STEPS:
-		if use(LEFT + Vector3.BACK * 0.6, "Pull"):
-			_rattle()
+	if _height < YOURS:
 		_wind()
 		if _needs_two and not hands_of(player).is_busy():
 			_needs_two = false
@@ -472,28 +512,60 @@ func tick(delta: float) -> void:
 		return
 	if _clem_hold == 0 and not _is_hauling():
 		_clem_hold = 1
-		send_clem([to_global(RIGHT + Vector3.BACK * HandsOn.STAND)], 4.2)
-	elif _clem_hold == 1 and clem_got_there(to_global(RIGHT)):
+		_clem_tries = TRIES_FOR
+		var free: int = 0 if here().distance_to(CLEM_WAITS[0]) > 1.7 else 1
+		send_clem([to_global(CLEM_WAITS[free])], 4.2)
+	elif _clem_hold == 1 and _is_clem_there(delta):
 		_clem_hold = 2
-		# Held until the player's own lever is right over.
-		pull_lever(clem, _handles[1], knock.bind(Grapple.MISS_SOUND, RIGHT, 0.0, 0.7), Callable(),
-				func() -> bool: return _handles[0].rotation.x < HandsOn.SWING - 0.06)
-		if not hands_of(clem).is_busy():
-			clem.face_towards(to_global(LEFT))
+		_free_jaws(true)
 		_show_hold()
-	if use(LEFT + Vector3.BACK * 0.6, "Pull"):
-		if _clem_hold < 2:
-			_rattle()
-			return
+	if _jaws[0].is_moving():
+		# Kept from the pull itself, so leaving in the middle of it loses nothing.
 		mark("chain")
-		pull_lever(player, _handles[0], _seat_jaws.bind(true))
+		_voice.close_jaws()
+		player.face_towards(to_global(CHAIN))
+		_clem_turns()
 
 
-# Clem has the one, and that leaves the other, across the gap.
+# Round behind whoever is pulling, with a jaw on either hand and the chain between.
+func _watch_them_come(delta: float) -> void:
+	var rig: CameraRig = player.camera_rig
+	if rig.is_steered():
+		return
+	var share: float = 1.0 - exp(-5.0 * delta)
+	rig.yaw = lerp_angle(rig.yaw, CameraRig.yaw_along(to_global(CHAIN) - player.global_position), share)
+	rig.pitch = lerpf(rig.pitch, 0.02, share)
+
+
+# There, or as near as somebody standing in the way allows.
+func _is_clem_there(delta: float) -> bool:
+	_clem_tries -= delta
+	if clem_got_there(to_global(WINCH)):
+		return true
+	if _clem_tries > 0.0:
+		return false
+	stand_clem(clem.global_position, to_global(WINCH))
+	return true
+
+
+# The jaws have met and the collar is up to them, with nobody still on a hook.
+func _is_home() -> bool:
+	return not _jaws[0].is_moving() and not _jaws[1].is_moving() and not launcher.is_busy() \
+			and _chain.position.y >= STEPS * RISE - 0.01
+
+
+# The last notch, with the other twin's hands on it.
+func _clem_turns() -> void:
+	_next_notch()
+	if not hands_of(clem).turn(_capstan, _haul, _click, func() -> bool: return false):
+		_turn_alone()
+
+
+# Clem has the capstan, and that leaves the jaws.
 func _show_hold() -> void:
 	call_out()
-	if look.at_work(player, to_global(RIGHT + Vector3(-1.5, 1.25, 2.1)), to_global(RIGHT + Vector3(0, 0.75, 0.2)), 3.8):
-		look.then(2.2, to_global(LEFT + Vector3(1.5, 1.1, 1.8)), to_global(LEFT + Vector3(0, 0.55, 0)))
+	if look.at_work(player, to_global(WINCH + Vector3(3.6, 1.5, 3.4)), to_global(WINCH + Vector3(0.5, 0.8, 0.4)), 4.2):
+		look.then(1.7, to_global(Vector3(0, 3.4, 5.6)), to_global(Vector3(0, 2.3, CHAIN.z)))
 
 
 # Both of them and what they have woken: Clem close to, and you across the gap with the lantern.
@@ -541,15 +613,12 @@ func _call_home(delta: float) -> void:
 			hail(player.global_position)
 
 
-# The jaws won't come until the collar is up and the other lever is held.
-func _rattle() -> void:
-	var clunk: Callable = knock.bind(Grapple.MISS_SOUND, LEFT, -4.0, 1.3)
-	if hands_of(player).tug(_handles[0], clunk):
-		return
-	var shake: Tween = create_tween()
-	for turn: float in [-0.37, -0.57, -0.45, -HandsOn.SWING]:
-		shake.tween_property(_handles[0], "rotation:x", turn, 0.06)
-	clunk.call()
+# The jaws won't come until the collar is up and Clem has the capstan.
+func _rattle(jaw: HeavyBlock) -> void:
+	knock(Grapple.MISS_SOUND, jaw.position, 1.0, 0.7)
+	var gives: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	for share: float in [0.07, -0.02, 0.0]:
+		gives.tween_property(jaw.get_node(^"Art"), "position:x", -signf(jaw.position.x) * share, 0.07)
 
 
 func _wind() -> void:
@@ -579,6 +648,11 @@ func _wind() -> void:
 	_next_notch()
 	if hands_of(player).turn(_capstan, _haul, _click, _turns_again):
 		return
+	_turn_alone()
+
+
+# With no hands on it.
+func _turn_alone() -> void:
 	_start_haul()
 	_turn = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	_turn.tween_property(_chain, "position:y", _height * RISE, 0.55)
@@ -593,12 +667,12 @@ func _is_hauling() -> bool:
 func _next_notch() -> void:
 	_queued_turn = false
 	_height += 1
-	_turning = _height < STEPS
+	_turning = _height < YOURS
 
 
 # Asked at the end of each notch, with the hands still on the post.
 func _turns_again() -> bool:
-	if _height >= STEPS or not _queued_turn and not _turning:
+	if _height >= YOURS or not _queued_turn and not _turning:
 		return false
 	_next_notch()
 	return true
@@ -691,23 +765,17 @@ func _dim_shaft() -> void:
 
 func _seat_jaws(animate: bool) -> void:
 	for i: int in 2:
-		if not animate:
-			_handles[i].rotation.x = HandsOn.SWING
-		var end: float = -SHUT if i == 0 else SHUT
-		if animate:
-			create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN) \
-					.tween_property(_jaws[i], "position:x", end, 0.5)
-		else:
-			_jaws[i].position.x = end
+		_jaws[i].at_stop = 1
+		_jaws[i].position = _jaws[i].stops[1]
+	_free_jaws(false)
+	_met = true
 	if not animate:
 		return
-	_voice.close_jaws()
 	# From the pull itself, so the jaws, the hush and the lanterns are one held sight.
-	if look.hold(player, _answer, 0.5 + HUSH + _wake_time() + 1.2):
+	if look.hold(player, _answer, HUSH + _wake_time() + 1.2):
 		# Long enough that nobody walks out before the first lanterns catch.
 		look.keep(HUSH + 2.5)
 	var tug: Tween = create_tween()
-	tug.tween_interval(0.5)
 	tug.tween_callback(_jaw_contact)
 	tug.tween_interval(HUSH)
 	tug.tween_callback(_pull_from_below)

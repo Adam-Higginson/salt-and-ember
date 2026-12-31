@@ -216,20 +216,11 @@ func _out_again() -> bool:
 	await _stop_here()
 	if not await go_to([in_space("chamber", Chamber.WINCH + Vector3(0.6, 0, 1.2))], "the windlass", 0.4):
 		return false
-	for i: int in 3:
+	for i: int in Chamber.YOURS:
 		if not await use("Turn"):
 			return false
 		await physics_ticks(runner, 60)
-	if not await go_to([in_space("chamber", Vector3(-3, 0, 6))], "the gap", 0.4):
-		return false
-	if not await hook_ring(func() -> Vector3: return in_space("chamber", Chamber.FAR_RING), "the far ring"):
-		return false
-	if not await go_to([in_space("chamber", Chamber.LEFT + Vector3.BACK * 1.2)], "the far lever", 0.4):
-		return false
-	if not await until(func() -> bool: return (trial.spaces["chamber"] as Chamber)._clem_hold == 2,
-			"Clem on the lever"):
-		return false
-	if not await use("Pull"):
+	if not await close_jaws():
 		return false
 	assert_bool(trial.done("chain")).is_true()
 	await physics_ticks(runner, 200)
@@ -238,10 +229,6 @@ func _out_again() -> bool:
 	if quits:
 		await _stop_here()
 		return await _up_and_out()
-	if not await go_to([in_space("chamber", Vector3(-10, 0, 7.4))], "the way back", 0.4):
-		return false
-	if not await hook_ring(func() -> Vector3: return in_space("chamber", Chamber.NEAR_RING), "the near ring"):
-		return false
 	return await _up_and_out()
 
 

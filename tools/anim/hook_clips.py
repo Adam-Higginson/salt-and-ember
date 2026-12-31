@@ -11,6 +11,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mathutils import Vector  # noqa: E402
+
 import grave_clips as G  # noqa: E402
 import overlap  # noqa: E402
 
@@ -75,8 +77,33 @@ HANG = dict(ra=(-0.10, -0.50, 0.80), rf=(0.14, -0.60, 0.76), rh=(0.12, -0.60, 0.
             rt=(-0.08, 0.02, -1), rs=(-0.04, 0.34, -0.94), ro=(-0.05, -0.1, -0.99),
             bend=2, twist=6, lean=5, nod=-14, turn=0, loll=0, tip=0, hips=(0, 0, 0))
 
+
+def planted(pose):
+    """Stood on the floor: the left foot out in front, its heel dug in, the right one behind."""
+    pose = dict(G.REST, **pose)
+    pose = overlap.stand(pose, "l", Vector((0.21, -0.29, 0.062)), Vector((0.42, -0.86, -0.56)).normalized())
+    return overlap.stand(pose, "r", Vector((-0.23, 0.17, 0.085)), Vector((-0.62, -0.62, -0.42)).normalized())
+
+
+# A hook in something heavy on either side, and "it will come if I don't let go": sat back
+# against the two chains, an arm out along each. The feet stay down throughout.
+BRACE = dict(la=(0.60, -0.78, 0.02), lf=(0.50, -0.85, 0.14), lh=(0.52, -0.84, 0.12),
+             ra=(-0.70, -0.68, -0.10), rf=(-0.56, -0.81, 0.18), rh=(-0.60, -0.78, 0.14),
+             bend=6, twist=5, lean=-2, nod=4, turn=-4, loll=2, roll=0, tip=-15,
+             hips=(-0.02, 0.10, -0.18))
+# The elbows come in and the back opens as it gives, the left a little before the right.
+GIVES = dict(BRACE, la=(0.72, -0.62, -0.30), lf=(0.40, -0.86, 0.32), lh=(0.46, -0.86, 0.20),
+             ra=(-0.76, -0.56, -0.28), rf=(-0.50, -0.80, 0.34), rh=(-0.56, -0.79, 0.24),
+             bend=-3, twist=-4, lean=3, nod=12, turn=3, loll=-3, tip=-21, hips=(0.02, 0.15, -0.215))
+# And it takes some back.
+DRAWN = dict(BRACE, la=(0.57, -0.81, 0.06), ra=(-0.66, -0.74, -0.02), bend=13, twist=8, nod=-3,
+             tip=-11, hips=(-0.03, 0.07, -0.17))
+
 G.CLIPS.clear()
 G.CLIPS.update({
+    # Both hands at work, so it has no other side.
+    "Hook_Brace": (True, [(frame, planted(pose)) for frame, pose in (
+        (0, BRACE), (13, GIVES), (20, dict(GIVES, bend=-1, nod=10)), (32, DRAWN), (44, BRACE))]),
     # Not a movement: from aiming steeply down to steeply up, for the game to hold it at the
     # angle you're looking (60 degrees below level at the start, 60 above at the end).
     "Hook_Aim": (False, [(int((up + 60) / 3), aim(up)) for up in (-60, -30, 0, 30, 60)]),
@@ -160,10 +187,11 @@ def mirrored(change):
 
 
 # Up over the edge he gets one foot on the top, then the other, and stands on them.
-FEET = {"Hook_Climb": {"l": [(0, None), (9, None), (14, 22)], "r": [(0, None), (14, None), (20, 22)]}}
+FEET = {"Hook_Brace": {"l": [(0, 0)], "r": [(0, 0)]},
+        "Hook_Climb": {"l": [(0, None), (9, None), (14, 22)], "r": [(0, None), (14, None), (20, 22)]}}
 
 # Aiming and the kick are laid over whatever the body is doing, so they keep their keys.
-for clip in ("Hook_Yank", "Hook_Stop", "Hook_Hang", "Hook_Climb"):
+for clip in ("Hook_Yank", "Hook_Stop", "Hook_Hang", "Hook_Climb", "Hook_Brace"):
     loops, keys = G.CLIPS[clip]
     G.CLIPS[clip] = (loops, overlap.settle(keys, loops, FEET.get(clip), overlap.PULLED))
     G.SETTLED |= {clip, clip + "_L"}

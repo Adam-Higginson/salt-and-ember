@@ -5,7 +5,11 @@ extends AnimatableBody3D
 ##
 ## It runs in grooves, from one of its [member stops] to the next, so it can always be
 ## dragged back again and can never be stuck.
+##
+## Two of them can be a pair, one either side of you. Then the hook in the first holds you where
+## you stand, and the hook in the second draws both together.
 
+signal started
 signal settled(stop: int)
 signal refused
 
@@ -17,6 +21,8 @@ const TOWARDS: float = 0.5
 ## Which stops a groove joins, as pairs.
 @export var grooves: Array[Vector2i] = []
 @export var pace: float = 2.6
+## The other one of a pair, or null.
+@export var pair: HeavyBlock = null
 
 ## The stop it's at, or on its way to.
 var at_stop: int = 0
@@ -43,6 +49,7 @@ func haul_towards(puller: Vector3) -> bool:
 		refused.emit()
 		return false
 	at_stop = next
+	started.emit()
 	return true
 
 
