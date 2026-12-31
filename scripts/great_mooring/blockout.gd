@@ -45,6 +45,10 @@ const MODEL_ANCHOR: String = "res://assets/third_party/tripo/mooring_anchor/anch
 const MODEL_CLASP: String = "res://assets/third_party/tripo/mooring_clasp/clasp.glb"
 const MODEL_BLOCK: String = "res://assets/third_party/tripo/mooring_block/block.glb"
 const MODEL_PLUG: String = "res://assets/third_party/tripo/mooring_plug/plug.glb"
+const MODEL_RIB: String = "res://assets/third_party/tripo/mooring_arch/arch.glb"
+const MODEL_RIB_OLD: String = "res://assets/third_party/tripo/mooring_broken/broken.glb"
+const MODEL_NICHE: String = "res://assets/third_party/tripo/mooring_niche/niche.glb"
+const MODEL_RUBBLE: String = "res://assets/third_party/tripo/mooring_rubble/rubble.glb"
 const MODEL_BARREL: String = "res://assets/third_party/tripo/great_mooring/barrel.glb"
 const MODEL_PLATE: String = "res://assets/third_party/tripo/great_mooring/plate.glb"
 const MODEL_BASKET: String = "res://assets/third_party/tripo/great_mooring/basket.glb"
@@ -313,13 +317,14 @@ func fit(path: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY,
 			MODEL_SLUICE_LEAF, MODEL_SLUICE_HEADER, MODEL_SLUICE_ROLLER, MODEL_SLUICE_STAND,
 			MODEL_WEIGHT, MODEL_BALLAST, MODEL_PAN, MODEL_MOSS, MODEL_CROSS_PLANK,
 			MODEL_POOL_RAIL, MODEL_POOL_GATE, MODEL_POOL_CLIFF, MODEL_SHUTTER,
-			MODEL_CAPSTAN, MODEL_ANCHOR, MODEL_CLASP, MODEL_BLOCK, MODEL_PLUG]:
+			MODEL_CAPSTAN, MODEL_ANCHOR, MODEL_CLASP, MODEL_BLOCK, MODEL_PLUG,
+			MODEL_RIB, MODEL_RIB_OLD, MODEL_NICHE, MODEL_RUBBLE]:
 		frame = Basis(Vector3.UP, -PI / 2.0)
 	var bounds: AABB = AABB()
 	var first: bool = true
 	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = child as MeshInstance3D
-		if path in [MODEL_DECK, MODEL_SLAB, MODEL_ARCH, MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF, MODEL_CROSS_PLANK]:
+		if path in [MODEL_WALL, MODEL_DECK, MODEL_SLAB, MODEL_ARCH, MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF, MODEL_CROSS_PLANK]:
 			_dampen(mesh, path)
 		var pose: Transform3D = mesh.transform
 		var ancestor: Node = mesh.get_parent()
@@ -351,6 +356,10 @@ func _dampen(mesh: MeshInstance3D, path: String) -> void:
 		if path in [MODEL_SLUICE_HEADER, MODEL_SLUICE_LEAF]:
 			wet.albedo_color = Color("8595a1")
 			wet.roughness = 0.85
+		if path == MODEL_WALL:
+			# Greener than the ribs were painted: brought round to the same violet stone.
+			wet.albedo_color = Color("c9a9c8")
+			wet.roughness = 0.82
 		if path.begins_with(MODEL_ARCH):
 			# Its paint is very blue: warmed to the rock it stands in.
 			wet.albedo_color = Color("d9a27c")

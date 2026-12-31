@@ -22,6 +22,8 @@ instance uniform float growth = 0.25;
 instance uniform float damp = 0.55;
 instance uniform float sharp = 3.0;
 instance uniform float swept = 0.0;
+// How far it is split in flat planes, each taking the light its own way.
+instance uniform float chisel = 0.7;
 // Holds rock back behind what matters more.
 instance uniform float dim = 1.0;
 // How far the rock goes to black below a high place, so that a drop looks like one.
@@ -46,6 +48,9 @@ vec3 around(sampler2D paint, vec3 p, vec3 w) {
 }
 
 void fragment() {
+	vec3 plane_of = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	plane_of *= sign(dot(plane_of, NORMAL));
+	NORMAL = normalize(mix(NORMAL, plane_of, chisel * (1.0 - COLOR.g)));
 	vec3 n = normalize(facing);
 	vec3 w = weigh(n);
 	vec3 p = vec3(world.x, -world.y, world.z) / breadth;
@@ -66,6 +71,16 @@ void fragment() {
 	paint = mix(hollow, paint, smoothstep(0.18, 0.62, open));
 	// A stroke of light along whatever faces up.
 	paint *= 1.0 + 0.32 * smoothstep(0.15, 0.8, n.y) * (1.0 - COLOR.g) * open;
+
+	// Split along its beds, dark in the crack with a worn lip under it.
+	float bed = world.y * 1.35 + (dot(far_paint, vec3(0.33)) - 0.28) * 5.0;
+	float gape = abs(fract(bed) - 0.5) * 2.0;
+	float split = smoothstep(0.9, 0.985, gape) * (1.0 - COLOR.g) * smoothstep(0.2, 0.26, value);
+	paint *= 1.0 - 0.55 * split;
+	paint *= 1.0 + 0.3 * smoothstep(0.74, 0.88, gape) * (1.0 - split) * (1.0 - COLOR.g) * open;
+	// Salt, dried white where the water has been.
+	float salt = smoothstep(0.075, 0.1, texture(stain, vec2(world.x + world.z, world.y * 0.22) * 0.31).g);
+	paint = mix(paint, vec3(0.62, 0.6, 0.62), 0.22 * salt * damp * open * (1.0 - COLOR.g));
 
 	// Water: in runs down a face, in pools on a floor.
 	float level = COLOR.g * smoothstep(0.75, 0.95, n.y);

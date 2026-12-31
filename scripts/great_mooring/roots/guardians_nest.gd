@@ -101,9 +101,12 @@ func build() -> void:
 		var across: Vector3 = door[1]
 		var wide: float = door[2]
 		var tall: float = door[3]
-		den.arch(middle - Vector3.UP * tall, across, wide, tall * 2.0)
+		var inward: Vector3 = -Vector3(signf(middle.x), 0, 0) if absf(across.z) > 0.5 \
+				else -Vector3(0, 0, signf(middle.z))
+		rib(den.into * (middle - Vector3.UP * tall + inward * 0.15), wide + 0.1, tall * 2.0 + 0.9,
+				den.into.basis * Basis.looking_at(-inward))
 	hew(den, 0.25, 0.7)
-	hew(cave("root_way"), 0.1, 0.6)
+	vaulted("root_way", Vector3.LEFT, 3, 1)
 	_stair()
 	_bars = bars(bars_at(), basis.inverse() * Basis(Vector3.UP, PI / 2), 4.4, 4.5)
 	slide_gate(_bars, BARS_UP, 0.0)

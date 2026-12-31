@@ -76,10 +76,10 @@ script = ExtResource("12")
 world = NodePath("../Air")
 keep_scene_grade = true
 haze_strength = 0.0
-far_start = 8.0
-far_end = 34.0
+far_start = 3.0
+far_end = 14.0
 far_brush = 1.8
-near_paint = 0.35
+near_paint = 0.75
 
 [node name="Player" parent="." instance=ExtResource("3")]
 position = Vector3(-12, 10.45, 35)

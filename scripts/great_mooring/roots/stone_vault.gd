@@ -18,6 +18,8 @@ const WAY_IN: Vector3 = Vector3(-7, 0, 3.7)
 ## over it.
 const STUB: Array[Vector3] = [Vector3(1.32, 0, -7.0), Vector3(2.08, 0.82, -2.0)]
 const SINKS: float = 0.09
+## Half the width of the channel it runs in.
+const RUT: float = 0.72
 ## How far it gives to somebody who pulls it from the floor, before they do.
 const GIVES: float = 0.13
 ## How the camera tips to see the floor from up on a ring.
@@ -46,15 +48,19 @@ func build() -> void:
 	rock.dim = 0.8
 	for door: Array in rock.doors:
 		var middle: Vector3 = door[0]
-		var across: Vector3 = door[1]
 		var wide: float = door[2]
 		var tall: float = door[3]
-		rock.arch(middle - Vector3.UP * tall, across, wide, tall * 2.0)
+		_portal(rock.into * middle, wide, tall)
 	hew(rock, 0.15, 0.45)
-	landing(Vector3(0, -0.5, 0), Vector3(13.4, 1, 13.4), SLATE)
+	_flags()
 	_grooves()
 	_low_wall()
+	_masonry(rock)
 	_old_works()
+	_leak()
+	rubble(Vector3(-5.6, 0, -5.9), 2.4, 0.6)
+	rubble(Vector3(6.0, 0, -1.6), 1.7, -PI / 2 + 0.3)
+	rubble(Vector3(-4.0, 0, 6.2), 1.8, PI - 0.2)
 	_plate = plate(STOPS[HOME] * Vector3(1, 0, 1))
 	_glow = lamp(STOPS[HOME] * Vector3(1, 0, 1) + Vector3.UP * 1.5, Color("ffc979"), 5.5, 1.8)
 	for i: int in 3:
@@ -65,10 +71,11 @@ func build() -> void:
 		# You hang with your back to it, so the camera can come right up against it.
 		for part: Node in hook.find_children("*", "MeshInstance3D", true, false):
 			(part as MeshInstance3D).visibility_range_begin = 1.3
-	_lamp(Vector3(-6.2, 2.4, 0.6), 8, 1.1)
-	_lamp(Vector3(-2.6, 2.6, -6.2), 7, 1.0)
-	_lamp(Vector3(6.2, 2.4, 5.6), 7, 1.0)
-	lamp(Vector3(-1, 4.7, 0), Color("5a78b8"), 13, 0.9)
+	_lamp(Vector3(-6.1, 2.4, 0.6), 6, 0.8)
+	_lamp(Vector3(6.1, 2.4, 4.4), 6, 0.7)
+	# Cold on the walls, so that what is warm is what matters.
+	for at: Vector3 in [Vector3(-4.6, 4.6, -4.4), Vector3(4.6, 4.8, 4.0), Vector3(4.8, 4.6, -4.6)]:
+		lamp(at, Color("6f7fd0"), 8.5, 1.5)
 	# On the stone, whichever way you come at it.
 	lamp(Vector3(-1.9, 3.4, -1.9), Color("ffcf94"), 5.5, 1.5)
 	_build_stone()
@@ -81,20 +88,124 @@ func to_island(at: Vector3) -> Vector3:
 	return transform * at
 
 
-# Worn into the floor, with bright brass let in along both edges as in the sluice room.
+# Flags of every width, laid in courses, some sunk and some lifted a finger, green between.
+func _flags() -> void:
+	barrier(Vector3(0, -0.5, 0), Vector3(13.4, 1, 13.4))
+	block(Vector3(0, -0.545, 0), Vector3(13.4, 0.91, 13.4), DARK)
+	var rows: int = 9
+	var deep: float = 13.6 / rows
+	for row: int in rows:
+		var x: float = -6.8
+		var i: int = 0
+		while x < 6.75:
+			var wide: float = minf(1.75 + 0.55 * sin(row * 5.3 + i * 2.9), 6.8 - x)
+			if 6.8 - x - wide < 0.7:
+				wide = 6.8 - x
+			var at: Vector3 = Vector3(x + wide * 0.5, -0.085 + 0.012 * sin(row * 3.1 + i * 7.7), deep * (row + 0.5) - 6.8)
+			var tip: Basis = Basis(Vector3.BACK, 0.007 * sin(row * 2.2 + i * 4.3))
+			if not fit(MODEL_SLAB, at, Vector3(wide - 0.05, 0.19, deep - 0.05),
+					tip * Basis(Vector3.UP, PI * ((row + i) % 2))):
+				block(at, Vector3(wide - 0.05, 0.19, deep - 0.05), SLATE, tip)
+			x += wide
+			i += 1
+
+
+# A channel worn into the floor between kerb stones, edged with brass. Some of each has gone.
 func _grooves() -> void:
+	var beds: Array[Rect2] = []
 	for i: int in STOPS.size() - 1:
-		var from: Vector3 = STOPS[i] * Vector3(1, 0, 1)
-		var to: Vector3 = STOPS[i + 1] * Vector3(1, 0, 1)
-		var way: Vector3 = (to - from).normalized()
-		var side: Vector3 = way.cross(Vector3.UP)
-		var ends: float = 0.31
-		for s: float in [-1.0, 1.0]:
-			var a: Vector3 = from - way * ends + side * s * 0.62
-			var b: Vector3 = to + way * ends + side * s * 0.62
-			var long: Vector3 = (b - a).abs()
-			block((a + b) * 0.5 + Vector3.UP * 0.012, Vector3(maxf(long.x, 0.3), 0.024, maxf(long.z, 0.3)), DARK)
-			block((a + b) * 0.5 + Vector3.UP * 0.02, Vector3(maxf(long.x, 0.1), 0.03, maxf(long.z, 0.1)), GOLD)
+		var a: Vector2 = Vector2(STOPS[i].x, STOPS[i].z)
+		var b: Vector2 = Vector2(STOPS[i + 1].x, STOPS[i + 1].z)
+		beds.append(Rect2(a, Vector2.ZERO).expand(b).grow(RUT))
+	for bed: Rect2 in beds:
+		var middle: Vector2 = bed.get_center()
+		block(Vector3(middle.x, 0.012, middle.y), Vector3(bed.size.x, 0.024, bed.size.y), SLATE)
+	for bed: Rect2 in beds:
+		var corners: Array[Vector2] = [bed.position, bed.position + Vector2(bed.size.x, 0), bed.end,
+				bed.position + Vector2(0, bed.size.y)]
+		for side: int in 4:
+			_kerb(corners[side], corners[(side + 1) % 4], beds)
+
+
+func _kerb(from: Vector2, to: Vector2, beds: Array[Rect2]) -> void:
+	var way: Vector2 = (to - from).normalized()
+	var out: Vector2 = Vector2(way.y, -way.x)
+	var axes: Basis = Basis(Vector3.UP, atan2(-way.y, way.x))
+	var count: int = maxi(1, roundi(from.distance_to(to) / 0.42))
+	var long: float = from.distance_to(to) / count
+	for i: int in count:
+		var at: Vector2 = from + way * long * (i + 0.5)
+		# Open where one channel runs into another.
+		var crosses: bool = false
+		for bed: Rect2 in beds:
+			crosses = crosses or bed.grow(-0.05).has_point(at)
+		if crosses:
+			continue
+		var worn: float = sin(at.x * 7.3 + at.y * 5.1)
+		var stone_at: Vector2 = at + out * 0.11
+		if worn > -0.82:
+			block(Vector3(stone_at.x, 0.03, stone_at.y), Vector3(long - 0.03, 0.075 + 0.02 * worn, 0.2),
+					STONE, axes * Basis(Vector3.UP, 0.05 * worn))
+		if worn < 0.7:
+			var edge: Vector2 = at - out * 0.02
+			block(Vector3(edge.x, 0.05, edge.y), Vector3(long + 0.01, 0.06, 0.05), GOLD, axes)
+
+
+# Cut stone up to above your head, course on course, and the bare rock over it.
+func _masonry(rock: Cave) -> void:
+	for turn: int in 4:
+		var axes: Basis = Basis(Vector3.UP, turn * PI / 2)
+		for i: int in 5:
+			var along: float = (i - 2) * 2.72
+			var foot: Vector3 = axes * Vector3(along, 0, -6.86)
+			if foot.distance_to(WAY_IN) < 2.6:
+				continue
+			var high: float = 3.0 + 0.5 * sin(turn * 2.3 + i * 1.9)
+			if not fit(MODEL_WALL, foot + Vector3.UP * high * 0.5, Vector3(2.76, high, 0.5), axes):
+				block(foot + Vector3.UP * high * 0.5, Vector3(2.7, high, 0.5), STONE, axes)
+			# Fallen from the top of it, with moss where they left.
+			if (turn + i) % 3 == 0:
+				moss(foot + axes.z * 0.26 + Vector3.UP * (high + 0.1), 1.9, 1.2, axes)
+			elif (turn + i) % 3 == 1:
+				rock.boulder(rock.into.affine_inverse() * (foot + axes.z * 0.42 + Vector3.UP * 0.14),
+						Vector3(0.42, 0.3, 0.3), i * 1.7)
+	# A pier behind each ring, so it is held by something.
+	for i: int in 3:
+		var axes: Basis = Basis.looking_at(-FACES[i])
+		var foot: Vector3 = HOOKS[i] * Vector3(1, 0, 1) - FACES[i] * 0.22
+		if not fit(MODEL_WALL, foot + Vector3.UP * 2.35, Vector3(1.5, 4.7, 0.6), axes):
+			block(foot + Vector3.UP * 2.35, Vector3(1.4, 4.7, 0.6), STONE, axes)
+
+
+# The same ribs as the passages have, one cracked and strapped, round the way in.
+func _portal(middle: Vector3, wide: float, tall: float) -> void:
+	var foot: Vector3 = middle - Vector3.UP * tall
+	rib(foot + Vector3(0.1, 0, 0), wide + 0.1, tall * 2.0 + 0.9, Basis(Vector3.UP, PI / 2), true)
+	rib(foot + Vector3(-0.75, 0, 0), wide + 0.1, tall * 2.0 + 0.9, Basis(Vector3.UP, -PI / 2))
+
+
+# Water has found a way in beside the wall, and daylight down the same crack.
+func _leak() -> void:
+	var foot: Vector2 = Vector2(-6.45, -2.3)
+	var trickle: Waterfall = Waterfall.new()
+	add_child(trickle)
+	trickle.build([foot, foot + Vector2(0.4, 0), foot + Vector2(0.7, 0)], 5.6, 5.55, 0.17, 71)
+	for part: Node in trickle.get_children():
+		if "Mist" in part.name:
+			(part as Node3D).visible = false
+	var pool: CylinderMesh = CylinderMesh.new()
+	pool.top_radius = 1.0
+	pool.bottom_radius = 1.0
+	pool.height = 0.02
+	pool.radial_segments = 28
+	pool.material = coating(Color("0c445b"))
+	var puddle: MeshInstance3D = MeshInstance3D.new()
+	puddle.mesh = pool
+	puddle.position = Vector3(-5.9, 0.03, -2.3)
+	puddle.scale = Vector3(0.8, 1, 1.25)
+	add_child(puddle)
+	_roof_light(Vector3(-5.6, 7.0, -5.6), Vector3(-2.4, 0, -3.2), 0.2)
+	lamp(Vector3(-3.2, 3.4, -4.4), Color("dfe4ff"), 6.0, 1.3)
 
 
 func _low_wall() -> void:
@@ -110,7 +221,7 @@ func _low_wall() -> void:
 	for i: int in 4:
 		var long: float = size.z / 4
 		block(Vector3(middle.x, STUB[1].y - 0.07, STUB[0].z + long * (i + 0.5)),
-				Vector3(size.x + 0.08, 0.16, long - 0.03), SLATE)
+				Vector3(size.x + 0.08, 0.16, long - 0.03), STONE)
 	moss(Vector3(STUB[0].x + 0.1, STUB[1].y - 0.02, -4.1), 0.9, 0.3)
 
 
@@ -124,12 +235,20 @@ func _old_works() -> void:
 	for at: Vector3 in [turn, out]:
 		drum(at, 0.34, 0.16, OLD_BRASS, Vector3.BACK)
 		drum(at, 0.12, 0.4, IRON, Vector3.BACK)
-	for corner: Vector3 in [Vector3(-6.3, 0, -6.4), Vector3(6.4, 0, -6.4), Vector3(6.4, 0, 6.4)]:
+	for corner: Vector3 in [Vector3(6.4, 0, -6.4), Vector3(6.4, 0, 6.4)]:
 		if not fit(MODEL_PILLAR, corner + Vector3.UP * 2.2, Vector3(1.5, 4.4, 1.5)):
 			block(corner + Vector3.UP * 2.2, Vector3(1.2, 4.4, 1.2), STONE)
 		barrier(corner + Vector3.UP * 2.2, Vector3(1.2, 4.4, 1.2))
+	# Timber that has held the roof up ever since.
 	for z: float in [-3.4, 3.0]:
-		block(Vector3(0, 5.35, z), Vector3(17, 0.42, 0.5), OAK)
+		_rib(Vector3(-7.2, 5.3, z), Vector3(7.2, 5.3, z), 0.5, 0.46, OAK)
+		for side: float in [-1.0, 1.0]:
+			if side < 0.0 and z > 0.0:
+				continue
+			_rib(Vector3(side * 6.35, 0, z), Vector3(side * 6.35, 5.2, z), 0.5, 0.5, OAK)
+			_rib(Vector3(side * 6.3, 3.7, z), Vector3(side * 4.7, 5.2, z), 0.3, 0.3, OAK)
+			for y: float in [0.3, 3.5]:
+				block(Vector3(side * 6.35, y, z), Vector3(0.6, 0.3, 0.6), IRON)
 
 
 func _build_stone() -> void:

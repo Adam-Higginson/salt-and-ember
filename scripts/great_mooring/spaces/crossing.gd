@@ -63,24 +63,16 @@ func build() -> void:
 	rock.dim = 0.85
 	# Floors that people cross are worn and even, not patched light and dark.
 	rock.swept = true
-	hew(cave("to_crossing"), 0.1, 0.5)
-	hew(cave("pier_way"), 0.1, 0.5)
+	vaulted("to_crossing", Vector3.RIGHT, 3, 1, 1)
+	vaulted("pier_way", Vector3.RIGHT, 4, 2, 0, false)
+	vaulted("culvert", Vector3.RIGHT, 5, 1, 0, false)
+	rubble(Vector3(20.3, -1.0, 82.75), 1.5, 0.2)
+	rubble(Vector3(14.9, -1.0, 85.3), 1.3, PI + 0.3)
 	# The hall is round and these ways are square, so stone fills the wedges between.
 	block(Vector3(18.0, 8.2, 91.5), Vector3(1.8, 6, 1.3), STONE, Basis.IDENTITY, true)
 	block(Vector3(17.9, 5.75, 88.7), Vector3(2.0, 0.47, 5), STONE, Basis.IDENTITY, true)
 	block(Vector3(17.9, 10.8, 88.7), Vector3(2.0, 0.7, 5.4), STONE)
 	block(Vector3(15.3, 8.0, 69.8), Vector3(0.8, 5.4, 1.25), STONE, Basis.IDENTITY, true)
-	var drain: Cave = cave("culvert")
-	drain.swept = true
-	var into: Transform3D = drain.into.affine_inverse()
-	for lump: Array in [[Vector3(20.6, -0.5, 82.5), Vector3(0.9, 0.95, 0.45), 0.2], [Vector3(18.7, -0.45, 85.65), Vector3(1.15, 1.0, 0.5), 0.2],
-			[Vector3(15.4, -0.4, 82.45), Vector3(0.8, 1.2, 0.45), 2.0], [Vector3(14.2, 0.2, 85.6), Vector3(0.9, 1.3, 0.5), 0.6],
-			[Vector3(19.4, 1.95, 84.4), Vector3(0.9, 0.42, 0.8), 2.6], [Vector3(16.2, 1.95, 83.5), Vector3(1.0, 0.45, 0.8), 0.9]]:
-		var lies: Vector3 = lump[0]
-		var big: Vector3 = lump[1]
-		var turned: float = lump[2]
-		drain.boulder(into * lies, big, turned, Vector2(0.12, -0.1))
-	hew(drain, 0.2, 0.22)
 	crag(rock, Vector3(22, -4.9, 69), Vector3(37, BED, 93))
 	# The near ledge juts out over the pool. The far one is a solid pier.
 	crag(rock, Vector3(22, 5.4, 85.5), Vector3(28.5, 6, 93))
@@ -102,41 +94,10 @@ func build() -> void:
 	_edges(rock)
 	_heaps(rock)
 	_trickles(rock)
-	var back: Transform3D = rock.into.affine_inverse()
-	rock.arch(back * Vector3(22.2, 6, 88.9), Vector3.BACK, 2.0, 4.3)
-	# Two stones that break the outline of the near jamb, which is seen from very close.
-	rock.boulder(back * Vector3(22.1, 7.4, 86.4), Vector3(0.95, 2.2, 0.85), 0.2, Vector2(0.05, 0.08))
-	rock.boulder(back * Vector3(22.5, 6.2, 86.3), Vector3(0.8, 0.6, 0.7), 0.6, Vector2(0.1, 0.1))
-	rock.boulder(back * Vector3(22.1, 10.2, 86.7), Vector3(0.9, 1.3, 0.9), -0.4, Vector2(-0.1, 0.1))
-	for lump: Vector4 in [Vector4(21.5, 6.5, 86.2, 0.85), Vector4(22.4, 8.5, 86.2, 0.9),
-			Vector4(21.6, 8.9, 86.1, 0.8)]:
-		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.0, 0.85, 0.95) * lump.w,
-				lump.y, Vector2(0.15, 0.12))
-	# Broken stone in the hollow at its foot and over the edge of the sill, and a ledge across it.
-	for lump: Vector4 in [Vector4(22.3, 6.1, 86.72, 0.42), Vector4(22.05, 6.06, 87.08, 0.34),
-			Vector4(21.55, 6.02, 86.78, 0.4), Vector4(21.2, 6.0, 87.1, 0.3), Vector4(22.75, 6.0, 86.5, 0.26)]:
-		rock.boulder(back * Vector3(lump.x, lump.y, lump.z), Vector3(1.15, 0.75, 0.9) * lump.w,
-				lump.x * 7.0, Vector2(0.2, 0.15))
-	# Where it has split: broken lumps, no two alike, that stand a hand's breadth out of the face.
-	for lump: Array in [[Vector3(22.72, 7.62, 86.81), Vector3(0.34, 0.27, 0.3), 0.5, Vector2(0.36, -0.3)],
-			[Vector3(22.2, 7.84, 86.78), Vector3(0.44, 0.36, 0.28), 1.7, Vector2(-0.28, 0.4)],
-			[Vector3(21.72, 7.58, 86.84), Vector3(0.26, 0.42, 0.3), 2.9, Vector2(0.3, 0.27)],
-			[Vector3(22.0, 9.0, 86.74), Vector3(0.38, 0.5, 0.28), 0.9, Vector2(-0.4, -0.26)],
-			[Vector3(21.55, 9.28, 86.8), Vector3(0.3, 0.26, 0.26), 2.1, Vector2(0.26, 0.42)]]:
-		var middle: Vector3 = lump[0]
-		var size: Vector3 = lump[1]
-		var turned: float = lump[2]
-		var tipped: Vector2 = lump[3]
-		rock.boulder(back * middle, size, turned, tipped)
-	# Clem's way back: big stones one on another from the floor, and a few across the top.
-	for side: float in [-1.0, 1.0]:
-		for i: int in 5:
-			rock.boulder(back * Vector3(21.95 + 0.1 * sin(i * 2.3 + side), 6.35 + i * 0.9, 72.0 + side * (2.12 + 0.08 * sin(i * 3.1 + side))),
-					Vector3(0.75, 0.85 + 0.1 * sin(i * 1.7), 0.62 + 0.08 * sin(i * 2.9 + side)),
-					sin(i * 4.0 + side) * 0.4, Vector2(0.1 * sin(i * 2.2), 0.1 * sin(i * 3.4)))
-	for i: int in 4:
-		rock.boulder(back * Vector3(22.15, 10.1 + 0.08 * sin(i * 2.6), 70.35 + i * 1.1),
-				Vector3(0.95, 0.72, 0.98), sin(i * 3.7) * 0.25, Vector2(0.08 * sin(i * 3.0), 0.0))
+	# Both ways in are ribbed like the passages behind them.
+	rib(Vector3(22.35, 6, 88.9), 2.0, 5.2, Basis(Vector3.UP, PI / 2))
+	rib(Vector3(22.35, 6, 72.0), 1.6, 4.7, Basis(Vector3.UP, PI / 2), true)
+	rib(Vector3(22.35, -1, 84.0), 1.7, 3.6, Basis(Vector3.UP, PI / 2))
 	# Not so wet that the runs down it smear the big face by the way in.
 	hew(rock, 0.35, 0.22)
 	_walls = get_child(-1) as MeshInstance3D

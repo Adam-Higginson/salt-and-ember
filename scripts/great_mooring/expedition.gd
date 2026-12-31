@@ -52,6 +52,8 @@ const WET: Array[String] = ["Falls", "Sluices", "Crossing"]
 const TOO_CLOSE: float = 0.85
 ## The same for the lantern, which floats: any nearer and it fills the picture.
 const DAZZLES: float = 1.35
+## From here in it draws itself in, so that it never takes over the picture.
+const SHY: float = 4.0
 ## How far to one side of the player's way Clem steps, in metres: clear of the camera behind too.
 const ROOM: float = 1.0
 const DEEP: Array[String] = ["nest", "vault", "chamber"]
@@ -359,6 +361,7 @@ func _clear_the_lens() -> void:
 	if face == null:
 		return
 	var off: float = lens.global_position.distance_to(face.global_position)
+	face.scale = Vector3.ONE * lerpf(0.5, 1.0, smoothstep(DAZZLES, SHY, off))
 	var hides: bool = off < DAZZLES + (0.25 if _spirit_hidden else 0.0)
 	if hides != _spirit_hidden:
 		_spirit_hidden = hides

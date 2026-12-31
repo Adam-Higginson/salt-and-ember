@@ -84,7 +84,7 @@ static func half(key: String) -> Vector2:
 ## Like [method shell], but living rock. Give back what [method Cave.finish] wants, or
 ## use [method hew], once anything standing in it has been added.
 func cave(key: String, clear: String = "", floored: bool = true, roofed: bool = true,
-		walks: PackedFloat32Array = []) -> Cave:
+		walks: PackedFloat32Array = [], even: bool = false) -> Cave:
 	var row: Array = Map.ROOMS[key]
 	var rock: Cave = Cave.new()
 	rock.half = half(key)
@@ -93,6 +93,7 @@ func cave(key: String, clear: String = "", floored: bool = true, roofed: bool = 
 	rock.into = transform.affine_inverse() * spot(key)
 	rock.open = clear
 	rock.walks = walks
+	rock.even = even
 	for face: int in 4:
 		var across: bool = face < 2
 		var away: float = 1.0 if face % 2 == 0 else -1.0
@@ -114,6 +115,98 @@ func cave(key: String, clear: String = "", floored: bool = true, roofed: bool = 
 ## Puts [param rock] in the room, with so much moss and water on it.
 func hew(rock: Cave, growth: float = 0.2, damp: float = 0.55) -> void:
 	add_child(rock.finish(growth, damp))
+
+
+## Lines a passage the way its builders left it: round ribs of cut stone let into the
+## rock, courses of wall between them and worn paving. It is only dressing, sunk in the
+## walls, so there is as much room to walk as before. [param along] runs the way you walk,
+## [param ribs] is how many, [param old] which of them has slipped and been strapped, and
+## [param shrine] which bay has the niche, on the right when positive. [param lit] hangs an
+## island lantern under the old rib.
+func vaulted(key: String, along: Vector3, ribs: int, old: int = -1, shrine: int = 0,
+		lit: bool = true) -> void:
+	var rock: Cave = cave(key, "", true, true, [], true)
+	hew(rock, 0.1, 0.5)
+	var row: Array = Map.ROOMS[key]
+	var low: float = row[6]
+	var top: float = row[7]
+	var size: Vector2 = half(key)
+	var lies: bool = absf(along.x) > 0.5
+	var long: float = size.x if lies else size.y
+	var wide: float = size.y if lies else size.x
+	var axes: Basis = Basis.looking_at(along)
+	var into: Transform3D = transform.affine_inverse() * spot(key) * Transform3D(axes, Vector3.UP * low)
+	var high: float = minf(top - low + 0.12, 4.6)
+	var bay: float = (long * 2.0 - 0.7) / (ribs - 1)
+	for i: int in ribs:
+		var z: float = bay * i - long + 0.35
+		rib(into * Vector3(0, 0, z), wide, high, into.basis * Basis(Vector3.UP, PI * (i % 2)), i == old)
+	for i: int in ribs - 1:
+		for side: float in [-1.0, 1.0]:
+			var turn: Basis = into.basis * Basis(Vector3.UP, -side * PI / 2)
+			var tall: float = high * 0.62
+			var middle: Vector3 = Vector3(side * (wide + 0.02), 0, bay * (i + 0.5) - long + 0.35)
+			var deep: Vector3 = Vector3(bay + 0.05, tall, 0.42)
+			var holy: bool = absi(shrine) == i + 1 and signf(shrine) == side
+			if holy and fit(MODEL_NICHE, into * (middle + Vector3.UP * tall * 0.5), deep, turn):
+				continue
+			if not fit(MODEL_WALL, into * (middle + Vector3.UP * tall * 0.5), deep, turn):
+				block(into * (middle + Vector3.UP * tall * 0.5), deep, STONE, turn)
+			if (i + int(side)) % 2 == 0:
+				moss(into * (middle + Vector3(-side * 0.22, tall, 0)), bay * 0.6, 0.9, turn)
+		_barrel(into, wide, high, bay, bay * (i + 0.5) - long + 0.35)
+	# Flags in two courses, never quite level, their joints out of step.
+	var rows: int = maxi(2, roundi(long * 2.0 / 1.7))
+	var tile: Vector3 = Vector3(wide, 0.19, long * 2.0 / rows)
+	for i: int in rows:
+		for side: float in [-1.0, 1.0]:
+			var share: float = 0.5 + 0.09 * sin(i * 2.7)
+			var broad: float = wide * 2.0 * (share if side < 0.0 else 1.0 - share)
+			var tip: Basis = Basis(Vector3.BACK, 0.006 * sin(i * 4.1 + side))
+			fit(MODEL_SLAB, into * Vector3(side * (wide - broad * 0.5), -0.07 + 0.012 * sin(i * 3.3 + side),
+					tile.z * (i + 0.5) - long), Vector3(broad - 0.02, 0.19, tile.z - 0.02),
+					into.basis * tip * Basis(Vector3.UP, PI * ((i + int(side > 0.0)) % 2)))
+	if lit:
+		var under: Vector3 = into * Vector3(0, high * 0.8, bay * maxi(old, 0) - long + 0.35)
+		links(under, under + Vector3.DOWN * 0.42, 0.12)
+		_lamp(under + Vector3.DOWN * 0.72, 7.5, 0.8)
+
+
+# The roof of one bay, in three leaves of cut stone from wall to wall.
+func _barrel(into: Transform3D, wide: float, high: float, bay: float, z: float) -> void:
+	var spring: float = high * 0.58
+	for i: int in 3:
+		var ends: Array[Vector3] = []
+		for k: int in 2:
+			var angle: float = PI * (i + k) / 3.0
+			ends.append(Vector3(cos(angle) * (wide + 0.12), spring + sin(angle) * (high - 0.24 - spring), z))
+		var middle: Vector3 = (ends[0] + ends[1]) * 0.5
+		var way: Vector3 = (ends[1] - ends[0]).normalized()
+		var face: Vector3 = Vector3(-way.y, way.x, 0)
+		if face.dot(Vector3(0, spring, z) - middle) < 0.0:
+			face = -face
+		var axes: Basis = into.basis * Basis(way.cross(face), way, face)
+		var size: Vector3 = Vector3(bay + 0.05, ends[0].distance_to(ends[1]) + 0.16, 0.4)
+		if not fit(MODEL_WALL, into * middle, size, axes):
+			block(into * middle, size, STONE, axes)
+
+
+## One rib with its feet at [param at], round an opening [param wide] either side of it.
+func rib(at: Vector3, wide: float, high: float, axes: Basis, old: bool = false) -> void:
+	var size: Vector3 = Vector3(wide * 2.0 + 0.95, high, 0.72)
+	var middle: Vector3 = at + Vector3.UP * (high * 0.5 - 0.06)
+	if fit(MODEL_RIB_OLD if old else MODEL_RIB, middle, size, axes):
+		return
+	for side: float in [-1.0, 1.0]:
+		block(at + axes.x * side * (wide + 0.22) + Vector3.UP * high * 0.4,
+				Vector3(0.5, high * 0.8, 0.6), STONE, axes)
+	block(at + Vector3.UP * (high - 0.25), Vector3(wide * 2.0, 0.5, 0.6), STONE, axes)
+
+
+## Fallen stone against a wall, in this space's own metres.
+func rubble(at: Vector3, wide: float, turn: float) -> void:
+	fit(MODEL_RUBBLE, at + Vector3.UP * wide * 0.21, Vector3(wide, wide * 0.46, wide * 0.85),
+			Basis(Vector3.UP, turn))
 
 
 ## A solid ledge of rock between two corners, in island metres.

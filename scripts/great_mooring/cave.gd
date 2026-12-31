@@ -39,6 +39,8 @@ var sharp: float = 3.0
 var swept: bool = false
 ## Below 1, darker than the rest of the rock, so that it stays behind what matters more.
 var dim: float = 1.0
+## Cut straight, for a passage that is lined with stone.
+var even: bool = false
 ## Doorways, as [middle, across, half width, half height].
 var doors: Array[Array] = []
 
@@ -248,7 +250,7 @@ func _bed(at: Vector3) -> Vector3:
 func _shape(p: Vector3) -> Array:
 	var out: bool = absf(p.x) > half.x + 0.01 or absf(p.z) > half.y + 0.01 or p.y > top + 0.01 \
 			or p.y < low - 0.01
-	if out:
+	if out or even:
 		return [p, 0.75, 1.0]
 	var lump: float = _lump(into * p)
 	var clear: float = 1.0

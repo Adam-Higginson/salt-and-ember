@@ -117,7 +117,7 @@ func build() -> void:
 	under.light_color = Color("3f9aa8")
 	under.light_energy = 2.4
 	under.light_specular = 0.0
-	hew(cave("to_sluices"), 0.1, 0.5)
+	vaulted("to_sluices", Vector3.FORWARD, 3, 1, -2)
 	ring_wall(22.0, -3.8, 14.3, 1.6, 48, STONE, [
 		Vector4(0, 2.6, 0, 5.4), Vector4(SLUICE_WAY, 2.0, 0, 4.4),
 		Vector4(EAST_WAY, 2.0, 0, 4.4), Vector4(PIER_WAY, 1.6, 0, 3.9)])
