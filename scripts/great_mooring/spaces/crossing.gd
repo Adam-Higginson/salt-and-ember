@@ -59,6 +59,7 @@ var _wait: float = 0.0
 
 
 func build() -> void:
+	chill = 0.7
 	var rock: Cave = cave("crossing", "", false, true, [6.0, -1.0])
 	rock.dim = 0.85
 	# Floors that people cross are worn and even, not patched light and dark.
@@ -98,6 +99,13 @@ func build() -> void:
 	rib(Vector3(22.35, 6, 88.9), 2.0, 5.2, Basis(Vector3.UP, PI / 2))
 	rib(Vector3(22.35, 6, 72.0), 1.6, 4.7, Basis(Vector3.UP, PI / 2), true)
 	rib(Vector3(22.35, -1, 84.0), 1.7, 3.6, Basis(Vector3.UP, PI / 2))
+	# Built where people stood, and rock where they didn't.
+	paving(Vector3(22.1, 6, 85.7), Vector3(28.3, 6, 92.7))
+	paving(Vector3(22.1, 6, 69.4), Vector3(28.7, 6, 75.2))
+	courses(Vector3(28.4, 6, 92.8), Vector3(22.2, 6, 92.8), 3.2)
+	courses(Vector3(22.2, 6, 69.2), Vector3(28.8, 6, 69.2), 3.2)
+	courses(Vector3(36.8, -2.6, 92.8), Vector3(29.6, -2.6, 92.8), 3.6)
+	courses(Vector3(36.8, -2.6, 83.6), Vector3(36.8, -2.6, 92.8), 3.6)
 	# Not so wet that the runs down it smear the big face by the way in.
 	hew(rock, 0.35, 0.22)
 	_walls = get_child(-1) as MeshInstance3D

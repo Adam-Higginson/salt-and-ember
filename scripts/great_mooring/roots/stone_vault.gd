@@ -20,6 +20,8 @@ const STUB: Array[Vector3] = [Vector3(1.32, 0, -7.0), Vector3(2.08, 0.82, -2.0)]
 const SINKS: float = 0.09
 ## Half the width of the channel it runs in.
 const RUT: float = 0.72
+## Its floor, ground to dust by the stone.
+const WORN: Color = Color("6a5c5c")
 ## How far it gives to somebody who pulls it from the floor, before they do.
 const GIVES: float = 0.13
 ## How the camera tips to see the floor from up on a ring.
@@ -43,6 +45,7 @@ var _straining: float = 0.0
 
 
 func build() -> void:
+	chill = 0.75
 	var rock: Cave = cave("vault", "", true, true)
 	rock.square = 6.5
 	rock.dim = 0.8
@@ -92,22 +95,7 @@ func to_island(at: Vector3) -> Vector3:
 func _flags() -> void:
 	barrier(Vector3(0, -0.5, 0), Vector3(13.4, 1, 13.4))
 	block(Vector3(0, -0.545, 0), Vector3(13.4, 0.91, 13.4), DARK)
-	var rows: int = 9
-	var deep: float = 13.6 / rows
-	for row: int in rows:
-		var x: float = -6.8
-		var i: int = 0
-		while x < 6.75:
-			var wide: float = minf(1.75 + 0.55 * sin(row * 5.3 + i * 2.9), 6.8 - x)
-			if 6.8 - x - wide < 0.7:
-				wide = 6.8 - x
-			var at: Vector3 = Vector3(x + wide * 0.5, -0.085 + 0.012 * sin(row * 3.1 + i * 7.7), deep * (row + 0.5) - 6.8)
-			var tip: Basis = Basis(Vector3.BACK, 0.007 * sin(row * 2.2 + i * 4.3))
-			if not fit(MODEL_SLAB, at, Vector3(wide - 0.05, 0.19, deep - 0.05),
-					tip * Basis(Vector3.UP, PI * ((row + i) % 2))):
-				block(at, Vector3(wide - 0.05, 0.19, deep - 0.05), SLATE, tip)
-			x += wide
-			i += 1
+	paving(Vector3(-6.8, 0, -6.8), Vector3(6.8, 0, 6.8))
 
 
 # A channel worn into the floor between kerb stones, edged with brass. Some of each has gone.
@@ -119,7 +107,7 @@ func _grooves() -> void:
 		beds.append(Rect2(a, Vector2.ZERO).expand(b).grow(RUT))
 	for bed: Rect2 in beds:
 		var middle: Vector2 = bed.get_center()
-		block(Vector3(middle.x, 0.012, middle.y), Vector3(bed.size.x, 0.024, bed.size.y), SLATE)
+		block(Vector3(middle.x, 0.012, middle.y), Vector3(bed.size.x, 0.024, bed.size.y), WORN)
 	for bed: Rect2 in beds:
 		var corners: Array[Vector2] = [bed.position, bed.position + Vector2(bed.size.x, 0), bed.end,
 				bed.position + Vector2(0, bed.size.y)]
@@ -173,8 +161,7 @@ func _masonry(rock: Cave) -> void:
 	for i: int in 3:
 		var axes: Basis = Basis.looking_at(-FACES[i])
 		var foot: Vector3 = HOOKS[i] * Vector3(1, 0, 1) - FACES[i] * 0.22
-		if not fit(MODEL_WALL, foot + Vector3.UP * 2.35, Vector3(1.5, 4.7, 0.6), axes):
-			block(foot + Vector3.UP * 2.35, Vector3(1.4, 4.7, 0.6), STONE, axes)
+		pillar(foot, 4.7, 1.5, axes, 0.5)
 
 
 # The same ribs as the passages have, one cracked and strapped, round the way in.

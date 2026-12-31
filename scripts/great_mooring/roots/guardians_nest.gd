@@ -71,7 +71,6 @@ var _jet: MeshInstance3D
 var _pool: MeshInstance3D
 var _spray: GPUParticles3D
 var _danger: ShaderMaterial
-var _tower: StandardMaterial3D
 var _impact: Vector3
 var _cool: float = 1.1
 var _warning: float = 0.0
@@ -92,6 +91,7 @@ var _leans: bool = false
 
 
 func build() -> void:
+	chill = 0.9
 	var den: Cave = cave("nest", "", true, true, [-9.0])
 	_den(den)
 	den.square = 4.0
@@ -106,6 +106,11 @@ func build() -> void:
 		rib(den.into * (middle - Vector3.UP * tall + inward * 0.15), wide + 0.1, tall * 2.0 + 0.9,
 				den.into.basis * Basis.looking_at(-inward))
 	hew(den, 0.25, 0.7)
+	courses(Vector3(10.3, 0, 12.7), Vector3(-10.3, 0, 12.7), 4.4, [Vector3(WAY_IN.x, 0, 13)], 3.6)
+	courses(Vector3(10.3, 0, 1.4), Vector3(10.3, 0, 12.7), 4.4)
+	courses(Vector3(-10.3, 0, 12.7), Vector3(-10.3, 0, 1.4), 4.4)
+	# What is left of the wall the Maw was let into.
+	courses(Vector3(-10.4, -0.8, -2.0), Vector3(-3.9, -0.8, -2.0), 4.6)
 	vaulted("root_way", Vector3.LEFT, 3, 1)
 	_stair()
 	_bars = bars(bars_at(), basis.inverse() * Basis(Vector3.UP, PI / 2), 4.4, 4.5)
@@ -399,7 +404,9 @@ func _spillways() -> void:
 	for i: int in 2:
 		var hook: Vector3 = HOOKS[i]
 		_shaft(hook + Vector3(0, 1.4, -1.0), Vector3(1.45, 10, 1.5), DARK)
-		# The hole it stops, seen once it is out.
+		# The mouth it stops: an arch over it, with its foot in the water.
+		rib(Vector3(hook.x, -0.6, hook.z - 0.35), 0.95, 5.2, Basis.IDENTITY)
+		# The hole itself, seen once it is out.
 		hoop(hook + Vector3(0, 0, 0.28), 0.74, 0.16, IRON, Vector3.BACK)
 		drum(hook + Vector3(0, 0, 0.24), 0.6, 0.04, Color("070b10"), Vector3.BACK)
 		_plug(i)
@@ -602,31 +609,8 @@ func _shaft(at: Vector3, size: Vector3, tint: Color, turn: Basis = Basis.IDENTIT
 		block(at, size, tint, turn)
 		return
 	# The towers are mostly drowned. Start the first course just below the water.
-	var bottom: float = at.y - size.y * 0.5
-	var start: float = maxf(bottom, -1)
-	var height: float = at.y + size.y * 0.5 - start
-	var courses: int = ceili(height / 3.25)
-	var pitch: float = height / courses
-	var axis: Basis = turn * Basis(Vector3.BACK, PI / 2)
-	for i: int in courses:
-		var offset: float = start + (i + 0.5) * pitch - at.y
-		_weather(fit(MODEL_WALL, at + turn.y * offset, Vector3(pitch + 0.08, size.x, size.z), axis))
-
-
-# The shared masonry is painted blue. These stand against warm rock.
-func _weather(course: Node3D) -> void:
-	if course == null:
-		return
-	for child: Node in course.find_children("*", "MeshInstance3D", true, false):
-		var mesh: MeshInstance3D = child as MeshInstance3D
-		if _tower == null:
-			var plain: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
-			if plain == null:
-				return
-			_tower = plain.duplicate() as StandardMaterial3D
-			_tower.albedo_color = Color(0.92, 0.68, 0.58)
-			_tower.roughness = 0.8
-		mesh.material_override = _tower
+	var start: float = maxf(at.y - size.y * 0.5, -1)
+	pillar(at + turn.y * (start - at.y), at.y + size.y * 0.5 - start, size.x, turn, size.z)
 
 
 func _pressure() -> void:

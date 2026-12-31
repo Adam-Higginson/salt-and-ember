@@ -104,6 +104,7 @@ var _heave: float = 0.0
 
 
 func build() -> void:
+	chill = 0.55
 	var hall: Node3D = HALL.instantiate() as Node3D
 	add_child(hall)
 	_wheel = hall.get_node(^"GreatWaterwheel") as Wheel
@@ -117,10 +118,29 @@ func build() -> void:
 	under.light_color = Color("3f9aa8")
 	under.light_energy = 2.4
 	under.light_specular = 0.0
-	vaulted("to_sluices", Vector3.FORWARD, 3, 1, -2)
+	vaulted("to_sluices", Vector3.FORWARD, 3, 1, -2, true, 0.95)
 	ring_wall(22.0, -3.8, 14.3, 1.6, 48, STONE, [
 		Vector4(0, 2.6, 0, 5.4), Vector4(SLUICE_WAY, 2.0, 0, 4.4),
 		Vector4(EAST_WAY, 2.0, 0, 4.4), Vector4(PIER_WAY, 1.6, 0, 3.9)])
+	# Real stones on its face, as high as anybody can see from the walkway.
+	for i: int in 48:
+		var way: float = TAU * (i + 0.5) / 48
+		var free: bool = true
+		for gap: Vector2 in [Vector2(0, 2.6), Vector2(SLUICE_WAY, 2.0), Vector2(EAST_WAY, 2.0), Vector2(PIER_WAY, 1.6)]:
+			free = free and absf(angle_difference(way, gap.x)) * 21.0 > gap.y + 1.3
+		if free:
+			courses(on_walk(way + PI / 48, 21.0), on_walk(way - PI / 48, 21.0), 5.2, [], 0.0, i % 4)
+	# An arch on every way out of the hall.
+	for way: Vector3 in [Vector3(0, 2.6, 5.7), Vector3(SLUICE_WAY, 2.0, 4.8), Vector3(EAST_WAY, 2.0, 4.8),
+			Vector3(PIER_WAY, 1.6, 4.3)]:
+		rib(on_walk(way.x, 21.05), way.y, way.z, Basis(Vector3.UP, way.x + PI))
+		# The square hole behind it, filled in above the arch's shoulders.
+		for side: float in [-1.0, 1.0]:
+			block(on_walk(way.x, 21.4) + on_walk(way.x + PI * 0.5 * side, way.y * 0.86) + Vector3.UP * (way.z - 0.75),
+					Vector3(way.y * 0.44, 1.7, 0.3), DARK, Basis(Vector3.UP, way.x))
+	rib(Vector3(0, 0, 22.95), 2.6, 5.4, Basis.IDENTITY, true)
+	for side: float in [-1.0, 1.0]:
+		courses(Vector3(side * 4.55, 0, 24.7 - side * 1.7), Vector3(side * 4.55, 0, 24.7 + side * 1.7), 4.4)
 	# The ground round the well, and the hole the hoist comes up through.
 	ring_wall(19.2, -4.0, -3.5, 5.6, 48, DARK, [Vector4(HOIST_WAY, 1.8, -4.0, -3.5)])
 	ring_wall(16.95, BED - 0.5, -3.7, 0.6, 48, DARK, [
@@ -171,14 +191,14 @@ func _roof() -> void:
 	# Dry: the streaks of wet rock smear over stones that are passed this close.
 	hew(sill, 0.1, 0.1)
 	hew(well, 0.45, 0.8)
-	# Bedrock pushing through the masonry between the doors: angle, and how high. It is kept
-	# dark, or it is the first thing anybody looks at.
+	# Bedrock under the masonry between the doors, no higher than the walkway: angle, and how
+	# much of it. It is kept dark, or it is the first thing anybody looks at.
 	var bed: Cave = Cave.new()
 	bed.dim = 0.55
 	for spot: Vector2 in [Vector2(0.39, 2.6), Vector2(1.28, 3.6), Vector2(2.4, 4.4),
 			Vector2(3.0, 3.0), Vector2(-2.5, 4.6), Vector2(-1.44, 2.8), Vector2(-0.5, 4.0)]:
 		for i: int in 3:
-			var up: float = spot.y * [1.0, 1.35, 0.7][i]
+			var up: float = spot.y * [0.3, 0.42, 0.2][i]
 			var way: float = spot.x + 0.13 * (i - 1)
 			var at: Vector3 = on_walk(way, 18.7 + 0.3 * sin(i * 2.0 + spot.x))
 			bed.boulder(at + Vector3.UP * (up * 0.45 - 2.2), Vector3(1.9 + 0.3 * sin(i * 1.7 + spot.x),

@@ -38,6 +38,7 @@ var _roar: AudioStreamPlayer3D
 
 
 func build() -> void:
+	chill = 0.15
 	var mouth: Cave = cave("mouth", "n")
 	# A broken lip hangs over the water, and two rocks stand in the spray.
 	var here: Transform3D = mouth.into.affine_inverse()
@@ -87,18 +88,13 @@ func build() -> void:
 				Vector2(0.3 * sin(i * 2.3), 0.3 * sin(i * 3.1)))
 	# The stone the shutter's passage was cut through, standing proud of the wall.
 	# By itself, so that it can clear when the camera comes round it.
-	var jambs: Cave = Cave.new()
-	jambs.into = rock.into
-	jambs.arch(back * Vector3(-4, 6, 51.6), Vector3.RIGHT, 2.75, 5.0, 0.7)
-	hew(jambs, 0.4, 0.8)
-	var frame: GeometryInstance3D = get_child(get_child_count() - 1) as GeometryInstance3D
-	# All there or not at all: half gone, it looks broken.
-	frame.visibility_range_begin = 2.4
+	rib(Vector3(-4, 6, 51.45), 2.45, 5.6, Basis(Vector3.UP, PI), true)
+	courses(Vector3(3.3, 6, 51.3), Vector3(-14.3, 6, 51.3), 4.0, [Vector3(-4, 6, 51.3)], 3.4)
 	hew(rock, 0.4, 0.8)
 	ferns([Vector4(-9.0, 6, 41.8, 0.6), Vector4(2.4, 6, 43.0, 1.5), Vector4(1.6, 6, 42.2, 0.8), Vector4(-5.6, 6, 43.4, 0.7),
 			Vector4(2.8, 6, 48.4, 0.9),
 			Vector4(-14.0, 6, 50.6, 1.2), Vector4(-8.6, 6, 50.9, 0.9), Vector4(-7.6, 6, 38.2, 1.2)])
-	hew(cave("way_in"), 0.1, 0.5)
+	lining("way_in", Vector3.BACK)
 	# Stone either side of the shutter.
 	for side: float in [-1.0, 1.0]:
 		mass(Vector3(-4 + side * 1.9, 6, 53.8), Vector3(-4 + side * 2.6, 11.5, 54.2), DARK)

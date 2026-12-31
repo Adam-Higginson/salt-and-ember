@@ -51,6 +51,7 @@ var _queued: int = -1
 
 
 func build() -> void:
+	chill = 0.55
 	var rock: Cave = cave("sluices")
 	var back: Transform3D = rock.into.affine_inverse()
 	for side: float in [-1.0, 1.0]:
@@ -58,16 +59,16 @@ func build() -> void:
 		for i: int in 11:
 			rock.boulder(back * Vector3(side * 6.7, 6.0, -5.6 + i * 1.25),
 					Vector3(0.42, 0.3 + 0.12 * sin(i * 2.9), 0.7), sin(i * 1.7) * 0.4)
-		# Shoulders of it leaning over the water, and lower ones between.
+		# Shoulders of it leaning over the stone that lines the water.
 		for i: int in 5:
-			var big: float = 1.5 + 0.5 * sin(i * 2.6 + side)
-			rock.boulder(back * Vector3(side * (8.2 + 0.2 * sin(i * 3.1)), 6.6 + big * 0.9, -5.0 + i * 2.7),
-					Vector3(0.95, big, 1.25), side * 0.2 + 0.3 * sin(i * 1.9), Vector2(0.1, side * 0.16))
 			rock.boulder(back * Vector3(side * 8.5, 10.9 + 0.5 * sin(i * 2.3), -4.6 + i * 2.6),
 					Vector3(1.3, 1.9, 1.7), side * 0.15 * sin(i * 1.3), Vector2(0.15 * sin(i * 4.0), side * 0.25))
 	rock.dim = 0.7
 	rock.square = 4.0
 	hew(rock, 0.4, 0.85)
+	courses(Vector3(7.7, 6, -5.6), Vector3(7.7, 6, 7.2), 3.9)
+	courses(Vector3(-7.7, 6, 7.2), Vector3(-7.7, 6, -5.6), 3.9)
+	courses(Vector3(7.7, 6, 7.2), Vector3(-7.7, 6, 7.2), 3.9, [Vector3(0, 6, 7.2)], 3.1)
 	_house()
 	for side: float in [-1.0, 1.0]:
 		for i: int in 4:

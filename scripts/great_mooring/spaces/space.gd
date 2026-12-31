@@ -17,6 +17,8 @@ const HandsOn = preload("res://scripts/great_mooring/hands_on.gd")
 const THICK: float = 0.5
 const DOOR_HEIGHT: float = 4.5
 
+## How cold the rock is here: warm and brown by the way in, blue and violet at the roots.
+var chill: float = 0.5
 var launcher: Grapple
 var companion: Companion
 ## Water to land in, in island metres. The top of each box is the surface.
@@ -42,6 +44,7 @@ const FOAM: Shader = preload("res://shaders/great_mooring/pool_ring.gdshader")
 static var _leaf: StandardMaterial3D
 ## The roots that hang in the high rooms, darker than the daylight they were painted for.
 static var _bark: StandardMaterial3D
+static var _rust_run: ImageTexture
 var _bound: bool = false
 ## The camera for a look at what something here has just done.
 var look: Look = Look.new()
@@ -114,7 +117,19 @@ func cave(key: String, clear: String = "", floored: bool = true, roofed: bool = 
 
 ## Puts [param rock] in the room, with so much moss and water on it.
 func hew(rock: Cave, growth: float = 0.2, damp: float = 0.55) -> void:
-	add_child(rock.finish(growth, damp))
+	var view: GeometryInstance3D = rock.finish(growth, damp)
+	view.set_instance_shader_parameter(&"chill", chill)
+	add_child(view)
+
+
+## Plain straight rock round a passage, behind whatever it is lined with.
+func lining(key: String, along: Vector3, tuck: float = 0.45) -> void:
+	hew(cave(key, "", true, true, [], true), 0.1, 0.5)
+	# Drawn in at both ends, or its edges stand out of the next room's wall.
+	var skin: Node3D = get_child(-1) as Node3D
+	var amid: Transform3D = transform.affine_inverse() * spot(key)
+	var draw_in: Vector3 = Vector3.ONE - along.abs() * tuck / (half(key).x if absf(along.x) > 0.5 else half(key).y)
+	skin.transform = amid * Transform3D(Basis.from_scale(draw_in)) * amid.affine_inverse() * skin.transform
 
 
 ## Lines a passage the way its builders left it: round ribs of cut stone let into the
@@ -124,9 +139,8 @@ func hew(rock: Cave, growth: float = 0.2, damp: float = 0.55) -> void:
 ## [param shrine] which bay has the niche, on the right when positive. [param lit] hangs an
 ## island lantern under the old rib.
 func vaulted(key: String, along: Vector3, ribs: int, old: int = -1, shrine: int = 0,
-		lit: bool = true) -> void:
-	var rock: Cave = cave(key, "", true, true, [], true)
-	hew(rock, 0.1, 0.5)
+		lit: bool = true, tuck: float = 0.45) -> void:
+	lining(key, along, tuck)
 	var row: Array = Map.ROOMS[key]
 	var low: float = row[6]
 	var top: float = row[7]
@@ -201,6 +215,112 @@ func rib(at: Vector3, wide: float, high: float, axes: Basis, old: bool = false) 
 		block(at + axes.x * side * (wide + 0.22) + Vector3.UP * high * 0.4,
 				Vector3(0.5, high * 0.8, 0.6), STONE, axes)
 	block(at + Vector3.UP * (high - 0.25), Vector3(wide * 2.0, 0.5, 0.6), STONE, axes)
+
+
+## Cut stone standing against the bare rock from [param a] to [param b], which are its feet in
+## this space's own metres, facing the left hand of whoever walks that way backwards: +z for
+## a wall that runs along +x. No two lengths are as high. Nothing is built within reach of
+## [param gaps]. A wall made in several calls says how many lengths came before in
+## [param first]. It is only dressing, against a wall that is already solid.
+func courses(a: Vector3, b: Vector3, high: float, gaps: Array[Vector3] = [], reach: float = 2.9,
+		first: int = 0) -> void:
+	var way: Vector3 = (b - a).normalized()
+	var face: Vector3 = way.cross(Vector3.UP)
+	var axes: Basis = Basis(way, Vector3.UP, face)
+	var count: int = maxi(1, roundi(a.distance_to(b) / 2.7))
+	var long: float = a.distance_to(b) / count
+	for i: int in count:
+		var foot: Vector3 = a + way * long * (i + 0.5)
+		if gaps.any(func(gap: Vector3) -> bool: return foot.distance_to(gap) < reach):
+			continue
+		var luck: float = sin(foot.x * 1.7 + foot.z * 2.9)
+		var tall: float = high * (0.86 + 0.16 * sin(foot.x * 3.1 + foot.z))
+		var fallen: bool = luck < -0.72
+		if fallen:
+			tall *= 0.5
+			rubble(foot + face * 0.75, 1.5, atan2(face.x, face.z) + 0.3 * luck)
+		# Turned over every so often, so that nobody sees the same stones twice running.
+		var lies: Basis = axes * Basis(Vector3.BACK, PI * ((i + first) % 2))
+		var size: Vector3 = Vector3(long + 0.06, tall, 0.5)
+		if not fit(MODEL_WALL, foot + Vector3.UP * tall * 0.5, size, lies):
+			block(foot + Vector3.UP * tall * 0.5, size, STONE, axes)
+		if luck > 0.1:
+			moss(foot + face * 0.26 + Vector3.UP * (tall + 0.05), long * 0.7, 1.1, axes)
+		elif not fallen:
+			_old_ring(foot + face * 0.27 + Vector3.UP * minf(1.9, tall * 0.6), face)
+		if (i + first) % 2 == 0 and not fallen:
+			var pier: Vector3 = foot - way * long * 0.5
+			var up: float = high * 1.12
+			pillar(pier + face * 0.1, up, 0.95, axes)
+
+
+## A square pier of big stones with its foot at [param at].
+func pillar(at: Vector3, high: float, wide: float, axes: Basis, deep: float = 0.7) -> void:
+	var count: int = maxi(1, roundi(high / (wide * 1.55)))
+	var tall: float = high / count
+	for i: int in count:
+		var middle: Vector3 = at + Vector3.UP * tall * (i + 0.5)
+		# Each a little out of true with the one below.
+		var lies: Basis = axes * Basis(Vector3.UP, 0.03 * sin(i * 2.6 + at.x)) * Basis(Vector3.BACK, PI * (i % 2))
+		if not fit(MODEL_WALL, middle, Vector3(wide * (1.0 + 0.04 * sin(i * 3.7)), tall + 0.03, deep), lies):
+			block(middle, Vector3(wide, tall, deep), STONE, axes)
+
+
+## Worn flags of uneven lengths over the floor between two corners, lying just proud of it.
+## Whatever is walked on is under them already.
+func paving(a: Vector3, b: Vector3) -> void:
+	var size: Vector3 = (b - a).abs()
+	var low: Vector3 = a.min(b)
+	var rows: int = maxi(1, roundi(size.z / 1.45))
+	var deep: float = size.z / rows
+	for row: int in rows:
+		var x: float = 0.0
+		var i: int = 0
+		while x < size.x - 0.05:
+			var wide: float = minf(1.75 + 0.55 * sin(row * 5.3 + i * 2.9 + a.x), size.x - x)
+			if size.x - x - wide < 0.7:
+				wide = size.x - x
+			var at: Vector3 = low + Vector3(x + wide * 0.5, -0.08 + 0.012 * sin(row * 3.1 + i * 7.7), deep * (row + 0.5))
+			var tip: Basis = Basis(Vector3.BACK, 0.007 * sin(row * 2.2 + i * 4.3))
+			var stone: Vector3 = Vector3(wide - 0.05, 0.19, deep - 0.05)
+			if not fit(MODEL_SLAB, at, stone, tip * Basis(Vector3.UP, PI * ((row + i) % 2))):
+				block(at, stone, SLATE, tip)
+			x += wide
+			i += 1
+
+
+# Something was tied up here once. What is left has wept rust down the stone.
+func _old_ring(at: Vector3, face: Vector3) -> void:
+	hoop(at + face * 0.05 + Vector3.DOWN * 0.16, 0.17, 0.05, IRON, face)
+	drum(at, 0.07, 0.12, IRON, face)
+	var stain: Decal = Decal.new()
+	stain.size = Vector3(0.5, 0.5, 1.5)
+	stain.texture_albedo = _rust()
+	stain.modulate = Color("5e3a26")
+	stain.albedo_mix = 0.6
+	stain.position = at + Vector3.DOWN * 0.75
+	# A decal paints down its own y: laid against the wall, with its length down the stone.
+	stain.basis = Basis(Vector3.UP.cross(face), face, Vector3.UP).orthonormalized()
+	stain.distance_fade_enabled = true
+	stain.distance_fade_begin = 16.0
+	stain.distance_fade_length = 6.0
+	add_child(stain)
+
+
+static func _rust() -> ImageTexture:
+	if _rust_run != null:
+		return _rust_run
+	var image: Image = Image.create_empty(32, 96, true, Image.FORMAT_RGBA8)
+	for y: int in 96:
+		for x: int in 32:
+			var across: float = absf(x - 15.5) / 16.0
+			var down: float = 1.0 - y / 95.0
+			var run: float = 0.55 + 0.45 * sin(x * 1.9) * sin(x * 0.7 + 1.0)
+			var strong: float = smoothstep(0.75, 0.0, across) * pow(1.0 - down, 0.8) * lerpf(run, 1.0, 1.0 - down)
+			image.set_pixel(x, y, Color(1, 1, 1, clampf(strong, 0.0, 1.0)))
+	image.generate_mipmaps()
+	_rust_run = ImageTexture.create_from_image(image)
+	return _rust_run
 
 
 ## Fallen stone against a wall, in this space's own metres.

@@ -146,6 +146,7 @@ func _process(_delta: float) -> void:
 
 
 func build() -> void:
+	chill = 0.9
 	_floor()
 	_parapet()
 	barrier(Vector3(-12.4, 5, DEPTH * 0.5), Vector3(1, 12, DEPTH + 1))

@@ -28,6 +28,8 @@ instance uniform float chisel = 0.7;
 instance uniform float dim = 1.0;
 // How far the rock goes to black below a high place, so that a drop looks like one.
 instance uniform float drown = 0.0;
+/** How far the rock has gone from warm brown to the blue-violet of the island's roots. */
+instance uniform float chill = 0.0;
 
 varying vec3 world;
 varying vec3 facing;
@@ -62,7 +64,9 @@ void fragment() {
 	float open = COLOR.r;
 	float plane = smoothstep(0.23, 0.33, value + (open - 0.5) * 0.09);
 	plane = mix(plane, 0.5, COLOR.g * swept * 0.7);
-	vec3 paint = mix(shade, lit, plane) * (1.0 - 0.22 * COLOR.g * swept);
+	vec3 deep_shade = mix(shade, vec3(0.085, 0.085, 0.15), chill);
+	vec3 deep_lit = mix(lit, vec3(0.27, 0.27, 0.40), chill);
+	vec3 paint = mix(deep_shade, deep_lit, plane) * (1.0 - 0.22 * COLOR.g * swept);
 	// Neighbouring planes lean warm and cool, as a brush would have them.
 	paint *= mix(vec3(0.86, 0.92, 1.1), vec3(1.09, 1.0, 0.9), smoothstep(0.22, 0.34, dot(far_paint, vec3(0.33))));
 	float tone = COLOR.b;
