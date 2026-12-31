@@ -1,4 +1,5 @@
-"""Runs Godot where nobody sees it (#1178): its window never shows, comes to the front or takes the mouse.
+"""Runs Godot where nobody sees or hears it (#1178, #1202): its window never shows, comes to the front or
+takes the mouse, and its sound never reaches the speakers.
 
     py tools/quiet/godot.py --path . -s res://tools/capture/capture.gd -- --scene ... --out ...
     py tools/quiet/godot.py --show --path . res://scenes/prototype/galley.tscn
@@ -15,6 +16,9 @@ desktop on the user's own station is not enough: a game that captures the mouse 
 With no screen there is no refresh to wait for, so vsync has to be off (with it on, a game drew two
 frames a second). So don't time frames in here: measure speed with --show.
 
+Its sound goes to Godot's Dummy driver, which mixes it all and plays none of it, so a film (--write-movie)
+or a recording made in the game still has it. To hear a hidden game, pass Godot --audio-driver WASAPI.
+
 The game is stopped when whatever started it stops, however that ends, so none is left running unseen.
 Other systems start Godot as they always did.
 """
@@ -30,6 +34,8 @@ NO_VSYNC = "--disable-vsync"
 # Milliseconds rested each frame, so a game nobody sees doesn't draw flat out. Not --max-fps: the
 # saved settings replace that as the game starts, and saving them would keep ours as the player's.
 REST = ["--frame-delay", "10"]
+# Not a volume or a mute: those would silence recordings too, and could be saved as the player's.
+SILENT = ["--audio-driver", "Dummy"]
 # Seconds a Godot asked to close has to do it: nobody can see it to answer a question it asks.
 PATIENCE = 30.0
 # For the games a closing editor was playing.
@@ -46,14 +52,14 @@ def engine_words(command):
 
 
 def flags_for(command):
-    """What a hidden Godot needs besides its own arguments."""
+    """What a hidden Godot needs besides its own arguments. They go first, so its own win."""
     words = engine_words(command)
     if "--headless" in words:
         return []
     # These step their own clock, as fast as they can draw.
     if "--fixed-fps" in words or "--write-movie" in words:
-        return [NO_VSYNC]
-    return [NO_VSYNC] + REST
+        return [NO_VSYNC] + SILENT
+    return [NO_VSYNC] + REST + SILENT
 
 
 def command(words, show=False):
@@ -116,6 +122,7 @@ class Hidden:
             handles.append(lent(stdout if stderr == subprocess.STDOUT else stderr,
                                 sys.__stdout__ if stderr == subprocess.STDOUT else sys.__stderr__))
             around = dict(os.environ)
+            # Without SILENT: live.gd chooses that itself, for its --sound.
             around[FLAGS_VARIABLE] = " ".join([NO_VSYNC] + REST)
             self._process, self.pid = api.create(words, cwd, around, self._place, handles, self._job)
         finally:
