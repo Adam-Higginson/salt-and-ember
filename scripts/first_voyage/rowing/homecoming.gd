@@ -1,7 +1,9 @@
 extends Node3D
 ## The final length alongside the pier. Both performances are baked in Blender.
 const Study := preload("res://scripts/first_voyage/lift/lift.gd")
-const END := DayRowing.VILLAGE + Vector3.UP * .33
+# Bring the stern into the gap between the two hanging fenders.
+const END := DayRowing.VILLAGE + Vector3(.10, .33, .10)
+const ALONGSIDE := PI - .26
 const CUT := 3.2
 const Reaction := preload("res://scripts/first_voyage/lift/curiosity.gd")
 var seats: Array[MeshInstance3D] = []
@@ -177,7 +179,7 @@ func frame(seconds: float) -> void:
 		focus.dof_blur_far_distance = 10.
 		var u := 1.0 - pow(1.0 - seconds / CUT, 2)
 		boat.global_position = start.lerp(END,u)
-		boat.heading = lerp_angle(yaw,PI,u)
+		boat.heading = lerp_angle(yaw, ALONGSIDE, u)
 		boat.ride()
 		# Keep riding the local swell until the cut to the baked step ashore.
 		if seconds < 1.35:
@@ -190,11 +192,18 @@ func frame(seconds: float) -> void:
 			camera.fov = 41
 		return
 	var t := seconds - CUT
-	var bob := .033*sin(3*t) - .085*exp(-55*pow(t-1.06,2))
-	boat.global_position = END + Vector3.UP*bob
-	boat.global_rotation = Vector3(0,PI,.025*sin(3*t))
-	hero.global_position = boat.global_position + Vector3(0,.25,.14)
-	twin.global_position = END + Vector3(0,.25 + bob*(1-smoothstep(1.,1.6,t)),-1.1)
+	# Load the stern through the push, then let the hull rise under the rower.
+	var press := smoothstep(.42, 1.17, t) * (1.0 - smoothstep(1.72, 2.08, t))
+	var release := maxf(0.0, t - 1.85)
+	var bob := .019 * sin(3*t) - .036 * press + .052 * sin(6*release) * exp(-2*release)
+	boat.global_position = END + Vector3.UP * bob
+	boat.global_rotation = Vector3(0, ALONGSIDE, .018 * sin(3*t) + .035 * press)
+	hero.global_position = boat.to_global(Vector3(0, .25, -.14))
+	hero.global_rotation.y = ALONGSIDE
+	# Lock the climb to the pier once the supporting palm takes the weight.
+	var stern := Vector3(0, .25, 1.1)
+	var fixed := END + Basis(Vector3.UP, ALONGSIDE) * stern
+	twin.global_position = boat.to_global(stern).lerp(fixed, smoothstep(.84, 1.32, t))
 	hero_face.play(t,false)
 	twin_face.play(t+5.7,true)
 	hero.hold(&"Landing",t)
@@ -205,18 +214,18 @@ func frame(seconds: float) -> void:
 	_tether()
 	focus.dof_blur_amount = .132
 	focus.dof_blur_far_distance = 5.85
-	if t >= 2.17:
-		var push := smoothstep(2.17,6.93,t)
+	if t >= 2.96:
+		var push := smoothstep(2.96,6.93,t)
 		# Look just past the end post so the rope leads across to the lantern.
 		camera.global_position = Vector3(35.14, 1.12, 2.79).lerp(Vector3(35.34, 1.07, 3.05), push)
-		camera.look_at(Vector3(36.02, 1.16, 6.56))
+		camera.look_at(Vector3(36.13, 1.16, 6.61))
 		camera.fov = 23.5
 		focus.dof_blur_far_distance = camera.global_position.distance_to(hero.global_position) + .48
 		return
-	var drift := smoothstep(0,6,t)
-	camera.global_position = Vector3(32.75,1.57,4.89).lerp(Vector3(33.69,1.43,4.88),drift)
-	camera.look_at(Vector3(36.0,1.26+.21*exp(-5*pow(t-1.41,2)),6.45))
-	camera.fov = lerpf(33,35,drift)
+	var drift := smoothstep(0, 3.4, t)
+	camera.global_position = Vector3(34.95, 2.16, 3.11).lerp(Vector3(35.49, 2.05, 3.26), drift)
+	camera.look_at(Vector3(36.26, 1.02 + .27 * smoothstep(.4, 2.45, t), 6.05))
+	camera.fov = lerpf(32, 33, drift)
 
 
 # At the cut to Clem stepping off, both blades lie flat along the rails.
@@ -246,7 +255,7 @@ func _tether() -> void:
 	var cleat := boat.to_global(Vector3(.586,.161,1.005))
 	line.global_position = cleat
 	var points := PackedVector3Array()
-	var slack := lerpf(.77,.10,smoothstep(.3,1.87,grip.distance_to(cleat)))
+	var slack := lerpf(.85, .07, smoothstep(.36, 1.46, grip.distance_to(cleat)))
 	var across := (grip-cleat).cross(Vector3(-1,0,-.8)).normalized()
 	for i: int in line.LINKS+1:
 		var u := float(i)/line.LINKS

@@ -1028,11 +1028,11 @@ func _start_landing() -> void:
 func _play_landing(delta: float) -> void:
 	var before := _dock_time
 	_dock_time += delta
-	if before < 6.05 and _dock_time >= 6.05:
+	if before < 6.45 and _dock_time >= 6.45:
 		var film := DialogueLibrary.find(&"opening_cinematic")
 		var line := film.steps[film.sections[&"tie_up"]]
 		_dock.words.say_aside(line.speaker,line.text)
-	if before < 8.8 and _dock_time >= 8.8:
+	if before < 9.2 and _dock_time >= 9.2:
 		_dock.words.end_aside()
 	if _dock_time < 10.2:
 		_dock.frame(_dock_time)
