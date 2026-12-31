@@ -173,6 +173,22 @@ func _dip() -> void:
 	scooped.emit(_caught)
 
 
+## A checkpoint restores the bag. Discard an unfinished swing without paying it out.
+func cancel_scoop() -> void:
+	is_ready = false
+	_swing = -1.0
+	_dipped = false
+	_caught = 0
+	_reselect = -1
+	_reselect_in = 0
+	for shoal: Shoal in _shoals():
+		shoal.hold([] as Array[int])
+	for node: Node in get_tree().get_nodes_in_group(&"in_the_net"):
+		if _net.is_ancestor_of(node):
+			node.queue_free()
+	_ring.hide()
+
+
 func _put_away() -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"in_the_net"):
 		node.queue_free()
@@ -215,6 +231,10 @@ func _shoals() -> Array[Shoal]:
 
 
 # The fish of [param shoal] that a net dipped at [param at] would take, as seen now.
+func highlights(shoal: Shoal) -> bool:
+	return is_ready and not _in_ring(shoal, spot()).is_empty()
+
+
 func _in_ring(shoal: Shoal, at: Vector3) -> Array[int]:
 	if FishingCove.at(get_tree(), at) != shoal.cove:
 		return []

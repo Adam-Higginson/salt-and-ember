@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="Model"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/garden_basket.glb" id="Plain"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="Snap"]
+
+[node name="MarketBasket" type="Node3D"]
+
+[node name="Plain" parent="." instance=ExtResource("Plain")]
+
+[node name="Model" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("Model")
+path = "res://assets/third_party/tripo/tess_basket/model.glb"
+fit_size = Vector3(0.74, 0.6, 0.6)
+stand_ins = [NodePath("../Plain/Willow")]
+
+[node name="GroundSnap" type="Node" parent="."]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = false

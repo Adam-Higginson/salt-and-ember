@@ -71,6 +71,9 @@ uniform float gust_size = 9.0;
 uniform float gust_speed = 3.5;
 // Each blade's own quick shiver.
 uniform float flutter = 0.04;
+// Narrows and sinks the roots, and lightens them, so grass that stops at a path or a beach
+// ends in points instead of square dark stubs (0 leaves them).
+uniform float rooted = 0.0;
 group_uniforms push;
 // Where something pushes the grass aside (a foot's position), and how far.
 uniform vec3 push_at = vec3(0.0, -10000.0, 0.0);
@@ -226,6 +229,10 @@ void vertex() {
 	float surface_y = root.y;
 	root.y -= bank * (0.06 + min(0.16, overhang * 0.4)) * (1.0 - t);
 
+	// The further a blade stands from the spot its tuft was measured at, the deeper it goes, so
+	// it still meets the ground where that dips to a path.
+	root.y -= rooted * (0.05 + 0.45 * overhang) * (1.0 - t);
+
 	// Thinning with distance: each blade has its own rank, never below its
 	// patch's (the CPU draws a patch only once the carpet is that thick).
 	float grow = 1.0;
@@ -286,6 +293,7 @@ void vertex() {
 	float edge_on = 1.0 - abs(dot(face, to_camera));
 	float half_width = width * pow(1.0 - t, 0.7) * (1.0 + edge_thicken * edge_on);
 	half_width *= mix(1.0, 0.18 + 0.68 * smoothstep(0.0, 0.29, t), bank);
+	half_width *= mix(1.0, 0.12 + 0.88 * smoothstep(0.0, 0.42, t), rooted);
 	vec3 position = at_stem + across * side * half_width;
 	vec3 normal = normalize(face + across * side * roundness);
 
@@ -322,14 +330,15 @@ void fragment() {
 	float t = mix(v_t, 0.75, v_soft * 0.6);
 	float dry = clamp(mix(1.0 - v_green, smoothstep(0.3, 0.8, v_patch), patch_amount), 0.0, 1.0);
 	vec3 tip = mix(tip_lush.rgb, tip_dry.rgb, dry);
-	vec3 colour = mix(root_color.rgb, body_color.rgb, smoothstep(0.0, 0.45, t));
+	vec3 colour = mix(mix(root_color.rgb, body_color.rgb, rooted * 0.6), body_color.rgb,
+			smoothstep(0.0, 0.45, t));
 	colour = mix(colour, tip, smoothstep(0.35, 1.0, t));
 	// Clumps differ a little in value, so the field has some lumps to it.
 	colour *= mix(mix(0.85, 1.1, v_clump), 1.0, v_soft * 0.5);
 	if (tint_from_instance) {
 		colour *= mix(COLOR.rgb, vec3(1.0), t * 0.5);
 	}
-	colour *= mix(root_shade, 1.0, smoothstep(0.0, 0.6, t));
+	colour *= mix(mix(root_shade, 1.0, rooted * 0.75), 1.0, smoothstep(0.0, 0.6, t));
 	colour = mix(colour, sheen_color.rgb, clamp(v_gust, 0.0, 1.0) * t * t * sheen);
 	if (v_head > 0.5) {
 		colour = mix(eye_color.rgb, COLOR.rgb * bloom_lift, smoothstep(0.15, 0.45, v_petal));

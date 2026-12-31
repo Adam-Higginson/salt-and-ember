@@ -145,6 +145,44 @@ func test_a_blow_it_never_saw_coming_counts_once() -> void:
 	assert_int(_crab.mood).is_equal(HungryCrab.Mood.FIGHTING)
 
 
+func test_rockclaw_commits_to_the_old_line_and_leaves_an_opening() -> void:
+	await _start()
+	await _make_it_fight()
+	await _until(func() -> bool: return _crab.cycle.is_committed(), 300)
+	assert_bool(_crab.cycle.is_committed()).is_true()
+	var first_tell: float = _crab.cycle.tell_seconds()
+	var first_commit: float = _crab.cycle.commit_seconds
+	var yaw: float = _crab.rotation.y
+	var hearts: Hearts = (_player.get_node("Duellist") as Duellist).hearts
+	var before: int = hearts.halves
+	_player.global_position = _crab.global_position + _crab.global_basis.x * 1.5
+	await _until(func() -> bool: return _crab.cycle.is_open(), 120)
+	assert_bool(_crab.cycle.is_open()).is_true()
+	assert_float(_crab.rotation.y).is_equal_approx(yaw, 0.001)
+	assert_int(hearts.halves).is_equal(before)
+	assert_float(first_tell).is_greater(_crab.cycle.tell_seconds())
+	assert_float(first_commit).is_greater(_crab.cycle.commit_seconds)
+	# The wedged claw anchors him through ordinary cuts.
+	assert_bool(_crab.take_strike(Vector3.RIGHT * Duellist.CHOP.push, Duellist.CHOP.damage)).is_true()
+	assert_bool(_crab.is_skidding()).is_false()
+	assert_bool(_crab.take_strike(Vector3.RIGHT * Duellist.SLICE.push, Duellist.SLICE.damage)).is_true()
+
+
+func test_cover_stops_a_committed_slam() -> void:
+	await _start()
+	await _make_it_fight()
+	await _until(func() -> bool: return _crab.cycle.is_committed(), 300)
+	assert_bool(_crab.cycle.is_committed()).is_true()
+	var hearts: Hearts = (_player.get_node("Duellist") as Duellist).hearts
+	var before: int = hearts.halves
+	var middle: Vector3 = _crab.global_position.lerp(_player.global_position, 0.5)
+	_beach.add_child(static_box(Vector3(2, 4, 0.1), middle))
+	await _until(func() -> bool: return _crab.cycle.is_open(), 120)
+	assert_bool(_crab.lunge_reaches(_player.global_position)).is_true()
+	assert_bool(_crab.cycle.is_open()).is_true()
+	assert_int(hearts.halves).is_equal(before)
+
+
 func _start() -> void:
 	_runner = scene_runner(BEACH)
 	_beach = _runner.scene() as TestBeach

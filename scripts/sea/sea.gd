@@ -16,7 +16,7 @@ const FRONTS: Array[StringName] = [&"break_far", &"break_mid", &"break_near"]
 ## How much of the waves is left in sheltered water, as in water.gdshaderinc.
 const CALM_LEFT: float = 0.06
 ## How many sheltered places the water shader has room for.
-const MOST_CALM: int = 2
+const MOST_CALM: int = 4
 
 ## The waves. Shared with [Waves], so heights asked about match what's drawn.
 @export var settings: WaveSettings

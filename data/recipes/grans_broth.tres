@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Recipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/fish_stock.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/first_voyage/grans_broth.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"grans_broth"
+dish = ExtResource("2")
+title = "Gran’s Broth"
+steps = PackedStringArray("Add water and herring", "Wild thyme if handy", "Ladle when golden")
+note = "50% more air for 5 minutes"
+spread = ExtResource("3")

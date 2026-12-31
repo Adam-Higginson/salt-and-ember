@@ -40,6 +40,8 @@ const STEP_PROUD: float = 0.1
 
 ## What the stones are seeded from, and how wide a step is.
 var seed_value: int = 306
+## Whether flat stones are laid along the track where there are no steps.
+var stepping_stones: bool = true
 var step_width: float = STEP_WIDTH
 ## Where the ground's height is read from: x, z to height.
 var ground: Callable = Callable()
@@ -199,8 +201,11 @@ func _on_the_track(line: PathLine, flats: Array[Transform3D], flat_tints: Packed
 				var stone_basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
 						* Basis(Vector3.RIGHT, _rng.randf_range(-0.05, 0.05)) \
 						* Basis.from_scale(Vector3(size, thick, size * _rng.randf_range(0.6, 1.0)))
-				flats.append(Transform3D(stone_basis, Vector3(at.x, height + STEPPING_PROUD, at.y)))
-				flat_tints.append(_tint())
+				var tint: Color = _tint()
+				if stepping_stones:
+					flats.append(Transform3D(stone_basis,
+							Vector3(at.x, height + STEPPING_PROUD, at.y)))
+					flat_tints.append(tint)
 		# Pebbles and grit, thicker along the edges than in the middle.
 		var count: int = _poisson(PEBBLES_PER_METRE * run)
 		for k: int in count:

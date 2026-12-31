@@ -18,6 +18,7 @@ enum State { LAND, SURFACE, UNDER, CLIMB }
 
 const ROUND_SPEED: float = 1.8
 const HIPS: float = 0.80
+const SWIM_RADIUS: float = 0.40
 const MIDDLE: float = 0.90
 const FLOATS_AT: float = 1.28
 const STANDS_AT: float = 0.98
@@ -72,7 +73,13 @@ const QUIET: Array[StringName] = [&"Reef_Hover", &"Reef_Glide", &"Reef_Sink", &"
 
 @export var player: Player3D
 @export var sea: Sea
+## Optional inland surface. Return -INF outside the basin.
+var inland_level: Callable
 @export var feel: ReefFeel
+
+## Temporary meal effect, local to this swimmer. Never mutate the shared feel resource.
+var meal_breath: float = 1.0
+var meal_swim_cost: float = 1.0
 
 var state: State = State.LAND
 ## The way you're going, in metres a second.
@@ -150,7 +157,7 @@ func _ready() -> void:
 	process_physics_priority = 20
 	if feel == null:
 		feel = ReefFeel.new()
-	_round.radius = 0.40
+	_round.radius = SWIM_RADIUS
 	_model = player.get_node(^"Model") as Node3D
 	_body = player.get_node(^"Model/Character") as CharacterModel
 	_shape = player.get_node(^"Shape") as CollisionShape3D
@@ -194,7 +201,15 @@ func middle() -> Vector3:
 
 
 func surface() -> float:
-	return FloatOnSea.surface_height(sea, player.global_position)
+	return water_at(player.global_position)
+
+
+func water_at(point: Vector3) -> float:
+	if inland_level.is_valid():
+		var inland: float = inland_level.call(point)
+		if is_finite(inland):
+			return inland
+	return FloatOnSea.surface_height(sea, point)
 
 
 func _physics_process(delta: float) -> void:
@@ -433,7 +448,7 @@ func _keep_the_view_dry(delta: float, wading: bool) -> void:
 	var eye: Vector3 = rig.camera.global_position
 	if wading and ReefBed.at(Vector2(eye.x, eye.z)).x > 0.6:
 		return
-	var short: float = FloatOnSea.surface_height(sea, eye) + 0.25 - eye.y
+	var short: float = water_at(eye) + 0.25 - eye.y
 	if short > 0.0 and (wading or short < 0.6):
 		rig.pitch -= minf(short / maxf(rig.zoom, 1.0), 0.3) * (1.0 - exp(-9.0 * delta))
 
@@ -951,8 +966,10 @@ func _breathe(delta: float) -> void:
 			player.stamina.refill()
 		return
 	var lasts: float = _breath_lasts()
-	player.stamina.spend(delta / (feel.kick_seconds * lasts / feel.breath_seconds if kicking
-			else lasts))
+	var cost: float = delta / lasts
+	if kicking:
+		cost *= feel.breath_seconds / feel.kick_seconds * meal_swim_cost
+	player.stamina.spend(cost)
 	_need = 1.0 - clampf(breath * lasts / feel.warning_seconds, 0.0, 1.0)
 	if _is_spent() and not helped:
 		helped = true
@@ -961,7 +978,7 @@ func _breathe(delta: float) -> void:
 
 # How long a full ring lasts them down there, in seconds, not kicking.
 func _breath_lasts() -> float:
-	return feel.breath_seconds * (feel.gear_breath if feel.diving_gear else 1.0)
+	return feel.breath_seconds * meal_breath * (feel.gear_breath if feel.diving_gear else 1.0)
 
 
 # Out of breath, and the sea won't let them stay down like that.
@@ -972,7 +989,7 @@ func _is_spent() -> bool:
 # A crawl spends the ring. Floating gives it back as standing does on land, and paddling slowly.
 func _tire_on_top(crawls: bool, paddles: bool, delta: float) -> void:
 	if crawls:
-		player.stamina.spend(delta / feel.crawl_seconds)
+		player.stamina.spend(delta * meal_swim_cost / feel.crawl_seconds)
 	else:
 		_rest(delta, feel.paddle_rest if paddles else 1.0)
 

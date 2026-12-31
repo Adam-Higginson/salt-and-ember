@@ -40,6 +40,8 @@ var is_too_far: bool = false
 var is_great_chain: bool = false
 ## The ring to turn the view to once you land (see [member Grip.shows]).
 var shows: Grip = null
+## Whether it is a [Grip], which can be hung from (#1141).
+var is_ring: bool = false
 var line: HookLine = null
 ## How far along [member line], 0 at the top.
 var along: float = 0.0

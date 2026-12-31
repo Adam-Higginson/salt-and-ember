@@ -49,7 +49,12 @@ static func learned(state: DialogueState) -> Array[Recipe]:
 ## Adds the section to the back of [param pages]. Returns the first page the
 ## player hasn't seen, or -1.
 static func append_to(pages: Book, state: DialogueState) -> int:
-	var known: Array[Recipe] = learned(state)
+	return append_known(pages, state, learned(state))
+
+
+## Local outings learn recipes from their own checkpoints. Both use the same
+## spreads, ordering and Recipes tab without writing to another voyage.
+static func append_known(pages: Book, state: DialogueState, known: Array[Recipe]) -> int:
 	if known.is_empty():
 		return -1
 	if pages.pages.size() % 2 != 0:
@@ -59,7 +64,7 @@ static func append_to(pages: Book, state: DialogueState) -> int:
 	pages.recipes_at = pages.pages.size()
 	var unseen: int = -1
 	for recipe: Recipe in known:
-		var fresh: bool = state.is_set(recipe.unread_flag)
+		var fresh: bool = recipe.unread_flag != &"" and state.is_set(recipe.unread_flag)
 		if fresh and unseen < 0:
 			unseen = pages.pages.size()
 		for leaf: BookPage in leaves(recipe, state):

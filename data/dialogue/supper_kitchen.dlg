@@ -1,0 +1,111 @@
+~ start
+@fade out 0.45
+@show nells_cottage
+@place player kitchen_player
+@show nell
+@place nell kitchen_nell
+@place twin kitchen_table_end
+@face nell player
+@shot kitchen_doorway cut
+@fade in 0.65
+nell: There you are. I could smell Tess’s thyme before you opened the door.
+twin: I’ll do the bread.
+nell: The stock’s on. Keep that sprig for the pot, love. Will you do the fish?
+- Can I use your knife? -> gift
+
+~ gift
+@place nell kitchen_give_nell
+@place player kitchen_give_you
+@shot kitchen_three cut
+@anim nell Knife_Offer hold
+@knife offer
+@anim player Knife_Reach hold
+nell: This was your grandad’s favourite cooking knife. Feel where his thumb wore that little hollow in the handle?
+@shot kitchen_nell_close cut
+nell: He used to let you sit on his knee and guide his hand while he sliced the apples. I think it’s time you had it for your own.
+@shot kitchen_give cut
+@wait 0.6
+@anim player Knife_Grasp hold
+@anim nell Knife_Let_Go hold
+@knife pass
+@wait 3.2
+@knife away
+@anim player Idle
+@anim nell Idle
+@place player kitchen_cook
+@place nell kitchen_nell_aside
+@shot behind cut
+nell: Start with the herring on the board. Take your time.
+-> END
+
+~ back
+@fade out 0.45
+@show nells_cottage
+@show nell
+@place nell kitchen_nell_aside
+@place twin kitchen_table_end
+@place player kitchen_player
+@shot behind cut
+@fade in 0.6
+-> END
+
+~ leave
+@fade out 0.45
+@place player nells_step_out
+@place twin nells_step_twin
+@hide nell
+@hide nells_cottage
+@shot behind cut
+@fade in 0.6
+-> END
+
+~ counting
+@face twin player
+twin: Six went past the point. I waited for the little one.
+- Still waiting? -> listening
+
+~ listening
+twin: I thought if I kept looking, someone on board might see our window.
+-> END
+
+~ needle
+@face twin player
+twin: Your compass did it again. Right when the bell rang.
+- Which way? -> pointing
+
+~ pointing
+twin: Out to sea. Same as before.
+-> END
+
+~ goodnight
+@fade out 0.42
+@place player upstairs_player
+@place twin upstairs_twin
+@face player twin
+@face twin player
+@shot upstairs_3_twins cut
+@fade in 0.52
+twin: Still thinking about that boat?
+- Which half? -> tomorrow
+
+~ tomorrow
+twin: The dry half. I thought I might borrow it.
+- Mine’s the half that leaks. -> afloat
+
+~ afloat
+twin: Let’s fix it tomorrow. I’ll be down at our beach whenever you fancy it.
+@fade out 1.15
+-> END
+
+~ morning_door
+@fade out 0.45
+@place player nells_step_out
+@hide nells_cottage
+@shot behind cut
+@fade in 0.6
+-> END
+
+~ returning
+narrator: You have a saved voyage here.
+- Continue where I left off. -> END
+- Start here and replace my save. -> END

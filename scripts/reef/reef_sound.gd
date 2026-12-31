@@ -53,6 +53,8 @@ const FALLS_CARRY: float = 30.0
 
 ## How far under the water the ears are, 0 in the air to 1.
 var wet: float = 0.0
+## Shelter from the open reef, set by the bay passage at the listener.
+var cavern: float = 0.0
 ## Whether the ears count as under.
 var is_under: bool = false
 
@@ -177,10 +179,10 @@ func update(delta: float, depth: float, swims: bool, need: float) -> void:
 	var shut: float = cut.hush if cut != null else 0.0
 	deep = maxf(deep, maxf(out, shut))
 	_groan(out)
-	_set_layer(_hum, wet * (1.0 - 0.5 * short) * (1.0 - 0.8 * deep), -20.0)
-	_set_layer(_crackle, wet * (1.0 - deep) * (1.0 - 0.7 * short), -6.0)
+	_set_layer(_hum, wet * (1.0 - 0.5 * short) * (1.0 - 0.8 * deep), -20.0 - 6.0 * cavern)
+	_set_layer(_crackle, wet * (1.0 - deep) * (1.0 - 0.7 * short), -6.0 - 15.0 * cavern)
 	# In the cut even that holds its breath, for what is breathing in there.
-	_set_layer(_abyss, wet * deep * (1.0 - 0.7 * shut), -13.0)
+	_set_layer(_abyss, wet * maxf(deep, cavern * 0.56) * (1.0 - 0.7 * shut), -13.0)
 	_set_layer(_thin, short * short, -36.0)
 	_heart(delta, short)
 	_breathe(delta)

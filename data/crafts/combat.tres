@@ -14,6 +14,7 @@ colour = Color(1, 0.86, 0.66, 1)
 thresholds = Array[int]([15, 60])
 sources = Dictionary[StringName, int]({
 &"stumpback": 30,
+&"bay_sapling": 6,
 &"night_briar": 6,
 &"hollow_door": 23
 })

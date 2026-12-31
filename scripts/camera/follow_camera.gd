@@ -112,6 +112,7 @@ var _look_pitch: float = 0.0
 var _idle_seconds: float = 0.0
 ## The distance the zoom is easing to.
 var _zoom_goal: float = 6.5
+var _pull_back := 0.0
 ## Height per metre of distance, so zooming keeps the camera's angle.
 var _height_ratio: float = 0.4
 ## Whether this camera has told [FoliageFade] what to fade.
@@ -159,7 +160,11 @@ func _process(delta: float) -> void:
 	_ease_look_back(delta)
 	# The same each frame however fast the game runs, because the step is
 	# 1 - e^(-rate * delta).
-	distance = lerpf(distance, _zoom_goal, 1.0 - exp(-zoom_ease * delta))
+	var ease := zoom_ease
+	if _pull_back > 0.0:
+		_pull_back = maxf(0.0, _pull_back - delta)
+		ease *= 1.0 - smoothstep(0.0, 2.7, _pull_back)
+	distance = lerpf(distance, _zoom_goal, 1.0 - exp(-ease * delta))
 	_place(1.0 - exp(-follow_response * delta))
 	_update_fade()
 
@@ -170,9 +175,9 @@ func _exit_tree() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("zoom_in"):
-		_zoom_goal = clampf(_zoom_goal - zoom_step, zoom_min, zoom_max)
+		zoom_to(distance - zoom_step if _pull_back > 0.0 else _zoom_goal - zoom_step)
 	elif event.is_action_pressed("zoom_out"):
-		_zoom_goal = clampf(_zoom_goal + zoom_step, zoom_min, zoom_max)
+		zoom_to(distance + zoom_step if _pull_back > 0.0 else _zoom_goal + zoom_step)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion: Vector2 = (event as InputEventMouseMotion).relative
 		look(-motion.x * mouse_sensitivity, -motion.y * mouse_sensitivity)
@@ -181,7 +186,20 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Eases the camera to [param metres] behind the target (within the zoom
 ## limits), as the mouse wheel would.
 func zoom_to(metres: float) -> void:
+	_pull_back = 0.0
 	_zoom_goal = clampf(metres, zoom_min, zoom_max)
+
+
+## Frame a new launch from the stern. Keep the player's zoom as the
+## destination and leave steering, orbit, obstacles and zoom input live.
+func open_from_stern() -> void:
+	_yaw = _yaw_of(target.global_basis)
+	look(12.0 - rad_to_deg(_look_yaw), 10.5 - rad_to_deg(_look_pitch))
+	distance = clampf(4.9, zoom_min, zoom_max)
+	# Boarding again at the same angle makes look() a no-op. Give that
+	# launch the full pause before the normal chase resumes too.
+	_idle_seconds = 0.0
+	_pull_back = 4.0
 
 
 ## Turns the camera round the target by [param yaw_degrees] (positive turns

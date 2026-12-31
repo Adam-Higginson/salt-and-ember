@@ -47,6 +47,9 @@ var hands_full: bool = false
 ## than keeping their eyes where a script has put them.
 var looks_up: bool = false
 
+## In a seat they look round at you, and the body stays where the seat has it.
+var keeps_seat: bool = false
+
 ## The way the model is turning to face, as a turn about the up axis in the
 ## body's own space. 0 is the way they stand when left alone.
 var _facing: float = 0.0
@@ -94,6 +97,8 @@ var turns: int = 0
 
 ## Turns to face [param point], a place in the world.
 func face_towards(point: Vector3) -> void:
+	if keeps_seat:
+		return
 	var away: Vector3 = to_local(point)
 	if Vector2(away.x, away.z).length() < 0.01:
 		return

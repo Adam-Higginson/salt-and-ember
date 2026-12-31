@@ -7,6 +7,16 @@ const BOAT_SCENE: String = "res://scenes/prototype/intro/rowboat.tscn"
 const TICK: float = 1.0 / 60.0
 
 
+func test_relocating_the_boat_leaves_no_trail_to_its_previous_position() -> void:
+	var wake: BoatWake = _new_wake()
+	_row(wake, 2.0, 2.0)
+	wake.clear_trail()
+	wake.lay(Vector2(100, 100), 2.0, TICK)
+	assert_int(wake.spot_count()).is_equal(1)
+	assert_float(wake.trail_length()).is_zero()
+	assert_float(wake.power_at(0)).is_greater(0.0)
+
+
 func test_a_still_boat_leaves_no_wake() -> void:
 	var wake: BoatWake = _new_wake()
 	_row(wake, 0.1, 3.0)

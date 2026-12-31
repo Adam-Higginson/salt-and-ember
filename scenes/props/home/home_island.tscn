@@ -272,7 +272,7 @@ transform = Transform3D(-12.376303, 0, 6.85891, 0, 11.791519, 0, -6.85891, 0, -1
 transform = Transform3D(-11.496055, 0, 6.1394506, 0, 10.86061, 0, -6.1394506, 0, -11.496055, 11, 42.96908, 67)
 
 [node name="TreeWindbent_04" parent="Objects/Trees" unique_id=535786891 instance=ExtResource("7_34v4g")]
-transform = Transform3D(-10.859332, 0, 3.5315776, 0, 9.929701, 0, -3.5315776, 0, -10.859332, -41, 23.405289, 68)
+transform = Transform3D(-10.859332, 0, 3.5315776, 0, 9.929701, 0, -3.5315776, 0, -10.859332, -41, 22.285289, 68)
 
 [node name="TreeWindbent_06" parent="Objects/Trees" unique_id=1776953688 instance=ExtResource("7_34v4g")]
 transform = Transform3D(-7.8544745, 0, 3.3354259, 0, 7.757579, 0, -3.3354259, 0, -7.8544745, -35, 13.95985, 39)
@@ -1246,6 +1246,7 @@ width = 1.05
 bank_width = 1.5
 edge_density = 0.0
 seed_value = 681
+laid_stones = false
 
 [node name="ShopWalk" type="Path3D" parent="Lines/Paths"]
 curve = SubResource("Curve3D_ShopWalk")
@@ -1592,7 +1593,6 @@ script = ExtResource("hx_mount")
 
 [node name="RunnerField" parent="." groups=["crop_field"] instance=ExtResource("RunnerField")]
 position = Vector3(-25, 25.182, 53)
-script = ExtResource("Pigment")
 
 [node name="KitchenField" parent="." groups=["crop_field"] instance=ExtResource("KitchenField")]
 position = Vector3(26, 17.65, 53)

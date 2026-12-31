@@ -7,7 +7,8 @@ const FOLDER: String = "res://assets/placeholder/reef/%s.glb"
 const SHADER: Shader = preload("res://shaders/reef/reef_kit.gdshader")
 ## Pieces that sway, and how far their tips go in metres. Any other is stone or coral.
 const SWAYS: Dictionary[String, float] = {
-	"kelp_tall": 0.55, "kelp_low": 0.22, "eelgrass": 0.16, "coral_fan": 0.07, "anemone": 0.05,
+	"kelp_tall": 0.55, "kelp_low": 0.22, "eelgrass": 0.16, "ribbon_weed": 0.12,
+	"coral_fan": 0.07, "anemone": 0.05,
 }
 ## Pieces only a camera looks at: the reef's roof map and its shadows leave them out.
 const GROWTH_LAYER: int = 1 << 18

@@ -75,6 +75,35 @@ HANG = dict(ra=(-0.10, -0.50, 0.80), rf=(0.14, -0.60, 0.76), rh=(0.12, -0.60, 0.
             rt=(-0.08, 0.02, -1), rs=(-0.04, 0.34, -0.94), ro=(-0.05, -0.1, -0.99),
             bend=2, twist=6, lean=5, nod=-14, turn=0, loll=0, tip=0, hips=(0, 0, 0))
 
+# Up the chain by hand, one pull with each arm. An arm is long as it takes hold and short at the
+# end of its pull, and the knee on the other side comes up with it.
+LONG = dict(ra=(-0.10, -0.38, 0.92), rf=(0.10, -0.34, 0.93), rh=(0.08, -0.30, 0.95))
+PULL = dict(ra=(-0.32, -0.80, 0.34), rf=(0.16, -0.36, 0.92), rh=(0.08, -0.26, 0.96))
+SHORT_ARM = dict(ra=(-0.46, -0.56, -0.60), rf=(0.26, -0.34, 0.90), rh=(0.10, -0.24, 0.96))
+# Let go and on its way back up, elbow first and out from the chain.
+REACH = dict(ra=(-0.50, -0.74, 0.24), rf=(0.02, -0.56, 0.83), rh=(0.02, -0.40, 0.92))
+KNEE = dict(rt=(-0.12, -0.80, -0.58), rs=(-0.04, 0.42, -0.91), ro=(-0.05, -0.30, -0.95))
+RISING = dict(rt=(-0.09, -0.46, -0.88), rs=(-0.04, 0.52, -0.85), ro=(-0.05, -0.10, -0.99))
+DOWN = dict(rt=(-0.07, -0.08, -1), rs=(-0.04, 0.26, -0.96), ro=(-0.05, -0.20, -0.98))
+HAUL = 24  # frames for a pull with each arm
+
+
+def hauling():
+    """The right arm pulls, then the left does the same, half the loop later."""
+    level = dict(bend=6, lean=0, twist=0, nod=-24, turn=0, loll=0, tip=0, hips=(0, 0, 0))
+    first = [
+        (0, dict(level, twist=-9, lean=4, bend=2, **LONG, **mirrored(SHORT_ARM), **DOWN, **mirrored(KNEE))),
+        (4, dict(level, twist=-6, lean=3, bend=9, nod=-20, hips=(0, -0.01, 0.02),
+                 **PULL, **mirrored(REACH), **RISING, **mirrored(RISING))),
+        (8, dict(level, twist=4, lean=-2, bend=10, nod=-21, hips=(0, -0.01, 0.02),
+                 **dict(SHORT_ARM, ra=(-0.42, -0.78, -0.24)),
+                 **mirrored(dict(REACH, ra=(-0.30, -0.66, 0.62), rf=(0.04, -0.44, 0.90))),
+                 **dict(KNEE, rt=(-0.12, -0.70, -0.70)), **mirrored(DOWN)))]
+    half = HAUL // 2
+    second = [(frame + half, mirrored(pose)) for frame, pose in first]
+    return first + second + [(HAUL, first[0][1])]
+
+
 G.CLIPS.clear()
 G.CLIPS.update({
     # Not a movement: from aiming steeply down to steeply up, for the game to hold it at the
@@ -126,6 +155,7 @@ G.CLIPS.update({
         (38, dict(lean=2, twist=2, tip=-3, lt=(0.04, -0.24, -0.97), rt=(-0.12, 0.04, -0.99),
                   rs=(-0.05, 0.36, -0.93), nod=-16)),
         (56, HANG)]),
+    "Hook_Shimmy": (True, None),
     # Up over an edge: haul, a knee over the top, and stand.
     "Hook_Climb": (False, [
         (0, HANG),
@@ -159,18 +189,21 @@ def mirrored(change):
     return made
 
 
+G.CLIPS["Hook_Shimmy"] = (True, hauling())
+
 # Up over the edge he gets one foot on the top, then the other, and stands on them.
 FEET = {"Hook_Climb": {"l": [(0, None), (9, None), (14, 22)], "r": [(0, None), (14, None), (20, 22)]}}
 
 # Aiming and the kick are laid over whatever the body is doing, so they keep their keys.
-for clip in ("Hook_Yank", "Hook_Stop", "Hook_Hang", "Hook_Climb"):
+for clip in ("Hook_Yank", "Hook_Stop", "Hook_Hang", "Hook_Shimmy", "Hook_Climb"):
     loops, keys = G.CLIPS[clip]
     G.CLIPS[clip] = (loops, overlap.settle(keys, loops, FEET.get(clip), overlap.PULLED))
     G.SETTLED |= {clip, clip + "_L"}
 G.SETTLED |= {"Hook_Fly", "Hook_Fly_L"}
 
 # As above with the left launcher. Climbing takes both hands, so it needs no other side.
-for clip in ("Hook_Aim", "Hook_Kick", "Hook_Yank", "Hook_Fly", "Hook_Stop", "Hook_Hang"):
+for clip in ("Hook_Aim", "Hook_Kick", "Hook_Yank", "Hook_Fly", "Hook_Stop", "Hook_Hang",
+             "Hook_Shimmy"):
     loops, keys = G.CLIPS[clip]
     G.CLIPS[clip + "_L"] = (loops, [(frame, mirrored(pose)) for frame, pose in keys])
 
