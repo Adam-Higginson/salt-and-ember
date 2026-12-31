@@ -1,9 +1,10 @@
-"""The settings a hidden editor needs (#1181), chiefly vsync off in its games: tools/quiet/godot.py says why.
+"""The settings a hidden editor needs (#1181), chiefly vsync and the speakers off in its games:
+tools/quiet/godot.py says why.
 
     py tools/godot_ai/run_options.py hide|restore PROJECT_FOLDER
 
-Godot passes none of an editor's own options on to the games it plays, and turning vsync off once a
-game is up comes too late. So they go in the editor's "Customize Run Instances", which it keeps in the
+Godot passes none of an editor's own options on to the games it plays, and turning them off once
+a game is up comes too late. So they go in the editor's "Customize Run Instances", which it keeps in the
 folder's .godot (never committed). Two more settings there change with them:
 
 - Games play in a window of their own. One inside the editor's window holds the editor up as it loads.
@@ -39,7 +40,7 @@ embed_on_play=false
 
 runtime_offered=true
 
-""" % " ".join([quiet.NO_VSYNC] + quiet.REST)
+""" % " ".join([quiet.NO_VSYNC] + quiet.REST + quiet.SILENT)
 
 
 def _read(path):
