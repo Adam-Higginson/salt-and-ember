@@ -172,12 +172,18 @@ func reveal(found: bool) -> void:
 	clem.face_towards(player.global_position)
 	clem.snap_turn()
 	clem.reset_physics_interpolation()
-	balcony.finish()
-	player.show()
-	clem.show()
 	var rig: CameraRig = player.camera_rig
 	rig.look_along(_nest.global_basis * Vector3(-1, 0, -0.42))
 	rig.pitch = deg_to_rad(-23.0)
+	# The free rig follows the relocated player during its next process tick.
+	# Keep the film on screen until that pose reaches the spring arm.
+	balcony.set_process(false)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	balcony.finish()
+	player.show()
+	clem.show()
 	rig.reframe()
 	rig.camera.make_current()
 	rig.set_process_unhandled_input(true)
