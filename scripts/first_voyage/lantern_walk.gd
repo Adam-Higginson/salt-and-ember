@@ -1173,5 +1173,7 @@ func _load_checkpoint() -> bool:
 		_walker.follow_ground = false
 		_walker.speed = 1.36
 	_gate()
-	_afternoon()
+	# The parent has already released the schedule for the following day.
+	if not morning:
+		_afternoon()
 	return true

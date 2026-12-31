@@ -448,6 +448,15 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_float(saved_height).is_less(run.world.sea.global_position.y)
 	assert_bool(run._load_checkpoint()).is_true()
 	assert_float(run.player.global_position.y).is_greater(run.world.sea.global_position.y)
+	# The supper bell remains recorded, but must no longer hold the next day.
+	run.morning = true
+	run.safe = jetty
+	run._save()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.morning).is_true()
+	var dawn: float = run.days.clock.total
+	run.days.clock.tick(1.0)
+	assert_float(run.days.clock.total).is_greater(dawn)
 
 
 func _finish(runner: GdUnitSceneRunner, talk: Conversation) -> void:
