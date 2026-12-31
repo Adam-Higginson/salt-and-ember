@@ -1,5 +1,8 @@
 extends RefCounted
 ## Three distinct salvage slots. Loose and fitted are mutually exclusive.
+
+signal changed
+
 const PARTS: Array[StringName] = [&"timber", &"wax", &"rowlock"]
 const LABELS: Array[String] = ["sound plank", "beeswax", "brass rowlock"]
 const FAULTS: Array[String] = ["split plank", "leaking seam", "broken rowlock"]
@@ -36,6 +39,7 @@ func fit(slot: int) -> bool:
 		return false
 	fitted |= bit
 	loose &= ~bit
+	changed.emit()
 	return true
 
 
@@ -54,3 +58,4 @@ func restore(data: Dictionary) -> void:
 	fitted = done & 7
 	loose = bag & 7 & ~fitted
 	seen = (looked & 7) | fitted
+	changed.emit()

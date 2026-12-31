@@ -9,7 +9,14 @@ const SEALS: Dictionary[String, Color] = {
 }
 
 const Repairs = preload("res://scripts/first_voyage/repair/three_repairs.gd")
-var repairs: Repairs
+var repairs: Repairs:
+	set(value):
+		if repairs != null:
+			repairs.changed.disconnect(_refresh)
+		repairs = value
+		if repairs != null:
+			repairs.changed.connect(_refresh)
+		_refresh()
 var _found: bool = false
 var _seal: String = ""
 
@@ -63,8 +70,10 @@ func snapshot() -> Dictionary:
 
 
 func restore(data: Dictionary) -> void:
+	if repairs == null and data.get("repairs") is Dictionary:
+		repairs = Repairs.new()
 	if repairs != null:
-		var parts: Dictionary = data.get("repairs", {})
+		var parts: Dictionary = data.get("repairs", {}) if data.get("repairs") is Dictionary else {}
 		repairs.restore(parts)
 	var saved: Variant = data.get("patch", "")
 	_seal = str(saved) if saved is String and SEALS.has(saved) else ""
