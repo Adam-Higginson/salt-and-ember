@@ -20,6 +20,10 @@ const NEAR_FOOT: Vector3 = Vector3(-2.9, 0, 7.5)
 const STEPS: int = 3
 ## How high the capstan stands, for a child to push at chest height.
 const CAPSTAN: float = 1.1
+## The carved drum, as tall as puts the bars at its head, and how it is turned under them. It
+## has a socket to spare.
+const DRUM: Vector3 = Vector3(1.12, 1.4, 1.12)
+const SOCKETS: float = PI / 6
 ## Where the chain hangs, and how much bigger it is than the forged pattern. Any bigger, and
 ## what fits in one look is the long side of a link, which could be a tree.
 const CHAIN: Vector3 = Vector3(0, 0, -8)
@@ -140,8 +144,8 @@ func build() -> void:
 	barrier(Vector3(-12.4, 5, DEPTH * 0.5), Vector3(1, 12, DEPTH + 1))
 	# The root passage comes in at the end of the right wall.
 	barrier(Vector3(12.4, 5, 6.7), Vector3(1, 12, 14.4))
-	add_child(GoldRing.make(FAR_RING, FAR_FOOT, Vector3.RIGHT, 4.0))
-	add_child(GoldRing.make(NEAR_RING, NEAR_FOOT, Vector3.LEFT, 4.0))
+	add_child(GoldRing.make(FAR_RING, FAR_FOOT, Vector3.RIGHT, 4.0, true))
+	add_child(GoldRing.make(NEAR_RING, NEAR_FOOT, Vector3.LEFT, 4.0, true))
 	for ring: Vector3 in [FAR_RING, NEAR_RING]:
 		var foot: Vector3 = Vector3(ring.x + signf(ring.x + 5) * 0.35, 0, ring.z)
 		barrier(foot + Vector3.UP * 1.75, Vector3(0.3, 3.5, 0.3))
@@ -308,21 +312,21 @@ func _lever(at: Vector3, side: float) -> void:
 
 func _windlass() -> void:
 	var first: int = get_child_count()
-	if not fit(MODEL_BARREL, WINCH + Vector3.UP * CAPSTAN * 0.5, Vector3(0.95, CAPSTAN, 0.95)):
-		drum(WINCH + Vector3.UP * CAPSTAN * 0.5, 0.45, CAPSTAN, END)
-	for y: float in [0.11, CAPSTAN - 0.21]:
-		drum(WINCH + Vector3.UP * y, 0.49, 0.14, PATINA)
-	hoop(WINCH + Vector3.UP * CAPSTAN, 0.66, 0.1, PATINA)
-	drum(WINCH + Vector3.UP * (CAPSTAN + 0.11), 0.16, 0.18, PATINA)
 	_capstan = Node3D.new()
 	add_child(_capstan)
 	_capstan.position = WINCH + Vector3.UP * CAPSTAN
+	if not fit(MODEL_CAPSTAN, Vector3.UP * (DRUM.y * 0.5 - CAPSTAN), DRUM,
+			Basis(Vector3.UP, SOCKETS), _capstan):
+		_plain_drum()
 	for i: int in 6:
 		var spoke: Vector3 = Vector3.BACK.rotated(Vector3.UP, PI * i / 3)
 		var axes: Basis = Basis(Vector3.UP, PI * i / 3) * Basis(Vector3.RIGHT, PI / 2)
 		if not fit(MODEL_SPOKE, spoke * 0.46, Vector3(0.11, 0.92, 0.14), axes, _capstan):
 			var arm: Node3D = chunk(_capstan, spoke * 0.46, Vector3(0.11, 0.14, 0.92), END)
 			arm.rotation.y = PI * i / 3
+		# Where it goes into the head.
+		var collar: Node3D = chunk(_capstan, spoke * 0.45, Vector3(0.23, 0.24, 0.1), PATINA)
+		collar.rotation.y = PI * i / 3
 		# A handle hangs from the end of each, slim enough for small hands to close round.
 		var end: Vector3 = spoke * HandsOn.OUT
 		drum(end, 0.07, 0.16, PATINA, Vector3.UP, _capstan)
@@ -339,6 +343,15 @@ func _windlass() -> void:
 		light.hide()
 		_thin(light)
 		_teeth.append(light)
+
+
+func _plain_drum() -> void:
+	if not fit(MODEL_BARREL, WINCH + Vector3.UP * CAPSTAN * 0.5, Vector3(0.95, CAPSTAN, 0.95)):
+		drum(WINCH + Vector3.UP * CAPSTAN * 0.5, 0.45, CAPSTAN, END)
+	for y: float in [0.11, CAPSTAN - 0.21]:
+		drum(WINCH + Vector3.UP * y, 0.49, 0.14, PATINA)
+	hoop(WINCH + Vector3.UP * CAPSTAN, 0.66, 0.1, PATINA)
+	drum(WINCH + Vector3.UP * (CAPSTAN + 0.11), 0.16, 0.18, PATINA)
 
 
 func _thin(part: Node) -> void:

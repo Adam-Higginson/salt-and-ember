@@ -294,6 +294,12 @@ func _bar() -> void:
 		for at: float in [0.08, 0.72, 1.36]:
 			drum(Vector3(-side * at, 0, -0.08), 0.08, 0.05, IRON, Vector3.BACK, beam)
 			drum(Vector3(-side * at, 0, -0.1), 0.045, 0.06, BRASS, Vector3.BACK, beam)
+		# The front beam carries the clasp that holds them both.
+		if ResourceLoader.exists(MODEL_CLASP):
+			if i == 1:
+				fit(MODEL_CLASP, Vector3(-side * 2.02, 0, -0.19), Vector3(0.92, 0.92, 0.2),
+						Basis(Vector3.UP, PI), beam)
+			continue
 		# Half of the clasp each, so that together they are one round boss.
 		var face: float = -0.07 - 0.1 * i
 		drum(Vector3(-side * 2.02, 0, face), 0.34 - 0.13 * i, 0.07, IRON, Vector3.BACK, beam)

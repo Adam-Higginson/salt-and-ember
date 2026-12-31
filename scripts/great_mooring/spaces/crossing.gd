@@ -149,7 +149,7 @@ func build() -> void:
 			Vector4(31.6, -2.6, 92.4, 1.1), Vector4(22.6, -1, 86.0, 0.9)])
 	pools = [AABB(Vector3(22, -4.6, 75.5), Vector3(15, SURFACE + 4.6, 17.5))]
 	_gate = bars(Vector3(22.05, -1, 84), Basis(Vector3.UP, PI / 2), 3.4, 3.0)
-	_ring = GoldRing.make(Vector3(23.5, 1.6, 84), LEDGE, Vector3.RIGHT, 5.0)
+	_ring = GoldRing.make(Vector3(23.5, 1.6, 84), LEDGE, Vector3.RIGHT, 5.0, true)
 	add_child(_ring)
 	_plate = plate(STAMP)
 	# A chain over the wall ties the plate to the culvert's gate.

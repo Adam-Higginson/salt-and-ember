@@ -22,6 +22,8 @@ const WAY_IN: Vector3 = Vector3(4.5, 0, 11.6)
 const WAY_OUT: Vector3 = Vector3(8.8, 0, -11.5)
 const SPOUT: Vector3 = Vector3(0, 4.4, -0.4)
 const RADIUS: float = 1.95
+## The middle of the broken anchor.
+const ANCHOR: Vector3 = Vector3(11.2, -1.4, 102.2)
 ## How far over the camera tips on the black stair.
 const LEAN: float = -0.66
 ## And where it settles in front of the Maw.
@@ -152,6 +154,13 @@ func _still_water() -> void:
 	add_child(view)
 
 
+# Facing whoever comes down, one arm in each wall.
+func _anchor_lies() -> Basis:
+	var towards: Vector3 = (inside(Vector3(0, 0, -1)) - inside(Vector3.ZERO)).normalized()
+	return Basis(Vector3.UP.cross(towards), Vector3.UP, towards) \
+			* Basis(Vector3.RIGHT, 0.16) * Basis(Vector3.BACK, 0.3)
+
+
 # From the well's floor down to the nest, with something moving at the bottom.
 func _stair() -> void:
 	var rock: Cave = cave("stair", "wn", true, true, [-7.5, -6.0, -4.5, -3.0, -1.5, 0.0])
@@ -172,6 +181,9 @@ func _stair() -> void:
 				Vector3(0.55, 2.4, 0.9 + 0.3 * sin(i * 2.9)), 0.3 * sin(i * 1.7), Vector2(0.2, side * 0.12))
 	rock.dim = 0.55
 	hew(rock, 0.2, 0.3)
+	# What they moored it with before the chain: wedged where it fell, over your head.
+	if fit(MODEL_ANCHOR, inside(ANCHOR), Vector3(4.3, 4.6, 1.15), _anchor_lies()):
+		lamp(inside(ANCHOR + Vector3(-0.5, -1.0, -2.2)), Color("ffc68a"), 6.0, 1.7)
 	# One small flame a long way down.
 	_lamp(inside(Vector3(12.3, -5.6, 105.2)), 6.5, 1.3)
 	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5a78b8"), 9, 0.95)
@@ -339,8 +351,9 @@ func _spillways() -> void:
 	for i: int in 2:
 		var hook: Vector3 = HOOKS[i]
 		_shaft(hook + Vector3(0, 1.4, -1.0), Vector3(1.45, 10, 1.5), DARK)
-		block(hook + Vector3(0, 0.75, -0.1), Vector3(0.12, 1.0, 0.12), IRON)
-		var ring: GoldRing = GoldRing.make(hook, PLATES[i], Vector3.BACK, 5.0) as GoldRing
+		if not ResourceLoader.exists(GoldRing.MOUNT):
+			block(hook + Vector3(0, 0.75, -0.1), Vector3(0.12, 1.0, 0.12), IRON)
+		var ring: GoldRing = GoldRing.make(hook, PLATES[i], Vector3.BACK, 5.0, true) as GoldRing
 		add_child(ring)
 		_rings.append(ring)
 		block(PLATES[i], Vector3(1.86, 0.064, 1.86), IRON)

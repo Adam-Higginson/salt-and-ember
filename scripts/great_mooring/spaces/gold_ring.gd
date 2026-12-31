@@ -7,6 +7,9 @@ const GOLD: Color = Color("e7a646")
 ## What it looks like while it can't be hooked.
 const COLD: Color = Color("5d4a2e")
 const RADIUS: float = 0.62
+const MOUNT: String = "res://assets/third_party/tripo/mooring_ring_mount/mount.glb"
+## Across the plate, and how far its eye stands out.
+const PLATE: float = 0.95
 
 var _mouth: Marker3D = Marker3D.new()
 var _foot: Marker3D = Marker3D.new()
@@ -38,13 +41,28 @@ func _init() -> void:
 
 ## A ring at [param at] that faces [param out] and sets you down at [param foot],
 ## all in the coordinates of the node it will be added to.
-static func make(at: Vector3, foot: Vector3, out: Vector3, forgiving: float = 3.0) -> Grip:
+static func make(at: Vector3, foot: Vector3, out: Vector3, forgiving: float = 3.0,
+		on_wall: bool = false) -> Grip:
 	var ring_node: Grip = new()
+	if on_wall:
+		_mount(ring_node)
 	var axes: Basis = Basis.looking_at(-out.slide(Vector3.UP).normalized())
 	ring_node.transform = Transform3D(axes, at)
 	(ring_node.get_node(^"Landing") as Marker3D).position = axes.inverse() * (foot - at)
 	ring_node.help = forgiving
 	return ring_node
+
+
+# An iron plate for it to hang from, on whatever is behind it.
+static func _mount(ring_node: Grip) -> void:
+	if not ResourceLoader.exists(MOUNT):
+		return
+	var plate: Node3D = (load(MOUNT) as PackedScene).instantiate() as Node3D
+	# Studio models face +X.
+	plate.rotation.y = -PI / 2
+	plate.scale = Vector3.ONE * PLATE
+	plate.position = Vector3(0, RADIUS + 0.2, 0.2)
+	ring_node.add_child(plate)
 
 
 ## Whether it can be hooked. An unlit ring still hangs there to be seen.
