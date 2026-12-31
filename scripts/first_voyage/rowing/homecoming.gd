@@ -16,7 +16,7 @@ var shell: Node3D
 var boat: Rowboat
 var camera := Camera3D.new()
 var rig: Skeleton3D
-var line := MeshInstance3D.new()
+var line := preload("res://scripts/first_voyage/rail_rope.gd").new()
 var start: Vector3
 var yaw: float
 
@@ -65,8 +65,8 @@ func setup(hull: Rowboat, girl: bool) -> void:
 	focus.exposure_multiplier = .77
 	focus.dof_blur_far_transition = 1.8
 	# Warm bounce off the hull, with a rim from the lamps along the wall.
-	_bounce(Vector3(34.39,1.94,5.54),Color("ffe6c0"),1.15,3.6)
-	_bounce(Vector3(36.9,2.45,7.),Color("ffbe76"),2.1,3.1)
+	_bounce(Vector3(34.39,1.94,5.54),Color("ffe6c0"),.91,3.6)
+	_bounce(Vector3(36.65,2.36,7.45),Color("ffad58"),4.6,3.1)
 	shell = Study.LAMP.instantiate() as Node3D
 	add_child(shell)
 	shell.scale = Vector3.ONE * 1.24
@@ -84,13 +84,11 @@ func setup(hull: Rowboat, girl: bool) -> void:
 				mat.render_priority = 7
 			mesh.set_surface_override_material(i,mat)
 	add_child(line)
-	line.mesh = ImmediateMesh.new()
-	var rope := StandardMaterial3D.new()
-	rope.emission_enabled = true
-	rope.emission = Color("885125")
-	rope.albedo_color = Color("d89955")
-	rope.cull_mode = BaseMaterial3D.CULL_DISABLED
-	line.material_override = rope
+	# Reuse the den's twisted hemp. The baked grip drives it instead of rail physics.
+	line.hang(Vector3.ZERO,Vector3.RIGHT*1.65,null)
+	line._fibre.set_shader_parameter(&"radius",.013)
+	line._fibre.set_shader_parameter(&"sun_bleached",.6)
+	line.set_physics_process(false)
 	frame(0)
 
 
@@ -162,9 +160,9 @@ func frame(seconds: float) -> void:
 	focus.dof_blur_far_distance = 5.85
 	if t >= 2.17:
 		var push := smoothstep(2.17,6.93,t)
-		camera.global_position = Vector3(33.29,.87,4.17).lerp(Vector3(33.64,.83,3.94),push)
-		camera.look_at(Vector3(36.2,1.254,6.65))
-		camera.fov = 23.1
+		camera.global_position = Vector3(33.82,1.08,3.75).lerp(Vector3(34.06,1.13,3.69),push)
+		camera.look_at(Vector3(36.05,1.11,6.62))
+		camera.fov = 22.6
 		focus.dof_blur_far_distance = camera.global_position.distance_to(Vector3(36,1.25,6.55))+.78
 		return
 	var drift := smoothstep(0,6,t)
@@ -180,15 +178,13 @@ func _tether() -> void:
 	var grip := wrist.origin.lerp(rig.to_global(rig.get_bone_global_pose(rig.find_bone("RightMiddleProximal")).origin),.88)
 	# Attach to the outside edge of the stern rail in the hull's own space.
 	var cleat := boat.to_global(Vector3(.586,.161,1.005))
-	var cord := line.mesh as ImmediateMesh
-	cord.clear_surfaces()
-	cord.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	line.global_position = cleat
+	var points := PackedVector3Array()
 	var slack := lerpf(.77,.10,smoothstep(.3,1.87,grip.distance_to(cleat)))
 	var across := (grip-cleat).cross(Vector3(-1,0,-.8)).normalized()
-	for i: int in 17:
-		var u := i/16.
-		var p := grip.lerp(cleat,u) - Vector3.UP*slack*u*(1-u)
-		for side: float in [-1.,1.]:
-			cord.surface_set_normal(Vector3.LEFT)
-			cord.surface_add_vertex(to_local(p+across*.013*side))
-	cord.surface_end()
+	for i: int in line.LINKS+1:
+		var u := float(i)/line.LINKS
+		points.append((grip-cleat)*u - Vector3.UP*slack*u*(1-u))
+	line.custom_aabb = AABB(Vector3.ZERO,Vector3.ZERO).expand(grip-cleat).grow(.25)
+	line._fibre.set_shader_parameter(&"side",across)
+	line._fibre.set_shader_parameter(&"centres",points)
