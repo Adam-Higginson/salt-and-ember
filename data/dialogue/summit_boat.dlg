@@ -1,0 +1,43 @@
+~ start
+twin: That little one. Where d’you think she’s going?
+-> guess
+
+~ horizon
+twin: Where d’you think they go, all those ships?
+-> guess
+
+~ guess
+- I’d follow one and find out. -> follow
+- Maybe Gran’s aboard. -> gran
+- Somewhere we’ve never been. -> away
+
+~ follow
+twin: You’d have to take me. You row in circles on your own.
+-> ours
+
+~ gran
+twin: She’d be right up at the front, wouldn’t she? Getting soaked.
+-> ours
+
+~ away
+twin: Imagine waking up and having a different island outside your window.
+-> ours
+
+~ ours
+twin: D’you reckon we could get ours out past those rocks?
+- Easily. -> beach
+- You’d have to let me row this time. -> row
+- Does ours even float? -> float
+
+~ row
+twin: Fine. I’ll point out when we’re going in circles.
+-> beach
+
+~ float
+twin: Only one way to find out.
+-> beach
+
+~ beach
+twin: I left the bailer at the hideout. Let’s go down by the mill.
+twin: Then up through the garden gate. Think both our lanterns are still there?
+-> END

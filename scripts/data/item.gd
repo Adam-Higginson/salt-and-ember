@@ -78,6 +78,9 @@ enum Landing { UNSET, LIMP, ROUND, SOFT, LEAFY, HARD }
 ## Whether it's a liquid (water, soup): in a pot or bowl it's drawn as a
 ## surface filling it, not as a piece of food sitting in it (#207).
 @export var liquid: bool = false
+## At a fire, solids can go on the board and seasonings can go onto other food.
+@export var choppable: bool = false
+@export var seasoning: bool = false
 ## How many food items fit in it, for vessels (a chopping board, a plate).
 ## 0 for everything else, including food.
 @export var capacity: int = 0

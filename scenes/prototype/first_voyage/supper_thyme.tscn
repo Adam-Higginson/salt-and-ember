@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/islands/kitchen_garden.gd" id="Paint"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/thyme.glb" id="Thyme"]
+[ext_resource type="Script" path="res://scripts/life/bee_swarm.gd" id="Bees"]
+[ext_resource type="AudioStream" path="res://assets/audio/life/bees.wav" id="Hum"]
+
+[node name="SupperThyme" type="Node3D"]
+editor_description = "The thyme by Tess's watering can, for the supper walk only: on the ordinary island thyme won't grow in a bed, and finding it is a puzzle. The sprig the player picks is put beside it by supper_garden.gd."
+script = ExtResource("Paint")
+
+[node name="Bush" parent="." instance=ExtResource("Thyme")]
+
+[node name="Hum" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.5, 0)
+stream = ExtResource("Hum")
+volume_db = -20.0
+pitch_scale = 1.12
+autoplay = true
+unit_size = 1.6
+max_distance = 8.0
+bus = &"Ambience"
+
+[node name="Bees" type="Node3D" parent="." node_paths=PackedStringArray("hum")]
+editor_description = "A few bees at the flowers, to draw the eye. They mind nobody."
+position = Vector3(0, 0.42, 0)
+script = ExtResource("Bees")
+guards = false
+hum = NodePath("../Hum")
+count = 10
+spread = Vector3(0.42, 0.16, 0.42)
+bee_size = 0.05

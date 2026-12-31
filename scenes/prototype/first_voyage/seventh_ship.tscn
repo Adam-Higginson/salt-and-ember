@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/seventh_ship.gd" id="1"]
+
+[node name="SeventhShip" type="Node3D"]
+script = ExtResource("1")

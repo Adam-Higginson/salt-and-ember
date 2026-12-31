@@ -46,6 +46,9 @@ Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel
 - **No craft XP:** it is a lesson, and hooking isn't one of the three crafts.
 
 ## The cove under the falls (built, #905)
+
+**Separate experiment (#1151).** [First Voyage](../../scenes/prototype/first_voyage/README.md) uses this shore and its own checkpoint. Any one of pine resin, beeswax or pitch seals the leak. Players can find the material before they know it is useful. The approach from the mill and the crab beach both reward detours. The first offshore discovery follows the boat home and adds a note to the twins’ sketch. The supper rules below still apply in the campaign.
+
 - A crescent of sand opening north between the stack and the headland, with a shallow shelf and a sharp drop. The sea is calm and clear there.
 - **The way in** is a gap in the wall by Tom's stall: boards along the foot of the cliff, then a trodden path round the headland. A second path climbs the west bank. A small fish is drawn there on Nell's map once Tom's pots are in, and stays.
 - First seen from the lip of that path: the fall, the smoke of a fire burnt low, sand, the net on its rack, fish.

@@ -13,6 +13,7 @@ extends Resource
 ## Personal notes use the writer's hand. Printed books keep their usual type.
 var handwritten: bool = false
 ## One half of a full spread. Ordinary books use the text layout instead.
+var kitchen_sketch: AtlasTexture
 var illustration: AtlasTexture
 ## Positions of completed tasks in this leaf's own illustration pixels.
 var pencil_ticks: PackedVector2Array = PackedVector2Array()

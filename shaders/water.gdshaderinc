@@ -26,12 +26,12 @@ uniform vec4 wave_b[4];
 uniform float wave_time = 0.0;
 // Sheltered water (#905): x and z of its middle, how far out it's calm, and how far out
 // the waves are whole again. 0 is none. [Sea] works out heights with the same sum.
-uniform vec4 calm_pools[2];
+uniform vec4 calm_pools[4];
 const float CALM_LEFT = 0.06;
 
 float calm_at(vec2 spot) {
 	float calm = 0.0;
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < calm_pools.length(); i++) {
 		if (calm_pools[i].w > 0.0) {
 			calm = max(calm, 1.0 - smoothstep(calm_pools[i].z, calm_pools[i].w,
 					distance(spot, calm_pools[i].xy)));
@@ -248,6 +248,8 @@ uniform float shallows_deep : hint_range(0.1, 5.0) = 1.2;
 uniform float shallows_depth : hint_range(0.1, 10.0) = 1.5;
 uniform vec4 shallows_tint : source_color = vec4(0.36, 0.90, 0.86, 1.0);
 uniform float shallows_foam : hint_range(0.02, 1.0) = 0.12;
+// How broad the line of foam is where sheltered water runs out on a beach (1 is a thread).
+uniform float lapping_width : hint_range(0.5, 5.0) = 1.0;
 // Contact foam (#259): a painted band of foam wherever the water meets
 // something (a pile, the boat, a rock, the shore), found from the depth
 // texture. How much (0 is off), how far out it reaches (in metres of water
@@ -372,6 +374,11 @@ vec3 lamp_light(vec3 world, vec3 eye, vec3 n, vec3 n_swell) {
 #endif
 
 #ifdef REEF_WATER
+// World XZ and strength. Only the chalk cove in the first voyage sets this.
+uniform vec3 chalk_shore = vec3(0.0);
+// XZ of the outer bank. Only the twins' first crossing turns this on.
+instance uniform vec3 outer_bank = vec3(0.0);
+instance uniform float homeward_light = 0.0;
 // The reef's sea only (#1143): shaders/reef/reef_sea.gdshader. Nothing else defines it.
 #include "res://shaders/reef/reef_optics.gdshaderinc"
 uniform sampler2D bed_map : repeat_disable, filter_linear;
@@ -852,6 +859,13 @@ void fragment() {
 	}
 	// A thin line of foam, broken up, and not a hoop.
 	ring_foam *= smoothstep(0.38, 0.62, texture(foam_noise, v_world.xz * 0.55).r);
+
+	vec2 cove = v_world.xz - chalk_shore.xy;
+	float reach = chalk_shore.z * (1.0 - smoothstep(16.0, 23.0, length(cove)));
+	if (reach > 0.0) {
+		vec2 grain = texture(detail_b, sea_at * vec2(0.29, 0.78) + vec2(0.021, 0.13) * surf_time).xy - 0.5;
+		n = normalize(n + vec3(grain.x, 0.0, grain.y) * reach * 0.35);
+	}
 #endif
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
@@ -999,11 +1013,19 @@ void fragment() {
 			float broke = (broken * 0.6 + fine * 0.4 - 0.5) * 0.07;
 			// It thins out before the very edge, which is as straight as the ground's triangles.
 			float thins = (texture(foam_noise, v_world.xz * 0.9).r - 0.5) * 0.04;
-			float lapping = (1.0 - smoothstep(0.02, 0.036, shore_depth + broke)) * 0.75
+			float lapping = (1.0 - smoothstep(0.02, 0.036, shore_depth / lapping_width + broke)) * 0.75
 					* smoothstep(0.004, 0.016, shore_depth + thins);
 			edge_band = mix(edge_band, lapping, calm);
 		}
 		edge_band *= edge_foam;
+#ifdef REEF_WATER
+		// Keep the hull's contact line broken instead of painting a white
+		// plinth under the transom when seen close up from the rowing seat.
+		if (outer_bank.z > 0.0 && calm < 0.85) {
+			edge_band *= mix(0.15 + 0.68 * smoothstep(0.46, 0.73, fine), 1.0,
+					smoothstep(6.0, 9.0, eye_dist));
+		}
+#endif
 		// Which side of the thing this is: the gap grows away from it, so its
 		// slope across the water points out from it. Brighter where that
 		// points at the sun (the foam on the thing's sunny side).
@@ -1035,6 +1057,48 @@ void fragment() {
 		// Where each drop strikes.
 		foam = max(foam, drops.w * rain_marks);
 	}
+#ifdef REEF_WATER
+	float shelf_light = 0.0;
+	float outer_cove = 0.0;
+	vec3 chalk_sheen = vec3(0.0);
+	// Lace across the shallow shelf. Keep the displacement shared with swimmers.
+	if (reach > 0.0) {
+		float depth_here = shore_depth;
+		if (calm <= 0.0) {
+			depth_here = v_world.y - behind_water(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX).y;
+		}
+		vec2 spray_uv = v_world.xz * vec2(0.32, 0.58);
+		float thread = texture(foam_noise, spray_uv + vec2(0.027, 0.074) * surf_time).r;
+		float fleck = texture(foam_noise, spray_uv * 2.83 - vec2(0.051, 0.043) * surf_time).r;
+		float tear = (thread - 0.5) * 0.62 + (fleck - 0.5) * 0.38;
+		// The bright band is light returned by the pale shelf under the water.
+		float shelf_sun = smoothstep(0.65, 1.24, daylight) * smoothstep(0.01, 0.35, sky_sun_direction.y) * (1.0 - rain);
+		float chalk_bounce = smoothstep(0.02, 0.24, depth_here)
+				* (1.0 - smoothstep(0.27, 1.38, depth_here + tear * 0.6));
+		shelf_light = reach * shelf_sun * chalk_bounce * (0.70 + tear);
+		outer_cove = reach * smoothstep(11.6, 16.4, length(cove) + 2.0 * tear) * shelf_sun;
+		// Break the reflected light into narrow strokes across the swell.
+		float rake = texture(foam_noise, v_world.xz * vec2(0.18, 1.81)
+				+ vec2(0.035, -0.094) * surf_time + 0.18 * n.xz).r;
+		float brush = smoothstep(0.645, 0.79, rake + tear * 0.45);
+		float facing_sun = smoothstep(-0.11, 0.18, dot(n.xz, sky_sun_direction.xz));
+		float ridge_light = smoothstep(0.04, 0.26, v_height - n.z + tear * 0.22);
+		vec3 reflected_light = mix(vec3(0.067, 0.205, 0.24), vec3(0.91, 0.75, 0.59), facing_sun);
+		chalk_sheen = reach * shelf_sun * brush * reflected_light * (0.047 + 0.94 * ridge_light + 0.35 * chalk_bounce);
+		float swell = 0.5 + 0.5 * sin(surf_time * 1.72 + cove.x * 0.69 + noise * 4.0);
+		float line = 0.042 + swell * 0.068 + tear * 0.082;
+		float wash = 1.0 - smoothstep(0.009, 0.035, abs(depth_here - line));
+		float lace = 1.0 - smoothstep(0.004, 0.031, abs(tear + 0.06));
+		float shelf_mask = 1.0 - smoothstep(0.05, 0.44, depth_here);
+		float froth = max(wash * smoothstep(0.20, 0.46, thread), lace * shelf_mask * smoothstep(0.3, 0.58, noise));
+		float tilt = -n.z + 0.36 * v_height + tear * 0.10;
+		float crest = smoothstep(0.074, 0.146, tilt) * (1.0 - smoothstep(0.154, 0.236, tilt));
+		float chop = crest * smoothstep(0.33, 0.65, noise) * smoothstep(0.35, 0.69, fleck);
+		foam *= 1.0 - reach * edge_band * 0.52 * (1.0 - lace);
+		surf_foam = max(surf_foam, reach * max(froth, chop));
+		water *= mix(vec3(1.0), vec3(0.26, 0.81, 0.73), reach * clamp(0.91 + tear, 0.0, 1.0));
+	}
+#endif
 	ALBEDO = mix(water, foam_color.rgb, foam);
 #ifdef REEF_WATER
 	// White water has its own white: the island's foam is dimmed at noon, down to the sand's colour.
@@ -1064,6 +1128,18 @@ void fragment() {
 	mirrored.y = abs(mirrored.y);
 	vec3 dusk_mirror = mix(dusk_sky(mirrored), deep_color.rgb, into_sea);
 	vec3 sky_colour = mix(sky_reflection.rgb, dusk_mirror, reflect_sky);
+#ifdef REEF_WATER
+	// The chalk shelf breaks the reflected sky into warm and cool strokes.
+	if (reach > 0.0) {
+		float sheen = smoothstep(0.035, 0.25, mirrored.y);
+		float silver = smoothstep(0.62, 0.81, specks * 0.7 + noise * 0.3 - n.z * 0.23);
+		float sunward = smoothstep(-0.23, 0.44, dot(mirrored.xz, sky_sun_direction.xz));
+		vec3 reflected = sky_colour * mix(vec3(0.215, 0.51, 0.61), vec3(0.79, 0.89, 0.98), sheen);
+		reflected += glitter_color.rgb * silver * (0.14 + 0.41 * sunward) * clamp(glitter, 0.0, 1.0) * (1.0 - rain);
+		sky_colour = mix(sky_colour, reflected, reach);
+		ALBEDO *= mix(vec3(1.0), vec3(0.31, 0.50, 0.48), reach * (1.0 - foam));
+	}
+#endif
 	vec3 sky = sky_colour * fresnel * (1.0 - foam);
 	EMISSION = sky + crest_color.rgb * glow * night_glow
 			+ foam_color.rgb * foam * night_glow * 0.35
@@ -1139,14 +1215,57 @@ void fragment() {
 		// Clear at your feet; far off, the sea keeps the look it always had from the land.
 		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam)
 				* (1.0 - 0.92 * smoothstep(18.0, 58.0, length(VERTEX)));
+		// Wind across the shallow sand tongue outside the jetty puts a veil
+		// of reflected sky back over it before the bottom falls away.
+		if (outer_bank.z > 0.0) {
+			float tongue = 1.0 - smoothstep(12.0, 19.0, distance(bed.xz, vec2(-90.0, 67.0)));
+			float inland = min(bed.x + 97.0, dot(bed.xz - vec2(-91.0, 60.0), vec2(0.70, 0.714)));
+			float veil = 1.0 - smoothstep(4.0, 17.0, inland + noise * 1.5);
+			open_to *= 1.0 - tongue * veil * smoothstep(0.0, 0.75, -bed.y);
+		}
 		EMISSION += shown * open_to;
+		EMISSION += vec3(0.021, 0.142, 0.065) * shelf_light * (1.0 - foam);
 		ALBEDO *= 1.0 - clear * open_to;
+		// Looking down over the gunwale, the pale bottom gives way to a
+		// blue trench. Preserve the skim of light and the real refracted bed.
+		if (outer_bank.z > 0.0) {
+			float bank = 1.0 - smoothstep(19.0, 41.0, distance(v_world.xz, outer_bank.xy));
+			float below = smoothstep(3.15, 6.7, thickness * max(0.0, -down_ray.y));
+			float peek = bank * smoothstep(0.33, 0.85, -down_ray.y) * (1.0 - foam);
+			vec3 blue = mix(vec3(0.56, 0.96, 1.0), vec3(0.025, 0.095, 0.19), below);
+			ALBEDO *= mix(vec3(1.0), blue, peek);
+			EMISSION *= mix(vec3(1.0), mix(vec3(0.84, 0.99, 1.06), vec3(0.19, 0.29, 0.43), below), peek);
+		}
 #else
 		// Seen most clearly looking down; at a glance the surface is a mirror.
 		vec3 through = kept * mix(clarity, 1.0, bare) * (1.0 - fresnel) * (1.0 - foam);
 		EMISSION += textureLod(under_screen, bent, 0.0).rgb * through;
 		ALBEDO *= 1.0 - dot(through, vec3(0.333));
 #endif
+	}
+#endif
+#ifdef REEF_WATER
+	// Past the chalk shelf the troughs deepen, leaving the sunlit crests and foam clear.
+	float trough = outer_cove * (1.0 - foam) * (1.0 - smoothstep(0.04, 0.42, v_height + 0.3 * n.z));
+	vec3 tint = mix(vec3(1.0), vec3(0.19, 0.38, 0.43), trough);
+	ALBEDO *= tint;
+	EMISSION *= tint;
+	EMISSION += chalk_sheen * (1.0 - foam);
+
+	// On the twins' way home, low views catch the long warm underside of the
+	// cloud bank. Keep the view straight down through the reef unobstructed.
+	if (homeward_light > 0.0) {
+		float evening = homeward_light * (1.0 - smoothstep(.30, .74, -to_surface.y))
+				* (1.0 - .6 * smoothstep(35., 100., length(VERTEX))) * (1.0 - rain) * (1.0 - foam);
+		float glow_side = smoothstep(.26, .99, mirrored.x);
+		float band = 1.0 - smoothstep(.04, .31, mirrored.y);
+		vec3 lilac = mix(vec3(.025, .038, .09), vec3(.26, .135, .18), band);
+		vec3 copper = mix(vec3(.051, .042, .11), vec3(.75, .295, .105), band);
+		vec3 sunset = mix(lilac, copper, glow_side);
+		float glint = smoothstep(.53, .66, noise * .6 + specks * .4 + n.z * .46) * band * band;
+		sunset += vec3(1., .53, .14) * glow_side * glint * 1.35;
+		ALBEDO *= 1.0 - .83 * evening;
+		EMISSION = mix(EMISSION, sunset * (.62 + .51 * specks + glint), .79 * evening);
 	}
 #endif
 	// Before the sun's light, so the sun path still reaches the horizon.
@@ -1298,8 +1417,14 @@ void fragment() {
 		float off = dot(miss, miss) * (0.7 + 0.6 * noise);
 		EMISSION += vec3(1.0, 0.52, 0.16) * glow_below.w * (exp(-off * 9.0) * 1.1 + exp(-off * 1.1) * 0.22);
 	}
-	EMISSION = mix(EMISSION, sea_mist.rgb, sea_mist.a);
-	ALBEDO *= 1.0 - sea_mist.a;
+	// Looking down through a few metres of air, there is far less mist
+	// than along the horizon. Leave the other voyages' atmosphere intact.
+	float veil = sea_mist.a;
+	if (outer_bank.z > 0.0) {
+		veil *= mix(0.08, 1.0, smoothstep(7.0, 28.0, length(VERTEX)));
+	}
+	EMISSION = mix(EMISSION, sea_mist.rgb, veil);
+	ALBEDO *= 1.0 - veil;
 #endif
 	ROUGHNESS = mix(mix(roughness_water, 0.35, rain_far * rain_dulling), 0.85, foam);
 	METALLIC = 0.0;

@@ -19,7 +19,8 @@ func _ready() -> void:
 ## their own quality.
 static func describe(instance: ItemInstance) -> String:
 	if not instance.is_vessel():
-		return "%s %s" % [instance.item.display_name, "★".repeat(instance.quality)]
+		var title: String = ItemInstance.PREPARATIONS.get(instance.preparation, instance.item.display_name)
+		return "%s %s" % [title, "★".repeat(instance.quality)]
 	var food: Array[ItemInstance] = instance.contents.get_contents()
 	if food.is_empty():
 		return instance.item.display_name

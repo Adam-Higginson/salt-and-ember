@@ -120,3 +120,15 @@ func test_the_ring_shows_only_while_there_is_something_to_say() -> void:
 
 	player.controls_enabled = false
 	assert_bool(ring.is_wanted()).is_false()
+
+
+func test_stock_speeds_refill_only_after_the_normal_rest_pause() -> void:
+	var ring := Stamina.new()
+	ring.meal_recovery = 1.2
+	ring.spend(0.75)
+	ring.rest(0.5, 0.5, 2.0)
+	assert_float(ring.left).is_equal(0.25)
+	ring.rest(0.5, 0.5, 2.0)
+	assert_float(ring.left).is_equal_approx(0.55, 0.001)
+	ring.rest(1.0, 0.5, 2.0)
+	assert_bool(ring.is_full()).is_true()

@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="1_brass"]
+
+[sub_resource type="CylinderMesh" id="Disc"]
+top_radius = 0.032
+bottom_radius = 0.035
+height = 0.01
+radial_segments = 20
+material = ExtResource("1_brass")
+
+[sub_resource type="TorusMesh" id="Rim"]
+inner_radius = 0.028
+outer_radius = 0.036
+rings = 20
+ring_segments = 6
+material = ExtResource("1_brass")
+
+[sub_resource type="StandardMaterial3D" id="Dark"]
+albedo_color = Color(0.3, 0.16, 0.08, 1)
+roughness = 0.7
+
+[sub_resource type="SphereMesh" id="Mark"]
+radial_segments = 10
+rings = 5
+material = SubResource("Dark")
+
+[node name="Button" type="Node3D"]
+editor_description = "A brass coat button stamped with a crab, lying face up."
+
+[node name="Disc" type="MeshInstance3D" parent="."]
+mesh = SubResource("Disc")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.004, 0)
+mesh = SubResource("Rim")
+
+[node name="Shell" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.032, 0, 0, 0, 0.005, 0, 0, 0, 0.022, 0, 0.006, 0.002)
+mesh = SubResource("Mark")
+
+[node name="ClawL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.011, 0, 0, 0, 0.005, 0, 0, 0, 0.013, -0.019, 0.006, -0.011)
+mesh = SubResource("Mark")
+
+[node name="ClawR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.011, 0, 0, 0, 0.005, 0, 0, 0, 0.013, 0.019, 0.006, -0.011)
+mesh = SubResource("Mark")
+
+[node name="LegL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.012, 0, 0, 0, 0.005, 0, 0, 0, 0.004, -0.018, 0.006, 0.012)
+mesh = SubResource("Mark")
+
+[node name="LegR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.012, 0, 0, 0, 0.005, 0, 0, 0, 0.004, 0.018, 0.006, 0.012)
+mesh = SubResource("Mark")

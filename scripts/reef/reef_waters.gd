@@ -57,6 +57,10 @@ const UP_THE_HILL: Array[NodePath] = [^"Island/Grass", ^"Island/FarGrass", ^"Isl
 ## Whether F6 opens the dials while it runs (see [ReefDials]).
 @export var trying_things: bool = true
 
+## A host adventure supplies its own save, controls, spawn and objectives.
+var hosted: bool = false
+## The shoals to stock it with, if not the reef's own. Set before it goes into the tree.
+var shoals: Array[ReefSchoolPlan] = []
 var swimmer: ReefSwimmer
 var optics: ReefOptics
 var spray: ReefSpray
@@ -75,6 +79,10 @@ var _played: float = 0.0
 
 
 func _enter_tree() -> void:
+	if hosted:
+		_take_copies()
+		super._enter_tree()
+		return
 	_put_the_voyages_away()
 	var preset: BeatPreset = BeatPreset.new()
 	preset.home_entry = BeatPreset.HomeEntry.ASHORE
@@ -104,6 +112,9 @@ func _ready() -> void:
 	_own_looks = _evening.looks.duplicate()
 	_add_swimming()
 	show_hour(hour)
+	if hosted:
+		swimmer.set_physics_process(true)
+		return
 	if trying_things and OS.is_debug_build():
 		var dials: ReefDials = ReefDials.new()
 		dials.name = "Dials"
@@ -116,6 +127,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if hosted:
+		return
 	VoyageSlots.prefix = _voyages
 	VoyageSlots.use(VoyageSlots.current, _played)
 
@@ -157,9 +170,13 @@ func go_to(start: Start) -> void:
 
 ## Puts the light, the weather and the water of [param which] on at once.
 func show_hour(which: Hour) -> void:
+	show_look(load(LOOKS[which]) as ReefLook)
+
+
+## Shows [param look] over the land and the water, whatever the hour: a place with a light of its own.
+func show_look(look: ReefLook) -> void:
 	if _nightfall != null:
 		_nightfall.kill()
-	var look: ReefLook = load(LOOKS[which]) as ReefLook
 	_light_the_land(look)
 	optics.look = look
 	show_swell()
@@ -182,6 +199,7 @@ func _let_night_fall() -> void:
 func _light_the_land(look: ReefLook) -> void:
 	var looks: Array[EveningLook] = _own_looks.duplicate()
 	if look.land != null:
+		_evening.learn(look.land)
 		looks[0] = look.land
 	_evening.looks = looks
 	_evening.follow_errand = false
@@ -301,7 +319,7 @@ func _add_swimming() -> void:
 	life.optics = optics
 	var garden: ReefGarden = get_node(^"Garden") as ReefGarden
 	garden.wake(swimmer, optics, spray)
-	life.shoals.assign(ReefLife.plans())
+	life.shoals.assign(ReefLife.plans() if shoals.is_empty() else shoals)
 	var rocks: Array[Vector4] = garden.rocks()
 	for shoal: Resource in life.shoals:
 		(shoal as ReefSchoolPlan).know_rocks(rocks)
@@ -317,7 +335,8 @@ func _add_swimming() -> void:
 	cut.passing = get_node_or_null(^"Starback") as Starback
 	cut.watcher = life.watcher
 	cut.lantern = garden.lantern_in(^"TheDarkCut")
-	cut.reached.connect(_let_night_fall)
+	if not hosted:
+		cut.reached.connect(_let_night_fall)
 	add_child(cut)
 	var sound: ReefSound = ReefSound.new()
 	sound.name = "Sound"

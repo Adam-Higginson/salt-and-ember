@@ -65,6 +65,12 @@ Rockclaw uses six edited ElevenLabs Sound Effects v2 mixes (elevenlabs.io),
 The chain launchers use three edited ElevenLabs Sound Effects v2 mixes
   (elevenlabs.io, 26 December 2026). Winch, tension and loose chain recordings
   are kept in the private art pack. Public builds use bundled effects.
+The Needle & Net's limewash, oak, slate and marks of wear (gpt-image-2.5-sunburst through
+  elevenlabs.io, 28 December 2026) are cut and levelled by tools/props/paints.py. The
+  paintings they came from are kept in the private art pack.
+The woodland bay's wildlife and leaves (eleven_text_to_sound_v3, 28 December 2026):
+  squirrel, frog, kingfisher, rabbit, crab, dragonfly and running through plants.
+  Kept in the private art pack.
 Original interface sounds synthesised for Salt and Ember (assets/audio/ui/):
   linen, wood, reply, lantern_glass, leather, satchel, rekindle and brass.
 Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.
@@ -185,7 +191,8 @@ gallery bays, cavern ledges, arched doors and entrance bridge.
 The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
 The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
 Stumpback was generated with Tripo Studio and rigged for Salt and Ember. The
-headland beehive was generated with Tripo Studio and painted two ways. The chain
+headland beehive was generated with Tripo Studio and painted two ways. Tess's market
+basket was generated with Tripo Studio. The chain
 launcher was generated with Tripo Studio from our own model.
 The models and sources are in the private art library. Woodland ambush sounds
 (assets/audio/briar/) are original synthesised foley for Salt and Ember, and so are

@@ -181,6 +181,10 @@ var _down: bool = false
 var _flying: bool = false
 var _fell: bool = false
 ## The cut waiting to land, or null.
+# Remember the weapon through contact even if the selected slot changes mid-swing.
+var _wooden_blow: bool = false
+var _stick: Node3D
+var _blade_visible: bool = false
 var _landing: KnifeCut = null
 ## Seconds until it lands.
 var _land_left: float = 0.0
@@ -318,6 +322,8 @@ func press_knife() -> bool:
 		_cut_wanted = _dodge_is_ending()
 		return _cut_wanted
 	combo.press()
+	if stick_selected():
+		combo.release()
 	return true
 
 
@@ -629,12 +635,18 @@ func _dodge_is_ending() -> bool:
 			and (1.0 - _player.dodge_progress()) * _player.dodge_move.seconds <= follow_up_seconds
 
 
+## A stick uses the same swing and reach, but cannot chop food or charge a fillet.
+func stick_selected() -> bool:
+	var held: HandTool = _player.toolbar.selected_tool()
+	return held != null and held.id == &"bay_stick"
+
+
 ## Whether a knife is the player's selected slot (#207): it only swings then,
 ## never while they hold a tomato, the book or nothing at all.
 func is_knife_out() -> bool:
 	if _eater != null and _eater.has_food_in_hand():
 		return false
-	if is_in_story_duel():
+	if is_in_story_duel() or stick_selected():
 		return true
 	var tool: HandTool = _player.toolbar.selected_tool()
 	return tool != null and tool.element != null and tool.element.id == &"cut"
@@ -645,6 +657,7 @@ func _on_cut_started(cut: KnifeCut) -> void:
 	_pan_follow_through = 0.0
 	if cut.step > 0.0:
 		_player.lunge(_player.facing * cut.step)
+	_wooden_blow = stick_selected()
 	_landing = cut
 	_land_left = cut.hit_at
 	cut_started.emit(cut)
@@ -687,6 +700,8 @@ func _land(cut: KnifeCut) -> void:
 				cut.reach, cut.arc_degrees):
 			continue
 		turned = crab if turned == null else turned
+		if _wooden_blow:
+			continue
 		var push: Vector3 = flat_direction(_player.global_position, crab.global_position) \
 				* cut.push
 		if crab.take_strike(push, roundi(cut.damage * knife_damage()), cut.flips_lunging):
@@ -816,6 +831,28 @@ func _hold(in_hands: bool) -> void:
 	_place_pan(_player.toolbar.off_hand != null)
 
 
+# Share the calibrated grip and animation. The driftwood runs along X. Its narrow
+# handle, 1.2 m left of the model origin, must land at the knife's palm point.
+func _fit_stick(wood: bool) -> void:
+	if wood and _stick == null:
+		var branch: PackedScene = preload("res://assets/placeholder/home_props/driftwood.glb")
+		_stick = branch.instantiate() as Node3D
+		_stick.name = "ClemStick"
+		_knife.add_child(_stick)
+		var turn := Basis(Vector3.UP, PI * 0.5).scaled(Vector3(0.55, 0.4, 0.4))
+		var grip := Vector3(0.0, 0.01, -0.16) / 0.35
+		_stick.transform = Transform3D(turn, grip - turn * Vector3(-1.2, 0.12, 0.03))
+		_stick.hide()
+	if _stick == null or _stick.visible == wood:
+		return
+	var blade := _knife.get_node(^"Blade") as MeshInstance3D
+	if wood:
+		_blade_visible = blade.visible
+	blade.visible = not wood and _blade_visible
+	(_knife.get_node(^"KnifeModel") as Node3D).visible = not wood
+	_stick.visible = wood
+
+
 # Shows the knife during a swing and the pan held up while a parry would
 # work. In the character's hands the animation moves them; on the greybox,
 # the knife sweeps across in front.
@@ -830,8 +867,10 @@ func _pose_knife_and_pan() -> void:
 				or _character.both_hands_taken())
 	_knife.visible = not posed and not knife_put_by and pan_shown == PanShown.WORN and (fighting or _knife_shown_left > 0.0
 			or (_in_hands and is_knife_out()))
+	var wood: bool = _wooden_blow if fighting else stick_selected() and _knife_shown_left <= 0.0
+	_fit_stick(wood)
 	if _trail != null:
-		_trail.quiet = not fighting
+		_trail.quiet = not fighting or wood
 	if combo.is_cutting() and not _in_hands:
 		var through: float = combo.cut_progress()
 		_knife.rotation.y = lerpf(deg_to_rad(70.0), deg_to_rad(-70.0), through)

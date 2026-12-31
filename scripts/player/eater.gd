@@ -12,6 +12,8 @@ extends Node
 signal began(food: ItemInstance)
 ## Emitted at the moment the warmth lands, with the half-hearts it gave.
 signal healed(halves: int)
+## The actual portion, once, only after the interruptible part is over.
+signal swallowed(food: ItemInstance)
 ## Emitted when it's over: [param finished] is false if it was broken off
 ## before it healed.
 signal ended(finished: bool)
@@ -95,6 +97,8 @@ static func is_eaten_from(item: Item) -> bool:
 
 ## How many half-hearts [param food] gives someone with [param most] in all.
 static func halves_from(food: ItemInstance, most: int) -> int:
+	if food.preparation != &"":
+		return food.strength if food.preparation == &"soup" else 0
 	if food.item.heals_fully or food.quality > BY_STARS.size():
 		return most
 	return BY_STARS[food.quality - 1]
@@ -126,7 +130,9 @@ func progress() -> float:
 
 ## Whether Use would start it now: hurt, on your feet and free to.
 func can_eat() -> bool:
-	return has_food_in_hand() and not is_eating() and not _duellist.hearts.is_full() \
+	var food: ItemInstance = food_in_hand()
+	return food != null and not is_eating() \
+			and (food.preparation != &"" or not _duellist.hearts.is_full()) \
 			and not _duellist.is_down and not _duellist.combo.is_cutting() \
 			and _player.can_dodge()
 
@@ -141,7 +147,8 @@ func prompt() -> String:
 ## Whether Use is the knife's, whatever's in hand: a story's fight, with no hearts to
 ## get back.
 func gives_way_to_knife() -> bool:
-	return _duellist.is_in_story_duel() and _duellist.hearts.is_full()
+	return _duellist.is_in_story_duel() and _duellist.hearts.is_full() \
+			and (not has_food_in_hand() or food_in_hand().preparation == &"")
 
 
 ## Lifts it. Returns whether it started.
@@ -172,6 +179,7 @@ func _swallow() -> void:
 	var before: int = _duellist.hearts.halves
 	_player.toolbar.top().contents.remove_item(_food)
 	_duellist.hearts.heal(halves)
+	swallowed.emit(_food)
 	healed.emit(_duellist.hearts.halves - before)
 
 

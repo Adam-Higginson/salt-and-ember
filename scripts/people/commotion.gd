@@ -21,7 +21,17 @@ enum Kind {
 	STRUCK,
 	## The player flying past.
 	FLY_PAST,
+	## The player hanging or climbing somewhere over their head.
+	ALOFT,
+	## The player coming down hard beside them.
+	LANDING,
+	## A loud noise that isn't the player: a bell.
+	HEARD,
 }
+
+## The group for something thrown or rolling that is too big to be food: people get out
+## of its way, and say nothing about wasting it.
+const HEAVY: StringName = &"heavy_things"
 
 
 ## The knife was swung at [param at] (the player's feet).
@@ -46,6 +56,35 @@ static func struck(who: Crewmate, food: Node3D) -> void:
 ## The player is flying at [param at], at [param velocity].
 static func flying(tree: SceneTree, at: Vector3, velocity: Vector3) -> void:
 	_raise(tree, Kind.FLY_PAST, at, velocity, null)
+
+
+## The player is hanging on somewhere at [param at]. Call it now and then for as long as
+## they are: whoever is looking goes on looking.
+static func aloft(tree: SceneTree, at: Vector3) -> void:
+	if _is_quiet(tree):
+		return
+	var spoken: bool = false
+	for node: Node in tree.get_nodes_in_group(Onlooker.GROUP):
+		var onlooker: Onlooker = node as Onlooker
+		if onlooker != null and not onlooker.keep_watching(at) \
+				and onlooker.notices(Kind.ALOFT, at, Vector3.ZERO, null):
+			spoken = onlooker.react(Kind.ALOFT, null, not spoken) or spoken
+
+
+## The player has landed at [param at], having come down at [param velocity].
+static func landed(tree: SceneTree, at: Vector3, velocity: Vector3) -> void:
+	_raise(tree, Kind.LANDING, at, velocity, null)
+
+
+## [param thing] has made a noise that carries [param metres]. Nobody needs to see it.
+static func heard(tree: SceneTree, thing: Node3D, metres: float) -> void:
+	if _is_quiet(tree):
+		return
+	for node: Node in tree.get_nodes_in_group(Onlooker.GROUP):
+		var onlooker: Onlooker = node as Onlooker
+		if onlooker != null and onlooker.distance_to(thing.global_position) <= metres \
+				and onlooker.notices(Kind.HEARD, thing.global_position, Vector3.ZERO, thing):
+			onlooker.react(Kind.HEARD, thing, false)
 
 
 # Tells everybody who'd notice, nearest first, and lets the nearest who can speak.

@@ -15,8 +15,13 @@ uniform vec4 edge : source_color = vec4(0.75, 0.16, 0.02, 1.0);
 // How bright it burns.
 uniform float intensity = 1.3;
 
+// In whole numbers: the usual sin() one loses its place as the clock runs, and the flames come out
+// in blocks.
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
+	uint n = (q.x ^ q.y) * 1597334673u;
+	n ^= n >> 15u;
+	return float(n & 0xffffu) / 65535.0;
 }
 
 float noise(vec2 p) {

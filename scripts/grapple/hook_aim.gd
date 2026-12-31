@@ -35,6 +35,8 @@ const LONGEST_REACH: float = 20.0
 const REACH: float = 15.0
 
 var reach: float = REACH
+## Extra help for rings and lines, in degrees, while you're moving on a chain yourself.
+var moving_help: float = 0.0
 
 var _player: Player3D = null
 var _space: PhysicsDirectSpaceState3D = null
@@ -68,7 +70,7 @@ func find(eye: Transform3D) -> HookCatch:
 	small.append_array(_grips())
 	small.append_array(_loose_ends())
 	for spot: HookCatch in small:
-		var off: float = maxf(0.0, _off(eye, spot.point) - spot.help)
+		var off: float = maxf(0.0, _off(eye, spot.point) - spot.help - moving_help)
 		if off < least and _is_clear(spot.point):
 			least = off
 			best = spot

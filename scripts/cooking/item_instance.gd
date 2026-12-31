@@ -6,6 +6,7 @@ extends RefCounted
 ## A vessel (a chopping board, a plate) also holds its own [member contents], so
 ## its food goes wherever it goes.
 
+const PREPARATIONS := {&"stock": "Clear fish stock", &"soup": "Rustic fish soup", &"stew": "Hearty fish stew"}
 const MIN_QUALITY: int = 1
 const MAX_QUALITY: int = 3
 
@@ -14,6 +15,9 @@ var item: Item
 var quality: int = MIN_QUALITY
 ## How many helpings have been taken from it (see [member Item.helping]).
 var helped: int = 0
+## Optional preparation of an individual cooked portion, even after decanting.
+var preparation: StringName = &""
+var strength: int = 0
 ## What's in it, for a vessel; null for anything else.
 var contents: VesselContents = null
 
@@ -41,12 +45,16 @@ func helpings_left() -> int:
 func stacks_with(other: ItemInstance) -> bool:
 	return other != null and item == other.item and item.stacks and not is_vessel() \
 			and item.helping == null and quality == other.quality \
+			and preparation == &"" and other.preparation == &"" \
 			and helped == 0 and other.helped == 0
 
 
 ## This item as plain data, for a save: what it is, how good, and what's in it.
 func to_dict() -> Dictionary:
 	var data: Dictionary = {"id": String(item.id), "quality": quality}
+	if preparation != &"":
+		data["preparation"] = String(preparation)
+		data["strength"] = strength
 	if helped > 0:
 		data["helped"] = helped
 	if is_vessel():
@@ -65,6 +73,9 @@ static func from_dict(data: Dictionary) -> ItemInstance:
 	if made.is_vessel() and data.get("contents") is Dictionary:
 		var inside: Dictionary = data["contents"]
 		made.contents.restore(inside)
+	if kind.id == &"fish_stock" and PREPARATIONS.has(StringName(str(data.get("preparation", "")))):
+		made.preparation = StringName(str(data["preparation"]))
+		made.strength = clampi(str(data.get("strength", 2)).to_int(), 2, 4)
 	return made
 
 

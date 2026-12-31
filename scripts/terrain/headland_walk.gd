@@ -3,6 +3,9 @@ extends IslandPath
 ## A foot-worn trail on ungraded pasture. Keep the ridge path's climb profile
 ## intact and bed only the decorative stones against the existing slope.
 
+## Whether steps and flat stones are laid along it. Off where somebody has laid their own.
+@export var laid_stones: bool = true
+
 
 func _build() -> void:
 	var walked: PathLine = line()
@@ -14,9 +17,15 @@ func _build() -> void:
 		var tread: Vector4 = walked.steps[i]
 		tread.y = GroundSnap.height_or_sea(terrain, tread.x, tread.z) - 0.055
 		walked.steps[i] = tread
+	if not laid_stones:
+		walked.steps.clear()
 	super._build()
 	walked.steps = original
 	_wear(walked.points, terrain)
+
+
+func _has_stepping_stones() -> bool:
+	return laid_stones
 
 
 func _wear(points: PackedVector3Array, terrain: Terrain3D) -> void:

@@ -34,6 +34,8 @@ float speckle(vec2 at) {
 	return fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));
 }
 
+uniform float cavern = 0.0;
+
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	vec3 eye = CAMERA_POSITION_WORLD;
@@ -150,6 +152,14 @@ void fragment() {
 		}
 		seen += beams * step_far * daylight * shaft_strength
 				* (0.030 + 0.20 * pow(toward, 5.0)) * (1.0 - 0.7 * smoothstep(9.0, 24.0, -from.y));
+	}
+	// Inside the vault, rock occludes the surface glow over the drop.
+	if (cavern > 0.0) {
+		float deep = smoothstep(7., 14., -from.y - ray.y * min(far, 12.));
+		vec3 dark = colour * vec3(1.06, 0.92, 0.97) + mist * vec3(.22, .53, .88);
+		dark *= 1. - .44 * deep;
+		dark += vec3(.002, .024, .052) * deep * smoothstep(6., 14., far);
+		seen = mix(seen, dark, cavern);
 	}
 	seen = edge_shade(seen, ray, far);
 	seen *= eye_opens;

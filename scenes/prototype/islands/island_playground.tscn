@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_waters.tscn" id="1_home"]
+[ext_resource type="Script" path="res://scripts/intro/island_playground.gd" id="2_play"]
+
+[node name="IslandPlayground" instance=ExtResource("1_home")]
+script = ExtResource("2_play")

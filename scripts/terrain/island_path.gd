@@ -73,6 +73,7 @@ func _build() -> void:
 	stones.name = "PathStones"
 	stones.seed_value = seed_value
 	stones.step_width = width - 0.2
+	stones.stepping_stones = _has_stepping_stones()
 	stones.ground = func(x: float, z: float) -> float:
 		return GroundSnap.height_or_sea(terrain, x, z)
 	Unsaved.keep_in_world(self, stones)
@@ -81,6 +82,10 @@ func _build() -> void:
 	_edge_clutter(walked, terrain)
 	if not Engine.is_editor_hint() and terrain != null and not walked.steps.is_empty():
 		_support_steps(walked, terrain)
+
+
+func _has_stepping_stones() -> bool:
+	return true
 
 
 # Terrain triangles sometimes cut under the ends of a flight at a bend.

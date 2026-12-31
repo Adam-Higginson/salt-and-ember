@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://drd3e5f4oi3em"]
+
+[ext_resource type="Shader" path="res://shaders/kitchen_garden.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/crops/tess/leaves.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/leaves = ExtResource("2")
+shader_parameter/cloth = 0.0
+shader_parameter/sway = 1.0
+shader_parameter/glow_through = 0.55
+shader_parameter/lift = 0.0

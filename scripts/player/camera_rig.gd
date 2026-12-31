@@ -162,6 +162,18 @@ var rush: float = 0.0
 ## How far the camera has come in over the player's shoulder, 0 to 1, to aim.
 ## Whatever aims sets it, and eases it back to 0.
 var shoulder: float = 0.0
+## How much further up than usual the camera may look without aiming, in degrees.
+## Whatever needs it sets it, and eases it back to 0.
+var look_up: float = 0.0:
+	set(value):
+		look_up = value
+		# The limit comes back down with it.
+		pitch = pitch
+## How much of looking up the lens does by itself, in degrees. The rest swings the camera
+## down behind the player, which soon has it on the ground, or flat against a wall they're on.
+var head_tilt: float = 0.0
+## How much further back than usual the camera sits, in metres.
+var stand_back: float = 0.0
 ## The same for the throwing arm (#1142), which has its own so that neither eases the
 ## other's aim away. See [method over_shoulder].
 var throw_shoulder: float = 0.0
@@ -181,10 +193,6 @@ var pitch: float:
 		_pitch.rotation.x = clampf(value, deg_to_rad(PITCH_MIN_DEGREES),
 				deg_to_rad(PITCH_MAX_DEGREES
 						+ maxf(maxf(shoulder_up * over_shoulder(), _crane), look_up)))
-
-## How far past the usual upper limit the view may tilt, in degrees: someone swimming under
-## water looks straight up at the light. 0 on land.
-var look_up: float = 0.0
 
 ## The rig's camera, so a scene can hand the view to it or hand the view on.
 var camera: Camera3D:
@@ -343,6 +351,7 @@ func _process(delta: float) -> void:
 		distance = lerpf(distance, shoulder_zoom, over_shoulder())
 		# The limit comes back down with it.
 		pitch = pitch
+	distance += stand_back
 	_arm.spring_length = lerpf(_arm.spring_length, distance, 1.0 - exp(-zoom_ease * delta))
 	_update_lift(delta)
 	_update_blend(delta)
@@ -741,7 +750,17 @@ func _update_lift(delta: float) -> void:
 	_lift = minf(_lift, maxf(pitch - deg_to_rad(PITCH_MIN_DEGREES), 0.0))
 	if absf(_lift) < 0.0005:
 		_lift = 0.0
-	_arm.rotation.x = -_lift
+	_arm.rotation.x = -_lift - _tilted()
+
+
+# How far the lens is tilted up from the arm it's on, in radians.
+func _tilted() -> float:
+	return minf(maxf(pitch, 0.0), deg_to_rad(head_tilt))
+
+
+# Which way the arm would point if it were raised by [param lifted] radians.
+func _arm_along(lifted: float) -> Vector3:
+	return _pitch.global_basis * Basis(Vector3.RIGHT, -lifted - _tilted()) * Vector3.BACK
 
 
 # How far up to tilt the arm, in radians: none if it's long enough as it is,
@@ -776,7 +795,7 @@ func _hides_player(lifted: float, reach: float) -> bool:
 	var walker: Player3D = _target as Player3D
 	if walker == null or not walker.controls_enabled or not is_instance_valid(walker.shore):
 		return false
-	var along: Vector3 = (_pitch.global_basis * Basis(Vector3.RIGHT, -lifted)) * Vector3.BACK
+	var along: Vector3 = _arm_along(lifted)
 	var unseen: Array[RID] = _people.duplicate()
 	unseen.append(walker.get_rid())
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
@@ -797,7 +816,7 @@ func _is_roofed() -> bool:
 # the same sphere cast the SpringArm3D makes, from the rig along the arm.
 func _clear_length(lifted: float) -> float:
 	var length: float = _arm.spring_length
-	var along: Vector3 = (_pitch.global_basis * Basis(Vector3.RIGHT, -lifted)) * Vector3.BACK
+	var along: Vector3 = _arm_along(lifted)
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = _arm.shape
 	query.transform = Transform3D(Basis.IDENTITY, global_position)
@@ -951,6 +970,7 @@ func _update_blend(delta: float) -> void:
 # Its field of view goes the same way, to the shot's if it's a Camera3D.
 func _place_camera(exact: bool = false) -> void:
 	var free: Transform3D = _free_spot.global_transform
+	free.basis = free.basis * Basis(Vector3.RIGHT, _tilted())
 	var shot: Node3D = _current_shot()
 	if shot == null:
 		_camera.global_transform = free

@@ -49,6 +49,8 @@ var is_great_chain: bool = false
 var shows: Grip = null
 ## What you'd hang from, where it moves and takes you with it (see [member Grip.hangs]).
 var carrier: Grip = null
+## Whether it is a [Grip], which can be hung from (#1141).
+var is_ring: bool = false
 var line: HookLine = null
 ## How far along [member line], 0 at the top.
 var along: float = 0.0

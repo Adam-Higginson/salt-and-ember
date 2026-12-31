@@ -4,6 +4,7 @@ Part of the GDD. Index: [README.md](README.md).
 
 ## Combat
 OoT-style duels: lock on, read the enemy, strike at the opening.
+- **Woodland Bay practice (#1154).** Clem offers a stick in the woods. Draw it near the young Stumpback to practise facing the creature, dodging its punch and swinging while its fist is stuck. Put the stick away or leave the clearing to stop. It cannot take the last half-heart. A clean win earns more Combat XP. The stick bounces off crab shells, cannot charge a fillet and has no use at a chopping board.
 - **Lock-on:** the lantern flies to the target and hovers over it, and the player strafes around it. His glow shows the fight's state: he flickers before the enemy strikes and brightens at an opening.
 - **The cook's kit is the adventure kit:**
   - The **knife** strikes quickly and precisely.

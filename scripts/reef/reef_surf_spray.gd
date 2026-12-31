@@ -56,9 +56,28 @@ class Place:
 	var puffs: float = 0.0
 
 
+# One windward shelf, with its own rise and fall in the swell.
+class Ledge:
+	extends RefCounted
+
+	var spot: Vector2
+	var spill: float
+	var burst := 0.0
+	var sent := 0
+	var force := 0.0
+	var drained := false
+
+	func _init(at: Vector2, direction: float) -> void:
+		spot = at
+		spill = direction
+
+
+var _ledges: Array[Ledge] = []
+
 var _strips: Array[Place] = []
 var _rocks: Array[Place] = []
 var _drops: GPUParticles3D
+var _spindrift: GPUParticles3D
 var _mist: GPUParticles3D
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _time: float = 0.0
@@ -91,6 +110,8 @@ func _process(delta: float) -> void:
 		_lit_in = 0.5
 		_light()
 	var eye: Vector3 = camera.global_position
+	for ledge: Ledge in _ledges:
+		_break_over_ledge(ledge, eye, delta)
 	var middle: Vector2 = Vector2((BEACH_FROM + BEACH_TO) * 0.5, 0.0)
 	if Vector2(eye.x, eye.z).distance_to(middle) < FAR:
 		for i: int in EACH_FRAME:
@@ -104,6 +125,54 @@ func _process(delta: float) -> void:
 	for rock: Place in _rocks:
 		if rock.left > 0.04:
 			_slap(rock, delta)
+
+
+# The two feet of the arch break at different times. The spray falls
+# to either side of the channel, leaving the opening clear.
+func watch_arch(origin: Vector3) -> void:
+	if not _spindrift:
+		var spray := _falling()
+		spray.scale_min = 0.09
+		spray.scale_max = 0.18
+		_spindrift = _particles(&"Spindrift", 580, 1.55, 0.0, 5, spray)
+	var centre := Vector2(origin.x, origin.z)
+	_ledges.assign([Ledge.new(centre + Vector2(10.16, -0.95), 1.0),
+			Ledge.new(centre + Vector2(6.68, -1.65), -1.0)])
+
+
+# A rising swell can strike once, then has to drain before the next break.
+func _break_over_ledge(ledge: Ledge, eye: Vector3, delta: float) -> void:
+	if Vector2(eye.x, eye.z).distance_squared_to(ledge.spot) > FAR * FAR:
+		ledge.burst = 0.0
+		ledge.drained = false
+		return
+	var level := sea.height_at(ledge.spot)
+	if level < 0.02:
+		ledge.drained = true
+	if ledge.drained and level > 0.12 and ledge.burst <= 0.0:
+		ledge.drained = false
+		ledge.burst = 0.64
+		ledge.sent = 0
+		ledge.force = 0.0
+	if ledge.burst <= 0.0:
+		return
+	ledge.burst = maxf(0.0, ledge.burst - delta)
+	ledge.force = maxf(ledge.force, smoothstep(0.07, 0.34, level))
+	var total := int(414.0 * ledge.force * (1.0 - smoothstep(0.0, 0.64, ledge.burst)))
+	while ledge.sent < total:
+		ledge.sent += 1
+		var span := _random.randf_range(-1.0, 1.0)
+		var at := Vector3(ledge.spot.x + 0.73 * span, level + 0.15, ledge.spot.y + 0.44 * span)
+		var push := Vector3(0.68 * ledge.spill, 0.0, -1.04) * _random.randf_range(0.15, 1.0) \
+				+ Vector3(1.49 * span, 0.0, 0.54 * span)
+		var rise := (1.0 - 0.25 * absf(span)) * _random.randf_range(0.74, 1.01) \
+				* lerpf(0.67, 1.0, ledge.force)
+		if ledge.spill < 0.0:
+			rise *= 0.89
+		if ledge.sent % 3 == 0:
+			_put(_mist, at, Vector3.UP * rise * 7.6 + push * 0.6)
+		else:
+			_put(_spindrift, at, Vector3.UP * rise * 11.1 + push)
 
 
 # Moves a strip to where its crest is now, and throws what the crest owes since it was last seen.
@@ -212,9 +281,12 @@ func _light() -> void:
 	var bright: float = clampf(look.daylight * 0.75, 0.55, 1.0)
 	var lit: Color = look.sunlight.lerp(Color.WHITE, 0.55) * minf(bright * 1.25, 1.0)
 	var shade: Color = (look.sky_glow.lerp(look.water_glow, 0.5) * bright * 0.95).lerp(lit, 0.35)
-	for set_of: GPUParticles3D in [_drops, _mist]:
+	for set_of: GPUParticles3D in [_drops, _mist, _spindrift]:
+		if not set_of:
+			continue
 		var paint: ShaderMaterial = set_of.draw_pass_1.surface_get_material(0) as ShaderMaterial
-		paint.set_shader_parameter(&"lit", Color(lit.r, lit.g, lit.b, 1.0))
+		var gain := 1.4 if set_of == _spindrift else 1.0
+		paint.set_shader_parameter(&"lit", Color(lit.r * gain, lit.g * gain, lit.b * gain, 1.0))
 		paint.set_shader_parameter(&"shade", Color(shade.r, shade.g, shade.b, 1.0))
 
 

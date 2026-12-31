@@ -17,6 +17,18 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, SIZE), PAPER)
 	if page == null:
 		return
+	if page.kitchen_sketch != null:
+		draw_texture_rect(page.kitchen_sketch, Rect2(0, 0, 640, 410), false)
+		draw_string(PEN, Vector2(59, 470), page.heading, HORIZONTAL_ALIGNMENT_LEFT, 530, 46, RED)
+		draw_line(Vector2(60, 480), Vector2(485, 476), INK, 2.0, true)
+		for i: int in page.lines.size():
+			var words: String = page.lines[i]
+			var point_size: int = 39
+			while point_size > 26 and PEN.get_string_size(words, 0, -1, point_size).x > 510:
+				point_size -= 1
+			draw_string(PEN, Vector2(81, 550 + i * 71), words, HORIZONTAL_ALIGNMENT_LEFT, 510, point_size, INK)
+		draw_ticks(self, page, Vector2.ZERO, 1.0)
+		return
 	if page.illustration != null:
 		draw_texture_rect(page.illustration, Rect2(Vector2.ZERO, size), false)
 		draw_ticks(self, page, Vector2.ZERO, 1.0)

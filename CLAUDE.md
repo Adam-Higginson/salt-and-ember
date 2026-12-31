@@ -19,6 +19,7 @@ Before a design or creative task, read `docs/studio.md`: what the game should fe
 
 ## Architecture
 - Dish and ingredient definitions are Resource files under `res://data/`.
+- Before adding a recipe, station or cooking interaction, read [The fireside cooking foundation](docs/gdd/crew-cooking-storage.md#the-fireside-cooking-foundation). Build on the shared session and existing reactions. Use `data/cooking/garden.tres` as the working example.
 - Keep gameplay logic out of UI scripts.
 - **Everybody reacts to the knife, thrown things and fly-pasts (#949).** A new `Crewmate` does by default, and a new weapon, throwable or fast way to move announces itself through `Commotion`. Read `docs/gdd/conversations-and-books.md`, "Startles", first.
 - Dialogue in a cutscene always uses the full dialogue banner. Speech bubbles are only for lines said while the player has control.

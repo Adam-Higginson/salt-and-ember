@@ -1,0 +1,23 @@
+~ start
+twin: There it is. Careful, those rocks are slippery.
+-> END
+
+~ handle
+twin: I thought it’d be in pieces by now.
+-> END
+
+~ wick
+twin: Hang on... look at the wick.
+-> END
+
+~ reply
+- It’s completely dry. -> END
+- How long has this been out here? -> END
+
+~ strange
+twin: That’s strange.
+-> END
+
+~ home
+twin: Let’s take it home. Nell might know where it’s from.
+-> END

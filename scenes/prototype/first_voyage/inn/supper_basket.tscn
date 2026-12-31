@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/inn/supper_basket.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/garden_basket.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/bowls.glb" id="3"]
+
+[node name="SupperBasket" type="Node3D" node_paths=PackedStringArray("grip")]
+editor_description = "The bowls Nell sets out for the evening (#1154). Grip is where the hand closes: green arrow along the handle towards the thumb, blue out of the palm."
+script = ExtResource("1")
+grip = NodePath("Grip")
+grip_radius = 0.011
+hangs = true
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 0, 0.002, 0)
+
+[node name="Vegetables" parent="Model" index="0"]
+visible = false
+
+[node name="Bowls" parent="." instance=ExtResource("3")]
+position = Vector3(0.01, 0.012, 0)
+
+[node name="Grip" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0.268, 0)
+
+[editable path="Model"]
