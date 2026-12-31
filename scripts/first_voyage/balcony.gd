@@ -118,8 +118,8 @@ func _scope(t: float) -> void:
 	hero.basis = Basis.looking_at(Nest.BARREL)
 	twin.basis = hero.basis
 	var u := smoothstep(0.0, 4.5, t)
-	_shot(pivot + side * (1.46 + u * 0.34) + Nest.BARREL * (1.16 - u * 0.32) + Vector3.UP * 1.43,
-			pivot + side * 0.25 + Vector3.UP * 1.09, 32, 1.75)
+	_shot(pivot + side * (1.46 + u * 0.34) + Nest.BARREL * (1.55 - u * 0.08) + Vector3.UP * 1.43,
+			pivot + side * 0.25 + Vector3.UP * 1.08, 30, 2.03)
 
 
 func _rail(t: float) -> void:
@@ -139,13 +139,18 @@ func _rail(t: float) -> void:
 	elif t < 16.0:
 		var u := smoothstep(10.0, 16.0, t)
 		_bounce.visible = false
-		_shot(Vector3(-1.45, 1.36, 2.05), to_local(DayRowing.WEST + Vector3.UP * 0.5),
+		var eye := Vector3(-1.45, 1.36, 2.05)
+		var boat := to_local(DayRowing.WEST + Vector3.UP * 0.5)
+		# Clear both twins’ hair without changing the angle down to the jetty.
+		_shot(eye.move_toward(boat, 1.0), boat,
 				lerpf(41, 34, u), 85)
 	else:
 		var u := smoothstep(16.0, 21.5, t)
-		var laugh := smoothstep(21.5, 26.5, t)
-		_shot(centre + fore * (1.55 - u * 0.035 - laugh * 0.088) + side * -0.38
-				+ Vector3.UP * 1.01, centre + Vector3.UP * 1.125, 30, 1.55)
+		var laugh := smoothstep(ANSWER, 26.5, t)
+		var reaction := t >= ANSWER and words.choices_waiting() == 0
+		_shot(centre + fore * (1.55 - u * 0.035 - laugh * 0.022) + side * -0.38
+				+ Vector3.UP * 1.03, centre + Vector3.UP * (1.205 if reaction else 1.10),
+				23.5 if reaction else 30.0, 1.55)
 
 
 func _stairs(t: float) -> void:
@@ -154,8 +159,8 @@ func _stairs(t: float) -> void:
 	hero.basis = Basis.looking_at(CLEM_EXIT - PLAYER_EXIT)
 	twin.basis = Basis.looking_at(Vector3(-0.9, 0, -0.4)).rotated(Vector3.UP, -1.52)
 	var u := smoothstep(26.5, 32.0, t)
-	_shot(Vector3(0.64, 1.49, -0.46).lerp(Vector3(0.87, 1.83, -0.48), u),
-			CLEM_EXIT + Vector3.UP * 0.85, 34 + u * 6.0, 4.2)
+	_shot(Vector3(0.62, 1.67, -0.58).lerp(Vector3(0.86, 2.04, -0.57), u),
+			CLEM_EXIT + Vector3(0, 0.76, -0.28), 35 + u * 5.0, 5.6)
 
 
 func _shot(eye: Vector3, target: Vector3, lens: float, far_focus: float) -> void:
