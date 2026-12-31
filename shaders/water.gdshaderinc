@@ -378,6 +378,7 @@ vec3 lamp_light(vec3 world, vec3 eye, vec3 n, vec3 n_swell) {
 uniform vec3 chalk_shore = vec3(0.0);
 // XZ of the outer bank. Only the twins' first crossing turns this on.
 instance uniform vec3 outer_bank = vec3(0.0);
+instance uniform float homeward_light = 0.0;
 // The reef's sea only (#1143): shaders/reef/reef_sea.gdshader. Nothing else defines it.
 #include "res://shaders/reef/reef_optics.gdshaderinc"
 uniform sampler2D bed_map : repeat_disable, filter_linear;
@@ -1250,6 +1251,22 @@ void fragment() {
 	ALBEDO *= tint;
 	EMISSION *= tint;
 	EMISSION += chalk_sheen * (1.0 - foam);
+
+	// On the twins' way home, low views catch the long warm underside of the
+	// cloud bank. Keep the view straight down through the reef unobstructed.
+	if (homeward_light > 0.0) {
+		float evening = homeward_light * (1.0 - smoothstep(.30, .74, -to_surface.y))
+				* (1.0 - .6 * smoothstep(35., 100., length(VERTEX))) * (1.0 - rain) * (1.0 - foam);
+		float glow_side = smoothstep(.26, .99, mirrored.x);
+		float band = 1.0 - smoothstep(.04, .31, mirrored.y);
+		vec3 lilac = mix(vec3(.025, .038, .09), vec3(.26, .135, .18), band);
+		vec3 copper = mix(vec3(.051, .042, .11), vec3(.75, .295, .105), band);
+		vec3 sunset = mix(lilac, copper, glow_side);
+		float glint = smoothstep(.53, .66, noise * .6 + specks * .4 + n.z * .46) * band * band;
+		sunset += vec3(1., .53, .14) * glow_side * glint * 1.35;
+		ALBEDO *= 1.0 - .83 * evening;
+		EMISSION = mix(EMISSION, sunset * (.62 + .51 * specks + glint), .79 * evening);
+	}
 #endif
 	// Before the sun's light, so the sun path still reaches the horizon.
 	if (far_blend > 0.0) {

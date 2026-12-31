@@ -765,8 +765,10 @@ func _crew(aboard: bool) -> void:
 		if not _return_sky:
 			_return_sky = Landing.sunset(world.get_world_3d())
 		chase.environment = _return_sky
+		world.sea.set_instance_shader_parameter(&"homeward_light", 1.0)
 	elif _return_sky:
 		chase.environment = null
+		world.sea.set_instance_shader_parameter(&"homeward_light", 0.0)
 		_return_sky = null
 	if aboard:
 		days.mate.along = true
