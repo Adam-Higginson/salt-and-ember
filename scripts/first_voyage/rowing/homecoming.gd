@@ -19,6 +19,8 @@ var rig: Skeleton3D
 var line := preload("res://scripts/first_voyage/rail_rope.gd").new()
 var start: Vector3
 var yaw: float
+var _pier_lamp: Lantern
+var _prior_glow: float
 var _locks: Dictionary[Node3D, Transform3D] = {}
 
 
@@ -71,6 +73,12 @@ func setup(hull: Rowboat, girl: bool, home_sky: Environment = null) -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The first harbour light comes up as we arrive. The day clock is paused
+	# for this shot, then takes over the same fixture when the film starts.
+	_pier_lamp = get_node_or_null(^"../Island/Lamps/Lamp1/LanternHook/Lantern") as Lantern
+	if _pier_lamp:
+		_prior_glow = _pier_lamp.flame_burning()
+		_pier_lamp.set_glow(1.0)
 	boat = hull
 	for key: String in ["OarPort", "OarStarboard"]:
 		var oar := boat.get_node(key) as Node3D
@@ -199,10 +207,11 @@ func frame(seconds: float) -> void:
 	focus.dof_blur_far_distance = 5.85
 	if t >= 2.17:
 		var push := smoothstep(2.17,6.93,t)
-		camera.global_position = Vector3(33.82,1.08,3.75).lerp(Vector3(34.06,1.13,3.69),push)
-		camera.look_at(Vector3(36.05,1.11,6.62))
-		camera.fov = 22.6
-		focus.dof_blur_far_distance = camera.global_position.distance_to(Vector3(36,1.25,6.55))+.78
+		# Look just past the end post so the rope leads across to the lantern.
+		camera.global_position = Vector3(35.14, 1.12, 2.79).lerp(Vector3(35.34, 1.07, 3.05), push)
+		camera.look_at(Vector3(36.02, 1.16, 6.56))
+		camera.fov = 23.5
+		focus.dof_blur_far_distance = camera.global_position.distance_to(hero.global_position) + .48
 		return
 	var drift := smoothstep(0,6,t)
 	camera.global_position = Vector3(32.75,1.57,4.89).lerp(Vector3(33.69,1.43,4.88),drift)
@@ -223,6 +232,8 @@ func _stow(alongside: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_pier_lamp):
+		_pier_lamp.set_glow(_prior_glow)
 	_stow(false)
 
 
