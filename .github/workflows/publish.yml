@@ -4,8 +4,10 @@ name: Publish build
 # so anyone can download the latest. It only publishes when started by hand:
 # Actions > Publish build > Run workflow (on main).
 #
-# A pull request that changes how builds are made does a dry run: the same
-# build, kept as a download on the workflow run instead of being published.
+# A pull request that changes how builds are made does a dry run: the Windows
+# build only, kept as a download on the workflow run instead of being published.
+# CREDITS.txt isn't in the list: it changes with every new art pack, and it only
+# gets copied beside the game (#1199).
 #
 # With "with DLSS" ticked, nothing is published here: the DLSS job makes the
 # Windows game with NVIDIA's files in it and puts it on the private art repo's
@@ -26,14 +28,15 @@ on:
       - icon.png
       - scripts/build/**
       - tools/build/**
-      - CREDITS.txt
 
 permissions:
   contents: write
 
-# One build at a time on a branch; a second waits rather than racing it.
+# One build at a time on a branch. A new push to a pull request replaces the dry
+# run already going; a build being published is never cancelled, the next waits.
 concurrency:
   group: publish-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GODOT_VERSION: '4.7.2-stable'
@@ -75,6 +78,8 @@ jobs:
         uses: ./.github/actions/godot-export
 
       - name: Export the builds
+        env:
+          WINDOWS_ONLY: ${{ github.event_name == 'pull_request' && '1' || '' }}
         run: tools/build/export.sh
 
       # Each zip opens to a folder named after the game, with the credits and
@@ -85,8 +90,11 @@ jobs:
           source build.env
           mv windows "Salt and Ember"
           zip -q -r "$WINDOWS_ZIP" "Salt and Ember"
-          mv macos/SaltAndEmber.zip "$MACOS_ZIP"
-          (cd extras && zip -q -r "../$MACOS_ZIP" .)
+          # A dry run makes no Mac build.
+          if [ "${{ github.event_name }}" != pull_request ]; then
+            mv macos/SaltAndEmber.zip "$MACOS_ZIP"
+            (cd extras && zip -q -r "../$MACOS_ZIP" .)
+          fi
           ls -la *.zip
           # Hand the names to the steps below.
           for name in VERSION COMMIT LABEL TAG WINDOWS_ZIP MACOS_ZIP; do
