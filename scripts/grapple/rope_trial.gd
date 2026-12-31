@@ -6,11 +6,11 @@ extends Node3D
 
 ## The water's surface.
 const WATER: float = 7.36
-const HINTS: String = "Jump at the rope to grab it.  {button:move_up}{button:move_down} " \
-		+ "push with the swing to build it, against it to slow.\n" \
+const HINTS: String = "Jump at the rope to grab it.\n" \
+		+ "{button:move_up}{button:move_down} push with the swing to build it.\n" \
 		+ "{button:jump} leap    {button:sneak} tap: drop, hold: steady and turn"
-## Which way the camera looks as you start: across the brook, a little from the side.
-const LOOK: Vector3 = Vector3(-1.0, 0.0, -0.55)
+## Which way the camera looks as you start: straight across, so forward is at the rope.
+const LOOK: Vector3 = Vector3.LEFT
 
 @export var player: Player3D
 @export var swing: RopeSwing

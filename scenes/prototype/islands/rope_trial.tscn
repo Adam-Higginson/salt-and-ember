@@ -260,16 +260,16 @@ bottom = 4.0
 offset_left = 24.0
 offset_top = 24
 offset_right = 1200.0
-offset_bottom = 100
+offset_bottom = 140
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
 
 [node name="Readout" type="Label" parent="Hints"]
 offset_left = 24.0
-offset_top = 104
+offset_top = 150
 offset_right = 1200.0
-offset_bottom = 180
+offset_bottom = 190
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
