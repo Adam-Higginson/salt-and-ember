@@ -180,6 +180,20 @@ func test_stern_view_returns_to_chosen_zoom_and_accepts_input_during_pullback() 
 	assert_float(camera.distance).is_less(start)
 
 
+func test_reboarding_starts_a_fresh_look_delay_even_at_the_same_angle() -> void:
+	var camera := _camera_following(Node3D.new())
+	var runner := scene_runner(camera.get_parent())
+	await physics_ticks(runner, 2)
+	camera.hold_look = true
+	camera.open_from_stern()
+	var yaw := camera.look_yaw
+	camera._process(camera.return_delay + .1)
+	camera.hold_look = false
+	camera.open_from_stern()
+	camera._process(camera.return_delay * .5)
+	assert_float(camera.look_yaw).is_equal_approx(yaw, .001)
+
+
 func _camera_following(target: Node3D) -> FollowCamera:
 	var world: Node3D = Node3D.new()
 	auto_free(world)

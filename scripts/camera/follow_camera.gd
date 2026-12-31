@@ -194,8 +194,11 @@ func zoom_to(metres: float) -> void:
 ## destination and leave steering, orbit, obstacles and zoom input live.
 func open_from_stern() -> void:
 	_yaw = _yaw_of(target.global_basis)
-	look(18.0 - rad_to_deg(_look_yaw), 11.0 - rad_to_deg(_look_pitch))
-	distance = clampf(4.3, zoom_min, zoom_max)
+	look(12.0 - rad_to_deg(_look_yaw), 10.5 - rad_to_deg(_look_pitch))
+	distance = clampf(4.9, zoom_min, zoom_max)
+	# Boarding again at the same angle makes look() a no-op. Give that
+	# launch the full pause before the normal chase resumes too.
+	_idle_seconds = 0.0
 	_pull_back = 4.0
 
 

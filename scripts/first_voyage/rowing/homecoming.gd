@@ -19,9 +19,46 @@ var rig: Skeleton3D
 var line := preload("res://scripts/first_voyage/rail_rope.gd").new()
 var start: Vector3
 var yaw: float
+var _locks: Dictionary[Node3D, Transform3D] = {}
 
 
-func setup(hull: Rowboat, girl: bool) -> void:
+## A private sky and colour curve for the two homeward cameras. The village
+## clock keeps driving the actual sun, water and lamps, including on reload.
+static func sunset(world: World3D) -> Environment:
+	var source := world.environment
+	if not source:
+		return null
+	var evening := source.duplicate() as Environment
+	var curve := Gradient.new()
+	curve.offsets = PackedFloat32Array([0, .2, .42, .68, .89, 1])
+	curve.colors = PackedColorArray([Color("080715"), Color("352d42"), Color("706367"),
+			Color("bba790"), Color("f3ceaa"), Color("fff2da")])
+	var grade := GradientTexture1D.new()
+	grade.gradient = curve
+	evening.adjustment_enabled = true
+	evening.adjustment_color_correction = grade
+	evening.adjustment_saturation = 1.01
+	evening.adjustment_contrast = 1.095
+	evening.fog_density = .00165
+	evening.fog_light_color = Color("9b7188")
+	evening.fog_sky_affect = .12
+	if source.sky and source.sky.sky_material is ShaderMaterial:
+		evening.sky = source.sky.duplicate() as Sky
+		var sky := source.sky.sky_material.duplicate() as ShaderMaterial
+		evening.sky.sky_material = sky
+		sky.set_shader_parameter(&"horizon_away_color", Color("ffab62"))
+		sky.set_shader_parameter(&"mid_color", Color("885880"))
+		sky.set_shader_parameter(&"low_bands", .22)
+		sky.set_shader_parameter(&"streak_cover", .46)
+		sky.set_shader_parameter(&"cloud_cover", .55)
+		sky.set_shader_parameter(&"glow_tightness", 6.)
+		sky.set_shader_parameter(&"mid_height", .16)
+		sky.set_shader_parameter(&"shadow_color", Color("563858"))
+		sky.set_shader_parameter(&"shade_color", Color("a16472"))
+	return evening
+
+
+func setup(hull: Rowboat, girl: bool, home_sky: Environment = null) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var layer := CanvasLayer.new()
 	layer.layer = 80
@@ -35,6 +72,9 @@ func setup(hull: Rowboat, girl: bool) -> void:
 	layer.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	boat = hull
+	for key: String in ["OarPort", "OarStarboard"]:
+		var oar := boat.get_node(key) as Node3D
+		_locks[oar] = oar.transform
 	# The rowing figures take their cushions with them when hidden.
 	# Keep the support under each hip from the thwart up to the seat.
 	var cushion := boat.get_node(^"Rower/SeatCushion") as MeshInstance3D
@@ -61,6 +101,7 @@ func setup(hull: Rowboat, girl: bool) -> void:
 	add_child(camera)
 	camera.make_current()
 	camera.attributes = focus
+	camera.environment = home_sky if home_sky else sunset(get_world_3d())
 	focus.dof_blur_far_enabled = true
 	focus.exposure_multiplier = .77
 	focus.dof_blur_far_transition = 1.8
@@ -114,6 +155,7 @@ func _actor(parts: CharacterParts, clip: String) -> CharacterModel:
 func frame(seconds: float) -> void:
 	shade.modulate.a = smoothstep(9.6,10.18,seconds)
 	var close := seconds >= CUT
+	_stow(close)
 	for key: String in ["Clem","Rower"]:
 		(boat.get_node(key) as Node3D).visible = not close
 	for seat: MeshInstance3D in seats:
@@ -129,18 +171,15 @@ func frame(seconds: float) -> void:
 		boat.global_position = start.lerp(END,u)
 		boat.heading = lerp_angle(yaw,PI,u)
 		boat.ride()
-		var settle := smoothstep(.5,1.,u)
-		boat.global_position.y = lerpf(boat.global_position.y,END.y,settle)
-		boat.rotation.x = lerpf(boat.rotation.x,.018*sin(seconds*3),settle)
-		boat.rotation.z = lerpf(boat.rotation.z,.035*sin(seconds*2),settle)
+		# Keep riding the local swell until the cut to the baked step ashore.
 		if seconds < 1.35:
 			camera.global_position = boat.global_position + Vector3(.84,1.46,-5.65)
 			camera.look_at(boat.global_position + Vector3(.19,1.05,.48))
 			camera.fov = 48
 		else:
-			camera.global_position = Vector3(31.1,1.8,-1.4).lerp(Vector3(31.7,1.59,.5),u)
-			camera.look_at(boat.global_position.lerp(Vector3(37,2,7),.38))
-			camera.fov = 39
+			camera.global_position = Vector3(29.7,1.81,-1.48).lerp(Vector3(30.5,1.54,-.15),u)
+			camera.look_at(boat.global_position.lerp(Vector3(36.42,2.9,6.3),.61))
+			camera.fov = 41
 		return
 	var t := seconds - CUT
 	var bob := .033*sin(3*t) - .085*exp(-55*pow(t-1.06,2))
@@ -169,6 +208,22 @@ func frame(seconds: float) -> void:
 	camera.global_position = Vector3(32.75,1.57,4.89).lerp(Vector3(33.69,1.43,4.88),drift)
 	camera.look_at(Vector3(36.0,1.26+.21*exp(-5*pow(t-1.41,2)),6.45))
 	camera.fov = lerpf(33,35,drift)
+
+
+# At the cut to Clem stepping off, both blades lie flat along the rails.
+# Restore the actual rowlocks on exit, including when the landing is skipped.
+func _stow(alongside: bool) -> void:
+	for oar: Node3D in _locks:
+		if not is_instance_valid(oar):
+			continue
+		var lock := _locks[oar]
+		var side := signf(lock.origin.x)
+		var flat := Basis(Vector3.BACK * side, Vector3.RIGHT * side, Vector3.UP)
+		oar.transform = Transform3D(flat, Vector3(.36 * side, .215, -.81)) if alongside else lock
+
+
+func _exit_tree() -> void:
+	_stow(false)
 
 
 func _tether() -> void:

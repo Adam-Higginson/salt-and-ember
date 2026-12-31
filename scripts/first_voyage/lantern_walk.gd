@@ -41,6 +41,7 @@ var _pulled: bool = false
 var _dock: Landing
 var _dock_time := 0.
 var _homeward: bool = false
+var _return_sky: Environment
 var _at_chart: bool = false
 var _turn_back := Vector3.INF
 var _last_landing := Vector3.INF
@@ -759,6 +760,14 @@ func _look_in() -> void:
 # who comes along, but here the walking twin is already lent to the story.
 func _crew(aboard: bool) -> void:
 	_hud.rowing = aboard
+	var chase := rowing.get_node(^"Camera") as FollowCamera
+	if aboard and _recovered() and not _bell:
+		if not _return_sky:
+			_return_sky = Landing.sunset(world.get_world_3d())
+		chase.environment = _return_sky
+	elif _return_sky:
+		chase.environment = null
+		_return_sky = null
 	if aboard:
 		days.mate.along = true
 		_walker.stop()
@@ -1010,7 +1019,7 @@ func _start_landing() -> void:
 	rowing.process_mode = Node.PROCESS_MODE_DISABLED
 	_dock = Landing.new()
 	world.add_child(_dock)
-	_dock.setup(rowing.boat, Game.look == PlayerLook.Body.GIRL)
+	_dock.setup(rowing.boat, Game.look == PlayerLook.Body.GIRL, _return_sky)
 	_dock_time = 0.
 
 

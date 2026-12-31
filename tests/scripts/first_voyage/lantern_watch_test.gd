@@ -396,12 +396,22 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	run._save()
 	assert_bool(run._load_checkpoint()).is_true()
 	assert_bool(run.rowing.near_village()).is_true()
+	var chase := run.rowing.get_node(^"Camera") as FollowCamera
+	var original := run.world.get_world_3d().environment
+	var port := run.rowing.boat.get_node(^"OarPort") as Node3D
+	var starboard := run.rowing.boat.get_node(^"OarStarboard") as Node3D
+	var locks: Array[Vector3] = [port.position, starboard.position]
 	run._use()
 	assert_object(run._dock).is_not_null()
 	run._play_landing(6.5)
 	run._play_landing(5.)
 	await physics_ticks(runner, 4)
 	assert_bool(run.talk.is_cutscene()).is_true()
+	# A new trip must still have the oars on their pivots and its own daylight.
+	assert_bool(port.position.is_equal_approx(locks[0])).is_true()
+	assert_bool(starboard.position.is_equal_approx(locks[1])).is_true()
+	assert_object(chase.environment).is_null()
+	assert_bool(run.world.get_world_3d().environment == original).is_true()
 	var replied := false
 	for tick: int in 80:
 		if not run.talk.is_active():
