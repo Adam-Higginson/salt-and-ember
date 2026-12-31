@@ -214,18 +214,23 @@ func frame(seconds: float) -> void:
 	_tether()
 	focus.dof_blur_amount = .132
 	focus.dof_blur_far_distance = 5.85
-	if t >= 2.96:
-		var push := smoothstep(2.96,6.93,t)
+	# Follow the seated twin's eyes as Clem climbs out. Come back to both
+	# of them only once the rope is taut and Clem has settled on the pier.
+	if t < 3.18:
+		var drift := smoothstep(0.0, 3.18, t)
+		camera.global_position = Vector3(35.82, 1.29, 6.13).lerp(Vector3(35.86, 1.22, 6.21), drift)
+		camera.look_at(Vector3(35.58, 1.11 + .056 * smoothstep(1.38, 2.36, t), 6.91))
+		camera.fov = 39.0
+		focus.dof_blur_far_distance = .99
+		focus.dof_blur_far_transition = .54
+	else:
+		var push := smoothstep(3.18, 6.93, t)
+		focus.dof_blur_far_transition = 1.8
 		# Look just past the end post so the rope leads across to the lantern.
 		camera.global_position = Vector3(35.14, 1.12, 2.79).lerp(Vector3(35.34, 1.07, 3.05), push)
 		camera.look_at(Vector3(36.13, 1.16, 6.61))
 		camera.fov = 23.5
 		focus.dof_blur_far_distance = camera.global_position.distance_to(hero.global_position) + .48
-		return
-	var drift := smoothstep(0, 3.4, t)
-	camera.global_position = Vector3(34.95, 2.16, 3.11).lerp(Vector3(35.49, 2.05, 3.26), drift)
-	camera.look_at(Vector3(36.26, 1.02 + .27 * smoothstep(.4, 2.45, t), 6.05))
-	camera.fov = lerpf(32, 33, drift)
 
 
 # At the cut to Clem stepping off, both blades lie flat along the rails.
