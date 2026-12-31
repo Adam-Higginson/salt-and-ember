@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b1s4os1rgkep8"]
 
 [ext_resource type="Shader" path="res://shaders/kitchen_garden.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/crops/tess/leaves.webp" id="2"]

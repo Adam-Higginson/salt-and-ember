@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="SkyDay" format=3]
+[gd_resource type="Resource" script_class="SkyDay" format=3 uid="uid://cbidthn8qad5k"]
 
-[ext_resource type="Script" path="res://scripts/first_voyage/days/sky_day.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/first_voyage/days/sky_hour.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/intro/evening_look.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/reef/reef_look.gd" id="4"]
+[ext_resource type="Script" uid="uid://tg6y2ee03cs5" path="res://scripts/first_voyage/days/sky_day.gd" id="1"]
+[ext_resource type="Script" uid="uid://cjv8vq5m8ehgo" path="res://scripts/first_voyage/days/sky_hour.gd" id="2"]
+[ext_resource type="Script" uid="uid://cifpp6h3j3d1g" path="res://scripts/intro/evening_look.gd" id="3"]
+[ext_resource type="Script" uid="uid://bexyqxwdxgf4a" path="res://scripts/reef/reef_look.gd" id="4"]
 
 [sub_resource type="Resource" id="reef_moon"]
 script = ExtResource("4")

@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c1bigslogw5tj"]
 
 [ext_resource type="Shader" path="res://shaders/kitchen_soil.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/earth_albedo.webp" id="2"]

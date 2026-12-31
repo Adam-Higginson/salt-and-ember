@@ -52,3 +52,5 @@ fov = 60.0
 far = 1200.0
 script = ExtResource("3")
 target = NodePath("../Rowboat")
+
+[editable path="Rowboat"]

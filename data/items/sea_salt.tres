@@ -7,3 +7,4 @@ script = ExtResource("1")
 id = &"sea_salt"
 display_name = "Sea salt"
 seasoning = true
+throwable = false
