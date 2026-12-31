@@ -20,10 +20,11 @@ var at_nest: bool = false
 var cards: Overture = Overture.new()
 var glass: Camera3D
 var looking: bool = false
+var resume_walk: bool = false
 var watch_state: Watch = Watch.new()
 var _clem: Person
 var _lens: Lens
-var _prompt: Label = Label.new()
+var _prompt: Label
 var _cutter: FarShip
 var _flagship: FarShip
 var _beacon: Node3D
@@ -54,8 +55,9 @@ func _ready() -> void:
 	var painting: VoyageLoading = VoyageLoading.new()
 	loading.add_child(painting)
 	add_child(cards)
-	BeaconMatch.extend_last_card(cards)
-	cards.begin()
+	if not resume_walk:
+		BeaconMatch.extend_last_card(cards)
+		cards.begin()
 	var error: Error = ResourceLoader.load_threaded_request(HOME)
 	if error != OK:
 		push_error("Could not request the island")
@@ -74,12 +76,21 @@ func _ready() -> void:
 	_prepare(world)
 	var watch: BuildWatch = BuildWatch.new(get_tree().root, func(share: float, delta: float) -> void:
 		painting.progress = 0.5 + 0.5 * share
-		cards.advance(delta))
+		if not resume_walk:
+			cards.advance(delta))
 	watch.watch(world)
 	add_child(world)
 	watch.built()
 	add_child(voyage)
 	await voyage.island_ready
+	if resume_walk:
+		cards.queue_free()
+		departure.talk.free()
+		departure.free()
+		voyage.begin_walk()
+		watch.settle()
+		loading.queue_free()
+		return
 	_frame()
 	add_child(departure)
 	departure.stage(voyage, glass, _words)
@@ -118,7 +129,7 @@ func _prepare(world: ReefWaters) -> void:
 	voyage.prepare(world)
 	voyage.continue_voyage = false
 	voyage.book.prefix = "user://first_voyage_summit"
-	(world.get_node("SoundBed") as SoundBed).hush = 1.0
+	(world.get_node("SoundBed") as SoundBed).hush = 0.0 if resume_walk else 1.0
 	world.walk.player.controls_enabled = false
 
 
@@ -204,6 +215,7 @@ func _lantern_pane(lamp: Node3D, size: Vector2, colour: Color, offset: float) ->
 
 
 func _make_prompt() -> void:
+	_prompt = Label.new()
 	_view.add_child(_prompt)
 	InputGlyphs.smooth(_prompt)
 	add_to_group(InputGlyphs.USERS)

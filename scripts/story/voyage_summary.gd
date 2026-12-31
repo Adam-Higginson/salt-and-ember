@@ -85,6 +85,8 @@ func detail() -> String:
 ## Where the voyage was kept, in words.
 func place() -> String:
 	match where:
+		SaveGame.FIRST_VOYAGE:
+			return "First Voyage"
 		SaveGame.HOME, SaveGame.EVENING:
 			return "first evening"
 		SaveGame.NIGHT:

@@ -116,13 +116,13 @@ static func resume(slot: int, file: String = "") -> void:
 
 ## Begins a voyage in [param slot] for the character just named, in place of
 ## any that was there.
-static func begin(slot: int) -> void:
+static func begin(slot: int, where: StringName = SaveGame.HOME) -> void:
 	use(slot)
 	_remember_last(slot)
 	for file: String in files(slot).slice(1):
 		SaveGame.erase(file)
 	var kept: bool = SaveGame.write(SaveGame.capture(null, 1.0, null, Game.look, null, null, null,
-			Game.hero_name), SaveGame.HOME)
+			Game.hero_name), where)
 	# Whatever is left of the old voyage is somebody else's: the backup, or, if the
 	# new one couldn't be written, all of it.
 	if kept:
