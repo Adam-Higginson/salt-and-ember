@@ -197,7 +197,7 @@ func _leak() -> void:
 	var foot: Vector2 = Vector2(-6.45, -2.3)
 	var trickle: Waterfall = Waterfall.new()
 	add_child(trickle)
-	drone(&"channel", Vector3(-5.9, 0.6, -2.3), -4.0, 22.0)
+	drone(&"channel", Vector3(-5.9, 0.6, -2.3), -2.0, 22.0)
 	trickle.build([foot, foot + Vector2(0.4, 0), foot + Vector2(0.7, 0)], 5.6, 5.55, 0.17, 71)
 	for part: Node in trickle.get_children():
 		if "Mist" in part.name:
