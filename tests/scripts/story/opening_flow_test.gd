@@ -95,12 +95,29 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	var run := film.voyage as Watch.Morning
 	hold_islanders_still(run.world)
 	film._lower()
+	await _until(func() -> bool: return run.shoal.glass.current)
+	assert_bool(run.shoal.lantern.visible).is_true()
+	assert_bool(run.shoal.lantern.freeze).is_false()
+	# Even skipping the breaker and the balcony leaves the same physical
+	# lantern to collect. The repair lesson belongs to inspecting the hull.
+	var skip := InputEventAction.new()
+	skip.action = &"skip_cutscene"
+	skip.pressed = true
+	film._input(skip)
 	await _until(func() -> bool:
-		if film.departure.talk.is_active():
+		if film.departure.talk.choices_waiting() > 0:
 			film.departure.talk.press()
+		elif film.departure.talk.is_cutscene():
+			film.departure.talk.skip()
 		return run._ready_to_play)
 	assert_bool(run._ready_to_play).is_true()
-	assert_bool(run.days.pages.written.has(DayPages.CHART)).is_true()
+	assert_bool(run.days.pages.written.has(DayPages.ROCKS)).is_true()
+	assert_bool(run.days.pages.written.has(DayPages.CHART)).is_false()
+	assert_bool(run.days.pages.written.has(DayPages.REPAIRS)).is_false()
+	assert_int(run.stage).is_equal(run.Stage.BEACH)
+	assert_bool(run.shoal.lantern.freeze).is_true()
+	assert_bool(run.shoal.lantern.visible).is_true()
+	assert_bool(run.player.camera_rig.camera.current).is_true()
 	var slot: int = VoyageSlots.current
 	var pause := run._hud.pause_screen()
 	assert_bool(pause._keeper.save(VoyageSlots.Kind.MANUAL, 1)).is_true()
@@ -136,22 +153,25 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	hold_islanders_still(run.world)
 	assert_bool(film.resume_walk).is_true()
 	assert_bool(film.looking).is_false()
-	assert_bool(run.days.pages.written.has(DayPages.CHART)).is_true()
+	assert_bool(run.days.pages.written.has(DayPages.ROCKS)).is_true()
+	assert_bool(run.hung).is_true()
+	assert_bool(run.shoal.lantern.visible).is_true()
+	assert_int(run.stage).is_equal(run.Stage.BEACH)
 	assert_bool(run.player.controls_enabled).is_true()
 	assert_int(VoyageSlots.current).is_equal(slot)
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
 	assert_float((run.world.get_node(^"SoundBed") as SoundBed).hush).is_zero()
-	run._place(run.room.to_global(Vector3(0, 0.08, 1.44)))
+	run._place(DayRowing.WEST_PIER)
 	for tick: int in 6:
 		await get_tree().physics_frame
-	assert_bool(run._within_den(run.player.global_position)).is_true()
+	assert_bool(run._within_den(run.player.global_position)).is_false()
 	run._use()
 	assert_bool(run.talk.is_active()).is_true()
 	await _until(func() -> bool:
 		if run.talk.is_active():
 			run.talk.press()
-		return run.hung)
-	assert_bool(run.hung).is_true()
+		return run.hull.is_discovered())
+	assert_bool(run.days.pages.written.has(DayPages.REPAIRS)).is_true()
 	_flow.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

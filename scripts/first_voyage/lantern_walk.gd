@@ -55,7 +55,7 @@ var glass_trail := preload("res://scripts/first_voyage/shore_glass.gd").new()
 
 
 func _opening_page() -> StringName:
-	return DayPages.CHART
+	return DayPages.ROCKS if book.campaign else DayPages.CHART
 
 
 func _opening_time() -> int:
@@ -77,6 +77,9 @@ func _discovered() -> bool:
 
 func _build_boat() -> void:
 	super()
+	# The campaign sees the lantern through the opening glass, before walking.
+	world.add_child(shoal)
+	shoal.build()
 	gull.beach_landing = true
 	rowing.protect_chalk_shore()
 	rowing.add_wake(days.sky)
@@ -100,9 +103,13 @@ func begin_walk() -> void:
 	_close.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	den.add_child(room)
 	room.build()
-	room.arrange(false, false)
-	world.add_child(shoal)
-	shoal.build()
+	if book.campaign:
+		# New voyages start at the rail with the chart already on the wall.
+		# Continue restores its own stage, including unfinished older charts.
+		stage = Stage.BEACH
+		hung = true
+		shoal.settle(true)
+	room.arrange(hung, false)
 	world.add_child(apiary)
 	super()
 	# Continue bypasses the staged handoff. Anchor the boundary to the actual
@@ -486,7 +493,10 @@ func _local_action() -> String:
 		return "Look for the glint in the water"
 	if stage == Stage.SIGHTED:
 		return "Talk to Clem about the lantern"
-	if stage >= Stage.BEACH and here.distance_to(hut.lookout_station()) < 2.6:
+	# After the balcony conversation a step back to the eyepiece is
+	# deliberate. Don't offer the glass again as the player turns to Clem.
+	var reach := 1.1 if book.campaign else 2.6
+	if stage >= Stage.BEACH and here.distance_to(hut.lookout_station()) < reach:
 		return "Look at Gull’s Rest"
 	if absf(local.y) < 0.85:
 		if not hung and local.distance_to(Room.DESK) < 2.0:
