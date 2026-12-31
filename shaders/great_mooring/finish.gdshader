@@ -147,6 +147,10 @@ void fragment() {
 		vec2 strata = vec2(at.x, at.y + at.x * 0.38) * vec2(0.076, 0.32);
 		float slate = dab(strata + (wash - 0.5) * 0.018);
 		float flake = smoothstep(0.43, 0.54, slate + (stroke - 0.5) * 0.23);
+		if (upward > 0.88) {
+			// Underfoot the marks are worn nearly smooth.
+			flake = mix(0.5, flake, 0.3);
+		}
 		paint *= mix(0.71, 1.21, course) * mix(0.79, 1.17, flake);
 		paint *= 1.0 + (fleck - 0.5) * 0.18 + (stroke - 0.5) * 0.31 + (wash - 0.5) * 0.48;
 		float salt = dab(at * vec2(1.3, 0.21));
@@ -155,7 +159,9 @@ void fragment() {
 				* (1.0 - step(0.88, upward));
 		rough = 0.79 - smoothstep(0.43, 0.64, wash * 0.61 + slate * 0.39) * 0.36;
 		if (upward > 0.88) {
-			float pool = smoothstep(0.28, 0.65, wash * 0.65 + slate * 0.35);
+			// A few broad wet stretches with dry stone between them.
+			float broad = dab(at * vec2(0.021, 0.027));
+			float pool = smoothstep(0.44, 0.56, broad * 0.8 + wash * 0.14 + slate * 0.06);
 			paint *= mix(vec3(0.83), vec3(0.48, 0.51, 0.59), pool);
 			rough = mix(0.46, 0.21, pool);
 			shine += vec3(0.016, 0.033, 0.056) * pool * grazing;

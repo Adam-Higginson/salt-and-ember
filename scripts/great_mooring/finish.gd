@@ -40,7 +40,7 @@ static func surface(color: Color, box: bool = true, metre_uv: bool = false) -> M
 static func _kind(color: Color) -> Kind:
 	if color == Color("ffb658"):
 		return Kind.LAMP
-	if color == Color("e7a646") or color == Color("88704b"):
+	if color == Color("e7a646") or color == Color("88704b") or color == Color("2f7d72"):
 		return Kind.BRASS
 	if color == Color("3f3938"):
 		return Kind.IRON

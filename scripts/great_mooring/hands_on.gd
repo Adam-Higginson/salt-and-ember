@@ -7,6 +7,7 @@ extends Node
 
 enum Job { NONE, PULL, TUG, TURN, SLIP, WHEEL, STICK }
 
+const BareHands = preload("res://scripts/great_mooring/bare_hands.gd")
 const Pose = preload("res://scripts/great_mooring/lift_pose.gd")
 const Blend = preload("res://scripts/great_mooring/lift_blend.gd")
 const CLIPS: String = "res://assets/placeholder/anims/lever/%s/%s.glb"
@@ -93,9 +94,7 @@ var _slide_from: Vector3
 var _sliding: bool = false
 var _body: CharacterModel
 var _knife: Pose = Pose.new()
-# The toolbar slot the launchers were in hand from, and the one chosen meanwhile.
-var _launchers: int = -1
-var _emptied: int = -1
+var _bare_hands: BareHands = BareHands.new()
 var _blend: Blend
 var _clock: AnimationPlayer
 var _mode: AnimationMixer.AnimationCallbackModeProcess
@@ -219,7 +218,7 @@ func _begin(job: Job, iron: Node3D, moves: Callable, lands: Callable) -> bool:
 	var player: Player3D = person as Player3D
 	if player:
 		_knife.prepare(player)
-		_free_hands(player)
+		_bare_hands.empty(player)
 		player.controls_enabled = false
 		player.reset_motion()
 	# The clip's clock ticks with the physics. A lever drawn between ticks would trail the
@@ -611,7 +610,7 @@ func _release() -> void:
 	# This lets the player's body go too.
 	_knife.finish()
 	if is_instance_valid(person) and person is Player3D:
-		_rearm(person as Player3D)
+		_bare_hands.give_back(person as Player3D)
 	if is_instance_valid(_blend):
 		_blend.begin()
 		_blend.lifting = false
@@ -619,32 +618,6 @@ func _release() -> void:
 		(person as Player3D).reset_motion()
 		if not _looking():
 			(person as Player3D).controls_enabled = true
-
-
-# There is a launcher in each hand while that slot is chosen, so choose an empty one. With
-# none empty, the knife's will do: the knife is already put by.
-func _free_hands(player: Player3D) -> void:
-	_launchers = -1
-	var bar: Toolbar = player.toolbar
-	if bar.selected_tool() == null or bar.selected_tool().id != Grapple.TOOL.id:
-		return
-	var from: int = bar.selected_index
-	for i: int in Toolbar.SLOT_COUNT:
-		if bar.get_tool(i) == null and bar.get_item(i) == null:
-			bar.select(i)
-			break
-	if bar.selected_index == from:
-		bar.select_knife()
-	if bar.selected_index != from:
-		_launchers = from
-		_emptied = bar.selected_index
-
-
-# Unless they have chosen something else since.
-func _rearm(player: Player3D) -> void:
-	if _launchers >= 0 and player.toolbar.selected_index == _emptied:
-		player.toolbar.select(_launchers)
-	_launchers = -1
 
 
 func _exit_tree() -> void:

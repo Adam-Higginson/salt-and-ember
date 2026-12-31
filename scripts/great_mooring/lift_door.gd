@@ -8,6 +8,7 @@ const Room = preload("res://scripts/great_mooring/room.gd")
 const Blend = preload("res://scripts/great_mooring/lift_blend.gd")
 const Pose = preload("res://scripts/great_mooring/lift_pose.gd")
 const Sound = preload("res://scripts/great_mooring/lift_sound.gd")
+const BareHands = preload("res://scripts/great_mooring/bare_hands.gd")
 const Silt = preload("res://scripts/great_mooring/shutter_silt.gd")
 const DISTURBED: String = "mill_shutter_disturbed"
 const BAR: float = 0.38
@@ -18,6 +19,7 @@ var leaf: Node3D = Node3D.new()
 var elapsed: float = 0.0
 var _blends: Array[Blend] = []
 var _pose: Pose = Pose.new()
+var _hands: BareHands = BareHands.new()
 var _sound: Sound = Sound.new()
 var _room: Room
 var _player: Player3D
@@ -164,6 +166,7 @@ func offer(room: Room) -> void:
 	for blend: Blend in _blends:
 		if is_instance_valid(blend):
 			blend.begin()
+	_hands.empty(player)
 	_pose.prepare(player)
 	_from = player.global_position
 	_stand = to_global(Vector3(0, 0.001, side * (BAR + Pose.REACH)))
@@ -249,6 +252,7 @@ func _clear(hero_gap: float, clem_gap: float) -> bool:
 func _release() -> void:
 	_pose.finish()
 	if is_instance_valid(_player):
+		_hands.give_back(_player)
 		_player.controls_enabled = true
 
 

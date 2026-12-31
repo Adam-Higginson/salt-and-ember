@@ -90,16 +90,24 @@ HAULS = dict(HANG, ra=(-0.08, -0.30, 0.95), rf=(0.10, -0.44, 0.89), rh=(0.10, -0
              rt=(-0.16, -0.34, -0.93), rs=(-0.06, 0.52, -0.85), ro=(-0.05, 0.1, -0.99),
              bend=20, twist=24, lean=11, nod=6, turn=-10, loll=5, tip=-9, hips=(0.03, -0.12, 0.03))
 # It moves in jerks, and never two alike.
-EASES = dict(HAULS, la=(0.60, -0.16, -0.78), lf=(0.14, -0.92, -0.36), bend=15, twist=17, lean=8,
-             nod=1, tip=-6, lt=(0.17, -0.58, -0.80), rt=(-0.13, -0.22, -0.97), hips=(0.02, -0.09, 0.01))
+EASES = dict(HAULS, la=(0.57, -0.28, -0.77), lf=(0.13, -0.94, -0.31), bend=9, twist=8, lean=4,
+             nod=-5, tip=-2, lt=(0.14, -0.44, -0.89), rt=(-0.10, -0.08, -0.99), hips=(0.0, -0.045, -0.01))
 
 
 def jerks():
     """The chain taking in: give a little, heave, for as long as the longest drag."""
     keys = [(0, HANG), (6, REACHES), (14, HAULS)]
     at = 14
-    for slack, heave, more in ((13, 6, 1.0), (15, 5, 1.25), (12, 7, 0.8), (16, 6, 1.15), (13, 6, 0.95)):
+    for slack, heave, more in ((13, 9, 1.0), (15, 9, 1.2), (12, 9, 0.8), (15, 9, 1.15), (13, 9, 0.95)):
+        # The arm gives first, then the back, and the legs swing after them. It is the hips
+        # that heave, and the arm comes in last.
+        now = keys[-1][1]
+        arm = {part: EASES[part] for part in ("la", "lf")}
+        back = {part: EASES[part] for part in ("bend", "twist", "lean", "nod", "tip")}
+        keys.append((at + slack // 2, dict(now, **arm)))
+        keys.append((at + slack - 3, dict(now, **arm, **back)))
         keys.append((at + slack, EASES))
+        keys.append((at + slack + 3, dict(EASES, hips=HAULS["hips"], bend=15, tip=-6)))
         at += slack + heave
         keys.append((at, dict(HAULS, twist=24 * more, bend=17 + 4 * more, nod=6 * more,
                               hips=(0.03 * more, -0.12 * more, 0.03))))

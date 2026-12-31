@@ -68,6 +68,7 @@ var _clem_tries: float = 0.0
 ## The first look up the chain comes once, on walking in. A save made here has had it.
 var has_looked: bool = false
 var _capstan: Node3D
+var _far_stone: BaseMaterial3D
 var _turning: bool = false
 var _queued_turn: bool = false
 # The last notch the chain has started on.
@@ -186,6 +187,7 @@ func build() -> void:
 	_jaws[1].pair = _jaws[0]
 	_windlass()
 	_shaft_rock()
+	_doorway()
 	_roof_break()
 	_make_chain()
 	for place: Node in $Lamps.get_children():
@@ -223,6 +225,7 @@ func _shaft_rock() -> void:
 	rock.into = Transform3D(Basis.IDENTITY, Vector3(10, 0, 2))
 	# Back in the shadow, or it is looked at before the chain is.
 	rock.dim = 0.13
+	lamp(Vector3(5.0, 8.5, 7.0), Color("5f7fc8"), 9.0, 1.5)
 	# From the top down, so that it is the outside of it which is rock.
 	rock.turned(PackedVector2Array([Vector2(5.0, 26), Vector2(4.2, 15), Vector2(3.6, 8),
 			Vector2(3.4, 5.9), Vector2(2.6, 5.3)]), 0.5)
@@ -242,6 +245,16 @@ func _shaft_rock() -> void:
 					Basis(Vector3.UP, way) * Basis(Vector3.RIGHT, 0.1))
 			if column:
 				_shade(column)
+	# Cut stone round the shaft, course over course, with the lowest of it half gone.
+	for row: int in 5:
+		for i: int in 8:
+			if row == 0 and i % 3 == 1:
+				continue
+			var way: float = TAU * (i + 0.5 * (row % 2)) / 8 + 0.2
+			var axes: Basis = Basis(Vector3.UP, way)
+			var out: float = 3.62 + 0.2 * row + 0.07 * sin(i * 3.1 + row * 1.7)
+			_far_back(fit(MODEL_WALL, Vector3(10, 7.6 + 2.95 * row, 2) + axes.z * out,
+					Vector3(3.15 + 0.16 * row, 3.05, 0.6), axes * Basis(Vector3.BACK, PI * ((i + row) % 2))))
 	# Roots find their way down it, no two the same length.
 	for i: int in 4:
 		var way: float = [-2.5, -1.5, -0.7, 0.5][i]
@@ -249,6 +262,32 @@ func _shaft_rock() -> void:
 		var long: float = [3.6, 1.8, 2.9, 1.5][i]
 		moss(Vector3(10, 5.6 + 0.4 * i, 2) + Vector3.BACK.rotated(Vector3.UP, way) * 4.6,
 				1.9 - 0.2 * i, long, lie)
+
+
+# Darker than it is painted: it hangs in front of the chain, which is what to look at.
+func _far_back(stones: Node3D) -> void:
+	if stones == null:
+		return
+	for child: Node in stones.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if _far_stone == null and mesh.get_active_material(0) is BaseMaterial3D:
+			_far_stone = mesh.get_active_material(0).duplicate() as BaseMaterial3D
+			_far_stone.albedo_color = Color(0.4, 0.42, 0.56)
+		mesh.material_override = _far_stone
+
+
+# The way in, seen from in here: the same cut stone as the passage behind it.
+func _doorway() -> void:
+	var faces: Basis = Basis(Vector3.UP, -PI / 2)
+	for part: Array in [[Vector3(11.8, 5.65, 15.5), Vector3(5.2, 3.5, 0.4)], [Vector3(11.85, 8.8, 15.3), Vector3(4.8, 3.0, 0.4)]]:
+		var at: Vector3 = part[0]
+		var size: Vector3 = part[1]
+		fit(MODEL_WALL, at, size, faces)
+	for z: float in [13.6, 17.5]:
+		pillar(Vector3(11.95, 0, z), 4.5, 0.95, faces, 0.6)
+	for i: int in 3:
+		fit(MODEL_WALL, Vector3(12.9, 1.7 + 3.35 * i, 13.0), Vector3(2.4, 3.4, 0.4), Basis(Vector3.UP, PI))
+	moss(Vector3(11.55, 7.5, 14.4), 1.8, 2.6, faces)
 
 
 # The hole in the roof goes through something: broken rock round it, and roots.
@@ -356,6 +395,7 @@ func _runner(side: float) -> HeavyBlock:
 	block_of_it.add_child(shape)
 	add_child(block_of_it)
 	drum(eye + Vector3(0, 0.62, -0.16), 0.2, 0.3, IRON, Vector3.BACK, block_of_it)
+	block_of_it.rings = [Transform3D(Basis.IDENTITY, eye)]
 	_bands.append(hoop(eye, 0.62, 0.17, GoldRing.COLD, Vector3.BACK, block_of_it))
 	var light: OmniLight3D = lamp(block_of_it.position + eye + Vector3.BACK * 0.8, GoldRing.COMES_GLOW, 4.5, 2.2)
 	light.reparent.call_deferred(block_of_it)
@@ -407,6 +447,8 @@ func _windlass() -> void:
 	# Out of the way when the camera swings through it behind whoever is leaving.
 	for part: Node in get_children().slice(first):
 		_thin(part)
+	# The turns it has made show in a small iron frame.
+	_thin(chunk(self, Vector3(-0.16 + (STEPS - 1) * 0.08, 0.73, 3.255), Vector3(STEPS * 0.16 + 0.06, 0.18, 0.05), IRON))
 	for i: int in STEPS:
 		var light: MeshInstance3D = chunk(self, Vector3(-0.16 + i * 0.16, 0.73, 3.29),
 				Vector3(0.09, 0.09, 0.05), GLOW)
@@ -442,7 +484,8 @@ func _clear_the_view() -> void:
 	var near: float = INF
 	for view: GeometryInstance3D in _winch_parts:
 		near = minf(near, view.global_position.distance_to(camera.global_position))
-	var gone: float = 1.0 - smoothstep(0.6, 1.5, near)
+	# There or not there. Half gone, it looks like a mistake.
+	var gone: float = 1.0 if near < (1.7 if _winch_gone > 0.0 else 1.45) else 0.0
 	# Never right away while somebody pushes it, or they push at nothing.
 	if hands_of(player).is_busy():
 		gone = minf(gone, 0.4)

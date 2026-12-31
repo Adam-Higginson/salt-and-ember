@@ -74,8 +74,8 @@ func build() -> void:
 		var size: float = 0.34 + 0.16 * sin(i * 2.7)
 		var low: bool = absf(angle_difference(way, 2.5)) < 0.6
 		var bank: Vector3 = Vector3(-0.9 + cos(way) * 3.35, 6.0, 44.5 + sin(way) * 2.05)
-		rock.boulder(back * bank, Vector3(size * 1.7, 0.16 if low else size * 0.8, size * 1.3), way * 1.7,
-				Vector2(0.2 * sin(i * 3.3), 0.2 * sin(i * 1.9)))
+		# The kerb that was built round it, sunk and shifted since.
+		fallen(bank + Vector3.DOWN * (0.16 if low else 0.05), size * 1.5, -way + PI / 2 + 0.25 * sin(i * 3.3))
 	# The spring's spout: a flat stone it runs off, and one each side.
 	rock.boulder(back * Vector3(3.2, 11.3, 44.6), Vector3(0.9, 0.3, 0.95), 0.1, Vector2(0.0, 0.08))
 	rock.boulder(back * Vector3(3.1, 11.6, 43.5), Vector3(0.8, 0.7, 0.55), 0.5, Vector2(0.2, 0.1))
@@ -133,17 +133,20 @@ func _kerb(rock: Cave) -> void:
 		var way: float = (i + 0.5) / 7.0
 		var tread: Vector3 = TOP.lerp(FOOT, way) + Vector3(2.66, 0, 0)
 		var broken: float = [0.0, 0.0, 0.34, 0.0, 0.42, 0.1, 0.0][i]
-		var tall: float = tread.y - FOOT.y + 1.0 - broken
+		var tall: float = tread.y - FOOT.y + 0.62 - broken
 		_parapet_stone(Vector3(tread.x, FOOT.y - 0.05, tread.z), tall, (FOOT.z - TOP.z) / 7.0 + 0.04,
 				side, broken < 0.05)
-	fallen(Vector3(-8.7, 6.25, 46.0), 0.42, 0.9)
-	fallen(Vector3(-8.2, 6.2, 47.2), 0.3, 2.3)
+	fallen(Vector3(-8.9, 6.05, 46.0), 0.5, 0.9)
+	fallen(Vector3(-8.75, 6.0, 46.9), 0.4, 1.3)
 	# Fallen from the roof, out of the way of the walk to the shutter.
-	for stone: Vector4 in [Vector4(1.0, 47.4, 1.0, 0.4), Vector4(2.6, 46.6, 1.6, 2.0),
-			Vector4(-4.9, 42.4, 0.8, 0.7),
-			Vector4(-6.6, 39.4, 1.2, 1.1), Vector4(2.6, 49.2, 0.8, 0.9)]:
-		fallen(Vector3(stone.x, 6.0 + stone.z * 0.4, stone.y), stone.z * 0.8, stone.w)
-		barrier(Vector3(stone.x, 6.4, stone.y), Vector3(1.5, 1.2, 1.4) * stone.z)
+	for stone: Vector4 in [Vector4(1.7, 47.6, 0.9, 0.4), Vector4(2.6, 46.6, 1.6, 2.0),
+			Vector4(-6.9, 40.3, 0.7, 0.7),
+			Vector4(-6.6, 39.4, 1.2, 1.1), Vector4(2.6, 48.7, 1.0, 0.9)]:
+		fallen(Vector3(stone.x, 6.0 + stone.z * 0.16, stone.y), stone.z * 0.8, stone.w)
+		barrier(Vector3(stone.x, 6.2, stone.y), Vector3(1.5, 0.9, 1.4) * stone.z)
+	# What broke smaller lies between them, against the wall.
+	rubble(Vector3(2.5, 6, 47.7), 2.6, -PI / 2 + 0.2)
+	rubble(Vector3(-7.2, 6, 39.7), 2.0, PI / 2 - 0.3)
 
 
 # One length of it, [param tall] from its foot, with a coping stone if it still has one.

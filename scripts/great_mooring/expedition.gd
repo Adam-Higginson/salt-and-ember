@@ -153,6 +153,7 @@ func _ready() -> void:
 	_title.text = TITLE
 	_action = _caption(hud, 196, 14)
 	_player.camera_rig.look_up = 35.0
+	_player.camera_rig.cuts_aside = true
 	_companion.setup(_player, _clem)
 	_ground_shadow(_player)
 	_ground_shadow(_clem)

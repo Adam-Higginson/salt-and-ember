@@ -24,6 +24,9 @@ enum Kind {
 var kind: Kind = Kind.HANG
 ## Where the hook bites.
 var point: Vector3 = Vector3.ZERO
+## From there to the iron itself, where it is a ring: you aim at its middle, and the claws
+## close on its rim.
+var rim: Vector3 = Vector3.ZERO
 ## Where your feet are taken.
 var goal: Vector3 = Vector3.ZERO
 ## Which way what it bit faces, flat along the ground.
@@ -57,3 +60,8 @@ var fish: TugCatch = null
 ## How much further off the middle of the view it still counts, in degrees: for things
 ## everybody has to be able to hook.
 var help: float = 0.0
+
+
+## Where the claws close.
+func bite() -> Vector3:
+	return point + rim

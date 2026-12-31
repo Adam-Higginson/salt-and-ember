@@ -407,6 +407,8 @@ func fire_at(caught: HookCatch) -> bool:
 	_fired = true
 	_caught = caught
 	_firing = _gun_for(caught)
+	if caught.heavy != null:
+		caught.rim = caught.heavy.bite(caught.point, _hand()) - caught.point
 	var gun: HookLauncher = _guns[_firing]
 	_hauling = caught.kind in [HookCatch.Kind.LAND, HookCatch.Kind.HANG,
 			HookCatch.Kind.LINE, HookCatch.Kind.HEAVE, HookCatch.Kind.TUG]
@@ -454,7 +456,7 @@ func hangs_from() -> Grip:
 # On something that moves, with another ring ahead to go to: a press too early is an attempt at
 # that one, and shouldn't drop them. A jump still lets go.
 func _passes_another() -> bool:
-	if _anchor.carrier == null or not _rides:
+	if _anchor.carrier == null or not (_rides or _anchor.carrier.travels):
 		return false
 	var lens: Transform3D = player.camera_rig.camera.global_transform
 	for node: Node in get_tree().get_nodes_in_group(Grip.GROUP):
@@ -558,7 +560,7 @@ func _fly_out(delta: float) -> void:
 			return
 		_caught.point = _caught.fish.mouth()
 	var gun: HookLauncher = _guns[_firing]
-	if not gun.carry(_caught.point, delta):
+	if not gun.carry(_caught.bite(), delta):
 		return
 	bit.emit(_caught)
 	if _caught.kind == HookCatch.Kind.MISS:
@@ -621,7 +623,7 @@ func _take_player() -> void:
 	player.face_towards(_caught.point)
 	player.camera_rig.shake(0.05, (_caught.point - _hand()).normalized())
 	_sound(_taut, _hand(), 1.05)
-	_guns[_firing].hold(_caught.point, true)
+	_guns[_firing].hold(_caught.bite(), true)
 	_holding = _firing
 	_play(&"Hook_Yank", &"hold")
 	_enter(State.TAUT)
@@ -639,7 +641,7 @@ func _take_fish() -> void:
 	_flying = false
 	_held = true
 	_aim_button = &""
-	_guns[_firing].hold(_caught.point)
+	_guns[_firing].hold(_caught.bite())
 	_holding = _firing
 	_enter(State.FISHING)
 	_tug.begin(player, _guns[_firing], _caught.fish, _play)
@@ -661,8 +663,8 @@ func _take_heavy() -> void:
 		return
 	if _is_pair():
 		_anchor.heavy.haul_towards(player.global_position)
-	_guns[_firing].hold(_caught.point, true)
-	_grip = _caught.heavy.to_local(_caught.point)
+	_guns[_firing].hold(_caught.bite(), true)
+	_grip = _caught.heavy.to_local(_caught.bite())
 	_sound(_taut, _hand(), 0.8)
 	_sound(_winch, _hand(), 0.72)
 	if not _is_planted():
@@ -681,9 +683,9 @@ func _stand_fast() -> void:
 	_held = true
 	_hanging = true
 	_anchor = _caught
-	_hold_grip = _caught.heavy.to_local(_caught.point)
+	_hold_grip = _caught.heavy.to_local(_caught.bite())
 	_holding = _firing
-	_guns[_firing].hold(_caught.point, true)
+	_guns[_firing].hold(_caught.bite(), true)
 	_sound(_taut, _hand(), 0.8)
 	player.camera_rig.shake(0.06, (_caught.point - _hand()).normalized())
 	player.face_towards(_between(_caught.heavy))
@@ -733,7 +735,7 @@ func _take_loose() -> void:
 		player.face_towards(_caught.point)
 	_aim_button = &""
 	_yanked = false
-	_guns[_firing].hold(_caught.point, true)
+	_guns[_firing].hold(_caught.bite(), true)
 	_sound(_taut, _hand(), 0.9)
 	_sound(_winch, _hand(), 0.8)
 	player.camera_rig.shake(0.06, (_caught.point - _hand()).normalized())
@@ -900,7 +902,7 @@ func _ride() -> void:
 	_anchor.point += by
 	_anchor.goal += by
 	player.move_and_collide(by)
-	_guns[_holding].tip = _anchor.point
+	_guns[_holding].tip = _anchor.bite()
 	if player.global_position.distance_to(_anchor.goal) > SCRAPED_OFF:
 		release(0.0)
 
@@ -1193,8 +1195,8 @@ func _strike_pose(delta: float) -> void:
 		if not _character.hands_placed.is_connected(_place_guns):
 			_character.hands_placed.connect(_place_guns)
 	var raised: bool = is_aiming() or state in [State.OUT, State.HEAVING, State.TUGGING]
-	if state == State.HEAVING and _is_planted():
-		# Both arms are out along their own chains already.
+	if state == State.HEAVING and _hanging:
+		# Hauling has a clip of its own, with an arm along each chain already.
 		raised = false
 	_pose.amount = move_toward(_pose.amount, 1.0 if raised else 0.0, delta * 9.0)
 	var still: bool = player.travel.length() < 0.2 and not _hanging and player.is_on_floor()

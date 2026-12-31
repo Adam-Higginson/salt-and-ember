@@ -70,6 +70,7 @@ func _init() -> void:
 func _ready() -> void:
 	_gun = model_of(GUN_ART, GUN)
 	add_child(_gun)
+	_gun.add_to_group(CameraRig.IN_HAND)
 	_hook = model_of(HOOK_ART, HOOK)
 	_hook.top_level = true
 	add_child(_hook)
@@ -217,6 +218,12 @@ func place(at: Transform3D, floor_at: float) -> void:
 	var away: bool = mode != Mode.HOME
 	_chain.visible = away and visible
 	_hook.visible = visible
+	# In the muzzle it goes when the launcher does. Out in the world it stays to be seen.
+	if away == _hook.is_in_group(CameraRig.IN_HAND):
+		if away:
+			_hook.remove_from_group(CameraRig.IN_HAND)
+		else:
+			_hook.add_to_group(CameraRig.IN_HAND)
 	if not away:
 		_hook.global_transform = global_transform * Transform3D(Basis.IDENTITY, SEAT)
 		return

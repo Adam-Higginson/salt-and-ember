@@ -86,7 +86,13 @@ func test_a_bare_press_drops_you_from_a_still_ring_and_not_from_a_moving_one() -
 	await physics_ticks(_runner, 10)
 	assert_int(_hook.state).is_equal(Grapple.State.HANGING)
 	moving.kill()
+	# One that travels keeps hold of them while it rests.
+	held.travels = true
 	await physics_ticks(_runner, 5)
+	await press(_runner, "use_tool")
+	await physics_ticks(_runner, 10)
+	assert_int(_hook.state).is_equal(Grapple.State.HANGING)
+	held.travels = false
 	await press(_runner, "use_tool")
 	await physics_ticks(_runner, 45)
 	assert_int(_hook.state).is_equal(Grapple.State.READY)

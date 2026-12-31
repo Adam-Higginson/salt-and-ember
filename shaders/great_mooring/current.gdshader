@@ -3,7 +3,8 @@ render_mode unshaded, cull_disabled, depth_draw_always;
 
 uniform sampler2D scene : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D zbuf : hint_depth_texture, repeat_disable, filter_nearest;
-uniform sampler2D wash : repeat_enable, filter_linear_mipmap;
+// Anisotropic, or the ripples blur away to nothing for a camera just above the water.
+uniform sampler2D wash : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 body : source_color;
 uniform bool cascade;
 
@@ -63,7 +64,7 @@ void fragment() {
 		float t = TIME * 0.018;
 		float a = grain(uv * vec2(0.039, 0.064) + vec2(t * 0.47, t * 0.19));
 		float b = grain(uv * vec2(0.048, 0.085) - vec2(t * 0.4, t * 0.76) + a * 0.062);
-		float c = grain(uv * vec2(0.086 + 0.15 * lake, 0.39 + 0.27 * lake)
+		float c = grain(uv * vec2(0.19 + 0.046 * lake, 0.24 + 0.42 * lake)
 				+ b * 0.032 + vec2(t, t * 1.43));
 		float rip = (a + b + c - 1.5);
 		float daylight = smoothstep(0.06, 0.26, body.g);
@@ -98,6 +99,20 @@ void fragment() {
 		sea += vec3(0.009, 0.033, 0.049) * fresnel;
 		float crest = smoothstep(0.59, 0.73, c + (a - 0.5) * 0.54);
 		sea += lake * crest * vec3(0.016, 0.059, 0.071) * (0.31 + fresnel);
+
+		// Close to, the surface is broken into small ripples that catch the lamps.
+		float close = 1.0 - smoothstep(2.0, 13.0, -VERTEX.z);
+		float fine = grain(p.xz * vec2(0.52, 0.61) + vec2(t * 3.1, -t * 2.3) + (a - b) * 0.21);
+		float lift = smoothstep(0.54, 0.74, fine * 0.62 + a * 0.38);
+		sea += close * lift * (vec3(0.016, 0.066, 0.074) + 0.32 * min(reflected, vec3(1.0)));
+		sea *= 1.0 - close * 0.2 * smoothstep(0.5, 0.36, fine);
+		// From just above it, only the ripples' faces are seen: short dark and light strokes.
+		float skim = pow(1.0 - clamp(abs(VIEW.y), 0.0, 1.0), 4.0);
+		float low = textureLod(wash, p.xz * vec2(0.86, 0.94) + vec2(-t * 3.4, t * 2.6)
+				+ (fine - 0.5) * 0.16, clamp(-VERTEX.z * 0.35, 0.0, 3.0)).r;
+		float stroke = smoothstep(0.5, 0.6, low * 0.7 + fine * 0.3);
+		sea *= 1.0 - 0.38 * skim * close * smoothstep(0.52, 0.38, low);
+		sea += skim * close * stroke * (vec3(0.03, 0.09, 0.1) + 0.45 * min(reflected, vec3(1.0)));
 
 		// Fine contact line with separate patches of churn against the walls.
 		float froth = smoothstep(0.55, 0.68, c * 0.62 + a * 0.38 + shore * 0.19 + spray * 0.09);

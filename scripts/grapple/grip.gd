@@ -28,6 +28,9 @@ const BELOW: float = 4.0
 @export_range(0.0, 8.0, 0.5) var help: float = 0.0
 ## Whether you hang from the ring itself, and go wherever it goes, rather than being set down.
 @export var hangs: bool = false
+## Whether it carries you somewhere. A press that isn't aimed won't drop you from it while the
+## next ring is in view, even when it has stopped for a moment.
+@export var travels: bool = false
 
 @onready var _ring: Marker3D = $Ring
 @onready var _landing: Marker3D = $Landing

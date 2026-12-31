@@ -72,8 +72,6 @@ func build() -> void:
 	_old_works()
 	_leak()
 	rubble(Vector3(-5.6, 0, -5.9), 2.4, 0.6)
-	rubble(Vector3(6.0, 0, -1.6), 1.7, -PI / 2 + 0.3)
-	rubble(Vector3(-4.0, 0, 6.2), 1.8, PI - 0.2)
 	_plate = plate(STOPS[HOME] * Vector3(1, 0, 1))
 	_glow = lamp(STOPS[HOME] * Vector3(1, 0, 1) + Vector3.UP * 1.5, Color("ffc979"), 5.5, 1.8)
 	for i: int in 3:
@@ -167,10 +165,24 @@ func _masonry(rock: Cave) -> void:
 			barrier(foot + Vector3.UP * high * 0.5, Vector3(2.72, high, 0.5), axes)
 			# Fallen from the top of it, with moss where they left.
 			if (turn + i) % 3 == 0:
-				moss(foot + axes.z * 0.26 + Vector3.UP * (high + 0.1), 1.9, 1.2, axes)
+				_root(foot + axes.z * 0.3, axes)
 			elif (turn + i) % 3 == 1:
 				rock.boulder(rock.into.affine_inverse() * (foot + axes.z * 0.42 + Vector3.UP * 0.14),
 						Vector3(0.42, 0.3, 0.3), i * 1.7)
+
+
+# A root that came through the roof and has found the joints in the wall under it.
+# Never beside a ring: whoever hangs there has the camera at their shoulder.
+func _root(foot: Vector3, axes: Basis) -> void:
+	for hook: Vector3 in HOOKS:
+		if Vector2(hook.x - foot.x, hook.z - foot.z).length() < 3.0:
+			return
+	var hangs: Basis = axes * Basis(Vector3.BACK, PI / 2 + 0.12)
+	var root: Node3D = fit(MODEL_ROOT, foot + Vector3.UP * 3.7, Vector3(5.0, 1.5, 0.6), hangs)
+	if root:
+		_clears_the_lens(root)
+	else:
+		moss(foot + Vector3.UP * 3.1, 1.9, 1.2, axes)
 
 
 # The same ribs as the passages have, one cracked and strapped, round the way in.
@@ -185,7 +197,7 @@ func _leak() -> void:
 	var foot: Vector2 = Vector2(-6.45, -2.3)
 	var trickle: Waterfall = Waterfall.new()
 	add_child(trickle)
-	drone(&"channel", Vector3(-5.9, 0.6, -2.3), -15.0, 12.0)
+	drone(&"channel", Vector3(-5.9, 0.6, -2.3), -4.0, 22.0)
 	trickle.build([foot, foot + Vector2(0.4, 0), foot + Vector2(0.7, 0)], 5.6, 5.55, 0.17, 71)
 	for part: Node in trickle.get_children():
 		if "Mist" in part.name:
@@ -227,6 +239,7 @@ func _old_works() -> void:
 			block(corner + Vector3.UP * 2.2, Vector3(1.2, 4.4, 1.2), STONE)
 		barrier(corner + Vector3.UP * 2.2, Vector3(1.2, 4.4, 1.2))
 	# Timber that has held the roof up ever since.
+	var first: int = get_child_count()
 	for z: float in [-3.4, 3.0]:
 		_rib(Vector3(-7.2, 5.3, z), Vector3(7.2, 5.3, z), 0.5, 0.46, OAK)
 		for side: float in [-1.0, 1.0]:
@@ -237,6 +250,8 @@ func _old_works() -> void:
 			_rib(Vector3(side * 6.3, 3.7, z), Vector3(side * 4.7, 5.2, z), 0.3, 0.3, OAK)
 			for y: float in [0.3, 3.5]:
 				block(Vector3(side * 6.35, y, z), Vector3(0.6, 0.3, 0.6), IRON)
+	for beam: Node in get_children().slice(first):
+		_clears_the_lens(beam as Node3D)
 
 
 func _build_stone() -> void:
@@ -257,6 +272,7 @@ func _build_stone() -> void:
 	for turn: int in 4:
 		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, turn * PI / 2)
 		hoop(way * 1.07 + Vector3.UP * 0.18, 0.5, 0.17, GoldRing.COMES, way, _view)
+		stone.rings.append(Transform3D(Basis.looking_at(-way), way * 1.07 + Vector3.UP * 0.18))
 	_drag = AudioStreamPlayer3D.new()
 	_drag.stream = Sounds.loop(&"stone_drags")
 	_drag.bus = &"MooringCavern"

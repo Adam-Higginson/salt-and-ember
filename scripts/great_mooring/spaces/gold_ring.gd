@@ -68,6 +68,18 @@ static func _mount(ring_node: Grip) -> void:
 	ring_node.add_child(plate)
 
 
+## The claws close on the band and not on the air in the middle: under it if you'll hang from
+## it, or on the side you fired from.
+func caught(who: Player3D = null) -> HookCatch:
+	var found: HookCatch = super(who)
+	var way: Vector3 = Vector3.DOWN
+	if not hangs and who != null:
+		way = (who.global_position + Vector3.UP * HookAim.HEAD - ring()).slide(global_basis.z)
+		way = way.normalized() if way.length() > 0.1 else Vector3.DOWN
+	found.rim = way * RADIUS * 0.85 + global_basis.z.normalized() * 0.06
+	return found
+
+
 ## Makes it the ring of something loose, which comes to whoever hooks it.
 func be_loose() -> void:
 	_band.material = Finish.surface(COMES, false)

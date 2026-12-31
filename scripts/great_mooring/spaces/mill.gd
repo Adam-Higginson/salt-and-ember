@@ -51,6 +51,8 @@ const POOL: Vector2 = Vector2(11.5, 6.3)
 ## Where the lanterns hang over the walkway, in the order they catch: from the hoist round
 ## to the way out.
 const LANTERNS: Array[float] = [2.2, 1.35, 0.95, 0.42, -0.42, -0.8, -1.4, -2.6]
+## The lamps that never went out, and the boards they light.
+const POOLS: Array[float] = [2.75, 1.6, 0.4, -0.45, -2.85]
 # Width, height and depth of each course under a pier, from its head down.
 const COURSES: Array[Vector3] = [Vector3(6.2, 0.7, 4.9), Vector3(4.9, 0.5, 3.6), Vector3(3.6, 0.55, 2.7),
 		Vector3(3.1, 0.8, 2.3), Vector3(3.15, 0.8, 2.35), Vector3(3.2, 0.8, 2.4), Vector3(3.7, 0.7, 2.8),
@@ -148,6 +150,7 @@ func build() -> void:
 	_roof()
 	_well_floor()
 	_footings()
+	_gallery_pools()
 	_doors()
 	_cradle_works()
 	_loft()
@@ -409,6 +412,7 @@ func _cradle_works() -> void:
 	drum(Vector3(0, HANG, 0), 0.17, 0.5, GOLD, Vector3.BACK, _cradle)
 	_cradle_ring = GoldRing.make(Vector3.ZERO, Vector3.ZERO, Vector3.LEFT, 5.0) as GoldRing
 	_cradle_ring.hangs = true
+	_cradle_ring.travels = true
 	_cradle.add_child(_cradle_ring)
 	_fade(_cradle_ring.get_node(^"Band") as GeometryInstance3D, 2.2)
 	# The one warm thing down here, and it is where to go.
@@ -508,6 +512,19 @@ func _light_up(apart: float) -> void:
 	# Cooler and weaker than they are, or there is no shade left between them.
 	warm.tween_property(_gallery, "light_color", Color("8d93c4"), time)
 	warm.tween_property(_gallery, "light_energy", 1.2, time)
+
+
+# Somebody kept a few of the gallery's lamps going all this time. They light the boards by them.
+func _gallery_pools() -> void:
+	for way: float in POOLS:
+		var post: Vector3 = on_walk(way, Deck.RADIUS + Deck.HALF - 0.14)
+		var at: Vector3 = on_walk(way, Deck.RADIUS + Deck.HALF - 0.62) + Vector3.UP * 1.85
+		block(post + Vector3.UP * 1.4, Vector3(0.17, 2.8, 0.17), OAK, Basis(Vector3.UP, way))
+		span(post + Vector3.UP * 2.68, at + Vector3.UP * 0.83, 0.07, 0.07, IRON)
+		span(at + Vector3.UP * 0.83, at + Vector3.UP * 0.5, 0.03, 0.03, IRON)
+		_lamp(at, 5.2, 0.95)
+	# On the well floor, under the ring that comes round.
+	lamp(inside(Vector3(2.4, 0.4, 78.6)), Color("ffb868"), 7.5, 4.0)
 
 
 func _hang_lantern(way: float, seconds: float) -> void:

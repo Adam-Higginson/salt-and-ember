@@ -283,9 +283,9 @@ func _wheel(at: Vector3) -> void:
 	for side: float in [-1.0, 1.0]:
 		block(view.position + view.basis.x * side * 0.085, Vector3(0.1, 0.05, strip.size.z), DARK, view.basis)
 	# Laid in lengths, with a worn joint between them.
-	for i: int in range(1, int(strip.size.z / 0.55)):
-		block(view.position + view.basis.z * (i * 0.55 - strip.size.z * 0.5), Vector3(0.1, 0.05, 0.05), IRON,
-				view.basis)
+	for share: float in [0.14, 0.37, 0.45, 0.78]:
+		block(view.position + view.basis.z * (share - 0.5) * strip.size.z, Vector3(0.1, 0.05, 0.02 + 0.12 * share),
+				IRON, view.basis)
 	_signs.append(lamp(at + Vector3(0, 2.2, 0.9), GLOW, 3.5, 0.0))
 
 
@@ -350,7 +350,7 @@ func _set_free(free: bool) -> void:
 		create_tween().tween_property(_pawls[i], "position:y",
 				WHEELS[i].y + PAWL + (LIFTS if free else 0.0), 0.18)
 		create_tween().tween_property(_signs[i], "light_energy", 2.0 if free else 0.0, 0.2)
-	create_tween().tween_property(_strip, "emission_energy_multiplier", 0.3 if free else 0.0, 0.2)
+	create_tween().tween_property(_strip, "emission_energy_multiplier", 0.13 if free else 0.0, 0.2)
 	say(&"stone_plate", PLATE, -1.0, 1.0 if free else 0.85)
 
 

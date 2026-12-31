@@ -15,12 +15,19 @@ signal refused
 
 ## How nearly a groove must point at whoever is pulling, as a cosine.
 const TOWARDS: float = 0.5
+## How far the iron of a ring is from its middle, how far it stands out, and how near to a
+## ring a hook has to come down to be taken for being in it.
+const RIM: float = 0.41
+const PROUD: float = 0.07
+const BY_IT: float = 0.8
 
 ## Where it can rest, in its parent's space.
 @export var stops: Array[Vector3] = []
 ## Which stops a groove joins, as pairs.
 @export var grooves: Array[Vector2i] = []
 @export var pace: float = 2.6
+## Rings to hook it by, in its own space: the middle of each, facing along its z.
+@export var rings: Array[Transform3D] = []
 ## The other one of a pair, or null.
 @export var pair: HeavyBlock = null
 
@@ -73,6 +80,20 @@ func next_stop(puller: Vector3) -> int:
 			most = along
 			best = other
 	return best
+
+
+## Where a hook aimed at [param at] and fired from [param from] closes on it, in the world:
+## the near side of a ring if there is one there.
+func bite(at: Vector3, from: Vector3) -> Vector3:
+	for ring: Transform3D in rings:
+		var middle: Vector3 = global_transform * ring.origin
+		if middle.distance_to(at) > BY_IT:
+			continue
+		var out: Vector3 = (global_basis * ring.basis.z).normalized()
+		var way: Vector3 = (from - middle).slide(out)
+		way = way.normalized() if way.length() > 0.1 else Vector3.UP
+		return middle + way * RIM + out * PROUD
+	return at
 
 
 func _physics_process(delta: float) -> void:

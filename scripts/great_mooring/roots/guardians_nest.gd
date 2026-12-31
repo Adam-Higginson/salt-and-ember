@@ -116,6 +116,7 @@ func build() -> void:
 	vaulted("root_way", Vector3.LEFT, 3, 1)
 	# Beside the way out, where there was only bare rock.
 	courses(Vector3(-6.4, 0, -12.75), Vector3(10.4, 0, -12.75), 3.9, [WAY_OUT], 3.1, 2)
+	_way_out_walls()
 	_stair()
 	_bars = bars(bars_at(), basis.inverse() * Basis(Vector3.UP, PI / 2), 4.4, 4.5)
 	slide_gate(_bars, BARS_UP, 0.0)
@@ -436,11 +437,42 @@ func _spillways() -> void:
 		var water: Waterfall = Waterfall.new()
 		water.position = hook + Vector3(0, 0.3, -0.1)
 		add_child(water)
-		water.build([Vector2(0, -0.2), Vector2(0, 0.1), Vector2(0, 0.6)], 0.0, 3.5, 0.75, 21 + i)
+		water.build([Vector2(0, -0.2), Vector2(0, 0.1), Vector2(0, 0.75)], 0.0, 3.5, 0.98, 21 + i)
+		# It lands hard: more of what it throws up, and further out.
+		for part: Node in water.get_children():
+			if "Mist" in part.name:
+				var more: Node3D = part.duplicate() as Node3D
+				more.scale = Vector3(1.35, 2.1, 2.2)
+				water.add_child(more)
+				more.position.y += 3.5 * 1.1
+				break
+		var swirl: Node = _churn(hook)
+		swirl.reparent.call_deferred(water)
 		water.visible = done("sluice%d" % i)
 		_sluices.append(water)
 		if water.visible:
 			_pour(i)
+
+
+# White water on the flags where a spillway comes down, running out along the foot of the gate.
+func _churn(hook: Vector3) -> Node:
+	puddle(Vector3(hook.x - 1.0, 0.035, hook.z + 1.7), Vector2(2.9, 1.9), Vector2(1.0, -1.1), 0.95)
+	return get_child(-1)
+
+
+# Cut stone up to the arch of the way out and round the corner from it, and what is left
+# of a higher course over the lantern.
+func _way_out_walls() -> void:
+	fit(MODEL_WALL, Vector3(5.9, 2.2, -12.7), Vector3(2.4, 4.4, 0.5), Basis.IDENTITY)
+	barrier(Vector3(5.9, 2.2, -12.7), Vector3(2.4, 4.4, 0.5))
+	courses(Vector3(10.75, -0.8, -12.4), Vector3(10.75, -0.8, -4.2), 5.0, [], 0.0, 1)
+	fit(MODEL_WALL, Vector3(8.8, 5.35, -12.35), Vector3(4.2, 2.1, 0.6), Basis.IDENTITY)
+	for i: int in 5:
+		if i == 3:
+			continue
+		var tall: float = 4.1 - 0.5 * (i % 3)
+		fit(MODEL_WALL, Vector3(-5.0 + 2.8 * i, 2.4 + tall * 0.5, -12.52), Vector3(2.86, tall, 0.5),
+				Basis(Vector3.BACK, PI * (i % 2)))
 
 
 # A stone bung with a ring in it. Out, it lies on the floor where it fell.
@@ -463,6 +495,7 @@ func _plug(i: int) -> void:
 		drum(Vector3.ZERO, 0.62, 1.5, STONE, Vector3.BACK, view)
 		hoop(Vector3.BACK * 0.7, 0.68, 0.16, IRON, Vector3.BACK, view)
 	hoop(Vector3.BACK * 0.84, 0.46, 0.17, GoldRing.COMES, Vector3.BACK, view)
+	plug.rings = [Transform3D(Basis.IDENTITY, Vector3.BACK * 0.84)]
 	var shine: OmniLight3D = lamp(HOOKS[i] + Vector3(0, 0.3, 2.0), GoldRing.COMES_GLOW, 2.6, 1.5)
 	shine.reparent.call_deferred(plug)
 	plug.refused.connect(_shudder.bind(plug, view))

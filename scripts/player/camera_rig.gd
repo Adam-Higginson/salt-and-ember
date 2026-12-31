@@ -52,6 +52,8 @@ const PERSON_TALL: float = 2.1
 ## How long the player takes to go, or come back, when the camera is up against
 ## them, and how far it must back off first, past [member fade_start].
 const STEP_ASIDE_SECONDS: float = 0.12
+## What the player has in their hands that isn't part of them, and goes when they do.
+const IN_HAND: StringName = &"in_players_hands"
 const STEP_ASIDE_METRES: float = 0.05
 ## The lantern spirit goes when the camera is this near him, and is back once it
 ## is this far off, in metres. He glows: up against the lens he lights it all.
@@ -120,6 +122,9 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## metres: all the way, however long the camera stays there, because a head left
 ## half faded shows its teeth and the backs of its eyes.
 @export var fade_start: float = 0.45
+## The player goes, and comes back, between one frame and the next. For small rooms, where
+## the camera passes close so often that a half gone head is seen from the inside.
+@export var cuts_aside: bool = false
 ## Seconds to glide between the free camera and a zone's fixed shot.
 @export var blend_seconds: float = 0.6
 ## The closest the free camera zooms in, in metres from the player.
@@ -831,9 +836,13 @@ func _fade_near() -> void:
 		var eye: Vector3 = _free_spot.global_position
 		var amount: float = _step_aside(eye.distance_to(global_position)) * shown
 		amount = maxf(amount, near_face)
+		if cuts_aside:
+			amount = roundf(amount)
 		# The body, and what's carried, so nothing is left hanging in the air.
 		_want_faded(wanted, _target.get_node_or_null(^"Model"), amount)
 		_want_faded(wanted, _target.get_node_or_null(^"CarriedStack"), amount)
+		for held: Node in get_tree().get_nodes_in_group(IN_HAND):
+			_want_faded(wanted, held, amount)
 		var spirit: LanternSpirit = _target.get_node_or_null(^"LanternSpirit") as LanternSpirit
 		if spirit != null:
 			_want_faded(wanted, spirit.get_node_or_null(^"Body"), _spirit_aside(spirit, eye) * shown)
@@ -858,6 +867,9 @@ func _fade_near() -> void:
 func _step_aside(distance: float) -> float:
 	var limit: float = fade_start + (STEP_ASIDE_METRES if _gone > 0.0 else 0.0)
 	var goal: float = 1.0 if distance < limit else 0.0
+	if cuts_aside:
+		_gone = goal
+		return _gone
 	_gone = move_toward(_gone, goal, get_process_delta_time() / STEP_ASIDE_SECONDS)
 	return _gone
 

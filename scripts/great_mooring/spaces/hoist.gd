@@ -19,6 +19,7 @@ const WAY: float = Mill.HOIST_WAY + PI
 
 ## Clem is waiting here, or on the way down.
 var has_clem: bool = false
+var _dark_stone: BaseMaterial3D
 var _deck: AnimatableBody3D
 var _guard: Array[CollisionShape3D] = []
 var _grille: StaticBody3D
@@ -103,11 +104,18 @@ func _shaft_walls() -> void:
 			if turn == 1 and i == 1:
 				continue
 			var way: Basis = Basis(Vector3.UP, turn * PI / 2)
-			fit(MODEL_WALL, SHAFT + way.z * -1.68 + Vector3.UP * middle, Vector3(3.4, tall, 0.26),
-					way * Basis(Vector3.BACK, PI * ((i + turn) % 2)))
-	# Two more small flames to pass, one below the niche and one above it.
-	_lamp(SHAFT + Vector3(-1.52, -3.9, 1.52), 4.5, 0.42)
-	_lamp(SHAFT + Vector3(-1.52, 1.7, -1.52), 4.5, 0.42)
+			# One course has come away, and what grows above has found the hole.
+			if i == 2 and turn == 0:
+				for side: float in [-0.75, 0.6]:
+					moss(SHAFT + way.z * -1.56 + Vector3(side, high - 0.1, 0), 0.9, 2.1 + side * 0.5, way)
+				continue
+			_in_the_dark(fit(MODEL_WALL, SHAFT + way.z * -1.68 + Vector3.UP * middle,
+					Vector3(3.4, tall, 0.26), way * Basis(Vector3.BACK, PI * ((i + turn) % 2))))
+	# Small flames to pass, with the dark between them.
+	_lamp(SHAFT + Vector3(-1.5, -4.3, 1.5), 2.4, 0.42)
+	_lamp(SHAFT + Vector3(1.5, 1.5, -1.5), 2.4, 0.42)
+	for root: Vector2 in [Vector2(-0.6, -2.7), Vector2(0.7, -0.2)]:
+		moss(SHAFT + Vector3(root.x, root.y, -1.5), 0.8, 1.7, Basis.IDENTITY)
 	var niche: Color = DARK.darkened(0.38)
 	mass(SHAFT + Vector3(2.3, -2.4, -0.7), SHAFT + Vector3(2.5, 0.0, 0.7), niche)
 	mass(SHAFT + Vector3(1.6, -2.4, -0.5), SHAFT + Vector3(2.4, -1.75, 0.5), niche)
@@ -119,18 +127,30 @@ func _shaft_walls() -> void:
 	# Clear of the deck by a finger or two.
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
-			block(SHAFT + Vector3(x * 1.6, -1.25, z * 1.6), Vector3(0.24, 7.5, 0.24), OAK)
+			block(SHAFT + Vector3(x * 1.6, -1.25, z * 1.6), Vector3(0.24, 7.5, 0.24), OAK.darkened(0.4))
 	for i: int in 5:
 		var up: float = DOOR_TOP + 1.15 + i * 1.45
 		for side: float in [-1.0, 1.0]:
-			block(SHAFT + Vector3(0, up, side * 1.59), Vector3(3.1, 0.26, 0.2), OAK)
+			block(SHAFT + Vector3(0, up, side * 1.59), Vector3(3.1, 0.26, 0.2), OAK.darkened(0.4))
 			if i == 2 and side > 0.0:
 				# Not across the lantern.
 				continue
-			block(SHAFT + Vector3(side * 1.59, up, 0), Vector3(0.2, 0.26, 3.1), OAK)
+			block(SHAFT + Vector3(side * 1.59, up, 0), Vector3(0.2, 0.26, 3.1), OAK.darkened(0.4))
 			for end: float in [-1.0, 1.0]:
 				block(SHAFT + Vector3(end * 1.2, up, side * 1.485), Vector3(0.34, 0.12, 0.02), IRON)
 				block(SHAFT + Vector3(side * 1.485, up, end * 1.2), Vector3(0.02, 0.12, 0.34), IRON)
+
+
+# Nothing but the flames lights it, so the stone itself is nearly black.
+func _in_the_dark(stones: Node3D) -> void:
+	if stones == null:
+		return
+	for child: Node in stones.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if _dark_stone == null and mesh.get_active_material(0) is BaseMaterial3D:
+			_dark_stone = mesh.get_active_material(0).duplicate() as BaseMaterial3D
+			_dark_stone.albedo_color = Color(0.4, 0.4, 0.52)
+		mesh.material_override = _dark_stone
 
 
 # In the chamber the shaft comes out of a hanging shoulder of rock, on oak props.

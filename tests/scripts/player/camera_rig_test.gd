@@ -565,6 +565,27 @@ func test_a_wall_hard_against_your_back_fades_you_and_gives_you_back() -> void:
 	assert_float(_body_of(player).transparency).is_equal(0.0)
 
 
+func test_a_rig_that_cuts_aside_never_shows_half_a_player() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	rig.cuts_aside = true
+	var wall: StaticBody3D = static_box(Vector3(6, 8, 0.2), Vector3(0, 4, 0.55))
+	player.get_parent().add_child(wall)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var was_gone: bool = false
+	for tick: int in 70:
+		if tick == 40:
+			wall.free()
+		await physics_ticks(runner, 1)
+		var amount: float = _body_of(player).transparency
+		was_gone = was_gone or amount == 1.0
+		assert_bool(amount == 0.0 or amount == 1.0) \
+				.override_failure_message("half gone, %.2f, on tick %d" % [amount, tick]).is_true()
+
+	assert_bool(was_gone).is_true()
+	assert_float(_body_of(player).transparency).is_equal(0.0)
+
+
 func test_first_person_clears_the_body_and_restores_it_after_reading() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)

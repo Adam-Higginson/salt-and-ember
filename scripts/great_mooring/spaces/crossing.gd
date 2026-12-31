@@ -199,6 +199,9 @@ func _old_crossing() -> void:
 		fallen(foot + Vector3.UP * (pier.z + 0.25) + lies.x * 0.5, 0.75, pier.w * 9.0)
 		moss(foot + Vector3.UP * (pier.z - 0.2) + lies.z * 0.76, 1.2, 1.6, lies)
 	lamp(Vector3(34.5, 3.0, 73.5), Color("5f8fd8"), 11, 2.6)
+	# A cold light behind their broken tops, and mist for them to stand out against.
+	lamp(Vector3(33.4, 10.0, 70.6), Color("7fa6ea"), 12, 3.0)
+	haze(Vector3(33.2, 4.0, 70.0), Vector2(8.0, 12.0), 0.45)
 
 
 # The iron a lantern at [param at] hangs from, fixed at [param foot].
@@ -257,7 +260,7 @@ func _edges(rock: Cave) -> void:
 		for i: int in count:
 			var at: Vector3 = from.lerp(to, i / float(count - 1))
 			var size: float = big * (1.0 + 0.35 * sin(i * 2.9 + from.x))
-			if i % 3 == 1 or from.y > 4.0:
+			if i % 3 == 1 or from.y > 4.0 or from.x > 36.0:
 				# What was built here lies among what was not.
 				fallen(at + Vector3(0, 0.1, 0), size * 0.75, i * 1.7 + from.z)
 				continue
@@ -288,6 +291,10 @@ func _worn_flight(rock: Cave) -> void:
 				high = SURFACE + (0.14 if part == i % 3 else 0.09)
 			rock.ledge(back * Vector3(left, high, from.z + 0.3),
 					back * Vector3(right, BED - 0.3, to.z - 0.1 + front))
+			# A worn slab lies on each, a little proud of the rock it was bedded in.
+			var deep: float = from.z + 0.4 - to.z - front
+			_air_dry(fit(MODEL_SLAB, Vector3((left + right) * 0.5, high - 0.04, from.z + 0.3 - deep * 0.5),
+					Vector3(right - left - 0.05, 0.2, deep + 0.1), Basis(Vector3.UP, PI * ((i + part) % 2))))
 			left = right - 0.03
 		# The nosing has broken at the ends, where nobody treads.
 		for end: Vector2 in [Vector2(29.6, 0.34), Vector2(36.8, 0.3)]:
