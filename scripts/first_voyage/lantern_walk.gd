@@ -190,6 +190,13 @@ func _ramble(delta: float) -> void:
 			clem.face_towards(player.global_position)
 		return
 	if rowing.at_island():
+		# Once we return to the berth, wait together until the player heads
+		# back inland. The journal also keeps this true after a reload.
+		if _recovered() and player.global_position.distance_to(Recovery.PLAYER_MARK) < 2.2:
+			if _walker.is_walking:
+				_walker.stop()
+			clem.face_towards(player.global_position)
+			return
 		strand.explore(delta, _walker, clem, player)
 	elif not _aboard():
 		super(delta)
@@ -655,17 +662,26 @@ func _start_recovery() -> void:
 
 
 func _finish_recovery() -> void:
+	var walked := _movie.elapsed >= Recovery.LENGTH
+	if walked:
+		_close.global_transform = _movie.camera.global_transform
+		_close.fov = _movie.camera.fov
 	days.clock.resume(_movie)
 	_movie.queue_free()
 	_movie = null
-	safe = Shoal.REST + Vector3(-0.32, 0.06, -0.35)
+	safe = Recovery.PLAYER_MARK + Vector3.UP * .05
 	_place(safe)
 	player.face_towards(DayRowing.ISLAND_BERTH)
-	_rejoin(Shoal.REST + Vector3(0.65, 0.04, -0.42))
+	_rejoin(Recovery.CLEM_MARK)
+	clem.face_towards(DayRowing.ISLAND_BERTH)
+	clem.snap_turn()
 	strand.pause = 2.4
 	player.show()
 	clem.show()
 	player.camera_rig.look_along((DayRowing.ISLAND_BERTH - safe).slide(Vector3.UP))
+	if walked:
+		player.camera_rig.hold_shot(_close, true)
+		player.camera_rig.release_shot()
 	player.camera_rig.reframe()
 	_return_camera.make_current()
 	player.camera_rig.set_process_unhandled_input(true)

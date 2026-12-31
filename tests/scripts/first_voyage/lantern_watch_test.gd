@@ -310,6 +310,8 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run.player.is_on_floor()).is_true()
 	assert_bool(run._recovered()).is_true()
 	assert_bool(run._lead().is_empty()).is_false()
+	assert_bool(run.rowing.can_board()).is_true()
+	assert_bool(run._beside_clem()).is_true()
 	assert_bool(run.book.unread).is_true()
 	assert_bool(run._load_checkpoint()).is_true()
 	assert_bool(run._recovered()).is_true()
@@ -317,6 +319,13 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_bool(run.shoal._shade.visible).is_false()
 	assert_str(run._action()).is_not_equal(run.INSPECT)
 	assert_bool(run._carried_lamp.visible).is_true()
+	# The twins arrived together. Waiting at the oars must not restart the
+	# old exploration route, even when reloading this checkpoint.
+	run.strand.pause = 0.0
+	run._ramble(0.1)
+	assert_bool(run._walker.is_walking).is_false()
+	assert_bool(run._beside_clem()).is_true()
+	assert_bool(run.rowing.can_board()).is_true()
 	run._place(landing)
 	await physics_ticks(runner, 6)
 	run._use()

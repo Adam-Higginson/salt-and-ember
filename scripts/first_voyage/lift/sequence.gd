@@ -4,11 +4,20 @@ signal finished
 const Curiosity = preload("res://scripts/first_voyage/lift/curiosity.gd")
 const Shoal = preload("res://scripts/first_voyage/lantern_shoal.gd")
 const BEFORE := 5.0
-const LENGTH := 20.0
+const TOGETHER := 15.04
+const LENGTH := BEFORE + TOGETHER + 2.4
+# Imported clips centre their hips on the first frame. Restore the lift's
+# offset in each actor's local axes, including after turning onto the beach.
+const CARRY_OFFSET := Vector3(-.12083,0,.11589)
+const RETURN_OFFSET := Vector3(-.05052,0,.12591)
+const PLAYER_MARK := Vector3(-47.92,.105,-41.93)
+const CLEM_MARK := Vector3(-47.13,.165,-41.86)
 var first := Curiosity.new()
 var second := Curiosity.new()
 var active := false
 var _stride := 1.0
+var _grip: Vector3
+var _hand := -1
 var _previous: Camera3D
 
 
@@ -26,6 +35,9 @@ func start(world: Node3D, girl: bool) -> void:
 	first.bind(hero)
 	second.bind(twin)
 	_stride = maxf(.1,twin.clip_length(&"Walk"))
+	hero.learn(&"WalkBack","res://assets/placeholder/anims/lift/carry_girl.glb" if girl else "res://assets/placeholder/anims/lift/carry_boy.glb")
+	twin.learn(&"WalkBack","res://assets/placeholder/anims/lift/return_boy.glb" if girl else "res://assets/placeholder/anims/lift/return_girl.glb")
+	_remember_grip()
 	active = true
 	frame(0.)
 
@@ -110,22 +122,28 @@ func _view(eye: Vector3, target: Vector3, degrees: float, depth: float, amount: 
 
 func frame(seconds: float) -> void:
 	var t := seconds-BEFORE
+	camera.near = .55 if t >= 11.85 else .013
 	var motion := maxf(0.,t)
 	if t < .89:
 		motion = .31*smoothstep(-5.,-2.9,t)-.14*smoothstep(-2.9,-1.65,t)+.29*smoothstep(-1.65,0.,t)+.43*smoothstep(0.,.89,t)
-	sample(motion)
+	hero.position = Vector3(-.119,0,.128)
+	hero.rotation.y = PI
+	weed.transform = Transform3D.IDENTITY
+	shell.rotation = Vector3.ZERO
+	sample(minf(14.96,motion))
 	if t < 0. and palms:
 		palms.set_surface_override_material(0,body)
 	cove.wash.set_shader_parameter("clock",seconds)
 	twin.position = Vector3(.89,0,.04)
 	twin.rotation.y = PI - 1.04
-	if t >= 11.85:
-		var walk := t - 11.85
-		twin.rotation.y = -.115
-		twin.position = Vector3(1.08+.15*walk,-.079,-.31-.78*walk)
-		twin.hold(&"Walk",fmod(walk,_stride))
-	elif t >= 7.:
+	if t >= 7.:
 		twin.position.x -= .185
+	if t >= TOGETHER:
+		_depart(t-TOGETHER)
+		return
+	# The ledge ends at frame 60. Never interpolate through the cut to sand.
+	if t >= 13.:
+		_walk_back(minf(t-13.,2.))
 	first.play(t,false)
 	second.play(t,true)
 	if t < -2.35:
@@ -140,5 +158,57 @@ func frame(seconds: float) -> void:
 	elif t < 11.85:
 		_view(Vector3(.28,.763,2.055),Vector3(-.006,.63,.255),27.4-3.*smoothstep(7.,8.8,t)+4.*smoothstep(10.8,11.86,t),.21,.21)
 	else:
-		var rise := smoothstep(11.85,14.94,t)
-		_view(Vector3(-.376,.236,1.59),Vector3(.06,.618,.1).lerp(Vector3(.06,.53,.105),rise),34.-rise*2.,.094,.165)
+		var rise := smoothstep(11.85,13.98,t)
+		_view(Vector3(.15,.64,2.43).lerp(Vector3(.26,1.04,2.03),rise),
+				Vector3(.145,.665,.15).lerp(Vector3(.297,1.033,.04),rise),35.-rise*6.,.17,.16)
+
+
+# Attach the same point on the bail to the wrist throughout the walk.
+func _remember_grip() -> void:
+	var rig := hero.skeleton
+	if not rig:
+		return
+	hero.hold(&"LiftStudy",14.96)
+	_hand = rig.find_bone("RightHand")
+	if _hand < 0:
+		return
+	_grip = _wrist().affine_inverse() * to_global(_bar(14.96))
+
+
+func _wrist() -> Transform3D:
+	var rig := hero.skeleton
+	return rig.global_transform * rig.get_bone_global_pose(_hand)
+
+
+func _walk_back(at: float) -> void:
+	if hero.hold(&"WalkBack",at):
+		hero.position += hero.basis.orthonormalized()*CARRY_OFFSET
+	if twin.hold(&"WalkBack",at):
+		twin.position += twin.basis.orthonormalized()*RETURN_OFFSET
+
+
+func _depart(time: float) -> void:
+	# Cut on their turn to the clear strip of sand past the driftwood.
+	var u := clampf(time/(LENGTH-BEFORE-TOGETHER),0.,1.)
+	var player_at := PLAYER_MARK + Vector3(0,.009,-1.78)*(1.-u)
+	var clem_at := CLEM_MARK + Vector3(0,.022,-1.78)*(1.-u)
+	hero.global_position = player_at - Vector3.UP*.031
+	twin.global_position = clem_at - Vector3.UP*.060
+	hero.global_rotation.y = PI
+	twin.global_rotation.y = PI
+	_walk_back(61./30.+time)
+	var phase := TAU*time*.76/_stride
+	var grip := player_at + Vector3(-.30,.74,.08)
+	if _hand >= 0:
+		grip = _wrist() * _grip
+	var swing := .145*sin(phase-.65)
+	var hang := Basis(Vector3.RIGHT,swing) * Basis(Vector3.BACK,.058*cos(phase))
+	shell.global_position = grip - hang.y*GAUGE*(.595+1.665)
+	shell.global_basis = hang.scaled(Vector3.ONE*GAUGE*10.)
+	weed.basis = global_basis.inverse()*hang
+	weed.position = shell.position - weed.basis * (_bar(14.96)-Vector3.UP*GAUGE*(.595+1.665))
+	first.play(15.+time,false)
+	second.play(15.+time,true)
+	var mid := (player_at+clem_at)*.5
+	var eye := mid + Vector3(-.54,.425,-2.64).lerp(Vector3(-.32,1.66,-3.02),smoothstep(.5,2.4,time))
+	_view(to_local(eye),to_local(mid+Vector3(0,.648,.16)),36.+6.*u*u,.32,.08)
