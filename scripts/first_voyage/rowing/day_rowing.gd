@@ -14,6 +14,8 @@ const JETTY: Vector3 = Vector3(-48.0, 1.15, -42.0)
 const WEST: Vector3 = Vector3(-72.1,0,72.15)
 const WEST_PIER: Vector3 = Vector3(-68.43, 1.39, 70.16)
 const WEST_LAUNCH: float = 0.91
+const VILLAGE := Vector3(35.36,0,6.68)
+const PIER := Vector3(37.8,1.16,6.2)
 const RANGE: float = 215.0
 
 ## Standalone rowing practice still starts in the fishing cove.
@@ -34,6 +36,8 @@ var _walking_camera: Camera3D
 var _walking_mode: Node.ProcessMode
 var _last: Vector3
 var _island_mooring: bool = false
+var village_enabled := false
+var _village_mooring := false
 var _west_mooring: bool = false
 
 @onready var boat: Rowboat = $Rowboat
@@ -148,6 +152,8 @@ func protect_chalk_shore() -> void:
 
 
 func can_board() -> bool:
+	if _village_mooring:
+		return not aboard and _player.global_position.distance_to(PIER) < 2.8
 	return not aboard and _in_reach(_island_mooring, _west_mooring)
 
 
@@ -167,7 +173,7 @@ func can_recall() -> bool:
 		return true
 	if not _west_mooring and west_enabled and _in_reach(false,true):
 		return true
-	return (_island_mooring or _west_mooring) and (_in_reach(false) or
+	return (_island_mooring or _west_mooring or _village_mooring) and (_in_reach(false) or
 			_player.global_position.distance_to(BEACH) <= 4.5)
 
 
@@ -185,6 +191,10 @@ func board() -> bool:
 		return false
 	# Keep the broadside facing the beach through the last repair. Turn
 	# into the safe channel on the cut to the rowing camera.
+	if _village_mooring or (_island_mooring and village_enabled):
+		boat.heading = 0.16 if _village_mooring else -2.88
+		boat.ride()
+		boat.reset_physics_interpolation()
 	if _west_mooring:
 		boat.heading = west_launch_heading
 		boat.ride()
@@ -219,14 +229,24 @@ func at_west() -> bool:
 	return not aboard and _west_mooring
 
 
+func near_village() -> bool:
+	var here := boat.global_position
+	return village_enabled and aboard and here.x < 36.1 and here.z <= VILLAGE.z + 1.0 \
+			and here.distance_to(VILLAGE) < 8.5
+
+
+func at_village() -> bool:
+	return not aboard and _village_mooring
+
+
 func can_land() -> bool:
-	return near_west() or near_island() or (aboard and boat.global_position.distance_to(BERTH) <= 7.0)
+	return near_village() or near_west() or near_island() or (aboard and boat.global_position.distance_to(BERTH) <= 7.0)
 
 
 func land() -> bool:
 	if not can_land():
 		return false
-	_disembark(near_island(), near_west())
+	_disembark(near_island(), near_west(), near_village())
 	return true
 
 
@@ -235,10 +255,13 @@ func recover() -> void:
 		_disembark(false, west_enabled)
 
 
-func _disembark(island: bool, west: bool) -> void:
-	_moor(island,west)
+func _disembark(island: bool, west: bool, village: bool = false) -> void:
+	_moor(island,west,village)
 	RowingGreybox.centre_sea_under(_sea, boat)
-	if island:
+	if village:
+		_player.global_position = PIER
+		_player.face_towards(PIER + Vector3.BACK)
+	elif island:
 		_player.global_position = island_landing
 		_player.face_towards(ISLAND)
 	elif west:
@@ -262,7 +285,7 @@ func _disembark(island: bool, west: bool) -> void:
 func snapshot() -> Dictionary:
 	var here: Vector3 = boat.global_position
 	return {
-		"aboard": aboard, "island_mooring": at_island(), "west_mooring": at_west(),
+		"village_mooring": at_village(), "aboard": aboard, "island_mooring": at_island(), "west_mooring": at_west(),
 		"x": here.x, "z": here.z, "heading": boat.heading,
 	}
 
@@ -271,10 +294,11 @@ func restore(data: Dictionary) -> void:
 	if not data.get("aboard", false):
 		var island: bool = data.get("island_mooring", false)
 		var west: bool = west_enabled and not island and data.get("west_mooring", true)
+		var village: bool = data.get("village_mooring", false)
 		if aboard:
-			_disembark(island,west)
+			_disembark(island,west,village)
 		else:
-			_moor(island,west)
+			_moor(island,west,village)
 		return
 	if _wake != null:
 		_wake.clear_trail()
@@ -325,16 +349,19 @@ func _set_aboard(value: bool) -> void:
 
 
 func _departure_heading() -> float:
+	if _village_mooring:
+		return PI
 	# Aim for the water between the two western stacks on the way home.
 	if _island_mooring:
 		return 2.69 if west_enabled else -2.2
 	return west_berth_heading if _west_mooring else 0.0
 
 
-func _moor(island: bool = false, west: bool = false) -> void:
+func _moor(island: bool = false, west: bool = false, village: bool = false) -> void:
+	_village_mooring = village
 	_island_mooring = island
 	_west_mooring = west
-	boat.global_position = WEST if west else (ISLAND_BERTH if island else BERTH)
+	boat.global_position = VILLAGE if village else (WEST if west else (ISLAND_BERTH if island else BERTH))
 	boat.heading = _departure_heading()
 	boat.velocity = Vector2.ZERO
 	boat.ride()

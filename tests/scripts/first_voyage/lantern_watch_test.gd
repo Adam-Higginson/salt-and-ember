@@ -248,6 +248,8 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 		if run._pulled:
 			break
 	assert_bool(run._pulled).is_true()
+	run.rowing.boat.global_position = DayRowing.VILLAGE
+	assert_bool(run.rowing.can_land()).is_false()
 	run.rowing.boat.global_position = run.RINGS
 	run._at_sea(0.1)
 	assert_bool(run.book.visited).is_false()
@@ -377,6 +379,48 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_object(found).is_not_null()
 	if found:
 		assert_str(found.id).is_equal("crab_button")
+	run._place(landing)
+	await physics_ticks(runner, 4)
+	run._use()
+	assert_bool(run.rowing.aboard).is_true()
+	var leg_start := DayRowing.ISLAND_BERTH
+	for finish: Vector3 in [Vector3(-46,0,-31),Vector3(-11,0,-38),Vector3(9,0,-25),
+			Vector3(33,0,-5),DayRowing.VILLAGE]:
+		for i: int in 80:
+			var sample := leg_start.lerp(finish, (i+1)/80.)
+			if not run.rowing._safe(sample):
+				fail("Channel blocked at %s" % sample)
+				break
+		leg_start = finish
+	run.rowing.boat.global_position = DayRowing.VILLAGE + Vector3.FORWARD * 5.
+	run._save()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.rowing.near_village()).is_true()
+	run._use()
+	assert_object(run._dock).is_not_null()
+	run._play_landing(6.5)
+	run._play_landing(5.)
+	await physics_ticks(runner, 4)
+	assert_bool(run.talk.is_cutscene()).is_true()
+	var replied := false
+	for tick: int in 80:
+		if not run.talk.is_active():
+			break
+		run.talk.skip()
+		if run.talk.choices_waiting() > 1:
+			replied = true
+		run.talk.press()
+		await physics_ticks(runner, 2)
+	await physics_ticks(runner, 6)
+	assert_bool(replied).is_true()
+	assert_bool(run._bell).is_true()
+	assert_bool(run.rowing.at_village()).is_true()
+	assert_bool(run.player.controls_enabled).is_true()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run._bell).is_true()
+	assert_bool(run.rowing.at_village()).is_true()
+	assert_bool(run.days.pages.written.has(DayPages.TESS)).is_true()
+	assert_int(Bag.carried(run.player, run.BRASS_LANTERN.id)).is_equal(1)
 
 
 func _finish(runner: GdUnitSceneRunner, talk: Conversation) -> void:

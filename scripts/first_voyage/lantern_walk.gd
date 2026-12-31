@@ -8,6 +8,7 @@ const HoneyFinds = preload("res://scripts/first_voyage/home_shelf/island_finds.g
 const HONEY := preload("res://data/items/meadow_honey.tres")
 const Fire = preload("res://scripts/first_voyage/bay_fire.gd")
 const STORY := &"stranded_lantern"
+const Landing := preload("res://scripts/first_voyage/rowing/homecoming.gd")
 const Recovery = preload("res://scripts/first_voyage/lift/sequence.gd")
 const INSPECT := "Inspect the brass lantern"
 const BRASS_LANTERN := preload("res://data/items/brass_lantern.tres")
@@ -37,6 +38,8 @@ var _movie: Recovery
 var _hud_mode: ProcessMode
 var _ashore: bool = false
 var _pulled: bool = false
+var _dock: Landing
+var _dock_time := 0.
 var _homeward: bool = false
 var _at_chart: bool = false
 var _turn_back := Vector3.INF
@@ -169,8 +172,8 @@ func _gate() -> void:
 	# The campaign's Boundary encloses the entire OLD wood, cutting across the
 	# new path to the den. Only close the actual gate between the posts.
 	var hinge := world.get_node(^"ShrineWood/WoodGate/Hinge") as StaticBody3D
-	hinge.rotation.y = 0
-	hinge.collision_layer = IslandPiece.SOLID_LAYER
+	hinge.rotation.y = PI/2 if _bell else 0.
+	hinge.collision_layer = 0 if _bell else IslandPiece.SOLID_LAYER
 
 
 func _afternoon() -> void:
@@ -268,7 +271,7 @@ func _physics_process(delta: float) -> void:
 	if viewing or _busy:
 		return
 	super(delta)
-	if not _ready_to_play or not player.controls_enabled or talk.is_active() or notes.page.visible \
+	if _bell or not _ready_to_play or not player.controls_enabled or talk.is_active() or notes.page.visible \
 			or _presenting or _aboard() or pool.active or wood.active():
 		return
 	var here: Vector3 = player.global_position
@@ -392,7 +395,10 @@ func _suggest() -> void:
 
 
 func _process(delta: float) -> void:
-	if _movie != null:
+	if _dock != null:
+		_play_landing(delta)
+		return
+	if _movie != null or (_busy and talk.is_cutscene()):
 		return
 	if not viewing:
 		super(delta)
@@ -420,6 +426,11 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _dock != null:
+		get_viewport().set_input_as_handled()
+		if event.is_action_pressed(&"skip_cutscene") or event.is_action_pressed(&"menu_back"):
+			_opening()
+		return
 	if _movie != null:
 		get_viewport().set_input_as_handled()
 		if event.is_action_pressed(&"skip_cutscene") or event.is_action_pressed(&"menu_back") \
@@ -454,6 +465,8 @@ func _input(event: InputEvent) -> void:
 func _local_action() -> String:
 	if _ready_to_play and _aboard():
 		return _boat_action()
+	if _bell:
+		return ""
 	if not _ready_to_play or _busy or viewing or notes.page.visible or talk.is_active() \
 			or not player.controls_enabled or wood.active() or _aboard():
 		return ""
@@ -529,6 +542,14 @@ func _action() -> String:
 
 
 func _use() -> void:
+	if _busy:
+		return
+	if _bell:
+		super()
+		return
+	if rowing.near_village():
+		_start_landing()
+		return
 	if _aboard():
 		_use_boat()
 		return
@@ -693,6 +714,7 @@ func _finish_recovery() -> void:
 		shoal.settle(true)
 		notes.tell("Make room for the lantern first.")
 		return
+	rowing.village_enabled = true
 	_write(DayPages.BRASS)
 	_hide_stranded()
 
@@ -750,6 +772,11 @@ func _first_pull() -> void:
 
 
 func _at_sea(delta: float) -> void:
+	if rowing.village_enabled and not _bell:
+		var fraction := smoothstep(-48.,35.,rowing.boat.global_position.x)
+		var dusk := roundi(lerpf(17*60.,float(BELL),fraction))
+		if dusk > days.clock.minutes():
+			days.clock.restore({"total": float((days.clock.day()-1)*VoyageClock.DAY + dusk)})
 	# Leave the golden lights and their journal entry to the lens outing.
 	_check_recovery(delta)
 
@@ -764,6 +791,8 @@ func _leaving_shore() -> bool:
 func _boat_action() -> String:
 	if not _aboard():
 		return super()
+	if rowing.near_village():
+		return "Tie up with Clem" if not _bell else "Village jetty"
 	if not rowing.can_land():
 		return ""
 	if rowing.near_island():
@@ -793,6 +822,8 @@ func _bearing(target: Vector3) -> String:
 	var arrow := "↑" if absf(angle) < 0.17 else ("←" if angle > 0 else "→")
 	# Only count down to a named landing. Bends around the cliffs
 	# just steer the bow, so the distance never resets at a turn.
+	if rowing.village_enabled and not _bell:
+		return "   " + arrow if target != DayRowing.VILLAGE else "   %s %d m" % [arrow,roundi(offset.length())]
 	if target == POINT or target == OUTER_BANK or (_homeward and target == BEACH_MOUTH):
 		return "   " + arrow
 	var landing := DayRowing.WEST if _homeward else DayRowing.ISLAND_BERTH
@@ -800,6 +831,8 @@ func _bearing(target: Vector3) -> String:
 
 
 func _course() -> String:
+	if rowing.village_enabled and not _bell:
+		return _village_course()
 	var here := rowing.boat.global_position
 	if _homeward:
 		if here.z < BEACH_MOUTH.z - 6:
@@ -901,7 +934,7 @@ func _lead() -> String:
 	if not hull.is_discovered():
 		return "Follow the stream to our red boat"
 	if _recovered():
-		return "The repairs held. The hull’s dry inside."
+		return "Row home to the village jetty"
 	if hull.is_repaired():
 		return "Row out to Gull’s Rest"
 	for i: int in 3:
@@ -916,6 +949,8 @@ func _lead() -> String:
 
 
 func _evening_goal() -> String:
+	if _bell:
+		return super()
 	if stage == Stage.CHART:
 		return "Hang the chart with Clem in our den"
 	if stage == Stage.HORN:
@@ -925,7 +960,7 @@ func _evening_goal() -> String:
 	if _aboard():
 		return _course()
 	if rowing.at_island() and player.global_position.distance_to(DayRowing.ISLAND) < 18.0:
-		return "" if _recovered() else "Look for brass by the driftwood"
+		return "Row home to the village jetty when you’re ready" if _recovered() else "Look for brass by the driftwood"
 	if wood.active():
 		return wood.hint()
 	if wood.nearby() and not lunch.net_taken:
@@ -955,7 +990,121 @@ func _evening_goal() -> String:
 		return lunch.fishing_goal()
 	if rowing.can_board():
 		return "" if not hull.is_repaired() else "She floats!"
-	return "" if _recovered() else _lead()
+	return _lead()
+
+
+func _start_landing() -> void:
+	# Quitting during either shot returns us to the oars, ready to dock again.
+	_save()
+	_busy = true
+	days.clock.pause(self)
+	days.go_to(BELL)
+	notes.hide()
+	_walker.stop()
+	_detector.clear_busy()
+	_detector.focused = null
+	_hud.hide()
+	rowing.process_mode = Node.PROCESS_MODE_DISABLED
+	_dock = Landing.new()
+	world.add_child(_dock)
+	_dock.setup(rowing.boat, Game.look == PlayerLook.Body.GIRL)
+	_dock_time = 0.
+
+
+func _play_landing(delta: float) -> void:
+	var before := _dock_time
+	_dock_time += delta
+	if before < 6.05 and _dock_time >= 6.05:
+		var film := DialogueLibrary.find(&"opening_cinematic")
+		var line := film.steps[film.sections[&"tie_up"]]
+		_dock.words.say_aside(line.speaker,line.text)
+	if before < 8.8 and _dock_time >= 8.8:
+		_dock.words.end_aside()
+	if _dock_time < 10.2:
+		_dock.frame(_dock_time)
+	else:
+		_opening()
+
+
+func _opening() -> void:
+	_dock.words.end_aside()
+	_dock.hide()
+	_dock.queue_free()
+	_dock = null
+	rowing.process_mode = Node.PROCESS_MODE_INHERIT
+	rowing.land()
+	player.camera_rig.camera.make_current()
+	clem.set_present(true)
+	_hud.show()
+	# Keep the original campaign and its errand independent of this voyage.
+	var film := DialogueLibrary.find(&"opening_cinematic").duplicate() as DialogueTree
+	film.sections[&"time_to_go"] = film.sections[&"last_note"]
+	film.sections[&"bench"] = film.sections[&"lantern_bench"]
+	film.sections[&"follow_down"] = film.sections[&"thyme"]
+	film.sections[&"start_errand"] = film.sections[&"ashore"]
+	var story := world.get_node(^"Story")
+	var screen := world.get_node(^"Screen") as CanvasLayer
+	screen.show()
+	# Tom works directly in the bench sightline at this hour.
+	var tom := world.get_node(^"Islanders/Fisherman") as Crewmate
+	var present := tom.is_present()
+	days.village.lend(&"Fisherman",self)
+	tom.head.hush(true)
+	tom.set_present(false)
+	var mode := story.process_mode
+	story.process_mode = Node.PROCESS_MODE_INHERIT
+	if talk.play_tree(film,player,&"after_legend"):
+		await talk.ended
+	story.process_mode = mode
+	screen.hide()
+	tom.set_present(present)
+	days.village.give_back(&"Fisherman",self)
+	_bell = true
+	_company = Company.TOGETHER
+	_gate()
+	_busy = false
+	safe = player.global_position
+	notes.show()
+	player.controls_enabled = true
+	_travel(Leg.GARDEN, days.village.paths.route_in_world(clem.global_position,Garden.BEANS))
+	_write(DayPages.TESS)
+	_save()
+
+
+func _village_course() -> String:
+	var here := rowing.boat.global_position
+	var target := DayRowing.VILLAGE
+	var label := "Village jetty"
+	# Recovery can also put us back at the old beach. Take the
+	# western channel again, then turn east outside the sea stacks.
+	if here.z > POINT.z - 2 and here.x > POINT.x + 3:
+		target = POINT
+		label = "Past the headland"
+	elif here.x < -55 and here.z > OUTER_BANK.z + 4:
+		target = OUTER_BANK
+		label = "Round the headland"
+	elif here.x < -55 and here.z > BEACH_MOUTH.z + 6:
+		target = BEACH_MOUTH
+		label = "Round the headland"
+	elif here.x < -43 and here.z < -33:
+		target = Vector3(-46,0,-31)
+		label = "Out of the inlet"
+	elif absf(here.x - DayRowing.BERTH.x) < 3 and here.z > -3.8:
+		target = Vector3(DayRowing.BERTH.x,0,-4.4)
+		label = "Out of the cove"
+	elif here.z > -13 and here.x > -23 and here.x < 8:
+		# The narrow gap between the reef and the stack is at z = -4.
+		target = Vector3(10,0,-4.1) if here.x > -14 or here.z > -5 else Vector3(-15,0,-4.2)
+	elif here.x < -14:
+		target = Vector3(-11,0,-38)
+		label = "Outside the stacks"
+	elif here.x < 6:
+		target = Vector3(9,0,-25)
+	elif here.x < 30:
+		target = Vector3(33,0,-5)
+	if rowing.near_village():
+		return "Village jetty"
+	return label + _bearing(target)
 
 
 func _save() -> void:
@@ -991,6 +1140,7 @@ func _load_checkpoint() -> bool:
 		_crew(true)
 	_at_chart = saved.get("at_chart", false)
 	room.arrange(hung, tinderbox)
+	rowing.village_enabled = _recovered()
 	shoal.settle(stage >= Stage.SIGHTED)
 	if _recovered():
 		_hide_stranded()

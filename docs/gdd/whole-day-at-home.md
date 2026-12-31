@@ -51,6 +51,16 @@ At the sand landing Clem wanders between the half-buried wreck and the
 rock pools. Stop and talk, explore separately or take the oars straight
 away. The twins can leave even if neither has found anything.
 
+Once the unlit lantern is in the player’s bag, taking the oars points
+the way around the sea stacks to the village jetty. Dusk draws in as
+the twins row east. Choosing to tie up starts the homecoming. Clem
+stays with the boat while the player saves a seat on the bench. The
+original piano film plays from the beacon. On the bench the twins
+wonder about the dry wick, then Nell calls for supper. Standing up
+opens the wood gate and gives the journal its reminder to ask Tess
+for thyme. Quitting during the film returns to the oars. Afterwards
+the save keeps the boat at the village jetty and the lantern in the bag.
+
 ## The Needle & Net
 
 A small inn on the quay, one frontage towards the cove from the bakery, where the boards to the cove used to begin. The quay carries on past it and a short footbridge joins the cove path. Its door is always open and its fire always in. It is somewhere to be, for now: no rooms to let, no trading, no quests, no XP and no journal page.
