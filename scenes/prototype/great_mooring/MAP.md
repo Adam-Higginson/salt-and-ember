@@ -81,8 +81,11 @@ the well down. From then on the lower levels are kept dry by the wheel.
    is a ring at the end of each groove: three pulls, no timer, and nothing to get stuck. The plate
    sinks and the bars lift.
 8. **Nest.** In the nest a
-   carved stone maw blasts water at whatever moves. Hook two spillway rings between blasts to drain
-   it (each ring carries you to the plate below it), or leave it the bait. Its teeth lift.
+   carved stone maw blasts water at whatever moves. Two stone plugs stop its spillways, each with a
+   brass ring. Hooked from the floor they only shudder. One gold ring hangs on a pier to the side: dodge
+   a blast, hang from it while the maw draws breath, and pull a plug out with the other hook. It turns on
+   anybody who hangs too long and knocks them off, which costs nothing but the climb. With both plugs out
+   it runs dry, its eyes close and its teeth lift. Or leave it the bait.
 9. **Chain chamber.** Alone, with the chain. The hoist's call lever is beside the shaft: it goes up and
    comes down with Clem, who was left at the top. Wind the collar up three turns together. Clem holds one
    jaw lever and looks at the other, across a gap. A gold ring hangs beside it, like every ring before:

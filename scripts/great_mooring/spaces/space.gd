@@ -46,6 +46,9 @@ var _bound: bool = false
 ## The camera for a look at what something here has just done.
 var look: Look = Look.new()
 var _holds: Dictionary[Node3D, HandsOn] = {}
+# The ring the camera has turned round for, and how much longer it turns.
+var _faced: Grip
+var _comes_round: float = 0.0
 
 
 ## Each physics tick, whether or not the player is here.
@@ -251,6 +254,25 @@ func trail(rock: Cave, at: Vector3, drop: float, wide: float) -> void:
 				_bark.albedo_color = Color(0.3, 0.27, 0.26)
 				_bark.roughness = 0.95
 			mesh.material_override = _bark
+
+
+# The hook swings you round with your back to the wall. The camera comes round as well, so
+# that [param work], in the world, is in front of you: it is what the other hook is for.
+func face_work(work: Vector3, delta: float, pitch: float) -> void:
+	var held: Grip = launcher.hangs_from()
+	if held != _faced:
+		_faced = held
+		_comes_round = 1.1 if held else 0.0
+	if _comes_round <= 0.0:
+		return
+	_comes_round -= delta
+	var rig: CameraRig = player.camera_rig
+	if rig.is_steered() or launcher.is_aiming():
+		_comes_round = 0.0
+		return
+	var share: float = 1.0 - exp(-6.0 * delta)
+	rig.yaw = lerp_angle(rig.yaw, CameraRig.yaw_along(work - player.global_position), share)
+	rig.pitch = lerpf(rig.pitch, pitch, share)
 
 
 ## An old brass chain from [param a] to [param b], hanging by [param sag] in the middle.

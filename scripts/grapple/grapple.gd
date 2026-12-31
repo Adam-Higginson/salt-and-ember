@@ -597,7 +597,9 @@ func _take_fish() -> void:
 
 # You're held where you are, so it's the other thing that has to come.
 func _take_heavy() -> void:
-	if not _hanging or not _caught.heavy.haul_towards(player.global_position):
+	# Nobody can drag the thing they are hanging from.
+	if not _hanging or _anchor.heavy == _caught.heavy \
+			or not _caught.heavy.haul_towards(player.global_position):
 		# It rocks and won't come this way.
 		player.camera_rig.shake(0.05, (_caught.point - _hand()).normalized())
 		_wind_back()

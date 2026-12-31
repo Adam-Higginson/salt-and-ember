@@ -190,16 +190,8 @@ func _down_to_the_chain() -> bool:
 		return false
 	assert_str(trial.space).is_equal("nest")
 	await _stop_here()
-	for i: int in 2:
-		for tries: int in 5:
-			if not await go_to([in_space("nest", Nest.HOOKS[i] + Vector3(0, 0, 5.5))], "a shot", 0.6):
-				return false
-			if await _quick_hook(in_space("nest", Nest.HOOKS[i])):
-				break
-		await physics_ticks(runner, 30)
-		if not trial.done("sluice%d" % i):
-			fail("Spillway %d stayed shut" % i)
-			return false
+	if not await pull_plugs():
+		return false
 	assert_bool(trial.done("nest")).is_true()
 	await physics_ticks(runner, 80)
 	await _stop_here()
@@ -209,24 +201,6 @@ func _down_to_the_chain() -> bool:
 	assert_str(trial.space).is_equal("chamber")
 	await _stop_here()
 	return true
-
-
-# One go at a ring between blasts. A blast can spoil it, as it can for anyone.
-func _quick_hook(at: Vector3) -> bool:
-	var nest: Nest = trial.spaces["nest"] as Nest
-	await until(func() -> bool: return nest._warning > 0.0, "a blast to come")
-	var away: Vector3 = player.global_position + Vector3.RIGHT * 3.4
-	await walk_to_3d(runner, player, away, 80, 0.4)
-	await until(func() -> bool: return nest._warning <= 0.0 and nest._splash <= 0.0, "the blast over")
-	runner.simulate_action_press("lock_on")
-	for i: int in 22:
-		_aim_at(at)
-		await physics_ticks(runner, 1)
-	var ready: bool = hook.aim != null and hook.aim.kind == HookCatch.Kind.LAND
-	await press(runner, "use_tool")
-	runner.simulate_action_release("lock_on")
-	await until(func() -> bool: return not hook.is_busy(), "the hook back", 400)
-	return ready
 
 
 func _out_again() -> bool:

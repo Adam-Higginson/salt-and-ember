@@ -112,14 +112,14 @@ func use(label: String) -> bool:
 
 
 ## Holds the aim on a ring until the hook has it, and fires.
-func hook_ring(at: Callable, what: String) -> bool:
+func hook_ring(at: Callable, what: String, settle: int = 45) -> bool:
 	if not await until(func() -> bool: return player.controls_enabled or hook.state == Grapple.State.HANGING,
 			"a free hand"):
 		return false
 	var before: Vector3 = player.global_position
 	var ring: Vector3
 	runner.simulate_action_press("lock_on")
-	for i: int in 45:
+	for i: int in settle:
 		ring = at.call()
 		_aim_at(ring)
 		await physics_ticks(runner, 1)
@@ -179,6 +179,48 @@ func drag_stone(stop: int) -> bool:
 	runner.simulate_action_release("lock_on")
 	return await until(func() -> bool: return vault.stone.at_stop == stop and not vault.stone.is_moving() \
 			and hook.state == Grapple.State.HANGING, "the stone at stop %d" % stop, 700)
+
+
+## Hangs from the Maw's ring between blasts and pulls a plug, as often as it takes for two.
+func pull_plugs() -> bool:
+	var nest: Nest = trial.spaces["nest"] as Nest
+	var spot: Vector3 = in_space("nest", Vector3(3.4, 0, 5.6))
+	for tries: int in 6:
+		if trial.done("nest"):
+			return true
+		if not await go_to([spot], "a shot at the ring", 0.6):
+			return false
+		if nest._warning <= 0.0:
+			await until(func() -> bool: return nest._warning > 0.0, "a blast to come")
+		await walk_to_3d(runner, player, player.global_position + Vector3.LEFT * 3.0, 70, 0.4)
+		await until(func() -> bool: return nest._warning <= 0.0 and nest._splash <= 0.0, "the blast over")
+		if not await hook_ring(func() -> Vector3: return in_space("nest", Nest.RING), "the ring", 12):
+			return false
+		for i: int in 2:
+			if not trial.done("sluice%d" % i) and hook.state == Grapple.State.HANGING:
+				await _pull_plug(i)
+		await until(func() -> bool: return hook.state == Grapple.State.HANGING or not hook.is_busy(),
+				"both hands", 200)
+		if hook.is_busy():
+			await press(runner, "use_tool")
+		await until(func() -> bool: return player.is_on_floor() and not hook.is_busy(), "the floor", 300)
+	return trial.done("nest")
+
+
+func _pull_plug(i: int) -> void:
+	var plug: HeavyBlock = (trial.spaces["nest"] as Nest).plugs[i]
+	runner.simulate_action_press("lock_on")
+	for ticks: int in 60:
+		_aim_at(plug.global_position)
+		await physics_ticks(runner, 1)
+		if ticks > 18 and hook.aim != null and hook.aim.heavy == plug:
+			break
+	await press(runner, "use_tool")
+	runner.simulate_action_release("lock_on")
+	for ticks: int in 120:
+		await physics_ticks(runner, 1)
+		if trial.done("sluice%d" % i) and hook.state != Grapple.State.HEAVING or not hook.is_busy():
+			return
 
 
 ## Pulls the bridge's timber out of the wheel from where the culvert comes out.

@@ -1,7 +1,8 @@
 extends "res://scripts/great_mooring/spaces/space.gd"
 ## The black stair, the Maw and the passage behind it. Its teeth are a portcullis.
-## Bait draws a jet into the copper bowl, or two gold rings haul the spillways open
-## and drain the pressure holding the teeth down.
+## Bait draws a jet into the copper bowl, or two stone plugs come out of the spillways and
+## drain the pressure holding the teeth down. They are too heavy to pull from the floor:
+## hang from the gold ring while the Maw draws breath, and be quick. It spits at you there too.
 ##
 ## The nest is turned a quarter round on the map: its front is east, so here the
 ## Maw is at local -Z.
@@ -15,8 +16,16 @@ const LONG_BACK: Shader = preload("res://shaders/great_mooring/long_back.gdshade
 const BLACK_WATER: Shader = preload("res://shaders/great_mooring/black_water.gdshader")
 const NET: Vector3 = Vector3(-5, 0, 8)
 const PAN: Vector3 = Vector3(-8, 0, 2)
-const HOOKS: Array[Vector3] = [Vector3(9, 3.1, -0.5), Vector3(4.9, 3.1, -0.5)]
-const PLATES: Array[Vector3] = [Vector3(9, 0, 1.4), Vector3(4.9, 0, 1.4)]
+## How a plug lies once it is out: on its side, with its ring to the room.
+const LIES: Vector3 = Vector3(0.35, 0.5, 0.25)
+## The mouths of the two spillways, and how far a plug comes before it falls out.
+const HOOKS: Array[Vector3] = [Vector3(8.4, 3.1, -0.5), Vector3(4.9, 3.1, -0.5)]
+const COMES_OUT: float = 1.5
+const PLUG: Vector3 = Vector3(1.3, 1.3, 1.5)
+## The one thing to hang from, on a pier clear of the rock so that the camera has room.
+const RING: Vector3 = Vector3(8.15, 3.7, 5.6)
+## How long after you take the ring before the Maw can turn on you.
+const LETS_BE: float = 2.2
 ## Where the foot of the stair comes in, and the passage behind the teeth.
 const WAY_IN: Vector3 = Vector3(4.5, 0, 11.6)
 const WAY_OUT: Vector3 = Vector3(8.8, 0, -11.5)
@@ -67,7 +76,10 @@ var _impact: Vector3
 var _cool: float = 1.1
 var _warning: float = 0.0
 var _splash: float = 0.0
-var _rings: Array[GoldRing] = []
+var _ring: GoldRing
+## What stops the two spillways.
+var plugs: Array[HeavyBlock] = []
+var _hangs: bool = false
 # Something has gone by at the bottom of the stair.
 var _has_passed: bool = false
 # It has breathed at whoever came in.
@@ -324,8 +336,9 @@ func restore() -> void:
 			eye.hide()
 	elif done("sluice0") or done("sluice1"):
 		_teeth.position.y = LOOSE
-	for i: int in 2:
-		_rings[i].set_lit(not done("nest"))
+	_ring.set_lit(not done("nest"))
+	if done("nest"):
+		_set_plugs()
 
 
 func _feeding_bowl() -> void:
@@ -373,23 +386,20 @@ func _feeding_bowl() -> void:
 
 
 func _spillways() -> void:
+	_shaft(RING + Vector3(0.95, 0.7, 0), Vector3(1.3, 9.0, 1.5), DARK)
+	barrier(RING + Vector3(0.95, 0.7, 0), Vector3(1.3, 9.0, 1.5))
+	_ring = GoldRing.make(RING, RING * Vector3(1, 0, 1) + Vector3.LEFT, Vector3.LEFT, 4.0, true)
+	_ring.hangs = true
+	add_child(_ring)
+	for part: Node in _ring.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).visibility_range_begin = 1.3
 	for i: int in 2:
 		var hook: Vector3 = HOOKS[i]
 		_shaft(hook + Vector3(0, 1.4, -1.0), Vector3(1.45, 10, 1.5), DARK)
-		if not ResourceLoader.exists(GoldRing.MOUNT):
-			block(hook + Vector3(0, 0.75, -0.1), Vector3(0.12, 1.0, 0.12), IRON)
-		var ring: GoldRing = GoldRing.make(hook, PLATES[i], Vector3.BACK, 5.0, true) as GoldRing
-		add_child(ring)
-		_rings.append(ring)
-		block(PLATES[i], Vector3(1.86, 0.064, 1.86), IRON)
-		for side: float in [-1.0, 1.0]:
-			block(PLATES[i] + Vector3(side * 1.05, 0, 0), Vector3(0.26, 0.1, 2.36), SLATE)
-			block(PLATES[i] + Vector3(0, 0, side * 1.05), Vector3(1.84, 0.1, 0.26), SLATE)
-		var plate_at: Vector3 = PLATES[i] + Vector3.UP * 0.072
-		var cast: Node3D = fit(MODEL_PLATE, plate_at, Vector3(1.8, 0.09, 1.8))
-		_age(cast)
-		if not cast:
-			block(PLATES[i], Vector3(1.8, 0.076, 1.8), GOLD)
+		# The hole it stops, seen once it is out.
+		hoop(hook + Vector3(0, 0, 0.28), 0.74, 0.16, IRON, Vector3.BACK)
+		drum(hook + Vector3(0, 0, 0.24), 0.6, 0.04, Color("070b10"), Vector3.BACK)
+		_plug(i)
 		var water: Waterfall = Waterfall.new()
 		water.position = hook + Vector3(0, 0.3, -0.1)
 		add_child(water)
@@ -398,6 +408,57 @@ func _spillways() -> void:
 		_sluices.append(water)
 		if water.visible:
 			_pour(i)
+
+
+# A stone bung with a ring in it. Out, it lies on the floor where it fell.
+func _plug(i: int) -> void:
+	var plug: HeavyBlock = HeavyBlock.new()
+	plug.name = "Plug%d" % i
+	var seat: Vector3 = HOOKS[i] + Vector3(0, 0, -0.1)
+	plug.stops = [seat, seat + Vector3.BACK * COMES_OUT]
+	plug.grooves = [Vector2i(0, 1)]
+	plug.pace = 3.0
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = PLUG
+	shape.shape = box
+	plug.add_child(shape)
+	add_child(plug)
+	var view: Node3D = Node3D.new()
+	plug.add_child(view)
+	if fit(MODEL_PLUG, Vector3.ZERO, PLUG, Basis.IDENTITY, view) == null:
+		drum(Vector3.ZERO, 0.62, 1.5, STONE, Vector3.BACK, view)
+		hoop(Vector3.BACK * 0.7, 0.68, 0.16, IRON, Vector3.BACK, view)
+		hoop(Vector3.BACK * 0.84, 0.42, 0.12, GoldRing.GOLD, Vector3.BACK, view)
+	var shine: OmniLight3D = lamp(HOOKS[i] + Vector3(0, 0.3, 2.0), Color("ffd08a"), 2.6, 1.3)
+	shine.reparent.call_deferred(plug)
+	plug.refused.connect(_shudder.bind(plug, view))
+	plugs.append(plug)
+	if done("sluice%d" % i):
+		_lay(plug)
+		plug.position = plug.stops[0]
+		plug.rotation = LIES
+
+
+# From here on it is a stone on the floor, and nobody drags it anywhere.
+func _lay(plug: HeavyBlock) -> void:
+	plug.grooves.clear()
+	plug.stops = [Vector3(plug.stops[-1].x, PLUG.y * 0.5, plug.stops[-1].z + 0.5)]
+	plug.at_stop = 0
+	plug.set_physics_process(false)
+
+
+# Nothing more to pull.
+func _set_plugs() -> void:
+	for plug: HeavyBlock in plugs:
+		plug.grooves.clear()
+
+
+func _shudder(plug: HeavyBlock, view: Node3D) -> void:
+	knock(preload("res://assets/audio/combat/impactMetal_heavy_003.ogg"), plug.position, 2.0, 0.55)
+	var gives: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	for share: float in [0.07, -0.02, 0.0]:
+		gives.tween_property(view, "position:z", share, 0.07)
 
 
 # A spillway that is open is heard, whether it was opened just now or before a save.
@@ -546,20 +607,6 @@ func _shaft(at: Vector3, size: Vector3, tint: Color, turn: Basis = Basis.IDENTIT
 	for i: int in courses:
 		var offset: float = start + (i + 0.5) * pitch - at.y
 		_weather(fit(MODEL_WALL, at + turn.y * offset, Vector3(pitch + 0.08, size.x, size.z), axis))
-
-
-# Brass this far down has gone brown.
-func _age(cast: Node3D) -> void:
-	if cast == null:
-		return
-	for child: Node in cast.find_children("*", "MeshInstance3D", true, false):
-		var mesh: MeshInstance3D = child as MeshInstance3D
-		var bright: BaseMaterial3D = mesh.get_active_material(0) as BaseMaterial3D
-		if bright:
-			var old: BaseMaterial3D = bright.duplicate() as BaseMaterial3D
-			old.albedo_color = Color(0.85, 0.7, 0.55)
-			old.roughness = 0.62
-			mesh.material_override = old
 
 
 # The shared masonry is painted blue. These stand against warm rock.
@@ -718,9 +765,12 @@ func tick(delta: float) -> void:
 	var at: Vector3 = player.global_position
 	_look_down(at, delta)
 	_settle_pours(delta)
+	if not done("nest"):
+		_watch_plugs()
+		face_work(to_global(_next_plug()), delta, 0.06)
 	if not _has_passed and not done("nest") and at.y < -1.5 and at.z > 91.9 and at.z < 95.5:
 		_go_by()
-	var in_nest: bool = here().y < 1.0 and here().z < 12.9
+	var in_nest: bool = here().y < 4.0 and here().z < 12.9
 	if not _has_breathed and not done("nest") and in_nest and at.x < 9.4:
 		_breathes()
 	if (done("nest") or not in_nest and _warning <= 0.0) and _splash <= 0.0:
@@ -740,6 +790,14 @@ func tick(delta: float) -> void:
 		_bait.show()
 		mark("fed")
 		_aim(PAN)
+
+
+# The nearest one still in, or the Maw itself.
+func _next_plug() -> Vector3:
+	for i: int in 2:
+		if not done("sluice%d" % i):
+			return HOOKS[i]
+	return SPOUT
 
 
 # So steep a stair hides its own steps from a level camera. Going down it, the view tips over
@@ -762,12 +820,19 @@ func _look_down(at: Vector3, delta: float) -> void:
 	_leans = not inside_door or rig.pitch < LEVEL - 0.01
 
 
-## The hook has bitten. If it was a spillway's ring, it hauls the spillway open.
+## The hook has bitten. From the floor a plug only shudders, and it's you that goes.
 func hooked(caught: HookCatch) -> void:
+	if caught.kind != HookCatch.Kind.HEAVE and caught.heavy in plugs and not caught.heavy.grooves.is_empty():
+		_shudder(caught.heavy, caught.heavy.get_child(-1) as Node3D)
+
+
+# Out comes a plug, with the water behind it.
+func _watch_plugs() -> void:
 	for i: int in 2:
-		if done("nest") or done("fed") or _sluices[i].visible:
+		if done("sluice%d" % i) or _sluices[i].visible:
 			continue
-		if to_local(caught.point).distance_to(HOOKS[i]) < 1.2:
+		if plugs[i].position.z > HOOKS[i].z + COMES_OUT * 0.6:
+			_drop(plugs[i])
 			_sluices[i].show()
 			_sluices[i].scale.y = 0.02
 			create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN) \
@@ -776,7 +841,7 @@ func hooked(caught: HookCatch) -> void:
 			_pour(i)
 			mark("sluice%d" % i)
 			_boil_late(_sluices[i])
-			# They land with their back to it. Give them a breath.
+			# Time for the other one, for somebody quick.
 			_cool = maxf(_cool, 1.8)
 			if _sluices[1 - i].visible:
 				_clear()
@@ -786,6 +851,18 @@ func hooked(caught: HookCatch) -> void:
 						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
 						.tween_property(_teeth, "position:y", LOOSE, 0.45).set_delay(0.9)
 				get_tree().create_timer(0.9, false, true).timeout.connect(_jump)
+
+
+func _drop(plug: HeavyBlock) -> void:
+	_lay(plug)
+	var fall: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel()
+	fall.tween_property(plug, "position", plug.stops[0], 0.5).set_trans(Tween.TRANS_QUAD) \
+			.set_ease(Tween.EASE_IN)
+	fall.tween_property(plug, "rotation", LIES, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.chain().tween_callback(func() -> void:
+		knock(preload("res://assets/audio/combat/impactMetal_heavy_001.ogg"), plug.position, 7.0, 0.5)
+		say(&"stone_plate", plug.position, 4.0, 0.7)
+		player.camera_rig.shake(0.1, Vector3.DOWN))
 
 
 # A lurch, and it jams: the same iron as when they rise, cut off short.
@@ -810,7 +887,13 @@ func _boil_late(fall: Node3D) -> void:
 
 func _aim(at: Vector3) -> void:
 	_impact = Vector3(at.x, 0.12, at.z)
-	_tell.position = _impact
+	var flat: Basis = Basis.IDENTITY
+	if at.y > 0.8:
+		# Somebody hanging: the mark is on the wall behind them.
+		_impact = at + Vector3.UP * 0.9
+		flat = Basis(Quaternion(Vector3.UP, (SPOUT - _impact).normalized()))
+	_tell.transform = Transform3D(flat, _impact)
+	_pool.basis = flat
 	_tell.show()
 	_warning = TELL
 	_splash = 0
@@ -833,7 +916,7 @@ func _pulse(delta: float) -> void:
 	if _splash > 0:
 		_splash = maxf(0, _splash - delta)
 		var gone: float = 1.0 - _splash / BURST
-		_pool.scale = Vector3.ONE * lerpf(0.55, 1.0, sqrt(gone))
+		_pool.basis = _pool.basis.orthonormalized().scaled(Vector3.ONE * lerpf(0.55, 1.0, sqrt(gone)))
 		_fade(_pool, 1.0 - gone * gone)
 		_fade(_jet, 1.0 - gone * gone * gone)
 		if _splash == 0:
@@ -850,8 +933,14 @@ func _pulse(delta: float) -> void:
 		return
 	_cool = maxf(0, _cool - delta)
 	var heard: bool = done("fish") or done("sluice1") or done("sluice0")
-	# It waits for a hook to finish: nobody can dodge on the end of a chain.
-	if _cool == 0 and player.controls_enabled and (here().z < 6.5 or heard):
+	# It waits for a hook to finish: nobody can dodge on the end of a chain. Hanging is
+	# another matter, and long enough to do something with it.
+	var hangs: bool = launcher.state == Grapple.State.HANGING
+	if hangs and not _hangs:
+		_cool = maxf(_cool, LETS_BE)
+	_hangs = hangs or launcher.state in [Grapple.State.OUT, Grapple.State.HEAVING, Grapple.State.BACK] \
+			and _hangs
+	if _cool == 0 and (player.controls_enabled or hangs) and (here().z < 6.5 or heard or hangs):
 		_aim(here())
 
 
@@ -891,7 +980,10 @@ func _blast() -> void:
 	_spray.restart()
 	_splash = BURST
 	_cool = 1.05 if done("sluice0") or done("sluice1") else 1.85
-	if here().distance_to(_impact) <= RADIUS and player.controls_enabled:
+	var hanging: bool = launcher.state == Grapple.State.HANGING
+	if here().distance_to(_impact) <= RADIUS and (player.controls_enabled or hanging):
+		if hanging:
+			launcher.release(0.0)
 		player.camera_rig.shake(0.09, Vector3.UP)
 		HookLauncher.rumble(0.7, 0.8, 0.2)
 		player.knock_back(global_basis * Vector3.BACK * 10.0, 0.24)
@@ -915,8 +1007,8 @@ func _clear() -> void:
 		var shuts: Tween = create_tween()
 		shuts.tween_property(eye, "scale:x", 0.02, 0.45).set_trans(Tween.TRANS_QUAD)
 		shuts.tween_callback(eye.hide)
-	for ring: GoldRing in _rings:
-		ring.set_lit(false)
+	_ring.set_lit(false)
+	_set_plugs()
 	var opening: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
 			.set_trans(Tween.TRANS_SINE)
 	# They give, stick, and then come: and drop back a little on to the pawl.

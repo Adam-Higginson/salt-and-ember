@@ -37,10 +37,7 @@ var _drag: AudioStreamPlayer3D
 var _dust: CPUParticles3D
 # The bars wait until whoever moved the stone is down and can see them go.
 var _owes_look: bool = false
-# The ring the camera has turned round for.
-var _faced: Grip
 var _straining: float = 0.0
-var _turning: float = 0.0
 
 
 func build() -> void:
@@ -252,27 +249,7 @@ func arrived() -> void:
 
 func tick(delta: float) -> void:
 	follow = done("clem_back")
-	_face_stone(delta)
-
-
-# The hook swings you round with your back to the wall. The camera comes round as well, so
-# that what the other hook is for is in front of you.
-func _face_stone(delta: float) -> void:
-	var ring_held: Grip = launcher.hangs_from()
-	if ring_held != _faced:
-		_faced = ring_held
-		_turning = 1.1 if ring_held else 0.0
-	if _turning <= 0.0:
-		return
-	_turning -= delta
-	var rig: CameraRig = player.camera_rig
-	if rig.is_steered() or launcher.is_aiming():
-		_turning = 0.0
-		return
-	var way: Vector3 = stone.global_position - player.global_position
-	var share: float = 1.0 - exp(-6.0 * delta)
-	rig.yaw = lerp_angle(rig.yaw, CameraRig.yaw_along(way), share)
-	rig.pitch = lerpf(rig.pitch, DOWN, share)
+	face_work(stone.global_position, delta, DOWN)
 
 
 # From the floor it comes a hand's breadth and then you do: heavy, but not fixed.
