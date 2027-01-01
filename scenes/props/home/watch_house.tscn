@@ -1246,11 +1246,11 @@ rotation = Vector3(0, 0, 0)
 
 [node name="Post" type="Marker3D" parent="Marks"]
 position = Vector3(5.5, 0, -3.95)
-rotation = Vector3(0, 2.565, 0)
+rotation = Vector3(0, 0.915, 0)
 
 [node name="Handover" type="Marker3D" parent="Marks"]
-position = Vector3(4.85, 0, -2.95)
-rotation = Vector3(0, -0.5764, 0)
+position = Vector3(4.72, 0, -4.55)
+rotation = Vector3(0, -2.2266, 0)
 
 [node name="Desk" type="Marker3D" parent="Marks"]
 position = Vector3(2.35, 0, -4.6)
@@ -1379,6 +1379,11 @@ links = Array[StringName]([&"StairTop"])
 position = Vector3(5.5, 0, -4.9)
 script = ExtResource("r55")
 links = Array[StringName]([])
+
+[node name="DeckHandover" type="Marker3D" parent="Ways"]
+position = Vector3(4.72, 0, -4.55)
+script = ExtResource("r55")
+links = Array[StringName]([&"DeckWest"])
 
 [node name="Arch" type="Marker3D" parent="Ways"]
 position = Vector3(3.3, 0, -3.4)

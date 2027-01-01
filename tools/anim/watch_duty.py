@@ -268,7 +268,7 @@ def Lamp_Signal(b):
     for p, q in pulls:
         a.back(p, turn=-4).back((p + q) / 2, turn=-2.6).back(q + .1, turn=-4)
     a.head(t, nod=pick(3, 1, 4), yaw=2).head(t + .55, nod=-3, yaw=-3).head(n - .7, nod=-3, yaw=pick(-5, -2, 8)).head(n, nod=pick(3, 1, 4), yaw=2)
-    steady = a.palm(R, (-.165, LAMP - .03, LAMP_UP + .05), (.1, .75, .65), (1, 0, 0), (-.9, -.6, -.5), grip(b, R, "flat"), along=.85)
+    steady = a.palm(R, (-.208, LAMP - .03, LAMP_UP + .05), (.16, .76, .64), (.97, 0, -.25), (-.9, -.6, -.5), grip(b, R, "flat"), along=.85)
     a.hand(R, 0, steady)
     lamp_there(a)
     return with_ends(b, a, pick(1.1, .9, .75), pick(1.0, .85, .7))

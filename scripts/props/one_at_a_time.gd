@@ -9,6 +9,8 @@ extends Node3D
 
 ## How wide the opening is to either side of the middle.
 const HALF_WIDE: float = 0.65
+## Every opening is in this group, so they can tell who is waiting at another.
+const GROUP: StringName = &"one_at_a_time"
 ## Further off than this, or up or down, they aren't at this opening.
 const NEAR: float = 4.5
 const TALL: float = 1.5
@@ -41,9 +43,16 @@ var _going_way: float = 0.0
 var _kept_waiting: float = 0.0
 ## Who has been asked to step aside while the one going through goes.
 var _asked: Array[PersonWalker] = []
+## Who is being kept waiting here this moment.
+var _keeping: Array[PersonWalker] = []
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
 
 
 func _physics_process(delta: float) -> void:
+	_keeping.clear()
 	var walkers: Array[PersonWalker] = _walkers()
 	if _going != null and (_going not in walkers or not _is_still_passing()):
 		_going = null
@@ -51,7 +60,8 @@ func _physics_process(delta: float) -> void:
 		_kept_waiting = 0.0
 		_asked.clear()
 		_give_way_to_the_first(walkers)
-	if _going == null or _kept_waiting > PATIENCE:
+	# Two openings close together would otherwise each keep the other's waiting.
+	if _going == null or _kept_waiting > PATIENCE or _is_kept_elsewhere(_going):
 		return
 	# Once they are out in the open the two step round each other, as they do anywhere.
 	var far_step: float = step_before if _going_way > 0.0 else -step_behind
@@ -69,6 +79,7 @@ func _physics_process(delta: float) -> void:
 			_ask_aside(walker as GroundWalker, -way)
 		if _is_aside(here, -way):
 			walker.pause_for(A_MOMENT, (_going.get_parent() as Node3D).global_position)
+			_keeping.append(walker)
 		is_keeping_somebody = true
 	if is_keeping_somebody:
 		_kept_waiting += delta
@@ -77,6 +88,19 @@ func _physics_process(delta: float) -> void:
 ## Who has the way through just now, or null.
 func who_is_going() -> PersonWalker:
 	return _going
+
+
+## Whether [param walker] is being kept waiting here just now.
+func is_keeping(walker: PersonWalker) -> bool:
+	return walker in _keeping
+
+
+func _is_kept_elsewhere(walker: PersonWalker) -> bool:
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var other: OneAtATime = node as OneAtATime
+		if other != null and other != self and other.is_keeping(walker):
+			return true
+	return false
 
 
 # Somebody already in the opening has it before anybody who is only coming up to it.

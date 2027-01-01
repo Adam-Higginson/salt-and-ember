@@ -40,3 +40,13 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 
 ## Evidence
 Kept in the session scratchpad and, for the PR, in comments. Nothing under `reports/` or the private pack is committed.
+
+## Which island (1 January 2027)
+
+Adam asked for this to be on the new island. It is. A new game opens `first_voyage/supper_watch.tscn`,
+which loads `first_voyage/home.tscn`; the garrison's clock, rota and meetings live only there. The
+older `intro/home_waters.tscn` underneath is the shared ground, so the campaign evening has them too.
+
+The balcony opening runs the first day's clock up to 7.5 times faster. Played at that speed, two of
+them met in the deck door and stuck. The handover now stands clear of the way out, and a doorway no
+longer keeps somebody waiting for a person who is being kept waiting at another.
