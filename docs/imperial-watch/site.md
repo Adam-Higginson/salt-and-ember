@@ -35,9 +35,9 @@ and still leaves the promise its horizon, both ships and the quay's lamp.
 - The **signal lamp** goes at the deck's seaward outer corner. It is clear against the sky from
   the jetty's outer end (37, 2.6, 4.4) and from (37.8, 2.9, 17). Tom's stall and cottage hide it
   from the middle of the jetty (z 7 to 14), wherever on this shelf the house stands.
-- **Three trees move**, one more than hoped: `TwistedTree1_03` and `TwistedTree4_01` stand where
-  the house does, and the sapling `CommonTree3_01` would grow up against the harbour window.
-  They go along the shelf, where they close the view behind the house. First Voyage also shifts
-  the sapling `CommonTree5_04` 7.5 m west, which would land it in the bunks.
+- **Five trees move**, three more than hoped. `TwistedTree1_03`, `TwistedTree4_01` and the sapling
+  `CommonTree3_01` stood in the house or against its harbour window. `TwistedTree3_01` grew into
+  the bunks' wall, and First Voyage shifts the sapling `CommonTree5_04` 7.5 m west, which landed it
+  indoors. They make a small wood below the west wall, out of both of the promise's shots.
 
 No home and no story camera moves.
