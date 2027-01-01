@@ -5,6 +5,13 @@ const Lens = preload("res://scripts/intro/spyglass_lens.gd")
 const BY_THE_BOAT: Vector2 = Vector2(820, 525)
 const ON_ITS_OWN: Vector2 = Vector2(835, 290)
 
+## The bearing and distance change throughout one continuous rowing leg.
+class Course extends QuestNote:
+	func is_same(other: QuestNote) -> bool:
+		return other is Course
+
+
+var rowing := false
 var page: TextureRect = TextureRect.new()
 var lens: Lens
 var badge: UnreadBadge = UnreadBadge.make("BoatNews", JournalNews.BADGE)
@@ -158,7 +165,10 @@ func _process(delta: float) -> void:
 			_shown_list = current
 			_last_goal = objective.text
 			var next := current
-			if not _last_goal.is_empty():
+			if rowing and not _last_goal.is_empty():
+				next = Course.new(&"first_voyage", &"rowing", "First voyage",
+						[QuestNote.Step.new(_last_goal)])
+			elif not _last_goal.is_empty():
 				next = QuestNote.new(&"first_voyage", &"journey", "First voyage",
 						[QuestNote.Step.new(_last_goal)])
 			_slip.show_note(next, finished)

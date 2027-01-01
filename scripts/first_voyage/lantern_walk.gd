@@ -943,6 +943,7 @@ func _look_in() -> void:
 # who comes along, but here the walking twin is already lent to the story.
 func _crew(aboard: bool) -> void:
 	_hud.rowing = aboard
+	notes.rowing = aboard
 	var chase := rowing.get_node(^"Camera") as FollowCamera
 	if not aboard or not _recovered() or _bell:
 		chase.environment = null
