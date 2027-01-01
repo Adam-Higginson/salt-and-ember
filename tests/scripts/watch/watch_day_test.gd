@@ -141,6 +141,24 @@ func test_loading_in_the_middle_of_a_relief_settles() -> void:
 	assert_bool(relief.is_kept() and not relief.is_handing_over()).is_true()
 
 
+func test_a_voyage_kept_inside_the_house_goes_on_there() -> void:
+	var house: Node3D = _run.days.watch.house
+	var before: Vector3 = _run.player.global_position
+	for spot: Vector3 in [Vector3(-5.6, 0.05, -1.6), Vector3(-2.42, 0.05, -2.4)] as Array[Vector3]:
+		_run.player.global_position = house.to_global(spot)
+		_run.player.reset_motion()
+		await physics_ticks_here(20)
+		_run._save()
+		_run.player.global_position = before
+		assert_bool(_run._load_checkpoint()).is_true()
+		await physics_ticks_here(20)
+		var at: Vector3 = house.to_local(_run.player.global_position)
+		assert_float(at.distance_to(spot)).override_failure_message("Loaded at %s" % at) \
+				.is_less(0.5)
+	_run.player.global_position = before
+	_run.player.reset_motion()
+
+
 func test_something_shared_ends_cleanly_when_one_is_wanted() -> void:
 	var village: VillageDay = _run.days.village
 	var meetings: DayMeetings = _run.days.watch.meetings
