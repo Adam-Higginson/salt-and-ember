@@ -516,13 +516,20 @@ def hip_pocket(a, s, grip_):
     """The hand behind the hip, palm to it, where the log is kept in the back of the belt."""
     b, k = a.b, 1 if s == L else -1
     up = b.stands["Hips"].z + .07
-    hold = a.wrist(s, (k * .165, -rear(b, k * .12, up - .08) - .050, up), (-k * .35, .02, -1), (-k * .25, 1, .05), side(s, .9, -1, .2), grip_)
+    hold = a.wrist(s, (k * .165, -rear(b, k * .12, up - .08) - .072, up), (-k * .35, .02, -1), (-k * .25, 1, .05), side(s, .9, -1, .2), grip_)
     return with_the(b, hold, "hips")
 
 
 def round_the_side(a, s, grip_):
     k = 1 if s == L else -1
-    return a.wrist(s, side(s, pick(.325, .300, .295), .02, .96), (-.10 * k, .62, -.78), (-k, .25, .45), side(s, .8, -1, .1), grip_)
+    return a.wrist(s, side(s, pick(.365, .345, .325), .02, .96), (.02 * k, .62, -.78), (-k, .25, .45), side(s, .8, -1, .1), grip_)
+
+
+def past_the_hip(a, s, grip_):
+    """Between the two, clear of the hip and whatever hangs on it."""
+    b, k = a.b, 1 if s == L else -1
+    up = b.stands["Hips"].z + .07
+    return a.wrist(s, side(s, pick(.370, .355, .325), -.11, up + .02), (.10 * k, .20, -1), (-k, .55, .20), side(s, .9, -1, .15), grip_)
 
 
 def at_the_belt(a, s, grip_, up=0.0):
@@ -540,7 +547,7 @@ def Report(b):
     # The left hand has the log: out of the back of the belt, held ready, held out, and let go.
     begins, out_, ready, offers, there = pick((.15, .62, 1.55, 2.25, 2.95), (.08, .46, 1.10, 2.45, 2.92), (.04, .34, .84, 2.20, 2.66))
     a.hand(L, 0, a.start(L)).hand(L, begins, a.start(L)).hand(L, out_, hip_pocket(a, L, book)).hand(L, out_ + .12, hip_pocket(a, L, book))
-    a.hand(L, (out_ + .12 + ready) / 2, round_the_side(a, L, book)).hand(L, ready, at_the_belt(a, L, book)).hand(L, offers, at_the_belt(a, L, book, -.01))
+    a.hand(L, out_ + .12 + (ready - out_ - .12) * .26, past_the_hip(a, L, book)).hand(L, out_ + .12 + (ready - out_ - .12) * .54, round_the_side(a, L, book)).hand(L, ready, at_the_belt(a, L, book)).hand(L, offers, at_the_belt(a, L, book, -.01))
     if is_("wilf"):
         # Too far, and back to where it can be reached.
         a.hand(L, there, over(a, L, book, .035, .020)).hand(L, there + .20, over(a, L, book))
@@ -589,7 +596,7 @@ def Receive(b):
     begins, near, looks, kept = pick((2.15, 4.00, 4.60, 5.25), (2.35, 3.85, 4.35, 4.92), (1.95, 3.62, 4.15, 4.68))
     under = over(a, R, book, -.055, -.040).but(fingers=grip(b, R, "flat").fingers())
     a.hand(L, 0, a.start(L)).hand(R, 0, a.start(R)).hand(R, begins, a.start(R)).hand(R, 2.72, under).hand(R, 2.98, over(a, R, book)).hand(R, 3.34, over(a, R, book))
-    a.hand(R, near, at_the_belt(a, R, book, .05)).hand(R, looks, at_the_belt(a, R, book, .05)).hand(R, (looks + kept) / 2, round_the_side(a, R, book)).hand(R, kept, hip_pocket(a, R, book)).hand(R, kept + .10, hip_pocket(a, R, book)).hand(R, end - .05, a.start(R))
+    a.hand(R, near, at_the_belt(a, R, book, .05)).hand(R, looks, at_the_belt(a, R, book, .05)).hand(R, looks + (kept - looks) * .46, round_the_side(a, R, book)).hand(R, looks + (kept - looks) * .74, past_the_hip(a, R, book)).hand(R, kept, hip_pocket(a, R, book)).hand(R, kept + .10, hip_pocket(a, R, book)).hand(R, end - .05, a.start(R))
     a.holds(BOOK, R, book, since=GIVEN, until=kept + .06)
     lean = pick(8, 4, 11)
     a.back(begins - .1).back(2.90, bend=lean, turn=6).back(3.34, bend=lean, turn=6).back(near, bend=pick(4, 2, 0), turn=0).back(looks, bend=pick(4, 2, 2)).back(kept, bend=pick(-2, -2, -4), turn=-7).back(end, bend=0, turn=0)

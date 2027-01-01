@@ -126,17 +126,17 @@ def _grip(b, s, name):
         g.wrap(lambda x, y, p: abs(p - g.thick - .010) - .008 if y > .07 else 1, start=(16, 14, 8), most=(50, 60, 34))
         return g.thumb((.030, g.long * 1.15, g.thick + .034))
     if name in ("book", "taken"):
-        # The log by the corner of one end, on the fingers, the thumb round its side and over the cover. Neither
-        # hand reaches halfway along it, so there is room for both at once.
+        # The log by one end, clamped: the fingers together flat under it and the thumb laid on its cover, so that it
+        # can be tipped any way up. Neither hand reaches halfway along it, so there is room for both at once.
         wide, tall, thick = .130, .200, .024
-        x, near, p = -.040, g.long * 1.0, g.thick + .001
+        x, near, p = -.016, g.long * pick(.86, .80, .80), g.thick + .001
         y = near + tall / 2
 
         def board(px, py, pp):
             dx, dy, dp = abs(px - x) - wide / 2, abs(py - y) - tall / 2, abs(pp - p - thick / 2) - thick / 2
             return math.hypot(max(dx, 0), max(dy, 0), max(dp, 0)) + min(max(dx, dy, dp), 0)
-        g.loosely(Index=(5, 7, 4, 3), Middle=(4, 7, 4), Ring=(5, 8, 5), Little=(7, 9, 6, -4))
-        g.thumb((.030, near + .010, p + thick + .002), board, (0, .1, -1))
+        g.loosely(Index=(4, 6, 4, -4), Middle=(4, 6, 4, -1), Ring=(4, 7, 4, 3), Little=(5, 8, 5, 7))
+        g.thumb((0, near + .012, p + thick + .002), board, (0, .1, -1))
         return g.place(x, y, p + thick / 2, (0, 1 if name == "book" else -1, 0), (0, 0, 1))
     if name == "hem":
         # The edge of a jacket, in the crook of the fingers; the thumb flat on the front of it.
