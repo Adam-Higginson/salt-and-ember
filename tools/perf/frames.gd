@@ -119,6 +119,7 @@ func _run() -> void:
 	_say_the_frame((Time.get_ticks_usec() - began) / 1000.0 / FRAMES)
 	_unwatch_the_frame()
 	await _say_the_drawing()
+	_take_turns()
 	await _open_up(watch, _option("--deep", "3").to_int())
 	await _by_kind()
 	get_tree().quit(0)
@@ -145,11 +146,9 @@ func _watch_the_frame() -> void:
 			if last:
 				_mark("physics scripts" if tick else "frame scripts")
 			else:
-				_ticks += 1 if tick else 0
-				# A second step in one frame starts where the first one's engine work ends.
-				_mark("physics engine" if not tick or _ticks > 1 else "between frames")
-				if not tick:
-					_ticks = 0
+				# What came before this is the engine's work, if the frame has had a step already.
+				_mark("physics engine" if _ticks > 0 else "between frames")
+				_ticks = _ticks + 1 if tick else 0
 		add_child(end)
 	RenderingServer.frame_pre_draw.connect(_mark.bind("put off"))
 	RenderingServer.frame_post_draw.connect(_mark.bind("drawing"))
@@ -160,8 +159,8 @@ func _watch_the_frame() -> void:
 
 
 func _unwatch_the_frame() -> void:
-	RenderingServer.frame_pre_draw.disconnect(_mark)
-	RenderingServer.frame_post_draw.disconnect(_mark)
+	RenderingServer.frame_pre_draw.disconnect(_mark.bind("put off"))
+	RenderingServer.frame_post_draw.disconnect(_mark.bind("drawing"))
 	for node: Node in get_tree().root.find_children("*", "Skeleton3D", true, false):
 		for link: Dictionary in node.get_signal_connection_list(&"skeleton_updated"):
 			var heard: Callable = link["callable"]
@@ -286,6 +285,14 @@ func _say(title: String, book: Dictionary[String, int]) -> void:
 	print("FRAMES %s: %.2f ms a frame" % [title, total / 1000.0 / FRAMES])
 	for named: String in names.slice(0, LISTED):
 		print("FRAMES   %6.2f ms  %s" % [book[named] / 1000.0 / FRAMES, named])
+
+
+# Has everything take its turn in the order of the tree, so that nothing asked to go early or late
+# is missed by the stopwatch round its parent.
+func _take_turns() -> void:
+	for node: Node in get_tree().root.find_children("*", "", true, false):
+		node.process_priority = 0
+		node.process_physics_priority = 0
 
 
 # Times each child of [param top], then the children of the dearest, and so on down.
