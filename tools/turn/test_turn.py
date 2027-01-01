@@ -130,5 +130,20 @@ class TurnTest(unittest.TestCase):
         self.assertEqual(os.path.getsize(beat), size)
 
 
+    @unittest.skipIf(os.name == "nt", "on Windows the job is stopped instead")
+    def test_a_job_left_running_keeps_the_turn(self):
+        script = ("import sys; sys.path.insert(0, sys.argv[1]); import turn\n"
+                  "with turn.take('an import', where=sys.argv[2]):\n"
+                  "    turn.run([sys.executable, '-c',"
+                  " 'import time; print(1, flush=True); time.sleep(3)'])")
+        wrapper = subprocess.Popen([sys.executable, "-c", script, HERE, self.where],
+                                   stdout=subprocess.PIPE, text=True)
+        self.addCleanup(wrapper.stdout.close)
+        wrapper.stdout.readline()
+        wrapper.kill()
+        wrapper.wait()
+        self.assertIn("the turn is with", turn.status(self.where))
+
+
 if __name__ == "__main__":
     unittest.main()

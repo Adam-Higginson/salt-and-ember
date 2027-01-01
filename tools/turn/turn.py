@@ -12,8 +12,8 @@ one core, and doesn't wait.
 Waiting can outlast the time limit on a command: run it in the background.
 
 The turn is a lock the system drops when this process ends, however it ends,
-so a crash never leaves the others waiting. The job stops with it, so a
-cancelled one doesn't carry on beside the next. TURN=0 goes straight ahead, and so
+so a crash never leaves the others waiting. On Windows the job stops with it;
+elsewhere the job keeps the turn until it ends. TURN=0 goes straight ahead, and so
 does CI, where each machine has one job. After PATIENCE it goes ahead anyway.
 """
 import contextlib
@@ -31,6 +31,8 @@ PATIENCE = 45 * 60.0
 # Seconds between tries, and between reminders that it is still waiting.
 TRY_EVERY = 1.0
 SAY_EVERY = 60.0
+# The open lock file, while this process has the turn.
+_lock = None
 
 
 def place():
@@ -90,6 +92,7 @@ def take(what, patience=PATIENCE, where=None):
         _say("can't take turns here (%s), so going ahead" % why)
         yield
         return
+    global _lock
     with handle:
         began = said = time.monotonic()
         mine = _try(handle)
@@ -108,10 +111,12 @@ def take(what, patience=PATIENCE, where=None):
         else:
             _say("waited %d min, so going ahead anyway" % (patience / 60))
         os.environ[HELD] = "1"
+        _lock = handle
         try:
             # Closing the file gives the turn up.
             yield
         finally:
+            _lock = None
             del os.environ[HELD]
 
 
@@ -121,7 +126,9 @@ def run(command):
     # Whatever it starts must not ask for a turn again, even when none was taken.
     around[HELD] = "1"
     if os.name != "nt":
-        return subprocess.run(command, env=around).returncode
+        # There the job shares the lock, so the turn lasts as long as it does.
+        kept = [_lock.fileno()] if _lock else []
+        return subprocess.run(command, env=around, pass_fds=kept).returncode
     sys.path.insert(0, os.path.join(os.path.dirname(HERE), "quiet"))
     import godot as quiet
     windows = quiet._Windows()

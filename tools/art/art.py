@@ -81,7 +81,7 @@ SETTINGS = os.path.join(".godot", "salt_ember_import_settings.json")
 # Smaller files save next to nothing, and Godot's .md5 notes are among them.
 WORTH_SHARING = 16 * 1024
 # The kinds of file that Godot always imports.
-IMPORTED = (".glb", ".gltf", ".fbx", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".exr", ".hdr",
+IMPORTED = (".glb", ".gltf", ".fbx", ".obj", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".exr", ".hdr",
             ".ogg", ".wav", ".mp3", ".ttf", ".otf")
 # Godot's notes on what it has already imported. Everything else in .godot stays
 # behind: editor layouts, and export_credentials.cfg above all.
