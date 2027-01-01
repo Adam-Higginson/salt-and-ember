@@ -544,7 +544,7 @@ func _wind_back() -> void:
 func _find() -> HookCatch:
 	_finder.moving_help = swing.moving_help if _is_on_chain() else 0.0
 	var found: HookCatch = _finder.find(player.camera_rig.camera.global_transform)
-	if found.heavy != null and (_hanging or found.heavy.pair != null):
+	if found.heavy != null and (_hanging or found.heavy.pair != null or found.heavy.stands_off):
 		found.kind = HookCatch.Kind.HEAVE
 	return found
 
@@ -700,7 +700,9 @@ func _take_fish() -> void:
 
 # You're held where you are, so it's the other thing that has to come.
 func _take_heavy() -> void:
-	if not _hanging and _caught.heavy.pair != null:
+	if not _hanging and _caught.heavy.stands_off:
+		_caught.heavy.refused.emit()
+	elif not _hanging and _caught.heavy.pair != null:
 		if player.is_on_floor() and _caught.heavy.next_stop(player.global_position) >= 0:
 			_stand_fast()
 			return
@@ -1267,6 +1269,8 @@ func _leap() -> void:
 	match state:
 		State.FISHING, State.TUGGING:
 			release(0.0)
+		State.HEAVING when _caught.heavy.lets_go():
+			release(0.0)
 		State.PULLING:
 			if swing != null:
 				_throw(player.velocity * keep + Vector3.UP * swing.jump_rise * 0.5)
@@ -1402,6 +1406,8 @@ func _hand() -> Vector3:
 func _prompt() -> String:
 	if state == State.FISHING:
 		return "Yank!" if _tug.is_ready() else ""
+	if state == State.HEAVING and is_instance_valid(_caught.heavy):
+		return _caught.heavy.says()
 	if state == State.HANGING and not is_aiming():
 		return "" if _passes_another() else "Let go"
 	if aim == null:

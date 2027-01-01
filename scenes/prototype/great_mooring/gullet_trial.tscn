@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/gullet/gullet_trial.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/senses/sneaker.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/grapple/grapple.gd" id="4"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/gullet/gullet_arena.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/gullet/gullet.gd" id="7"]
+
+[sub_resource type="Environment" id="Air"]
+background_mode = 1
+background_color = Color(0.05, 0.08, 0.11, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.62, 0.75, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 2
+
+[node name="GulletTrial" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Air" type="WorldEnvironment" parent="."]
+environment = SubResource("Air")
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, 0.5, 0)
+light_color = Color(0.6, 0.78, 0.9, 1)
+light_energy = 0.5
+shadow_enabled = true
+
+[node name="Arena" type="Node3D" parent="."]
+script = ExtResource("6")
+
+[node name="Player" parent="." instance=ExtResource("2")]
+position = Vector3(0, 0.05, 14)
+
+[node name="Sneaker" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("3")
+player = NodePath("../Player")
+can_sneak = false
+
+[node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
+script = ExtResource("4")
+player = NodePath("../Player")
+sneaker = NodePath("../Sneaker")
+
+[node name="Gullet" type="Node3D" parent="." node_paths=PackedStringArray("player", "launcher", "arena")]
+script = ExtResource("7")
+player = NodePath("../Player")
+launcher = NodePath("../Grapple")
+arena = NodePath("../Arena")
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("5")]
+player = NodePath("../Player")

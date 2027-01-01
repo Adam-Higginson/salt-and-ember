@@ -154,6 +154,9 @@ var has_an_ending: bool = false
 ## Whether this fight keeps your place: [GameOver] stands you up again in the part you lost,
 ## rather than going back to a save from before it all began.
 var keeps_place: bool = false
+## Takes up a fight again where it should be, for one that leaves the hook in their hand (the
+## Gullet, #1180). A story duel's own retry keeps the chain launchers from firing.
+var comes_back: Callable = Callable()
 ## Whether you've been beaten and are still down. Nothing more can hurt you.
 var is_down: bool:
 	get:
@@ -563,7 +566,7 @@ func reset_woodland_duel(opponent: Stumpback, retry: Callable = Callable()) -> v
 
 ## Whether you're in a fight, which stops you saving.
 func is_busy() -> bool:
-	return _down or is_in_story_duel() or is_instance_valid(_shown)
+	return _down or is_in_story_duel() or is_instance_valid(_shown) or comes_back.is_valid()
 
 
 ## Whether anything is after you, locked on to or not.
@@ -636,6 +639,11 @@ func stand_up() -> void:
 	if is_instance_valid(woodland_opponent):
 		hearts.refill()
 		woodland_opponent.retry_requested.emit()
+		return
+	if comes_back.is_valid():
+		hearts.refill()
+		_lock_on.release()
+		comes_back.call()
 		return
 	_lock_on.release()
 	var landing: Node3D = get_tree().get_first_node_in_group(LANDING_GROUP) as Node3D
@@ -791,6 +799,9 @@ func _land(cut: KnifeCut) -> void:
 			if foe.take_strike(shove, roundi(cut.damage * knife_damage()), cut.flips_lunging):
 				hit = true
 				strike_landed.emit(foe, foe.dead, cut)
+		if GulletTendril.swept(_player, cut):
+			hit = true
+			_player.camera_rig.shake(0.05)
 	struck.emit(hit)
 	if turned != null and not hit:
 		glanced.emit(turned)

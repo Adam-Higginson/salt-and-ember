@@ -15,6 +15,7 @@ signal refused
 
 ## How nearly a groove must point at whoever is pulling, as a cosine.
 const TOWARDS: float = 0.5
+const GROUP: StringName = &"heavy_blocks"
 ## How far the iron of a ring is from its middle, how far it stands out, and how near to a
 ## ring a hook has to come down to be taken for being in it.
 const RIM: float = 0.41
@@ -30,6 +31,12 @@ const BY_IT: float = 0.8
 @export var rings: Array[Transform3D] = []
 ## The other one of a pair, or null.
 @export var pair: HeavyBlock = null
+## Hooked from the ground, it strains and lets go instead of carrying them to it: for
+## something nobody should be taken to.
+@export var stands_off: bool = false
+## How much further off the middle of the view its rings can be hooked, in degrees. Below 0,
+## only the block itself is hooked, by looking straight at it.
+@export_range(-1.0, 8.0, 0.5) var help: float = -1.0
 
 ## The stop it's at, or on its way to.
 var at_stop: int = 0
@@ -37,6 +44,7 @@ var _speed: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	set_meta(&"step_surface", "iron")
 	sync_to_physics = false
 	if not stops.is_empty():
@@ -45,6 +53,21 @@ func _ready() -> void:
 
 func is_moving() -> bool:
 	return not position.is_equal_approx(stops[at_stop])
+
+
+## Whether its rings can be hooked just now.
+func can_be_hooked() -> bool:
+	return is_visible_in_tree()
+
+
+## Whether a jump lets go of it in the middle of a pull.
+func lets_go() -> bool:
+	return false
+
+
+## What to tell whoever is pulling on it, or nothing.
+func says() -> String:
+	return ""
 
 
 ## Drags it a groove nearer to [param puller], in the world. Returns whether it would go.

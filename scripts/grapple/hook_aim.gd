@@ -69,6 +69,7 @@ func find(eye: Transform3D) -> HookCatch:
 	small.append_array(_fish())
 	small.append_array(_grips())
 	small.append_array(_loose_ends())
+	small.append_array(_heavy_rings())
 	for spot: HookCatch in small:
 		var off: float = maxf(0.0, _off(eye, spot.point) - spot.help - moving_help)
 		if off < least and _is_clear(spot.point):
@@ -254,6 +255,24 @@ func _loose_ends() -> Array[HookCatch]:
 		caught.point = loose.global_position
 		caught.help = loose.help
 		found.append(caught)
+	return found
+
+
+func _heavy_rings() -> Array[HookCatch]:
+	var found: Array[HookCatch] = []
+	for node: Node in _player.get_tree().get_nodes_in_group(HeavyBlock.GROUP):
+		var heavy: HeavyBlock = node as HeavyBlock
+		if heavy == null or heavy.help < 0.0 or not heavy.can_be_hooked():
+			continue
+		for ring: Transform3D in heavy.rings:
+			var caught: HookCatch = HookCatch.new()
+			caught.kind = HookCatch.Kind.HEAVE
+			caught.heavy = heavy
+			caught.point = heavy.to_global(ring.origin)
+			caught.out = (heavy.global_basis * ring.basis.z).slide(Vector3.UP).normalized()
+			caught.help = heavy.help
+			if _is_in_reach(caught.point):
+				found.append(caught)
 	return found
 
 
