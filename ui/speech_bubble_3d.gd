@@ -238,6 +238,10 @@ func _follow() -> void:
 	if camera == null:
 		return
 	var tip: Vector3 = _anchor.get_global_transform_interpolated().origin
+	# After a cutscene moves a hidden actor, Godot can still return the
+	# marker's pre-cut transform. Keep interpolation for ordinary movement.
+	if tip.distance_squared_to(_anchor.global_position) > 1.0:
+		tip = _anchor.global_position
 	var distance: float = camera.global_position.distance_to(tip)
 	var unit: float = PIXEL_SIZE * scale_at(distance) \
 			* scale_through(camera, get_viewport().get_visible_rect().size)

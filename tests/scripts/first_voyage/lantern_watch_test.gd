@@ -384,6 +384,18 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	await physics_ticks(runner, 4)
 	run._use()
 	assert_bool(run.rowing.aboard).is_true()
+	# A long search cannot spend the homecoming sunset. The journal
+	# pause must also win over a fast crossing.
+	var clock := run.days.clock
+	var before_return := clock.total
+	clock.tick(run._opening_step(3600.0))
+	assert_float(clock.total).is_greater(before_return)
+	assert_int(clock.minutes()).is_less(run.BELL)
+	var afternoon := clock.total
+	clock.pause(self)
+	clock.tick(run._opening_step(5.0))
+	assert_float(clock.total).is_equal(afternoon)
+	clock.resume(self)
 	var leg_start := DayRowing.ISLAND_BERTH
 	for finish: Vector3 in [Vector3(-46,0,-31),Vector3(-11,0,-38),Vector3(9,0,-25),
 			Vector3(33,0,-5),DayRowing.VILLAGE]:
@@ -393,6 +405,13 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 				fail("Channel blocked at %s" % sample)
 				break
 		leg_start = finish
+	run.rowing.boat.global_position = DayRowing.VILLAGE + Vector3.FORWARD * 5.
+	clock.tick(run._opening_step(5.0))
+	assert_float(clock.total).is_greater(afternoon)
+	var close_to_home := clock.total
+	run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
+	clock.tick(run._opening_step(5.0))
+	assert_float(clock.total).is_greater_equal(close_to_home)
 	run.rowing.boat.global_position = DayRowing.VILLAGE + Vector3.FORWARD * 5.
 	run._save()
 	assert_bool(run._load_checkpoint()).is_true()
@@ -406,6 +425,8 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	var locks: Array[Vector3] = [port.position, starboard.position]
 	run._use()
 	assert_object(run._dock).is_not_null()
+	assert_int(clock.minutes()).is_equal(run.BELL)
+	assert_bool(clock.is_paused()).is_true()
 	run._play_landing(6.5)
 	run._play_landing(5.)
 	await physics_ticks(runner, 4)

@@ -53,7 +53,7 @@ static func make_caller(parent: Node3D, feet: Vector3, target: Node3D) -> Charac
 
 
 func _on_cue(cue: StringName, _args: PackedStringArray) -> void:
-	if cue != &"wait":
+	if dialogue == &"balcony" or cue != &"wait":
 		return
 	var ticket: int = talk.hold(self)
 	if ticket < 0:
@@ -145,6 +145,49 @@ func _hand_back() -> void:
 	var rig: CameraRig = _run.player.camera_rig
 	rig.look_along(_nest.global_basis * Vector3(-1, 0, -1.05))
 	rig.pitch = deg_to_rad(-29.0)
+	rig.reframe()
+	rig.camera.make_current()
+	rig.set_process_unhandled_input(true)
+	_run.begin_walk()
+
+
+func reveal(found: bool) -> void:
+	if dialogue != &"balcony":
+		await super(found)
+		return
+	var balcony := preload("res://scripts/first_voyage/balcony.gd").new()
+	_nest.add_child(balcony)
+	var player: Player3D = _run.player
+	var clem: Crewmate = _run.clem
+	# Keep the camera target visible so its interpolated transform stays current.
+	var model := player.get_node(^"Model") as Node3D
+	model.hide()
+	var twin_model := clem.get_node(^"Model") as Node3D
+	twin_model.hide()
+	# Stage the playable twins under their film doubles so the spring arm
+	# has already cleared the mast before the cut back to control.
+	_run._place(_nest.to_global(balcony.PLAYER_EXIT + Vector3.UP * 0.04))
+	clem.global_position = _nest.to_global(balcony.CLEM_EXIT + Vector3.UP * 0.02)
+	player.face_towards(clem.global_position)
+	clem.rest()
+	clem.face_towards(player.global_position)
+	clem.snap_turn()
+	clem.reset_physics_interpolation()
+	var rig: CameraRig = player.camera_rig
+	rig.look_along(_nest.global_basis * Vector3(-1, 0, -0.42))
+	rig.pitch = deg_to_rad(-23.0)
+	balcony.stage(_camera, talk, Game.look == PlayerLook.Body.GIRL)
+	if talk.play(&"stranded_lantern", player, &"balcony"):
+		await talk.ended
+	player.controls_enabled = false
+	balcony.set_process(false)
+	# Even an immediate skip needs the rig to see the new position.
+	for tick: int in 3:
+		await get_tree().process_frame
+	balcony.finish()
+	model.show()
+	twin_model.show()
+	clem.reset_physics_interpolation()
 	rig.reframe()
 	rig.camera.make_current()
 	rig.set_process_unhandled_input(true)

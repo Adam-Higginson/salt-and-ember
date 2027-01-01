@@ -20,6 +20,7 @@ const ON_THE_JETTY: Vector3 = DayRowing.JETTY + Vector3(1.1, 0.0, -0.8)
 
 ## Whether Clem has come with the boat.
 var along: bool = false
+var bow_speaker := Speaker.new()
 
 var _village: VillageDay
 var _rowing: DayRowing
@@ -36,6 +37,10 @@ func setup(world: Node3D, village: VillageDay, rowing: DayRowing) -> void:
 	_player = world.get_node(^"Player") as Player3D
 	_clem = world.get_node(^"Islanders/Twin") as Crewmate
 	_in_the_bow = rowing.get_node(^"Rowboat/Clem") as Node3D
+	bow_speaker.who = _clem.head.who
+	bow_speaker.position.y = 1.15
+	bow_speaker.listener = _in_the_bow
+	_in_the_bow.add_child(bow_speaker)
 	_terrain = world.get_node(^"Island/Terrain") as Terrain3D
 
 
@@ -62,6 +67,8 @@ func would_come() -> bool:
 ## Rest, or back in their own day at home. Call it whenever either may have changed.
 func place() -> void:
 	_in_the_bow.visible = along and _rowing.aboard
+	if not _in_the_bow.visible:
+		bow_speaker.hush(true)
 	if not along:
 		_village.give_back(WHO, self)
 		return
