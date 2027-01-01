@@ -117,8 +117,9 @@ func test_a_lamp_hangs_still_behind_you_and_swings_once_you_turn_to_it() -> void
 	# A cut is answered at the next frame.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	for i: int in 30:
-		swing._physics_process(STEP)
+	# In the very first tick, or it would be seen to jump.
+	swing._physics_process(STEP)
+	assert_float(swing.rotation.distance_to(swing.angle_at(swing._time))).is_less(0.001)
 	assert_float(swing.rotation.distance_to(hung)).is_greater(0.01)
 
 

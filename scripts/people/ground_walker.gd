@@ -86,9 +86,12 @@ func _physics_process(delta: float) -> void:
 	_level_the_way()
 	super(delta)
 	_look_in -= delta
-	if _look_in <= 0.0 or _crewmate == null \
-			or (_is_seen() if is_walking else _crewmate.global_position != _stood):
-		_put_on_ground()
+	if _crewmate == null:
+		return
+	# Where nobody can see, a stone is stepped onto outright: they ease up it a tick at a time.
+	var is_unseen: bool = is_walking and not _is_seen()
+	if _look_in <= 0.0 or (not is_unseen if is_walking else _crewmate.global_position != _stood):
+		_put_on_ground(is_unseen)
 
 
 # Walking where nobody can see, their feet needn't find the ground at every step (#1215).
