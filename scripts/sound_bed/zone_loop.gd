@@ -20,6 +20,8 @@ extends AudioStreamPlayer
 ## Playback pitch.
 @export_range(0.25, 2.0) var pitch: float = 1.0
 
+## Turned down from outside, 0 to 1: the cicadas stop at night.
+var gain: float = 1.0
 ## Its level now, 0 to 1, for inspection.
 var level: float = 0.0
 
@@ -60,7 +62,7 @@ func _apply() -> void:
 	var bed: SoundBed = _bed()
 	if bed != null:
 		wind = bed.wind
-	level = level_for(_zone.weight, wind, AmbienceZone.quiet_factor(get_tree()))
+	level = level_for(_zone.weight, wind, AmbienceZone.quiet_factor(get_tree())) * gain
 	volume_db = BedMix.to_db(level, max_db)
 	stream_paused = level <= 0.001
 

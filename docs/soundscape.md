@@ -19,7 +19,7 @@ Built on the home island's sound bed (`scripts/sound_bed/`, #256). Everything is
 | `enter_at` / `leave_at` | weight to count as entered / the lower weight to count as left (hysteresis, so the edge never flickers) | `0.5` / `0.3` |
 | `response` | seconds the weight takes to follow the listener | `0.6` |
 
-Layer names a zone can duck or muffle: a bed layer's node name (`JettyWaves`, `HullWaves`, `OpenSwell`, `Wind`, `Gulls`, `DistantGulls`, `ChainCreak`, `BuoyBell`, `CottageLife`), the home stream's `Waterfalls` and `Stream` (duck only), a layer's own `layer` tag, or a group: `"sea"`, `"wind"`, `"gulls"`, `"village"`, `"island"` (all of them).
+Layer names a zone can duck or muffle: a bed layer's node name (`JettyWaves`, `HullWaves`, `OpenSwell`, `Wind`, `Gulls`, `DistantGulls`, `ChainCreak`, `BuoyBell`, `CottageLife`, and First Voyage's `GentleWaves` and `PebbleWash`), the home stream's `Waterfalls` and `Stream` (duck only), a layer's own `layer` tag, or a group: `"sea"`, `"wind"`, `"gulls"`, `"village"`, `"island"` (all of them).
 
 Children of a zone:
 - **`ZoneLoop`** (`AudioStreamPlayer`, script `scripts/sound_bed/zone_loop.gd`): a looping layer heard only in the zone, fading with its weight. `recording`, `max_db`, `follows_wind`, `wind_floor`, `survives_silence` (for the zone's own room tone), `pitch`. No recording: silent.
@@ -55,3 +55,19 @@ priority = 1
 ```
 
 (The ready-made scene `scenes/audio/shrine_wood_sound.tscn` has all of this, with the recordings wired; instance it and set each zone's position and `extents`.)
+
+## The warm shore: what each part of the island sounds like
+
+`scenes/audio/warm_shore_sound.tscn` (script `ShoreSound`) is added to the home island in First Voyage by `island.gd`. Open it in the editor to tune it. Its positions are the island's own.
+
+| node | what it is |
+|---|---|
+| `Coast` | a `Path3D` along the water's edge. Drag its points if the land moves |
+| `GentleWaves` | a `BedLoop` with `along` set to the coast: as loud as the nearest shore is close |
+| `PebbleWash` | a `ShoreWash`: the same, but a 3D sound that keeps abreast of you, so the sea is on the side it should be |
+| `TwinsBay`, `Harbour`, `GullsRest`, `Meadow`, `Heights` | an `AmbienceZone` each, with its own loops and calls |
+
+- **Louder or softer:** `Max Db` on a loop, `Volume Db` on a call. How often a call comes: `Min Gap` and `Max Gap`.
+- **Where a call comes from:** the markers beside it.
+- **Night:** whatever is in `day_loops` and `day_shots` on the root fades out at dusk (`DayLife`). A new bird or insect belongs in one of them.
+- The recordings are in the private art repo (`elevenlabs/warm_shore/`, with a README of where each came from). Without them it is silent.

@@ -11,12 +11,12 @@ extends RefCounted
 ## Group names for the home waters' layers: what a zone says, and the layers it
 ## reaches. The names are the nodes of [code]sound_bed.tscn[/code].
 const GROUPS: Dictionary = {
-	"sea": ["JettyWaves", "HullWaves", "OpenSwell"],
+	"sea": ["JettyWaves", "HullWaves", "OpenSwell", "GentleWaves", "PebbleWash"],
 	"wind": ["Wind"],
 	"gulls": ["Gulls", "DistantGulls"],
 	"village": ["CottageLife"],
 	"island": ["JettyWaves", "HullWaves", "OpenSwell", "Wind", "Gulls", "DistantGulls",
-			"ChainCreak", "BuoyBell", "CottageLife"],
+			"ChainCreak", "BuoyBell", "CottageLife", "GentleWaves", "PebbleWash"],
 }
 ## A bus's lowest cutoff means "not muffled": at or above this it is open.
 const OPEN_HZ: float = 20000.0

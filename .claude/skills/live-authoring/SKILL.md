@@ -10,7 +10,7 @@ running game costs milliseconds. Keep one game up for the whole task.
 
 ```
 py tools/art/art.py check                                 # can this session judge the look?
-C:/Godot/godot_console.exe --headless --path . --import   # first run after a pull; see below
+py tools/art/art.py import                                # first run after a pull; see below
 py tools/live/live.py run --moment new_game_film   # leave running, in the background
 py tools/live/live.py ready
 py tools/live/live.py send 'jump_shot {"section": "together"}' 'transport {"paused": true}' \
@@ -143,7 +143,7 @@ import art**: edit a texture or a sound and `restart` leaves the old one
 showing, because `debug_hub.gd` treats an imported resource as stale when its
 import record no longer matches the source, and a `relaunch` only starts
 another game without importing either. Run
-`C:/Godot/godot_console.exe --headless --path . --import` first. And
+`py tools/art/art.py import` first. And
 **a `restart` remakes the scene's nodes, not the autoloads** — `Game`, `Wind`,
 `Audio` and the rest survive it with their old initialised state, so a changed
 initialiser or `_ready` in one of those needs `relaunch` (`live.gd` says as
@@ -179,7 +179,7 @@ lines read `Identifier "PropEdits" not declared in the current scope` with the
 `debug_hub.gd` autoload refused. Confirm it in one line —
 `grep -c LivePreview .godot/global_script_class_cache.cfg` returns 0 while
 `scripts/debug/live_preview.gd` plainly defines it. The cure is one
-`C:/Godot/godot_console.exe --headless --path . --import` (about 16 s). It
+`py tools/art/art.py import` (about 16 s). It
 can leave import churn behind — an `.import` record under
 `assets/placeholder` and a stray `tests/ui/game_theme_test.gd.uid`. Read the
 diff before reverting: that art is committed and a task may have meant to
@@ -331,7 +331,7 @@ you cannot miss it.
 
 `py tools/art/art.py link` brings the art and Godot's import cache in from the
 main checkout and costs almost no disk, because the files are hardlinks to the
-same data. Import afterwards: only what differs from main is converted. That is also why it is safe: deleting a worktree removes only that
+same data. Then `py tools/art/art.py import`: only what differs from main is converted. That is also why it is safe: deleting a worktree removes only that
 worktree's names for the data, never the original. **A junction is not safe
 this way** — a recursive delete follows it and empties the original, which is
 how the art was lost once before. If `check` tells you the art here is a
