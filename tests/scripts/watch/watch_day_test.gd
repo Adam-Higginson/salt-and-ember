@@ -10,7 +10,6 @@ const METRES_A_MINUTE: float = 1.1 * 75.0 / 60.0
 const GREETINGS: float = 1.25
 const LONG_WALK: float = 30.0
 const STAYS: float = 8.0
-const EATING: Array[StringName] = [&"Breakfast", &"Supper", &"Dinner", &"Bite", &"FirstMug"]
 
 var _run: IslandRun
 
@@ -43,15 +42,20 @@ func test_they_all_sleep_and_eat_every_day() -> void:
 		var blocks: Array[DayBlock] = _run.days.village.residents[who].plan.blocks()
 		var asleep: int = 0
 		var meals: int = 0
+		var mugs: int = 0
 		for i: int in blocks.size():
 			var next: int = blocks[(i + 1) % blocks.size()].minute()
 			if blocks[i].lies_on != "":
 				asleep += posmod(next - blocks[i].minute(), VoyageClock.DAY)
-			if blocks[i].name in EATING:
+			if String(blocks[i].clip).ends_with("_Eat"):
 				meals += 1
+			elif String(blocks[i].clip).ends_with("_Drink"):
+				mugs += 1
 		assert_int(asleep).override_failure_message("%s sleeps %d minutes." % [who, asleep]) \
 				.is_greater_equal(7 * 60)
-		assert_int(meals).is_greater_equal(2)
+		# Seen at it, whatever the block is called.
+		assert_int(meals).override_failure_message("%s never eats." % who).is_greater_equal(1)
+		assert_int(meals + mugs).is_greater_equal(2)
 
 
 func test_everybody_can_walk_to_the_next_thing_in_time() -> void:

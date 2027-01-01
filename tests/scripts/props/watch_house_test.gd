@@ -7,12 +7,6 @@ const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.ts
 const DAY: PackedScene = preload("res://scenes/prototype/first_voyage/days/watch_day.tscn")
 ## Where the relief and the signal send them, whatever the hour.
 const SENT_TO: Array[StringName] = [&"Post", &"SignalLamp"]
-## Where somebody sits or lies: the last step is down onto it.
-const SEATS: Array[StringName] = [&"Desk", &"CabinDesk", &"Table1", &"Table2", &"Table3", &"Bench",
-	&"LieSarr", &"LieBram", &"LieWilf", &"BunkSarr", &"BunkBram", &"BunkWilf"]
-## On the hill, whose ground isn't in this scene.
-const OUT_OF_DOORS: Array[StringName] = [&"Bench", &"Garden", &"Washing", &"Terrace1",
-	&"Terrace2", &"Doorstep"]
 ## Half as wide as somebody walking, and about hip height.
 const ELBOWS: float = 0.24
 const HIPS: float = 0.75
@@ -29,17 +23,21 @@ func test_every_mark_can_be_reached_and_stood_on() -> void:
 	var space: PhysicsDirectSpaceState3D = _house.get_world_3d().direct_space_state
 	var ways: Walkways = _house.get_node(^"Ways") as Walkways
 	var start: Vector3 = (ways.get_node(^"Path") as Node3D).global_position
-	for title: StringName in _everywhere_they_go():
+	var places: Dictionary[StringName, bool] = _everywhere_they_go()
+	var indoors: int = 0
+	for title: StringName in places:
 		var mark: Marker3D = _house.mark(title)
 		assert_object(mark).override_failure_message("There is no mark %s" % title).is_not_null()
 		if mark == null or title.begins_with("Lie") or title == &"CapPeg":
 			continue
 		var at: Vector3 = mark.global_position
-		if title not in OUT_OF_DOORS:
+		# The hill's own ground isn't in this scene.
+		if is_finite(RoomFloor.height_at(get_tree(), at)):
+			indoors += 1
 			var under: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 					at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.3)
 			var floor_at: Vector3 = space.intersect_ray(under).get("position", Vector3.INF)
-			if title not in SEATS:
+			if not places[title]:
 				assert_float(floor_at.y).override_failure_message(
 						"Nothing to stand on at %s" % title).is_equal_approx(at.y, 0.03)
 			assert_float(RoomFloor.height_at(get_tree(), at)).is_equal_approx(at.y, 0.03)
@@ -48,9 +46,10 @@ func test_every_mark_can_be_reached_and_stood_on() -> void:
 		if way.size() < 2:
 			continue
 		var from: Vector3 = way[-2]
-		var short: float = 0.62 if title in SEATS else 0.0
+		var short: float = 0.62 if places[title] else 0.0
 		assert_str(_in_the_way(space, from, at, short)).override_failure_message(
 				"%s is blocked by %s" % [title, _in_the_way(space, from, at, short)]).is_empty()
+	assert_int(indoors).is_greater(0)
 
 
 func test_the_ways_are_clear() -> void:
@@ -295,20 +294,29 @@ func test_an_old_voyage_kept_where_the_house_now_stands_begins_outside() -> void
 		assert_vector(WatchHouse.clear_of(get_tree(), there)).is_equal(there)
 
 
-# Every mark the timetable, the campaign's evening, the relief or the signal sends somebody to.
-func _everywhere_they_go() -> Array[StringName]:
-	var places: Array[StringName] = SENT_TO.duplicate()
+# Every mark the timetable, the campaign's evening, the relief or the signal sends somebody to, and
+# whether they sit or lie down there, when the last step is down onto it.
+func _everywhere_they_go() -> Dictionary[StringName, bool]:
+	var places: Dictionary[StringName, bool] = {}
+	for title: StringName in SENT_TO:
+		places[title] = false
 	var day: Node = DAY.instantiate()
 	auto_free(day)
 	for node: Node in day.find_children("*", "Node3D", true, false):
+		var does: String = "clip" if "clip" in node else "animation"
 		for field: String in ["mark", "lies_on"] as Array[String]:
-			var title: String = str(node.get(field)) if field in node else ""
-			if title != "" and StringName(title) not in places:
-				places.append(StringName(title))
+			if field in node:
+				_add(places, StringName(str(node.get(field))), StringName(str(node.get(does))))
 	for beat: WatchEvening.Beat in WatchEvening.DUTIES:
 		for duty: Array in WatchEvening.DUTIES[beat].values():
 			for entry: Array in duty:
 				var title: StringName = entry[0]
-				if title not in places:
-					places.append(title)
+				var clip: StringName = entry[1]
+				_add(places, title, clip)
 	return places
+
+
+func _add(places: Dictionary[StringName, bool], title: StringName, clip: StringName) -> void:
+	if title != &"":
+		var sits: bool = clip in CrewAnimator.SEATED or clip == BedRest.SLEEP
+		places[title] = sits or places.get(title, false)
