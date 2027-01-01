@@ -22,20 +22,8 @@ var _house: WatchHouse
 var _player: Player3D
 
 
-func before_test() -> void:
-	_player = new_player_3d_on_floor()
-	_world = _player.get_parent() as Node3D
-	for child: Node in _world.get_children():
-		if child is StaticBody3D:
-			child.free()
-	_player.position = Vector3(1.1, 0.1, 4.5)
-	_house = HOUSE.instantiate() as WatchHouse
-	_world.add_child(_house)
-	_world.add_child(static_box(Vector3(3.6, 1.0, 8.0), Vector3(1.1, -0.8, 5.1)))
-
-
 func test_every_mark_can_be_reached_and_stood_on() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(_world)
+	var runner: GdUnitSceneRunner = _open_house()
 	_player.position = Vector3(1.1, 0.1, 8.0)
 	await physics_ticks(runner, 3)
 	var space: PhysicsDirectSpaceState3D = _house.get_world_3d().direct_space_state
@@ -66,7 +54,7 @@ func test_every_mark_can_be_reached_and_stood_on() -> void:
 
 
 func test_the_ways_are_clear() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(_world)
+	var runner: GdUnitSceneRunner = _open_house()
 	_player.position = Vector3(1.1, 0.1, 8.0)
 	await physics_ticks(runner, 3)
 	(_house.get_node(^"Door/Solid/Shape") as CollisionShape3D).disabled = true
@@ -81,7 +69,7 @@ func test_the_ways_are_clear() -> void:
 
 
 func test_the_player_walks_in_at_the_door_and_out_by_the_deck() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(_world)
+	var runner: GdUnitSceneRunner = _open_house()
 	await physics_ticks(runner, 5)
 	assert_bool(_house.door.is_solid()).is_true()
 	for stop: Vector3 in [Vector3(1.1, 0.0, -1.1), Vector3(2.4, 0.0, -2.4),
@@ -94,7 +82,7 @@ func test_the_player_walks_in_at_the_door_and_out_by_the_deck() -> void:
 
 
 func test_the_door_is_never_solid_with_somebody_in_it() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(_world)
+	var runner: GdUnitSceneRunner = _open_house()
 	await physics_ticks(runner, 3)
 	_player.set_physics_process(false)
 	for z: float in [1.9, 0.9, 0.0, -0.8]:
@@ -116,7 +104,7 @@ func test_the_lamp_sends_what_it_is_given() -> void:
 			lit.append(snappedf(beat.y / WatchHouse.DOT, 0.01))
 	assert_array(lit).is_equal([1.0, 3.0, 3.0])
 	assert_float(beats[3].y).is_greater(beats[1].y)
-	var runner: GdUnitSceneRunner = scene_runner(_world)
+	var runner: GdUnitSceneRunner = _open_house()
 	await physics_ticks(runner, 1)
 	_house.flash(".")
 	assert_bool(_house.is_lamp_on()).is_true()
@@ -125,12 +113,26 @@ func test_the_lamp_sends_what_it_is_given() -> void:
 
 
 func test_a_bunk_shows_whether_it_is_slept_in() -> void:
-	scene_runner(_world)
+	_open_house()
 	_house.set_bunk_taken(&"Sarr", true)
 	assert_bool((_house.get_node(^"Bunks/Sarr/Over") as Node3D).visible).is_true()
 	assert_bool((_house.get_node(^"Bunks/Bram/Over") as Node3D).visible).is_false()
 	_house.set_bunk_taken(&"Sarr", false)
 	assert_bool((_house.get_node(^"Bunks/Sarr/Made") as Node3D).visible).is_true()
+
+
+# The house, with somebody outside its front door, and running.
+func _open_house() -> GdUnitSceneRunner:
+	_player = new_player_3d_on_floor()
+	_world = _player.get_parent() as Node3D
+	for child: Node in _world.get_children():
+		if child is StaticBody3D:
+			child.free()
+	_player.position = Vector3(1.1, 0.1, 4.5)
+	_house = HOUSE.instantiate() as WatchHouse
+	_world.add_child(_house)
+	_world.add_child(static_box(Vector3(3.6, 1.0, 8.0), Vector3(1.1, -0.8, 5.1)))
+	return scene_runner(_world)
 
 
 # What somebody going from one point to the other would walk into, or "". They stop [param short]
