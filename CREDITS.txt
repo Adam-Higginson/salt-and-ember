@@ -134,6 +134,12 @@ insects, far birds, air, clearing tone, branch, twig, creak, owl, moth, leaf) wa
 generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept
 out of the public repository and licensed through the ElevenLabs account.
 
+The island's owls, echo wren and fishing gulls (assets/third_party/elevenlabs/island_life/)
+were generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, on 31 December 2026
+and 1 January 2027, under a commercial licence. Not CC0: kept out of the public repository.
+The owl and the echo wren were generated with Tripo Studio from our own paintings, then
+rigged and animated for Salt and Ember.
+
 
 TERRAIN
 Terrain3D 1.1.0 by Cory Petkovsek, Roope Palmroos and contributors

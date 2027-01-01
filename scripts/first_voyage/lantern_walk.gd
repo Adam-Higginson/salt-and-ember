@@ -761,9 +761,18 @@ func _local_action() -> String:
 	return ""
 
 
+# Right at a seat, sitting down comes before Clem beside it.
+func _may_sit() -> bool:
+	return _ready_to_play and not _busy and not viewing and not notes.page.visible \
+			and not talk.is_active() and not wood.active() and not _aboard() \
+			and not _seat_action().is_empty()
+
+
 func _action() -> String:
 	if _aboard():
 		return _boat_action()
+	if _may_sit():
+		return _seat_action()
 	var action := _local_action()
 	if action.is_empty() and stage >= Stage.BEACH and not _busy:
 		action = super()
@@ -775,6 +784,9 @@ func _action() -> String:
 
 func _use() -> void:
 	if _busy:
+		return
+	if _may_sit():
+		Sit.at(player).press(player)
 		return
 	if _can_pass():
 		_answer("All right, bridge it is!")

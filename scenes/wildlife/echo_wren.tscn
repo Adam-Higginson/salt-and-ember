@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/life/wild/echo_wren.gd" id="1_animal"]
+[ext_resource type="Script" path="res://scripts/life/wild/wild_voice.gd" id="2_voice"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="3_model"]
+[ext_resource type="Script" path="res://scripts/life/wild/tune.gd" id="4_tune"]
+[ext_resource type="Resource" path="res://data/tunes/bell.tres" id="5_bell"]
+
+[node name="EchoWren" type="Node3D"]
+editor_description = "The echo wren (#1238): it practises any tune in its list that is played near it, and gets it right only in front of you. Turn on Editable Children and drag the markers under Perches onto walls and posts, a few of them within arm's reach of where you would stand. It looks along each marker's -Z."
+script = ExtResource("1_animal")
+nerve = 3.2
+awake_from = 5.5
+awake_to = 19.66
+round_clips = Array[StringName]([&"perch", &"flap", &"bound"])
+is_vertex_painted = true
+turns_head = true
+shade = Color(0.78, 0.91, 1, 1)
+walks = false
+tall = 0.17
+cruise = 5.0
+dip = 0.1
+leaves = &"leave"
+leaves_after = 0.13
+arrives = &"arrive"
+arrives_before = 0.2
+beats = &"flap"
+coasts = &"bound"
+spells = Vector2(0.4, 0.22)
+tunes = Array[ExtResource("4_tune")]([ExtResource("5_bell")])
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("3_model")
+path = "res://assets/third_party/tripo/echo_wren/wren.glb"
+keep_placement = true
+
+[node name="Note" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.15, 0.07)
+volume_db = -8.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/wren_note.ogg"])
+carries = 24.0
+gaps = Vector2(1, 2)
+pitch_spread = 0.0
+minds_hush = false
+
+[node name="Crack" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.15, 0.07)
+volume_db = -8.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/wren_crack.ogg"])
+carries = 24.0
+gaps = Vector2(1, 2)
+pitch_spread = 0.0
+minds_hush = false
+
+[node name="Chirp" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.15, 0.07)
+volume_db = -4.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/wren_chirp_1.ogg", "res://assets/third_party/elevenlabs/island_life/wren_chirp_2.ogg"])
+carries = 18.0
+gaps = Vector2(9, 20)
+
+[node name="Tick" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.15, 0.07)
+volume_db = 0.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/wren_tick.ogg"])
+carries = 14.0
+gaps = Vector2(3, 6)
+minds_hush = false
+
+[node name="Flutter" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.1, 0)
+volume_db = -2.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/wren_flutter.ogg"])
+carries = 9.0
+gaps = Vector2(1, 2)
+minds_hush = false
+
+[node name="Perches" type="Node3D" parent="."]
+
+[node name="Perch1" type="Marker3D" parent="Perches"]
+position = Vector3(0, 0, 0)
+gizmo_extents = 0.3
+
+[node name="Perch2" type="Marker3D" parent="Perches"]
+position = Vector3(1.5, 0, 0.5)
+gizmo_extents = 0.3
+
+[node name="Perch3" type="Marker3D" parent="Perches"]
+position = Vector3(-2, 0.2, -1)
+gizmo_extents = 0.3

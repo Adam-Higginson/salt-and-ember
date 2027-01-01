@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="art"]
 [ext_resource type="Script" path="res://scripts/props/belfry_gulls.gd" id="gulls"]
 [ext_resource type="Script" path="res://scripts/props/bell_tower.gd" id="1_tower"]
+[ext_resource type="Resource" path="res://data/tunes/bell.tres" id="1238_tune"]
 [ext_resource type="Script" path="res://scripts/props/find.gd" id="2_find"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="3_interactable"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/stone.tres" id="4_stone"]
@@ -74,6 +75,7 @@ size = Vector3(3.4, 6.0, 3.0)
 
 [node name="BellTower" type="Node3D"]
 script = ExtResource("1_tower")
+tune = ExtResource("1238_tune")
 recording = "res://assets/third_party/elevenlabs/tower_bell/strike.ogg"
 
 [node name="Sundown" parent="." instance=ExtResource("tower_frame")]

@@ -304,6 +304,7 @@ var _manual: float = 0.0
 
 var _showing: bool = false
 var _show_left: float = 0.0
+var _show_pace: float = SHOW_EASE
 var _show_to: Vector2 = Vector2.ZERO
 # How far past the usual upper limit it may be tilted after that, in degrees.
 var _crane: float = 0.0
@@ -421,7 +422,8 @@ func orbit(yaw_degrees: float, pitch_degrees: float) -> void:
 
 ## Turns the view to [param point] over a moment, tilting up further than usual if it has to:
 ## for something overhead that they'd have no reason to look for. Moving the view takes it back.
-func show_point(point: Vector3) -> void:
+## A lower [param pace] is a calmer turn, and wants longer to arrive: [param seconds].
+func show_point(point: Vector3, pace: float = SHOW_EASE, seconds: float = SHOW_SECONDS) -> void:
 	if _target == null or is_fixed or is_locked():
 		return
 	var to: Vector3 = point - (_target.global_position + Vector3.UP * height)
@@ -430,7 +432,8 @@ func show_point(point: Vector3) -> void:
 	_crane = maxf(tilt - PITCH_MAX_DEGREES, 0.0)
 	_show_to = Vector2(yaw_along(to), deg_to_rad(tilt))
 	_showing = true
-	_show_left = SHOW_SECONDS
+	_show_left = seconds
+	_show_pace = pace
 	shows_made += 1
 	steered_since_shown = false
 
@@ -651,7 +654,7 @@ func _turn_to_shown(delta: float) -> void:
 	var walker: CharacterBody3D = _target as CharacterBody3D
 	var walking: bool = walker != null and walker.velocity.slide(Vector3.UP).length() > 1.0
 	if _showing:
-		var step: float = 1.0 - exp(-SHOW_EASE * delta)
+		var step: float = 1.0 - exp(-_show_pace * delta)
 		yaw = lerp_angle(yaw, _show_to.x, step)
 		pitch = lerp_angle(pitch, _show_to.y, step)
 		# By the clock, not by arriving: they may walk off meanwhile, and a tilt the limit

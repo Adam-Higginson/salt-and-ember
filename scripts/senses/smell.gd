@@ -88,6 +88,9 @@ static func lay(parent: Node, at: Vector3, what: ItemInstance) -> Smell:
 	var smell: Smell = on(pickup, what)
 	smell.lying = true
 	smell.taken.connect(pickup.queue_free)
+	# In your hands, it is nobody else's from that moment.
+	pickup.picked_up.connect(func(_item: ItemInstance) -> void:
+		smell.remove_from_group(GROUP))
 	return smell
 
 

@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/sit.gd" id="1_sit"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="2_reach"]
+
+[sub_resource type="SphereShape3D" id="ReachShape"]
+radius = 1.9
+
+[node name="ListeningSeat" type="Node3D"]
+editor_description = "Somewhere to sit and listen (#1238). Put it on a log or a stone inside a place that has a Hush: everything there settles twice as fast while you sit. You face along -Z, keep the camera, and get up by walking off or with Interact."
+script = ExtResource("1_sit")
+prompt_text = "Sit and listen"
+settle_seconds = 0.8
+looks_freely = true
+closed_by = &""
+
+[node name="Reach" type="Area3D" parent="."]
+script = ExtResource("2_reach")
+
+[node name="Shape" type="CollisionShape3D" parent="Reach"]
+shape = SubResource("ReachShape")
+
+[node name="Seat" type="Marker3D" parent="."]

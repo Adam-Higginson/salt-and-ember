@@ -1,0 +1,22 @@
+# Animal sounds that come from no animal you could find, and why that's all right (#1238).
+# A call you could walk up to must come from a body: use WildVoice under a WildAnimal. These
+# are crowds, or too far off or too high up to meet. A test checks.
+#
+# The scene or script from the project's root, the sound's node, then the reason.
+
+scenes/audio/shrine_wood_sound.tscn  DuskInsects       A whole wood of insects, too small to see.
+scenes/audio/shrine_wood_sound.tscn  FarBirds          Birds deep in the wood, past where you can go.
+scenes/audio/shrine_wood_sound.tscn  MothFlutter       The moths round the lamps are there to see.
+scenes/audio/warm_shore_sound.tscn   Cicadas           Insects all through the trees.
+scenes/audio/warm_shore_sound.tscn   Songbirds         High in the leaves. Small birds stay hidden when they sing.
+scenes/audio/warm_shore_sound.tscn   SoftGulls         The bay's gulls are overhead.
+scenes/audio/warm_shore_sound.tscn   DawnChorus        Every bird on the island at once.
+scenes/audio/warm_shore_sound.tscn   NightCrickets     Crickets everywhere in the grass.
+scenes/audio/warm_shore_sound.tscn   EveningBlackbird  High in the leaves, out of sight.
+scenes/audio/warm_shore_sound.tscn   HarbourGulls      The harbour's gulls are overhead.
+scenes/audio/warm_shore_sound.tscn   RoofBlackbird     Up on a roof you can't reach.
+scenes/audio/warm_shore_sound.tscn   Swifts            Too high and too fast to follow.
+scenes/audio/warm_shore_sound.tscn   Colony            The gulls of Gull's Rest are overhead.
+scenes/audio/warm_shore_sound.tscn   Skylark           It sings so high up that you never see it.
+scenes/audio/warm_shore_sound.tscn   FarGulls          Gulls far below the lookout.
+scripts/first_voyage/days/day_life.gd  _place_crickets  A cricket in the grass is too small to see, and stops as you come near.

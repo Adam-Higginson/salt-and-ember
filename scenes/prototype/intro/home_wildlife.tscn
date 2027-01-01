@@ -1,0 +1,210 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/wildlife/owl.tscn" id="1_owl"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/echo_wren.tscn" id="2_wren"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/listening_seat.tscn" id="3_seat"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/fishing_gulls.tscn" id="4_fishing"]
+[ext_resource type="Script" path="res://scripts/life/storm_shelter.gd" id="5_shelter"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="6_model"]
+
+[sub_resource type="CapsuleShape3D" id="SnagShape"]
+radius = 0.24
+height = 2.1
+
+[node name="Wildlife" type="Node3D"]
+editor_description = "The home island's animals (#1238), each a scene from scenes/wildlife. Open one here and drag the markers under Perches. Kept apart from home_waters.tscn so that both can be worked on at once."
+script = ExtResource("5_shelter")
+
+[node name="Owl" parent="." instance=ExtResource("1_owl")]
+
+[node name="Perch1" parent="Owl/Perches" index="0"]
+position = Vector3(-23.67, 30.28, 59.19)
+rotation = Vector3(0, -0.515, 0)
+
+[node name="Perch2" parent="Owl/Perches" index="1"]
+position = Vector3(-22.6, 26.35, 84.6)
+rotation = Vector3(0, 0.012, 0)
+
+[node name="Perch3" parent="Owl/Perches" index="2"]
+position = Vector3(-12.96, 26.62, 96.42)
+rotation = Vector3(0, 1.172, 0)
+
+[node name="Perch4" type="Marker3D" parent="Owl/Perches"]
+position = Vector3(-9.6, 29.01, 90.2)
+rotation = Vector3(0, 1.742, 0)
+gizmo_extents = 0.3
+
+[node name="Perch5" type="Marker3D" parent="Owl/Perches"]
+position = Vector3(-18.2, 25.03, 89.4)
+rotation = Vector3(0, 1.648, 0)
+gizmo_extents = 0.3
+
+[node name="Perch6" type="Marker3D" parent="Owl/Perches"]
+position = Vector3(-24.5, 27.02, 58.59)
+rotation = Vector3(0, -0.773, 0)
+gizmo_extents = 0.3
+
+[node name="Perch7" type="Marker3D" parent="Owl/Perches"]
+position = Vector3(-27.7, 27.24, 54.51)
+rotation = Vector3(0, -1.495, 0)
+gizmo_extents = 0.3
+
+[node name="Perch8" type="Marker3D" parent="Owl/Perches"]
+position = Vector3(-29.15, 25.7, 52.38)
+rotation = Vector3(0, -1.767, 0)
+gizmo_extents = 0.3
+
+[node name="Perch9" type="Marker3D" parent="Owl/Perches"]
+editor_description = "On the broken trunk beside the listening seat, looking at whoever sits there."
+position = Vector3(-24.945, 25.585, 82.575)
+rotation = Vector3(0, -0.51, 0)
+gizmo_extents = 0.3
+
+[node name="FarOwl" parent="." instance=ExtResource("1_owl")]
+editor_description = "The other owl, which answers from the meadow and the bay. While nobody can see it, it moves to a perch near wherever you are (Keeps Near)."
+first_perch = 1
+keeps_near = Vector2(18, 60)
+
+[node name="Toot" parent="FarOwl" index="1"]
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/scops_2.ogg"])
+
+[node name="Perch1" parent="FarOwl/Perches" index="0"]
+position = Vector3(-9.97, 35.36, 45.59)
+rotation = Vector3(0, 0.488, 0)
+
+[node name="Perch2" parent="FarOwl/Perches" index="1"]
+position = Vector3(-24.17, 25.62, 49.5)
+rotation = Vector3(0, -1.055, 0)
+
+[node name="Perch3" parent="FarOwl/Perches" index="2"]
+position = Vector3(-23.03, 27.09, 51.4)
+rotation = Vector3(0, -0.976, 0)
+
+[node name="Perch4" type="Marker3D" parent="FarOwl/Perches"]
+position = Vector3(-49.95, 15.48, 75.5)
+rotation = Vector3(0, 2.081, 0)
+gizmo_extents = 0.3
+
+[node name="Perch5" type="Marker3D" parent="FarOwl/Perches"]
+position = Vector3(-48.24, 8.94, 83.6)
+rotation = Vector3(0, 1.408, 0)
+gizmo_extents = 0.3
+
+[node name="Perch6" type="Marker3D" parent="FarOwl/Perches"]
+position = Vector3(-57.97, 3.89, 86.83)
+rotation = Vector3(0, 1.132, 0)
+gizmo_extents = 0.3
+
+[node name="EchoWren" parent="." instance=ExtResource("2_wren")]
+
+[node name="Perch1" parent="EchoWren/Perches" index="0"]
+position = Vector3(9.14, 28.87, 41.97)
+rotation = Vector3(0, 1.205, 0)
+
+[node name="Perch2" parent="EchoWren/Perches" index="1"]
+position = Vector3(9.52, 26.73, 44.05)
+rotation = Vector3(0, 1.043, 0)
+
+[node name="Perch3" parent="EchoWren/Perches" index="2"]
+position = Vector3(9.81, 29.86, 49.92)
+rotation = Vector3(0, 0.771, 0)
+
+[node name="Perch4" type="Marker3D" parent="EchoWren/Perches"]
+position = Vector3(11.17, 28.0, 49.16)
+rotation = Vector3(0, 0.787, 0)
+gizmo_extents = 0.3
+
+[node name="Perch5" type="Marker3D" parent="EchoWren/Perches"]
+position = Vector3(13.21, 28.02, 46.33)
+rotation = Vector3(0, 1.065, 0)
+gizmo_extents = 0.3
+
+[node name="Perch6" type="Marker3D" parent="EchoWren/Perches"]
+position = Vector3(0.515, 25.05, 40.1)
+rotation = Vector3(0, -2.224, 0)
+gizmo_extents = 0.3
+
+[node name="Perch7" type="Marker3D" parent="EchoWren/Perches"]
+position = Vector3(-0.47, 25.38, 41.94)
+rotation = Vector3(0, -1.595, 0)
+gizmo_extents = 0.3
+
+[node name="Perch8" type="Marker3D" parent="EchoWren/Perches"]
+position = Vector3(-8.5, 29.15, 39.68)
+rotation = Vector3(0, -1.97, 0)
+gizmo_extents = 0.3
+
+[node name="ListeningSeat" parent="." instance=ExtResource("3_seat")]
+position = Vector3(-23.4, 23.52, 80)
+rotation = Vector3(0, 3.05, 0)
+
+[node name="SeatLog" type="Node3D" parent="."]
+editor_description = "The fallen log under the listening seat, out in the clearing where no trunk stands behind you."
+transform = Transform3D(1.3117369e-08, 0, -3.2, 0, 1, 0, 1.1, 0, 3.815962e-08, -22.48, 23.456, 79.77)
+script = ExtResource("6_model")
+path = "res://assets/third_party/tripo/fallen_log/fallen_log.fbx"
+
+[node name="OwlSnag" type="Node3D" parent="."]
+editor_description = "A broken-off trunk for the owl to come to when somebody sits and listens. It stands against the sky from the seat. Move the owl's Perch9 with it."
+transform = Transform3D(0.48800, 0, 0.87284, 0, 1, 0, -0.87284, 0, 0.48800, -24.915, 23.5, 82.705)
+script = ExtResource("6_model")
+path = "res://assets/third_party/quaternius_stylized_nature/ours/old_snag.glb"
+keep_placement = true
+
+[node name="Solid" type="StaticBody3D" parent="OwlSnag"]
+
+[node name="Shape" type="CollisionShape3D" parent="OwlSnag/Solid"]
+shape = SubResource("SnagShape")
+
+[node name="JettyGulls" parent="." instance=ExtResource("4_fishing")]
+position = Vector3(38, 0, -4)
+
+[node name="Water0" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(-10, 0, 2)
+
+[node name="Water1" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(3.5, 0, 1)
+
+[node name="Water2" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(-4, 0, -8)
+
+[node name="Water3" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(10, 0, -6)
+
+[node name="Water4" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(-16, 0, -2)
+
+[node name="Landing0" type="Marker3D" parent="JettyGulls/Landings"]
+position = Vector3(-0.2, 1.1, 11.5)
+
+[node name="BayGulls" parent="." instance=ExtResource("4_fishing")]
+position = Vector3(-75, 0, 88)
+height = 6.0
+call_range = 37.0
+
+[node name="Water0" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-2, 0, -3)
+
+[node name="Water1" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-4, 0, 5)
+
+[node name="Water2" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-1, 0, 12)
+
+[node name="Water3" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-7, 0, -6)
+
+[node name="Water4" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-5, 0, -13)
+
+[node name="Landing0" type="Marker3D" parent="BayGulls/Landings"]
+position = Vector3(7.5, 0.35, 6)
+
+[node name="Landing1" type="Marker3D" parent="BayGulls/Landings"]
+position = Vector3(8, 0.45, 12)
+
+[editable path="Owl"]
+[editable path="FarOwl"]
+[editable path="EchoWren"]
+[editable path="JettyGulls"]
+[editable path="BayGulls"]

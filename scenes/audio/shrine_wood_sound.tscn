@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/sound_bed/zone_loop.gd" id="2_loop"]
 [ext_resource type="Script" path="res://scripts/sound_bed/bed_shot.gd" id="3_shot"]
 [ext_resource type="Script" path="res://scripts/sound_bed/sound_hours.gd" id="4_hours"]
+[ext_resource type="Script" path="res://scripts/senses/hush.gd" id="5_hush"]
 
 [sub_resource type="Curve" id="Hours_FarBirds"]
 _limits = [0.0, 2.0, 0.0, 24.0]
@@ -26,6 +27,9 @@ ducks = {"Bells": 0.0, "BuoyBell": 0.0, "sea": 0.35, "wind": 0.45, "village": 0.
 muffles = {"sea": 1400.0, "village": 1800.0}
 reverb = "wood"
 
+[node name="Hush" type="Node" parent="Wood"]
+script = ExtResource("5_hush")
+
 [node name="WindInLeaves" type="AudioStreamPlayer" parent="Wood"]
 script = ExtResource("2_loop")
 recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_wind.mp3"
@@ -37,6 +41,7 @@ survives_silence = true
 [node name="DuskInsects" type="AudioStreamPlayer" parent="Wood"]
 script = ExtResource("2_loop")
 recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_insects.mp3"
+living = true
 max_db = -20.0
 
 [node name="Hours" type="Node" parent="Wood/DuskInsects"]
@@ -46,6 +51,7 @@ through_the_day = SubResource("Hours_DuskInsects")
 [node name="FarBirds" type="AudioStreamPlayer" parent="Wood"]
 script = ExtResource("2_loop")
 recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_birds_far.mp3"
+living = true
 max_db = -22.0
 
 [node name="Hours" type="Node" parent="Wood/FarBirds"]
@@ -69,20 +75,10 @@ zone = NodePath("..")
 ring = Vector2(5, 16)
 around_listener = true
 
-[node name="Owl" type="Node" parent="Wood" node_paths=PackedStringArray("zone")]
-script = ExtResource("3_shot")
-recordings = Array[String](["res://assets/third_party/elevenlabs/shrine_wood/owl.mp3"])
-min_gap = 40.0
-max_gap = 110.0
-volume_db = -18.0
-lift = 6.0
-zone = NodePath("..")
-ring = Vector2(10, 20)
-around_listener = true
-
 [node name="MothFlutter" type="Node" parent="Wood" node_paths=PackedStringArray("zone")]
 script = ExtResource("3_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/shrine_wood/moth_flutter.mp3"])
+living = true
 min_gap = 25.0
 max_gap = 70.0
 volume_db = -20.0

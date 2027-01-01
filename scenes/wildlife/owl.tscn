@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/life/wild/owl.gd" id="1_animal"]
+[ext_resource type="Script" path="res://scripts/life/wild/wild_voice.gd" id="2_voice"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="3_model"]
+
+[node name="Owl" type="Node3D"]
+editor_description = "The little owl of the wood (#1238). Turn on Editable Children and drag the markers under Perches onto branches: it sits at each one and looks the way the camera would (along -Z). Duplicate a marker for another perch. Nerve is how near you get at a run before it goes. Put two in a place and they answer each other; give each its own recording on Toot."
+script = ExtResource("1_animal")
+nerve = 6.0
+awake_from = 19.66
+awake_to = 4.6
+walks = false
+round_clips = Array[StringName]([&"perch", &"doze", &"flap", &"glide"])
+is_vertex_painted = true
+turns_head = true
+shade = Color(0.68, 0.86, 0.95, 1)
+tall = 0.48
+cruise = 5.5
+dip = 0.16
+leaves = &"takeoff"
+leaves_after = 0.4
+arrives = &"land"
+arrives_before = 0.6
+spells = Vector2(1.32, 0.55)
+
+[node name="Body" type="Node3D" parent="."]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0)
+script = ExtResource("3_model")
+path = "res://assets/third_party/tripo/scops_owl/owl.glb"
+keep_placement = true
+
+[node name="Toot" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.35, 0.11)
+volume_db = -4.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/scops_1.ogg"])
+carries = 120.0
+gaps = Vector2(14, 26)
+pitch_spread = 0.015
+layer = "Owl"
+
+[node name="Chirr" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.35, 0.11)
+volume_db = 0.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/owl_chirr_1.ogg", "res://assets/third_party/elevenlabs/island_life/owl_chirr_2.ogg"])
+carries = 12.0
+gaps = Vector2(6, 10)
+
+[node name="Clack" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.35, 0.11)
+volume_db = 2.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/owl_clack.ogg"])
+carries = 16.0
+gaps = Vector2(6, 10)
+minds_hush = false
+
+[node name="Perches" type="Node3D" parent="."]
+
+[node name="Perch1" type="Marker3D" parent="Perches"]
+position = Vector3(0, 0, 0)
+gizmo_extents = 0.3
+
+[node name="Perch2" type="Marker3D" parent="Perches"]
+position = Vector3(5, 0.5, -3)
+gizmo_extents = 0.3
+
+[node name="Perch3" type="Marker3D" parent="Perches"]
+position = Vector3(-4, 1, -6)
+gizmo_extents = 0.3
