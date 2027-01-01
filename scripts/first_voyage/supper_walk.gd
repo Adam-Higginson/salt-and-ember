@@ -438,14 +438,18 @@ func _play_by_the_water() -> void:
 		clem.face_towards(player.global_position)
 		clem.head.say_now("Bet you can’t get across with dry feet!")
 	elif _bet == 1:
-		if pool._wet:
-			_answer("Wet socks! Did you hear that frog?")
-		elif pool._log:
-			_via_log = true
-		elif player.global_position.distance_to(_bridge_midpoint) < 1.15:
-			_via_bridge = true
-		elif (_via_log or _via_bridge) and p.x * _bank < -3.2 and absf(p.z) < 5.4:
-			_answer("On the slippery bit, too!" if _via_log else "The bridge? Oh, fine. You win.")
+		_crossing_answer(p)
+
+
+func _crossing_answer(p: Vector3) -> void:
+	if pool._wet:
+		_answer("Wet socks! Did you hear that frog?")
+	elif pool._log:
+		_via_log = true
+	elif player.global_position.distance_to(_bridge_midpoint) < 1.15:
+		_via_bridge = true
+	elif (_via_log or _via_bridge) and p.x * _bank < -3.2 and absf(p.z) < 5.4:
+		_answer("On the slippery bit, too!" if _via_log else "The bridge? Oh, fine. You win.")
 
 
 func _at_gate() -> bool:

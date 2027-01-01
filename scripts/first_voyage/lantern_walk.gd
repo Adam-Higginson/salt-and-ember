@@ -50,6 +50,8 @@ var _previous: Camera3D
 var _on_wall: bool = false
 var _hill := PackedVector3Array()
 var _fork: int
+var _downhill: bool = false
+var _line_work := preload("res://scripts/first_voyage/pier_work.gd").new()
 var strand := preload("res://scripts/first_voyage/strand.gd").new()
 var glass_trail := preload("res://scripts/first_voyage/shore_glass.gd").new()
 
@@ -106,6 +108,7 @@ func begin_walk() -> void:
 	if book.campaign:
 		# New voyages start at the rail with the chart already on the wall.
 		# Continue restores its own stage, including unfinished older charts.
+		_downhill = true
 		stage = Stage.BEACH
 		hung = true
 		shoal.settle(true)
@@ -193,7 +196,77 @@ func _afternoon() -> void:
 		days.clock.pause(self)
 
 
+# The twins are already beside the stairhead after the balcony shot.
+func _travel(leg: Leg, path: PackedVector3Array) -> void:
+	if _downhill and leg == Leg.STAIRS and _leg == Leg.RAIL and path.size() > 1:
+		path = path.slice(1)
+	super(leg, path)
+	if _downhill and leg in [Leg.STAIRS, Leg.WOOD] and not hull.is_discovered():
+		_lead_leg(leg)
+
+
+func _lead_leg(leg: Leg) -> void:
+	_walker.lead(player, leg == Leg.WOOD)
+	if leg == Leg.STAIRS:
+		_walker.speed = 2.65
+	elif _stop == 3:
+		_walker.speed = 4.35
+
+
+func _play_by_the_water() -> void:
+	# Once the player commits, run alongside and still notice how they cross.
+	if _downhill and _stop == 3 and _bet == 1 and player.is_on_floor():
+		var bank := pool.to_local(player.global_position)
+		_crossing_answer(bank)
+		if _bet == 1 and bank.x < -3.2 and absf(bank.z) < 5.4:
+			_answer("You cleared it! I owe you one.")
+		return
+	super()
+
+
+func _lead_down(delta: float) -> void:
+	var here := player.global_position
+	if _walker.is_walking:
+		# A shortcut past a bend must not leave Clem waiting on the old path.
+		if _walker.is_leading and here.y + 2.5 < clem.global_position.y:
+			var rest := _walker.remaining()
+			_walker.stop()
+			_walker.walk_via(rest)
+			_walker.speed = 4.0
+		return
+	if hull.is_discovered():
+		_line_work.tend(clem, delta)
+		return
+	if _stop == 0:
+		_stop = 1
+		_travel(Leg.WOOD, _outbound.slice(0, _bank_end))
+	elif _stop in [1, 2]:
+		_stop = 2
+		clem.face_towards(here)
+		var bank := pool.to_local(here)
+		# The dare is optional. The player can take either bank, the log,
+		# the swing, or a shortcut straight down to the beach.
+		if bank.x > 2.45 and here.y > 6.7 and _bet != 2 and _nearest_path(here) < _bank_end + 9:
+			return
+		_stop = 3
+		var route := _outbound.slice(_bank_end, _bank_end + 9 + Coast.STAIR.size())
+		var terrain := world.get_node(^"Island/Terrain") as Terrain3D
+		var land := BayFrame.point(-8.07, 22.34, 1.3)
+		var sand := land + (land - BayFrame.point(-3.85, 17.8, 1.3)).normalized() * 1.6
+		sand.y = GroundSnap.height_at(terrain, sand.x, sand.z)
+		route.append(sand)
+		route.append(land)
+		route.append(_line_work.FEET)
+		_travel(Leg.WOOD, route)
+	else:
+		_stop = 4
+		clem.face_towards(here)
+
+
 func _ramble(delta: float) -> void:
+	if _downhill and not hull.is_repaired():
+		_lead_down(delta)
+		return
 	if stage < Stage.BEACH:
 		if not _at_chart and not _walker.is_walking:
 			_at_chart = true
@@ -286,6 +359,10 @@ func _physics_process(delta: float) -> void:
 			or _presenting or _aboard() or pool.active or wood.active():
 		return
 	var here: Vector3 = player.global_position
+	if _downhill and _leg == Leg.STAIRS and _walker.is_leading and here.y < clem.global_position.y - 3.0:
+		var rest := _walker.remaining()
+		_walker.stop()
+		_walker.walk_via(rest)
 	if stage < Stage.BEACH:
 		if not _within_den(here):
 			if stage == Stage.CHART:
@@ -526,6 +603,10 @@ func _local_action() -> String:
 				return "Ask Clem for a stick" if _beside_clem() else "Pick up a fallen stick"
 			if home.finds.prompt() == "Pick the blackberries":
 				return home.finds.prompt()
+	if _downhill and hull.is_discovered() and not hull.is_repaired() and _beside_clem():
+		var towards := (clem.global_position - here).slide(Vector3.UP).normalized()
+		if not rowing.can_board() or player.facing.dot(towards) > 0.82:
+			return "Talk to Clem"
 	if rowing.can_board() and not world.swimmer.is_under():
 		if not hull.is_discovered():
 			return "Try to launch our boat"
@@ -646,7 +727,7 @@ func _use() -> void:
 			notes.tell("Tess opens the wood gate at supper. Back to the stream for now.")
 		"Check our repair supplies":
 			notes.tell(_lead())
-		"":
+		"Talk to Clem", "":
 			if _beside_clem():
 				if not hull.is_discovered():
 					_say(&"path")
@@ -900,7 +981,13 @@ func _inspect() -> void:
 		return
 	if not hull.is_discovered():
 		_busy = true
-		if clem.global_position.distance_to(player.global_position) > 6:
+		if _downhill:
+			_leg = Leg.WOOD
+			_stop = 4
+			_walker.stop()
+			if clem.global_position.distance_to(_line_work.FEET) > 0.2:
+				_rejoin(_line_work.FEET)
+		elif clem.global_position.distance_to(player.global_position) > 6:
 			_walker.stop()
 			_rejoin(DayRowing.WEST_PIER + Vector3(0.68, 0, 0.49))
 		clem.face_towards(rowing.boat.global_position)
@@ -928,6 +1015,9 @@ func _inspect() -> void:
 			_interest = -1
 		hull._refresh()
 		parts.refresh(kit.fitted)
+		if kit.ready() and _downhill:
+			_downhill = false
+			_line_work.finish()
 		clem.head.say_now("I’ll hold her steady. There!" if not kit.ready() else "She floats!")
 		notes.tell("Fitted the %s." % Repairs.LABELS[index])
 	else:
@@ -988,6 +1078,8 @@ func _evening_goal() -> String:
 		return _course()
 	if rowing.at_island() and player.global_position.distance_to(DayRowing.ISLAND) < 18.0:
 		return "Row home to the village jetty when you’re ready" if _recovered() else "Look for brass by the driftwood"
+	if _downhill and not hull.is_discovered():
+		return "" if rowing.can_board() else _lead()
 	if wood.active():
 		return wood.hint()
 	if wood.nearby() and not lunch.net_taken:
@@ -1141,7 +1233,7 @@ func why_not() -> String:
 
 
 func capture() -> Dictionary:
-	book.sections["stranded"] = {"stage": stage, "hung": hung, "tin": tinderbox,
+	book.sections["stranded"] = {"stage": stage, "downhill": _downhill, "hung": hung, "tin": tinderbox,
 			"shore_stop": strand.next_stop,
 			"pulled": _pulled, "homeward": _homeward,
 			"fire": apiary.record(), "slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
@@ -1149,9 +1241,14 @@ func capture() -> Dictionary:
 
 
 func _load_checkpoint() -> bool:
+	_line_work.finish()
+	_downhill = false
 	if not super():
 		return false
 	var saved: Dictionary = book.section("stranded")
+	_downhill = saved.get("downhill", false) and not hull.is_repaired()
+	if _downhill and _walker.is_walking:
+		_lead_leg(_leg)
 	stage = saved.get("stage", Stage.CHART)
 	_last_landing = Vector3.INF
 	_turn_back = Vector3.INF

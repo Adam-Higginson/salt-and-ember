@@ -6,6 +6,8 @@
 
 The player decides when the story moves on. Time makes the island worth being on at any hour; it never sends anybody to bed, ends a day or takes anything away. A day and a night are 30 real minutes and run on through midnight and dawn, at sea too.
 
+On a new First Voyage, lowering the glass leads to the twins at the rail. The lantern on the white rocks gives them a destination. The chart is already up. Clem waits for the first step, leads down the winding stair and offers a dry-feet bet at the stream. Crossing by bridge, log, swing or another route is optional. Trying the red boat reveals the leak and records the repair page even if the player took a shortcut. Clem stays on the jetty sorting rope and gives hints when asked. The player chooses which fault to tackle first.
+
 ## Time
 
 In the Woodland Bay opening rehearsal, the twins start before lunch.

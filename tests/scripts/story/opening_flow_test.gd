@@ -118,6 +118,14 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	assert_bool(run.shoal.lantern.freeze).is_true()
 	assert_bool(run.shoal.lantern.visible).is_true()
 	assert_bool(run.player.camera_rig.camera.current).is_true()
+	# Wait for the player to set off. Saving on the stair keeps the lead.
+	assert_bool(run.clem.is_visible_in_tree()).is_true()
+	assert_bool(run._walker.is_walking).is_false()
+	var den := run.world.get_node(^"TwinsDen") as Node3D
+	run._place(den.to_global(run.Hut.Den.Nest.ARRIVE))
+	for tick: int in 6:
+		await get_tree().physics_frame
+	assert_bool(run._walker.is_leading).is_true()
 	var slot: int = VoyageSlots.current
 	var pause := run._hud.pause_screen()
 	assert_bool(pause._keeper.save(VoyageSlots.Kind.MANUAL, 1)).is_true()
@@ -161,6 +169,8 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	assert_int(VoyageSlots.current).is_equal(slot)
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
 	assert_float((run.world.get_node(^"SoundBed") as SoundBed).hush).is_zero()
+	assert_bool(run._walker.is_leading).is_true()
+	# Skipping the stream must still let the player discover the leak.
 	run._place(DayRowing.WEST_PIER)
 	for tick: int in 6:
 		await get_tree().physics_frame
@@ -172,6 +182,13 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 			run.talk.press()
 		return run.hull.is_discovered())
 	assert_bool(run.days.pages.written.has(DayPages.REPAIRS)).is_true()
+	var pier := run.clem.global_position
+	assert_float(pier.distance_to(run.player.global_position)).is_less(3.0)
+	run._place(run._outbound[0])
+	for tick: int in 24:
+		await get_tree().physics_frame
+	assert_bool(run._walker.is_walking).is_false()
+	assert_float(run.clem.global_position.distance_to(pier)).is_less(0.2)
 	_flow.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

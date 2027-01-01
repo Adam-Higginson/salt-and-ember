@@ -78,7 +78,8 @@ twin: Oh, my socks! Water’s coming straight back in.
 - Where’s it coming from? -> look
 
 ~ look
-twin: Look along this side with me. I’ll draw what we find.
+twin: Here. A split plank, a leaky seam… and where’s the thing that holds the oar?
+twin: Pick a bit to fix first. I’ll sort the ropes. Give me a shout if you get stuck.
 -> END
 
 ~ timber
@@ -133,7 +134,7 @@ twin: We need a plank from the wreck. Think that crab would follow a herring?
 -> END
 
 ~ return_parts
-twin: Let’s take what we’ve found to the pier. I’ll hold her still while you fit it.
+twin: Try fitting it where the damage is. I’ll hold her steady.
 -> END
 
 ~ balcony
