@@ -80,6 +80,14 @@ var _shell_paints: Array[ShaderMaterial] = []
 var _glass: ShaderMaterial = ShaderMaterial.new()
 
 
+func _enter_tree() -> void:
+	# Start the projectors off before their geometry registers. The clock
+	# turns them on after the inn has dressed its windows and set their layers.
+	if not is_node_ready():
+		for sun: SpotLight3D in low_sun:
+			sun.hide()
+
+
 func _ready() -> void:
 	PaintedProp.dress(self)
 	_calm_the_grain()

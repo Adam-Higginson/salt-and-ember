@@ -299,6 +299,9 @@ func _brook() -> void:
 		return GroundSnap.height_at(_terrain, x, z)
 	water.ground_over = func(x: float, z: float) -> float:
 		return GroundSnap.height_over(_terrain, x, z)
+	# Resolve the painted replacement before registering any of the brook
+	# with the renderer. Hiding live slabs during setup leaves stale light pairs.
+	water.hide()
 	add_child(water)
 	water.build(IslandPath.STONE_MATERIAL)
 	if _pool:
@@ -313,6 +316,7 @@ func _brook() -> void:
 	# These falls are low ones, which get plain slabs. The bay's painted rocks stand there instead.
 	for slabs: Node in water.find_children("WetShale*", "MeshInstance3D", true, false):
 		(slabs as MeshInstance3D).visible = false
+	water.show()
 
 
 func _stair() -> void:
