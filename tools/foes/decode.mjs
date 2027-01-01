@@ -6,6 +6,9 @@ import fs from "node:fs";
 fs.closeSync(fs.openSync("reports/decoder/.gdignore", "a"));
 await decoder.ready;
 for (const name of process.argv.slice(2)) {
+ if (!["bristleback","wickwing","guttergob"].includes(name)) {
+  throw new Error("Expected bristleback, wickwing or guttergob");
+ }
  const dir="assets/third_party/tripo/"+name+"/";
  const buf=fs.readFileSync(dir+"source.glb.bin");
  const len=buf.readUInt32LE(12);

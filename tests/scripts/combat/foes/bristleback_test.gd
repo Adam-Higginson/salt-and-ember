@@ -10,6 +10,24 @@ func _bug(player: Player3D, at: Vector3) -> Bristleback:
 	return bug
 
 
+func test_a_roll_hits_once_from_either_side_of_a_physics_step() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	stand_firm(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	for gap: float in [2.0, 2.05]:
+		var before: int = duellist_of(player).hearts.halves
+		var shell: Bristleback = _bug(player, player.global_position + Vector3.FORWARD * gap)
+		for tick: int in 120:
+			await physics_ticks(runner, 1)
+			if shell.motion == Bristleback.Motion.OPEN:
+				break
+		assert_int(shell.motion).is_equal(Bristleback.Motion.OPEN)
+		assert_int(duellist_of(player).hearts.halves).is_equal(before - 1)
+		shell.queue_free()
+		await physics_ticks(runner, 100)
+
+
 func test_killing_blow_keeps_rolling_but_removes_target_and_hits_each_neighbour_once() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var shell: Bristleback = _bug(player, Vector3(0, 0, -3))

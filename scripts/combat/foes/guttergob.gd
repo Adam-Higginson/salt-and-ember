@@ -22,6 +22,8 @@ var _returning: bool
 var _travel: float
 var _start: Vector3
 var _end: Vector3
+var _hop_yaw: float
+var _hop_turn: float
 var _duration: float
 var _anim: AnimationPlayer
 var _skin: ShaderMaterial
@@ -135,11 +137,11 @@ func _physics_process(delta: float) -> void:
 	_left = maxf(_left - delta, 0.0)
 	match phase:
 		Phase.WATCH:
-			_watch(delta)
+			_watch()
 		Phase.INFLATE:
-			if _left > 0.35:
+			# The mouth can follow a small sidestep. Circling past it beats the shot.
+			if _left > 0.35 and absf(_bearing()) < deg_to_rad(22.0):
 				_aim = hero.global_position + Vector3.UP * 0.85
-				_face(delta)
 			if _left == 0.0:
 				_loaded = true
 				_enter(Phase.RECOIL, 0.6, &"Spit")
@@ -156,6 +158,9 @@ func _physics_process(delta: float) -> void:
 				sound("hop")
 			var flight: float = clampf((t - 0.2) / 0.6, 0.0, 1.0)
 			global_position = _start.lerp(_end, flight) + Vector3.UP * 1.4 * flight * (1.0 - flight)
+			if phase == Phase.HOP:
+				# Blender Hop lifts the toes after compression. Finish the turn before contact.
+				global_rotation.y = _hop_yaw + _hop_turn * smoothstep(0.08, 0.92, flight)
 			if _left == 0.0:
 				if phase == Phase.HAULED:
 					_enter(Phase.STUN, 0.75, &"Flinch")
@@ -170,24 +175,37 @@ func _watch_again() -> void:
 	_enter(Phase.WATCH, 0.0, &"Watch")
 
 
-func _face(delta: float) -> void:
+func _bearing() -> float:
 	var offset: Vector3 = hero.global_position - global_position
-	rotation.y = rotate_toward(rotation.y, atan2(-offset.x, -offset.z), 5.5 * delta)
+	return angle_difference(global_rotation.y, atan2(-offset.x, -offset.z))
 
 
-func _watch(delta: float) -> void:
-	_face(delta)
+func _hop(turn: float) -> void:
+	_hop_yaw = global_rotation.y
+	_hop_turn = clampf(turn, -PI / 2.0, PI / 2.0)
+	_enter(Phase.HOP, 0.6, &"Hop")
+
+
+func _watch() -> void:
 	var distance: float = global_position.distance_to(hero.global_position)
-	if distance > 9.0 or _rest > 0.0 or _pebble != null:
+	if distance > 9.0 or _pebble != null:
 		return
 	_aim = hero.global_position + Vector3.UP * 0.85
 	if not _ray(global_position + MOUTH, _aim).is_empty():
+		return
+	var turn: float = _bearing()
+	if absf(turn) > deg_to_rad(18.0):
+		_start = global_position
+		_end = _start
+		_hop(turn)
+		return
+	if _rest > 0.0:
 		return
 	if distance < 1.8:
 		var retreat: Vector3 = global_position + Duellist.flat_direction(
 				hero.global_position, global_position) * 1.45
 		if retreat.distance_to(home) < 3.0 and _land_at(retreat):
-			_enter(Phase.HOP, 0.6, &"Hop")
+			_hop(turn)
 			_rest = 1.25
 			return
 	if can_attack():
@@ -249,6 +267,7 @@ func _spit() -> void:
 	clay.albedo_color = Color("92836a")
 	clay.emission_enabled = true
 	clay.emission = Color("986322")
+	clay.emission_energy_multiplier = 0.35
 	_pebble.material_override = clay
 	_pebble.top_level = true
 	add_child(_pebble)

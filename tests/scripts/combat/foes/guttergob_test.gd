@@ -98,3 +98,25 @@ func test_an_unanswered_shot_hurts_only_once() -> void:
 	await physics_ticks(runner, 48)
 	assert_int(duellist_of(player).hearts.halves).is_equal(before - 1)
 	assert_object(frog._pebble).is_null()
+
+
+func test_turns_only_in_the_air_and_stays_planted_for_the_shot() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var frog: Guttergob = _frog(player)
+	frog.rotation.y = PI * 0.6
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var yaw: float = frog.global_rotation.y
+	var turned: bool = false
+	for tick: int in 120:
+		await physics_ticks(runner, 1)
+		if not is_equal_approx(yaw, frog.global_rotation.y):
+			assert_float(frog.global_position.y).is_greater(frog.home.y)
+			turned = true
+			yaw = frog.global_rotation.y
+		if frog.phase == Guttergob.Phase.INFLATE:
+			break
+	assert_bool(turned).is_true()
+	assert_int(frog.phase).is_equal(Guttergob.Phase.INFLATE)
+	place_player_3d(runner, Vector3(4, 0, -4))
+	await physics_ticks(runner, 12)
+	assert_float(frog.global_rotation.y).is_equal_approx(yaw, 0.001)

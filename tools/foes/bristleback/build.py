@@ -8,6 +8,7 @@ shell. In the roll only the shell should touch the floor.
 from pathlib import Path
 from math import pi, sin, cos, radians, tau
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 root = Path(__file__).resolve().parents[3]
@@ -44,6 +45,7 @@ def bone(name, xyz, parent='Shell'):
 bone('Axle', (0, 0, .28), None)
 bone('Shell', (0, 0, .28), 'Axle')
 bone('Kelp', (0, 0, .49))
+bone('Fold', (0,0,.24))
 bone('Head', (0, .14, .30))
 bone('Tail', (0, -.14, .30))
 feet = {}
@@ -84,6 +86,39 @@ while near:
         name = min(feet, key=lambda k: abs(feet[k][2]-y) + (feet[k][0]*x < 0))
         owner.update(dict.fromkeys(island, name))
 
+# Use the paint on the original shell to distinguish rigid contacts from kelp
+# and folded legs. UV seams share a position, but may sample different paint.
+texture = next(n.image for n in mesh.active_material.node_tree.nodes if n.type == 'TEX_IMAGE')
+w, h = texture.size
+pixels = np.empty(w*h*4, dtype=np.float32)
+texture.pixels.foreach_get(pixels)
+pixels = pixels.reshape((h,w,4))
+shell = set()
+foliage, orange = set(), set()
+for loop, data in zip(mesh.data.loops, mesh.data.uv_layers.active.data):
+    r, g, b, _ = pixels[int(data.uv.y*h)%h, int(data.uv.x*w)%w]
+    if b > r and b > g*.78:
+        shell.add(loop.vertex_index)
+    if g > b*1.6 and g > r*.48 and point[loop.vertex_index][2] > .29:
+        foliage.add(point[loop.vertex_index])
+    if r > b*1.65 and r > g*1.8 and point[loop.vertex_index][2] < .4:
+        orange.add(point[loop.vertex_index])
+# Soften boundaries to keep the bases of each leaf connected to the crest.
+adj = {p:set() for p in point}
+for edge in mesh.data.edges:
+    a,b = [point[i] for i in edge.vertices]
+    adj[a].add(b)
+    adj[b].add(a)
+def soften(mask):
+    weights = {p:float(p in mask) for p in adj}
+    for _ in range(2):
+        weights = {p:(weights[p]+sum(weights[q] for q in n)/max(len(n),1))*.5
+                   for p,n in adj.items()}
+    return weights
+fronds = soften(foliage)
+claws = soften(orange)
+
+
 contacts = {k: [] for k in feet}
 for v in verts:
     x, y, z = v.co
@@ -92,10 +127,11 @@ for v in verts:
     leg = ease((.195-z)/.08) * ease((abs(x)-.04)/.055)
     if leg > .5:
         contacts[foot].append(v)
-    crest = ease((z-.46)/.085)
-    end = ease((abs(y)-.095)/.15) * (1-crest-leg)
-    for group, weight in [(foot,leg), ('Kelp',crest), ('Head' if y>0 else 'Tail',end),
-                          ('Shell',1-leg-crest-end)]:
+    crest = fronds[point[v.index]] * (1-leg)
+    folded = ease(claws[point[v.index]]*1.4) * (1-crest-leg)
+    end = ease((abs(y)-.095)/.15) * (1-crest-leg-folded)
+    for group, weight in [(foot,leg), ('Fold',folded), ('Kelp',crest), ('Head' if y>0 else 'Tail',end),
+                          ('Shell',1-leg-crest-end-folded)]:
         if weight > 0:
             mesh.vertex_groups[group].add([v.index], weight, 'REPLACE')
 for name, points in contacts.items():
@@ -132,19 +168,21 @@ for clip, frames in [('Idle',100),('Scuttle',14),('Tuck',39),('Roll',18),
         shrink = 1-.95*ease((t-.42)/.58) if clip=='Break' else 1
         key('Axle',(0,0,.09*recoil-.22*(1-shrink)),
             (-a if clip=='Roll' else 0,0,0), (shrink,)*3)
-        key('Shell',(0,.072*curl,bob-.046*brace+.008*curl),
+        key('Shell',(0,.024*curl,bob-.046*brace+.008*curl),
             (.24*recoil-.14*brace,.06*sin(a) if walking else .11*recoil,0),
-            (1-.13*curl,1-.08*curl,1-.10*curl))
+            (1-.13*curl,1+.012*curl,1-.12*curl))
+        key('Fold',(0,0,.045*curl),scale=(1-.58*curl,)*3)
         key('Head',(0,-.076*curl,-.049*curl),rot=(-1.98*curl+.1*recoil+.038*sin(a)*(1-curl),0,0))
         key('Tail',(0,.072*curl,-.045*curl),rot=(1.63*curl-.12*brace,0,0))
-        key('Kelp',(0,0,-.068*curl),rot=(.38*curl+.12*sin(a-.6)*(1-curl)+.3*recoil,0,0))
+        key('Kelp',(0,-.04*curl,-.112*curl),rot=(.32*curl+.12*sin(a-.6)*(1-curl)+.3*recoil,0,0),
+            scale=(1-.39*curl,1-.57*curl,1-.42*curl))
         for name,(s,i,y) in feet.items():
             phase = (t+i*.39+.5*(s==1))%1
             lift = max(0,-sin(tau*phase))**2 if walking else 0
             stride = (.25-phase if phase<.5 else ease((phase-.5)*2)-phase+.25)
-            key(name,(-s*.075*curl, .268*stride if walking else -y*.6*curl,
-                      .046*lift+.21*curl-bob+.046*brace+(.15*s*.06*sin(a) if walking else 0)),
-                (0,s*(1.22*curl-.13*lift),0))
+            key(name,(-s*.105*curl, .268*stride if walking else -y*.6*curl,
+                      .046*lift+.135*curl-bob+.046*brace+(.15*s*.06*sin(a) if walking else 0)),
+                (0,s*(1.22*curl-.13*lift),0), (1-.60*curl,)*3)
     # The folded shell is not perfectly spherical. Measure the actual skin and
     # bake axle travel to follow it instead of rotating above a fixed shadow.
     if clip in ('Roll','Unfold','Tuck'):
@@ -153,7 +191,9 @@ for clip, frames in [('Idle',100),('Scuttle',14),('Tuck',39),('Roll',18),
         for f in range(frames+1):
             scene.frame_set(f)
             skin = mesh.evaluated_get(deps).data
-            heights.append(-min(v.co.z for v in skin.vertices))
+            low = min(v.co.z for v in skin.vertices)
+            contact = min(skin.vertices[i].co.z for i in shell)
+            heights.append(-contact if clip == 'Roll' else -low)
         for f, h in enumerate(heights):
             scene.frame_set(f)
             prev = heights[f-1] if f else (heights[-2] if clip=='Roll' else h)

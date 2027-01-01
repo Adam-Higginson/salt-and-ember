@@ -167,7 +167,9 @@ func _physics_process(delta: float) -> void:
 		Flight.DIVE:
 			var obstacle: KinematicCollision3D = move_and_collide(
 					global_position.move_toward(_goal, 7.6 * delta) - global_position)
-			if obstacle == null and global_position.distance_to(target) < 0.54:
+			var touched: bool = obstacle.get_collider() == hero if obstacle != null \
+					else global_position.distance_to(target) < 0.54
+			if touched:
 				var defender: Duellist = hero.get_node_or_null(^"Duellist") as Duellist
 				if defender != null:
 					defender.receive_hit(1, global_position)

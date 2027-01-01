@@ -33,6 +33,21 @@ func test_a_single_cut_interrupts_the_first_dive_and_releases_both_targets() -> 
 	assert_int(duellist_of(hero).hearts.halves).is_equal(health)
 
 
+func test_an_unopposed_dive_hits_once() -> void:
+	var hero: Player3D = new_player_3d_on_floor()
+	var moth: Wickwing = _moth(hero)
+	var runner: GdUnitSceneRunner = scene_runner(hero.get_parent())
+	var before: int = duellist_of(hero).hearts.halves
+	moth.active = true
+	for tick: int in 210:
+		await physics_ticks(runner, 1)
+		if moth.flight == Wickwing.Flight.RECOVER:
+			break
+	assert_int(moth.flight).is_equal(Wickwing.Flight.RECOVER)
+	await physics_ticks(runner, 12)
+	assert_int(duellist_of(hero).hearts.halves).is_equal(before - 1)
+
+
 func test_hook_pulls_a_high_moth_out_of_flight_before_it_can_attack() -> void:
 	var hero: Player3D = new_player_3d_on_floor()
 	var moth: Wickwing = _moth(hero)

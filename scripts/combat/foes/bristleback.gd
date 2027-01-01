@@ -12,6 +12,7 @@ const SPEED: float = 5.8
 var motion: Motion = Motion.WAIT
 var _time: float = 0.0
 var _flight: Vector3 = Vector3.ZERO
+var _bumped_hero: bool = false
 var _rolled_over: Dictionary[int, bool] = {}
 var _clips: AnimationPlayer
 var _skins: Array[MeshInstance3D] = []
@@ -142,6 +143,10 @@ func _physics_process(delta: float) -> void:
 	_time -= delta
 	var offset: Vector3 = hero.global_position - global_position
 	offset.y = 0.0
+	# A knife combo steps forward. Give the player's boots room between cuts.
+	if motion not in [Motion.ROLL, Motion.BOWL] and offset.length() < 0.72:
+		var away: Vector3 = -offset.normalized() if not offset.is_zero_approx() else hero.facing
+		_move(away * minf(7.0, (0.72 - offset.length()) / delta), delta)
 	match motion:
 		Motion.WAIT, Motion.SCUTTLE:
 			if offset.length() > 7.0 or global_position.distance_to(home) > 8.0:
@@ -164,12 +169,17 @@ func _physics_process(delta: float) -> void:
 				_enter(Motion.ROLL, 0.82, &"Roll")
 				sound("roll")
 		Motion.ROLL, Motion.BOWL:
-			if _time <= 0.0 or not _move(_flight, delta):
+			if _time <= 0.0:
+				_finish_roll()
+				return
+			var moved: bool = _move(_flight, delta)
+			if motion == Motion.ROLL and (_bumped_hero or (moved
+					and global_position.distance_to(hero.global_position) < 0.74)):
+				_contact()
+			elif not moved:
 				_finish_roll()
 			elif motion == Motion.BOWL:
 				_bowl_neighbours()
-			elif offset.length() < 0.74 and absf(hero.global_position.y - global_position.y) < 0.75:
-				_contact()
 		Motion.FLINCH:
 			_move(_flight, delta)
 			_flight = _flight.move_toward(Vector3.ZERO, 22.0 * delta)
@@ -181,23 +191,25 @@ func _physics_process(delta: float) -> void:
 
 
 func _contact() -> void:
-	var duel: Duellist = get_tree().get_first_node_in_group(Duellist.GROUP) as Duellist
+	var duel: Duellist = hero.get_node_or_null(^"Duellist") as Duellist
 	if duel == null or not hero.controls_enabled:
+		_finish_roll()
 		return
 	match duel.receive_hit(1, global_position):
 		Duellist.Hit.PARRIED_PERFECTLY:
 			_bowl(-_flight, 11.0)
-		Duellist.Hit.PARRIED, Duellist.Hit.LANDED:
+		_:
 			_finish_roll()
 
 
 func _move(speed: Vector3, delta: float) -> bool:
+	_bumped_hero = false
 	if speed.is_zero_approx():
 		return false
 	var step: Vector3 = speed * delta
 	var ahead: Vector3 = global_position + step + Vector3.UP * 0.24
 	var probe: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			ahead, ahead + Vector3.DOWN * 0.55, collision_mask, [get_rid()])
+			ahead, ahead + Vector3.DOWN * 0.55, collision_mask, [get_rid(), hero.get_rid()])
 	var floor_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(probe)
 	if floor_hit.is_empty():
 		return false
@@ -205,4 +217,6 @@ func _move(speed: Vector3, delta: float) -> bool:
 		look_at(global_position + speed)
 	var floor_point: Vector3 = floor_hit["position"]
 	step.y = floor_point.y - global_position.y
-	return move_and_collide(step) == null
+	var hit: KinematicCollision3D = move_and_collide(step)
+	_bumped_hero = hit != null and hit.get_collider() == hero
+	return hit == null
