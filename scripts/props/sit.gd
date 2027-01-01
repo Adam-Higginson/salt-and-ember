@@ -53,6 +53,11 @@ const TELLS: float = 4.0
 ## What a seat to listen in turns the view to: this far out from it and this far up, in metres.
 const VIEW_OFF: float = 10.0
 const VIEW_UP: float = 4.0
+## How gently, and for how long, in seconds.
+const VIEW_PACE: float = 2.2
+const VIEW_SECONDS: float = 2.4
+## How long the sitter takes to turn round to it, in seconds.
+const TURNS: float = 0.3
 
 var _player: Player3D = null
 ## The stick has been let go of since you sat down, so that walking up to it isn't walking off.
@@ -196,7 +201,7 @@ func use(player: Player3D) -> void:
 	player.global_position = _seat.global_position
 	player.velocity = Vector3.ZERO
 	# The model turns on its own inside the player, so it is the one to point.
-	player.face_towards(_seat.global_position - _seat.global_basis.z)
+	player.turn_towards(_seat.global_position - _seat.global_basis.z, TURNS)
 	if looks_freely:
 		_let_go = false
 		_look_out(player)
@@ -230,7 +235,7 @@ func stand_up() -> void:
 # Eases the view round to what the seat looks out on. Moving the view takes it back.
 func _look_out(player: Player3D) -> void:
 	player.camera_rig.show_point(_seat.global_position - _seat.global_basis.z * VIEW_OFF
-			+ Vector3.UP * VIEW_UP)
+			+ Vector3.UP * VIEW_UP, VIEW_PACE, VIEW_SECONDS)
 
 
 func _is_closed() -> bool:
