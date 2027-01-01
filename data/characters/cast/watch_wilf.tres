@@ -13,6 +13,7 @@ speech_opening = 0.7
 idle_left_arm = Vector3(24, 3, 18)
 idle_right_arm = Vector3(24, 9, 26)
 idle_turn = Vector2(4, 1)
+sole_depth = 0.033
 whole = "res://assets/third_party/characters/watch_wilf/watch_wilf.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",

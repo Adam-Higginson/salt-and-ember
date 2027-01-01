@@ -8,6 +8,8 @@
 [ext_resource type="Resource" path="res://data/characters/cast/watch_bram.tres" id="cast_bram"]
 [ext_resource type="Resource" path="res://data/people/wilf.tres" id="wilf"]
 [ext_resource type="Resource" path="res://data/characters/cast/watch_wilf.tres" id="cast_wilf"]
+[ext_resource type="PackedScene" path="res://scenes/props/watch/satchel.tscn" id="satchel"]
+[ext_resource type="Script" path="res://scripts/people/work_sounds.gd" id="work"]
 
 [node name="Watch" type="Node3D"]
 editor_description = "The harbour garrison: three people who live in the watch house. In First Voyage the clock moves them (scenes/prototype/first_voyage/days/watch_day.tscn); in the campaign Evening does, by the story. Each one's cast is the cast_ line at the top of this file."
@@ -33,6 +35,13 @@ home_animation = &"Idle"
 home_seconds = Vector2(5, 9)
 coat_colour = Color(0.16, 0.22, 0.38, 1)
 
+[node name="WorkSounds" type="Node3D" parent="Sarr"]
+script = ExtResource("work")
+sounds = Dictionary[StringName, String]({
+&"Write": "res://assets/third_party/elevenlabs/watch/quill.ogg"
+})
+volume_db = -8.0
+
 [node name="Bram" parent="." instance=ExtResource("1_cast")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 11.2, 21.0)
 person = ExtResource("tully")
@@ -54,6 +63,15 @@ home_animation = &"Idle"
 home_seconds = Vector2(5, 9)
 coat_colour = Color(0.3, 0.32, 0.4, 1)
 
+[node name="WorkSounds" type="Node3D" parent="Bram"]
+script = ExtResource("work")
+sounds = Dictionary[StringName, String]({
+&"Write": "res://assets/third_party/elevenlabs/watch/quill.ogg",
+&"Mend_Net_Seated": "res://assets/third_party/elevenlabs/watch/net.ogg",
+&"Sleep": "res://assets/third_party/elevenlabs/watch/snore.ogg"
+})
+volume_db = -8.0
+
 [node name="Wilf" parent="." instance=ExtResource("1_cast")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.0, 11.2, 21.0)
 person = ExtResource("wilf")
@@ -74,6 +92,15 @@ listen_animation = &"Idle"
 home_animation = &"Idle"
 home_seconds = Vector2(5, 9)
 coat_colour = Color(0.22, 0.32, 0.5, 1)
+
+[node name="WorkSounds" type="Node3D" parent="Wilf"]
+script = ExtResource("work")
+sounds = Dictionary[StringName, String]({
+&"Write": "res://assets/third_party/elevenlabs/watch/quill.ogg"
+})
+volume_db = -8.0
+
+[node name="Satchel" parent="Wilf" instance=ExtResource("satchel")]
 
 [node name="Evening" type="Node" parent="."]
 script = ExtResource("2_evening")

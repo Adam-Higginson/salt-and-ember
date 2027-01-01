@@ -11,14 +11,15 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 | Part | State |
 |---|---|
 | Repo, lore, story and art survey | done |
-| Veteran source model (Tripo, HD v3.5, 4K texture) | made; hands, badge and face good |
-| Veteran rig, face, fingers | next |
-| Commander, recruit models | after the veteran's rig is proven |
-| Site trials and watch house | to do |
-| Timetable, relief, meetings | to do |
-| Dialogue and the Returners | to do |
-| Clips | to do |
-| Sounds, docs, tests, reviews, PR | to do |
+| Sarr, Bram, Wilf: Tripo models, rigs, fingers, faces | done; `tools/character/watch/`, sources in each private `watch_*/src/` |
+| Sarr's cap, Wilf's satchel | done (`carried.py`); the cap still needs its carry clip and its peg |
+| Sounds: shutter, flag, quill, net, snore | made (`tools/audio/watch_sounds.py`); `WorkSounds` plays the last three |
+| Site trials | done, see `sites.md` if present, or the PR |
+| Watch house | an agent is building it |
+| Timetable, relief, meetings, talk | first version committed; an agent is finishing it |
+| Clips | an agent is making them (`tools/anim/watch_*.py`) |
+| GDD page, editor guide, art backup | to do |
+| Whole days in play, five reviews, PR | to do |
 
 ## Decisions
 - First Voyage is what New game starts, and has the clock. The Returners' speech is only in the campaign (older saves and rehearsals);
@@ -27,6 +28,10 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 - Vale said the *eleven islands he called at* report dimmer beacons. Keep to that.
 - The inn stands just downhill of site A in First Voyage (x 5.9 to 14.2, z 12.7 to 19.2, top about 7.6 m).
 - The Studio workspace had no unpublished changes on 1 January 2027.
+
+- Bram's person and dialogue id is `tully`, because `data/people/bram.tres` is already the blacksmith.
+- Their `sole_depth` is measured and set in the cast files. The guess from the mesh left them 10 cm off the ground.
+- Keep `.blend` files inside a folder with `.gdignore`: one in the open stops the whole headless import.
 
 ## Evidence
 Kept in the session scratchpad and, for the PR, in comments. Nothing under `reports/` or the private pack is committed.
