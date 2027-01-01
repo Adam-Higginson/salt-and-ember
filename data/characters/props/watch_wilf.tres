@@ -62,13 +62,13 @@ held = Dictionary[StringName, Vector2]({
 script = ExtResource("2_eih7v")
 model = "res://assets/placeholder/watch_props/crate.glb"
 bone = &"RightHand"
-held_at = Transform3D(-0.7135, 0.0279, 0.7001, 0.6989, -0.0433, 0.7139, 0.0502, 0.9987, 0.0114, -0.109, 0.2385, 0.1631)
+held_at = Transform3D(-0.9985, 0.0279, 0.0463, 0.0451, -0.0432, 0.998, 0.0298, 0.9987, 0.0419, -0.1661, 0.125, 0.1688)
 held = Dictionary[StringName, Vector2]({
 &"Carry_Crate": Vector2(-1, 1000000),
 &"Carry_Crate_Down": Vector2(0.855, 1000000),
 &"Carry_Crate_Up": Vector2(-1, 0.99)
 })
-lies_at = Transform3D(-1.0000317, 1.5240163e-05, -0.00016730849, -1.9527972e-05, 1.0000234, 0.0028691776, 0.00017168155, 0.0028632637, -0.99995744, 0.00047296286, 0.18644203, -0.4352077)
+lies_at = Transform3D(-0.9999622, -0.00013543852, -0.00017317443, -0.00018105097, 1.0000192, 0.0028314106, 0.00014479947, 0.0028079338, -0.99994767, 0.00048701465, 0.18633786, -0.43520308)
 lies = Dictionary[StringName, Vector2]({
 &"Carry_Crate_Down": Vector2(-1, 0.855),
 &"Carry_Crate_Up": Vector2(0.99, 1000000)

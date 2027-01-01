@@ -62,13 +62,13 @@ held = Dictionary[StringName, Vector2]({
 script = ExtResource("2_3mgon")
 model = "res://assets/placeholder/watch_props/crate.glb"
 bone = &"RightHand"
-held_at = Transform3D(-0.785, 0.0292, 0.6189, 0.6184, -0.0234, 0.7855, 0.0374, 0.9993, 0.0003, -0.1351, 0.2331, 0.1692)
+held_at = Transform3D(-0.9977, 0.0292, -0.062, -0.0627, -0.0234, 0.9978, 0.0277, 0.9993, 0.0252, -0.1795, 0.1141, 0.1803)
 held = Dictionary[StringName, Vector2]({
 &"Carry_Crate": Vector2(-1, 1000000),
 &"Carry_Crate_Down": Vector2(1.125, 1000000),
 &"Carry_Crate_Up": Vector2(-1, 1.32)
 })
-lies_at = Transform3D(-1.000021, 3.6023557e-05, -0.00059390964, 1.662597e-05, 0.9999999, 0.000989349, 0.00066605397, 0.000998335, -1.0000231, 0.0004003346, 0.18681931, -0.45012265)
+lies_at = Transform3D(-1.0000519, -0.00029275566, -0.00015775807, -0.0002778489, 1.0000004, 0.00021579862, 0.00016433146, 0.00019239634, -1.000042, 0.00064224005, 0.19463223, -0.45003477)
 lies = Dictionary[StringName, Vector2]({
 &"Carry_Crate_Down": Vector2(-1, 1.125),
 &"Carry_Crate_Up": Vector2(1.32, 1000000)
@@ -84,7 +84,7 @@ held = Dictionary[StringName, Vector2]({
 &"Sitting_Eat_Down": Vector2(2.275, 1000000),
 &"Sitting_Eat_Up": Vector2(-1, 0.225)
 })
-lies_at = Transform3D(-0.7833223, 0.35435688, -0.5107539, -0.001372993, 0.8205927, 0.5714813, 0.62163013, 0.44843012, -0.6422357, 0.094033584, 0.8763145, -0.21543112)
+lies_at = Transform3D(-0.7833223, 0.35435688, -0.5107539, -0.001372993, 0.8205927, 0.5714813, 0.62163013, 0.44843012, -0.6422357, 0.094033584, 0.87632823, -0.21543112)
 lies = Dictionary[StringName, Vector2]({
 &"Sitting_Eat_Down": Vector2(-1, 2.275),
 &"Sitting_Eat_Up": Vector2(0.225, 1000000)
@@ -100,7 +100,7 @@ held = Dictionary[StringName, Vector2]({
 &"Sitting_Drink_Down": Vector2(2.5655, 1000000),
 &"Sitting_Drink_Up": Vector2(-1, 0.03)
 })
-lies_at = Transform3D(-0.9939895, 1.0244548e-06, 0.109296665, -0.00010751188, 0.99997497, -0.00042937114, -0.10924128, -0.0005121622, -0.99404895, 0.08762744, 0.7565703, -0.20889887)
+lies_at = Transform3D(-0.9939895, 1.0244548e-06, 0.109296665, -0.00010751188, 0.99997497, -0.00042937114, -0.10924128, -0.0005121622, -0.99404895, 0.08762744, 0.756584, -0.20889887)
 lies = Dictionary[StringName, Vector2]({
 &"Sitting_Drink_Down": Vector2(-1, 2.5655),
 &"Sitting_Drink_Up": Vector2(0.03, 1000000)
@@ -116,7 +116,7 @@ held = Dictionary[StringName, Vector2]({
 &"Write_Down": Vector2(2.386, 1000000),
 &"Write_Up": Vector2(-1, 0.22)
 })
-lies_at = Transform3D(-0.9816113, 0.1810225, 0.061372545, 0.19111845, 0.9298325, 0.3143096, -0.00017821044, 0.3202328, -0.9472956, 0.19973207, 0.85868984, -0.41661736)
+lies_at = Transform3D(-0.9816113, 0.1810225, 0.061372545, 0.19111845, 0.9298325, 0.3143096, -0.00017821044, 0.3202328, -0.9472956, 0.19973207, 0.85870355, -0.41661736)
 lies = Dictionary[StringName, Vector2]({
 &"Write_Down": Vector2(-1, 2.386),
 &"Write_Up": Vector2(0.22, 1000000)
@@ -132,7 +132,7 @@ held = Dictionary[StringName, Vector2]({
 &"Mend_Net_Seated_Down": Vector2(2.275, 1000000),
 &"Mend_Net_Seated_Up": Vector2(-1, 0.48)
 })
-lies_at = Transform3D(0.3454174, 0.09087452, 0.93405485, 0.51981694, 0.81015915, -0.2710545, -0.7813654, 0.57907104, 0.23259267, 0.032225206, 0.7021297, 0.025736824)
+lies_at = Transform3D(0.3454174, 0.09087452, 0.93405485, 0.51981694, 0.81015915, -0.2710545, -0.7813654, 0.57907104, 0.23259267, 0.032225206, 0.70214343, 0.025736824)
 lies = Dictionary[StringName, Vector2]({
 &"Mend_Net_Seated_Down": Vector2(-1, 2.275),
 &"Mend_Net_Seated_Up": Vector2(0.48, 1000000)

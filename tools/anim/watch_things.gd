@@ -99,7 +99,9 @@ func _go() -> void:
 
 # As Godot writes it, and always with the same id, so that saving a scene doesn't change it.
 func _save(made: WorkPropSet, path: String) -> Error:
-	var id: int = ResourceLoader.get_resource_uid(path)
+	# Read from the file: Godot only knows the ids of files imported since they were written.
+	var head: String = FileAccess.get_file_as_string(path).get_slice("\n", 0)
+	var id: int = ResourceUID.text_to_id(head.get_slice(" uid=\"", 1).get_slice("\"", 0))
 	var error: Error = ResourceSaver.save(made, path)
 	if error == OK:
 		error = ResourceSaver.set_uid(path, id if id != ResourceUID.INVALID_ID else ResourceUID.create_id())
