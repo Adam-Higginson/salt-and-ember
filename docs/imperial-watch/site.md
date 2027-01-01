@@ -42,3 +42,8 @@ and still leaves the promise its horizon, both ships and the quay's lamp.
   indoors. They make a small wood below the west wall, out of both of the promise's shots.
 
 No home and no story camera moves.
+
+## The cabin and the bunk room (1 January 2027)
+
+Adam asked for separate rooms and approved a drawing. Sarr's cabin is added on the house's west end, and a wall inside makes
+the bunk room. The small wood and Sarr's washing line stand about 3 m further west for it. The deck, the door, the flag and the twins' promise are as they were.

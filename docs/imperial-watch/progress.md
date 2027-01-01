@@ -21,7 +21,8 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 | GDD page | done |
 | Editor guide, merging `main` in | done |
 | Art backup | to do |
-| Whole days in play | done once; again after the last changes |
+| Whole days in play | done again with the new rooms: three reliefs and seven meetings, all whole; also at the balcony opening's 7.5 times speed |
+| Speed, with the new rooms | measured at 1920x1080, house and people shown or hidden: about 0.3 ms of graphics time at most, under 1 ms of processor time, 150 to 650 draw calls |
 | Reviews, round 1 (design, feel, art, animation) | all four NOT YET. Talk, hours, slate, light, walls, blankets, bed turn: fixed. Clips: being fixed |
 | Separate bedrooms | approved by Adam and built, 1 January 2027: Sarr's cabin added on, Bram and Wilf's bunk room walled off, a passage (`scripts/props/narrow_way.gd`); the animation and art reviews need asking again |
 | Reviews, round 2, then code; PR | to do, once the rooms are settled |
