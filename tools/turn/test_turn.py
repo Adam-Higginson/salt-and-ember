@@ -102,5 +102,33 @@ class TurnTest(unittest.TestCase):
             self.assertEqual(turn.main(["--", sys.executable, "-c", "raise SystemExit(7)"]), 7)
 
 
+    def test_what_it_runs_never_asks_for_another_turn(self):
+        # run_tests.sh starts itself again through here: without this, and with
+        # TURN=0, it would go round for ever.
+        ask = "import os; raise SystemExit(0 if os.environ.get('TURN_HELD') else 1)"
+        with mock.patch.dict(os.environ, {"TURN": "0"}):
+            self.assertEqual(turn.main(["--", sys.executable, "-c", ask]), 0)
+
+    @unittest.skipUnless(os.name == "nt", "the grouping is Windows only")
+    def test_stopping_it_stops_the_job_too(self):
+        beat = os.path.join(self.where, "beat")
+        job = ("import sys, time\nwhile True:\n    open(sys.argv[1], 'a').write('.')\n"
+               "    time.sleep(0.05)")
+        wrapper = subprocess.Popen([sys.executable, os.path.join(HERE, "turn.py"), "--",
+                                    sys.executable, "-c", job, beat],
+                                   env=dict(os.environ, TURN="0"))
+        self.addCleanup(wrapper.wait)
+        self.addCleanup(wrapper.kill)
+        until = time.monotonic() + 20
+        while not os.path.exists(beat) and time.monotonic() < until:
+            time.sleep(0.05)
+        wrapper.kill()
+        wrapper.wait()
+        time.sleep(0.5)
+        size = os.path.getsize(beat)
+        time.sleep(0.5)
+        self.assertEqual(os.path.getsize(beat), size)
+
+
 if __name__ == "__main__":
     unittest.main()

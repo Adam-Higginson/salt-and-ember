@@ -330,6 +330,7 @@ class ImportMainTest(unittest.TestCase):
             with open(path, "w") as wrote:
                 wrote.write(text)
         os.utime(picture, (1, 1))
+        art._note_settings(folder)
         return picture, os.path.join(cache, name + ".ctex")
 
     def _run(self, folder, why=""):
@@ -338,9 +339,8 @@ class ImportMainTest(unittest.TestCase):
         with mock.patch.object(art, "main_checkout", return_value=folder), \
                 mock.patch.object(art, "_open_in_godot", return_value=why), \
                 mock.patch.object(art.turn, "waits", return_value=False), \
-                mock.patch.object(art.subprocess, "run") as ran, \
+                mock.patch.object(art.turn, "run", return_value=0) as ran, \
                 contextlib.redirect_stdout(said):
-            ran.return_value.returncode = 0
             art.import_art(argparse.Namespace(main=True))
         return ran.call_count, said.getvalue()
 
@@ -369,6 +369,14 @@ class ImportMainTest(unittest.TestCase):
             picture, converted = self._main(folder)
             os.remove(converted)
             self.assertEqual(self._run(folder)[0], 1)
+
+    def test_changed_settings_are_imported_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            picture, _ = self._main(folder)
+            with open(picture + ".import", "a") as wrote:
+                wrote.write("\n[params]\ncompress/mode=2\n")
+            self.assertEqual(self._run(folder)[0], 1)
+            self.assertEqual(self._run(folder)[0], 0)
 
     def test_it_is_not_imported_while_godot_has_it_open(self):
         with tempfile.TemporaryDirectory() as folder:

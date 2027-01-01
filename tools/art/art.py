@@ -57,6 +57,7 @@ import concurrent.futures
 import csv
 import filecmp
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -75,6 +76,8 @@ INSIDE = os.path.join("assets", "third_party")
 COPY_NOT_LINK = (".import",)
 SKIP = (".git",)
 CACHE = os.path.join(".godot", "imported")
+# The settings each file had when `import --main` last imported it.
+SETTINGS = os.path.join(".godot", "salt_ember_import_settings.json")
 # Smaller files save next to nothing, and Godot's .md5 notes are among them.
 WORTH_SHARING = 16 * 1024
 # The kinds of file in the art that Godot always imports.
@@ -254,13 +257,15 @@ def _all(rule, things):
 
 
 def _made_from(source):
-    """The cache files Godot makes from [source], as its .import record says."""
+    """The cache files Godot makes from [source], and a mark of its settings."""
     with open(source + ".import", encoding="utf-8", errors="replace") as told:
-        return set(re.findall(r'res://\.godot/imported/([^"]+)"', told.read()))
+        record = told.read()
+    return (set(re.findall(r'res://\.godot/imported/([^"]+)"', record)),
+            hashlib.md5(record.encode("utf-8")).hexdigest())
 
 
 def _imports(project):
-    """Every file Godot imports in [project], with the cache files made from it."""
+    """Every file Godot imports in [project], with what _made_from says of it."""
     sources = []
     for folder, folders, names in os.walk(project):
         folders[:] = [name for name in folders if not name.startswith(".")]
@@ -270,13 +275,14 @@ def _imports(project):
         here = set(names)
         # A record whose file has gone is nothing to import.
         sources += [os.path.join(folder, name) for name in names if name + ".import" in here]
-    return [(source, made) for source, made in zip(sources, _all(_made_from, sources)) if made]
+    return [(source, made, mark)
+            for source, (made, mark) in zip(sources, _all(_made_from, sources)) if made]
 
 
 def _never_imported(theirs):
     """How many files here the cache in [theirs] has nothing for."""
     had = set(os.listdir(theirs))
-    return sum(not made <= had for _, made in _imports(PROJECT))
+    return sum(not made <= had for _, made, _ in _imports(PROJECT))
 
 
 def _changed_since(source, project, had):
@@ -316,10 +322,30 @@ def _to_import(project):
         new += sum(name.lower().endswith(IMPORTED) and name + ".import" not in names
                    for name in names)
     found = _imports(project)
-    lacking = sum(not made <= had for _, made in found)
+    lacking = sum(not made <= had for _, made, _ in found)
     if new or lacking:
         return new + lacking
+    # Changed settings leave the source and the old cache files as they were.
+    then = _settings_then(project)
+    other = sum(then.get(os.path.relpath(source, project)) != mark for source, _, mark in found)
+    if other:
+        return other
     return sum(_all(lambda one: _changed_since(one[0], project, had), found))
+
+
+def _settings_then(project):
+    try:
+        with open(os.path.join(project, SETTINGS), encoding="utf-8") as told:
+            return json.load(told)
+    except (OSError, ValueError):
+        return {}
+
+
+def _note_settings(project):
+    """Remembers the settings everything has now, as just imported."""
+    now = {os.path.relpath(source, project): mark for source, _, mark in _imports(project)}
+    with open(os.path.join(project, SETTINGS), "w", encoding="utf-8") as tell:
+        json.dump(now, tell)
 
 
 def import_art(args):
@@ -341,7 +367,9 @@ def import_art(args):
             if why:
                 print("NOT IMPORTED: in the main checkout, %s. Close it and try again" % why)
                 return 1
-        code = subprocess.run([GODOT, "--headless", "--path", project, "--import"]).returncode
+        code = turn.run([GODOT, "--headless", "--path", project, "--import"])
+        if args.main and code == 0:
+            _note_settings(project)
     if args.main and code == 0:
         # Godot can end happily without having imported everything.
         left = _to_import(project)

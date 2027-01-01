@@ -12,7 +12,8 @@ one core, and doesn't wait.
 Waiting can outlast the time limit on a command: run it in the background.
 
 The turn is a lock the system drops when this process ends, however it ends,
-so a crash never leaves the others waiting. TURN=0 goes straight ahead, and so
+so a crash never leaves the others waiting. The job stops with it, so a
+cancelled one doesn't carry on beside the next. TURN=0 goes straight ahead, and so
 does CI, where each machine has one job. After PATIENCE it goes ahead anyway.
 """
 import contextlib
@@ -114,6 +115,30 @@ def take(what, patience=PATIENCE, where=None):
             del os.environ[HELD]
 
 
+def run(command):
+    """Runs the command, and stops it if this process is stopped. Its exit code."""
+    around = dict(os.environ)
+    # Whatever it starts must not ask for a turn again, even when none was taken.
+    around[HELD] = "1"
+    if os.name != "nt":
+        return subprocess.run(command, env=around).returncode
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "quiet"))
+    import godot as quiet
+    windows = quiet._Windows()
+    # Windows stops everything in the group once nobody holds it: that is us.
+    group = windows.job()
+    job = subprocess.Popen(command, env=around)
+    try:
+        if not windows.kernel.AssignProcessToJobObject(group, int(job._handle)):
+            _say("if this is stopped, the job may carry on without it")
+        return job.wait()
+    except BaseException:
+        windows.stop(group)
+        raise
+    finally:
+        windows.kernel.CloseHandle(group)
+
+
 def words(command):
     """The command that runs this one in its turn, for subprocess.run."""
     return [sys.executable, os.path.abspath(__file__), "--"] + list(command)
@@ -144,7 +169,7 @@ def main(asked):
     command = asked[1:]
     with take(_name(command)):
         try:
-            return subprocess.run(command).returncode
+            return run(command)
         except FileNotFoundError:
             _say("there is no %s" % command[0])
             return 127

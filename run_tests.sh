@@ -115,7 +115,7 @@ fi
 
 # ---- Several copies use most of the computer, so they wait their turn behind
 # any other big run or import on it (tools/turn/turn.py; TURN=0 doesn't wait).
-if [ "$list" = 0 ] && [ "${JOBS:-}" != 1 ] && [ -z "${TURN_HELD:-}${CI:-}" ] \
+if [ "$list" = 0 ] && [ "${JOBS:-}" != 1 ] && [ "${TURN:-}" != 0 ] && [ -z "${TURN_HELD:-}${CI:-}" ] \
         && command -v py cygpath > /dev/null; then
     # The full path: Windows has a bash of its own that can't run this.
     exec py tools/turn/turn.py -- "$(cygpath -w "$BASH")" ./run_tests.sh "${asked[@]}"
