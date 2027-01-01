@@ -29,6 +29,26 @@ func test_every_order_survives_a_reload_after_each_fit() -> void:
 			assert_int(hull.repairs.loose).is_zero()
 
 
+func test_survey_keeps_early_salvage_and_only_ticks_fitted_parts_after_reload() -> void:
+	var kit := Repairs.new()
+	assert_bool(kit.gather(&"wax")).is_true()
+	kit.survey()
+	var initial := kit.checklist()
+	for step: QuestNote.Step in initial.steps:
+		assert_bool(step.done).is_false()
+	assert_bool(kit.fit(1)).is_true()
+	var restored := Repairs.new()
+	restored.restore(kit.snapshot())
+	var progress := restored.checklist()
+	assert_bool(initial.is_same(progress)).is_true()
+	for i: int in Repairs.PARTS.size():
+		assert_bool(progress.steps[i].done).is_equal(i == 1)
+		if i != 1:
+			assert_bool(restored.gather(Repairs.PARTS[i])).is_true()
+			assert_bool(restored.fit(i)).is_true()
+	assert_bool(restored.ready()).is_true()
+
+
 func test_seen_does_not_spend_or_invent_a_part() -> void:
 	var kit := Repairs.new()
 	assert_bool(kit.inspect(1)).is_true()

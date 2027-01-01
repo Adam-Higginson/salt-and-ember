@@ -652,7 +652,7 @@ func _local_action() -> String:
 		var bit: int = 1 << _slot
 		if hull.repairs.seen & hull.repairs.loose & bit:
 			return "Fit the %s" % Repairs.LABELS[_slot]
-		return "Inspect the boat with Clem"
+		return "Ask Clem about repairs" if _downhill else "Inspect the boat with Clem"
 	if hull.is_repaired() and rowing.can_recall():
 		return "Call the boat over"
 	if rowing.at_island() and _beside_clem():
@@ -1010,6 +1010,14 @@ func _arrive() -> void:
 	_rejoin(player.global_position + Vector3.RIGHT * 0.85)
 
 
+func _start_repairs() -> void:
+	var kit := hull.repairs
+	kit.survey()
+	if kit.loose and not (kit.loose & (1 << _slot)):
+		_next_fault(_slot)
+	notes.checklist = kit.checklist()
+
+
 func _first_push() -> void:
 	_return_camera = get_viewport().get_camera_3d()
 	player.camera_rig.set_process_unhandled_input(false)
@@ -1029,6 +1037,7 @@ func _first_push() -> void:
 	await _inspection.words.ended
 	days.clock.resume(_inspection)
 	hull.discover()
+	_start_repairs()
 	_inspection.finish()
 	_inspection = null
 	safe = Vector3(-68.13, 1.3, 69.85)
@@ -1084,7 +1093,7 @@ func _inspect() -> void:
 	if not (kit.seen & kit.loose & (1 << index)):
 		_busy = true
 		_look_in()
-		index = await _say(&"inspect")
+		index = await _say(&"repair_help" if _downhill else &"inspect")
 		_busy = false
 		if index < 0 or index >= Repairs.PARTS.size():
 			return
@@ -1096,6 +1105,8 @@ func _inspect() -> void:
 			_interest = -1
 		hull._refresh()
 		parts.refresh(kit.fitted)
+		if _downhill:
+			notes.checklist = null if kit.ready() else kit.checklist()
 		if kit.ready() and _downhill:
 			_downhill = false
 			_line_work.finish()
@@ -1194,6 +1205,8 @@ func _evening_goal() -> String:
 		return lunch.fishing_goal()
 	if rowing.can_board():
 		return "" if not hull.is_repaired() else "She floats!"
+	if _downhill and book.campaign and _interest < 0 and not hull.repairs.loose:
+		return ""
 	return _lead()
 
 
@@ -1344,6 +1357,9 @@ func _load_checkpoint() -> bool:
 	_interest = clampi(_interest, -1, 2)
 	_slot = saved.get("slot", 0)
 	_slot = clampi(_slot, 0, 2)
+	notes.checklist = null
+	if _downhill and hull.is_discovered():
+		_start_repairs()
 	_ashore = saved.get("ashore", false)
 	_pulled = saved.get("pulled", book.rowed)
 	_homeward = saved.get("homeward", false)

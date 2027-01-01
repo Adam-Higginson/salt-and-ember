@@ -101,6 +101,13 @@ twin: Gran used to make stock before a long dive. Her recipe’s in the den.
 twin: Dry socks! Ready when you are.
 -> END
 
+~ repair_help
+twin: Which bit are you stuck on?
+- The split plank. -> END
+- The leaking seam. -> END
+- The broken rowlock. -> END
+- I’ll have another look around. -> END
+
 ~ inspect
 twin: I’ll hold her steady. Where shall we look?
 - The split plank. -> END
@@ -151,9 +158,9 @@ twin: There. Right between the boards.
 @wait 19.6
 twin: That plank’s split, too. And the rowlock’s broken.
 @wait 23.3
-twin: Pick a bit to fix. I’ll sort the ropes.
+twin: I’ll sort the ropes. Reckon you can find us a good plank?
 @wait 26.0
-twin: Give me a shout if you get stuck.
+twin: There’s wood down by the wreck. Mind that crab, though.
 @wait 28.0
 -> END
 

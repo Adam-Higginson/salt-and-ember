@@ -41,7 +41,7 @@ const WORDS: Dictionary[StringName, String] = {
 	TIDEGLASS: "Tideglass\n\nGreen as a bottle, with\na wave round its middle.\nI walked right into one!\nWorth a coin each.",
 	CHART: "Just us two\n\nClem saved a corner of\nthe chart for my gulls.\nDown the oak stairs,\ninside our den.",
 	ROCKS: "Gull’s Rest\n\nThe waves left a brass\nlantern on the rocks.\nJust right for our hook!\nFollow the stream to\nour red boat.",
-	REPAIRS: "Our red boat\n\nThe water came straight\nback in. Check the boards,\nthe seam and the fork\nthat holds the oar.",
+	REPAIRS: "Our red boat\n\nReplace the split plank.\nSeal the leaking seam.\nReplace the rowlock.\n\nWood by the wreck.\nMind the crab!",
 	&"salvage": "A split plank\n\nGood wood at the wreck.\nThe crab likes fish.\nOur net’s by the shrine.",
 	&"comb": "A leaking seam\n\nBeeswax will seal it.\nLook in the meadow\nbehind the crabs.",
 	&"fork": "The broken rowlock\n\nSpare in the sunken chest.\nFollow the striped fish.\nGran’s stock gives us\nlonger underwater.",

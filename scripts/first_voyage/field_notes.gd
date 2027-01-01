@@ -14,6 +14,9 @@ var stock_unread: bool = false
 var objective: Label
 var _slip: ObjectiveSlip
 var _last_goal: String = ""
+## Local instructions temporarily take the place of a longer job.
+var checklist: QuestNote
+var _shown_list: QuestNote
 var prompt: Label
 ## Somebody is speaking: the hints keep out of the way and come back afterwards.
 var talking: bool = false
@@ -149,14 +152,17 @@ func _process(delta: float) -> void:
 	var exploring := not page.visible and lens == null and not talking
 	objective.visible = _slip == null and exploring
 	if _slip != null:
-		if _last_goal != objective.text:
+		var current := checklist if objective.text.is_empty() else null
+		if _last_goal != objective.text or current != _shown_list:
+			var finished := _shown_list != null and checklist == null
+			_shown_list = current
 			_last_goal = objective.text
-			var next: QuestNote
+			var next := current
 			if not _last_goal.is_empty():
 				next = QuestNote.new(&"first_voyage", &"journey", "First voyage",
 						[QuestNote.Step.new(_last_goal)])
-			_slip.show_note(next)
-		_slip.step(visible and exploring and not _last_goal.is_empty(), delta)
+			_slip.show_note(next, finished)
+		_slip.step(visible and exploring and (current != null or not _last_goal.is_empty()), delta)
 	prompt.visible = not page.visible and not talking
 	_turning.text = "%s%s%s" % ["◂   " if _open > 0 else "", _when,
 			"   ▸" if _open < _pages.size() - 1 else ""]

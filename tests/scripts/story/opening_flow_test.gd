@@ -204,6 +204,11 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	assert_bool(run.player.camera_rig.camera.current).is_true()
 	assert_bool(run.clem.visible and run.player.visible).is_true()
 	assert_bool(run.days.pages.written.has(DayPages.REPAIRS)).is_true()
+	# Even skipping the film identifies every fault. No further inspection
+	# should be needed to fit parts brought back to the jetty.
+	assert_object(run.notes.checklist).is_not_null()
+	for fault: int in run.hull.repairs.PARTS.size():
+		assert_bool((run.hull.repairs.seen & (1 << fault)) != 0).is_true()
 	var pier := run.clem.global_position
 	assert_float(pier.distance_to(run.player.global_position)).is_less(3.0)
 	run._place(run._outbound[0])
