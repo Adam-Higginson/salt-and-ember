@@ -87,7 +87,7 @@ func _go() -> void:
 			for ending: String in ["_Down", "", "_Up"]:
 				still.lies[StringName(job + ending)] = Vector2(-1.0, LATER)
 			made.things.append(still)
-		print(who, " saved ", ResourceSaver.save(made, OUT % who))
+		print(who, " saved ", _save(made, OUT % who))
 		heights[who] = await _lying(person)
 		person.queue_free()
 		await get_tree().process_frame
@@ -95,6 +95,24 @@ func _go() -> void:
 	file.store_string(JSON.stringify(heights))
 	file.close()
 	get_tree().quit()
+
+
+# As Godot writes it, and always with the same id, so that saving a scene doesn't change it.
+func _save(made: WorkPropSet, path: String) -> Error:
+	var id: int = ResourceLoader.get_resource_uid(path)
+	var error: Error = ResourceSaver.save(made, path)
+	if error == OK:
+		error = ResourceSaver.set_uid(path, id if id != ResourceUID.INVALID_ID else ResourceUID.create_id())
+	# Only the editor writes the scripts' own ids.
+	var text: String = FileAccess.get_file_as_string(path)
+	for script: Script in [made.get_script(), made.things[0].get_script()] as Array[Script]:
+		var of: String = ResourceUID.id_to_text(ResourceLoader.get_resource_uid(script.resource_path))
+		text = text.replace('type="Script" path="%s"' % script.resource_path,
+				'type="Script" uid="%s" path="%s"' % [of, script.resource_path])
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	return error
 
 
 func _is_pocketed(model: String) -> bool:
