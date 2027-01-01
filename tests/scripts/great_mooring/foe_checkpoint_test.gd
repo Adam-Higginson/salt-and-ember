@@ -72,4 +72,16 @@ func test_fresh_spitter_preview_can_return_bubbles_with_the_pan() -> void:
 	await open("guttergob")
 	var fighter: Duellist = duellist_of(player)
 	assert_bool(fighter.has_pan()).is_true()
+	var before: int = fighter.hearts.halves
+	var pack: FoePack = trial._encounters._packs["spitter"]
+	var frog: Guttergob = pack.get_child(0) as Guttergob
+	for tick: int in 210:
+		await physics_ticks(runner, 1)
+		if not frog._bubbles.is_empty():
+			var lead: Vector3 = frog._bubbles[0].global_position
+			if lead.distance_to(player.global_position + Vector3.UP) < 1.24:
+				break
 	assert_bool(fighter.raise_pan()).is_true()
+	await physics_ticks(runner, 60)
+	assert_bool(trial.done("spitter")).is_true()
+	assert_int(fighter.hearts.halves).is_equal(before)

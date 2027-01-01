@@ -8,7 +8,7 @@ enum Phase { WATCH, INFLATE, RECOIL, HOP, TETHER, HAULED, STUN }
 const BODY: String = "res://assets/third_party/tripo/guttergob/rigged.glb"
 const SKIN: Shader = preload("res://shaders/foes/guttergob.gdshader")
 const BUBBLE: Shader = preload("res://shaders/foes/spit_bubble.gdshader")
-const SPREAD: Array[float] = [0.0, -5.5, 5.5]
+const SPREAD: Array[float] = [0.0, -8.0, 8.0]
 const SPIT_SPEED: float = 7.2
 const MOUTH: Vector3 = Vector3.UP * 0.51
 
