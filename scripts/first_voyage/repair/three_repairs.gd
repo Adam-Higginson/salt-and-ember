@@ -16,6 +16,21 @@ var fitted: int = 0
 var seen: int = 0
 
 
+## Both twins examined the whole boat during the first push. Older, free
+## inspections still identify one fault at a time.
+func survey() -> void:
+	for i: int in PARTS.size():
+		inspect(i)
+
+
+func checklist() -> QuestNote:
+	var jobs: Array[QuestNote.Step] = []
+	for i: int in FAULTS.size():
+		var action := "Seal" if PARTS[i] == &"wax" else "Replace"
+		jobs.append(QuestNote.Step.new("%s the %s" % [action, FAULTS[i]], (fitted & (1 << i)) != 0))
+	return QuestNote.new(&"first_voyage", &"repairs", "Get our boat seaworthy", jobs)
+
+
 func gather(part: StringName) -> bool:
 	var slot: int = PARTS.find(part)
 	if slot < 0 or (loose | fitted) & (1 << slot):

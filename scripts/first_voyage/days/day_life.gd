@@ -89,7 +89,7 @@ var _flocks: Array[Node3D] = []
 var _bees: Array[Node3D] = []
 var _wind: Dictionary[WindStreaks, float] = {}
 var _by_day: Dictionary[BedShot, Vector2] = {}
-var _shore: ShoreSound
+var _hours: Array[SoundHours] = []
 var _owls: Array[Node] = []
 var _was_dark: float = 0.0
 var _dawn: float = INF
@@ -138,8 +138,8 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 			_bees.append(node as Node3D)
 		elif node is WindStreaks:
 			_wind[node as WindStreaks] = (node as WindStreaks).opacity
-		elif node is ShoreSound:
-			_shore = node as ShoreSound
+		elif node is SoundHours:
+			_hours.append(node as SoundHours)
 	# The trail to the wax is the voyage's own, beside the world and not in it.
 	for line: Node in world.get_parent().find_children("*", "Path3D", true, false):
 		if line is BeeLine:
@@ -147,9 +147,6 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 	for path: NodePath in SOUNDS:
 		var shot: BedShot = world.get_node(path) as BedShot
 		_by_day[shot] = Vector2(shot.min_gap, shot.max_gap)
-	if _shore != null:
-		for shot: BedShot in _shore.day_shots:
-			_by_day[shot] = Vector2(shot.min_gap, shot.max_gap)
 	_hums = (world.get_node(^"AskTheBees") as AskTheBees).hums
 	_place_gulls(world)
 	_place_crickets(world)
@@ -198,8 +195,8 @@ func show_now() -> void:
 		sound.set_process(thin < 1.0)
 		sound.min_gap = _by_day[sound].x * lerpf(1.0, GAPS, thin)
 		sound.max_gap = _by_day[sound].y * lerpf(1.0, GAPS, thin)
-	if _shore != null:
-		_shore.show_daylight(1.0 - thin)
+	for hours: SoundHours in _hours:
+		hours.show_hour(_sky.minute_shown / 60.0)
 	for cricket: BedShot in _crickets:
 		cricket.set_process(night > CRICKETS_FROM)
 		cricket.volume_db = lerpf(CRICKET_DB.x, CRICKET_DB.y, smoothstep(CRICKETS_FROM, 0.8, night))

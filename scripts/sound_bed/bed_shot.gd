@@ -45,6 +45,9 @@ const MIN_GAIN: float = 0.05
 ## A name zones can quieten it by, as well as its node's name.
 @export var layer: String = ""
 
+## How often it sounds against its gaps, for the time of day (see [SoundHours]): 2 is twice as
+## often, and 0 not at all.
+var often: float = 1.0
 ## How many sounds it has played, for tests.
 var played: int = 0
 
@@ -79,8 +82,8 @@ func _process(delta: float) -> void:
 	# A sound already playing follows the zones as the listener moves.
 	if _speaker.playing and is_inside_tree() and not _apply_zones():
 		_speaker.stop()
-	_wait -= delta
-	if _wait > 0.0:
+	_wait -= delta * often
+	if _wait > 0.0 or often <= 0.0:
 		return
 	_wait = next_gap()
 	play_now(_listener())

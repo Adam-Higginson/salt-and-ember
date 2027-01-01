@@ -1,12 +1,12 @@
 extends GameTestSuite
 ## Tests for the home island's warm shore sounds (#256): the waves follow the water's edge, each
-## place has its own sound, and the daylight ones stop for the night. The sound itself isn't tested.
+## place has its own sound, and it all keeps the hours of the day. The sound itself isn't tested.
 
 const SCENE: PackedScene = preload("res://scenes/audio/warm_shore_sound.tscn")
 
 
-func _shore(parent: Node) -> ShoreSound:
-	var shore: ShoreSound = SCENE.instantiate() as ShoreSound
+func _shore(parent: Node) -> Node3D:
+	var shore: Node3D = SCENE.instantiate() as Node3D
 	parent.add_child(shore)
 	return shore
 
@@ -39,7 +39,7 @@ func test_waves_come_from_the_nearest_shore() -> void:
 func test_a_layer_in_another_scene_finds_the_bed() -> void:
 	var bed: SoundBed = auto_free(SoundBed.new())
 	add_child(bed)
-	var shore: ShoreSound = auto_free(_shore(self))
+	var shore: Node3D = auto_free(_shore(self))
 	var waves: BedLoop = shore.get_node(^"GentleWaves") as BedLoop
 	assert_int(waves.sources().size()).is_equal(1)
 
@@ -63,7 +63,7 @@ func test_heard_waves_drift_to_a_new_shore_rather_than_jump() -> void:
 
 
 func test_every_place_has_a_sound_of_its_own() -> void:
-	var shore: ShoreSound = auto_free(_shore(self))
+	var shore: Node3D = auto_free(_shore(self))
 	var places: Array[AmbienceZone] = []
 	for node: Node in shore.get_children():
 		if node is AmbienceZone:
@@ -81,7 +81,7 @@ func test_every_place_has_a_sound_of_its_own() -> void:
 
 
 func test_every_call_can_be_heard_from_inside_its_place() -> void:
-	var shore: ShoreSound = auto_free(_shore(self))
+	var shore: Node3D = auto_free(_shore(self))
 	for node: Node in shore.find_children("*", "", true, false):
 		var shot: BedShot = node as BedShot
 		if shot == null:
@@ -92,16 +92,60 @@ func test_every_call_can_be_heard_from_inside_its_place() -> void:
 				"%s can't be heard." % shot.name).is_greater(0)
 
 
-func test_daylight_sounds_fade_with_the_day() -> void:
-	var shore: ShoreSound = auto_free(_shore(self))
-	assert_int(shore.day_loops.size()).is_greater(0)
-	assert_int(shore.day_shots.size()).is_greater(0)
-	shore.show_daylight(0.0)
-	for loop: ZoneLoop in shore.day_loops:
-		assert_float(loop.gain).is_equal(0.0)
-	shore.show_daylight(1.0)
-	for loop: ZoneLoop in shore.day_loops:
-		assert_float(loop.gain).is_equal(1.0)
+func test_the_island_has_sounds_of_the_day_and_sounds_of_the_night() -> void:
+	var shore: Node3D = auto_free(_shore(self))
+	var only_by_day: int = 0
+	var only_at_night: int = 0
+	for node: Node in shore.find_children("Hours", "", true, false):
+		var hours: SoundHours = node as SoundHours
+		var noon: float = hours.amount_at(12.0)
+		var midnight: float = hours.amount_at(0.0)
+		if noon > 0.0 and is_zero_approx(midnight):
+			only_by_day += 1
+		elif midnight > 0.0 and is_zero_approx(noon):
+			only_at_night += 1
+	assert_int(only_by_day).is_greater(0)
+	assert_int(only_at_night).is_greater(0)
+
+
+func test_no_sound_jumps_at_midnight() -> void:
+	var shore: Node3D = auto_free(_shore(self))
+	for node: Node in shore.find_children("Hours", "", true, false):
+		var hours: SoundHours = node as SoundHours
+		assert_float(hours.amount_at(0.0)).override_failure_message(
+				"%s jumps at midnight." % hours.get_parent().name) \
+				.is_equal_approx(hours.amount_at(24.0), 0.01)
+
+
+func test_every_loop_and_call_that_lives_keeps_hours() -> void:
+	var shore: Node3D = auto_free(_shore(self))
+	for zone: Node in shore.get_children():
+		for sound: Node in zone.get_children():
+			var moored: bool = str(sound.name).begins_with("Boat")
+			if (sound is ZoneLoop or sound is BedShot) and not moored:
+				assert_bool(sound.has_node(^"Hours")).override_failure_message(
+						"%s is the same all day and night." % sound.name).is_true()
+
+
+func test_the_hour_sets_how_loud_a_loop_is_and_how_often_a_call_comes() -> void:
+	var hours: SoundHours = SoundHours.new()
+	hours.through_the_day = Curve.new()
+	hours.through_the_day.max_domain = 24.0
+	hours.through_the_day.max_value = 2.0
+	hours.through_the_day.add_point(Vector2(0, 0), 0, 0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
+	hours.through_the_day.add_point(Vector2(12, 2), 0, 0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
+	var loop: ZoneLoop = auto_free(ZoneLoop.new())
+	loop.add_child(hours)
+	hours.show_hour(3.0)
+	assert_float(loop.gain).is_equal_approx(0.5, 0.05)
+	hours.show_hour(12.0)
+	assert_float(loop.gain).is_equal_approx(1.0, 0.01)
+	var call: BedShot = auto_free(BedShot.new())
+	hours.reparent(call, false)
+	hours.show_hour(12.0)
+	assert_float(call.often).is_equal_approx(2.0, 0.05)
+	hours.show_hour(0.0)
+	assert_float(call.often).is_equal_approx(0.0, 0.01)
 
 
 func test_indoors_muffles_the_sea_and_the_gulls() -> void:
@@ -119,7 +163,7 @@ func test_indoors_muffles_the_sea_and_the_gulls() -> void:
 	add_child(wash)
 	wash.follow(Vector3.ZERO, INF)
 	assert_str(str(wash.bus)).is_equal(str(BedLayers.layer_bus("PebbleWash")))
-	var shore: ShoreSound = auto_free(_shore(self))
+	var shore: Node3D = auto_free(_shore(self))
 	for node: Node in shore.find_children("*Gulls", "", true, false):
 		var gulls: BedShot = node as BedShot
 		if gulls != null:
