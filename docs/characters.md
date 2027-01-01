@@ -296,13 +296,18 @@ sharply on a long stride.
 
 `data/characters/cast/nell_soft.tres` is the same Nell with a face that moves the way real ones do, beside the
 current one and not in place of her. **Try her on:** in the console, `look nell nell_soft`, then load the scene
-again (`look nell` puts the current one back). Her eyes, features, hair, body, clothes and clips are the same.
+again (`look nell` puts the current one back). She has a new grandmother's face, hair, hoops and reading glasses; her
+body, clothes, bones and clips are the same.
 
-- **Her head** is `tools/character/nell_soft/head.py`: ../nell's head with its own looks (`SHAPES`), its own strength
-  of paint (`PAINT`) and its own smile, cheeks and jaw. The top of the file says what real faces do and she copies.
-- **Build her:** `blender -b --factory-startup -P tools/character/nell_soft/part.py -- <folder>` for the head, `hair`
-  and `body` from `tools/character/nell/part.py` into the same folder, then
-  `blender -b --factory-startup -P tools/character/nell_soft/together.py -- <folder> assets/third_party/characters/nell_soft`.
+- **Her head** began as a painting, which Tripo made into one solid head. `tools/character/nell_soft/mould.py` lines our
+  own moving face up with it, presses ours onto its surface, and takes its paint, its hair and its ears. So she has
+  Tripo's likeness with our lids, mouth and looks.
+- **What she is made from** is in the private art, `assets/third_party/tripo/nell_grandma_head/source/`: the painting,
+  Tripo's head, our face before moulding (`face.blend`), the body and the glasses. `sculpt/` holds the scripts that made
+  our face from `tools/character/nell_soft/head.py`.
+- **Build her:** `blender -b --factory-startup -P tools/character/nell_soft/mould.py -- <source> <folder>`, then
+  `blender -b --factory-startup -P tools/character/nell_soft/together.py -- <folder> assets/third_party/characters/nell_soft <source>`,
+  with whole paths, and let Godot import.
 - **Skin:** `gentle_skin` in a `CharacterStyle` names the materials whose light and shade follow the face's real shape,
   with a wide soft edge. Hers is `data/art/styles/nell_soft.tres`. Nobody else's style names any.
 - **Talking:** `speaks_in_vowels` in a cast file rounds the mouth for "oh" and widens it for "ee"
