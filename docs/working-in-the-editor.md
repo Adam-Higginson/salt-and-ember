@@ -766,7 +766,7 @@ set home_fish                    set a flag
 
 - **The credit before the legend (#894)** is `scenes/prototype/intro/credit_stage.tscn`. Select **Clips** and open the clip `credit` to scrub it. The words are the `Words` label, their fade is the one track, and the length of the clip is how long the dark lasts.
 - **The legend that opens the game (#851)** is `scenes/prototype/intro/legend_stage.tscn`. Select **Clips**, open the clip `legend` in the Animation panel and drag the playhead: the pictures move as they do in the game. A caption is a Label (`Words1` to `Words5`), and its fade is that Label's track. Each picture's sound is a block on its own audio track: drop another recording on it to replace it. The storyteller's five lines are the keys on the `View` method track (`tell(1)` to `tell(5)`): drag one to change when he starts. You hear him in the game, not while scrubbing. His recordings are on the players under `View/Voice`, and **Makes Room Db** on `View` is how far the picture's sound drops while he speaks. To change when a picture begins, change **Starts** on `View`, then move its caption's, its sound's and its line's keys to match. How the pictures themselves move is in `scripts/intro/legend.gd`. Scrubbing poses the pieces, so close the scene without saving if you were only looking.
-- **The title's island is cut from home waters (#974).** Move a tree or change the sea in `home_waters.tscn` and the title follows. If you rename a part the title shows, or want a new one seen from there, add its name to the lists at the top of `scripts/intro/title_waters.gd`; a test names any that are missing. After New Game the credit and the legend play from their own two scenes while the island is made, and the film goes on from `~ after_legend` in `opening_cinematic.dlg`: a new cue put before that section plays only when the film is started on its own.
+- **The title's island is cut from home waters (#974).** Move a tree or change the sea in `home_waters.tscn` and the title follows. If you rename a part the title shows, or want a new one seen from there, add its name to the lists at the top of `scripts/intro/title_waters.gd`; a test names any that are missing. After New Game the First Voyage island is made behind the loading screen, and only then do the credit and the legend play, from their own two scenes, with the island resting until the last picture opens onto it (#1216). In the older opening (`legacy_opening`) they still play while its island is made, and the film goes on from `~ after_legend` in `opening_cinematic.dlg`: a new cue put before that section plays only when the film is started on its own.
 - **The storm's island is home's own (#982).** `the_break.tscn` and `storm_break.tscn` hold the same `home_island.tscn` as home waters, so a change to the island shows in both. In the game the storm takes the stream, paths and walls home has already built, but only if every line is exactly the same in both scenes: change one in the storm scene alone and they're all built there as usual, and the dark before the storm is a little longer. How loud the sea is in that dark is `LAYERS` in `scripts/sound_bed/sea_across.gd`.
 - **The player's name:** write `{name}` in any line or reply of a `.dlg` file, bubbles included. It can be up to 12 letters, so leave room, and don't rhyme or pun on it. Before anyone has been named (a beat started on its own) it says Robin. The checker lists a misspelt one. It isn't filled in for `@title` or `@wait_for` (the checker says so), nor in quests or the journal.
 - **Buttons:** never write a button's name in a line. Write its action, as `{button:lock_on}`, and the player sees the button of whatever they are holding (`[LT]`, L2, ZL or Q). The actions are the ones in **Project > Project Settings > Input Map**, plus `back` (Esc or the right-hand button), `aim` (the chain launchers), `walk` and `look`. The checker reports one that doesn't exist. Like `{name}`, it is filled in for lines, replies and `@say` only.
@@ -1126,7 +1126,7 @@ A shop is a file, like a quest: it lists what is for sale. A **counter** in a sc
    **A tin with helpings in it (#908):** on the item, set **Helping** (what is thrown from it) and **Helpings** (how many). Strong bait is the example.
    **How it throws (#1142):** an item with **Throwable** ticked needs a **Throw Weight** (Light, Medium, Heavy) and a **Landing** (Limp, Round, Soft, Leafy, Hard); a test fails without both. To change what a weight or a landing does (wind-up, speed, bounce, roll, air drag) or how the camera's tilt shapes the arc, open `data/throwing.tres` in the Inspector and press F6 on the test beach. A tin throws its **Helping**, so it is the helping's two that count.
 7. **Look for a yellow triangle on the counter.** It names anything the shop trades in that has no place, any good the shop doesn't trade in, and any item with no 3D model.
-8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
+8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 Tideglass to spend. In the real game it comes from the side jobs.
 9. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file or no 3D model, a price under 1, a condition it can't read, or a flag that isn't in the registry. The tests check every counter in every scene.
 
 What has been sold is kept in the flags `shop.<shop>.<item>`, which places stand empty in `shop.<shop>.gaps.<item>`, and what the shop has bought in `shop.<shop>.bought.<item>`, so both are saved with the voyage. A shop you can empty needs a **Stock Count** on every row: with -1 a player could spend coins they need for a quest.
@@ -1135,14 +1135,25 @@ What has been sold is kept in the flags `shop.<shop>.<item>`, which places stand
 
 Drag `scenes/props/home/kite_post.tscn` somewhere open and high, and give it a **Number** no other post has: that is how a saved voyage remembers which one the kite is tied to. The home island's three are under `KitePosts` in `home_waters.tscn`.
 
-### Things to pick and coins to find
+### Things to pick and Tideglass to find
 
 Open `scenes/prototype/intro/home_forage.tscn`. **Bushes** and **Coins** hold what is lying about the home island.
 
 - **Move one:** select it and drag. It sits itself on the ground when the game runs.
 - **Add one:** duplicate it (Ctrl+D), move it, and give it a flag of its own: **Picked Flag** `home_berries_5`, or **Found Flag** `home_coins_5`. Two that share a flag vanish together.
-- **How much:** set **Coins** on a coin find. A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
-- Known limit: a find on a rock, a deck or a step sinks to the ground beneath it, because only the terrain counts as ground. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
+- **How much:** set **Coins** on a find: that many pieces of Tideglass appear, worth one each. Walking into a piece picks it up (#1208). A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
+- **On a rock, a deck or a step:** turn off **On Ground** on a Tideglass find, or it drops to the terrain beneath. Known limit: a bush has no such switch. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
+
+### Things to smash (#1209)
+
+Pots, barrels and crates that a cut of the knife breaks. They're in `scenes/props/breakables/`: three pots (`pot_blue_wave`, `pot_ochre_rope`, `pot_cream_fish`), `barrel` and `crate`.
+
+- **Add one:** drag it into a scene, stand it on the ground and turn it a little, so two side by side don't match.
+- **Put something in it:** under **Inside**, set **Item** to a file from `data/items` and **How Many**. Leave **Item** empty for nothing: most should be empty, or smashing stops being a surprise.
+- **Put money in it:** set **Tideglass**, and a **Found Flag** of its own from `data/story/registry.txt`. It's found once ever. A yellow triangle means the flag is missing.
+- **Keep them off slopes and out of doorways.** What's inside comes down a step to one side of the pot, or where it stood if there's no room.
+
+See "Known limits" for what they don't do yet.
 
 ## Startles
 
@@ -1155,6 +1166,13 @@ People start when you swing the knife near them, throw things past or at them, o
 - **How they move:** their cast file (`data/characters/cast/<name>.tres`) names the four `React_` clips. Change `plain` in the path to `old`, `child` or `burly`.
 - **Turn one person off:** select them in the scene and untick **Reacts** in the Inspector.
 - **Watch a clip on its own:** open `tools/anim/react/react_moves.blend` in Blender; each is an action named for its clip and style.
+
+## Prints and wet clothes
+
+Everyone who walks on sand leaves prints, and everyone who gets in the water comes out wet up to where it reached. Anyone you add does both with nothing to set up.
+
+- **Try it:** F6 on `scenes/prototype/first_voyage/island.tscn`, go down to the twins' beach, and walk and run on the sand. Then wade in and come out again.
+- **Make a floor take prints:** select its collision body, or any parent of it, and in the Inspector choose **Add Metadata**: the name `step_surface`, type String, value `sand`. It sounds like sand too. Ground painted with a texture named Sand already does.
 
 ## Beats
 
@@ -1198,6 +1216,8 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - [Cast](workspace/guide/cast.md) (World, fourth page): look at your characters, compare candidates with the artwork, watch them move, leave notes and approve.
 
 ## Known limits (4 December 2026)
+
+- **Things to smash** are only on the test beach so far, and only the knife breaks them: they can't be lifted, thrown, or pulled by the chain launcher yet. The barrel and crate look the same as the ordinary `barrel.tscn` and `crate.tscn`, which don't break, so don't mix the two in one place. Putting them back after a night's sleep is written (`Breakable.mend_all`), but no bed calls it yet.
 
 - **Starback** requires the private art pack. Preview bypasses range and the wait,
   but works only while freely exploring and outside an existing sighting. It does

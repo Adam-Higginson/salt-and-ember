@@ -536,6 +536,8 @@ var belt: Node3D = null
 ## How soaked this character is by the rain (#747); made in [method _ready],
 ## null in the editor.
 var soaking: Soaking = null
+## The prints they leave in soft ground (#1210).
+var treads: Treads = null
 
 var _animator: AnimationPlayer = null
 ## Whether the character showing is a whole one (Meshy), and its parts.
@@ -687,6 +689,7 @@ func _ready() -> void:
 	add_child(soaking)
 	dressed.connect(func(_shown: bool) -> void: soaking.redress())
 	rigged.connect(soaking.redress)
+	treads = Traces.give_person(self)
 	dress()
 
 
@@ -2302,7 +2305,7 @@ func _hook_whole() -> void:
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
-		mesh_node.set_instance_shader_parameter(&"surface", Vector3(_whole_parts.surface_gloss, 0.0, 0.0))
+		mesh_node.set_instance_shader_parameter(&"surface", Vector4(_whole_parts.surface_gloss, 0.0, 0.0, 0.0))
 		if _whole_parts.two_sided_cloth:
 			mesh_node.set_instance_shader_parameter(&"cloth", 1.0)
 		_push_sun_shadow(mesh_node, _whole_parts.sun_shadow_push)
@@ -4523,6 +4526,32 @@ func footprint(left: bool) -> Vector3:
 	var offset: Vector3 = (point - centre).slide(Vector3.UP).limit_length(0.38)
 	offset.y = -normal.dot(offset) / maxf(0.5, normal.y)
 	return centre + offset
+
+
+## Where one of their feet is now: its origin is under the ankle, and its z runs along the
+## ground towards the ball of the foot, as long as it is that far. The z is zero if their
+## skeleton has no such bones.
+func sole_at(left: bool) -> Transform3D:
+	var none: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO),
+			global_position)
+	if skeleton == null:
+		return none
+	var ankle: int = skeleton.find_bone(_bone("foot_l" if left else "foot_r"))
+	var ball: int = skeleton.find_bone(_bone("ball_l" if left else "ball_r"))
+	if ankle < 0 or ball < 0:
+		return none
+	var from: Vector3 = skeleton.to_global(skeleton.get_bone_global_pose(ankle).origin)
+	var to: Vector3 = skeleton.to_global(skeleton.get_bone_global_pose(ball).origin)
+	# Its whole length, even up on its toes: a foot is no shorter for being tipped.
+	var along: Vector3 = (to - from).slide(Vector3.UP).normalized() * from.distance_to(to)
+	return Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, along), from)
+
+
+## How big the sole of what they have on that foot is: see [method FootSize.sole_of].
+func sole_size(left: bool) -> Rect2:
+	var ankle: int = skeleton.find_bone(_bone("foot_l" if left else "foot_r"))
+	var ball: int = skeleton.find_bone(_bone("ball_l" if left else "ball_r"))
+	return FootSize.sole_of(self, skeleton, ankle, ball) if ankle >= 0 and ball >= 0 else Rect2()
 
 
 ## A shorter, quicker climb and a longer downhill reach. Cross slopes stay neutral.

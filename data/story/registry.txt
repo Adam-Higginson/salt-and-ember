@@ -107,7 +107,7 @@ flag home_spice_crab_told Nell has said something about where the spice came fro
 flag home_crab_nipped The crab on the west beach has nipped you once (#906).
 flag home_string_told Clem owned up that you spent the shopping money on string. Only in voyages from before #862.
 flag home_berries_* A blackberry bush has been picked: home_berries_1.
-flag home_coins_* Some lost coins have been found: home_coins_1.
+flag home_coins_* Some lost Tideglass has been found: all of home_coins_1, or one piece of it, home_coins_1_2.
 flag home_bees_told Nell told us Gran used to say "ask the bees".
 flag home_honey_yellow Tasted the honey with the yellow lid.
 flag home_honey_green Tasted the honey with the green lid, the one like Gran's stew.
@@ -248,6 +248,7 @@ flag cove_arriving The ship is on its way into the cove: the arrival plays on la
 flag cove_arrived The ship has reached the cove.
 flag cove_opened_beach_chest The chest on the cove beach has been opened.
 flag cove_tideglass_* Green Tideglass found in the standalone playtest cove.
+flag cove_smashed_* Tideglass out of a smashed pot on the test beach has been found: all of cove_smashed_hutfish, or one piece of it, cove_smashed_hutfish_1.
 flag home_tideglass_* Green Tideglass pocketed on the twins’ first voyage.
 
 # ---- Families the game builds as it goes ------------------------------------

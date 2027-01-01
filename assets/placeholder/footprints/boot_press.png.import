@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://y8gc5rp7baor"
-path="res://.godot/imported/coin.png-24283d080d8e8748211e2aa6a36bfdce.ctex"
+uid="uid://cime8hlad1bg1"
+path="res://.godot/imported/boot_press.png-81e7990c35606c541f8a122bb5c60adc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/hud/coin.png"
-dest_files=["res://.godot/imported/coin.png-24283d080d8e8748211e2aa6a36bfdce.ctex"]
+source_file="res://assets/placeholder/footprints/boot_press.png"
+dest_files=["res://.godot/imported/boot_press.png-81e7990c35606c541f8a122bb5c60adc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

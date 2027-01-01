@@ -306,9 +306,9 @@ func test_the_purse_is_on_the_counters_screen_and_its_chip_steps_aside() -> void
 	_pockets.earn(4)
 	_counter.visit(_player)
 	assert_bool(chip.visible).is_false()
-	assert_str(_counter.display._purse.text).contains("4 coins")
+	assert_str(_counter.display._purse.text).contains("4 Tideglass")
 	_pockets.earn(3)
-	assert_str(_counter.display._purse.text).contains("7 coins")
+	assert_str(_counter.display._purse.text).contains("7 Tideglass")
 
 	_counter.display.close()
 

@@ -131,6 +131,11 @@ func _offer_resume() -> void:
 	var den := room.get_parent() as Hut.Den
 	glass_trail.build(player, ground, den.nest, pool.to_global(pool._log_point(0.48)))
 	glass_trail.pocketed.connect(_pocket_glass)
+	# What lies about the island is the same glass. The pool hands its own over.
+	for node: Node in world.find_children("*", "Node3D", true, false):
+		var find: LooseCoins = node as LooseCoins
+		if find != null and find.by_touch:
+			find.pocketed.connect(_pocket_glass)
 	apiary.hint.connect(_fire_hint)
 	apiary.harvested.connect(_gather.bind(&"wax"))
 	apiary.gathered.connect(_picked_heather)
@@ -977,7 +982,7 @@ func _evening_goal() -> String:
 	if _aboard():
 		return _course()
 	if rowing.at_island() and player.global_position.distance_to(DayRowing.ISLAND) < 18.0:
-		return "Row home to the village jetty when you’re ready" if _recovered() else "Look for brass by the driftwood"
+		return "Row home to the village jetty when you’re ready" if _recovered() else "Look for Tideglass by the driftwood"
 	if wood.active():
 		return wood.hint()
 	if wood.nearby() and not lunch.net_taken:

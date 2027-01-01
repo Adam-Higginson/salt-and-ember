@@ -26,6 +26,9 @@ const LAYER: int = 1 << 1
 
 ## Disabled interactables can't be focused or used (e.g. a busy stove).
 @export var enabled: bool = true
+## Whether a tool with nothing to do here is held back. Off for what's lying loose, so the
+## knife still swings with something at your feet.
+@export var stops_tools: bool = true
 ## Where the focus arrow floats, above this node's origin, in metres: high
 ## enough to show over the player's head and stack when seen from behind.
 @export var focus_height: float = 2.2

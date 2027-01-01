@@ -17,8 +17,14 @@ const SCENE_PATH: String = "res://scenes/props/pickup.tscn"
 ## The group of everything lying loose, which a save looks through.
 const GROUP: StringName = &"lying_loose"
 
+## How much bigger it is drawn at the top of a throw.
+const IN_THE_AIR: float = 1.7
+
 ## What's lying here.
 var item: ItemInstance = null
+
+# Holds what's drawn of it while a [Toss] throws that about: the thing itself stays put.
+var _thrown: Node3D = null
 
 @onready var _interactable: Interactable3D = $Interactable
 
@@ -49,7 +55,27 @@ func _show_model() -> void:
 	var ready_now: bool = item == null or ItemModel.fetch(item)
 	set_process(not ready_now)
 	if ready_now and item != null:
-		add_child(ItemModel.build(item))
+		var holder: Node3D = _thrown if _thrown != null else self as Node3D
+		holder.add_child(ItemModel.build(item))
+
+
+## Shows it thrown up from [param from] in [param wait] seconds, to come down where it
+## already lies. It can be picked up once it's down.
+func toss(from: Vector3, wait: float) -> void:
+	_interactable.enabled = false
+	_thrown = Node3D.new()
+	add_child(_thrown)
+	if has_node("Item"):
+		get_node("Item").reparent(_thrown, false)
+	Toss.throw(self, _thrown, from, wait, IN_THE_AIR).landed.connect(_come_down)
+
+
+func _come_down() -> void:
+	for shown: Node in _thrown.get_children():
+		shown.reparent(self, false)
+	_thrown.queue_free()
+	_thrown = null
+	_interactable.enabled = true
 
 
 ## What Interact would do for [param player]: "Pick up Crab Meat ★".

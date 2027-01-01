@@ -44,7 +44,7 @@ notice if you look down. You can row straight past them.
 
 Green Tideglass catches the light on optional detours, from the lookout
 and fallen oak to the flooded passage and Gull’s Rest. Touch a piece to
-pocket one coin. The first goes in the journal. Pieces stay found across
+pocket it: it is the village's money (#1208). The first goes in the journal. Pieces stay found across
 visits and saves. There is no collection target or craft XP.
 
 At the sand landing Clem wanders between the half-buried wreck and the

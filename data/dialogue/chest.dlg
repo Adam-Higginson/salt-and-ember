@@ -32,7 +32,7 @@ lantern: Now we're ready for anything. Adventure, and supplies!
 ~ coin_purse
 @open
 @hold_up
-narrator: You got *6 gold coins*!
+narrator: You got *6 Tideglass*!
 narrator: Your own money, to spend how you like.
 
 ~ old_woodland_key

@@ -100,7 +100,8 @@ func turn_page() -> void:
 func show_carried() -> void:
 	var words: String = Belongings.words(_player)
 	if Game.pockets.coins > 0:
-		words += "%s%d coins" % ["   •   " if not words.is_empty() else "", Game.pockets.coins]
+		words += "%s%s" % ["   •   " if not words.is_empty() else "",
+				Pockets.in_words(Game.pockets.coins)]
 	_carried.text = words
 	_carried.visible = not jo.is_open() and not _notes.page.visible and _notes.lens == null
 

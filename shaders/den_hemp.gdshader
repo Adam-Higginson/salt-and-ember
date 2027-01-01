@@ -6,6 +6,8 @@ uniform float radius = 0.038;
 uniform bool moving = false;
 uniform vec3 centres[17];
 uniform vec3 side;
+// Dithers the rope away as the lens comes up to it. Off for a rope that is only scenery.
+uniform bool near_fade = false;
 
 void vertex() {
 	if (moving) {
@@ -18,6 +20,10 @@ void vertex() {
 }
 
 void fragment() {
+	if (near_fade && smoothstep(1.0, 2.0, length(VERTEX))
+			<= fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.06711, 0.00584))))) {
+		discard;
+	}
 	// Three strands, with fine fibres following the twist of each strand.
 	float phase = TAU * (UV.y * 3.0 - UV.x * 18.0);
 	float detail = 1.0 - smoothstep(1.0, 4.0, fwidth(phase));

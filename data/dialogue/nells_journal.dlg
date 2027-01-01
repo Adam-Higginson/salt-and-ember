@@ -107,9 +107,9 @@ nell: Now it only wants a herring from Tom.
 ? not home_supper_money
 @earn 2
 ? not home_supper_money and not home_supper_spice
-nell: Here's two coins towards the spice. Tom may have a job for you, if you're short.
+nell: Here's two Tideglass towards the spice. Tom may have a job for you, if you're short.
 ? not home_supper_money and home_supper_spice
-nell: I'd put two coins by for the spice, and you'd already thought of it. They're yours.
+nell: I'd put two Tideglass by for the spice, and you'd already thought of it. They're yours.
 set home_supper_money
 set home_supper_split
 -> END
@@ -220,7 +220,7 @@ nell: Come over to the range, love. The stock's ready for you now.
 @place nell kitchen_give_nell
 @place player kitchen_give_you
 @shot kitchen_nell_close cut
-nell: I'd put two coins by for the spice, and you'd already thought of it. They're yours.
+nell: I'd put two Tideglass by for the spice, and you'd already thought of it. They're yours.
 @earn 2
 set home_supper_money
 set home_supper_split
