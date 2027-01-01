@@ -22,6 +22,9 @@ const RING_HIGH: float = 4.5
 ## From the middle of an anchor to its ring, and the way the ring faces.
 const RING_OUT: float = 1.25
 const RING_WAY: Vector3 = Vector3(-1.0, 0, -0.35)
+## Where the bracket that holds a ring up is: above the middle of it, and how far back the stone is.
+const TOP: float = 0.54
+const BACK: float = 0.5
 const SLIPS: float = 0.35
 const WIDE: float = 65.0
 ## How far down the bars lie while the way is open, in metres.
@@ -218,8 +221,31 @@ func _anchor(side: float) -> void:
 	var ring: Grip = GoldRing.make(at + out * RING_OUT + Vector3.UP * RING_HIGH, at + out * 2.2, out, 4.0)
 	ring.hangs = true
 	add_child(ring)
+	_hold_up(ring)
 	anchors.append(ring)
 	posts.append(post)
+
+
+# What a ring is held up by: a bar and its plate. They stay when the pillar is thinned out, or
+# whoever hangs there hangs from nothing.
+func _hold_up(ring: Grip) -> void:
+	var iron: StandardMaterial3D = StandardMaterial3D.new()
+	iron.albedo_color = Color("2b2521")
+	iron.metallic = 0.5
+	iron.roughness = 0.55
+	_bar(ring, Vector3(0, TOP, 0.05 - BACK * 0.5), Vector3(0.09, 0.09, BACK + 0.1), iron)
+	_bar(ring, Vector3(0, TOP - 0.14, -BACK * 0.75), Vector3(0.07, 0.2, 0.07), iron)
+	_bar(ring, Vector3(0, TOP - 0.08, -BACK), Vector3(0.34, 0.5, 0.08), iron)
+
+
+func _bar(ring: Grip, at: Vector3, size: Vector3, iron: StandardMaterial3D) -> void:
+	var bar: MeshInstance3D = MeshInstance3D.new()
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	bar.mesh = box
+	bar.material_override = iron
+	bar.position = at
+	ring.add_child(bar)
 
 
 func _cover(side: float) -> void:
