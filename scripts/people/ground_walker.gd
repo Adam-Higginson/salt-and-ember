@@ -94,9 +94,10 @@ func _physics_process(delta: float) -> void:
 		_put_on_ground(is_unseen)
 
 
-# Walking where nobody can see, their feet needn't find the ground at every step (#1215).
+# Walking where nobody can see, their feet needn't find the ground at every step (#1215). Somebody
+# in a staged moment always does: it can cut to them at any frame.
 func _is_seen() -> bool:
-	return InSight.share(_crewmate, _crewmate.global_position, TALL) > 0.0
+	return _crewmate.get(&"directed") or InSight.share(_crewmate, _crewmate.global_position, TALL) > 0.0
 
 
 ## Sets off for [param target] (a mark), to stand on it facing the way its -Z
