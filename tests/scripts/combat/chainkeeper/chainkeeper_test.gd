@@ -1,7 +1,6 @@
 extends "res://tests/scripts/combat/chainkeeper/keeper_suite.gd"
 
 
-
 func test_first_cast_holds_for_one_punch_and_releases() -> void:
 	await open_trial()
 	var keeper: Chainkeeper = trial.get_node(^"Chainkeeper") as Chainkeeper
@@ -17,6 +16,8 @@ func test_first_cast_holds_for_one_punch_and_releases() -> void:
 	assert_float(player.global_position.distance_to(keeper.global_position)).is_less(
 			start.distance_to(keeper.global_position) - 1.0)
 	assert_int(_halves()).is_equal(health)
+	assert_str(fighter.foe()).is_equal("chainkeeper")
+	assert_str(GameOver.HINTS[fighter.foe()]).is_not_empty()
 	assert_bool(keeper.holding_player()).is_true()
 	assert_bool(player.dodge(preload("res://data/combat/sidehop.tres"), Vector3.LEFT)).is_false()
 	assert_bool(fighter.raise_pan()).is_false()
