@@ -135,6 +135,7 @@ func _eat(delta: float) -> void:
 	var spin := Basis(CATCH.rotation_track_interpolate(5, _eaten))
 	var mouth := to_global(Vector3(0, .39, -.47 + .10 * smoothstep(.72, 1.38, _eaten)))
 	var at := _on_sand.origin.lerp(mouth, kick.x) + Vector3.UP * kick.y + global_basis.x * kick.z
+	fish.visible = _eaten < 1.4
 	var size := 1.0 - .93 * smoothstep(.42, 1.38, _eaten)
 	fish.global_transform = Transform3D(_on_sand.basis * spin * size, at)
 
@@ -168,7 +169,8 @@ func _go_to_food(who: Player3D) -> bool:
 	var tempted: bool = super(who)
 	if is_eating() and _meal.item.item == NetFishing.HERRING:
 		if guarding_timber:
-			_meal_seconds = 1.4 if eating_sample() else 9.0
+			# Leave one last chew with the meal dial showing after the fish is gone.
+			_meal_seconds = 2.1 if eating_sample() else 9.0
 		if not eating_sample():
 			fish_taken.emit()
 	return tempted

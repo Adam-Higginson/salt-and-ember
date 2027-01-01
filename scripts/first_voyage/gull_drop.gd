@@ -225,6 +225,11 @@ func _shot() -> void:
 		var rise := smoothstep(10.7, 12.7, time)
 		eye = eye.lerp(Vector3(-1.24, 1.92, 2.25), rise)
 		aim = aim.lerp(crab, rise)
+		# Include the ordinary meal dial above the raised claw at handoff.
+		var widen := smoothstep(HANDOFF - .76, HANDOFF + .24, time)
+		eye += Vector3(-.18, .25, .85) * widen
+		aim.y += .33 * widen
+		_eye.fov += 15.0 * widen
 	_eye.environment = _wash if time >= 6.0 and time < 13.8 else null
 	_eye.position = eye
 	_eye.look_at(to_global(aim))
@@ -232,6 +237,7 @@ func _shot() -> void:
 	_focus.dof_blur_far_enabled = true
 	_focus.dof_blur_near_enabled = true
 	_focus.dof_blur_amount = .075 if time < 3. else .23
+	_focus.dof_blur_amount *= 1.0 - smoothstep(HANDOFF - .45, HANDOFF, time)
 	_focus.dof_blur_far_distance = depth + .36
 	_focus.dof_blur_far_transition = 2.2
 	_focus.dof_blur_near_distance = maxf(.1, depth - .33)
@@ -278,7 +284,6 @@ func advance(delta: float) -> void:
 			_eye.global_transform = _eye.global_transform.interpolate_with(rig.camera.global_transform, u)
 			_eye.global_position.y += 1.35 * sin(u * PI)
 			_eye.fov = lerpf(_eye.fov, rig.camera.fov, u)
-			_focus.dof_blur_amount *= 1.0 - smoothstep(12.75, 13.28, time)
 	if time >= MOTION.length:
 		queue_free()
 
