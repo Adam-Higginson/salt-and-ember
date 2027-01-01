@@ -44,15 +44,6 @@ func startle(from: Vector3) -> void:
 			_low(_perches[best].lerp(away, 0.35))], best)
 
 
-## A smooth way through [param points], for something that flies.
-static func smooth(points: Array[Vector3]) -> Curve3D:
-	var curve: Curve3D = Curve3D.new()
-	for i: int in points.size():
-		var along: Vector3 = (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]) / 6.0
-		curve.add_point(points[i], -along, along)
-	return curve
-
-
 func _live(delta: float, at: Vector3, speed: float) -> void:
 	if state == State.FLYING:
 		_travel(delta)

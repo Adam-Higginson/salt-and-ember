@@ -1148,6 +1148,17 @@ Open `scenes/prototype/intro/home_forage.tscn`. **Bushes** and **Coins** hold wh
 - **How much:** set **Coins** on a find: that many pieces of Tideglass appear, worth one each. Walking into a piece picks it up (#1208). A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
 - **On a rock, a deck or a step:** turn off **On Ground** on a Tideglass find, or it drops to the terrain beneath. Known limit: a bush has no such switch. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
 
+### Animals (#1238)
+
+Animals you drag in, in `scenes/wildlife/`. The home island's are in `scenes/prototype/intro/home_wildlife.tscn`.
+
+- **Try it:** open `home_wildlife.tscn`, open **Owl**, then **Perches**. Move a marker onto another branch (the owl faces away from its blue arrow), save, and press F6 on `scenes/prototype/first_voyage/island.tscn`.
+- **Add a bird:** drag in `owl.tscn` or `echo_wren.tscn`, right-click it, tick **Editable Children**, and move the markers under **Perches**. Duplicate one for another perch. Stand them on something, with clear air in front.
+- **When it's up:** **Awake From** and **Awake To** are hours, and 19.5 to 6 is a night. **Nerve** is how near you can run at it, in metres.
+- **Gulls that fish:** drag in `fishing_gulls.tscn`. Put the markers under **Waters** over deep water with nothing beside them, and those under **Landings** on sand or boards you can walk to.
+- **A place that goes quiet when you're loud:** drag `hush.tscn` under an `AmbienceZone`, and tick **Living** on each sound there that something alive makes.
+- **A seat for listening:** `listening_seat.tscn`. Drag it in and turn it so its blue arrow points away from what there is to hear. Walk up to it in First Voyage and **Sit and listen** appears. Leave 2 m clear behind it for the camera. For an owl to come close while you sit, put one of its perches 3 to 5 m in front of the seat (the home island uses **OwlSnag**, a broken trunk).
+
 ### Things to smash (#1209)
 
 Pots, barrels and crates that a cut of the knife breaks. They're in `scenes/props/breakables/`: three pots (`pot_blue_wave`, `pot_ochre_rope`, `pot_cream_fish`), `barrel` and `crate`.
@@ -1221,6 +1232,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 ## Known limits (4 December 2026)
 
+- **Animals:** every scene must be open to the sky, since a bird flies between perches without looking for a roof. The bay's frogs, crabs and kingfisher are still placed by code. The storm sends in only what is under `Wildlife`.
 - **Things to smash** are only on the test beach so far, and only the knife breaks them: they can't be lifted, thrown, or pulled by the chain launcher yet. The barrel and crate look the same as the ordinary `barrel.tscn` and `crate.tscn`, which don't break, so don't mix the two in one place. Putting them back after a night's sleep is written (`Breakable.mend_all`), but no bed calls it yet.
 
 - **Starback** requires the private art pack. Preview bypasses range and the wait,

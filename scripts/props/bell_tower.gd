@@ -23,6 +23,8 @@ const GROUP: StringName = &"bell_tower"
 const STILL: float = 0.002
 ## Metres the rope is drawn up or let down for each radian the bell swings.
 const ROPE_TRAVEL: float = 0.4
+## How far a strike carries to the animals, in metres: everywhere on the island.
+const CARRIES: float = 200.0
 
 ## Emitted as each bell is struck: [param index] counts from 0 within the ring.
 signal struck(index: int)
@@ -46,6 +48,8 @@ signal rang(count: int)
 @export var alarm_gap: float = 0.45
 ## How many strikes the alarm has.
 @export var alarm_count: int = 14
+## The tune a whole peal makes, for any animal that copies them ([Tune]).
+@export var tune: Tune = null
 
 var _ringing: bool = false
 var _speeds: PackedFloat32Array = []
@@ -127,6 +131,8 @@ func ring(count: int = 1, gap: float = -1.0, beat: Callable = Callable()) -> voi
 		if not beat.is_valid():
 			await get_tree().create_timer(step, false).timeout
 	_ringing = false
+	if tune != null and gap < 0.0 and count >= tune.notes.size():
+		Tune.sound(get_tree(), tune, global_position, CARRIES)
 	rang.emit(count)
 
 
@@ -176,4 +182,5 @@ func _sound(which: int) -> void:
 	_voices[which].volume_db = _out_db \
 			+ (Indoors.WALLS_DB if Indoors.shut_out(_voices[which]) else 0.0)
 	_voices[which].play()
+	Commotion.tolled(get_tree(), _bell(which).global_position, CARRIES)
 	sounded.emit(which)

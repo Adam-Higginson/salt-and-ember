@@ -382,7 +382,8 @@ func _process(delta: float) -> void:
 		if not _discovered() and not book.lens_found and not days.pages.written.has(DayPages.OUTING):
 			notes.objective.text = "Find our hut through the wood gate"
 	if not player.controls_enabled and not _aboard() and notes.lens == null \
-			and not supplies.mixing and not days.rest.is_busy and not world.swimmer.is_swimming():
+			and not supplies.mixing and not days.rest.is_busy and not world.swimmer.is_swimming() \
+			and _seat_action().is_empty():
 		notes.prompt.text = ""
 		return
 	if supplies.mixing:
@@ -405,6 +406,8 @@ func _action() -> String:
 		return _boat_action()
 	if world.swimmer.is_swimming():
 		return _home_action() if not _home_action().is_empty() else _boat_action()
+	if not _seat_action().is_empty():
+		return _seat_action()
 	if not player.controls_enabled or grapple.is_busy():
 		return ""
 	if _at_lens():
@@ -427,6 +430,12 @@ func _action() -> String:
 	if source.is_empty():
 		source = _boat_action()
 	return source if not source.is_empty() else days.rest.prompt()
+
+
+# The listening seat they are at or in, if any.
+func _seat_action() -> String:
+	var seat: Sit = Sit.at(player)
+	return seat.says() if seat != null else ""
 
 
 # What the finds and the hut offer. Never in the way of the boat: the voyage comes first.
@@ -491,6 +500,8 @@ func _use() -> void:
 		player.controls_enabled = true
 	elif _aboard() or (world.swimmer.is_swimming() and _home_action().is_empty()):
 		_use_boat()
+	elif not _seat_action().is_empty():
+		Sit.at(player).press(player)
 	elif _at_lens():
 		book.lens_found = true
 		gull.set_taken(true)
@@ -574,6 +585,9 @@ func _load_checkpoint() -> bool:
 		return false
 	# Unpacking the shelf emits changes. Don't checkpoint a half-restored outing.
 	_stand_up()
+	var seat: Sit = Sit.at(player)
+	if seat != null and seat.is_sitting():
+		seat.stand_up()
 	var playing: bool = _ready_to_play
 	_ready_to_play = false
 	var xyz: Array = data["feet"]

@@ -27,11 +27,21 @@ enum Kind {
 	LANDING,
 	## A loud noise that isn't the player: a bell.
 	HEARD,
+	## The tower's bell. Only the wild is told, and it goes quiet: nothing that lives here runs.
+	TOLLED,
 }
 
 ## The group for something thrown or rolling that is too big to be food: people get out
 ## of its way, and say nothing about wasting it.
 const HEAVY: StringName = &"heavy_things"
+## The group for animals ([WildAnimal]) and the quiet of a place ([Hush]). Each has an
+## [code]alarmed(kind: Commotion.Kind, at: Vector3, metres: float)[/code]. They are told of
+## everything, in a fight or a conversation too: a hare doesn't wait for you to finish talking.
+const WILD: StringName = &"wild_things"
+## How far off an animal minds each kind, in metres.
+const WILD_REACH: Dictionary[Kind, float] = {
+	Kind.KNIFE: 9.0, Kind.NEAR_MISS: 7.0, Kind.STRUCK: 9.0, Kind.FLY_PAST: 14.0, Kind.LANDING: 9.0,
+}
 
 
 ## The knife was swung at [param at] (the player's feet).
@@ -46,7 +56,10 @@ static func thrown(tree: SceneTree, at: Vector3, velocity: Vector3, food: Node3D
 
 ## [param food] has hit [param who].
 static func struck(who: Crewmate, food: Node3D) -> void:
-	if who == null or not who.is_inside_tree() or _is_quiet(who.get_tree()):
+	if who == null or not who.is_inside_tree():
+		return
+	_tell_the_wild(who.get_tree(), Kind.STRUCK, food.global_position)
+	if _is_quiet(who.get_tree()):
 		return
 	var onlooker: Onlooker = Onlooker.of(who)
 	if onlooker != null:
@@ -78,6 +91,7 @@ static func landed(tree: SceneTree, at: Vector3, velocity: Vector3) -> void:
 
 ## [param thing] has made a noise that carries [param metres]. Nobody needs to see it.
 static func heard(tree: SceneTree, thing: Node3D, metres: float) -> void:
+	tree.call_group(WILD, &"alarmed", Kind.HEARD, thing.global_position, metres)
 	if _is_quiet(tree):
 		return
 	for node: Node in tree.get_nodes_in_group(Onlooker.GROUP):
@@ -87,9 +101,19 @@ static func heard(tree: SceneTree, thing: Node3D, metres: float) -> void:
 			onlooker.react(Kind.HEARD, thing, false)
 
 
+## The tower's bell at [param at] has struck, and carries [param metres].
+static func tolled(tree: SceneTree, at: Vector3, metres: float) -> void:
+	tree.call_group(WILD, &"alarmed", Kind.TOLLED, at, metres)
+
+
+static func _tell_the_wild(tree: SceneTree, kind: Kind, at: Vector3) -> void:
+	tree.call_group(WILD, &"alarmed", kind, at, WILD_REACH[kind])
+
+
 # Tells everybody who'd notice, nearest first, and lets the nearest who can speak.
 static func _raise(tree: SceneTree, kind: Kind, at: Vector3, velocity: Vector3,
 		thing: Node3D) -> void:
+	_tell_the_wild(tree, kind, at)
 	if _is_quiet(tree):
 		return
 	var noticing: Array[Onlooker] = []

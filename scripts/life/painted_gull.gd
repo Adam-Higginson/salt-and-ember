@@ -9,6 +9,10 @@ const CLIPS: Array[StringName] = [
 ]
 const TOUCHDOWN: float = 0.15
 const FLARE_RANGE: float = 1.1
+const HEAD: StringName = &"DEF-Head"
+## Something held across its beak, from its head bone.
+const BEAK: Transform3D = Transform3D(Vector3(-0.539, 0.837, 0.1), Vector3(0.773, 0.538, -0.336),
+		Vector3(-0.335, -0.103, -0.937), Vector3(-0.1116, 0.1044, 0.0102))
 
 var _player: AnimationPlayer
 var _feet: Feet
@@ -17,6 +21,7 @@ var _landed: bool = false
 var _was_flying: bool = false
 var _shift: Vector3 = Vector3.ZERO
 var _level: float = 0.0
+var _beak: BoneAttachment3D
 
 
 ## A checkout without the complete rig keeps the procedural gull.
@@ -52,10 +57,43 @@ func prepare(spot: GullPerch) -> void:
 	_feet.prepare(spot)
 
 
+## Puts [param thing] in its beak, where it goes with the head.
+func carry(thing: Node3D) -> void:
+	if _beak == null:
+		_beak = BoneAttachment3D.new()
+		_beak.bone_name = HEAD
+		(find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(_beak)
+	thing.transform = Transform3D(BEAK.basis.orthonormalized().scaled_local(thing.scale), BEAK.origin)
+	_beak.add_child(thing)
+
+
+## Learns the clips in the file at [param path], made for this same rig, as well as its own.
+## They go round and round.
+func learn(path: String) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var lesson: Node = (load(path) as PackedScene).instantiate()
+	var player: AnimationPlayer = lesson.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if player != null and not _player.has_animation_library(&"learnt"):
+		var clips: AnimationLibrary = player.get_animation_library(&"")
+		for clip: StringName in clips.get_animation_list():
+			clips.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		_player.add_animation_library(&"learnt", clips)
+	lesson.free()
+
+
+## Plays [param clip] in the air for a bird with plans of its own: one it has [method learn]ed, or
+## [param instead] without that file.
+func perform(clip: StringName, instead: StringName, delta: float, seed_value: int) -> void:
+	var learnt: StringName = StringName("learnt/%s" % clip)
+	_play(learnt if _player.has_animation(learnt) else instead, delta, 0.0, seed_value)
+
+
 ## Advance on the same clock as the flock, including paused shots and manual steps.
 func pose(bird: Gull, delta: float, elapsed: float, flapping: bool) -> void:
 	var spot: GullPerch = bird.perch
-	var approaching: bool = bird.state == Gull.State.LANDING
+	# One coming down for food has nowhere to sit, so nothing to flare for.
+	var approaching: bool = bird.state == Gull.State.LANDING and spot != null
 	var distance: float = bird.position.distance_to(spot.point()) if approaching else INF
 	var flare: float = 1.0 - smoothstep(TOUCHDOWN, FLARE_RANGE, distance)
 	var grounded: bool = bird.is_perched()

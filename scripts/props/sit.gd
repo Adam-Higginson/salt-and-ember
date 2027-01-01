@@ -11,12 +11,21 @@ extends Node3D
 ## [code]View[/code] (a [Camera3D]: the framing, which the camera swings to)
 ## and [code]Music[/code] (an [AudioStreamPlayer]).
 ##
+## With [member looks_freely] there is no framing and no music: you keep the camera, and get up
+## by walking off or with Interact, jump or back. That is a seat for listening, and the [Hush] of the place knows you're in it.
+## Its scene needs no View or Music. Somewhere that offers its own prompts, as First Voyage does,
+## asks [method at] for the seat to offer, shows what it [method says] and passes on the [method press].
+##
 ## Anything in the group [constant HIDDEN_GROUP] (the HUD, the help text) is
 ## hidden while you sit, and shown again after.
 
 ## The group of screen furniture (a CanvasItem or CanvasLayer) hidden while
 ## you sit.
 const HIDDEN_GROUP: StringName = &"hides_while_sitting"
+## Every seat that keeps the camera free.
+const SEATS: StringName = &"listening_seats"
+## Nearer than this to one of those, sitting comes before whatever else is in reach, in metres.
+const AT_HAND: float = 1.2
 
 ## Emitted when you've sat down.
 signal sat
@@ -34,9 +43,28 @@ signal stood
 @export var music_fade: float = 3.0
 ## How loud the music is at its fullest, in decibels.
 @export var music_db: float = -8.0
+## You keep the camera and get up by moving, for somewhere to sit and listen.
+@export var looks_freely: bool = false
+## The flag that closes this seat once it's set. Empty for one that never closes.
+@export var closed_by: StringName = &"home_first_watch"
+
+## How long it says which button gets you up, in seconds.
+const TELLS: float = 4.0
+## What a seat to listen in turns the view to: this far out from it and this far up, in metres.
+const VIEW_OFF: float = 10.0
+const VIEW_UP: float = 4.0
+## How gently, and for how long, in seconds.
+const VIEW_PACE: float = 2.2
+const VIEW_SECONDS: float = 2.4
+## How long the sitter takes to turn round to it, in seconds.
+const TURNS: float = 0.3
 
 var _player: Player3D = null
+## The stick has been let go of since you sat down, so that walking up to it isn't walking off.
+var _let_go: bool = false
 var _sitting: bool = false
+# What Player3D.take_controls gave, to tell whether something else has had them since.
+var _controls: int = -1
 var _since: float = 0.0
 var _rest: Transform3D
 var _rest_fov: float = 50.0
@@ -47,30 +75,60 @@ var _hidden: Dictionary[Node, bool] = {}
 
 @onready var _reach: Interactable3D = $Reach
 @onready var _seat: Marker3D = $Seat
-@onready var _view: Camera3D = $View
-@onready var _music: AudioStreamPlayer = $Music
+@onready var _view: Camera3D = get_node_or_null(^"View")
+@onready var _music: AudioStreamPlayer = get_node_or_null(^"Music")
 
 
 func _ready() -> void:
 	_reach.interacted.connect(use)
 	_reach.describe_interact = func(_player_in: Player3D) -> String: return prompt()
-	_rest = _view.global_transform
-	_rest_fov = _view.fov
+	if _view != null:
+		_rest = _view.global_transform
+		_rest_fov = _view.fov
 	set_process_unhandled_input(false)
 	set_process(false)
+	if looks_freely:
+		add_to_group(SEATS)
 	_loop_music()
 
 
 func _process(delta: float) -> void:
 	_since += delta
+	if not looks_freely:
+		return
+	if not _player.holds_controls(_controls):
+		# A scene or somebody talking has them now: just stop sitting.
+		stand_up()
+		return
+	var push: float = Input.get_vector("move_left", "move_right", "move_up", "move_down").length()
+	_let_go = _let_go or push < 0.2
+	if _let_go and _since >= settle_seconds and push > 0.5:
+		stand_up()
+	elif _since >= TELLS:
+		_say("")
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _sitting or _since < settle_seconds:
 		return
-	if _is_press(event):
+	if _gets_up(event) if looks_freely else _is_press(event):
 		get_viewport().set_input_as_handled()
 		stand_up()
+
+
+func _gets_up(event: InputEvent) -> bool:
+	return [&"interact", &"jump", &"ui_cancel", &"menu_back"].any(
+			func(action: StringName) -> bool: return event.is_action_pressed(action))
+
+
+# What the corner says Interact does, while you keep the camera.
+func _say(words: String) -> void:
+	var detector: InteractionDetector3D = \
+			_player.get_node_or_null(^"InteractionDetector") as InteractionDetector3D
+	if detector != null and _sitting:
+		detector.set_busy(words, "")
+	elif detector != null:
+		detector.clear_busy()
 
 
 # Whether [param event] is a key, mouse button or pad button going down.
@@ -87,7 +145,38 @@ func _is_press(event: InputEvent) -> bool:
 
 ## What Interact says, or "" while you're sitting.
 func prompt() -> String:
-	return "" if _sitting or Game.dialogue.is_set(&"home_first_watch") else prompt_text
+	return "" if _sitting or _is_closed() else prompt_text
+
+
+## The seat [param player] is in, or else the nearest one at hand to sit in, or null.
+static func at(player: Player3D) -> Sit:
+	var nearest: Sit = null
+	for node: Node in player.get_tree().get_nodes_in_group(SEATS):
+		var seat: Sit = node as Sit
+		if seat.is_sitting():
+			return seat
+		if not player.controls_enabled or not player.is_on_floor() or seat.prompt().is_empty():
+			continue
+		var away: float = player.global_position.distance_to(seat._seat.global_position)
+		if away < AT_HAND and (nearest == null
+				or away < player.global_position.distance_to(nearest._seat.global_position)):
+			nearest = seat
+	return nearest
+
+
+## What Interact does here now: sits you down or, for a little while after that, gets you up.
+func says() -> String:
+	if _sitting:
+		return "Get up" if _since < TELLS else ""
+	return prompt()
+
+
+## Interact, for somewhere that offers its own prompts.
+func press(player: Player3D) -> void:
+	if not _sitting:
+		use(player)
+	elif _since >= settle_seconds:
+		stand_up()
 
 
 ## Whether you're sitting here.
@@ -98,17 +187,28 @@ func is_sitting() -> bool:
 ## Sits [param player] down: they're set on the seat and held, the camera
 ## swings to the framing and the music fades in.
 func use(player: Player3D) -> void:
-	if _sitting or Game.dialogue.is_set(&"home_first_watch"):
+	if _sitting or _is_closed():
 		return
 	_sitting = true
 	_player = player
 	_since = 0.0
 	set_process(true)
 	set_process_unhandled_input(true)
-	player.controls_enabled = false
+	if looks_freely:
+		_controls = player.take_controls()
+	else:
+		player.controls_enabled = false
 	player.global_position = _seat.global_position
 	player.velocity = Vector3.ZERO
-	player.rotation.y = _seat.global_rotation.y
+	# The model turns on its own inside the player, so it is the one to point.
+	player.turn_towards(_seat.global_position - _seat.global_basis.z, TURNS)
+	if looks_freely:
+		_let_go = false
+		_look_out(player)
+		_say("Get up")
+		_settle_down(true)
+		sat.emit()
+		return
 	_hide_screen()
 	_swing_to_view()
 	_start_music()
@@ -122,8 +222,37 @@ func stand_up() -> void:
 	_sitting = false
 	set_process(false)
 	set_process_unhandled_input(false)
+	if looks_freely:
+		_say("")
+		_settle_down(false)
+		_player.give_back_controls(_controls)
+		stood.emit()
+		return
 	_fade_music(-60.0, true)
 	_swing_back()
+
+
+# Eases the view round to what the seat looks out on. Moving the view takes it back.
+func _look_out(player: Player3D) -> void:
+	player.camera_rig.show_point(_seat.global_position - _seat.global_basis.z * VIEW_OFF
+			+ Vector3.UP * VIEW_UP, VIEW_PACE, VIEW_SECONDS)
+
+
+func _is_closed() -> bool:
+	return not closed_by.is_empty() and Game.dialogue.is_set(closed_by)
+
+
+# Down on the seat in their own body, where they have a clip for it, and the place told.
+func _settle_down(down: bool) -> void:
+	Hush.sit(get_tree(), _seat.global_position, down)
+	_player.reset_physics_interpolation()
+	var body: CharacterModel = _player.get_node_or_null(^"Model/Character") as CharacterModel
+	if body == null:
+		return
+	if down:
+		body.direct(&"Sitting_Idle", &"loop", 0.0, 0.45)
+	else:
+		body.release_pose(0.35)
 
 
 func _swing_to_view() -> void:
@@ -195,6 +324,8 @@ func _show_screen() -> void:
 
 # The music plays round and round while you sit: a WAV needs its loop set.
 func _loop_music() -> void:
+	if _music == null:
+		return
 	var wav: AudioStreamWAV = _music.stream as AudioStreamWAV
 	if wav == null:
 		return
@@ -208,7 +339,7 @@ func _loop_music() -> void:
 
 
 func _start_music() -> void:
-	if _music.stream == null:
+	if _music == null or _music.stream == null:
 		return
 	_music.volume_db = -60.0
 	_music.play()
@@ -216,6 +347,8 @@ func _start_music() -> void:
 
 
 func _fade_music(db: float, stop_after: bool) -> void:
+	if _music == null:
+		return
 	# One fade at a time: an old fade-out must not stop a new sit's music.
 	if _music_tween != null and _music_tween.is_valid():
 		_music_tween.kill()

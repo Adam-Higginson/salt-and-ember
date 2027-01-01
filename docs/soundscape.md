@@ -25,6 +25,8 @@ Children of a zone:
 - **`ZoneLoop`** (`AudioStreamPlayer`, script `scripts/sound_bed/zone_loop.gd`): a looping layer heard only in the zone, fading with its weight. `recording`, `max_db`, `follows_wind`, `wind_floor`, `survives_silence` (for the zone's own room tone), `pitch`. No recording: silent.
 - **`BedShot`** (`Node`, script `scripts/sound_bed/bed_shot.gd`) with `zone` set to this zone: an occasional sound that plays only while the zone is active, `around_listener = true` places it 3D at a random bearing and distance `ring` (metres) round the listener. `recordings`, `min_gap`, `max_gap`, `volume_db`, `pitch_spread`, `lift`.
 
+- **`Hush`** (`scenes/wildlife/hush.tscn`): the living sounds of this place stop for a loud noise and come back slowly (#1238). Tick `living` on a `ZoneLoop`, `BedLoop` or `BedShot` that something alive makes, and say in `data/life/no_body.txt` why it has no body. A call you could walk up to is a `WildVoice` on an animal instead. The wood, the twins' bay and the meadow have one; the harbour and the heights don't, because their birds are far overhead and used to people.
+
 A zone with `reverb` makes an `Area3D` (`ReverbArea`) that sends 3D sounds *located inside it* through its reverb bus (Godot picks a 3D sound's reverb by where the sound is, not where the listener is), and the reverb then goes on to the Ambience bus. A zone's own `BedShot` with `around_listener` is therefore kept inside the zone (`inside_point`); other spot sounds take the reverb of where they come from. The 2D loops get no reverb.
 
 Near-silence: a zone with `silence` pulls every `BedLoop`, other zones' `ZoneLoop`s and un-zoned `BedShot`s down. The clearing's own `ZoneLoop` marked `survives_silence = true` stays, so a hummed motif later stands alone.
@@ -70,7 +72,7 @@ priority = 1
 - **Louder or softer:** `Max Db` on a loop, `Volume Db` on a call. How often a call comes: `Min Gap` and `Max Gap`.
 - **Where a call comes from:** the markers beside it.
 - **Time of day:** the `Hours` node under a sound (`SoundHours`) is when it is heard. Click it and its curve, **Through The Day**: along is the hour (0 to 24), up is how much. For a loop that is how loud, up to 1. For a call it is how often: 2 is twice as often, 0 is never. Start and end the curve at the same height, or it jumps at midnight.
-- **The day as it is now:** a dawn chorus and busy gulls; cicadas once it warms up; blackbirds, swifts and gulls going home in the evening; crickets, small owls and quieter waves at night. Boats creak at every hour.
+- **The day as it is now:** a dawn chorus and busy gulls; cicadas once it warms up; blackbirds, swifts and gulls going home in the evening; crickets and quieter waves at night. The owls are real birds now (`docs/gdd/architecture.md`, "Animals"). Boats creak at every hour.
 - **A new bird or insect** needs an `Hours` of its own, or it sings all night. Two sounds can share a curve: right-click it and *Make Unique* to change only one.
 - `DayLife` passes on the time, so `SoundHours` works anywhere on the home island (the shrine wood's birds have it too). In a scene with no clock nothing changes.
 - The recordings are in the private art repo (`elevenlabs/warm_shore/`, with a README of where each came from). Without them it is silent.

@@ -541,3 +541,36 @@ func _forget(prefix: String) -> void:
 		var file: String = path % [prefix, VoyageSlots.current]
 		SaveGame.erase(file)
 		SaveGame.erase_backup(file)
+
+
+func test_the_voyage_offers_every_listening_seat() -> void:
+	# The voyage offers its own prompts, and the seats' own never show in it.
+	var seats: Array[Node] = _run.get_tree().get_nodes_in_group(Sit.SEATS)
+	assert_array(seats).is_not_empty()
+	for node: Node in seats:
+		var seat: Sit = node as Sit
+		_run.player.global_position = (seat.get_node(^"Seat") as Node3D).global_position
+		_run.player.reset_motion()
+		await _ticks(20)
+		assert_str(_run._action()).is_equal(seat.prompt_text)
+		_run._use()
+		assert_bool(seat.is_sitting()).is_true()
+		await _ticks(ceili(seat.settle_seconds * 60.0) + 10)
+		assert_str(_run._action()).is_not_empty()
+		_run._use()
+		assert_bool(seat.is_sitting()).is_false()
+		assert_bool(_run.player.controls_enabled).is_true()
+
+		# Long after the prompt has gone, the button itself still gets you up.
+		_run._use()
+		assert_bool(seat.is_sitting()).is_true()
+		await _ticks(ceili(Sit.TELLS * 60.0) + 10)
+		assert_str(_run._action()).is_empty()
+		for down: bool in [true, false]:
+			var press := InputEventAction.new()
+			press.action = &"interact"
+			press.pressed = down
+			Input.parse_input_event(press)
+			await _ticks(3)
+		assert_bool(seat.is_sitting()).is_false()
+		assert_bool(_run.player.controls_enabled).is_true()
