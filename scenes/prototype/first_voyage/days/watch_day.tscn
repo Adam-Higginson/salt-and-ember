@@ -96,7 +96,7 @@ seconds = Vector2(8, 12)
 
 [node name="Watch" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "11:50"
+from = "11:42"
 what = "has the watch"
 work = true
 mark = "Handover"
