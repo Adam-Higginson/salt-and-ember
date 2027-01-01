@@ -162,7 +162,8 @@ func reveal(found: bool) -> void:
 	# Keep the camera target visible so its interpolated transform stays current.
 	var model := player.get_node(^"Model") as Node3D
 	model.hide()
-	clem.hide()
+	var twin_model := clem.get_node(^"Model") as Node3D
+	twin_model.hide()
 	# Stage the playable twins under their film doubles so the spring arm
 	# has already cleared the mast before the cut back to control.
 	_run._place(_nest.to_global(balcony.PLAYER_EXIT + Vector3.UP * 0.04))
@@ -185,7 +186,8 @@ func reveal(found: bool) -> void:
 		await get_tree().process_frame
 	balcony.finish()
 	model.show()
-	clem.show()
+	twin_model.show()
+	clem.reset_physics_interpolation()
 	rig.reframe()
 	rig.camera.make_current()
 	rig.set_process_unhandled_input(true)

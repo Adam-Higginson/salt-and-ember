@@ -20,6 +20,8 @@ var _gate := -1
 var _held := 0.0
 var _old_focus: CameraAttributes
 var _bounce := OmniLight3D.new()
+var _laugh := AudioStreamPlayer.new()
+var _chuckle := AudioStreamPlayer.new()
 
 
 func stage(shot: Camera3D, dialogue: Conversation, girl: bool) -> void:
@@ -36,11 +38,21 @@ func stage(shot: Camera3D, dialogue: Conversation, girl: bool) -> void:
 	twin = _actor(BOY if girl else GIRL, "res://assets/placeholder/anims/balcony/clem_boy.glb"
 			if girl else "res://assets/placeholder/anims/balcony/clem_girl.glb")
 	faces.setup(hero, twin)
+	_voice(_laugh, "res://assets/third_party/elevenlabs/balcony/clem.ogg", -7.0)
+	_voice(_chuckle, "res://assets/third_party/elevenlabs/balcony/reply.ogg", 8.0)
 	_bounce.light_color = Color("ffe0ba")
 	_bounce.omni_range = 2.4
 	_bounce.light_specular = 0.12
 	add_child(_bounce)
 	frame(0.0)
+
+
+# Keep the voices with the shot so skipping also ends their tails.
+func _voice(sound: AudioStreamPlayer, path: String, level: float) -> void:
+	add_child(sound)
+	if ResourceLoader.exists(path):
+		sound.stream = load(path) as AudioStream
+	sound.volume_db = level
 
 
 func _actor(parts: CharacterParts, path: String) -> CharacterModel:
@@ -63,6 +75,7 @@ func _on_cue(cue: StringName, args: PackedStringArray) -> void:
 func _process(delta: float) -> void:
 	if _gate < 0 and seconds >= _limit:
 		_held += delta
+	var previous := seconds
 	var next := seconds + delta
 	seconds = minf(next, _limit)
 	if _gate >= 0 and seconds >= _limit:
@@ -84,6 +97,10 @@ func _process(delta: float) -> void:
 		if is_queued_for_deletion():
 			return
 		seconds = minf(next, _limit)
+	if previous < 22.16 and seconds >= 22.16 and _laugh.stream != null:
+		_laugh.play()
+	if previous < 22.96 and seconds >= 22.96 and _chuckle.stream != null:
+		_chuckle.play()
 	frame(seconds)
 
 
