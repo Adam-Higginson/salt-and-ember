@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/cabin_desk.glb" id="cabin_desk"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/letters.glb" id="letters"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/sea_chest.glb" id="sea_chest"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/lamp_halo.tres" id="halo"]
 [ext_resource type="Script" path="res://scripts/props/narrow_way.gd" id="narrow_way"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/watch_inner_door.tscn" id="inner_door"]
 [ext_resource type="Script" path="res://scripts/terrain/grass_clearing.gd" id="r3"]
@@ -353,11 +354,15 @@ backface_collision = true
 [sub_resource type="BoxShape3D" id="in_bed"]
 size = Vector3(0.94, 0.55, 2.02)
 
-[node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("slate_arch", "lamps", "stove", "room_lights", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound", "flag")]
+[sub_resource type="QuadMesh" id="halo_quad"]
+size = Vector2(2.6, 2.6)
+
+[node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("slate_arch", "lamps", "halos", "stove", "room_lights", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound", "flag")]
 editor_description = "The Imperial Watch's house. +Z is out of the front door, +X the lookout deck, -Z the sea. The models come from tools/props/watch_house.py; move anything by hand here."
 script = ExtResource("r56")
 slate_arch = NodePath("Look/Slate/Arch")
 lamps = [NodePath("Look/DeskGlow"), NodePath("Look/BedGlow"), NodePath("Look/CabinGlow"), NodePath("Look/PassageGlow"), NodePath("Look/BeamGlow"), NodePath("Look/PorchGlow"), NodePath("Look/DeckGlow")]
+halos = [NodePath("Look/PorchHalo"), NodePath("Look/DeckHalo")]
 stove = NodePath("Look/StoveGlow")
 room_lights = [NodePath("Look/RoomLight"), NodePath("Look/CabinLight")]
 pane_glass = SubResource("pane")
@@ -780,6 +785,18 @@ script = ExtResource("r4")
 model = ExtResource("r36")
 seen_from = 70
 instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
+
+[node name="PorchHalo" type="MeshInstance3D" parent="Look"]
+position = Vector3(0.22, 1.7, 0.2)
+cast_shadow = 0
+material_override = ExtResource("halo")
+mesh = SubResource("halo_quad")
+
+[node name="DeckHalo" type="MeshInstance3D" parent="Look"]
+position = Vector3(7.48, 2.2, -1.62)
+cast_shadow = 0
+material_override = ExtResource("halo")
+mesh = SubResource("halo_quad")
 
 [node name="DeskLantern" type="Node3D" parent="Look"]
 position = Vector3(3.3, 0.762, -5.16)
@@ -1530,7 +1547,7 @@ rotation = Vector3(0, -1.563, 0)
 
 [node name="CapPeg" type="Marker3D" parent="Marks"]
 position = Vector3(-4.225, 1.382, -1.95)
-rotation = Vector3(0, 1.571, 0)
+rotation = Vector3(0.611, -1.571, 0)
 editor_description = "Where the officer's cap hangs: the cap model goes here as it is, its badge down this marker's +Z."
 
 [node name="Cap" type="Node3D" parent="Marks/CapPeg" node_paths=PackedStringArray("stand_ins")]

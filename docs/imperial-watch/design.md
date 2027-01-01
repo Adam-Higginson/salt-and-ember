@@ -43,8 +43,8 @@ Everybody on the island already knows them. Clem and the player have known Bram 
 Exact minutes may move to fit real walks. What must hold: somebody is always on watch, everybody sleeps about eight hours and eats.
 - **Bram** sleeps 19:10 to 03:20 · on watch 04 to 12 · lunch on the quay with Tom, Kit and Otis · mends nets beside Tom ·
   carries stores home · teaches Wilf signals on the terrace about 16:30 · supper with Wilf 17:45 · his mug on the bench · bed.
-- **Sarr** sleeps 22:10 to 06:00 · breakfast and letters · harbour entries with Nell at the Needle & Net from about 07:55 ·
-  up to look at the great chain by the summit before noon, while Bram has the watch · on watch 12 to 20 · late supper, her report, bed.
+- **Sarr** sleeps 22:00 to 04:50 · breakfast and letters · up to look at the great chain by the summit from about 07:10 ·
+  harbour entries with Nell at the Needle & Net from about 09:20 · the washing and the garden · on watch 12 to 20 · late supper, the report, bed.
 - **Wilf** sleeps 05:00 to 13:00 · bread from Tess · the bell lesson with Ivo about 15:00 · signals with Bram · supper with Bram ·
   writes home · fusses with his jacket · on watch 20 to 04.
 - **On watch** is varied: telescope, rail, signal lamp, the ledger at the desk, oiling the lamp, the stove on a cold hour.

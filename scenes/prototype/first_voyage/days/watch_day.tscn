@@ -30,21 +30,21 @@ house = "Island/WatchHouse"
 
 [node name="Breakfast" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "05:22"
+from = "04:52"
 what = "has breakfast"
 clip = &"Sitting_Eat"
 mark = "Table1"
 
 [node name="Letters" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "05:41"
+from = "05:12"
 what = "reads the Admiralty letters again"
 clip = &"Read_Letter"
 mark = "CabinDesk"
 
 [node name="TakesCap" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "05:54"
+from = "05:30"
 what = "takes the cap down to go out"
 clip = &"Cap_Take"
 mark = "CapHook"
@@ -52,13 +52,13 @@ mark = "CapHook"
 [node name="GreatChain" type="Marker3D" parent="Sarr"]
 transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -6.7, 40.0, 66.0)
 script = ExtResource("7_block")
-from = "06:08"
+from = "05:42"
 what = "goes up to look at the great chain"
 
 [node name="Entries" type="Marker3D" parent="Sarr"]
 transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 13.35, 1.62, 14.1)
 script = ExtResource("7_block")
-from = "07:35"
+from = "07:30"
 what = "takes the harbour entries to Nell at the inn"
 work = true
 
@@ -79,7 +79,7 @@ seconds = Vector2(20, 30)
 
 [node name="Home" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "10:30"
+from = "10:08"
 what = "comes home, and looks the house over"
 mark = "Garden"
 
@@ -100,7 +100,7 @@ seconds = Vector2(8, 12)
 
 [node name="HangsCap" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "11:28"
+from = "11:27"
 what = "hangs the cap up"
 clip = &"Cap_Hang"
 mark = "CapHook"

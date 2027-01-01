@@ -6,6 +6,10 @@ const IslandRun = preload("res://scripts/first_voyage/island.gd")
 const WHO: Array[StringName] = [&"Sarr", &"Bram", &"Wilf"]
 ## How fast people walk, in metres for each minute by the clock.
 const METRES_A_MINUTE: float = 1.1 * 75.0 / 60.0
+## How much longer a walk takes with people to greet on it, and the least they stay after a long one.
+const GREETINGS: float = 1.15
+const LONG_WALK: float = 30.0
+const STAYS: float = 8.0
 const EATING: Array[StringName] = [&"Breakfast", &"Supper", &"Dinner", &"Bite", &"FirstMug"]
 
 var _run: IslandRun
@@ -70,6 +74,8 @@ func test_everybody_can_walk_to_the_next_thing_in_time() -> void:
 					VoyageClock.DAY)
 			if block.post:
 				spare = posmod(WatchRelief.WATCHES[who] - block.minute(), VoyageClock.DAY)
+			# They stop to greet people on the way, and a long walk is for something at the end of it.
+			minutes = minutes * GREETINGS + (STAYS if minutes > LONG_WALK else 0.0)
 			assert_float(minutes).override_failure_message("%s needs %.0f minutes to %s, and has %d."
 					% [who, minutes, block.name, spare]).is_less(float(spare))
 

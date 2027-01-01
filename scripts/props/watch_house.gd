@@ -38,6 +38,8 @@ const READS_EVERY: float = 0.25
 
 ## Lights that burn once the lamps are lit.
 @export var lamps: Array[Light3D] = []
+## The glow round the lamps out of doors, which is what shows from the jetty.
+@export var halos: Array[GeometryInstance3D] = []
 @export var stove: Flicker
 ## Each room's own light: a probe that fills it.
 @export var room_lights: Array[ReflectionProbe] = []
@@ -259,6 +261,9 @@ func _show_hour() -> void:
 		else:
 			lamps[i].light_energy = _full[i] * lit
 		lamps[i].visible = lit > 0.01
+	for halo: GeometryInstance3D in halos:
+		halo.transparency = 1.0 - lit
+		halo.visible = lit > 0.01
 	stove.base_energy = _stove_full * lerpf(STOVE_BY_DAY, 1.0, lit)
 	pane_glass.set_shader_parameter(&"glow", lit)
 	lamp_glass.emission_energy_multiplier = GLASS_LIT * lit
