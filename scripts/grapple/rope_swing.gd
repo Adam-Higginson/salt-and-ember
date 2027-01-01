@@ -48,6 +48,9 @@ const CREAKS: Array[AudioStream] = [
 ## The height of the water under the rope, if there is any: coming down in it is no landing.
 @export var water_height: float = -10000.0
 
+## Whether a jump near it may take the rope. Off while something else has them, as the clawshot.
+var catching: bool = true
+
 var _weight: ChainSwing = null
 var _sim: SwingFeel = SwingFeel.new()
 var _controls: int = 0
@@ -161,6 +164,31 @@ func leap_phase() -> RopeLeap.Phase:
 	return _leap.phase
 
 
+## The rope as drawn, for a place that hangs something of its own on it.
+func cord() -> RopeCord:
+	return _cord
+
+
+## Off the rope at once with nothing carried, and no leap: a checkpoint is being loaded.
+func let_go_now() -> void:
+	_flying = false
+	_to_thud = false
+	if is_riding():
+		_free_player()
+		player.reset_motion()
+	if _level != null:
+		_level.kill()
+	_righting = 0.0
+	_leap.clear()
+	_model.transform.basis = Basis(Vector3.UP, _model.transform.basis.get_euler().y)
+	_model.position = Vector3.ZERO
+	if is_instance_valid(_pose):
+		_pose.amount = 0.0
+		_pose.active = false
+		_pose.leap = []
+		_pose.on_feet = 0.0
+
+
 ## Takes the player onto the rope, with the speed they have.
 func take() -> void:
 	if is_riding():
@@ -203,7 +231,7 @@ func take() -> void:
 	_turned = along
 	var hard: float = clampf(flat_speed / 6.0, 0.0, 1.0)
 	_sound(CATCH_SOUND, -6.0, 0.9)
-	HookLauncher.rumble(0.15 + 0.25 * hard, 0.3 * hard, 0.08)
+	_rumble(0.15 + 0.25 * hard, 0.3 * hard, 0.08)
 	caught.emit()
 
 
@@ -213,7 +241,7 @@ func leap() -> void:
 		return
 	var speed: Vector3 = _weight.velocity + Vector3.UP * feel.kick
 	_sound(LEAVE_SOUND, -8.0, 1.2)
-	HookLauncher.rumble(0.2, 0.0, 0.06)
+	_rumble(0.2, 0.0, 0.06)
 	_release(_nudged(player.global_position, speed), true)
 
 
@@ -274,6 +302,11 @@ func _sound(clip: AudioStream, level: float, pitch: float) -> void:
 	cue.play()
 
 
+func _rumble(light: float, heavy: float, seconds: float) -> void:
+	if not GameSettings.steady_hud:
+		HookLauncher.rumble(light, heavy, seconds)
+
+
 # The thud and dust of coming down from the top of the leap.
 func _thud() -> void:
 	var contact: Node = player.get_node_or_null(^"GroundContact")
@@ -286,7 +319,8 @@ func _hold_the_camera(delta: float) -> void:
 	_camera_out = move_toward(_camera_out, 1.0 if riding else 0.0,
 			delta / (CAMERA_OUT if riding else CAMERA_HOME))
 	var rig: CameraRig = player.camera_rig
-	var eased: float = smoothstep(0.0, 1.0, _camera_out)
+	# With Steady HUD & camera the view only follows, as it does on the ground.
+	var eased: float = 0.0 if GameSettings.steady_hud else smoothstep(0.0, 1.0, _camera_out)
 	rig.ride_anchor = global_position + Vector3.DOWN * _length() + Vector3.UP * rig.height
 	rig.ride_hold = feel.camera_hold * eased
 	rig.ride_back = feel.camera_back * eased
@@ -312,7 +346,7 @@ func _watch(delta: float) -> void:
 		_early = 0.0
 	_come_down()
 	_fly()
-	if _cooldown <= 0.0 and player.controls_enabled and not player.is_on_floor() \
+	if catching and _cooldown <= 0.0 and player.controls_enabled and not player.is_on_floor() \
 			and not player.is_dodging() and not player.is_stumbling() and _is_in_reach():
 		take()
 

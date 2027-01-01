@@ -187,20 +187,7 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	await physics_ticks(runner, 8)
 	await self.walk(runner, "move_up", 60)
 	assert_float(walk.player.global_position.distance_to(trapped)).is_greater(1.0)
-	# Both banks work without a clawshot, including hands-off release.
-	for side: float in [1.0, -1.0]:
-		walk._place(supper.pool.to_global(Vector3(side * supper.pool.BANK, 8.62, 0)))
-		for tick: int in 120:
-			await physics_ticks(runner, 1)
-			if supper.pool.on_bank():
-				break
-		assert_bool(supper.pool.on_bank()).is_true()
-		supper._use()
-		assert_bool(supper.pool.active).is_true()
-		await physics_ticks(runner, 177)
-		assert_bool(walk.player.controls_enabled).is_true()
-		assert_bool(walk.player.is_on_floor()).is_true()
-		assert_float(supper.pool.to_local(walk.player.global_position).x * side).is_less(0.0)
+	await _by_the_rope(runner, supper)
 	var purse: int = Game.pockets.coins
 	walk._place(supper.pool.coins.global_position + Vector3.UP * 0.38)
 	await physics_ticks(runner, 69)
@@ -425,6 +412,87 @@ func test_leaving_early_returns_control_at_the_oak_without_the_boat_errand() -> 
 	assert_bool(supper.board.cut_progress() == progress).is_true()
 	await _finish_supper(runner, supper)
 	assert_dict(Game.dialogue.to_dict()).is_equal(flags)
+
+
+# Both banks cross dry by the rope with a run at it, a lazy go only gets wet and can be
+# waded out of, and Clem answers each bet once.
+func _by_the_rope(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> void:
+	var was: Array[int] = [walk._stop, walk._leg]
+	walk._stop = 2
+	walk._leg = walk.Leg.WOOD
+	var answers: Array[bool] = []
+	walk.pool.landed.connect(func(dry: bool) -> void: answers.append(dry))
+	for side: float in [1.0, -1.0]:
+		answers.clear()
+		walk._bet = 1
+		await _go_by_rope(runner, walk, side, true)
+		assert_array(answers).is_equal([true])
+		assert_float(walk.pool.to_local(walk.player.global_position).x * side).is_less(0.0)
+	assert_bool(walk.days.pages.written.has(DayPages.ROPE)).is_true()
+	answers.clear()
+	await _go_by_rope(runner, walk, 1.0, false)
+	assert_array(answers).is_equal([false])
+	runner.simulate_action_press("move_up")
+	await physics_ticks(runner, 100)
+	runner.simulate_action_release("move_up")
+	await physics_ticks(runner, 10)
+	assert_float(walk.player.global_position.y).is_greater(walk.pool.SPRING + 0.3)
+	assert_array(answers).is_equal([false])
+	# Nothing is saved up there, and loading puts us back on our feet.
+	walk._place(walk.pool.to_global(Vector3(walk.pool.BANK, 8.4, 0)))
+	walk.pool.swing.take()
+	await physics_ticks(runner, 20)
+	assert_str(walk.why_not()).is_not_empty()
+	assert_bool(walk._load_checkpoint()).is_true()
+	await physics_ticks(runner, 30)
+	assert_bool(walk.pool.is_busy()).is_false()
+	assert_bool(walk.player.controls_enabled).is_true()
+	assert_bool(walk.player.is_on_floor()).is_true()
+	walk._stop = was[0]
+	walk._leg = was[1] as OakOpening.SupperRun.Leg
+
+
+# One go from a bank: at the rope, jump at the edge, and leap on the way up. With a run
+# there is speed to carry across; without one the swing is short.
+func _go_by_rope(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun, side: float,
+		run_up: bool) -> void:
+	var rope: RopeSwing = walk.pool.swing
+	var across: Vector3 = walk.pool.global_basis.x * -side
+	# The hut side has room for a longer run.
+	var from: float = 7.0 if run_up and side > 0.0 else 4.0
+	walk._place(walk.pool.to_global(Vector3(side * from, 8.5, 0)))
+	walk.player.camera_rig.look_along(across)
+	walk.player.camera_rig.reframe()
+	await physics_ticks(runner, 30)
+	runner.simulate_action_press("move_up")
+	if run_up:
+		runner.simulate_action_press("sprint")
+	for tick: int in 120:
+		if walk.pool.to_local(walk.player.global_position).x * side < (3.3 if run_up else 3.2):
+			break
+		await physics_ticks(runner, 1)
+	runner.simulate_action_press("jump")
+	for tick: int in 60:
+		if rope.is_riding():
+			break
+		await physics_ticks(runner, 1)
+	runner.simulate_action_release("jump")
+	runner.simulate_action_release("move_up")
+	runner.simulate_action_release("sprint")
+	assert_bool(rope.is_riding()).is_true()
+	for tick: int in 150:
+		await physics_ticks(runner, 1)
+		var past: bool = (walk.player.global_position - walk.pool.global_position).dot(across) > 0.0
+		if past and (rope.angle() >= 30.0 or rope.swing_velocity().dot(across) < 1.0):
+			break
+	runner.simulate_action_press("jump")
+	await physics_ticks(runner, 2)
+	runner.simulate_action_release("jump")
+	for tick: int in 200:
+		await physics_ticks(runner, 1)
+		if not rope.is_busy() and walk.player.is_on_floor():
+			break
+	await physics_ticks(runner, 30)
 
 
 func _finish_supper(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> void:
