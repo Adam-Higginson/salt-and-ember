@@ -13,6 +13,12 @@ var time := 0.0
 var filming := true
 var _wreck: Wreck
 var _bird := Gull.new()
+var _jaw := MeshInstance3D.new()
+var _skull: Skeleton3D
+var _head := -1
+var _hinge: Transform3D
+var _slip := Transform3D.IDENTITY
+const RELEASE := 5.25
 var _fish := Node3D.new()
 var _eye := Camera3D.new()
 var _focus := CameraAttributesPractical.new()
@@ -51,9 +57,11 @@ func begin(wreck: Wreck, hero: Player3D) -> void:
 	_rim.omni_range = 6.8
 	_rim.light_energy = 0.0
 	add_child(_bird)
+	add_child(_jaw)
+	_fit_bill()
 	add_child(_fish)
 	var herring := Smell.show_food(ItemInstance.new(NetFishing.HERRING))
-	herring.scale *= .54
+	herring.scale *= .46
 	_fish.add_child(herring)
 	add_child(_call)
 	add_child(_eye)
@@ -70,6 +78,74 @@ func begin(wreck: Wreck, hero: Player3D) -> void:
 	_wreck.guard.drop_time = 0.0
 	_wreck.guard.drop_point = global_position
 	advance(0.0)
+
+
+# The rig has one painted, closed bill. Reuse its tapered tip as the
+# lower mandible on this instance only. All dimensions are in bind space.
+func _fit_bill() -> void:
+	if not _bird._art:
+		return
+	var art := _bird._art
+	_skull = art._feet._skeleton
+	_head = _skull.find_bone("DEF-Head")
+	if _head < 0:
+		return
+	var skin := art.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var root := Transform3D(Basis(Vector3.UP, deg_to_rad(-44.0)), Vector3(-.055, .355, .178))
+	_hinge = _skull.get_bone_global_rest(_head).affine_inverse() * root
+	var data := skin.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+	var faces: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	var local := root.affine_inverse()
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(skin.get_active_material(0))
+	for i: int in range(0, faces.size(), 3):
+		var triangle := PackedVector3Array()
+		for j: int in 3:
+			var v := local * points[faces[i+j]]
+			if v.z < -.009 or absf(v.x) > .035 or absf(v.y) > .034:
+				break
+			v.x *= .86
+			v.y = v.y * .55 + .011 * smoothstep(.045, .079, v.z)
+			triangle.append(v)
+		if triangle.size() == 3:
+			for j: int in 3:
+				surface.set_uv(uv[faces[i+j]])
+				surface.add_vertex(triangle[j])
+	surface.generate_normals()
+	surface.generate_tangents()
+	_jaw.mesh = surface.commit()
+
+
+func _hold_fish() -> void:
+	if _head < 0:
+		return
+	_jaw.visible = time < 5.83
+	if time >= 6.0:
+		return
+	var skull_space := global_transform.affine_inverse() * _skull.global_transform
+	var bill := skull_space * _skull.get_bone_global_pose(_head) * _hinge
+	_jaw.transform = bill * Transform3D(Basis(MOTION.rotation_track_interpolate(7, time)), Vector3.ZERO)
+	# Keep the narrow part of the tail between the two tips as the head turns.
+	# On release, blend the last grip offset out over the baked fall.
+	var clear_tip := RELEASE + .117
+	if time <= clear_tip:
+		var swing := deg_to_rad(10.0 + 1.0 * sin(time * 6.0))
+		var hang := Basis(Vector3.UP, deg_to_rad(72.0)) * Basis(Vector3.RIGHT, swing) * Basis(Vector3.BACK, .48)
+		# The item origin is on its underside. Use the centre of the
+		# narrow tail rather than placing the bottom of the fish on the jaw.
+		var slide := clampf((time - RELEASE) / .117, 0.0, 1.0)
+		var tail := Vector3(0, -.0301 - .034 * slide * slide, .070 + .052 * slide)
+		var grip := bill * Transform3D(hang, tail + hang.z * .098 - hang.y * .046)
+		_slip = Transform3D(grip.basis, grip.origin - _fish.position)
+		_fish.transform = grip
+	else:
+		var free := smoothstep(clear_tip, 5.82, time)
+		_fish.position += _slip.origin * (1.0 - free)
+		var landing := Basis(MOTION.rotation_track_interpolate(3, 6.0))
+		_fish.basis = _slip.basis.slerp(landing, smoothstep(clear_tip, 6.0, time))
 
 
 func _cry(sound: AudioStream, volume: float) -> void:
@@ -106,6 +182,9 @@ func _pose(delta: float) -> void:
 		_fish.transform = Transform3D(Basis(MOTION.rotation_track_interpolate(3, time)),
 				MOTION.position_track_interpolate(2, time) + offset)
 		_fish.position.y -= .029 * smoothstep(5.3, 6.0, time)
+		_hold_fish()
+	else:
+		_jaw.hide()
 
 
 func _shot() -> void:
@@ -127,10 +206,10 @@ func _shot() -> void:
 		_eye.fov = 55.0 - 26.0 * pan
 	elif time < 6.0:
 		var follow := smoothstep(5.22, 6.0, time)
-		eye = bird + Vector3(1.57, .32, -.98)
+		eye = bird + Vector3(1.26, .49, -.40)
 		# Follow a smooth arc through release, not the herring's twitching tail.
 		var fall := clampf((time - 5.25) / .75, 0.0, 1.0)
-		aim = bird + Vector3(.085, -.035, -.12)
+		aim = bird + Vector3(.105, -.014, -.175)
 		aim = aim.lerp(Vector3(0, .07, 0), fall * fall)
 		eye.y -= 1.98 * fall * fall
 		focus = aim

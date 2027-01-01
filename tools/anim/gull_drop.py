@@ -89,6 +89,12 @@ for f, progress, rise, slip, tilt, roll in [
     (30, 1, .017, 0, 3, 85), (34, 1, 0, 0, 0, 90),
 ]:
     pose(bite, f/FPS, progress, rise, slip, 0, tilt, roll)
+# The gull tries to keep the fish. One tightening, then an involuntary
+# gape as it slips free. Lower mandible rotates about the bill root.
+bill = marker("Bill")
+for t, angle in [(0, 40.3), (3, 40.3), (4.6, 40.5), (4.94, 40.1), (5.13, 40.4),
+                 (5.25, 52), (5.38, 65), (5.56, 54), (5.84, 0), (20, 0)]:
+    pose(bill, t, 0, 0, 0, 0, angle)
 for name, t in [("Overhead", 0), ("Bank", 3), ("Release", 5.25), ("Impact", 6),
                 ("Rack", 9), ("Control", 12), ("Perch", 14), ("Launch", 16.7)]:
     scene.timeline_markers.new(name, frame=round(t*FPS))
@@ -98,10 +104,10 @@ if "--" in sys.argv:
 # Sample Blender's evaluated curves. Godot plays these natively without
 # importing the private art or requiring the glTF scene importer in CI.
 lines = ['[gd_resource type="Animation" format=3]', '', '[resource]', 'length = 20.0']
-for i, node in enumerate((bird, fish, bite)):
+for i, node in enumerate((bird, fish, bite, bill)):
     tracks = [[], []]
     prev = None
-    for f in range((20*FPS, 12*FPS, 34)[i]+1):
+    for f in range((20*FPS, 12*FPS, 34, 6*FPS)[i]+1):
         scene.frame_set(f)
         m = node.matrix_world
         v = axis @ m.translation
