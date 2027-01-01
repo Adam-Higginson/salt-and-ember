@@ -25,7 +25,7 @@ const SWEEP_TIME: float = 1.25
 ## How high your feet must be for a sweep to go under.
 const OVER: float = 0.42
 const CUTS: int = 3
-const LINKS: int = 24
+const MODEL: String = "res://assets/placeholder/gullet/arm.glb"
 
 var act: Act = Act.AWAY
 var clock: float = 0.0
@@ -37,9 +37,11 @@ var strikes: Callable
 var _from_yaw: float = 0.0
 var _by: float = 0.0
 var _done: bool = false
+var _swept: bool = false
+var _moves: AnimationPlayer
 var _view: Node3D
 var _shadow: MeshInstance3D
-var _links: Array[Node3D] = []
+var _spray: GPUParticles3D
 
 
 func _ready() -> void:
@@ -63,18 +65,23 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var skin: StandardMaterial3D = StandardMaterial3D.new()
-	skin.albedo_color = Color("59698a")
-	skin.roughness = 0.35
-	for i: int in LINKS:
-		var link: MeshInstance3D = MeshInstance3D.new()
-		var tube: CapsuleMesh = CapsuleMesh.new()
-		tube.radius = lerpf(THICK, 0.14, i / float(LINKS - 1))
-		tube.height = LONG / LINKS * 1.9
-		link.mesh = tube
-		link.material_override = skin
-		_view.add_child(link)
-		_links.append(link)
+	var model: Node3D = (load(MODEL) as PackedScene).instantiate() as Node3D
+	_view.add_child(model)
+	_moves = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	_moves.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	_moves.get_animation(&"stuck").loop_mode = Animation.LOOP_LINEAR
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node as MeshInstance3D
+		part.extra_cull_margin = 20.0
+		if part.name == &"Arm":
+			part.material_override = GulletLook.make(GulletLook.FEELER)
+	_spray = GulletLook.spume(40, 1.1, Vector3(0.7, 0.1, LONG * 0.3), Vector2(1.5, 5.0), 9.0,
+			Vector2(0.5, 1.5), Color(0.52, 0.66, 0.72, 0.5), 0.8)
+	_spray.one_shot = true
+	_spray.emitting = false
+	_spray.explosiveness = 0.94
+	_spray.position = Vector3(0, 0.1, -LONG * 0.45)
+	add_child(_spray)
 
 
 ## Comes down along the line from here through [param at].
@@ -175,6 +182,7 @@ func _enter(next: Act) -> void:
 		cuts_left = CUTS
 		stuck.emit()
 	visible = next != Act.AWAY
+	_play()
 	if next == Act.AWAY:
 		finished.emit()
 
@@ -227,57 +235,38 @@ func _physics_process(delta: float) -> void:
 				_enter(Act.LEAVING)
 
 
-var _swept: bool = false
-
-
 func _touches(near: float, below: float) -> bool:
 	var at: Vector3 = player.global_position
 	return at.y - global_position.y < below + 0.5 and nearest(at).distance_to(at) < near
 
 
 func _process(_delta: float) -> void:
-	if act != Act.AWAY:
-		_pose()
-
-
-# The grey one: every link stands where the act puts it. The real arm plays its clips instead.
-func _pose() -> void:
-	var up: float = 0.0
-	var flat: float = 0.0
-	var sunk: float = 0.0
-	match act:
-		Act.RAISED:
-			up = smoothstep(0.0, 0.7, clock)
-			sunk = 1.0 - smoothstep(0.0, 0.35, clock)
-		Act.FALLING:
-			up = 1.0 - clampf(clock / FALL, 0.0, 1.0)
-		Act.STUCK:
-			flat = sin(clock * 21.0) * 0.06
-		Act.BACKING:
-			up = sin(minf(clock / 1.1, 1.0) * PI) * 0.7
-			sunk = smoothstep(0.4, 1.1, clock)
-		Act.LEAVING:
-			sunk = smoothstep(0.0, 1.0, clock)
-		Act.SWEEPING:
-			sunk = 1.0 - smoothstep(0.0, 0.5, clock)
-	var last: Vector3 = _shape_at(0.0, up, flat, sunk)
-	for i: int in LINKS:
-		var next: Vector3 = _shape_at((i + 1.0) / LINKS, up, flat, sunk)
-		var way: Vector3 = next - last
-		_links[i].position = (last + next) * 0.5
-		_links[i].basis = Basis(Quaternion(Vector3.UP, way.normalized()))
-		last = next
+	if act == Act.AWAY:
+		return
 	var dark: float = 0.0
 	if act == Act.RAISED:
 		dark = smoothstep(0.1, SLAM_TELL, clock) * 0.75
 	(_shadow.material_override as StandardMaterial3D).albedo_color.a = dark
-	_shadow.position.y = 0.04 - global_position.y
+	_shadow.position.y = 0.04
 
 
-func _shape_at(share: float, up: float, flat: float, sunk: float) -> Vector3:
-	var angle: float = up * 1.15
-	var out: float = share * LONG
-	var bend: float = sin(share * 9.0 - clock * 3.0) * 0.5 * share * up
-	return Vector3(sin(share * 14.0 + clock * 2.0) * 0.25 + flat,
-			THICK * 0.8 + sin(angle) * out + sin(share * PI) * 0.5 - sunk * (4.0 + sin(angle) * out),
-			-cos(angle) * out - bend)
+# The clips are as long as the acts they belong to: tools/gullet/build_arm.py has the same times.
+func _play() -> void:
+	match act:
+		Act.RAISED:
+			_moves.play(&"slam_warns", 0.0)
+		Act.FALLING:
+			_moves.play(&"slams", 0.02)
+		Act.STUCK:
+			_spray.restart()
+			_moves.play(&"stuck", 0.25)
+		Act.DOWN:
+			_spray.restart()
+		Act.BACKING:
+			_moves.play(&"hurt", 0.05)
+		Act.LEAVING:
+			_moves.play(&"leaves", 0.2)
+		Act.SWEEPING:
+			var way: String = "l" if _by > 0.0 else "r"
+			_moves.play("sweep_warns_" + way, 0.0)
+			_moves.queue("sweeps_" + way)

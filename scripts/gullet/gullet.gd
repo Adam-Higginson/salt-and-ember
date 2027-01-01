@@ -80,6 +80,7 @@ func _ready() -> void:
 	body.name = "Body"
 	add_child(body)
 	body.position = GulletArena.MOUTH
+	body.watches = player
 	tendril = GulletTendril.new()
 	tendril.name = "Tendril"
 	tendril.player = player
@@ -330,6 +331,7 @@ func _wake() -> void:
 				cue.emit(&"heaves_up", body.mouth())
 				_shake(0.08)
 			7:
+				body.roar()
 				cue.emit(&"first_roar", body.mouth())
 				_shake(0.1)
 		_waking += 1
@@ -383,6 +385,7 @@ func _throw_limb(sticks: bool) -> void:
 	_enter(Step.SLAM)
 	_slams += 1
 	tendril.slam(player.global_position, sticks)
+	body.heft(&"slam")
 
 
 # The arms come out of the water either side of its mouth, wherever that is.
@@ -397,6 +400,7 @@ func _throw_sweep() -> void:
 	var facing: float = rad_to_deg(body.rotation.y) + 180.0
 	tendril.position = body.position.limit_length(12.5)
 	tendril.sweep(facing - 80.0 * _side, 160.0 * _side)
+	body.heft(&"sweep")
 
 
 func _on_slam(hit: bool) -> void:
@@ -405,10 +409,13 @@ func _on_slam(hit: bool) -> void:
 	if hit and part == 2:
 		# Another go: it only sticks when it hits nobody.
 		_list.push_front(&"limb")
+	elif tendril.may_stick and not hit:
+		body.heft(&"stuck")
 
 
 func _on_cut_loose() -> void:
 	_shake(0.08)
+	body.roar()
 	cue.emit(&"hurt_roar", body.mouth())
 	_list.assign([&"open"])
 	if body.position.z > 0.0:
@@ -421,6 +428,7 @@ func _suck(delta: float, hard: float, seconds: float) -> void:
 		_warned = true
 		cue.emit(&"suction_warns" if step == Step.SUCTION else &"inhales", body.mouth())
 		player.camera_rig.stand_back = 1.5
+		body.drink(true)
 	var t: float = clock - PULL_TELL
 	_pulls = hard * smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(seconds - 0.4, seconds, t))
 	body.iron.is_braced = step == Step.INHALE and t > 0.0
@@ -428,6 +436,7 @@ func _suck(delta: float, hard: float, seconds: float) -> void:
 	if t < seconds:
 		return
 	_pulls = 0.0
+	body.drink(false)
 	body.iron.is_braced = false
 	player.camera_rig.stand_back = 0.0
 	_enter(Step.SLACK if step == Step.INHALE else Step.RESTING)
