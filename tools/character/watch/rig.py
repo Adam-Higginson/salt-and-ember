@@ -10,6 +10,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -185,6 +186,15 @@ def along(p, a, b):
     return ((p - a) @ ab) / (ab @ ab)
 
 
+def legs_in(p):
+    """Which points are each leg's and not the long coat's round it."""
+    c = S["coat"]
+    hip, knee, ankle = (np.array(S[k], float) for k in ("hip", "knee", "ankle"))
+    for s in (1, -1):
+        near = np.minimum(away(p, hip * (s, 1, 1), knee * (s, 1, 1)), away(p, knee * (s, 1, 1), ankle * (s, 1, 1)))
+        yield ((near < c["leg"]) & (p[:, 2] < c["free"]) | (p[:, 2] < c["foot"])) & (p[:, 0] * s > 0)
+
+
 def stand_in(obj):
     """A plain closed copy of the body, ten times the size: bone heat can't settle on the real one."""
     copy = obj.copy()
@@ -196,6 +206,35 @@ def stand_in(obj):
     mod.mode = "VOXEL"
     mod.voxel_size = S.get("voxel", 0.009)
     bpy.ops.object.modifier_apply(modifier=mod.name)
+    if "coat" in S:
+        # Without the coat's skirt, which bone heat can't see through to the legs.
+        q = points_of(copy)
+        lost = (q[:, 2] < S["coat"]["free"] + 0.02) & ~np.any([m for m in legs_in(q)], axis=0)
+        bm = bmesh.new()
+        bm.from_mesh(copy.data)
+        bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(lost)[0]], context="VERTS")
+        seen, parts = set(), []
+        for v in bm.verts:
+            if v in seen:
+                continue
+            part, todo = [], [v]
+            seen.add(v)
+            while todo:
+                u = todo.pop()
+                part.append(u)
+                for e in u.link_edges:
+                    o = e.other_vert(u)
+                    if o not in seen:
+                        seen.add(o)
+                        todo.append(o)
+            parts.append(part)
+        for part in parts:
+            if len(part) < 400:
+                bmesh.ops.delete(bm, geom=part, context="VERTS")
+        bm.to_mesh(copy.data)
+        bm.free()
+        print("PROXY parts", [len(x) for x in parts if len(x) >= 400])
     place(copy, points_of(copy) * 10)
     print("PROXY", len(copy.data.vertices))
     return copy
@@ -269,6 +308,7 @@ def weigh(obj, rig, order, at, proxy):
     for side, s in (("Left", 1), ("Right", -1)):
         hands(p, w, col, side, s, at[side])
     hem(p, w, col)
+    coat(p, w, col)
     for side in ("Left", "Right"):
         w[:, col[side + "Eye"]] = 0
     w = polish(obj, w, S.get("polish", 2), (head > 0.5))
@@ -404,6 +444,35 @@ def hem(p, w, col):
         left = smooth(-0.07, 0.07, p[:, 0])
         w[on, col["LeftUpLeg"]] = (leg * left)[on]
         w[on, col["RightUpLeg"]] = (leg * (1 - left))[on]
+
+
+def coat(p, w, col):
+    """A long coat's skirt goes with both thighs, the more with the nearer, and a little with the shins; the
+    legs inside it are weighed on their own, or the cloth beside them would drag them about."""
+    c = S.get("coat")
+    if not c:
+        return
+    knee = S["knee"]
+    z = p[:, 2]
+    low = (z < c["top"]) & (z > c["foot"]) & (np.abs(p[:, 0]) < 0.36)
+    legs = np.zeros(len(p), bool)
+    for side, near in zip(("Left", "Right"), legs_in(p)):
+        on = low & near
+        legs |= on
+        bend = smooth(knee[2] + 0.055, knee[2] - 0.055, z)[on]
+        w[on] = 0
+        w[on, col[side + "UpLeg"]] = 1 - bend
+        w[on, col[side + "Leg"]] = bend
+    skirt = low & ~legs & (z > c["foot"])
+    swing = smooth(c["top"], c["free"], z)
+    left = smooth(-0.17, 0.17, p[:, 0])
+    shin = smooth(knee[2] + 0.12, c["foot"], z) * c["shin"]
+    new = np.zeros_like(w)
+    new[:, col["Hips"]] = 1 - swing
+    for side, share in (("Left", left), ("Right", 1 - left)):
+        new[:, col[side + "UpLeg"]] = swing * share * (1 - shin)
+        new[:, col[side + "Leg"]] = swing * share * shin
+    w[skirt] = new[skirt]
 
 
 def hang(obj, rig, order, w):

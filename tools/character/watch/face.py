@@ -56,6 +56,7 @@ class Face:
             self.slice(bm, around, f)
             inside = [g for g in bm.faces if all(around(v) for v in g.verts) and f_centre(g, self, side, e) > 0]
             bmesh.ops.delete(bm, geom=inside, context="FACES")
+            self.mend_paint(obj, bm, around)
         m = self.s["mouth"]
         mx = m.get("x", 0)
         lips = lambda v: v.co.y < m.get("front", -0.055) and abs(v.co.x - mx) < m["half"] + 0.006 and abs(v.co.z - float(self.lips(v.co.x))) < 0.010
@@ -73,6 +74,44 @@ class Face:
         stage("cut")
         print("MENDED", obj.data.validate(verbose=False))
         self.line_sockets(obj)
+
+    def mend_paint(self, obj, bm, around):
+        """Paints out what is left of the picture's own eye on the lids, or a shut eye shows slivers of white."""
+        img = next(n.image for n in obj.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.image)
+        w, h = img.size
+        px = np.empty(w * h * 4, np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(h, w, 4)
+        uv = bm.loops.layers.uv.active
+        seen = np.zeros((h, w), bool)
+        for f in bm.faces:
+            if not all(around(v) for v in f.verts):
+                continue
+            t = np.array([loop[uv].uv[:] for loop in f.loops]) * (w, h) - 0.5
+            lo, hi = np.floor(t.min(0)).astype(int) - 1, np.ceil(t.max(0)).astype(int) + 2
+            if (hi - lo).max() > 200:
+                continue
+            xs, ys = np.meshgrid(np.arange(lo[0], hi[0]), np.arange(lo[1], hi[1]))
+            a, b, c = t
+            area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if abs(area) < 1e-9:
+                continue
+            u = ((xs - a[0]) * (c[1] - a[1]) - (ys - a[1]) * (c[0] - a[0])) / area
+            v = ((b[0] - a[0]) * (ys - a[1]) - (b[1] - a[1]) * (xs - a[0])) / area
+            inside = (u > -0.3) & (v > -0.3) & (u + v < 1.3)
+            seen[np.clip(ys[inside], 0, h - 1), np.clip(xs[inside], 0, w - 1)] = True
+        rows, cols = np.nonzero(seen)
+        rgb = px[rows, cols, :3]
+        top, low = rgb.max(1), rgb.min(1)
+        pale = smooth(0.52, 0.34, (top - low) / np.maximum(top, 1e-4)) * smooth(0.22, 0.42, top)
+        # The whites' blue shade too, which no skin has.
+        pale = np.maximum(pale, smooth(0.56, 0.72, rgb[:, 2] / np.maximum(rgb[:, 0], 1e-4)) * smooth(0.22, 0.32, top))
+        skin = np.median(rgb[pale < 0.05], axis=0) * 0.82
+        px[rows, cols, :3] = rgb + (skin - rgb) * pale[:, None]
+        print("PAINT", int((pale > 0.5).sum()), "of", len(rows), "texels, skin", np.round(skin, 2))
+        img.pixels.foreach_set(px.ravel())
+        img.update()
+        img.pack()
 
     def refine(self, bm, where, longest):
         for _ in range(4):
@@ -221,7 +260,7 @@ class Face:
         wide = m["half"] * 0.80
         # The back of the throat, so nothing shows through.
         back = [point(Vector((mx + x * m["half"] * 1.05, front + 0.0415, middle + z)), -1, "still")
-                for x, z in ((-1, 0.020), (1, 0.020), (1, -0.036), (-1, -0.036))]
+                for x, z in ((-1, 0.020), (1, 0.020), (0.55, -0.024), (-0.55, -0.024))]
         face(back, [Vector(cell["dark"])] * 4, 1)
         teeth = set()
         for low_row in (False, True):
