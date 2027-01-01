@@ -50,6 +50,8 @@ var _west_mooring: bool = false
 func _ready() -> void:
 	process_physics_priority = 10
 	_pole.hide()
+	for twin: Node3D in [_rower, _clem]:
+		twin.visibility_changed.connect(_rest_if_hidden.bind(twin))
 	_rower.hide()
 	_clem.hide()
 	_moor(false, west_enabled)
@@ -332,6 +334,12 @@ func _embark() -> void:
 	_camera.process_mode = Node.PROCESS_MODE_INHERIT
 	_camera.make_current()
 	_set_aboard(true)
+
+
+# The twins are only in the boat for a crossing. Out of sight they needn't breathe or hold the oars.
+func _rest_if_hidden(twin: Node3D) -> void:
+	twin.process_mode = Node.PROCESS_MODE_INHERIT if twin.is_visible_in_tree() \
+			else Node.PROCESS_MODE_DISABLED
 
 
 func _set_aboard(value: bool) -> void:
