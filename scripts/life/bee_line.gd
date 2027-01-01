@@ -63,6 +63,10 @@ var bustle: float = QUIET
 var _busy: float = QUIET
 var _swarm: MultiMeshInstance3D = null
 var _time: float = 0.0
+# The ball of air they keep to, in this node's own space, and how long since they were drawn.
+var _middle: Vector3 = Vector3.ZERO
+var _across: float = 1.0
+var _unplaced: float = 0.0
 ## Where each flying bee started along the line (0 to 1), her side of it and
 ## her rhythm.
 var _starts: PackedFloat32Array = PackedFloat32Array()
@@ -89,6 +93,12 @@ func _process(delta: float) -> void:
 	if viewer != null and not Engine.is_editor_hint() \
 			and viewer.global_position.distance_to(global_position) > REACH + length():
 		return
+	# Drawn in whole lines: a little late where they are specks, and not at all out of sight.
+	var seen: float = InSight.share(self, global_transform * _middle, _across)
+	_unplaced += delta
+	if seen <= 0.0 or (is_finite(seen) and _unplaced < InSight.SMALL_GAP):
+		return
+	_unplaced = 0.0
 	_place()
 
 
@@ -193,6 +203,12 @@ func _build() -> void:
 	for i: int in foraging + SENT:
 		_beats.append(rng.randf() * TAU)
 	_swarm.multimesh.instance_count = flying + foraging + SENT
+	if curve != null and curve.get_baked_points().size() > 1:
+		var room: AABB = AABB(curve.get_baked_points()[0], Vector3.ZERO)
+		for point: Vector3 in curve.get_baked_points():
+			room = room.expand(point)
+		_middle = room.get_center()
+		_across = room.size.length() + 2.0 * (spread + forage_area.length())
 	_place()
 
 

@@ -33,7 +33,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_since_strike += delta
 	for gull: Gull in gulls:
-		gull.step(delta, _far_off(), WindModel.shared)
+		gull.live(delta, _far_off(), WindModel.shared)
 
 
 ## How many are sitting on the roof now.

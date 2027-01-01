@@ -27,3 +27,22 @@ func test_a_flock_stays_flat_unless_it_asks_to_be_painted() -> void:
 	add_child(flock)
 	assert_int(flock.get_child_count()).is_equal(0)
 	assert_int(flock.multimesh.instance_count).is_equal(3)
+
+
+func test_a_painted_gull_nobody_can_see_is_not_left_hanging() -> void:
+	var camera: Camera3D = Camera3D.new()
+	auto_free(camera)
+	add_child(camera)
+	camera.make_current()
+	var flock: GullFlock = GullFlock.new()
+	flock.count = 3
+	flock.painted = true
+	# Behind the camera, and too far off to count as near it.
+	flock.centre = Vector3(0.0, 0.0, 300.0)
+	auto_free(flock)
+	add_child(flock)
+	flock._process(2.0)
+	for index: int in flock.get_child_count():
+		var bird: Node3D = flock.get_child(index) as Node3D
+		assert_vector(bird.position).is_equal_approx(
+				flock.gull_at(index, 2.0).origin, Vector3.ONE * 0.01)

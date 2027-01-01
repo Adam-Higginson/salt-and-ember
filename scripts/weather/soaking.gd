@@ -93,10 +93,18 @@ func _process(delta: float) -> void:
 		# Not all in the same frame as everyone else's.
 		_until_look = LOOK_SECONDS * randf_range(0.8, 1.2)
 		_look_around()
+	if _is_dry():
+		return
 	if streaming > 0.0:
 		streaming = maxf(0.0, streaming - delta / stream_seconds)
 	soaked = next(soaked, delta, _rain, _under_roof, _by_fire)
 	_dip(delta)
+
+
+# Bone dry, drawn so, and nothing falling on them: there's nothing to do till the next look.
+func _is_dry() -> bool:
+	return soaked <= 0.0 and dipped <= 0.0 and streaming <= 0.0 and _shown == 0.0 \
+			and _shown_dip == 0.0 and (_rain <= 0.0 or _under_roof)
 
 
 ## Wets or dries them for [param seconds] they were stopped, when nobody could see them.
