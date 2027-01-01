@@ -18,6 +18,8 @@ uniform float shine : hint_range(0.0, 1.0) = 0.6;
 uniform float even : hint_range(0.0, 1.0) = 0.0;
 // How much froth gathers wherever something stands in the water.
 uniform float foam : hint_range(0.0, 1.0) = 0.0;
+// Whoever is wading: froth is for stone, and on a body it is a white patch.
+uniform vec2 wader = vec2(1000.0);
 uniform sampler2D depth_picture : hint_depth_texture, filter_nearest;
 
 varying vec2 at;
@@ -55,6 +57,7 @@ void fragment() {
 		float gap = max((INV_VIEW_MATRIX * vec4(VERTEX - behind.xyz / behind.w, 0.0)).y, 0.0);
 		float broken = texture(noise, at * 0.13 + TIME * vec2(0.02, -0.014)).r;
 		float edge = smoothstep(0.09, 0.0, gap + (broken - 0.42) * 0.22);
+		edge *= mix(0.1, 1.0, smoothstep(0.55, 0.85, distance(at, wader)));
 		ALBEDO = mix(ALBEDO, vec3(0.34, 0.5, 0.54), edge * foam);
 	}
 	EMISSION = glow * pool * (0.12 + 0.55 * crest * crests) * (0.7 + 0.5 * stir);

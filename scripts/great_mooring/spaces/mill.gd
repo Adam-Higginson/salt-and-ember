@@ -52,7 +52,7 @@ const BESIDE: float = PLATE_WAY + 0.27
 ## How far ahead of you Clem runs, in radians, and how long the two of you have first, if you
 ## stay for it.
 const LEADS: float = 0.5
-const REUNION: float = 2.2
+const REUNION: float = 1.5
 ## How fast the bars come down when nobody stands there.
 const DROPS: float = 5.5
 ## The well has been under water for longer than anybody remembers.
@@ -273,7 +273,9 @@ func _roof() -> void:
 	behind.light_volumetric_fog_energy = 3.0
 	_roof_light(Vector3(9.4, 17.6, 6.6), Vector3(-5.0, -2.0, 2.4), 0.42)
 	# Nothing above the crack but sky.
-	drum(Vector3(9.4, 18.4, 6.6), 3.4, 0.05, Color("fff1cf"))
+	drum(Vector3(9.4, 18.4, 6.6), 4.6, 0.05, Color("fff1cf"))
+	# And beyond it more rock, for anybody who looks past the edges from high on the wheel.
+	drum(Vector3(0, 19.2, 0), 25.0, 0.1, EARTH)
 
 
 func _well_floor() -> void:
@@ -715,7 +717,7 @@ func run(delta: float) -> void:
 	if not done("met") and _is_on_walkway():
 		_meet()
 	_reunion = maxf(0.0, _reunion - delta)
-	if _reunion > 0.0 and here().distance_to(_met_at) > 0.8:
+	if _reunion > 0.0 and here().distance_to(_met_at) > 0.25:
 		_reunion = 0.0
 	if not (hoist as Hoist).has_clem and _reunion <= 0.0 and (not _called or done("loft")):
 		_keep_pace()
@@ -921,7 +923,7 @@ func _keep_pace() -> void:
 	_clem_way = goal
 	_clem_goal = INF
 	# Quicker than you when they are showing you the way, so that they stay in front.
-	send_clem(_round_walk(at, goal), 6.2 if done("met") and not done("loft") else 5.0)
+	send_clem(_round_walk(at, goal), 7.0 if done("met") and not done("loft") else 5.0)
 
 
 # Once for each thing they have to show you, from up there: that they are here, and the gate.
@@ -957,7 +959,7 @@ func tick(_delta: float) -> void:
 		_open_rail(1.1)
 	elif _is_on_plate() and not _called and use(at, "Call Clem"):
 		_called = true
-		send_clem([to_global(_room_for_two(at))], 3.0)
+		send_clem([to_global(_room_for_two(at))], 4.6)
 
 
 # On the plate beside you: across its middle from wherever you stand, or the side Clem comes

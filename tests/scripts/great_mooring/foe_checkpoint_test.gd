@@ -70,7 +70,15 @@ func test_every_group_stands_on_firm_ground_and_holds_off_from_somebody_hanging(
 			assert_bool(world.intersect_ray(ray).is_empty()).override_failure_message(
 					"%s has no floor at %s" % [key, foe.home]).is_false()
 	var band: FoePack = trial._encounters._packs["vault_band"]
-	player.global_position = trial.spaces["vault"].to_global(Vector3(-2.4, 0.05, 3.0))
+	var stone: HeavyBlock = (trial.spaces["vault"] as Vault).stone
+	player.global_position = trial.spaces["vault"].to_global(Vector3(-2.4, 0.05, 1.0))
+	trial._encounters.step("vault")
+	assert_bool(band.engaged).override_failure_message("awake before the stone has moved").is_false()
+	stone.at_stop = 1
+	trial._encounters.step("vault")
+	assert_bool(band.engaged).is_true()
+	# The far side of the room is no escape, and neither is standing by the last of them.
+	player.global_position = trial.spaces["vault"].to_global(Vector3(5.6, 0.05, -5.6))
 	trial._encounters.step("vault")
 	assert_bool(band.engaged).is_true()
 	player.global_position += Vector3.UP * 2.0
@@ -82,6 +90,27 @@ func test_every_group_stands_on_firm_ground_and_holds_off_from_somebody_hanging(
 	trial._encounters.step("vault")
 	assert_bool(band.engaged).is_false()
 	assert_bool(trial._encounters._packs.has("vault_band")).is_true()
+
+
+func test_losing_to_a_group_takes_you_back_to_the_way_in_with_all_of_them_whole() -> void:
+	await open("mill")
+	await physics_ticks(runner, 10)
+	var way_in: Vector3 = player.global_position
+	var pack: FoePack = trial._encounters._packs["shells"]
+	var count: int = pack.remaining
+	(pack.get_child(0) as MooringFoe).retire()
+	player.global_position = (pack.get_child(1) as MooringFoe).global_position + Vector3(0, 0.05, 1.2)
+	await physics_ticks(runner, 3)
+	assert_bool(pack.engaged).is_true()
+	var fighter: Duellist = duellist_of(player)
+	fighter.stand_up()
+	assert_float(player.global_position.distance_to(way_in)).is_less(0.5)
+	await physics_ticks(runner, 3)
+	pack = trial._encounters._packs["shells"]
+	assert_int(pack.remaining).is_equal(count)
+	assert_bool(pack.engaged).is_false()
+	assert_bool(get_tree().get_nodes_in_group(Duellist.LANDING_GROUP).any(
+			func(node: Node) -> bool: return trial._encounters.is_ancestor_of(node))).is_false()
 
 
 func test_return_from_the_loft_exposes_a_hookable_spitter() -> void:

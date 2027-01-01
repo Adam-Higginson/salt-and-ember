@@ -27,6 +27,7 @@ const KEEPS: Vector3 = Vector3(31.85, -2.6, 88.98)
 ## Where you face him from, out of his reach: after losing to him, and after loading.
 const FACING_HIM: Vector3 = Vector3(33.25, -2.58, 84.15)
 const CHEST_AT: Vector3 = Vector3(33.6, -2.6, 90.4)
+const BANK_LIGHT: float = 3.4
 ## How long you have on the bank before he comes at you.
 const NOTICES: float = 0.8
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
@@ -67,6 +68,7 @@ var _worn: StandardMaterial3D
 var _head_chain: StaticBody3D
 var _gate: StaticBody3D
 var _walls: MeshInstance3D
+var _still: ShaderMaterial
 var _pool_light: OmniLight3D
 var _plate: MeshInstance3D
 var _ring: Grip
@@ -194,6 +196,8 @@ func build() -> void:
 	# Dusk up here, and next to nothing over the water: it is a long way down.
 	lamp(Vector3(30, 11.5, 82), Color("6a7cb0"), 22, 1.2)
 	lamp(Vector3(33.4, 0.2, 89.8), Color("ffd08a"), 5.5, 3.6)
+	# Over the near end of the bank, so that whoever fights there can find their own feet.
+	lamp(Vector3(32.6, 0.9, 85.6), Color("ffc58c"), 6.5, BANK_LIGHT)
 	lamp(Vector3(30, -1.5, 79), Color("5d88b2"), 13, POOL_LIGHT)
 	_pool_light = get_child(-1) as OmniLight3D
 	_deepen(1.0)
@@ -372,6 +376,7 @@ func _deepen(share: float) -> void:
 # Black water a long way down, and something faint and green under it.
 func _still_water() -> void:
 	var still: ShaderMaterial = ShaderMaterial.new()
+	_still = still
 	still.shader = BLACK_WATER
 	still.set_shader_parameter(&"noise",
 			(Finish.surface(BOARD) as ShaderMaterial).get_shader_parameter(&"brush"))
@@ -658,6 +663,7 @@ func is_clem_across() -> bool:
 
 
 func tick(delta: float) -> void:
+	_still.set_shader_parameter(&"wader", Vector2(player.global_position.x, player.global_position.z))
 	_wait = maxf(0.0, _wait - delta)
 	if not done("launcher") and Game.dialogue.is_set(OWNED):
 		mark("launcher")
@@ -865,14 +871,32 @@ func _show_chest() -> void:
 	look.at_work(player, CHEST_AT + Vector3(-1.5, 1.35, -3.5), CHEST_AT + Vector3(0, 0.45, 0), 2.6)
 
 
+# A bright heart in a soft round glow.
+func _spark() -> GradientTexture2D:
+	var glow: Gradient = Gradient.new()
+	glow.offsets = [0.0, 0.16, 0.34, 1.0]
+	glow.colors = [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0.28), Color(1, 1, 1, 0)]
+	var dot: GradientTexture2D = GradientTexture2D.new()
+	dot.gradient = glow
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(0.5, 0.0)
+	dot.width = 48
+	dot.height = 48
+	return dot
+
+
 func _gold_motes(at: Vector3) -> void:
 	var speck: QuadMesh = QuadMesh.new()
-	speck.size = Vector2(0.045, 0.045)
+	speck.size = Vector2(0.11, 0.11)
 	var gold: StandardMaterial3D = StandardMaterial3D.new()
 	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gold.albedo_color = Color(2.6, 1.7, 0.6)
 	gold.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	gold.vertex_color_use_as_albedo = true
+	gold.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gold.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	gold.albedo_texture = _spark()
 	speck.material = gold
 	var motes: CPUParticles3D = CPUParticles3D.new()
 	motes.mesh = speck
@@ -887,7 +911,7 @@ func _gold_motes(at: Vector3) -> void:
 	motes.gravity = Vector3.UP * 0.35
 	motes.initial_velocity_min = 0.25
 	motes.initial_velocity_max = 1.1
-	motes.scale_amount_min = 0.4
+	motes.scale_amount_min = 0.3
 	motes.scale_amount_max = 1.4
 	var fade: Gradient = Gradient.new()
 	fade.set_color(1, Color(1, 1, 1, 0))

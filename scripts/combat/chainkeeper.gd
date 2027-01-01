@@ -189,6 +189,7 @@ func _retry() -> void:
 	_player.global_position = anchor + retry_offset
 	_player.velocity = Vector3.ZERO
 	_player.reset_physics_interpolation()
+	_player.camera_rig.look_along(-retry_offset)
 	global_position = anchor
 	rotation.y = _initial_yaw
 	life = HEALTH

@@ -165,4 +165,7 @@ func _aqueduct() -> void:
 	for t: float in [0.15, 0.5, 0.85]:
 		var at: Vector3 = from.lerp(to, t)
 		for side: float in [-1.0, 1.0]:
-			block(at + across * side * 1.42 + Vector3.UP * 0.8, Vector3(0.14, 3.0, 0.14), IRON)
+			# Hung from the rock, out of sight.
+			block(at + across * side * 1.42 + Vector3.UP * 2.75, Vector3(0.14, 6.3, 0.14), IRON)
+		# Under it from one to the other, and the channel sits on that.
+		span(at - across * 1.52 + Vector3.DOWN * 0.3, at + across * 1.52 + Vector3.DOWN * 0.3, 0.2, 0.18, IRON)

@@ -311,6 +311,8 @@ func paving(a: Vector3, b: Vector3) -> void:
 	var low: Vector3 = a.min(b)
 	var rows: int = maxi(1, roundi(size.z / 1.45))
 	var deep: float = size.z / rows
+	# Dark earth in the joints, or whatever light falls on a floor draws a bright grid on it.
+	block(low + Vector3(size.x * 0.5, -0.031, size.z * 0.5), Vector3(size.x - 0.04, 0.07, size.z - 0.04), EARTH)
 	for row: int in rows:
 		var x: float = 0.0
 		var i: int = 0
@@ -318,7 +320,7 @@ func paving(a: Vector3, b: Vector3) -> void:
 			var wide: float = minf(1.75 + 0.55 * sin(row * 5.3 + i * 2.9 + a.x), size.x - x)
 			if size.x - x - wide < 0.7:
 				wide = size.x - x
-			var at: Vector3 = low + Vector3(x + wide * 0.5, -0.08 + 0.012 * sin(row * 3.1 + i * 7.7), deep * (row + 0.5))
+			var at: Vector3 = low + Vector3(x + wide * 0.5, -0.068 + 0.012 * sin(row * 3.1 + i * 7.7), deep * (row + 0.5))
 			var tip: Basis = Basis(Vector3.BACK, 0.007 * sin(row * 2.2 + i * 4.3))
 			var stone: Vector3 = Vector3(wide - 0.05, 0.19, deep - 0.05)
 			if not fit(MODEL_SLAB, at, stone, tip * Basis(Vector3.UP, PI * ((row + i) % 2))):
