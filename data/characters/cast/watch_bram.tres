@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CharacterParts" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="1"]
+[ext_resource type="Resource" path="res://data/art/styles/jo.tres" id="style"]
+
+[resource]
+script = ExtResource("1")
+quiet_idle = true
+surface_gloss = 0.2
+whole_style = ExtResource("style")
+idle_pitch = 2.0
+speech_opening = 0.7
+idle_left_arm = Vector3(24, 3, 18)
+idle_right_arm = Vector3(24, 9, 26)
+idle_turn = Vector2(4, 1)
+whole = "res://assets/third_party/characters/watch_bram/watch_bram.glb"
+whole_clips = Dictionary[StringName, String]({
+&"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
+&"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
+&"Talk_with_Hands_Open": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
+&"Talk_with_Left_Hand_on_Hip": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
+&"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Flinch.glb",
+&"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Duck.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Hit_close.glb",
+&"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Wow.glb"
+})
+whole_clip_names = Dictionary[StringName, String]({
+&"Idle": "Long_Breathe_and_Look_Around"
+})
