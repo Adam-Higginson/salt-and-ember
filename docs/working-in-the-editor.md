@@ -1145,7 +1145,7 @@ Animals you drag in, in `scenes/wildlife/`. The home island's are in `scenes/pro
 - **When it's up:** **Awake From** and **Awake To** are hours, and 19.5 to 6 is a night. **Nerve** is how near you can run at it, in metres.
 - **Gulls that fish:** drag in `fishing_gulls.tscn`. Put the markers under **Waters** over deep water with nothing beside them, and those under **Landings** on sand or boards you can walk to.
 - **A place that goes quiet when you're loud:** drag `hush.tscn` under an `AmbienceZone`, and tick **Living** on each sound there that something alive makes.
-- **A seat for listening:** `listening_seat.tscn`. Drag it in and turn it so its blue arrow points away from what there is to hear. Walk up to it in First Voyage and **Sit and listen** appears.
+- **A seat for listening:** `listening_seat.tscn`. Drag it in and turn it so its blue arrow points away from what there is to hear. Walk up to it in First Voyage and **Sit and listen** appears. Leave 2 m clear behind it for the camera. For an owl to come close while you sit, put one of its perches 3 to 5 m in front of the seat (the home island uses **OwlSnag**, a broken trunk).
 
 ### Things to smash (#1209)
 
