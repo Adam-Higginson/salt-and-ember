@@ -60,6 +60,10 @@ The Great Mooring's machines, water and air (seventeen edited
   eleven_text_to_sound_v3 recordings, elevenlabs.io, 30 December 2026) were made on
   the ElevenLabs paid plan, under its commercial licence. Kept in the private art
   pack; public builds use bundled effects.
+The Gullet, under the Great Mooring (sixteen edited eleven_text_to_sound_v3
+  recordings, elevenlabs.io, 1 January 2027) was made on the ElevenLabs paid plan,
+  under its commercial licence. Kept in the private art pack; public builds use
+  bundled effects.
 Rockclaw uses six edited ElevenLabs Sound Effects v2 mixes (elevenlabs.io),
   with original synthesised impacts. Recordings are kept in the private art pack.
 The chain launchers use three edited ElevenLabs Sound Effects v2 mixes
@@ -191,6 +195,8 @@ barrels, pressure plates, chain links and jaws were generated with Tripo Studio.
 The capstan, the broken anchor, the ring mounts and the shutter clasp there too.
 So were the vault's moving block, the Maw's plugs, and the stone arches, shrine niche
 and fallen stones of its passages.
+The Gullet, the plates of stone on its face and the pillars round it were generated with
+Tripo Studio from our own pictures, then cut apart, rigged and animated for Salt and Ember.
 Mill Hall also uses a complete Tripo Studio wheel, bearing piers, timber flume,
 gallery bays, cavern ledges, arched doors and entrance bridge.
 

@@ -12,8 +12,8 @@ uniform float has_sculpt = 0.0;
 uniform float moves = 0.0;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D cells : filter_linear_mipmap, repeat_enable;
-uniform vec3 dark : source_color = vec3(0.1, 0.112, 0.125);
-uniform vec3 pale : source_color = vec3(0.52, 0.54, 0.55);
+uniform vec3 dark : source_color = vec3(0.075, 0.1, 0.122);
+uniform vec3 pale : source_color = vec3(0.4, 0.49, 0.54);
 uniform vec3 rust : source_color = vec3(0.42, 0.29, 0.13);
 uniform vec3 glint : source_color = vec3(0.25, 0.78, 0.82);
 uniform float veins : hint_range(0.0, 3.0) = 1.0;
@@ -52,7 +52,7 @@ void fragment() {
 	shade += mix((1.0 - COLOR.b) * 0.16 * COLOR.g, 0.0, has_sculpt);
 	vec3 stone = mix(dark, pale, clamp(shade * shade * 1.25, 0.0, 1.0));
 	stone = mix(stone, mix(stone, skin, 0.3), has_sculpt * 0.5);
-	stone = mix(stone, rust * (0.5 + shade), smoothstep(0.62, 0.8, fine.r * 0.6 + grit.r * 0.5) * 0.55);
+	stone = mix(stone, rust * (0.5 + shade), smoothstep(0.62, 0.8, fine.r * 0.6 + grit.r * 0.5) * mix(0.3, 0.55, has_sculpt));
 	stone = mix(stone, skin * vec3(0.95, 0.9, 0.8), has_sculpt * warm * 0.8);
 	vec3 ivory = mix(vec3(0.2, 0.19, 0.17), vec3(0.62, 0.58, 0.5), smoothstep(0.25, 0.75, light));
 	stone = mix(stone, ivory * mix(1.0, 0.07, asleep), has_sculpt * tooth);
@@ -75,5 +75,5 @@ void fragment() {
 	NORMAL_MAP = mix(vec3(0.5 + (fine.r - 0.5) * 0.4, 0.5 + (grit.r - 0.5) * 0.35, 1.0), texture(sculpt_normal, UV).rgb, has_sculpt);
 	NORMAL_MAP_DEPTH = mix(0.55, 1.15, has_sculpt);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	EMISSION = glint * (caught * 0.34 + edge * 0.03 * soaked) * (1.0 - hidden) * lights;
+	EMISSION = glint * (caught * 0.34 + edge * mix(0.03, 0.11, has_sculpt) * soaked) * (1.0 - hidden) * lights;
 }

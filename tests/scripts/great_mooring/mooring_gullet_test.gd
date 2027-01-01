@@ -47,3 +47,21 @@ func test_a_torn_plate_stays_torn_and_it_takes_up_where_it_was() -> void:
 		return
 	assert_int(deep().gullet.part).is_equal(2)
 	assert_bool(deep().gullet.body.plates[1].is_torn).is_true()
+
+
+func test_what_stirs_below_shows_itself_once_and_touches_nobody() -> void:
+	await open("keeper")
+	for key: String in [Crossing.BEATEN, "launcher"]:
+		trial.flags[key] = true
+	var hearts: Hearts = (player.get_node(^"Duellist") as Duellist).hearts
+	var had: int = hearts.halves
+	place_player_3d(runner, Vector3(31, -2.5, 85.0))
+	assert_bool(await until(func() -> bool: return _shadow() != null, "the shadow", 200)).is_true()
+	assert_bool(await until(func() -> bool: return _shadow() == null, "it to go", 500)).is_true()
+	await physics_ticks(runner, 150)
+	assert_object(_shadow()).is_null()
+	assert_int(hearts.halves).is_equal(had)
+
+
+func _shadow() -> Node:
+	return trial.spaces["crossing"].get_node_or_null(^"Underneath")

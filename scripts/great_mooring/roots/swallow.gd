@@ -257,6 +257,9 @@ func _basalt() -> ShaderMaterial:
 func _build_stone() -> void:
 	_stone = AnimatableBody3D.new()
 	_stone.name = "Afloat"
+	# The space is switched off while nobody is near. A moving body taken out of the physics then comes
+	# back in the wrong place, and whoever steps on it drops down the well.
+	_stone.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	_stone.set_meta(&"step_surface", "stone")
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var disc: CylinderShape3D = CylinderShape3D.new()

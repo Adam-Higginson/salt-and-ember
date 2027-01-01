@@ -2,8 +2,8 @@
 
     blender -b -P tools/gullet/build_props.py
 
-The sculpted plate has a ring on both faces: this keeps the front half, with its ring as a part of
-its own that hangs from the clasp. The pillar loses its rings, as the game hangs its own.
+The sculpted plate has a ring on both faces: this keeps the front half, and casts it a whole ring
+of its own that hangs from the clasp. The pillar loses its rings, as the game hangs its own.
 Writes plate.glb, pillar.glb and iron.glb beside gullet.glb. All face -Y here, +Z in Godot.
 """
 import math
@@ -12,7 +12,7 @@ import os
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 ART = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "third_party", "tripo", "gullet"))
 
@@ -108,10 +108,24 @@ def plate():
     middle_x, middle_z = (low[0] + high[0]) / 2, low[2] + (high[0] - low[0]) / 2
     print("plate ring", middle_x, middle_z, low, high)
     far = np.hypot(c[:, 0] - middle_x, c[:, 2] - middle_z)
-    ring = bpy.data.objects.new("Ring", o.data.copy())
-    bpy.context.scene.collection.objects.link(ring)
     is_ring = near & (far < 0.93) & (far > 0.5)
-    keep_faces(ring, is_ring)
+    # The sculpted one is bitten through, and it is what the player looks at most: this is cast whole.
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.74, minor_radius=0.15, major_segments=40, minor_segments=12,
+                                     rotation=(math.pi / 2, 0, 0), location=(middle_x, 0.5 * (low[1] + high[1]), middle_z))
+    ring = bpy.context.object
+    ring.name = "Ring"
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for v in ring.data.vertices:
+        # Beaten, and worn thin at the top where it hangs.
+        v.co += v.normal * (noise.noise(v.co * 4.0) * 0.035 - 0.03 * max(0.0, v.co.z - middle_z))
+    bpy.ops.object.shade_smooth()
+    brass_look = bpy.data.materials.new("Brass")
+    brass_look.use_nodes = True
+    shine = brass_look.node_tree.nodes["Principled BSDF"]
+    shine.inputs["Base Color"].default_value = (0.5, 0.3, 0.085, 1)
+    shine.inputs["Metallic"].default_value = 0.75
+    shine.inputs["Roughness"].default_value = 0.42
+    ring.data.materials.append(brass_look)
     keep_faces(o, (c[:, 1] < 0.15) & ~is_ring, fill=rough_stone())
     # Its middle goes to the origin, and the ring turns about its own top.
     middle = Vector((middle_x, 0, middle_z))

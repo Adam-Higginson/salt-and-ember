@@ -86,6 +86,8 @@ var plugs: Array[HeavyBlock] = []
 var _hangs: bool = false
 # Something has gone by at the bottom of the stair.
 var _has_passed: bool = false
+# The water lying at the foot of the stair.
+var _lying: MeshInstance3D
 # It has breathed at whoever came in.
 var _has_breathed: bool = false
 # The two spillways' own noise, and how long it stays down for the teeth.
@@ -261,6 +263,7 @@ func _stair() -> void:
 	_lamp(inside(Vector3(11.2, -5.9, 106.4)), 8.5, 1.3)
 	links(inside(Vector3(11.2, -5.2, 106.4)), inside(Vector3(11.2, -3.6, 106.4)))
 	paving(inside(Vector3(9.7, -9, 104.0)), inside(Vector3(12.75, -9, 107.4)))
+	_lying = puddle(inside(Vector3(11.1, -8.96, 105.7)), Vector2(1.9, 1.6), Vector2(40, 40), 0.1)
 	courses(inside(Vector3(12.7, -9, 107.35)), inside(Vector3(9.7, -9, 107.35)), 3.6)
 	lamp(inside(Vector3(11.2, -3.6, 97.2)), Color("d09a74"), 6, 0.7)
 	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.28)
@@ -295,6 +298,13 @@ func _go_by() -> void:
 	var glide: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	glide.tween_property(shape, "position", inside(Vector3(1.0, -8.3, 106.2)), PASSES_IN)
 	glide.tween_callback(shape.queue_free)
+	# The water at the foot of the stair goes after it, and doesn't come back.
+	var draws: Tween = _lying.create_tween().set_parallel()
+	draws.tween_property(_lying, "position", inside(Vector3(7.6, -8.99, 105.9)), 3.2) \
+			.set_delay(PASSES_IN * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	draws.tween_property(_lying, "scale", Vector3(0.25, 1, 1.3), 3.2).set_delay(PASSES_IN * 0.6)
+	draws.chain().tween_callback(_lying.hide)
+	say(&"gullet_drinks_warn", inside(Vector3(9.6, -8.6, 105.9)), -14.0, 0.7)
 	if not done("vault"):
 		glide.tween_callback(_drop_bars)
 

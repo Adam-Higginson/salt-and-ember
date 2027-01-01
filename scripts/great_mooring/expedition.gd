@@ -4,6 +4,8 @@ extends Node3D
 ## A trial of its own. It leaves the campaign and its save slots alone.
 
 const FirstWatch = preload("res://scripts/intro/first_watch.gd")
+const Stirrings = preload("res://scripts/great_mooring/stirrings.gd")
+const LensManners = preload("res://scripts/great_mooring/lens_manners.gd")
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const SENT_AWAY: StringName = &"home_gullet_gone"
 const PAGE_READ: String = "gullet_page_read"
@@ -60,10 +62,6 @@ const DEPTHS: Dictionary[String, float] = {
 const WET: Array[String] = ["Falls", "Sluices", "Crossing"]
 ## How near Clem the lens can come before they are left out of the picture, in metres.
 const TOO_CLOSE: float = 0.85
-## The same for the lantern, which floats: any nearer and it fills the picture.
-const DAZZLES: float = 1.35
-## From here in it draws itself in, so that it never takes over the picture.
-const SHY: float = 4.0
 ## How far to one side of the player's way Clem steps, in metres: clear of the camera behind too.
 const ROOM: float = 1.0
 const DEEP: Array[String] = ["nest", "vault", "gullet", "chamber"]
@@ -136,9 +134,9 @@ var _reloading: bool = false
 static var goes_on: bool = false
 # The campaign's own answers to what this trial sets, put back on leaving.
 var _before: Dictionary = {}
-var _spirit_hidden: bool = false
 var _encounters: Encounters
 var _news: JournalNews
+var _stirrings: Stirrings
 var _stores: Stores
 
 @onready var _player: Player3D = $Player
@@ -172,6 +170,7 @@ func _ready() -> void:
 	_air.environment = hall_air.duplicate() as Environment
 	var hud: CanvasLayer = CanvasLayer.new()
 	add_child(hud)
+	add_child(LensManners.of(_spirit))
 	_title = _caption(hud, 12, 17)
 	_title.text = TITLE
 	_action = _caption(hud, 196, 14)
@@ -250,8 +249,9 @@ func _load() -> void:
 	# Before there was anything under it, the teeth were all there was to the nest.
 	if flags.has("nest"):
 		flags["teeth"] = true
-	var stores: Dictionary = save.get_value("trial", "stores", {})
-	_stores.restore(stores)
+	if _stores != null:
+		var stores: Dictionary = save.get_value("trial", "stores", {})
+		_stores.restore(stores)
 
 
 func _build() -> void:
@@ -273,6 +273,8 @@ func _build() -> void:
 	_clem_lamp.name = "BeltLamp"
 	_clem.add_child(_clem_lamp)
 	_clem_lamp.hang_on(_clem, hoist)
+	_stirrings = Stirrings.new()
+	add_child(_stirrings)
 	_tones = Tones.new()
 	add_child(_tones)
 	for step: Node in _player.find_children("*", "AudioStreamPlayer", true, false):
@@ -411,7 +413,6 @@ func _start() -> void:
 
 func _process(_delta: float) -> void:
 	_news.show_if(_player.controls_enabled and ($Hud3D as Hud3D).wants_play_parts(), _player)
-	_clear_the_lens()
 	# The camera fades whoever it comes too close to, or who gets in its way. Halfway there a face
 	# is a ghost's, so down here Clem is gone only when the lens is all but touching them, lantern
 	# and all, and never while they are in plain view.
@@ -429,29 +430,6 @@ func _process(_delta: float) -> void:
 	_clem_lamp.show_case(body.visible)
 	for one: Node in skin:
 		(one as GeometryInstance3D).transparency = 0.0
-
-
-# The lantern is left out while the lens is right behind it. Its light stays.
-func _clear_the_lens() -> void:
-	var lens: Camera3D = get_viewport().get_camera_3d()
-	if lens == null or _spirit == null:
-		return
-	var face: Node3D = _spirit.get_node_or_null(^"Body") as Node3D
-	if face == null:
-		return
-	var off: float = lens.global_position.distance_to(face.global_position)
-	face.scale = Vector3.ONE * lerpf(0.5, 1.0, smoothstep(DAZZLES, SHY, off))
-	var hides: bool = off < DAZZLES + (0.25 if _spirit_hidden else 0.0)
-	if hides != _spirit_hidden:
-		_spirit_hidden = hides
-		for one: Node in face.find_children("*", "GeometryInstance3D", true, false):
-			var part: GeometryInstance3D = one as GeometryInstance3D
-			if hides:
-				part.set_meta(&"shown_on", part.layers)
-				part.layers = 0
-			elif part.has_meta(&"shown_on"):
-				var shown_on: int = part.get_meta(&"shown_on")
-				part.layers = shown_on
 
 
 # Before the pause screen hears of it, or it offers the voyage's own quick save instead.
@@ -481,6 +459,7 @@ func _physics_process(delta: float) -> void:
 	for one: Space in _all():
 		one.run(delta)
 	current.advance(delta)
+	_stirrings.watch(delta, space, current)
 	var falls: Falls = spaces["falls"] as Falls
 	if falls.is_guarded():
 		if current == falls:

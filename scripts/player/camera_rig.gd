@@ -180,6 +180,9 @@ var look_up: float = 0.0:
 var head_tilt: float = 0.0
 ## How much further back than usual the camera sits, in metres.
 var stand_back: float = 0.0
+## Whether it goes up over whatever is in its way. Off while you hang by a wall with
+## something to look at, where that would be a view of the top of your head.
+var climbs: bool = true
 ## How far the camera's pivot is held at [member ride_anchor] instead of going with the
 ## player, 0 to 1, and how much further back it sits meanwhile. A rope swing sets them, so
 ## you see yourself swing away and back, and eases them to 0.
@@ -761,7 +764,7 @@ func _unseen() -> Array[RID]:
 func _update_lift(delta: float) -> void:
 	# Shots and the lock-on camera are framed their own way.
 	var goal: float = 0.0 if is_fixed or is_locked() else _lift_goal()
-	if over_shoulder() > 0.1:
+	if over_shoulder() > 0.1 or not climbs:
 		# Rising would take the aim off what they're looking at.
 		goal = -1.0
 	var ease_rate: float = lift_rise_ease if goal > _lift else lift_fall_ease

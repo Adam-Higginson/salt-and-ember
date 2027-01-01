@@ -394,6 +394,55 @@ def masonry(arm):
     return temple
 
 
+# Its great arms at rest: how far out, then half as deep and half as tall as they are there.
+LIMB = [(12.0, 4.6, 2.75), (13.0, 3.4, 2.3), (14.0, 3.25, 1.95), (17.0, 3.65, 2.1), (19.5, 3.65, 2.2), (21.0, 3.25, 1.95),
+        (22.0, 2.95, 1.75), (23.0, 2.3, 1.3), (24.0, 1.2, 0.7)]
+
+
+def scales(arm):
+    """Slabs of basalt down both arms, lapped like a lobster's tail. Each is laid flat, then bent
+    round the arm, and stays rigid as it moves."""
+    grey = bpy.data.materials["Masonry"]
+    for s, side in ((-1, "l"), (1, "r")):
+        laid = Stones(21 + s)
+        spots, start, row = [], 12.3, 0
+        while start < 23.0:
+            long = 2.05 - 0.07 * row
+            cuts = [math.radians(-52 + 236 * (i + 0.5 * (row % 2)) / 5) for i in range(-1, 6)]
+            for a0, a1 in zip(cuts, cuts[1:]):
+                if a1 < math.radians(-38) or a0 > math.radians(188):
+                    continue
+                n = 5
+                edge = [a0 + 0.02 + (a1 - a0 - 0.04) * i / n for i in range(n + 1)]
+                # The free end of each is rounded, like a fingernail.
+                bow = [0.34 * math.sin(math.pi * i / n) + laid.rng.uniform(-0.05, 0.05) for i in range(n + 1)]
+                shape = [(a * 3.0, 0.0) for a in edge] + [(a * 3.0, long + b) for a, b in list(zip(edge, bow))[::-1]]
+                laid.block(shape, 0.3 + laid.rng.uniform(-0.05, 0.07), -0.35, bevel=0.15, rough=0.1, tilt=0.03)
+                spots.append(start)
+            start += long * 0.74
+            row += 1
+        each = laid.each
+        o = laid.finish("Scales_" + side, grey)
+        v = points_of(o)
+        whole = np.array(v)
+        outs, ry, rz = np.array(LIMB).T
+        for (first, past), from_x in zip(each, spots):
+            a, along, high = v[first:past, 0] / 3.0, v[first:past, 1], v[first:past, 2]
+            x = from_x + along
+            high = high + along * 0.24
+            v[first:past] = np.stack([x * s, 0.55 - np.cos(a) * (np.interp(x, outs, ry) + high),
+                                      7.25 + np.sin(a) * (np.interp(x, outs, rz) + high)], 1)
+            whole[first:past] = v[first:past].mean(0)
+        o.data.vertices.foreach_set("co", v.ravel())
+        o.data.update()
+        # Bending can turn them inside out.
+        outward = sum(p.normal.y * (p.center.y - 0.55) + p.normal.z * (p.center.z - 7.25) for p in o.data.polygons)
+        if outward < 0:
+            o.data.flip_normals()
+        rest_uv(o)
+        bind(o, arm, holds(whole))
+
+
 def falls(shells, arm):
     """Water coming off its terraces: sheets that lie on the shell from step to step.
     UVs: u across it, v down it in metres."""
@@ -530,7 +579,7 @@ CLIPS = {
     "aim": (1.3, False, [(0, AWAKE, "io"), (0.7, pose(tip=-8, brow=12, chin=-2, fore=1.1, lift=0.5, curl=14, wave=0.5), "io"),
                          (1.3, pose(tip=-9.5, brow=14, chin=-4, fore=1.4, lift=0.6, curl=18, wave=0.3), "io")]),
     "spit": (1.1, False, [(0, pose(tip=-9.5, brow=14, chin=-4, fore=1.4, lift=0.6, curl=18, wave=0.3), "io"),
-                          (0.09, pose(tip=6, brow=19, chin=13, fore=-1.3, lift=-0.1, curl=-16, spread=14), "in"),
+                          (0.14, pose(tip=6, brow=19, chin=13, fore=-1.3, lift=-0.1, curl=-16, spread=14), "in"),
                           (0.32, pose(tip=4, brow=15, chin=11, fore=-0.9, curl=-12, spread=12), "out"), (1.1, AWAKE, "io")]),
     "drink_in": (1.3, False, [(0, AWAKE, "io"), (0.8, pose(tip=-6, brow=1, chin=0, fore=0.7, curl=10, wave=0.4), "io"),
                               (1.3, pose(tip=4, brow=19, chin=14, fore=-0.6, curl=-20, wave=1.8, spread=-5), "in")]),
@@ -683,6 +732,7 @@ def main():
     print("BODY", len(body.data.polygons), "EYES", [round(f, 2) for f in fronts])
     arm = rig(fronts)
     temple = masonry(arm)
+    scales(arm)
     falls([body, temple], arm)
     rest_uv(body)
     bind(body, arm, holds(points_of(body)))

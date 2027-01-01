@@ -101,15 +101,20 @@ func _burst(at: Vector3, count: int, tint: Color = Color(0.42, 0.47, 0.5, 0.6)) 
 func _build_stones() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 1180
+	# Chips of the floor: dull, and dry on top.
+	var gritty: StandardMaterial3D = StandardMaterial3D.new()
+	gritty.albedo_color = Color(0.1, 0.125, 0.145)
+	gritty.roughness = 0.85
 	for i: int in STONES:
 		var stone: MeshInstance3D = MeshInstance3D.new()
 		var lump: SphereMesh = SphereMesh.new()
-		lump.radial_segments = 6
-		lump.rings = 3
+		lump.radial_segments = 5
+		lump.rings = 2
 		lump.radius = rng.randf_range(0.05, 0.13)
-		lump.height = lump.radius * rng.randf_range(1.1, 1.6)
+		lump.height = lump.radius * rng.randf_range(0.8, 1.2)
 		stone.mesh = lump
-		stone.material_override = GulletLook.stone()
+		stone.rotation = Vector3(rng.randf() * 0.4, rng.randf() * TAU, rng.randf() * 0.4)
+		stone.material_override = gritty
 		add_child(stone)
 		_stones.append(stone)
 		_speeds.append(rng.randf_range(0.6, 1.3))

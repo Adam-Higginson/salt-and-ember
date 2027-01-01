@@ -2,6 +2,7 @@ extends Node3D
 ## The Gullet by itself (#1180): open this scene and press F6. The fight is the one in the
 ## Great Mooring. [member from_part] starts at a later part.
 
+const LensManners = preload("res://scripts/great_mooring/lens_manners.gd")
 const Tones = preload("res://scripts/great_mooring/tones.gd")
 const KNIFE: HandTool = preload("res://data/tools/chefs_knife.tres")
 
@@ -19,6 +20,16 @@ var _tones: Tones
 func _ready() -> void:
 	_tones = Tones.new()
 	add_child(_tones)
+	add_child(LensManners.of(_player.get_node(^"LanternSpirit") as LanternSpirit))
+	# There is no dungeon behind the doorway here.
+	var end: StaticBody3D = StaticBody3D.new()
+	var block: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(6, 8, 0.5)
+	block.shape = box
+	end.add_child(block)
+	end.position = Vector3(0, 3, 33.5)
+	add_child(end)
 	_player.toolbar.add_tool(KNIFE)
 	_player.toolbar.add_tool(Grapple.TOOL)
 	for i: int in Toolbar.SLOT_COUNT:

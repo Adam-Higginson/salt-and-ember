@@ -1,7 +1,8 @@
 extends SceneTree
 ## Photographs the way from the Maw's teeth to the cistern and back, in the whole dungeon (#1180):
 ##   py tools/quiet/godot.py --path . --resolution 1280x720 --fixed-fps 30 \
-##       -s res://tools/gullet/route_shots.gd -- --out <folder outside the repo>
+##       -s res://tools/gullet/route_shots.gd -- --out <folder outside the repo> [--signs]
+## --signs photographs instead what stirs before anybody has met it.
 
 const SCENE: String = "res://scenes/prototype/great_mooring/expedition.tscn"
 
@@ -18,12 +19,17 @@ func _initialize() -> void:
 
 func _shoot() -> void:
 	var trial: Node = (load(SCENE) as PackedScene).instantiate()
-	trial.set(&"preview", "swallow")
+	var signs: bool = args_have("--signs")
+	trial.set(&"preview", "vault" if signs else "swallow")
 	root.add_child(trial)
 	current_scene = trial
 	_player = trial.get_node(^"Player") as CharacterBody3D
 	_rig = _player.find_child("CameraRig", true, false) as Node3D
 	await _wait(60)
+	if signs:
+		await _signs(trial)
+		quit()
+		return
 	await _from("passage", Vector3(-15.5, -8.95, 107.5), Vector3(0, 0, 1))
 	await _from("grille", Vector3(-14.9, -8.95, 103.5), Vector3(-1, 0, -0.7))
 	await _from("well", Vector3(-16.6, -8.95, 114.5), Vector3(-1, 0, 0))
@@ -39,12 +45,39 @@ func _shoot() -> void:
 	quit()
 
 
+func args_have(what: String) -> bool:
+	return OS.get_cmdline_user_args().has(what)
+
+
+func _signs(trial: Node) -> void:
+	var flags: Dictionary = trial.get(&"flags")
+	# The black stair first, since it is only ever once.
+	await _from("stair_0", Vector3(11.2, -1.0, 92.0), Vector3(0, -0.5, 1), 10)
+	_player.global_position = Vector3(11.9, -2.2, 95.2)
+	_rig.set(&"pitch", -0.55)
+	for i: int in 6:
+		await _wait(24)
+		await _keep("stair_%d" % (i + 1))
+	flags.erase("stair")
+	flags.erase("culvert")
+	await _from("pool_0", Vector3(31.0, -2.5, 85.6), Vector3(-0.1, -0.55, -1), 50)
+	for i: int in 4:
+		await _wait(32)
+		await _keep("pool_%d" % (i + 1))
+	flags["culvert"] = true
+	await _from("chain_0", Vector3(-14.5, 6.05, 92.5), Vector3(-0.5, 0.35, -1), 212)
+	for i: int in 3:
+		await _wait(8)
+		await _keep("chain_%d" % (i + 1))
+
+
 func _from(title: String, at: Vector3, way: Vector3, frames: int = 45) -> void:
 	_player.global_position = at
 	_player.call(&"reset_motion")
 	_player.reset_physics_interpolation()
 	_player.call(&"face_towards", at + way)
 	_rig.call(&"look_along", way)
+	_rig.set(&"pitch", asin(way.normalized().y) if way.y != 0.0 else -0.2)
 	await _wait(frames)
 	await _keep(title)
 

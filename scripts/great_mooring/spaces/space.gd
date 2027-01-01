@@ -390,7 +390,7 @@ func fallen(at: Vector3, big: float, turn: float) -> void:
 
 ## Water lying on the floor, [param half] its size, where a trickle comes down at [param lands]
 ## from its middle.
-func puddle(at: Vector3, half: Vector2, lands: Vector2, splash: float) -> void:
+func puddle(at: Vector3, half: Vector2, lands: Vector2, splash: float) -> MeshInstance3D:
 	var look_of_it: ShaderMaterial = ShaderMaterial.new()
 	look_of_it.shader = PUDDLE
 	look_of_it.set_shader_parameter(&"noise",
@@ -406,6 +406,7 @@ func puddle(at: Vector3, half: Vector2, lands: Vector2, splash: float) -> void:
 	view.position = at
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(view)
+	return view
 
 
 ## Fallen stone against a wall, in this space's own metres.

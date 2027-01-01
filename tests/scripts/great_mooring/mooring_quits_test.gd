@@ -11,4 +11,4 @@ func test_you_can_quit_in_every_room_and_still_finish(timeout: int = 900000) -> 
 	if not await walk_it_all():
 		return
 	assert_bool(trial.finished).is_true()
-	assert_int(stops).is_equal(17)
+	assert_int(stops).is_equal(18)

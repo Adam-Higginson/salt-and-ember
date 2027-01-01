@@ -250,7 +250,7 @@ func _columns() -> void:
 func _light() -> void:
 	var back: SpotLight3D = SpotLight3D.new()
 	back.light_color = Color("6fb9cc")
-	back.light_energy = 15.0
+	back.light_energy = 24.0
 	back.light_volumetric_fog_energy = 0.35
 	back.spot_range = 62.0
 	back.spot_angle = 48.0
@@ -259,7 +259,7 @@ func _light() -> void:
 	add_child(back)
 	_point(back, Vector3(-9, 27, -29), Vector3(1, 0, -4))
 	var front: SpotLight3D = SpotLight3D.new()
-	front.light_color = Color("a3b6c2")
+	front.light_color = Color("94b4c8")
 	front.light_energy = 34.0
 	front.light_volumetric_fog_energy = 0.1
 	front.spot_range = 48.0
@@ -268,9 +268,9 @@ func _light() -> void:
 	front.shadow_enabled = true
 	add_child(front)
 	_point(front, Vector3(10, 21, 17), Vector3(-1, 3, -12))
-	var mist: GPUParticles3D = GulletLook.spume(34, 14.0, Vector3(27, 1.0, 9), Vector2(0.05, 0.2), 0.0,
-			Vector2(9, 17), Color(0.14, 0.27, 0.33, 0.24), 0.25)
-	mist.position = Vector3(0, 2.0, -24)
+	var mist: GPUParticles3D = GulletLook.spume(56, 14.0, Vector3(30, 5.0, 8), Vector2(0.05, 0.2), 0.0,
+			Vector2(10, 19), Color(0.15, 0.31, 0.39, 0.42), 0.25)
+	mist.position = Vector3(0, 6.0, -26)
 	mist.preprocess = 14.0
 	add_child(mist)
 

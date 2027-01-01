@@ -2,7 +2,7 @@
 
 [resource]
 background_mode = 1
-background_color = Color(0.018, 0.055, 0.075, 1)
+background_color = Color(0.026, 0.082, 0.108, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.3, 0.5, 0.58, 1)
 ambient_light_energy = 0.26
@@ -15,8 +15,8 @@ glow_enabled = true
 glow_intensity = 0.55
 glow_bloom = 0.05
 fog_enabled = true
-fog_light_color = Color(0.018, 0.055, 0.075, 1)
-fog_density = 0.016
+fog_light_color = Color(0.026, 0.082, 0.108, 1)
+fog_density = 0.019
 fog_sky_affect = 0.0
 volumetric_fog_enabled = true
 volumetric_fog_density = 0.0016

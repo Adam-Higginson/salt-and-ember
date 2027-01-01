@@ -109,7 +109,7 @@ func _build_real() -> void:
 			var pearl: ShaderMaterial = GulletLook.make(GulletLook.EYE)
 			part.material_override = pearl
 			_pearls.append(pearl)
-		elif what.begins_with("Lid_") or what == "Arch" or what == "Temple":
+		elif what.begins_with("Lid_") or what.begins_with("Scales_") or what == "Arch" or what == "Temple":
 			part.material_override = lid
 		elif what.begins_with("Wound_"):
 			part.material_override = raw
@@ -230,16 +230,16 @@ func _build_lights() -> void:
 	throat_light.position = Vector3(0, 2.2, -7)
 	deep.add_child(throat_light)
 	# What hangs in the air behind it once it has come up.
-	_haze = GulletLook.spume(22, 7.0, Vector3(20, 5, 2), Vector2(0.1, 0.4), 0.0, Vector2(10, 18),
-			Color(0.3, 0.5, 0.58, 0.42), 0.2)
-	_haze.position = Vector3(0, 6, -15)
+	_haze = GulletLook.spume(34, 7.0, Vector3(26, 7, 2), Vector2(0.1, 0.4), 0.0, Vector2(11, 20),
+			Color(0.3, 0.52, 0.62, 0.6), 0.2)
+	_haze.position = Vector3(0, 8, -15)
 	_haze.emitting = false
 	add_child(_haze)
 	# Water thrown up all along its front, wherever it breaks the surface.
 	for spot: Vector4 in [Vector4(-9.5, 0.5, 3.0, 1.0), Vector4(9.5, 0.5, 3.0, 1.0), Vector4(0, 2.6, 6.0, 0.6),
-			Vector4(-15.0, 2.5, 3.5, 1.2), Vector4(15.0, 2.5, 3.5, 1.2)]:
-		var burst: GPUParticles3D = GulletLook.spume(46, 1.5, Vector3(spot.z, 0.2, 1.2),
-				Vector2(1.6, 4.4) * spot.w, 5.5, Vector2(1.2, 3.2), Color(0.62, 0.78, 0.84, 0.7), 0.85)
+			Vector4(-15.0, 2.5, 4.0, 1.45), Vector4(15.0, 2.5, 4.0, 1.45)]:
+		var burst: GPUParticles3D = GulletLook.spume(74, 1.6, Vector3(spot.z, 0.2, 1.2),
+				Vector2(1.8, 5.4) * spot.w, 5.5, Vector2(1.3, 3.8), Color(0.66, 0.82, 0.88, 0.78), 0.95)
 		burst.position = Vector3(spot.x, GulletArena.WATER, spot.y)
 		burst.emitting = false
 		add_child(burst)

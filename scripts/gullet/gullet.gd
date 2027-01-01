@@ -215,6 +215,7 @@ func _exit_tree() -> void:
 		_free_fighter()
 	if is_instance_valid(player):
 		player.camera_rig.stand_back = 0.0
+		player.camera_rig.climbs = true
 
 
 func _try_again() -> void:
@@ -268,6 +269,7 @@ func _hangs() -> bool:
 
 func _physics_process(delta: float) -> void:
 	_watch_water(delta)
+	player.camera_rig.climbs = not (is_on() and _hangs())
 	if not is_on():
 		return
 	clock += delta
