@@ -1,10 +1,10 @@
 """The private art, in a worktree, without copying gigabytes of it.
 
     py tools/art/art.py check     # can this session judge how the game looks?
-    py tools/art/art.py link      # bring the art in from the main checkout
+    py tools/art/art.py link      # bring the art and import cache in from main
     py tools/art/art.py unlink    # take this worktree's linked art away again
     py tools/art/art.py unshare <path>   # before CHANGING a linked file
-    py tools/art/art.py share-cache      # after importing: share Godot's cache too
+    py tools/art/art.py share-cache      # an older worktree: share its cache too
 
 `check` is the preflight. Run it before you judge anything a player sees: a
 worktree with no art renders every character as a coloured block, and nothing
@@ -34,17 +34,23 @@ reach into the canonical copy. `.git` is skipped, because a worktree wants the
 files, not the art repo's history. Generating new art still wants a real clone
 (see the `art-assets` skill).
 
-`share-cache` does for Godot's import cache what `link` does for the art. Each
-imported worktree otherwise keeps its own 3.5 to 4.4 GB of it (#1159). Only files
-whose whole contents match the main checkout's are linked. Unlike the art these
-need no `unshare`: measured on pictures, sounds, models and scenes, a reimport
+`link` also starts a worktree that has never been imported on the main
+checkout's import cache. Without it Godot converts every picture, sound and
+model again. You still import afterwards: Godot checks each file against the
+cache and converts only what this branch changed. Unlike the art, the cache
+needs no `unshare`: measured on pictures, sounds, models and scenes, a reimport
 makes a new file and leaves the one it was linked to alone.
+
+`share-cache` is for a worktree that was imported without that start, and so
+keeps its own 3.5 to 4.4 GB of cache (#1159). Only files whose whole contents
+match the main checkout's are linked.
 """
 
 import argparse
 import csv
 import filecmp
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -59,6 +65,10 @@ SKIP = (".git",)
 CACHE = os.path.join(".godot", "imported")
 # Smaller files save next to nothing, and Godot's .md5 notes are among them.
 WORTH_SHARING = 16 * 1024
+# Godot's notes on what it has already imported. Everything else in .godot stays
+# behind: editor layouts, and export_credentials.cfg above all.
+CACHE_NOTES = ("uid_cache.bin", "global_script_class_cache.cfg",
+               "scene_groups_cache.cfg", "extension_list.cfg", ".gdignore")
 
 
 def main_checkout():
@@ -217,7 +227,82 @@ def link(args):
                     copied += 1
     print("linked %d files and copied %d from %s" % (linked, copied, source))
     print("the art costs this worktree almost no disk: the data is the same data")
+    start_cache()
     return check(args)
+
+
+def _never_imported(theirs):
+    """How many files here the cache in [theirs] has nothing for."""
+    had = set(os.listdir(theirs))
+    count = 0
+    for folder, folders, names in os.walk(PROJECT):
+        folders[:] = [name for name in folders if not name.startswith(".")]
+        for name in names:
+            if not name.endswith(".import"):
+                continue
+            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as told:
+                made = re.findall(r'res://\.godot/imported/([^"]+)"', told.read())
+            count += any(one not in had for one in made)
+    return count
+
+
+def start_cache():
+    """Start a never-imported worktree on the main checkout's import cache.
+
+    Gives back whether it did. Not doing it is never an error: the first import
+    is only slower.
+    """
+    main = main_checkout()
+    theirs = os.path.join(main, CACHE) if main else ""
+    mine = os.path.join(PROJECT, CACHE)
+    if not theirs or not os.path.isdir(theirs) \
+            or os.path.abspath(main) == os.path.abspath(PROJECT):
+        print("import cache: none to start from, so the first import does all of it")
+        return False
+    if os.path.lexists(os.path.dirname(mine)):
+        print("import cache: this worktree already has a .godot, left alone "
+              "(`share-cache` can still save its disk space)")
+        return False
+    # An import there could be halfway through a file.
+    why = _open_in_godot(main)
+    if why:
+        print("import cache: NOT shared, because in the main checkout %s. The first "
+              "import here will convert everything, which is slow. To avoid that, "
+              "close it, then `unlink` and `link` again" % why)
+        return False
+    os.makedirs(mine)
+    linked = copied = 0
+    for entry in os.scandir(theirs):
+        if not entry.is_file(follow_symlinks=False):
+            continue
+        here = os.path.join(mine, entry.name)
+        if entry.stat().st_size >= WORTH_SHARING:
+            try:
+                os.link(entry.path, here)
+                linked += 1
+                continue
+            except OSError:
+                pass  # Another drive, or a filesystem with no hardlinks.
+        shutil.copy2(entry.path, here)
+        copied += 1
+    # The notes go last: stopped halfway, Godot finds files missing and makes
+    # them, rather than finding notes that say they are all there.
+    for name in CACHE_NOTES:
+        if os.path.isfile(os.path.join(main, ".godot", name)):
+            shutil.copy2(os.path.join(main, ".godot", name), os.path.join(PROJECT, ".godot"))
+    scans = os.path.join(main, ".godot", "editor")
+    for name in os.listdir(scans) if os.path.isdir(scans) else []:
+        if name.startswith("filesystem_cache"):
+            os.makedirs(os.path.join(PROJECT, ".godot", "editor"), exist_ok=True)
+            shutil.copy2(os.path.join(scans, name), os.path.join(PROJECT, ".godot", "editor"))
+    print("import cache: linked %d files and copied %d. Import next: only what differs "
+          "from the main checkout is converted" % (linked, copied))
+    behind = _never_imported(theirs)
+    if behind:
+        print("import cache: the main checkout lacks %d of the converted files needed here, so "
+              "this import makes them. If that is a lot, import the main checkout: every "
+              "new worktree starts from it" % behind)
+    return True
 
 
 def unlink(args):
@@ -490,7 +575,7 @@ def main():
     verbs = parser.add_subparsers(dest="verb", required=True)
     asking = verbs.add_parser("check", help="say whether this session can judge the look")
     asking.set_defaults(do=check)
-    making = verbs.add_parser("link", help="hardlink the art in from the main checkout")
+    making = verbs.add_parser("link", help="hardlink the art and import cache in from the main checkout")
     making.add_argument("--source", default="", help="art to link from, if not the main checkout")
     making.set_defaults(do=link)
     losing = verbs.add_parser("unlink", help="remove this worktree's linked art")
