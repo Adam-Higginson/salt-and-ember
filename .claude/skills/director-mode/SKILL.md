@@ -38,7 +38,7 @@ skill has the rest, and
 the traps; read it before your first change, not after.
 
 Import once after pulling new scripts, or the game will not come up:
-`C:/Godot/godot_console.exe --headless --path . --import`.
+`py tools/art/art.py import`.
 
 ## The screenplay
 
