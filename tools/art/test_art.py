@@ -7,6 +7,7 @@ whole clone of the private art repository.
 """
 import argparse
 import contextlib
+import hashlib
 import io
 import os
 import sys
@@ -298,6 +299,8 @@ class StartCacheTest(unittest.TestCase):
             theirs, _ = self._main(folder)
             here = os.path.join(folder, "worktree")
             for name in ("a", "b"):
+                with open(os.path.join(here, name + ".png"), "w") as wrote:
+                    wrote.write("picture")
                 with open(os.path.join(here, name + ".png.import"), "w") as wrote:
                     wrote.write('path="res://.godot/imported/%s.ctex"\n' % name)
             with mock.patch.object(art, "PROJECT", here):
@@ -307,6 +310,72 @@ class StartCacheTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self._main(folder)
             self.assertFalse(self._run(folder, project="main"))
+
+
+class ImportMainTest(unittest.TestCase):
+    """`import --main` runs Godot only when the main checkout needs it."""
+
+    def _main(self, folder):
+        """An imported picture, dated before Godot's note on it."""
+        picture = os.path.join(folder, art.INSIDE, "a.png")
+        cache = os.path.join(folder, art.CACHE)
+        os.makedirs(os.path.dirname(picture))
+        os.makedirs(cache)
+        name = "a.png-" + hashlib.md5(b"res://assets/third_party/a.png").hexdigest()
+        for path, text in ((picture, "picture"),
+                           (picture + ".import", 'path="res://.godot/imported/%s.ctex"' % name),
+                           (os.path.join(cache, name + ".ctex"), "converted"),
+                           (os.path.join(cache, name + ".md5"),
+                            'source_md5="%s"' % hashlib.md5(b"picture").hexdigest())):
+            with open(path, "w") as wrote:
+                wrote.write(text)
+        os.utime(picture, (1, 1))
+        return picture, os.path.join(cache, name + ".ctex")
+
+    def _run(self, folder, why=""):
+        """The times Godot was run, and what was said."""
+        said = io.StringIO()
+        with mock.patch.object(art, "main_checkout", return_value=folder), \
+                mock.patch.object(art, "_open_in_godot", return_value=why), \
+                mock.patch.object(art.turn, "waits", return_value=False), \
+                mock.patch.object(art.subprocess, "run") as ran, \
+                contextlib.redirect_stdout(said):
+            ran.return_value.returncode = 0
+            art.import_art(argparse.Namespace(main=True))
+        return ran.call_count, said.getvalue()
+
+    def test_an_up_to_date_cache_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            picture, _ = self._main(folder)
+            self.assertEqual(self._run(folder)[0], 0)
+            # Newer, as a checkout leaves it, but the same picture.
+            os.utime(picture)
+            os.utime(picture, (2e9, 2e9))
+            self.assertEqual(self._run(folder)[0], 0)
+
+    def test_new_changed_and_lost_files_are_imported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            picture, converted = self._main(folder)
+            with open(os.path.join(os.path.dirname(picture), "new.glb"), "w") as wrote:
+                wrote.write("model")
+            self.assertEqual(self._run(folder)[0], 1)
+        with tempfile.TemporaryDirectory() as folder:
+            picture, converted = self._main(folder)
+            with open(picture, "w") as wrote:
+                wrote.write("another")
+            os.utime(picture, (2e9, 2e9))
+            self.assertEqual(self._run(folder)[0], 1)
+        with tempfile.TemporaryDirectory() as folder:
+            picture, converted = self._main(folder)
+            os.remove(converted)
+            self.assertEqual(self._run(folder)[0], 1)
+
+    def test_it_is_not_imported_while_godot_has_it_open(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.remove(self._main(folder)[1])
+            ran, said = self._run(folder, "Godot has it open (process 1)")
+            self.assertEqual(ran, 0)
+            self.assertIn("NOT IMPORTED", said)
 
 
 class ShareCacheTest(unittest.TestCase):

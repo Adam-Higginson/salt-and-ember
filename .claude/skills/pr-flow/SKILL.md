@@ -29,6 +29,7 @@ This is the detailed flow behind the short rules in CLAUDE.md. The rules in CLAU
      - Check CI is green and no review comment is left unresolved (including any on commits pushed since the last triage), then merge with a merge commit: `gh pr merge <n> --merge`. Don't pass `--delete-branch` while another open PR is based on that branch, because deleting a PR's base branch closes the PR.
      - Confirm the issue closed and the card is in Done. The board normally does this; if it hasn't, close the issue or move the card yourself.
      - Delete the merged branch (remote and local) and the task's worktree (`git worktree remove`), switch to `main` and pull, and check CI passes on `main`.
+     - Keep the main checkout's import cache up to date, since every new worktree starts from it. If the merge came with new art, pull that into the main checkout too (`git -C <main checkout>/assets/third_party pull --ff-only`). Then run `py tools/art/art.py import --main` in the background. It does nothing when there is nothing to import. If it says Godot has the main checkout open, tell the user and leave it.
      - Report back with what was merged and the board state.
 - Never commit directly to `main`: it is protected and only accepts PRs. This includes changes to CLAUDE.md and docs, which go on a `docs/<slug>` branch.
 - Godot rewrites `project.godot` in its own format when the editor saves it. If it shows as modified with no real setting changes, commit it separately as a normalise commit.

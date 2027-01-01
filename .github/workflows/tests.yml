@@ -83,6 +83,9 @@ jobs:
       - name: Test the art link rules
         run: python3 tools/art/test_art.py
 
+      - name: Test that heavy jobs take turns
+        run: python3 tools/turn/test_turn.py
+
       - name: Test the render loop
         run: python3 tools/render_loop/test_render_loop.py
 

@@ -51,11 +51,14 @@
 #   JOBS=12 ./run_tests.sh                          ...across 12 copies
 #   JOBS=1 ./run_tests.sh                           ...one after another
 #   ./run_tests.sh -a res://tests/scripts/sea       one folder or suite
+# A run across several copies first waits for any other big run or import on
+# this computer to finish, so run it in the background. TURN=0 doesn't wait.
 # Set GODOT_BIN if Godot isn't at C:\Godot\godot_console.exe, and GODOT_ARGS
 # for anything more to pass Godot (CI passes --audio-driver Dummy).
 
 # --fast, --changed and --list are ours, not gdUnit's, so they come off the
 # arguments.
+asked=("$@")
 fast=0
 changed=0
 list=0
@@ -108,6 +111,14 @@ if [ $# -gt 0 ]; then
     # Copy the run's log into reports/, as runtest.sh does.
     "$godot" --headless --path . --quiet -s res://addons/gdUnit4/bin/GdUnitCopyLog.gd "$@" > /dev/null
     exit $exit_code
+fi
+
+# ---- Several copies use most of the computer, so they wait their turn behind
+# any other big run or import on it (tools/turn/turn.py; TURN=0 doesn't wait).
+if [ "$list" = 0 ] && [ "${JOBS:-}" != 1 ] && [ -z "${TURN_HELD:-}${CI:-}" ] \
+        && command -v py cygpath > /dev/null; then
+    # The full path: Windows has a bash of its own that can't run this.
+    exec py tools/turn/turn.py -- "$(cygpath -w "$BASH")" ./run_tests.sh "${asked[@]}"
 fi
 
 # ---- --changed: work out which suites a change could have affected.

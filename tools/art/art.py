@@ -2,6 +2,8 @@
 
     py tools/art/art.py check     # can this session judge how the game looks?
     py tools/art/art.py link      # bring the art and import cache in from main
+    py tools/art/art.py import    # then have Godot import it, in its turn
+    py tools/art/art.py import --main   # keep the main checkout's cache up to date
     py tools/art/art.py unlink    # take this worktree's linked art away again
     py tools/art/art.py unshare <path>   # before CHANGING a linked file
     py tools/art/art.py share-cache      # an older worktree: share its cache too
@@ -41,14 +43,20 @@ cache and converts only what this branch changed. Unlike the art, the cache
 needs no `unshare`: measured on pictures, sounds, models and scenes, a reimport
 makes a new file and leaves the one it was linked to alone.
 
+`import` waits for any other import or big test run to finish first
+(tools/turn/turn.py). `import --main` imports the main checkout, and only if it
+has something to import, so it is cheap to run after every merge.
+
 `share-cache` is for a worktree that was imported without that start, and so
 keeps its own 3.5 to 4.4 GB of cache (#1159). Only files whose whole contents
 match the main checkout's are linked.
 """
 
 import argparse
+import concurrent.futures
 import csv
 import filecmp
+import hashlib
 import os
 import re
 import shutil
@@ -59,12 +67,19 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "turn"))
+import turn  # noqa: E402
+
+GODOT = os.environ.get("GODOT", "C:/Godot/godot_console.exe")
 INSIDE = os.path.join("assets", "third_party")
 COPY_NOT_LINK = (".import",)
 SKIP = (".git",)
 CACHE = os.path.join(".godot", "imported")
 # Smaller files save next to nothing, and Godot's .md5 notes are among them.
 WORTH_SHARING = 16 * 1024
+# The kinds of file in the art that Godot always imports.
+IMPORTED = (".glb", ".gltf", ".fbx", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".exr", ".hdr",
+            ".ogg", ".wav", ".mp3", ".ttf", ".otf")
 # Godot's notes on what it has already imported. Everything else in .godot stays
 # behind: editor layouts, and export_credentials.cfg above all.
 CACHE_NOTES = ("uid_cache.bin", "global_script_class_cache.cfg",
@@ -231,19 +246,108 @@ def link(args):
     return check(args)
 
 
+def _all(rule, things):
+    """[rule] of each thing, in order, several at once: opening thousands of small
+    files is mostly waiting for the antivirus to look at each."""
+    with concurrent.futures.ThreadPoolExecutor(16) as pool:
+        return list(pool.map(rule, things))
+
+
+def _made_from(source):
+    """The cache files Godot makes from [source], as its .import record says."""
+    with open(source + ".import", encoding="utf-8", errors="replace") as told:
+        return set(re.findall(r'res://\.godot/imported/([^"]+)"', told.read()))
+
+
+def _imports(project):
+    """Every file Godot imports in [project], with the cache files made from it."""
+    sources = []
+    for folder, folders, names in os.walk(project):
+        folders[:] = [name for name in folders if not name.startswith(".")]
+        if ".gdignore" in names:
+            folders[:] = []
+            continue
+        here = set(names)
+        # A record whose file has gone is nothing to import.
+        sources += [os.path.join(folder, name) for name in names if name + ".import" in here]
+    return [(source, made) for source, made in zip(sources, _all(_made_from, sources)) if made]
+
+
 def _never_imported(theirs):
     """How many files here the cache in [theirs] has nothing for."""
     had = set(os.listdir(theirs))
-    count = 0
-    for folder, folders, names in os.walk(PROJECT):
+    return sum(not made <= had for _, made in _imports(PROJECT))
+
+
+def _changed_since(source, project, had):
+    """Whether [source] has changed since [project]'s cache was made from it.
+
+    Only a file newer than Godot's note on it is read: a checkout makes files
+    newer without changing them, so the date alone is not enough.
+    """
+    inside = os.path.relpath(source, project).replace(os.sep, "/")
+    note = "%s-%s.md5" % (os.path.basename(source),
+                          hashlib.md5(("res://" + inside).encode("utf-8")).hexdigest())
+    if note not in had:
+        return True
+    note = os.path.join(project, CACHE, note)
+    if os.path.getmtime(source) <= os.path.getmtime(note):
+        return False
+    with open(note, encoding="utf-8") as told:
+        then = re.search(r'source_md5="(\w+)"', told.read())
+    with open(source, "rb") as now:
+        return then is None or then.group(1) != hashlib.md5(now.read()).hexdigest()
+
+
+def _to_import(project):
+    """How many files in [project] Godot has to import, or 0 when it has none to.
+
+    Files that changed are only looked for when none is missing, as it is slower.
+    """
+    cache = os.path.join(project, CACHE)
+    had = set(os.listdir(cache)) if os.path.isdir(cache) else set()
+    # A new file has no .import record until Godot first sees it.
+    new = 0
+    for folder, folders, names in os.walk(os.path.join(project, INSIDE)):
         folders[:] = [name for name in folders if not name.startswith(".")]
-        for name in names:
-            if not name.endswith(".import"):
-                continue
-            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as told:
-                made = re.findall(r'res://\.godot/imported/([^"]+)"', told.read())
-            count += any(one not in had for one in made)
-    return count
+        if ".gdignore" in names:
+            folders[:] = []
+            continue
+        new += sum(name.lower().endswith(IMPORTED) and name + ".import" not in names
+                   for name in names)
+    found = _imports(project)
+    lacking = sum(not made <= had for _, made in found)
+    if new or lacking:
+        return new + lacking
+    return sum(_all(lambda one: _changed_since(one[0], project, had), found))
+
+
+def import_art(args):
+    project = PROJECT
+    if args.main:
+        project = main_checkout()
+        if not project:
+            sys.exit("there is no main checkout to import")
+        if not _to_import(project):
+            print("the main checkout's import cache is up to date")
+            return 0
+    with turn.take("an import"):
+        # Another session may have done it while this one waited.
+        if args.main:
+            if not _to_import(project):
+                print("the main checkout's import cache is up to date")
+                return 0
+            why = _open_in_godot(project)
+            if why:
+                print("NOT IMPORTED: in the main checkout, %s. Close it and try again" % why)
+                return 1
+        code = subprocess.run([GODOT, "--headless", "--path", project, "--import"]).returncode
+    if args.main and code == 0:
+        # Godot can end happily without having imported everything.
+        left = _to_import(project)
+        print("the main checkout is imported" + (
+            ", but %d files still have nothing in its cache" % left if left else ""))
+    return code
 
 
 def start_cache():
@@ -295,13 +399,13 @@ def start_cache():
         if name.startswith("filesystem_cache"):
             os.makedirs(os.path.join(PROJECT, ".godot", "editor"), exist_ok=True)
             shutil.copy2(os.path.join(scans, name), os.path.join(PROJECT, ".godot", "editor"))
-    print("import cache: linked %d files and copied %d. Import next: only what differs "
-          "from the main checkout is converted" % (linked, copied))
+    print("import cache: linked %d files and copied %d. Next, py tools/art/art.py import: "
+          "only what differs from the main checkout is converted" % (linked, copied))
     behind = _never_imported(theirs)
     if behind:
         print("import cache: the main checkout lacks %d of the converted files needed here, so "
-              "this import makes them. If that is a lot, import the main checkout: every "
-              "new worktree starts from it" % behind)
+              "this import makes them. Every new worktree starts from that cache: to bring "
+              "it up to date, py tools/art/art.py import --main" % behind)
     return True
 
 
@@ -575,9 +679,14 @@ def main():
     verbs = parser.add_subparsers(dest="verb", required=True)
     asking = verbs.add_parser("check", help="say whether this session can judge the look")
     asking.set_defaults(do=check)
-    making = verbs.add_parser("link", help="hardlink the art and import cache in from the main checkout")
+    making = verbs.add_parser("link",
+                              help="hardlink the art and import cache in from the main checkout")
     making.add_argument("--source", default="", help="art to link from, if not the main checkout")
     making.set_defaults(do=link)
+    importing = verbs.add_parser("import", help="have Godot import the art, in its turn")
+    importing.add_argument("--main", action="store_true",
+                           help="import the main checkout instead, if it needs it")
+    importing.set_defaults(do=import_art)
     losing = verbs.add_parser("unlink", help="remove this worktree's linked art")
     losing.set_defaults(do=unlink)
     freeing = verbs.add_parser("unshare",

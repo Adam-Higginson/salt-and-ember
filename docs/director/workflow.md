@@ -108,7 +108,7 @@ command). Working beside another agent,
 pass your own `--port`.
 
 After pulling new scripts, import once before the first run
-(`C:/Godot/godot_console.exe --headless --path . --import`), or the game will not come up.
+(`py tools/art/art.py import`), or the game will not come up.
 
 ## Asking Astra
 
