@@ -83,6 +83,11 @@ func _wood_walk(delta: float) -> bool:
 		if not ahead:
 			return true
 		_walker.stop()
+	# After the conversation, stay with the player until they actually move off.
+	if wood.defeated and _trip == Trip.GLADE and clem.global_position.distance_to(here) < 2.4:
+		_walker.stop()
+		clem.face_towards(here)
+		return true
 	_follow_bay(delta)
 	# The return journey must never enable the bridge challenge a second time.
 	_stop = 4
@@ -185,7 +190,7 @@ func _wood_frame(delta: float) -> bool:
 		if _retreat and (_wood_film == null or _wood_film.rise(delta)):
 			_retreat = false
 			_walker.follow_ground = true
-			_walker.speed = 4.2
+			_walker.speed = 1.65
 			_walker.walk_to_point(Vector3(-29.4, wood.centre.y, 89.95))
 		if not _retreat and not _walker.is_walking:
 			clem.face_towards(wood.enemy.global_position)

@@ -40,6 +40,12 @@ func begin(enemy: Stumpback, player: Player3D, twin: Crewmate, world: Node3D,
 	enemy.impact.connect(impact)
 
 
+# Use the same sightline during the pullback and on a skipped reveal.
+func _stand(x: float, z: float) -> void:
+	super(x, z)
+	_player.camera_rig.pitch = deg_to_rad(-9.0)
+
+
 func _walk(body: CharacterModel, track: int, t: float, delta: float) -> Vector3:
 	var point := MOTION.position_track_interpolate(track, t)
 	var cycle := maxf(.1, body.clip_length(&"Walk"))
