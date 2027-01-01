@@ -302,7 +302,8 @@ func _physics_process(delta: float) -> void:
 	if p.length_squared() >= 225.0:
 		_from = 0.0
 		return
-	var down: bool = _hero.is_on_floor() and not swing.is_riding()
+	# Not until the leap is over too: nothing can be saved before then.
+	var down: bool = _hero.is_on_floor() and not swing.is_busy()
 	var wet: bool = down and p.y < 7.36 and Vector2(p.x, p.z).length() < 3.1
 	if wet and not _wet:
 		_sound(SPLASH, _hero.global_position, -6, 1.14)

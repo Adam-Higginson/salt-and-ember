@@ -422,6 +422,9 @@ func _by_the_rope(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> void
 	walk._leg = walk.Leg.WOOD
 	var answers: Array[bool] = []
 	walk.pool.landed.connect(func(dry: bool) -> void: answers.append(dry))
+	# What a landing writes is saved then and there, so saving has to be allowed by now.
+	var refused: Array[String] = []
+	walk.pool.landed.connect(func(_dry: bool) -> void: refused.append(walk.why_not()))
 	for side: float in [1.0, -1.0]:
 		answers.clear()
 		walk._bet = 1
@@ -429,6 +432,7 @@ func _by_the_rope(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> void
 		assert_array(answers).is_equal([true])
 		assert_float(walk.pool.to_local(walk.player.global_position).x * side).is_less(0.0)
 	assert_bool(walk.days.pages.written.has(DayPages.ROPE)).is_true()
+	assert_array(refused).is_equal(["", ""])
 	answers.clear()
 	await _go_by_rope(runner, walk, 1.0, false)
 	assert_array(answers).is_equal([false])
