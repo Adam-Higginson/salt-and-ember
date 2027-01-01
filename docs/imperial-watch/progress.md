@@ -17,15 +17,17 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 | Site trials | done, [site.md](site.md) |
 | Watch house | done: `scenes/props/home/watch_house.tscn`, private art listed in [art.md](art.md) |
 | Timetable, relief, meetings, talk, signal, save section | done: `scripts/watch/`, `watch_day.tscn`; campaign talk and signal not yet played by hand |
-| Clips | done, 148 (`tools/anim/watch_*.py`); things in hand `WorkProps`, blankets `BunkBlanket` |
+| Clips | done, 151 (`tools/anim/watch_*.py`); things in hand `WorkProps`, blankets `BunkBlanket` |
 | GDD page | done |
 | Editor guide, merging `main` in | done |
 | Art backup | to do |
 | Whole days in play | done again with the new rooms: three reliefs and seven meetings, all whole; also at the balcony opening's 7.5 times speed |
 | Speed, with the new rooms | measured at 1920x1080, house and people shown or hidden: about 0.3 ms of graphics time at most, under 1 ms of processor time, 150 to 650 draw calls |
-| Reviews, round 1 (design, feel, art, animation) | all four NOT YET. Talk, hours, slate, light, walls, blankets, bed turn: fixed. Clips: being fixed |
-| Separate bedrooms | approved by Adam and built, 1 January 2027: Sarr's cabin added on, Bram and Wilf's bunk room walled off, a passage (`scripts/props/narrow_way.gd`); the animation and art reviews need asking again |
-| Reviews, round 2, then code; PR | to do, once the rooms are settled |
+| Reviews, round 1 (design, feel, art, animation) | all four NOT YET. Talk, hours, slate, light, walls, blankets, bed turn: fixed. Clips: fixed since |
+| Separate bedrooms | approved by Adam and built, 1 January 2027: Sarr's cabin added on, Bram and Wilf's bunk room walled off, a passage (`scripts/props/narrow_way.gd`) |
+| Reviews, round 2 | design SHIP; feel (camera caught in doorways), art (orange inside doors) and animation (ten clips) NOT YET; all fixed |
+| Reviews, round 3 | design, feel and art SHIP; animation, then code, being asked |
+| PR | to do |
 
 ## Decisions
 - First Voyage is what New game starts, and has the clock. The Returners' speech is only in the campaign (older saves and rehearsals);

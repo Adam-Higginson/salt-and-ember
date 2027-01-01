@@ -170,17 +170,9 @@ def mug_shape(x, y):
     return far
 
 
-@clip()
-def Sitting_Drink(b):
-    n = pick(9.0, 8.0, 7.0)
-    a = Act(b, "Sitting_Drink", n, True, breaths=2, deep=.8)
-    down = seated(b)[0]
-    bend, sip = pick(13, 3, 7), pick(3.2, 2.8, 2.2)
-    a.body(0, **down).back(0, bend=bend).head(0, nod=pick(10, 6, 12))
-    a.back(sip - 1, bend=bend).back(sip, bend=bend - pick(6, 2, 4)).back(sip + 1.1, bend=bend - pick(8, 3, 5)).back(sip + 2.4, bend=bend - pick(1, 0, 0)).back(n, bend=bend)
-    a.head(sip - 1.1, nod=pick(9, 5, 10)).head(sip - .1, nod=-2).head(sip + .9, nod=pick(-9, -6, -9)).head(sip + 1.6, nod=0)
-    a.head(sip + 2.6, nod=pick(2, 1, 4), yaw=pick(11, 0, -12)).head(n - 1.2, nod=pick(3, 2, 7), yaw=pick(9, 0, -8)).head(n, nod=pick(10, 6, 12), yaw=0)
-    right = grip(b, R, "mug")
+def mug_holds(a, right):
+    """A mug in the right hand: anywhere, and at the lips at a moment."""
+    b = a.b
 
     def mug(mid, tip, aside=0):
         # Its upright tipped back towards the face, its middle at [mid], coming from [aside] of straight ahead.
@@ -196,6 +188,22 @@ def Sitting_Drink(b):
         ahead = Vector((-math.sin(aside), math.cos(aside), 0))
         up, near = Vector((0, 0, math.cos(q))) - ahead * math.sin(q), Vector((0, 0, -math.sin(q))) - ahead * math.cos(q)
         return mug(lips - up * .048 - near * .043, tip, 28)
+    return mug, drinking
+
+
+@clip()
+def Sitting_Drink(b):
+    n = pick(9.0, 8.0, 7.0)
+    a = Act(b, "Sitting_Drink", n, True, breaths=2, deep=.8)
+    down = seated(b)[0]
+    bend, sip = pick(13, 3, 7), pick(3.2, 2.8, 2.2)
+    a.body(0, **down).back(0, bend=bend).head(0, nod=pick(10, 6, 12))
+    a.back(sip - 1, bend=bend).back(sip, bend=bend - pick(6, 2, 4)).back(sip + 1.1, bend=bend - pick(8, 3, 5)).back(sip + 2.4, bend=bend - pick(1, 0, 0)).back(n, bend=bend)
+    a.head(sip - 1.1, nod=pick(9, 5, 10)).head(sip - .1, nod=-2).head(sip + .9, nod=pick(-9, -6, -9)).head(sip + 1.6, nod=0)
+    a.head(sip + 2.6, nod=pick(2, 1, 4), yaw=pick(11, 0, -12)).head(n - 1.2, nod=pick(3, 2, 7), yaw=pick(9, 0, -8)).head(n, nod=pick(10, 6, 12), yaw=0)
+    right = grip(b, R, "mug")
+
+    mug, drinking = mug_holds(a, right)
     rest = mug((-.085, EDGE + pick(.072, .115, .125), TABLE + .052), 0)
     a.hand(R, 0, rest).hand(R, sip - 1.1, rest).hand(R, sip - .55, mug((-.06, EDGE + .10, TABLE + .19), 4)).hand(R, sip, drinking(sip, 12)).hand(R, sip + .9, drinking(sip + .9, pick(30, 26, 30)))
     a.hand(R, sip + 1.35, drinking(sip + 1.35, 16)).hand(R, sip + 2.0, mug((-.06, EDGE + .09, TABLE + .17), 4)).hand(R, sip + 2.9, rest)
@@ -225,6 +233,40 @@ def Sitting_Drink(b):
     fingers.update({k: v for k, v in right.fingers().items() if "Thumb" in k})
     open_ = rest.but(at=rest.at @ Matrix.Translation((0, -.012, -.055)), fingers=fingers, free=None)
     return with_ends(b, a, 1.15, 1.0, seat=True, via={R: [(.74, open_)], **either[0]}, away={R: [(.26, open_)], **either[1]}, held=[(HELD + "mug.glb", R, "mug", .97, .03, dict(turned=laid))])
+
+
+@clip("bram")
+def Bench_Drink(b):
+    """Out on the bench with a mug and no table: it is in his hand the whole time, stood on his thigh between sips."""
+    n, sip = 11.0, 4.2
+    a = Act(b, "Bench_Drink", n, True, breaths=2, deep=1.0)
+    a.body(0, **seated(b)[0]).back(0, bend=12, turn=-1).head(0, nod=6)
+    # A sip, a swallow with his head back level, and then the sea for a while.
+    a.back(sip - 1.1, bend=13).back(sip, bend=8).back(sip + 1.1, bend=5).back(sip + 2.6, bend=9, turn=2).back(sip + 4.6, bend=10, turn=2).back(n, bend=12, turn=-1)
+    a.head(1.2, nod=4, yaw=-5).head(sip - 1.5, nod=5, yaw=-4).head(sip - .9, nod=10, yaw=0).head(sip - .1, nod=-2).head(sip + .9, nod=-9).head(sip + 1.6, nod=0)
+    a.head(sip + 2.7, nod=-2, yaw=13).head(sip + 4.9, nod=-1, yaw=16).head(n - .8, nod=7, yaw=2).head(n, nod=6, yaw=0)
+    right = grip(b, R, "mug")
+    mug, drinking = mug_holds(a, right)
+    now = a.pose(0)
+    hip, knee = (now[R + k] @ b.head[R + k] for k in ("UpLeg", "Leg"))
+    at = hip.lerp(knee, .66)
+    left, ahead = at.x - .005, -at.y
+    top = max(a.highest(now, left, ahead + d, .03, .3) or 0 for d in (-.03, 0, .03))
+    rest = mug((left, ahead, top + .050), 0)
+    a.hand(R, 0, rest).hand(R, sip - 1.25, rest).hand(R, sip - .6, mug((left + .05, ahead + .03, top + .24), 4)).hand(R, sip, drinking(sip, 12)).hand(R, sip + .9, drinking(sip + .9, 30))
+    a.hand(R, sip + 1.35, drinking(sip + 1.35, 16)).hand(R, sip + 2.1, mug((left + .04, ahead + .04, top + .22), 4)).hand(R, sip + 3.1, rest)
+    a.hand(L, 0, on_thigh(a, L, 0, back=.12, out=.005))
+    chair(a, bench=True)
+    laid = Matrix.Translation((0, -.050, 0)) @ Matrix.Rotation(math.radians(-84), 4, "Y")
+    to, a, off = with_ends(b, a, .9, .7, seat=True, held=[(HELD + "mug.glb", R, "mug", 0, 1, dict(turned=laid))])
+    for act in (to, off):
+        act.held[0].update(since=-1.0, until=1e9)
+        act.keys[R] = []
+    # Brought low at his side and level, out in front of him as he lets himself down by the other hand.
+    low = mug((-.315, .17, .85), 0)
+    to.hand(R, 0, low).hand(R, .25, low).hand(R, .62, mug((-.28, .27, .80), 2)).hand(R, 1.0, mug((-.235, .31, .76), 3)).hand(R, 1.45, mug((left - .03, ahead + .05, top + .15), 2)).hand(R, to.length - .25, rest).hand(R, to.length, rest)
+    off.hand(R, 0, rest).hand(R, .25, rest).hand(R, .75, mug((left - .03, ahead + .08, top + .14), 2)).hand(R, 1.22, mug((-.25, .36, .78), 3)).hand(R, 1.62, mug((-.27, .34, .82), 3)).hand(R, 2.1, mug((-.295, .22, .82), 2)).hand(R, off.length - .25, low).hand(R, off.length, low)
+    return [to, a, off]
 
 
 @clip()

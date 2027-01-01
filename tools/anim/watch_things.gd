@@ -10,6 +10,8 @@ const WHO: Array[String] = ["bram", "sarr", "wilf"]
 const LATER: float = 1.0e6
 ## Taken from a pocket or the belt, so never seen lying anywhere.
 const FROM_A_POCKET: PackedStringArray = ["spyglass", "rag", "flag", "compass", "ladle", "watch_cap", "log_book"]
+## Done with the thing in hand from the first frame to the last, so it never lies anywhere either.
+const NEVER_PUT_DOWN: PackedStringArray = ["Bench_Drink"]
 const OUT: String = "res://data/characters/props/watch_%s.tres"
 const SLEEPERS: String = "res://tools/props/watch_sleepers.json"
 const HELD: String = "res://assets/placeholder/watch_props/"
@@ -58,7 +60,7 @@ func _go() -> void:
 				prop.held[StringName(clip)] = Vector2(since, until)
 				if not clip.ends_with("_Down") and not clip.ends_with("_Up"):
 					prop.held_at = _seat(rows)
-				if _is_pocketed(model):
+				if _is_pocketed(model) or job in NEVER_PUT_DOWN:
 					continue
 				if clip.ends_with("_Down"):
 					prop.lies[StringName(clip)] = Vector2(-1.0, since)

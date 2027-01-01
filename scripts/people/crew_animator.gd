@@ -32,7 +32,7 @@ const UP_AGAIN: String = "_Up"
 ## What people do sitting down. They stay in their seat to talk, where a job on the
 ## knees is got up from, and every one is sat down to and stood up from the same way (#1154).
 const SEATED: Array[StringName] = [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Eat",
-		&"Sitting_Drink", &"Write", &"Read_Letter", &"Mend_Net_Seated"]
+		&"Sitting_Drink", &"Bench_Drink", &"Write", &"Read_Letter", &"Mend_Net_Seated"]
 const SIT_DOWN: StringName = &"Sitting_Enter"
 const STAND_UP: StringName = &"Sitting_Exit"
 ## How many of their own lines go by before a quiet speaker moves again.

@@ -36,7 +36,7 @@ Sarr's body, `characters/watch_sarr/watch_sarr.glb`: all of them need backing up
 | Folder | Clips (`_Down` and `_Up` are the ways in and out) |
 |---|---|
 | `clips/bram/`, `clips/sarr/`, `clips/wilf/` | `Report`, `Receive`, `Salute`; `Sitting_Enter`, `_Idle`, `_Talking`, `_Exit`; and with `_Down` and `_Up`: `Sitting_Eat`, `Sitting_Drink`, `Write`, `Sleep`, `Warm_Hands`, `Stir_Pot`, `Spyglass`, `Telescope`, `Rail_Lean`, `Lamp_Signal`, `Lamp_Oil`, `Carry_Crate` |
-| `clips/bram/` as well | `Flag_Signal` and `Mend_Net_Seated`, each with `_Down` and `_Up` |
+| `clips/bram/` as well | `Flag_Signal`, `Mend_Net_Seated` and `Bench_Drink` (a mug where there is no table: in his hand throughout), each with `_Down` and `_Up` |
 | `clips/sarr/` as well | `Walk`, `Check_Compass`, `Idle_Cap`, `Walk_Cap`, `Cap_Take`, `Cap_Hang`, and `Read_Letter` with `_Down` and `_Up` |
 | `clips/wilf/` as well | `Tug_Jacket`, and `Flag_Signal` with `_Down` and `_Up` |
 

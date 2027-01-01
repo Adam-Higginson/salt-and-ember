@@ -282,7 +282,7 @@ mark = "Table2"
 script = ExtResource("7_block")
 from = "18:35"
 what = "sits out with a last mug"
-clip = &"Sitting_Drink"
+clip = &"Bench_Drink"
 mark = "Bench"
 
 [node name="Bed" type="Marker3D" parent="Bram"]

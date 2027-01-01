@@ -71,7 +71,8 @@ const TOUCHES: float = 0.72
 ## What to do instead by somebody whose cast has no clip for a job yet. Anything else is
 ## done as they'd stand at home.
 const INSTEAD: Dictionary[StringName, StringName] = {
-	&"Sitting_Eat": &"Sitting_Idle", &"Sitting_Drink": &"Sitting_Idle", &"Write": &"Sitting_Idle",
+	&"Sitting_Eat": &"Sitting_Idle", &"Sitting_Drink": &"Sitting_Idle",
+	&"Bench_Drink": &"Sitting_Idle", &"Write": &"Sitting_Idle",
 	&"Read_Letter": &"Sitting_Idle", &"Mend_Net_Seated": &"Sitting_Idle",
 	&"Spyglass": &"", &"Telescope": &"", &"Rail_Lean": &"",
 	&"Lamp_Signal": &"", &"Lamp_Oil": &"", &"Stir_Pot": &"",

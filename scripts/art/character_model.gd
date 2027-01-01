@@ -205,7 +205,8 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Sleep_Down", "Sleep_Up", "Write_Down", "Write_Up", "Spyglass_Down", "Spyglass_Up",
 		"Rail_Lean_Down", "Rail_Lean_Up", "Salute", "Report", "Receive", "Tug_Jacket",
 		"Check_Compass", "Sitting_Eat_Down", "Sitting_Eat_Up", "Sitting_Drink_Down",
-		"Sitting_Drink_Up", "Read_Letter_Down", "Read_Letter_Up", "Mend_Net_Seated_Down",
+		"Sitting_Drink_Up", "Bench_Drink_Down", "Bench_Drink_Up", "Read_Letter_Down",
+		"Read_Letter_Up", "Mend_Net_Seated_Down",
 		"Mend_Net_Seated_Up", "Warm_Hands_Down", "Warm_Hands_Up", "Stir_Pot_Down",
 		"Stir_Pot_Up", "Telescope_Down", "Telescope_Up", "Lamp_Signal_Down", "Lamp_Signal_Up",
 		"Lamp_Oil_Down", "Lamp_Oil_Up", "Flag_Signal_Down", "Flag_Signal_Up",
@@ -213,7 +214,8 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 ## The garrison's work that is made where its own [code]_Down[/code] leaves them, as is the
 ## [code]_Up[/code] that follows it (tools/anim/watch_clips.py).
 const FROM_DOWN: Array[StringName] = [
-	&"Sitting_Eat", &"Sitting_Drink", &"Write", &"Read_Letter", &"Mend_Net_Seated", &"Warm_Hands",
+	&"Sitting_Eat", &"Sitting_Drink", &"Bench_Drink", &"Write", &"Read_Letter", &"Mend_Net_Seated",
+	&"Warm_Hands",
 	&"Stir_Pot", &"Spyglass", &"Telescope", &"Rail_Lean", &"Lamp_Signal", &"Lamp_Oil", &"Flag_Signal",
 	&"Carry_Crate",
 ]
@@ -223,6 +225,8 @@ const FROM_DOWN: Array[StringName] = [
 const LOOSE_HANDED: Array[StringName] = [&"Sitting_Enter", &"Sitting_Exit", &"LayToIdle"]
 ## How much of the thumb's fold is kept from a clip made on somebody else's hand.
 const THUMB_SHARE: float = 0.5
+## Where the clips made on their own person's hands are: their grips play as they were made.
+const OWN_HANDED: PackedStringArray = ["/clips/approved/", "/characters/watch/clips/"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -1448,8 +1452,8 @@ func direct(anim_name: StringName, mode: StringName = &"", from: float = 0.0,
 	var clasp: bool = anim_name == &"Sitting_Talking" \
 			and _animator.assigned_animation == StringName("%s/Sitting_Enter" % LIBRARY)
 	# So do two people leaning on each other: they sit up, they don't snap up.
-	var leaning: bool = anim_name.begins_with(BENCH_CLIPS) \
-			or _animator.assigned_animation.begins_with("%s/%s" % [LIBRARY, BENCH_CLIPS])
+	var leaning: bool = _is_twins_bench(anim_name) \
+			or _is_twins_bench(_animator.assigned_animation.trim_prefix("%s/" % LIBRARY))
 	var blend: float = 0.42 if clasp or leaning else blend_seconds
 	# Sitting down runs on into it while the weight is still settling.
 	if leaning and _animator.assigned_animation == StringName("%s/Sitting_Enter" % LIBRARY):
@@ -3310,9 +3314,10 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		# Every clip, for everybody: any of them can follow one that bends the back.
 		complete_spine(clip, skeleton)
 		# A grip made for this character's own hand stays as it was made.
-		if not path.contains("/clips/approved/") and (player == null or anim_name == &"Hit_Chest"):
+		var own_handed: bool = is_own_handed(path)
+		if not own_handed and (player == null or anim_name == &"Hit_Chest"):
 			ease_thumbs(clip, skeleton)
-		if not path.contains("/clips/approved/") and not parts.fingers_in.is_zero_approx():
+		if not own_handed and not parts.fingers_in.is_zero_approx():
 			bring_fingers_in(clip, parts.fingers_in)
 		clip.loop_mode = Animation.LOOP_NONE if plays_once(anim_name) else Animation.LOOP_LINEAR
 		library.add_animation(anim_name, clip)
@@ -3370,13 +3375,13 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		for move: StringName in library.get_animation_list():
 			# The laid clips put their own hands on the thighs, as made, and so do the
 			# twins' own Sitting_ clips (tools/anim/lap_clips.py).
-			if move.begins_with(BENCH_CLIPS) and not hands_laid(move):
+			if _is_twins_bench(move) and not hands_laid(move):
 				_rest_hands(library.get_animation(move), parts.seated_lift)
 	if parts.seated_feet > 0.0:
 		var stance: Animation = (library.get_animation(&"Idle")
 				if library.has_animation(&"Idle") else null)
 		for move: StringName in library.get_animation_list():
-			if move in SEATED_CLIPS or move.begins_with(BENCH_CLIPS):
+			if move in SEATED_CLIPS or _is_twins_bench(move):
 				var fitted: Animation = library.get_animation(move)
 				# Planted feet stay planted while the body goes down or up, or rocks where it sits:
 				# a seated moment says where. The arrival (-1) walks up to its seat first.
@@ -3445,10 +3450,25 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	return library
 
 
+# A clip of the twins' on their bench, which isn't the garrison's own work on one (FROM_DOWN):
+# that is made on its seat already.
+static func _is_twins_bench(move: String) -> bool:
+	return move.begins_with(BENCH_CLIPS) \
+			and StringName(move.trim_suffix("_Down").trim_suffix("_Up")) not in FROM_DOWN
+
+
 ## Whether the clip named [param move] already lays its hands on the thighs ([constant HANDS_LAID]).
 static func hands_laid(move: String) -> bool:
 	for ending: String in HANDS_LAID:
 		if move.ends_with(ending):
+			return true
+	return false
+
+
+## Whether the clip in a file was made on the hands of whoever plays it.
+static func is_own_handed(path: String) -> bool:
+	for folder: String in OWN_HANDED:
+		if path.contains(folder):
 			return true
 	return false
 
@@ -3737,7 +3757,7 @@ func _align_sitting_clips(library: AnimationLibrary) -> void:
 		for clip_name: StringName in library.get_animation_list():
 			if not (clip_name in [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Exit",
 					&"Sitting_Exit_Lap"]
-					or clip_name.begins_with(BENCH_CLIPS)):
+					or _is_twins_bench(clip_name)):
 				continue
 			var clip: Animation = library.get_animation(clip_name)
 			var track: int = clip.find_track(path, Animation.TYPE_POSITION_3D)
