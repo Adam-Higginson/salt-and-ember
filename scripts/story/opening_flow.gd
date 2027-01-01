@@ -58,6 +58,8 @@ static var straight_back: bool = false
 @export var fade: ScreenFade
 ## Whether to start as soon as it's in the tree.
 @export var auto_begin: bool = true
+## Editor comparison only. Continue always follows the selected save.
+@export var legacy_opening: bool = false
 ## Skip the title and walk, then play the full voyage from the jetty.
 @export var start_at_jetty: bool = false
 ## How long the first beat takes to fade up from black, in seconds.
@@ -148,6 +150,14 @@ static func continue_beat() -> FlowBeat:
 	resume.prepare = func(root: Node) -> void:
 		(root.get_node(^"Opening") as Opening).start_section = &"carry_on"
 	return resume
+
+
+static func first_voyage_beat(resuming: bool) -> FlowBeat:
+	var beat := FlowBeat.make(&"first_voyage", "res://scenes/prototype/first_voyage/supper_watch.tscn")
+	beat.waits = false
+	beat.prepare = func(root: Node) -> void:
+		root.call(&"start_campaign", resuming)
+	return beat
 
 
 ## The cove, from a save made there.
@@ -370,6 +380,14 @@ func _play_the_title() -> bool:
 			_art = null
 			await _read_art(beats[0].scene)
 		return true
+	if _new_game_asked and not legacy_opening:
+		# The island owns its illustrated overture and the match into the glass.
+		_show_loading()
+		while not _rest_read:
+			await get_tree().process_frame
+		await _wait_for_art()
+		beats = [first_voyage_beat(false)]
+		return true
 	await _begin_the_overture(first[0])
 	return true
 
@@ -432,6 +450,11 @@ func _beats_from_the_save() -> Array[FlowBeat]:
 		NightCheckpoint.continuing = true
 		return default_beats(true)
 	var save: Dictionary = SaveGame.read()
+	if SaveGame.where_of(save) == SaveGame.FIRST_VOYAGE:
+		Game.set_look(SaveGame.look_of(save))
+		Game.set_hero_name(SaveGame.name_of(save))
+		var resuming: bool = save.get("island") == 1
+		return [first_voyage_beat(resuming)]
 	if SaveGame.where_of(save) == SaveGame.EVENING:
 		HomeKeeper.returning = save
 		return default_beats(true)
@@ -784,7 +807,8 @@ func _dress_the_title(title: HomeTitle, boat: Node3D) -> void:
 # The new character has been named: only now is the slot theirs.
 func _on_title_over() -> void:
 	if _new_game_asked:
-		VoyageSlots.begin(_title_world.title.voyage_menu.chosen_slot)
+		VoyageSlots.begin(_title_world.title.voyage_menu.chosen_slot,
+				SaveGame.HOME if legacy_opening else SaveGame.FIRST_VOYAGE)
 	_on_beat_done()
 
 

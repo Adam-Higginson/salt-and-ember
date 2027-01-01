@@ -6,7 +6,7 @@ extends Resource
 enum Breath {
 	ENDLESS, ## You can stay down for ever.
 	GENEROUS, ## You have one ring of it, and the sea brings you up when it's gone.
-	WARNS, ## The same, seen and heard, but going up is left to you: nothing happens if you don't.
+	DROWNS, ## The same, but going up is left to you, and it costs hearts if you don't (#1207).
 }
 
 @export_group("On the surface")
@@ -51,7 +51,7 @@ enum Breath {
 
 @export_group("Breath")
 ## The player's own ring of it ([Stamina]), the same one that sprinting spends.
-@export var breath: Breath = Breath.GENEROUS
+@export var breath: Breath = Breath.DROWNS
 ## How long a full ring lasts under the water, swimming or hanging still.
 @export_range(10.0, 180.0, 1.0) var breath_seconds: float = 40.0
 ## And kicking hard under it, and crawling on top.
@@ -61,6 +61,14 @@ enum Breath {
 @export_range(3.0, 40.0, 1.0) var warning_seconds: float = 10.0
 ## Paddling, it comes back this much as fast as it does floating.
 @export_range(0.0, 1.0, 0.05) var paddle_rest: float = 0.35
+## Drowning: how long out of breath before the first half a heart goes, in seconds, and how long
+## between that and each one after.
+@export_range(0.0, 10.0, 0.1) var drown_after: float = 1.5
+@export_range(0.5, 10.0, 0.1) var drown_every: float = 2.0
+## How much of the ring one gasp of air gives back.
+@export_range(0.05, 1.0, 0.05) var gasp: float = 0.25
+## How much lower they ride on top while they are drowning, in metres.
+@export_range(0.0, 0.5, 0.01) var goes_under: float = 0.16
 
 @export_group("Diving gear")
 ## Whether they have it: the sea lets them down into the deep and out past the lip (see

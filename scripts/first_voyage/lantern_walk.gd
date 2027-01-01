@@ -105,6 +105,9 @@ func begin_walk() -> void:
 	shoal.build()
 	world.add_child(apiary)
 	super()
+	# Continue bypasses the staged handoff. Anchor the boundary to the actual
+	# lookout on both routes, regardless of where the player last stood.
+	_start = den.nest.global_position
 
 
 # Install the interactions before the first journal entry triggers autosave.
@@ -1123,14 +1126,16 @@ func _village_course() -> String:
 	return label + _bearing(target)
 
 
-func _save() -> void:
-	if not _ready_to_play or _busy:
-		return
+func why_not() -> String:
+	return HomeKeeper.NOT_NOW if _busy else super()
+
+
+func capture() -> Dictionary:
 	book.sections["stranded"] = {"stage": stage, "hung": hung, "tin": tinderbox,
 			"shore_stop": strand.next_stop,
 			"pulled": _pulled, "homeward": _homeward,
 			"fire": apiary.record(), "slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
-	super()
+	return super()
 
 
 func _load_checkpoint() -> bool:

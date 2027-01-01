@@ -59,6 +59,7 @@ The first thing you see is a woodcut print in the style of the opening legend, w
 - **From the beacon to the storm (#982)** the screen goes dark for a moment while the storm is made. The open sea and its wind go on through the dark, so it feels like a held breath and not a stop. The storm's island takes home's finished stream, paths and walls, and its ground, rocks and trees aren't solid, because nobody walks there.
 - **Continue** is available and selected by default when there is a voyage to carry on. It takes the one played last and goes back to where it was kept: the first film, the storm night, the ship's welcome or the cove.
 - **Voyages** (#877) shows a card for each of the three slots: name, boy or girl, how far they've come and how long they've played. Pick one to carry it on, pick an empty one to begin there, or delete one (it asks first). A voyage that is damaged or from another version of the game says so.
+- **New Game** opens First Voyage at the twins’ lookout. Continue follows the chosen save, so earlier voyages still use their original opening and island. Playing the lookout scene directly in the editor keeps its separate rehearsal saves.
 - **New Game** takes the first empty slot. With all three taken it asks which to replace, and that voyage goes only once the new character is named.
 - **Settings** toggles sound and fullscreen for this session.
 

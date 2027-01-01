@@ -340,6 +340,60 @@ func test_a_strike_during_the_windup_doesnt_count() -> void:
 	assert_array(hits).contains_exactly([false])
 
 
+func test_only_a_cut_wasted_in_a_fight_costs_breath() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	stand_firm(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	await strike_and_land(runner, player)
+	assert_bool(player.stamina.is_full()).is_true()
+
+	var crab: Crab = new_crab(player, CLOSE)
+	await physics_ticks(runner, 20)
+	await strike_and_land(runner, player)
+	assert_float(player.stamina.left).is_less(1.0)
+
+	await physics_ticks(runner, FIRST_OPENING - 20)
+	player.stamina.refill()
+	assert_int(crab.cycle.state).is_equal(CrabCycle.State.OPENING)
+	await strike_and_land(runner, player)
+	assert_bool(player.stamina.is_full()).is_true()
+
+
+func test_swung_out_of_breath_the_knife_waits_but_a_dodge_answers() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	new_crab(player, CLOSE)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var duellist: Duellist = duellist_of(player)
+	var refused: Array[bool] = []
+	player.stamina.refused.connect(func() -> void: refused.append(true))
+	await physics_ticks(runner, 10)
+	player.stamina.spend(1.0)
+	assert_bool(duellist.press_knife()).is_false()
+	assert_int(refused.size()).is_equal(1)
+	assert_bool(duellist.is_striking()).is_false()
+	assert_bool(player.can_dodge()).is_true()
+
+	player.stamina.left = duellist.knife_breath
+	assert_bool(duellist.strike()).is_true()
+
+
+func test_drowning_takes_half_a_heart_and_is_what_beat_you() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	var duellist: Duellist = duellist_of(player)
+	duellist.has_an_ending = true
+	duellist.drown()
+	assert_int(duellist.hearts.halves).is_equal(5)
+	for i: int in 5:
+		duellist.drown()
+	assert_bool(duellist.is_down).is_true()
+	assert_str(String(duellist.foe())).is_equal("drowned")
+	player.stamina.spend(1.0)
+	duellist.stand_up()
+	assert_bool(player.stamina.is_full()).is_true()
+
+
 func test_a_strike_misses_a_crab_behind_you() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	stand_firm(player)

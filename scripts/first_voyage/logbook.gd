@@ -1,6 +1,7 @@
 extends RefCounted
 ## A self-contained voyage. The hull is the sole authority on what was fitted.
-## Never point the game's title, quests or campaign keeper at this slot.
+## Direct scene runs stay separate. The title opts into campaign saves explicitly.
+var campaign: bool = false
 
 const PREFIX: String = "user://first_voyage_needle_net"
 const MATERIALS: Array[String] = ["wax", "pitch", "resin"]
@@ -58,6 +59,10 @@ func take_oars() -> void:
 
 
 func keep(hull: Dictionary, rowing: Dictionary, feet: Vector3) -> bool:
+	return write(snapshot(hull, rowing, feet))
+
+
+func snapshot(hull: Dictionary, rowing: Dictionary, feet: Vector3) -> Dictionary:
 	var data: Dictionary = {
 		"version": SaveGame.VERSION, "island": 1, "stores": stores,
 		"rowed": rowed, "unread": unread, "visited": visited, "beach_done": beach_done, "berries": berries,
@@ -65,6 +70,15 @@ func keep(hull: Dictionary, rowing: Dictionary, feet: Vector3) -> bool:
 		"hull": hull, "rowing": rowing, "feet": [feet.x, feet.y, feet.z],
 		"sections": sections,
 	}
+	if campaign:
+		data["name"] = Game.hero_name
+		data["look"] = PlayerLook.to_text(Game.look)
+	return data
+
+
+func write(data: Dictionary) -> bool:
+	if campaign:
+		return VoyageSlots.keep(VoyageSlots.Kind.AUTO, data, SaveGame.FIRST_VOYAGE)
 	# Scope the shared writer to this call. No campaign slot is opened or selected.
 	var previous: String = VoyageSlots.prefix
 	VoyageSlots.prefix = prefix

@@ -162,6 +162,11 @@ func begin_walk() -> void:
 
 
 func _offer_resume() -> void:
+	if book.campaign:
+		if SaveGame.read().get("island") == 1 and _load_checkpoint():
+			return
+		_write(_opening_page())
+		return
 	var path: String = "%s_%d.save" % [book.prefix, VoyageSlots.current]
 	if FileAccess.file_exists(path) and SaveGame.read(path).get("island") == 1:
 		# No opening page or periodic save until the old voyage has been accounted for.
@@ -1296,9 +1301,13 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 
-func _save() -> void:
-	if not _ready_to_play or _sleeping or talk == null or talk.is_active() or supper.busy():
-		return
+func why_not() -> String:
+	if _sleeping or talk == null or talk.is_active() or supper.busy():
+		return HomeKeeper.NOT_NOW
+	return super()
+
+
+func capture() -> Dictionary:
 	var route: Array = []
 	for point: Vector3 in _walker.remaining():
 		route.append([point.x, point.y, point.z])
@@ -1321,7 +1330,7 @@ func _save() -> void:
 			"route": route, "linger": _linger, "inside": inside,
 			"meal": supper.meal_snapshot() if board != null else {},
 			"board": board.to_dict() if board != null else {}}
-	super()
+	return super()
 
 
 func _load_checkpoint() -> bool:

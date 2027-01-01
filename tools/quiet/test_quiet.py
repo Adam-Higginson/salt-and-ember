@@ -61,10 +61,10 @@ class ChoiceTest(unittest.TestCase):
             quiet.start(self.GAME, show=True)
             shown.assert_called_once()
 
-    def test_vsync_is_off_and_only_a_game_on_the_real_clock_rests(self):
-        self.assertEqual([quiet.NO_VSYNC] + quiet.REST, quiet.flags_for(self.GAME))
-        self.assertEqual([quiet.NO_VSYNC], quiet.flags_for(self.GAME + ["--write-movie", "a.avi"]))
-        self.assertEqual([quiet.NO_VSYNC], quiet.flags_for(self.GAME + ["--fixed-fps", "30"]))
+    def test_it_is_silent_with_vsync_off_and_only_a_game_on_the_real_clock_rests(self):
+        self.assertEqual([quiet.NO_VSYNC] + quiet.REST + quiet.SILENT, quiet.flags_for(self.GAME))
+        self.assertEqual([quiet.NO_VSYNC] + quiet.SILENT, quiet.flags_for(self.GAME + ["--write-movie", "a.avi"]))
+        self.assertEqual([quiet.NO_VSYNC] + quiet.SILENT, quiet.flags_for(self.GAME + ["--fixed-fps", "30"]))
         self.assertEqual([], quiet.flags_for(["godot", "--headless"]))
 
 
@@ -96,6 +96,8 @@ class HiddenTest(unittest.TestCase):
         self.assertEqual(7, done.returncode)
         self.assertIn("'a word', '--', '--mine'", done.stdout)
         self.assertIn(quiet.NO_VSYNC, done.stdout)
+        # Ours come first: Godot goes by the last, so a caller can name another sound driver.
+        self.assertLess(done.stdout.index("'Dummy'"), done.stdout.index("'a word'"))
         self.assertIn("oh no", done.stderr)
 
     def test_it_is_on_another_station_and_cannot_hold_the_users_mouse(self):

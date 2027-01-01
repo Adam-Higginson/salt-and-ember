@@ -23,6 +23,8 @@ extends Resource
 @export_range(0.0, 360.0) var arc_degrees: float = 120.0
 ## How much of a crab's fog it takes, when it counts.
 @export var damage: int = 1
+## How much of the ring of breath it costs in a fight when it hurts nothing (#1207).
+@export_range(0.0, 1.0, 0.01) var wasted_breath: float = 0.15
 ## How many physics ticks the game freezes for when it counts (hitstop).
 @export var hitstop_ticks: int = 4
 ## How hard it knocks a crab back, in metres per second.
