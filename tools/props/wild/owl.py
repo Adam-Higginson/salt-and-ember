@@ -1,0 +1,142 @@
+"""The small owl of the wood. It wants to know what you are before you know where it is:
+everything but the head stays still, and the head arrives in quick, certain turns.
+
+blender -b --factory-startup --python owl.py -- <unpacked.glb> <out.glb> <out.blend>"""
+import math, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from wild import *
+SRC, GLB, BLEND = sys.argv[sys.argv.index("--") + 1:][:3]
+TAU = math.tau
+wave = lambda t, n=1, o=0.: math.sin(TAU * (t * n + o))
+def ease(t, a, b):
+    t = min(1, max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t)
+def bump(t, a, b): return math.sin(math.pi * min(1, max(0, (t - a) / (b - a)))) ** 2
+def hold(t, a, b, c, d): return ease(t, a, b) - ease(t, c, d)
+
+c = Painted("ScopsOwl", .34)
+c.bone("Root", (0, 0, 0), (0, 0, .1))
+c.bone("Body", (-.02, 0, .30), (.0, 0, .55), "Root")
+c.bone("Head", (.03, 0, .575), (.03, 0, .80), "Body")
+c.bone("Tuft.L", (.06, .15, .84), (.03, .24, .98), "Head")
+c.bone("Lid.L", (.235, .115, .775), (.27, .115, .775), "Head")
+c.bone("Throat", (.16, 0, .52), (.27, 0, .52), "Body")
+c.bone("Tail", (-.20, 0, .24), (-.31, 0, .10), "Body")
+c.bone("Fold.L", (.02, .17, .50), (-.20, .20, .2), "Body")
+c.bone("Wing.L", (.05, .15, .52), (.05, .50, .52), "Body")
+c.bone("Tip.L", (.05, .50, .52), (.0, .95, .52), "Wing.L")
+c.bone("Leg.L", (.03, .11, .17), (.05, .11, .02), "Body")
+c.start(SRC)
+f, s, u = c.at.T
+side = np.abs(s)
+neck = soft(u, .565 - .06 * soft(f, .05, .25), .615 - .06 * soft(f, .05, .25))
+tuft = soft(u, .83, .90) * soft(side, .12, .17)
+legs = (1 - soft(u, .13, .19)) * soft(f, -.10, -.04) 
+fold = soft(side, .165 - .05 * (1 - soft(f, -.2, .1)), .215 - .05 * (1 - soft(f, -.2, .1))) * (1 - soft(u, .56, .60)) * soft(u, .1, .16)
+tail = (1 - soft(u, .17, .27)) * (1 - soft(f, -.19, -.11))
+throat = soft(f, .16, .24) * np.exp(-((u - .50) / .055) ** 2) * (1 - soft(side, .07, .15)) * .8
+L, R = s > 0, s < 0
+c.weigh({"Body": f * 0, "Tuft.L": tuft * L, "Tuft.R": tuft * R, "Head": neck, "Leg.L": legs * L, "Leg.R": legs * R,
+         "Fold.L": fold * L, "Fold.R": fold * R, "Tail": tail, "Throat": throat})
+
+# The open wing: broad and blunt, as an owl's is, which is why it makes no sound.
+DARK, RUST, AMBER, CREAM = "54261a", "8a3b1e", "c8793f", "e9c08c"
+p = Plume()
+for i in range(10):      # primaries, fanned from the wrist
+    k = i / 9
+    p.feather((.035 - .05 * (1 - k), .50 + .12 * k, .52 - .0025 * i), 86 - 72 * k, .40 + .07 * math.sin(k * math.pi * .8), .085, (DARK, AMBER, CREAM), 1, bars=3.5)
+for i in range(9):       # secondaries
+    k = i / 8
+    p.feather((.0, .17 + .33 * k, .518 - .002 * i), 92 - 5 * k, .33 + .05 * k, .088, (DARK, AMBER, CREAM), soft(k, .7, 1.1), bars=3)
+for row, (back, size, col) in enumerate([(.02, .21, (RUST, AMBER, CREAM)), (.045, .14, (RUST, CREAM, CREAM)), (.07, .09, (RUST, AMBER, CREAM))]):
+    for i in range(12):
+        k = i / 11; sx = .15 + .52 * k
+        p.feather((back - .045 * soft(k, .7, 1), sx, .532 + .010 * row), 92 - 62 * soft(k, .5, 1), size * (1 - .15 * k), .075, col, soft(sx, .42, .56), droop=.02, steps=5)
+q = p.flip()
+for k, x in (("L", p), ("R", q)):
+    w = np.array(x.w, float)
+    c.sheet("Wing" + k, {"Wing." + k: 1 - w, "Tip." + k: w}, x.p, x.f, x.c)
+# Lids: a shallow painted cap just in front of each eye, closed down from above.
+for k, m in (("L", 1), ("R", -1)):
+    pts, faces, col = [], [], []
+    for i in range(7):
+        for j in range(17):
+            r, a = i / 6, TAU * j / 16
+            y, z = math.cos(a) * r * .066, math.sin(a) * r * .066
+            pts.append((.262 - .05 * r * r - .25 * abs(y) * (y > 0), m * (.118 + y), .735 + z)); col.append(hexed(RUST if z > -.045 else CREAM))
+    for i in range(6):
+        for j in range(16): 
+            a = i * 17 + j; faces.append((a, a + 1, a + 18, a + 17))
+    c.sheet("Lid" + k, {"Lid." + k: [1] * len(pts)}, pts, faces, col)
+
+AWAY = {"z": .01}
+OPEN, SHUT = {"z": (1, 1, .01)}, {"z": 1}
+def lids(amount):
+    z = max(.01, amount); return {"Lid.L": {"z": (1, 1, z) if z > .02 else .01}, "Lid.R": {"z": (1, 1, z) if z > .02 else .01}}
+def blink(t, *when): return lids(max([bump(t, w, w + .035) for w in when] + [0]))
+FOLDED = {"Wing.L": AWAY, "Wing.R": AWAY, "Tip.L": {}, "Tip.R": {}}
+def breath(t, n): return {"Body": {"z": (1 + .010 * wave(t, n), 1 + .014 * wave(t, n), 1)}}
+def tufts(up, lag=0): return {"Tuft.L": {"p": up, "r": 5 * lag}, "Tuft.R": {"p": up * .8, "r": -4 * lag}}
+
+def perch(t):
+    # Three looks, each quick and then quite still, and never evenly spaced.
+    y = 48 * hold(t, .10, .125, .33, .355) - 78 * hold(t, .46, .49, .70, .735) 
+    r = 16 * hold(t, .20, .22, .33, .355)
+    return {**FOLDED, **breath(t, 3), **blink(t, .11, .47, .84), **tufts(5 * wave(t, 2)),
+            "Head": {"y": y, "r": r, "p": 2 * wave(t, 3, .1)}, "Tail": {"p": -4 * bump(t, .5, .6)}}
+def bob(t):
+    # Finding the distance: down and across and up, with the eyes never leaving you.
+    a = bump(t, .05, .45) + .8 * bump(t, .45, .85); x = .05 * (bump(t, .05, .45) - bump(t, .45, .85))
+    return {**FOLDED, **blink(t, .93), **tufts(14 * ease(t, 0, .1) * (1 - ease(t, .9, 1))),
+            "Body": {"p": -13 * a, "m": (.01 * a, x, -.035 * a)}, "Head": {"p": 13 * a, "r": -9 * (bump(t, .05, .45) - bump(t, .45, .85)), "m": (.015 * a, 0, -.02 * a)},
+            "Leg.L": {"p": 13 * a, "m": (0, -x, .035 * a)}, "Leg.R": {"p": 13 * a, "m": (0, -x, .035 * a)}}
+def call(t):
+    # One note: fills, leans into it, and listens for the answer afterwards.
+    fill = ease(t, .05, .22) * (1 - ease(t, .24, .46)); push = bump(t, .20, .46)
+    return {**FOLDED, **lids(.45 * hold(t, .1, .2, .42, .5)), **tufts(-8 * push + 8 * hold(t, .55, .62, .9, 1)),
+            "Throat": {"z": 1 + .55 * push + .2 * fill, "m": (.030 * push, 0, 0)}, "Body": {"p": 3 * fill - 9 * push, "z": (1 + .03 * fill, 1 + .04 * fill, 1)},
+            "Head": {"p": -4 * fill + 3 * push, "m": (.012 * push, 0, -.012 * push), "y": 24 * hold(t, .58, .62, .90, 1), "r": 12 * hold(t, .58, .64, .90, 1)},
+            "Tail": {"p": 8 * push}, "Leg.L": {"p": 9 * push - 3 * fill}, "Leg.R": {"p": 9 * push - 3 * fill}}
+def doze(t):
+    return {**FOLDED, **breath(t, 1), **lids(1 - .35 * bump(t, .55, .7)), **tufts(-14), "Head": {"p": -9 - 2 * wave(t), "m": (0, 0, -.03)}}
+def air(pitch, lift, lag, sweep=0, reach=1., feet=0., twist=0.):
+    o = {"Body": {"p": -pitch}, "Head": {"p": pitch * .92}, "Tail": {"p": 10 + .25 * pitch}, "Fold.L": {"z": (.35, 1, .8)}, "Fold.R": {"z": (.35, 1, .8)}, **lids(0), **tufts(-22)}
+    for k, m in (("L", 1), ("R", -1)):
+        o["Wing." + k] = {"r": -m * lift, "p": pitch * .9 + twist, "y": m * sweep, "z": max(.01, reach)}
+        o["Tip." + k] = {"r": -m * lag, "y": m * sweep * .8}
+        o["Leg." + k] = {"p": -65 * (1 - feet) + 55 * feet, "m": (0, 0, .05 * (1 - feet))}
+    return o
+def flap(t):
+    o = air(50, 14 + 44 * wave(t, 1, .25), 6 + 24 * wave(t, 1, .03), 6 - 6 * wave(t), twist=12 * wave(t))
+    o["Body"]["m"] = (0, 0, -.035 * wave(t, 1, .25)); return o
+def glide(t): 
+    o = air(56, 7 + 2 * wave(t), 3 + 3 * wave(t, 1, -.1)); o["Body"]["r"] = 2 * wave(t, 1, .2); return o
+def blend(a, b, k):
+    o = {}
+    for n in set(a) | set(b):
+        x, y = a.get(n, {}), b.get(n, {}); o[n] = {}
+        for q in set(x) | set(y):
+            base = 1.0 if q == "z" else (0, 0, 0) if q == "m" else 0.0
+            p0, p1 = (np.broadcast_to(np.array(v.get(q, base), float), (3,)) if q in "zm" else v.get(q, base) for v in (x, y))
+            v = p0 * (1 - k) + p1 * k; o[n][q] = tuple(v) if q in "zm" else v
+    return o
+def takeoff(t):
+    # Crouch, lean past the balance, and only then the wings: it falls into the flight.
+    crouch = bump(t, 0, .42); still = {**perch(0), "Body": {"p": -24 * crouch, "m": (.02 * crouch, 0, -.05 * crouch)}, "Head": {"p": 22 * crouch},
+        "Leg.L": {"p": 24 * crouch, "m": (0, 0, .05 * crouch)}, "Leg.R": {"p": 24 * crouch, "m": (0, 0, .05 * crouch)}}
+    k = ease(t, .28, .8); o = blend(still, flap(.0 if t < .45 else (t - .45) / .55), k)
+    r = ease(t, .26, .48)
+    for n in ("Wing.L", "Wing.R"): o[n]["z"] = (max(.01, r),) * 3
+    return o
+def land(t):
+    # Wings up and back as a brake, feet first, then the weight comes down through the legs.
+    brake = air(-12, 46 - 26 * wave(t, 2, .2) * (1 - t), 20, -14, feet=1, twist=-34)
+    k = ease(t, 0, .3); o = blend(flap(0), brake, k); sit = bump(t, .58, .9)
+    still = {**perch(0), "Body": {"p": -10 * sit, "m": (0, 0, -.045 * sit)}, "Head": {"p": 10 * sit}, "Leg.L": {"p": 10 * sit, "m": (0, 0, .045 * sit)}, "Leg.R": {"p": 10 * sit, "m": (0, 0, .045 * sit)}}
+    o = blend(o, still, ease(t, .5, .78)); r = 1 - ease(t, .56, .80)
+    for n in ("Wing.L", "Wing.R"): o[n]["z"] = (max(.01, r),) * 3
+    return o
+for n, sec, fn in (("perch", 9, perch), ("bob", 1.5, bob), ("call", 2.4, call), ("doze", 5, doze), ("flap", .44, flap), ("glide", 2.6, glide), ("takeoff", .7, takeoff), ("land", .9, land)):
+    c.clip(n, sec, fn)
+c.finish()
+c.save(BLEND, GLB)
+print("OWL tris", sum(len(pg.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for pg in o.data.polygons))

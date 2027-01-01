@@ -11,6 +11,10 @@ extends Node3D
 ## [code]View[/code] (a [Camera3D]: the framing, which the camera swings to)
 ## and [code]Music[/code] (an [AudioStreamPlayer]).
 ##
+## With [member looks_freely] there is no framing and no music: you keep the camera, and get up
+## by walking off. That is a seat for listening, and the [Hush] of the place knows you're in it.
+## Its scene needs no View or Music.
+##
 ## Anything in the group [constant HIDDEN_GROUP] (the HUD, the help text) is
 ## hidden while you sit, and shown again after.
 
@@ -34,6 +38,10 @@ signal stood
 @export var music_fade: float = 3.0
 ## How loud the music is at its fullest, in decibels.
 @export var music_db: float = -8.0
+## You keep the camera and get up by moving, for somewhere to sit and listen.
+@export var looks_freely: bool = false
+## The flag that closes this seat once it's set. Empty for one that never closes.
+@export var closed_by: StringName = &"home_first_watch"
 
 var _player: Player3D = null
 var _sitting: bool = false
@@ -47,15 +55,16 @@ var _hidden: Dictionary[Node, bool] = {}
 
 @onready var _reach: Interactable3D = $Reach
 @onready var _seat: Marker3D = $Seat
-@onready var _view: Camera3D = $View
-@onready var _music: AudioStreamPlayer = $Music
+@onready var _view: Camera3D = get_node_or_null(^"View")
+@onready var _music: AudioStreamPlayer = get_node_or_null(^"Music")
 
 
 func _ready() -> void:
 	_reach.interacted.connect(use)
 	_reach.describe_interact = func(_player_in: Player3D) -> String: return prompt()
-	_rest = _view.global_transform
-	_rest_fov = _view.fov
+	if _view != null:
+		_rest = _view.global_transform
+		_rest_fov = _view.fov
 	set_process_unhandled_input(false)
 	set_process(false)
 	_loop_music()
@@ -63,10 +72,13 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_since += delta
+	if looks_freely and _since >= settle_seconds \
+			and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.5:
+		stand_up()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _sitting or _since < settle_seconds:
+	if not _sitting or looks_freely or _since < settle_seconds:
 		return
 	if _is_press(event):
 		get_viewport().set_input_as_handled()
@@ -87,7 +99,7 @@ func _is_press(event: InputEvent) -> bool:
 
 ## What Interact says, or "" while you're sitting.
 func prompt() -> String:
-	return "" if _sitting or Game.dialogue.is_set(&"home_first_watch") else prompt_text
+	return "" if _sitting or _is_closed() else prompt_text
 
 
 ## Whether you're sitting here.
@@ -98,7 +110,7 @@ func is_sitting() -> bool:
 ## Sits [param player] down: they're set on the seat and held, the camera
 ## swings to the framing and the music fades in.
 func use(player: Player3D) -> void:
-	if _sitting or Game.dialogue.is_set(&"home_first_watch"):
+	if _sitting or _is_closed():
 		return
 	_sitting = true
 	_player = player
@@ -109,6 +121,10 @@ func use(player: Player3D) -> void:
 	player.global_position = _seat.global_position
 	player.velocity = Vector3.ZERO
 	player.rotation.y = _seat.global_rotation.y
+	if looks_freely:
+		_settle_down(true)
+		sat.emit()
+		return
 	_hide_screen()
 	_swing_to_view()
 	_start_music()
@@ -122,8 +138,30 @@ func stand_up() -> void:
 	_sitting = false
 	set_process(false)
 	set_process_unhandled_input(false)
+	if looks_freely:
+		_settle_down(false)
+		_player.controls_enabled = true
+		stood.emit()
+		return
 	_fade_music(-60.0, true)
 	_swing_back()
+
+
+func _is_closed() -> bool:
+	return not closed_by.is_empty() and Game.dialogue.is_set(closed_by)
+
+
+# Down on the seat in their own body, where they have a clip for it, and the place told.
+func _settle_down(down: bool) -> void:
+	Hush.sit(get_tree(), _seat.global_position, down)
+	_player.reset_physics_interpolation()
+	var body: CharacterModel = _player.get_node_or_null(^"Model/Character") as CharacterModel
+	if body == null:
+		return
+	if down:
+		body.direct(&"Sitting_Idle", &"loop", 0.0, 0.45)
+	else:
+		body.release_pose(0.35)
 
 
 func _swing_to_view() -> void:
@@ -195,6 +233,8 @@ func _show_screen() -> void:
 
 # The music plays round and round while you sit: a WAV needs its loop set.
 func _loop_music() -> void:
+	if _music == null:
+		return
 	var wav: AudioStreamWAV = _music.stream as AudioStreamWAV
 	if wav == null:
 		return
@@ -208,7 +248,7 @@ func _loop_music() -> void:
 
 
 func _start_music() -> void:
-	if _music.stream == null:
+	if _music == null or _music.stream == null:
 		return
 	_music.volume_db = -60.0
 	_music.play()
@@ -216,6 +256,8 @@ func _start_music() -> void:
 
 
 func _fade_music(db: float, stop_after: bool) -> void:
+	if _music == null:
+		return
 	# One fade at a time: an old fade-out must not stop a new sit's music.
 	if _music_tween != null and _music_tween.is_valid():
 		_music_tween.kill()

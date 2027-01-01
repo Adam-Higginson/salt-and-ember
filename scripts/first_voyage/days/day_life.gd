@@ -64,8 +64,6 @@ const CRICKET_DB: Vector2 = Vector2(-24.0, -14.0)
 const DAWN_CALLS: PackedFloat32Array = [0.2, 1.7, 2.6, 5.0]
 const GULLS: Array[String] = ["res://assets/audio/sea/gull_2.wav",
 	"res://assets/audio/sea/gull_3.wav", "res://assets/audio/sea/gull_4.wav"]
-const WOOD_OWL: NodePath = ^"ShrineWood/Sound/Wood/Owl"
-const OWL: String = "res://assets/third_party/elevenlabs/shrine_wood/owl.mp3"
 ## How much of the painted wind is left in the dark, where white lines shout.
 const NIGHT_WIND: float = 0.07
 const CRICKET: String = "res://assets/audio/water/bank_cricket.ogg"
@@ -89,7 +87,6 @@ var _flocks: Array[Node3D] = []
 var _bees: Array[Node3D] = []
 var _wind: Dictionary[WindStreaks, float] = {}
 var _by_day: Dictionary[BedShot, Vector2] = {}
-var _owls: Array[Node] = []
 var _was_dark: float = 0.0
 var _dawn: float = INF
 var _dawn_voices: Array[BedShot] = []
@@ -147,7 +144,6 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 	_hums = (world.get_node(^"AskTheBees") as AskTheBees).hums
 	_place_gulls(world)
 	_place_crickets(world)
-	_place_owl(world)
 	_was_dark = sky.dark
 	show_now()
 
@@ -196,8 +192,6 @@ func show_now() -> void:
 	for cricket: BedShot in _crickets:
 		cricket.set_process(night > CRICKETS_FROM)
 		cricket.volume_db = lerpf(CRICKET_DB.x, CRICKET_DB.y, smoothstep(CRICKETS_FROM, 0.8, night))
-	for owl: Node in _owls:
-		owl.set_process(night > 0.6)
 	_raise(_sky.lamps > 0.15)
 
 
@@ -362,25 +356,8 @@ func _place_crickets(world: Node3D) -> void:
 		cricket.pitch_spread = 0.12
 		cricket.scatter = 2.5
 		cricket.layer = "Crickets"
+		# One in the grass beside you stops dead, and starts again behind you.
+		cricket.living = true
+		cricket.shy_metres = 4.0
 		world.add_child(cricket)
 		_crickets.append(cricket)
-
-
-# One owl for the whole island, over in the wood. The wood's own is for when you're in there.
-func _place_owl(world: Node3D) -> void:
-	_owls.append(world.get_node(WOOD_OWL))
-	if not ResourceLoader.exists(OWL):
-		return
-	var owl: BedShot = BedShot.new()
-	owl.name = "NightOwl"
-	owl.recordings = [OWL]
-	owl.anchors = [_village.get_node(^"Crickets/Wood") as Node3D]
-	owl.audible_range = 120.0
-	owl.min_gap = 35.0
-	owl.max_gap = 80.0
-	owl.volume_db = -12.0
-	owl.pitch_spread = 0.04
-	owl.lift = 6.0
-	owl.layer = "Owl"
-	world.add_child(owl)
-	_owls.append(owl)

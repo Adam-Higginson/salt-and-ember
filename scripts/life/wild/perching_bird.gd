@@ -1,0 +1,189 @@
+class_name PerchingBird
+extends WildAnimal
+## A bird that lives between a few perches of its own (#1238): the owl, the echo wren.
+##
+## Its perches are the [Marker3D]s under [code]Perches[/code]. With Editable Children on, drag
+## them about: a bird sits at the marker and looks along its blue arrow's other end (-Z, as a
+## camera does). They are read once as it starts, so they may travel with the scene.
+
+enum State { PERCHED, FLYING }
+
+const PERCHES: NodePath = ^"Perches"
+
+## Which perch it starts on.
+@export var first_perch: int = 0
+
+## Whether it keeps up with you when nobody can see it: to a perch this many metres from you,
+## least and most. Zero stays wherever it was. This is what puts an owl near every path.
+@export var keeps_near: Vector2 = Vector2.ZERO
+
+@export_group("Flight")
+## Metres a second, once it is going.
+@export var cruise: float = 5.0
+## How far it drops away from a perch before it rises to the next, as a share of the way.
+@export_range(0.0, 0.5) var dip: float = 0.14
+@export var sits: StringName = &"perch"
+## How it leaves and arrives, if it has clips for that, and how long each holds it, in seconds:
+## before it lets go, and before its feet are down.
+@export var leaves: StringName = &""
+@export var leaves_after: float = 0.0
+@export var arrives: StringName = &""
+@export var arrives_before: float = 0.0
+## Beating its wings, and not. It does one and then the other, this many seconds of each.
+@export var beats: StringName = &"flap"
+@export var coasts: StringName = &"glide"
+@export var spells: Vector2 = Vector2(0.9, 1.4)
+
+var state: State = State.PERCHED
+## The perch it is on, or on its way to.
+var on: int = 0
+var perches: Array[Transform3D] = []
+
+var _moves_in: float = 0.0
+var _route: Curve3D
+var _gone: float = 0.0
+var _aloft: float = 0.0
+var _pace: float = 0.0
+
+
+func _ready() -> void:
+	super()
+	for child: Node in get_node(PERCHES).get_children():
+		perches.append((child as Node3D).global_transform.orthonormalized())
+	on = clampi(first_perch, 0, perches.size() - 1)
+	_settle()
+
+
+## Flies to perch [param to].
+func fly_to(to: int) -> void:
+	if state == State.FLYING or to == on:
+		return
+	var from: Vector3 = global_position
+	var goal: Vector3 = perches[to].origin
+	var far: float = from.distance_to(goal)
+	var drop: Vector3 = Vector3.DOWN * far * dip
+	var through: Array[Vector3] = [from, from.lerp(goal, 0.35) + drop,
+			from.lerp(goal, 0.75) + drop * 0.6, goal]
+	_route = smooth(through)
+	on = to
+	_gone = 0.0
+	_aloft = 0.0
+	_pace = 0.0
+	state = State.FLYING
+	_on_leaving()
+
+
+func startle(from: Vector3) -> void:
+	if state == State.PERCHED:
+		fly_to(best_perch(from, 6.0, 22.0))
+
+
+## The perch to go to from something at [param from]: one you can see, between
+## [param near] and [param far] metres from it, with nothing in the way. Failing that the
+## furthest from it.
+func best_perch(from: Vector3, near: float, far: float) -> int:
+	var best: int = -1
+	var furthest: int = on
+	for i: int in perches.size():
+		if i == on:
+			continue
+		var away: float = perches[i].origin.distance_to(from)
+		if furthest == on or away > perches[furthest].origin.distance_to(from):
+			furthest = i
+		if away < near or away > far or not _shows(perches[i].origin):
+			continue
+		if best < 0 or away < perches[best].origin.distance_to(from):
+			best = i
+	return best if best >= 0 else furthest
+
+
+func _think(delta: float, at: Vector3, _speed: float) -> void:
+	# With nobody to see it, it is simply there.
+	if state == State.FLYING and is_resting():
+		_settle()
+		_on_landed()
+	elif state == State.FLYING:
+		_travel(delta)
+	elif keeps_near != Vector2.ZERO:
+		_moves_in -= delta
+		if _moves_in <= 0.0:
+			_moves_in = _random.randf_range(8.0, 14.0)
+			_keep_near(at)
+
+
+## It has let go of its perch.
+func _on_leaving() -> void:
+	pass
+
+
+## Its feet are down.
+func _on_landed() -> void:
+	pass
+
+
+func _rests(away: float) -> bool:
+	return super(away) and (state != State.FLYING or not _shows(perches[on].origin))
+
+
+# Only from where you can't see it, to where you can't see it.
+func _keep_near(at: Vector3) -> void:
+	if global_position.distance_to(at) <= keeps_near.y or _shows(global_position):
+		return
+	for i: int in perches.size():
+		var away: float = perches[i].origin.distance_to(at)
+		if away >= keeps_near.x and away <= keeps_near.y and not _shows(perches[i].origin):
+			on = i
+			_settle()
+			return
+
+
+func _settle() -> void:
+	state = State.PERCHED
+	global_position = perches[on].origin
+	global_rotation = Vector3(0, _heading(on), 0)
+	if _clips == null or _clips.current_animation != arrives:
+		_play(sits, 0.15)
+
+
+func _travel(delta: float) -> void:
+	_aloft += delta
+	if _aloft < leaves_after:
+		_play(leaves, 0.06)
+		_face(perches[on].origin - global_position, delta, 9.0)
+		return
+	var left: float = _route.get_baked_length() - _gone
+	# It gathers way, and brakes over the last of it.
+	_pace = move_toward(_pace, minf(cruise, maxf(left * 2.0, 0.8)), cruise * 2.2 * delta)
+	_gone += _pace * delta
+	if left < 0.03:
+		_settle()
+		_on_landed()
+		return
+	var at: Vector3 = _route.sample_baked(_gone)
+	var way: Vector3 = _route.sample_baked(_gone + 0.25) - at
+	global_position = at
+	var nearly: bool = left < cruise * 0.5
+	_face(-perches[on].basis.z if nearly else way, delta, 8.0)
+	if arrives != &"" and left <= cruise * arrives_before * 0.5:
+		_play(arrives, 0.1)
+	elif leaves == &"" or _clips == null or _clips.current_animation != leaves \
+			or not _clips.is_playing():
+		var turn: float = fmod(_aloft, spells.x + spells.y)
+		# It beats to climb, whatever turn it is.
+		_play(beats if turn < spells.x or way.y > 0.1 else coasts, 0.18)
+
+
+func _heading(perch: int) -> float:
+	var way: Vector3 = -perches[perch].basis.z
+	return atan2(way.x, way.z)
+
+
+# Whether somebody at the camera could see [param spot]: in the picture, and nothing solid
+# between.
+func _shows(spot: Vector3) -> bool:
+	var eye: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if eye == null or not eye.is_position_in_frustum(spot):
+		return false
+	var ask: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			eye.global_position, spot.lerp(eye.global_position, 0.03) + Vector3.UP * 0.15)
+	return get_world_3d().direct_space_state.intersect_ray(ask).is_empty()

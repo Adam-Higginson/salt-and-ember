@@ -39,6 +39,7 @@ func become(kind: String, size: float, seed_value: int) -> void:
 	add_child(body)
 	round_clips = ROUND
 	is_vertex_painted = true
+	is_cut_out = true
 	shade = SHADED
 	_take(body)
 	if walks:

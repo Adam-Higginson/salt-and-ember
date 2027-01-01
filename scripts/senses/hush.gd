@@ -55,6 +55,23 @@ static func at(tree: SceneTree, where: Vector3) -> float:
 	return most
 
 
+## Says somebody has sat down at [param where] to listen, or got up again.
+static func sit(tree: SceneTree, where: Vector3, sitting: bool) -> void:
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var hush: Hush = node as Hush
+		if hush != null and (not sitting or hush.covers(where)):
+			hush.is_sitting = sitting
+
+
+## The hush of the place [param where] is in if somebody is sitting there to listen, or null.
+static func where_sat(tree: SceneTree, where: Vector3) -> Hush:
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var hush: Hush = node as Hush
+		if hush != null and hush.is_sitting and hush.covers(where):
+			return hush
+	return null
+
+
 ## The hush of [param zone], or null if it has none.
 static func of(zone: AmbienceZone) -> Hush:
 	if zone != null:

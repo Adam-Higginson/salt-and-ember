@@ -76,6 +76,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade.tscn" id="448_quay"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade_life.tscn" id="448_life"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/shrine_wood.tscn" id="647_shrine_wood"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_wildlife.tscn" id="1238_wildlife"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/jobs/home_side_jobs.tscn" id="110_side_jobs"]
 [ext_resource type="Script" uid="uid://cavj4h1tocfq1" path="res://scripts/intro/stew_beat.gd" id="110_stew"]
@@ -1306,6 +1307,8 @@ fade = NodePath("../StewFade")
 net = NodePath("../NetFishing")
 
 [node name="HomeForage" parent="." instance=ExtResource("840_forage")]
+
+[node name="Wildlife" parent="." instance=ExtResource("1238_wildlife")]
 
 [node name="ShrineWood" parent="." instance=ExtResource("647_shrine_wood")]
 

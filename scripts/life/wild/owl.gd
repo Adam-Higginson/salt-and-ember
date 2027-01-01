@@ -1,0 +1,160 @@
+class_name Owl
+extends PerchingBird
+## The little owl of the wood (#1238). You hear it long before you see it: it calls at night
+## from wherever it really is, and stops to look at you when you find it.
+##
+## Put a second one in the scene and the two answer each other, each always in its own voice.
+
+## It has called.
+signal called
+
+const GROUP: StringName = &"owls"
+## How near you have to be for it to stop calling and mutter instead, in metres.
+const NOTICES: float = 9.0
+## At this distance or nearer it wants you to be able to follow its call.
+const FOLLOWED: float = 60.0
+## A while after you stop still, it speaks up again whatever the noise, in seconds.
+const ANSWERS_YOU: Vector2 = Vector2(2.5, 4.5)
+const MOVING: float = 1.2
+const TOOT_AT: float = 0.55
+## How long it bobs to work out how far off you are, before it goes.
+const BOBS: float = 1.5
+## With somebody sitting to listen, it comes to where they can see it after this long, in
+## seconds, to a perch no further than this from them, in metres.
+const COMES_AFTER: float = 50.0
+const COMES_WITHIN: float = 17.0
+
+@onready var _toot: WildVoice = $Toot
+@onready var _chirr: WildVoice = $Chirr
+@onready var _clack: WildVoice = $Clack
+
+var _was_up: bool = false
+var _first_in: float = INF
+var _owes: bool = false
+var _still: float = 0.0
+var _answers_in: float = INF
+var _patience: float = 3.0
+var _sizing_up: float = -1.0
+var _away_from: Vector3
+var _calls_on_landing: bool = false
+var _sat_with: float = 0.0
+
+
+func _ready() -> void:
+	super()
+	add_to_group(GROUP)
+
+
+func startle(from: Vector3) -> void:
+	if state != State.PERCHED or not is_up:
+		return
+	_sizing_up = -1.0
+	_toot.cut_off()
+	_clack.call_out()
+	_calls_on_landing = true
+	fly_to(best_perch(from, 8.0, 24.0))
+
+
+## Another owl has called. It answers in a moment.
+func hear_an_owl() -> void:
+	if is_up and not is_finite(_answers_in) and _random.randf() < 0.7:
+		_answers_in = _random.randf_range(1.6, 3.2)
+
+
+func _think(delta: float, at: Vector3, speed: float) -> void:
+	super(delta, at, speed)
+	var away: float = at.distance_to(global_position)
+	_wake_up()
+	if not is_up:
+		return
+	_still = 0.0 if speed > MOVING else _still + delta
+	if speed > MOVING:
+		_owes = true
+	_first_in -= delta
+	_answers_in -= delta
+	if state != State.PERCHED or _sizing_up >= 0.0:
+		return
+	_come_to_a_listener(delta, at)
+	# The night's first call comes whatever you are doing, and so does one from a new perch.
+	if _first_in <= 0.0:
+		_call()
+		return
+	if away < NOTICES:
+		if _chirr.is_due(delta):
+			_chirr.call_out(0.1)
+		return
+	# However loud you were, standing still is always answered.
+	if (_owes and _still > _patience and away < FOLLOWED) or _answers_in <= 0.0 \
+			or _toot.is_due(delta, lerpf(1.0, 0.3, smoothstep(FOLLOWED, 110.0, away))):
+		_call()
+
+
+func _live(delta: float, at: Vector3, speed: float) -> void:
+	var away: float = at.distance_to(global_position)
+	look_at_this(at + Vector3.UP * 1.1, away < NOTICES and is_up and state == State.PERCHED)
+	if not is_up:
+		_play(&"doze", 0.4)
+		return
+	if state != State.PERCHED:
+		return
+	if _sizing_up >= 0.0:
+		_sizing_up -= delta
+		_play(&"bob", 0.1)
+		if _sizing_up < 0.0:
+			_calls_on_landing = true
+			fly_to(best_perch(_away_from, 8.0, 24.0))
+	elif minds(away, speed, nerve):
+		_away_from = at
+		if speed > RUNNING:
+			startle(at)
+		else:
+			_sizing_up = BOBS
+			_toot.cut_off()
+			_chirr.call_out(0.2)
+	elif _clips == null or not _clips.is_playing() or _clips.current_animation == &"doze":
+		_play(&"perch", 0.25)
+
+
+func _on_leaving() -> void:
+	look_at_this(Vector3.ZERO, false)
+
+
+func _on_landed() -> void:
+	if _calls_on_landing:
+		_calls_on_landing = false
+		_first_in = 0.9
+
+
+func _call() -> void:
+	_first_in = INF
+	_answers_in = INF
+	_owes = false
+	_patience = _random.randf_range(ANSWERS_YOU.x, ANSWERS_YOU.y)
+	if not _toot.call_out(TOOT_AT):
+		return
+	_play(&"call", 0.15)
+	called.emit()
+	for other: Node in get_tree().get_nodes_in_group(GROUP):
+		if other != self:
+			(other as Owl).hear_an_owl()
+
+
+# The first call of a night is soon after it wakes.
+func _wake_up() -> void:
+	if is_up and not _was_up:
+		_first_in = _random.randf_range(2.0, 5.0) if first_perch == 0 else INF
+	_was_up = is_up
+
+
+func _come_to_a_listener(delta: float, at: Vector3) -> void:
+	var hush: Hush = Hush.where_sat(get_tree(), at)
+	_sat_with = _sat_with + delta if hush != null else 0.0
+	if _sat_with < COMES_AFTER:
+		return
+	_sat_with = -INF
+	if at.distance_to(global_position) < COMES_WITHIN and _shows(global_position):
+		return
+	var to: int = best_perch(at, 5.0, COMES_WITHIN)
+	if perches[to].origin.distance_to(at) <= COMES_WITHIN:
+		_calls_on_landing = true
+		fly_to(to)

@@ -32,6 +32,10 @@ const BODY: NodePath = ^"Body"
 @export var round_clips: Array[StringName] = []
 ## Its colours are painted on the points of the model, which the importer leaves switched off.
 @export var is_vertex_painted: bool = false
+## Its pictures have see-through edges to cut round, as the bay's painted creatures do.
+@export var is_cut_out: bool = false
+## Whether its head follows you about ([method look_at_this]). It needs a bone named Head.
+@export var turns_head: bool = false
 
 @export_group("Feet")
 ## What a foot leaves in soft ground, how far apart, and how tall it stands, in metres.
@@ -48,6 +52,7 @@ var is_up: bool = true
 var _clips: AnimationPlayer
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _asleep: bool = false
+var _gaze: WildGaze = null
 
 
 ## Whether it takes fright: a walk can come nearer than a run, and standing still nearer yet.
@@ -59,6 +64,15 @@ static func minds(distance: float, speed: float, nerve_at: float) -> bool:
 ## [param to], rising [param high] metres on the way.
 static func arc(from: Vector3, to: Vector3, high: float, along: float) -> Vector3:
 	return from.lerp(to, along) + Vector3.UP * high * 4.0 * along * (1.0 - along)
+
+
+## A smooth way through [param points], for something that flies.
+static func smooth(points: Array[Vector3]) -> Curve3D:
+	var curve: Curve3D = Curve3D.new()
+	for i: int in points.size():
+		var along: Vector3 = (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]) / 6.0
+		curve.add_point(points[i], -along, along)
+	return curve
 
 
 func _ready() -> void:
@@ -135,6 +149,14 @@ func _live(_delta: float, _at: Vector3, _speed: float) -> void:
 	pass
 
 
+## Turns its head to [param what], in the world, or lets it go back to what its clip does.
+func look_at_this(what: Vector3, wants: bool = true) -> void:
+	if _gaze != null:
+		_gaze.wants = 1.0 if wants else 0.0
+		if wants:
+			_gaze.target = what
+
+
 # Takes the clips of [param model], and switches on its painted colours.
 func _take(model: Node3D) -> void:
 	_clips = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -142,13 +164,21 @@ func _take(model: Node3D) -> void:
 		for clip: StringName in _clips.get_animation_list():
 			if clip in round_clips:
 				_clips.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	var skeletons: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
+	if turns_head and not skeletons.is_empty():
+		_gaze = WildGaze.new()
+		_gaze.name = "Gaze"
+		skeletons[0].add_child(_gaze)
 	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var drawn: MeshInstance3D = part as MeshInstance3D
 		drawn.visibility_range_end = ASLEEP + 20.0
 		if not is_vertex_painted:
 			continue
 		for surface: int in drawn.mesh.get_surface_count():
-			_paint(drawn.mesh.surface_get_material(surface) as StandardMaterial3D, shade)
+			var paint: StandardMaterial3D = \
+					drawn.mesh.surface_get_material(surface) as StandardMaterial3D
+			if paint != null and (is_cut_out or paint.albedo_texture == null):
+				_paint(paint, shade)
 
 
 func _play(clip: StringName, blend: float = 0.16, pace: float = 1.0) -> void:
