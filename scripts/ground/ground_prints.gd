@@ -36,14 +36,16 @@ const DAMP: float = 0.3
 ## The colour of the sand pushed up round a print, dry and damp. The picture darkens the hollow.
 const DRY_SHADE: Color = Color(0.86, 0.56, 0.34)
 const DAMP_SHADE: Color = Color(0.5, 0.33, 0.25)
-## How many prints are looked at each frame, to see whether the sea has reached them.
-const LOOKS: int = 12
+## How many prints are looked at each frame, to fade them and see whether the sea has reached
+## them. They take minutes to go, so they needn't all be gone through every time.
+const LOOKS: int = 3
 
 
 ## One print, as it was made.
 class Print extends RefCounted:
 	var decal: Decal
-	var age: float = INF
+	## When it was made, by [member _now].
+	var made_at: float = -INF
 	var strength: float = 0.0
 	## Above 0 once a wave has reached it: how much is washed out.
 	var washed: float = 0.0
@@ -54,6 +56,10 @@ static var _pictures: Dictionary[String, Texture2D] = {}
 var _rings: Array[Array] = [[], []]
 var _next: PackedInt32Array = [0, 0]
 var _looked: int = 0
+## Seconds gone by here.
+var _now: float = 0.0
+## The ones a wave is on, gone through every frame.
+var _washing: Array[Print] = []
 var _sea: Sea
 
 
@@ -112,7 +118,7 @@ func press(shape: Shape, at: Vector3, normal: Vector3, way: Vector3, size: Vecto
 	decal.modulate = DRY_SHADE.lerp(DAMP_SHADE, damp)
 	decal.albedo_mix = clampf(lerpf(0.85, 1.0, damp) * depth, 0.0, 1.0)
 	made.strength = clampf(lerpf(0.95, 1.0, damp) * depth, 0.0, 1.0)
-	made.age = 0.0
+	made.made_at = _now
 	made.washed = 0.0
 	decal.modulate.a = made.strength
 	decal.show()
@@ -128,26 +134,33 @@ func count() -> int:
 
 
 func _process(delta: float) -> void:
-	var all: int = 0
-	for ring: Array in _rings:
-		for one: Print in ring:
-			all += 1
-			if one.decal.visible:
-				_age(one, delta)
+	_now += delta
+	for i: int in range(_washing.size() - 1, -1, -1):
+		var going: Print = _washing[i]
+		# Made afresh somewhere else, or gone.
+		if going.washed <= 0.0 or not going.decal.visible:
+			_washing.remove_at(i)
+			continue
+		going.washed += delta / WASHES
+		_fade(going)
+	var all: int = _rings[0].size() + _rings[1].size()
 	for i: int in mini(LOOKS, all):
 		_looked = (_looked + 1) % all
 		var first: int = _rings[0].size()
 		var one: Print = _rings[0][_looked] if _looked < first else _rings[1][_looked - first]
-		if one.decal.visible and one.washed <= 0.0 \
-				and _sea_at(one.decal.global_position) > one.decal.global_position.y + 0.01:
+		if not one.decal.visible or one.washed > 0.0:
+			continue
+		var at: Vector3 = one.decal.global_position
+		if _sea_at(at) > at.y + 0.01:
 			one.washed = 0.001
+			if one not in _washing:
+				_washing.append(one)
+		elif _now - one.made_at > STAYS:
+			_fade(one)
 
 
-func _age(one: Print, delta: float) -> void:
-	one.age += delta
-	if one.washed > 0.0:
-		one.washed += delta / WASHES
-	var left: float = left_at(one.age) * (1.0 - clampf(one.washed, 0.0, 1.0))
+func _fade(one: Print) -> void:
+	var left: float = left_at(_now - one.made_at) * (1.0 - clampf(one.washed, 0.0, 1.0))
 	one.decal.modulate.a = one.strength * left
 	if left <= 0.0:
 		one.decal.hide()

@@ -91,7 +91,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_until_look -= delta
 	if _until_look <= 0.0:
-		_until_look = LOOK_SECONDS
+		# Not all in the same frame as everyone else's.
+		_until_look = LOOK_SECONDS * randf_range(0.8, 1.2)
 		_look_around()
 	if streaming > 0.0:
 		streaming = maxf(0.0, streaming - delta / stream_seconds)

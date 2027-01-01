@@ -106,6 +106,22 @@ func test_a_print_stays_a_while_and_then_goes() -> void:
 	assert_float(GroundPrints.left_at(GroundPrints.STAYS)).is_equal(1.0)
 	assert_float(GroundPrints.left_at(GroundPrints.STAYS + GroundPrints.FADES)).is_zero()
 
+	var world: Node3D = Node3D.new()
+	auto_free(world)
+	add_child(world)
+	var prints: GroundPrints = GroundPrints.in_world(world)
+	auto_free(prints)
+	prints.set_process(false)
+	for i: int in 20:
+		_press(prints, false)
+	_let_pass(prints, GroundPrints.STAYS * 0.9)
+	assert_int(prints.count()).is_equal(20)
+	# A new one takes an old one's place in time as well as on the sand.
+	_let_pass(prints, GroundPrints.STAYS * 0.1 + GroundPrints.FADES * 0.5)
+	_press(prints, false)
+	_let_pass(prints, GroundPrints.FADES)
+	assert_int(prints.count()).is_equal(1)
+
 
 func test_water_wets_to_the_highest_it_reached_and_no_further() -> void:
 	var soaking: Soaking = Soaking.new()
@@ -232,6 +248,11 @@ func _animal(foot: Vector2) -> Node3D:
 		part.position = at
 		animal.add_child(part)
 	return animal
+
+
+func _let_pass(prints: GroundPrints, seconds: float) -> void:
+	for i: int in 100:
+		prints._process(seconds / 100.0)
 
 
 func _press(prints: GroundPrints, creature: bool) -> void:
