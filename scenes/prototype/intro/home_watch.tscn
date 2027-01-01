@@ -37,7 +37,7 @@ listen_animation = &"Idle"
 
 [node name="Routine" parent="Sarr" index="6"]
 home_animation = &"Idle"
-home_seconds = Vector2(5, 9)
+home_seconds = Vector2(0.3, 0.6)
 coat_colour = Color(0.16, 0.22, 0.38, 1)
 
 [node name="WorkProps" type="Node3D" parent="Sarr"]
@@ -78,7 +78,7 @@ listen_animation = &"Idle"
 
 [node name="Routine" parent="Bram" index="6"]
 home_animation = &"Idle"
-home_seconds = Vector2(5, 9)
+home_seconds = Vector2(0.3, 0.6)
 coat_colour = Color(0.3, 0.32, 0.4, 1)
 
 [node name="WorkProps" type="Node3D" parent="Bram"]
@@ -118,7 +118,7 @@ listen_animation = &"Idle"
 
 [node name="Routine" parent="Wilf" index="6"]
 home_animation = &"Idle"
-home_seconds = Vector2(5, 9)
+home_seconds = Vector2(0.3, 0.6)
 coat_colour = Color(0.22, 0.32, 0.5, 1)
 
 [node name="WorkProps" type="Node3D" parent="Wilf"]

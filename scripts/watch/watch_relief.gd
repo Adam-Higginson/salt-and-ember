@@ -37,6 +37,8 @@ const FILE: StringName = &"watch_talk"
 const COMES_WITHIN: float = 7.0
 ## How long after the hour a relief is late enough to mention, in minutes by the clock.
 const LATE: float = 10.0
+## How long before the hour a relief may take over, in minutes: the watch is theirs from then.
+const EARLY: float = 30.0
 ## Seconds to hand the log over by somebody with no clip for it.
 const PLAINLY: float = 1.4
 ## Seconds the old guard stays once the new one has gone to it, and a breath after being
@@ -55,6 +57,9 @@ var _clock: VoyageClock
 var _post: Node3D
 var _relief: StringName = &""
 var _left: float = 0.0
+## Who has just been relieved, until their day moves on. A relief can come before the hour, when by
+## the clock the old guard would still do for the next one.
+var _gone_off: StringName = &""
 ## They've said it already, and were interrupted before the log went across.
 var _told: bool = false
 ## They've saluted: nobody does it twice.
@@ -109,6 +114,9 @@ func is_kept() -> bool:
 func minutes_late() -> float:
 	if _village == null or holder == on_duty() or holder == &"":
 		return 0.0
+	# They took over in good time, and it isn't the hour yet.
+	if holder == on_duty_at(fposmod(_clock.now() + EARLY, float(VoyageClock.DAY))):
+		return 0.0
 	return fposmod(_clock.now() - float(WATCHES[on_duty()]), float(VoyageClock.DAY))
 
 
@@ -124,6 +132,7 @@ func begin_again() -> void:
 	part = Part.KEEPING
 	_relief = &""
 	_left = 0.0
+	_gone_off = &""
 	_told = false
 	_greeted = false
 	_said_late = false
@@ -228,6 +237,7 @@ func _take_it() -> void:
 	var old: StringName = holder
 	holder = _relief
 	_relief = old
+	_gone_off = old
 	_village.post(holder, true)
 	_village.release(holder, self)
 	_body(holder).rest()
@@ -272,6 +282,8 @@ func _break_off() -> void:
 func _on_moved_on(who: StringName, block: DayBlock) -> void:
 	if not WATCHES.has(who):
 		return
+	if who == _gone_off:
+		_gone_off = &""
 	if block.post:
 		if who == holder:
 			_village.post(who, true)
@@ -299,11 +311,12 @@ func _on_taken(who: StringName) -> void:
 
 
 # Somebody whose watch it is, or nearly, and who is all but at the handover. Whoever the clock
-# wants comes first; failing them, anybody who has come will do.
+# wants comes first; failing them, anybody who has come will do. Whoever has just gone off is asked
+# only if there's nobody else.
 func _whoever_has_come() -> StringName:
 	var found: StringName = &""
 	for who: StringName in WATCHES:
-		if who == holder or not _can_stand(who):
+		if who == holder or not _can_stand(who) or (who == _gone_off and is_kept()):
 			continue
 		var gap: float = _body(who).global_position.distance_to(_village.doing(who).global_position)
 		if gap < COMES_WITHIN and (found == &"" or who == on_duty()):

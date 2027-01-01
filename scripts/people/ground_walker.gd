@@ -38,6 +38,8 @@ const LAST_STEPS: float = 0.6
 ## After this long giving ground they carry on regardless, or somebody stood on a corner of their
 ## way would hold them there.
 const GIVES_UP: float = 1.0
+## And how far up or down the ground there may be, in metres: no stepping aside off a jetty.
+const DROP: float = 0.5
 ## How many things in the way a look down for something walkable passes
 ## through (a rail, someone else) before giving up.
 const LOOKS: int = 4
@@ -178,13 +180,19 @@ func _edge_past(delta: float) -> bool:
 		# To the side they're already on, or their right if they're face to face.
 		if apart.dot(aside) < -0.05:
 			aside = -aside
-		if not _is_clear(here, here + aside * ELBOW_ROOM):
+		if not _can_step_to(here + aside * ELBOW_ROOM):
 			aside = -aside
-			if not _is_clear(here, here + aside * ELBOW_ROOM):
+			if not _can_step_to(here + aside * ELBOW_ROOM):
 				return true
 		_crewmate.global_position += aside * minf(GIVES_GROUND * delta, ELBOW_ROOM - gap)
 		return true
 	return false
+
+
+# Whether there's room to step aside to [param point], and ground there to stand on.
+func _can_step_to(point: Vector3) -> bool:
+	return _is_clear(_crewmate.global_position, point) \
+			and absf(_ground_at(point) - point.y) < DROP
 
 
 # Whether nothing solid (people aside) stands between two points at knee height.

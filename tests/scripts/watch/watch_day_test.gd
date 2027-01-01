@@ -16,13 +16,11 @@ var _run: IslandRun
 
 
 func before() -> void:
-	WatchHouseStandIn.install(get_tree())
 	_run = IslandRun.new()
 	_run.continue_voyage = false
 	_run.book.prefix = "user://watch_day_test_%d" % OS.get_process_id()
 	add_child(_run)
 	await physics_ticks_here(6)
-	WatchHouseStandIn.uninstall(get_tree())
 
 
 func after() -> void:
@@ -111,6 +109,23 @@ func test_a_late_relief_is_waited_for_and_then_takes_over() -> void:
 	assert_bool(await _until_held_by(&"Wilf")).is_true()
 	village.give_back(&"Sarr", self)
 	assert_bool(relief.is_kept()).is_true()
+
+
+func test_an_early_relief_keeps_the_watch() -> void:
+	var relief: WatchRelief = _run.days.watch.relief
+	_run.days.go_to(11 * 60 + 43)
+	_run.days.village.put_at(&"Sarr", _mark("Handover"))
+	assert_bool(await _until_held_by(&"Sarr")).is_true()
+	assert_float(relief.minutes_late()).is_equal(0.0)
+	# Till nearly the hour, with Bram beside them and still on his watch by the clock.
+	var held: bool = true
+	while _run.days.clock.now() < 11 * 60 + 59:
+		relief.exchange.stop()
+		await get_tree().physics_frame
+		held = held and relief.holder == &"Sarr" and relief.part in [
+				WatchRelief.Part.KEEPING, WatchRelief.Part.PARTING]
+	assert_str(String(relief.on_duty())).is_equal("Bram")
+	assert_bool(held).is_true()
 
 
 func test_a_handover_broken_off_leaves_the_old_guard_and_is_done_again() -> void:

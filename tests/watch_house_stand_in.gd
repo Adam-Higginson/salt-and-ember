@@ -1,12 +1,8 @@
 class_name WatchHouseStandIn
 extends Node3D
 ## The watch house in outline, for tests: its marks, ways and floors by the names
-## docs/imperial-watch/design.md gives them, and nothing to look at. [method install] puts it on the
-## home island only if the real house isn't there.
+## docs/imperial-watch/design.md gives them, and nothing to look at.
 
-## Where docs/imperial-watch/site.md puts it, and its turn in degrees.
-const AT: Vector3 = Vector3(0.7, 11.35, 24.6)
-const TURN: float = 14.0
 const MATTRESS: float = 0.55
 ## Each mark: where it is in the house, and which way it faces in degrees.
 const MARKS: Dictionary[String, Array] = {
@@ -37,33 +33,6 @@ const WAYS: Dictionary[String, Array] = {
 	"Spur3": [Vector3(13.6, -1.4, 1.9), ["Spur2"]],
 	"Spur4": [Vector3(16.5, -1.6, 3.5), ["Spur3"]],
 }
-
-
-## Stands it on the home island that [param tree] is about to open, in time for the day's paths to
-## take it in. Call it before the voyage is added.
-static func install(tree: SceneTree) -> void:
-	var stand: Callable = func(node: Node) -> void:
-		if node is not VillageDay or node.get_parent() == null:
-			return
-		var island: Node = node.get_tree().root.find_child("WestBay", true, false)
-		var world: Node = island.get_parent() if island != null else null
-		if world == null or world.has_node(^"Island/WatchHouse"):
-			return
-		var house: WatchHouseStandIn = WatchHouseStandIn.new()
-		house.name = "WatchHouse"
-		world.get_node(^"Island").add_child(house)
-		house.global_position = AT
-		house.rotation_degrees.y = TURN
-	tree.node_added.connect(stand, CONNECT_REFERENCE_COUNTED)
-	tree.set_meta(&"watch_house_stand_in", stand)
-
-
-## Stops doing so.
-static func uninstall(tree: SceneTree) -> void:
-	if tree.has_meta(&"watch_house_stand_in"):
-		var stand: Callable = tree.get_meta(&"watch_house_stand_in")
-		tree.node_added.disconnect(stand)
-		tree.remove_meta(&"watch_house_stand_in")
 
 
 func _init() -> void:

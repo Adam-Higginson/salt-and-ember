@@ -184,7 +184,6 @@ func _give_a_round(who: StringName, duty: Array, at_once: bool) -> void:
 	routine.errand = null
 	# They belong at the first of them, and go round from there.
 	routine.move_home(first.global_transform)
-	routine.home_seconds = Vector2(0.3, 0.6)
 	_body(who).talk = &"" if first.bed != null else WatchDay.WHO[who]
 	if at_once:
 		routine.stops = round_there
