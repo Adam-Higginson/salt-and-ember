@@ -23,12 +23,15 @@ extends AudioStreamPlayer3D
 var level: float = 0.0
 
 var _bed: SoundBed = null
+var _own_bus: bool = false
 
 
 func _ready() -> void:
 	bus = Ambience.BUS
 	# How loud it is by distance is worked out here; the engine only turns it.
 	attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	# A reverb area would send it past its own bus, and so past any muffling.
+	area_mask = 0
 	_bed = get_tree().get_first_node_in_group(SoundBed.GROUP) as SoundBed
 	if _bed == null or along == null or not Ambience.has_sound(recording):
 		set_process(false)
@@ -49,7 +52,15 @@ func follow(ears: Vector3, delta: float) -> void:
 	# Too far off to hear, it goes straight there: only a sound in earshot must not jump.
 	var step: float = INF if level <= 0.001 else slide * delta
 	global_position = global_position.move_toward(shore, step)
-	level = BedMix.proximity(gap, near, far) \
-			* AmbienceZone.gain_for(get_tree(), PackedStringArray([str(name)])) \
-			* AmbienceZone.quiet_factor(get_tree())
+	var tree: SceneTree = get_tree()
+	var names: PackedStringArray = PackedStringArray([str(name)])
+	level = BedMix.proximity(gap, near, far) * AmbienceZone.gain_for(tree, names) \
+			* AmbienceZone.quiet_factor(tree)
 	volume_db = BedMix.to_db(level, loudest_db)
+	var cutoff: float = AmbienceZone.cutoff_for(tree, names)
+	# It only gets a bus of its own once something muffles it.
+	if cutoff < BedLayers.OPEN_HZ and not _own_bus:
+		_own_bus = true
+		bus = BedLayers.layer_bus(str(name))
+	if _own_bus:
+		BedLayers.set_layer_cutoff(str(name), cutoff)

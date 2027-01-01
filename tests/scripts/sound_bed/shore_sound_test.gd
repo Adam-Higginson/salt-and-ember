@@ -102,3 +102,27 @@ func test_daylight_sounds_fade_with_the_day() -> void:
 	shore.show_daylight(1.0)
 	for loop: ZoneLoop in shore.day_loops:
 		assert_float(loop.gain).is_equal(1.0)
+
+
+func test_indoors_muffles_the_sea_and_the_gulls() -> void:
+	var inside: AmbienceZone = auto_free(AmbienceZone.new())
+	inside.muffles = {"sea": 900.0}
+	inside.ducks = {"gulls": 0.5}
+	add_child(inside)
+	inside.snap(inside.global_position)
+	inside.set_process(false)
+	var coast: Path3D = auto_free(_line(Vector3(-50, 0, 0), Vector3(50, 0, 0)))
+	add_child(coast)
+	var wash: ShoreWash = auto_free(ShoreWash.new())
+	wash.name = "PebbleWash"
+	wash.along = coast
+	add_child(wash)
+	wash.follow(Vector3.ZERO, INF)
+	assert_str(str(wash.bus)).is_equal(str(BedLayers.layer_bus("PebbleWash")))
+	var shore: ShoreSound = auto_free(_shore(self))
+	for node: Node in shore.find_children("*Gulls", "", true, false):
+		var gulls: BedShot = node as BedShot
+		if gulls != null:
+			assert_float(AmbienceZone.gain_for(get_tree(), gulls.layer_names())) \
+					.override_failure_message("%s aren't hushed with the gulls." % gulls.name) \
+					.is_less(0.9)

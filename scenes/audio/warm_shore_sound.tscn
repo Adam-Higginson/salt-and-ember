@@ -112,6 +112,7 @@ pitch_spread = 0.08
 scatter = 10.0
 lift = 0.0
 zone = NodePath("..")
+layer = "gulls"
 
 [node name="Harbour" type="Node3D" parent="." groups=["ambience_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 4, 10)
@@ -143,6 +144,7 @@ pitch_spread = 0.08
 scatter = 1.0
 lift = 0.0
 zone = NodePath("..")
+layer = "village"
 
 [node name="OverTheRoofs" type="Marker3D" parent="Harbour"]
 position = Vector3(10, 12, 16)
@@ -162,6 +164,7 @@ pitch_spread = 0.08
 scatter = 8.0
 lift = 0.0
 zone = NodePath("..")
+layer = "gulls"
 
 [node name="GullsRest" type="Node3D" parent="." groups=["ambience_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 4, -50)
@@ -205,6 +208,7 @@ pitch_spread = 0.1
 scatter = 4.0
 lift = 0.0
 zone = NodePath("..")
+layer = "gulls"
 
 [node name="Meadow" type="Node3D" parent="." groups=["ambience_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 28, 42)
@@ -272,3 +276,4 @@ pitch_spread = 0.08
 scatter = 10.0
 lift = 0.0
 zone = NodePath("..")
+layer = "gulls"
