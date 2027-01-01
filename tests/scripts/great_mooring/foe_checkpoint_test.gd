@@ -58,4 +58,11 @@ func test_return_from_the_loft_exposes_a_hookable_spitter() -> void:
 	var pack: FoePack = trial._encounters._packs["well_spitter"]
 	var frog: Guttergob = pack.get_child(0) as Guttergob
 	assert_bool(frog.active).is_true()
+	# The frog turns in the air. The player needs a clear hook window on
+	# the ground while the cheeks swell, before the first stone leaves.
+	for tick: int in 150:
+		if frog.phase == Guttergob.Phase.INFLATE:
+			break
+		await physics_ticks(runner, 1)
+	assert_int(frog.phase).is_equal(Guttergob.Phase.INFLATE)
 	assert_bool(frog._hook.is_loose()).is_true()
