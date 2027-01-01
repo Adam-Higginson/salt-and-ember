@@ -20,7 +20,7 @@ func _ready() -> void:
 	_call.max_distance = call_range
 	_call_in = first_call
 	for index: int in birds:
-		var gull: Gull = Gull.new()
+		var gull: Gull = _hatch()
 		gull.seed_value = seed_value + index * 3
 		gull.top_level = true
 		add_child(gull)
@@ -33,12 +33,21 @@ func _ready() -> void:
 	_call.reparent(_flock[0], false)
 
 
+# What kind of gull this flock is of.
+func _hatch() -> Gull:
+	return Gull.new()
+
+
+# Who they keep an eye on. With no perch and nothing to steal, these never mind anybody.
+func _wary_of() -> Vector3:
+	return Vector3.ZERO
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	# These gulls have no perch, so they never react to the boat.
 	for gull: Gull in _flock:
-		gull.live(delta, Vector3.ZERO, WindModel.shared)
+		gull.live(delta, _wary_of(), WindModel.shared)
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null or camera.global_position.distance_to(_call.global_position) > call_range:
 		return

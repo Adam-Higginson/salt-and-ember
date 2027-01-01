@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/senses/hush.gd" id="1_hush"]
+
+[node name="Hush" type="Node"]
+editor_description = "Makes a place go quiet when somebody is loud there (#1238), and fill back in as they keep still. Drag it under an AmbienceZone. Only what is alive goes quiet: a WildVoice, and a sound with Living on."
+script = ExtResource("1_hush")

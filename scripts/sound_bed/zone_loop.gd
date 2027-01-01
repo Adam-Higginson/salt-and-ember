@@ -20,18 +20,23 @@ extends AudioStreamPlayer
 ## Playback pitch.
 @export_range(0.25, 2.0) var pitch: float = 1.0
 
+## Whether something alive makes it, so that it goes quiet with the place it is in ([Hush]).
+@export var living: bool = false
+
 ## Turned down from outside, 0 to 1, for the time of day (see [SoundHours]).
 var gain: float = 1.0
 ## Its level now, 0 to 1, for inspection.
 var level: float = 0.0
 
 var _zone: AmbienceZone = null
+var _hush: Hush = null
 
 
 func _ready() -> void:
 	bus = Ambience.BUS
 	pitch_scale = pitch
 	_zone = get_parent() as AmbienceZone
+	_hush = Hush.of(_zone)
 	if _zone == null or not Ambience.has_sound(recording):
 		set_process(false)
 		return
@@ -63,6 +68,8 @@ func _apply() -> void:
 	if bed != null:
 		wind = bed.wind
 	level = level_for(_zone.weight, wind, AmbienceZone.quiet_factor(get_tree())) * gain
+	if living and _hush != null:
+		level *= 1.0 - _hush.amount
 	volume_db = BedMix.to_db(level, max_db)
 	stream_paused = level <= 0.001
 

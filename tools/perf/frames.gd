@@ -18,6 +18,12 @@ extends Node
 ##   --hour <minutes>       the time of day, in minutes since midnight, and the clock stopped there
 ##   --compare              only times the wildlife at rest against all of it awake, by turns in
 ##                          one run, which a busy machine can't skew as it does two runs
+##   --without <nodes>      only times what each of these costs, by taking it out and putting it back
+##                          turn about: paths from the world with commas between, such as
+##                          Wildlife,Wildlife/Owl
+##   --times <n>            with --without, puts in this many of each, and says what one costs: a
+##                          busy machine hides half a millisecond, but not ten halves. Only for
+##                          a part that is a scene of its own
 ##   --steps <n>            the most physics steps a frame may take (the project's by default).
 ##                          1 stops a slow frame from making the next one slower
 ##   --deep <n>             how many levels down to look (3 by default)
@@ -29,6 +35,9 @@ const Watch = preload("res://scripts/first_voyage/lantern_watch.gd")
 const Walk = preload("res://scripts/first_voyage/lantern_walk.gd")
 const WestBay = preload("res://scripts/first_voyage/west_bay.gd")
 const FRAMES: int = 70
+## For --without: how many turns there are in all, and the frames in each half of one.
+const TURNS: int = 90
+const EACH: int = 12
 ## How many of the dearest parts are looked into at each level.
 const OPENED: int = 7
 const LISTED: int = 20
@@ -152,6 +161,11 @@ func _run() -> void:
 	var picture: String = _option("--picture", "")
 	if not picture.is_empty():
 		get_viewport().get_texture().get_image().save_png(picture)
+	var parts: String = _option("--without", "")
+	if not parts.is_empty():
+		await _time_without(parts.split(","))
+		get_tree().quit(0)
+		return
 	if OS.get_cmdline_user_args().has("--compare"):
 		await _compare()
 		get_tree().quit(0)
@@ -191,6 +205,80 @@ func _compare() -> void:
 		print("FRAMES %s %s: middle frame %.2f ms, scripts and skeletons %.2f ms" % [
 				_option("--at", "beach"), "resting" if rests else "awake",
 				frames[rests][frames[rests].size() / 2], scripts[rests][scripts[rests].size() / 2]])
+
+
+# The same view whole and with each of [param parts] gone, turn about. Each turn is set against
+# the one beside it, so what drifts over the run falls out. Half the turns came between the two
+# numbers in brackets: if they are far apart, don't believe the one before them.
+func _time_without(parts: PackedStringArray) -> void:
+	var times: int = _option("--times", "1").to_int()
+	for part: String in parts:
+		_put_in_more(part, times - 1)
+	await _pass(FRAMES)
+	_watch_the_frame()
+	for part: String in parts:
+		var frames: PackedFloat64Array = []
+		var scripts: PackedFloat64Array = []
+		var turns: int = TURNS / parts.size()
+		for turn: int in turns:
+			var spent: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+			# Which goes first takes turns too.
+			for half: int in 2:
+				var gone: int = (turn + half) % 2
+				_take_out(part, gone == 1)
+				await _pass(3)
+				var whole: PackedFloat64Array = []
+				var ours: PackedFloat64Array = []
+				for i: int in EACH:
+					var before: int = _script_time()
+					var began: int = Time.get_ticks_usec()
+					await get_tree().process_frame
+					whole.append((Time.get_ticks_usec() - began) / 1000.0)
+					ours.append((_script_time() - before) / 1000.0)
+				# The middle one, so a single slow frame doesn't speak for the rest.
+				whole.sort()
+				ours.sort()
+				spent[gone] = Vector2(whole[EACH / 2], ours[EACH / 2])
+			_take_out(part, false)
+			frames.append((spent[0].x - spent[1].x) / times)
+			scripts.append((spent[0].y - spent[1].y) / times)
+		print("FRAMES %s %s costs %s of the frame, %s in scripts and skeletons" % [
+				_option("--at", "beach"), part, _middle(frames), _middle(scripts)])
+	_unwatch_the_frame()
+
+
+func _take_out(part: String, out: bool) -> void:
+	var nodes: Array[Node] = get_tree().get_nodes_in_group(_copies_of(part))
+	nodes.append(_world.get_node(part))
+	for node: Node in nodes:
+		(node as Node3D).visible = not out
+		node.process_mode = Node.PROCESS_MODE_DISABLED if out else Node.PROCESS_MODE_INHERIT
+
+
+# Lays [param count] more of [param part] over it, at the same hour of the day.
+func _put_in_more(part: String, count: int) -> void:
+	var first: Node3D = _world.get_node(part) as Node3D
+	for i: int in count:
+		var another: Node3D = (load(first.scene_file_path) as PackedScene).instantiate() as Node3D
+		another.add_to_group(_copies_of(part))
+		first.get_parent().add_child(another)
+		another.global_transform = first.global_transform
+	if count > 0 and not _option("--hour", "").is_empty():
+		get_tree().call_group(Hours.GROUP, &"show_hour", _option("--hour", "").to_int() / 60.0)
+
+
+func _copies_of(part: String) -> StringName:
+	return StringName("timed " + part)
+
+
+func _middle(of: PackedFloat64Array) -> String:
+	of.sort()
+	return "%.2f ms (%.2f to %.2f)" % [of[of.size() / 2], of[of.size() / 4], of[of.size() * 3 / 4]]
+
+
+func _script_time() -> int:
+	return _steps.get("physics scripts", 0) + _steps.get("frame scripts", 0) \
+			+ _steps.get("put off", 0)
 
 
 func _option(called: String, otherwise: String) -> String:

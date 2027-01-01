@@ -3,7 +3,7 @@ coloured pencil on the same paper as the boat's page (assets/first_voyage/boat.p
 
     py tools/first_voyage/pencil_pages.py FOLDER
 
-FOLDER holds any of jetty.jpg, lantern.jpg, fish.jpg and rope.jpg, 1280x720 pictures of the
+FOLDER holds any of jetty.jpg, lantern.jpg, fish.jpg, rope.jpg and wren.jpg (1440x810), 1280x720 pictures of the
 game without its HUD.
 """
 import os
@@ -94,7 +94,8 @@ def spread(folder, name, box, title, warm=0.0):
 VIEWS = [("jetty", (300, 90, 960, 720), "rested", 0.0),
          ("fish", (700, 80, 1280, 700), "lantern_fish", 1.0),
          ("lantern", (420, 0, 1130, 700), "drowned_lanterns", 0.6),
-         ("rope", (250, 20, 950, 700), "oak_rope", 0.0)]
+         ("rope", (250, 20, 950, 700), "oak_rope", 0.0),
+         ("wren", (480, 60, 1240, 790), "echo_wren", 0.0)]
 
 
 if __name__ == "__main__":

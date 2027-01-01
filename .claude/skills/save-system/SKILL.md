@@ -27,6 +27,7 @@ Build it in the same PR as the feature. It is never a follow-up.
 | A tool you own | Its `has_<id>` flag; `Player3D.give_owned_tools` hands it back |
 | Coins, keepsakes | `Game.pockets` |
 | XP | `Game.crafts` |
+| What an animal remembers | A story flag, never `Kept`: First Voyage doesn't save `Kept` |
 | Picked or found once | A flag on the prop (`Gatherable3D.picked_flag`) |
 | Anything new held by `Game` | Its own `to_dict` and `restore`, added to `SaveGame.capture` and `restore`, and reset in `GameState.new_game` |
 

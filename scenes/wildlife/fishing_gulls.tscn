@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/life/fishing_gulls.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/sea/gull_2.wav" id="2_call"]
+[ext_resource type="Script" path="res://scripts/audio/optional_sound_3d.gd" id="3_sound"]
+
+[node name="FishingGulls" type="Marker3D"]
+editor_description = "Gulls that dive for fish (#1238). Turn on Editable Children: put the markers under Waters on the surface where it is at least 1.5 m deep, and those under Landings on sand or planks the player can reach. The first dive comes a few seconds after the player is within Watched From."
+script = ExtResource("1_script")
+birds = 3
+height = 8.0
+call_range = 60.0
+
+[node name="Call" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("2_call")
+unit_size = 16.0
+max_distance = 85.0
+volume_db = -10.0
+
+[node name="Plunge" type="AudioStreamPlayer3D" parent="."]
+unit_size = 9.0
+max_distance = 70.0
+volume_db = 7.0
+script = ExtResource("3_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/gull_plunge_1.ogg"
+
+[node name="Wash" type="AudioStreamPlayer3D" parent="."]
+unit_size = 11.0
+max_distance = 70.0
+volume_db = 5.0
+script = ExtResource("3_sound")
+recording = "res://assets/audio/grave/stroke.ogg"
+
+[node name="Squabble" type="AudioStreamPlayer3D" parent="."]
+unit_size = 11.0
+max_distance = 70.0
+volume_db = -6.0
+script = ExtResource("3_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/gull_squabble_1.ogg"
+
+[node name="Slap" type="AudioStreamPlayer3D" parent="."]
+unit_size = 7.0
+max_distance = 45.0
+volume_db = 0.0
+script = ExtResource("3_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/gull_plunge_1.ogg"
+
+[node name="Waters" type="Node3D" parent="."]
+
+[node name="Landings" type="Node3D" parent="."]
