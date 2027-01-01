@@ -6,6 +6,7 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 ## sluices), up, and along its axle.
 
 const HALL: PackedScene = preload("res://scenes/prototype/great_mooring/rooms/02_mill_hall.tscn")
+const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
 const Wheel = preload("res://scripts/great_mooring/wheel.gd")
 const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const Deck = preload("res://scripts/great_mooring/walkway.gd")
@@ -273,7 +274,7 @@ func _roof() -> void:
 	behind.light_volumetric_fog_energy = 3.0
 	_roof_light(Vector3(9.4, 17.6, 6.6), Vector3(-5.0, -2.0, 2.4), 0.42)
 	# Nothing above the crack but sky.
-	drum(Vector3(9.4, 18.4, 6.6), 4.6, 0.05, Color("fff1cf"))
+	_open_sky(Vector3(9.4, 18.4, 6.6), 13.0)
 	# And beyond it more rock, for anybody who looks past the edges from high on the wheel.
 	drum(Vector3(0, 19.2, 0), 25.0, 0.1, EARTH)
 
@@ -456,6 +457,25 @@ func _fade(view: GeometryInstance3D, nearest: float) -> void:
 	view.visibility_range_begin = nearest
 	view.visibility_range_begin_margin = 0.12
 	view.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+
+# Nothing above the crack but the evening, and broken rock round it.
+func _open_sky(at: Vector3, wide: float) -> void:
+	var sky: ShaderMaterial = ShaderMaterial.new()
+	sky.shader = SKY
+	sky.set_shader_parameter(&"noise", (Finish.surface(OAK) as ShaderMaterial).get_shader_parameter(&"brush"))
+	sky.set_shader_parameter(&"core", Color("fff1cf"))
+	sky.set_shader_parameter(&"rim", Color("e9c79a"))
+	sky.set_shader_parameter(&"lip", Color("3a3330"))
+	sky.set_shader_parameter(&"energy", 1.0)
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2.ONE * wide
+	quad.material = sky
+	var hole: MeshInstance3D = MeshInstance3D.new()
+	hole.mesh = quad
+	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hole.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), at)
+	add_child(hole)
 
 
 # It hangs cold until somebody is on their way up to it, or a long shot from the well's floor

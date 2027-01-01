@@ -220,6 +220,8 @@ func _leak() -> void:
 	puddle(Vector3(-5.75, 0.05, -2.2), Vector2(1.5, 2.0), Vector2(-0.35, -0.1), 0.34)
 	_roof_light(Vector3(-5.6, 7.0, -5.6), Vector3(-2.4, 0, -3.2), 0.2)
 	lamp(Vector3(-3.2, 3.4, -4.4), Color("dfe4ff"), 6.0, 1.3)
+	# Enough on whoever sleeps in the other corner to be seen from the door.
+	lamp(Vector3(3.9, 1.9, 4.3), Color("9fb0e8"), 3.4, 1.6)
 
 
 func _low_wall() -> void:
