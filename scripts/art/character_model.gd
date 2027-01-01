@@ -204,7 +204,19 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Tend_Bed_Down", "Tend_Bed_Up", "Hammer_Low_Down", "Hammer_Low_Up",
 		"Sleep_Down", "Sleep_Up", "Write_Down", "Write_Up", "Spyglass_Down", "Spyglass_Up",
 		"Rail_Lean_Down", "Rail_Lean_Up", "Salute", "Report", "Receive", "Tug_Jacket",
-		"Check_Compass"]
+		"Check_Compass", "Sitting_Eat_Down", "Sitting_Eat_Up", "Sitting_Drink_Down",
+		"Sitting_Drink_Up", "Read_Letter_Down", "Read_Letter_Up", "Mend_Net_Seated_Down",
+		"Mend_Net_Seated_Up", "Warm_Hands_Down", "Warm_Hands_Up", "Stir_Pot_Down",
+		"Stir_Pot_Up", "Telescope_Down", "Telescope_Up", "Lamp_Signal_Down", "Lamp_Signal_Up",
+		"Lamp_Oil_Down", "Lamp_Oil_Up", "Flag_Signal_Down", "Flag_Signal_Up",
+		"Carry_Crate_Down", "Carry_Crate_Up", "Cap_Hang", "Cap_Take"]
+## The garrison's work that is made where its own [code]_Down[/code] leaves them, as is the
+## [code]_Up[/code] that follows it (tools/anim/watch_clips.py).
+const FROM_DOWN: Array[StringName] = [
+	&"Sitting_Eat", &"Sitting_Drink", &"Write", &"Read_Letter", &"Mend_Net_Seated", &"Warm_Hands",
+	&"Stir_Pot", &"Spyglass", &"Telescope", &"Rail_Lean", &"Lamp_Signal", &"Lamp_Oil", &"Flag_Signal",
+	&"Carry_Crate",
+]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
 ## are left out, so sitting down, standing up and getting up off the floor keep
 ## loose hands.
@@ -3341,6 +3353,7 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			if move.begins_with("React_"):
 				_from_own_stance(library.get_animation(move), library.get_animation(&"Idle"))
 	_align_sitting_clips(library)
+	_carry_on_from_down(library)
 	if parts.seated_lift > 0.0:
 		for move: StringName in library.get_animation_list():
 			# The laid clips put their own hands on the thighs, as made, and so do the
@@ -3722,6 +3735,34 @@ func _align_sitting_clips(library: AnimationLibrary) -> void:
 				var at: Vector3 = clip.track_get_key_value(track, key)
 				clip.track_set_key_value(track, key, at + travel)
 		return
+
+
+# Fitting a clip takes out where its hips begin, so work begun with a weight shift would jump back
+# to the middle: each of FROM_DOWN goes on from where its own _Down ends.
+func _carry_on_from_down(library: AnimationLibrary) -> void:
+	for work: StringName in FROM_DOWN:
+		var down: StringName = StringName("%s_Down" % work)
+		if not library.has_animation(down):
+			continue
+		var getting_there: Animation = library.get_animation(down)
+		for i: int in getting_there.get_track_count():
+			var path: NodePath = getting_there.track_get_path(i)
+			if getting_there.track_get_type(i) != Animation.TYPE_POSITION_3D \
+					or path.get_concatenated_subnames() != _bone("pelvis"):
+				continue
+			var from: Vector3 = getting_there.track_get_key_value(i, 0)
+			var last: int = getting_there.track_get_key_count(i) - 1
+			var to: Vector3 = getting_there.track_get_key_value(i, last)
+			for next: StringName in [work, StringName("%s_Up" % work)]:
+				if not library.has_animation(next):
+					continue
+				var clip: Animation = library.get_animation(next)
+				var track: int = clip.find_track(path, Animation.TYPE_POSITION_3D)
+				if track < 0:
+					continue
+				for key: int in clip.track_get_key_count(track):
+					var at: Vector3 = clip.track_get_key_value(track, key)
+					clip.track_set_key_value(track, key, at + (to - from) * Vector3(1, 0, 1))
 
 
 # A still pose as a clip: the skeleton at rest, with the bones in

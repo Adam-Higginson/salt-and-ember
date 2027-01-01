@@ -1,0 +1,312 @@
+"""The garrison's clips on a seat (watch_clips.py): sitting, talking, eating, drinking, writing up the ledger,
+Sarr's letter and Bram's nets."""
+
+import math
+
+from mathutils import Matrix, Vector
+
+import watch_rig as rig
+from watch_act import Act, facing, mark
+from watch_hands import (EDGE, HELD, L, R, ROOT, chair, clip, face, grip, is_, lap, on_thigh, pick, rides, rise, seated, side, sit, sit_still, with_ends)
+from watch_rig import Hold, P
+
+TABLE, DESK = .752, .762
+# The needle is held at (0, .006, .05) of its own, its point towards -Z; a hand's mark has the thumb up Y.
+NEEDLE = Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Translation((0, -.006, -.05))
+
+
+@clip()
+def Sitting_Enter(b):
+    a = Act(b, "Sitting_Enter", 9)
+    end = a.length = sit(a)
+    for s in (L, R):
+        a.hand(s, 0, a.start(s))
+        rest = lap(a, s, end)
+        if is_("bram"):
+            # On his thighs while they're still going down, taking his weight.
+            a.hand(s, .30, a.start(s)).hand(s, .92, on_thigh(a, s, .92, back=.12)).hand(s, 1.3, on_thigh(a, s, 1.3, back=.11)).hand(s, 2.1, rest)
+        elif is_("sarr") and s == R:
+            # Sweeps the skirt of her coat under her.
+            a.hand(R, .18, a.start(R)).hand(R, .55, a.wrist(R, (-.235, -.16, .86), (.25, .05, -1), (.55, .85, .1), (-.5, -1, .2), grip(b, R, "flat")))
+            a.hand(R, .88, a.wrist(R, (-.255, -.12, .66), (.1, .55, -1), (.7, .5, .2), (-.6, -1, .3), grip(b, R, "flat"))).hand(R, 1.5, rest)
+        else:
+            a.hand(s, end * .25, a.start(s)).hand(s, end * .60, a.wrist(s, side(s, .23, .02, .74), (0, .75, -.6), (0, -.5, -.8), side(s, .6, -1, .1), grip(b, s, "draped"))).hand(s, end * .93, rest)
+    return chair(a, bench=True)
+
+
+@clip()
+def Sitting_Idle(b):
+    a = Act(b, "Sitting_Idle", 9, True, breaths=pick(2, 2, 3), deep=pick(1.2, .8, 1.0))
+    rest = sit_still(a)
+    down, back = seated(b)
+    for s in (L, R):
+        a.hand(s, 0, rest[s])
+    if is_("bram"):
+        a.body(3.2, **dict(down, left=.012, roll=2)).body(6.2, **dict(down, left=-.008, roll=-1.2)).body(9, **dict(down, left=0, roll=0))
+        a.back(3.0, bend=17, turn=3, side=-2).back(6.0, bend=14, turn=-2, side=1).back(9, **dict(back, turn=0, side=0))
+        a.head(2.2, yaw=14, nod=4, tilt=2).head(4.4, yaw=15, nod=3, tilt=2).head(6.0, yaw=-7, nod=6, tilt=-1).head(7.6, yaw=-6, nod=5).head(9, yaw=0, nod=2, tilt=0)
+    elif is_("sarr"):
+        a.back(4.0, bend=2, turn=2).back(9, **dict(back, turn=0))
+        a.head(3.0, yaw=0).head(3.7, yaw=17, nod=1).head(6.1, yaw=18, nod=1).head(7.0, yaw=0, nod=0).head(9, yaw=0)
+    else:
+        # Can't keep still: a heel that goes, and a look at everything.
+        a.back(1.6, bend=4, turn=-3).back(4.6, bend=7, turn=4).back(7.0, bend=3, turn=0).back(9, **dict(back, turn=0))
+        a.head(.9, yaw=0).head(1.3, yaw=-20, nod=2).head(2.6, yaw=-19, nod=3).head(3.1, yaw=16, nod=8).head(4.7, yaw=14, nod=10).head(5.3, yaw=2, nod=-2).head(7.4, yaw=-3, nod=0).head(9, yaw=0, nod=0)
+        a.feet(4.75, right=dict(heel=0))
+        for k in range(8):
+            a.feet(4.9 + k * .24, right=dict(heel=10)).feet(5.02 + k * .24, right=dict(heel=3))
+        a.feet(7.1, right=dict(heel=0)).feet(9, right=dict(heel=0))
+        # The hand on that knee goes up and down with it.
+        on = [on_thigh(a, R, 4.7 + k * .06, "flat", back=.07, out=-.01, inward=.12) for k in range(41)]
+        for k, hold in enumerate(on):
+            a.hand(R, 4.7 + k * .06, hold)
+        a.hand(R, 9, rest[R])
+    return chair(a, bench=True)
+
+
+@clip()
+def Sitting_Talking(b):
+    a = Act(b, "Sitting_Talking", pick(7.0, 6.4, 5.6), True, breaths=2)
+    rest = sit_still(a)
+    back, n = seated(b)[1], a.length
+    for s in (L, R):
+        a.hand(s, 0, rest[s])
+    if is_("bram"):
+        # Opens a hand as if the thing were in it, and lets it drop.
+        a.back(1.2, bend=11, turn=-4).back(3.4, bend=17, turn=3).back(5.4, bend=13).back(n, **dict(back, turn=0))
+        a.head(.8, nod=-3, tilt=3, yaw=-4).head(1.6, nod=5, tilt=3).head(2.6, nod=-1, yaw=4, tilt=0).head(3.8, nod=7, yaw=3).head(5.2, nod=0, tilt=-3, yaw=0).head(n, nod=2, tilt=0)
+        up = a.wrist(R, (-.20, .04, .76), (.25, 1, .35), (.35, -.25, 1), (-.8, -.6, -.5), grip(b, R, "draped"))
+        out = a.wrist(R, (-.27, .07, .78), (-.15, 1, .25), (.25, -.15, 1), (-.8, -.6, -.5), grip(b, R, "flat"))
+        a.hand(R, .5, rest[R]).hand(R, 1.15, up).hand(R, 1.75, out).hand(R, 2.5, out).hand(R, 3.1, up).hand(R, 3.9, rest[R])
+        a.hand(L, 3.4, rest[L]).hand(L, 4.0, a.wrist(L, (.21, .05, .75), (-.35, 1, .3), (-.5, -.2, .9), (.8, -.6, -.5), grip(b, L, "draped")))
+        a.hand(L, 4.7, a.wrist(L, (.25, .05, .74), (-.1, 1, .15), (-.4, -.1, .95), (.8, -.6, -.5), grip(b, L, "flat"))).hand(L, 5.7, rest[L])
+    elif is_("sarr"):
+        # One small turn of the hand, and back where it was.
+        a.back(1.6, bend=5).back(3.6, bend=2, turn=-2).back(n, **dict(back, turn=0))
+        a.head(.7, nod=4).head(1.3, nod=0).head(2.9, nod=1, yaw=-5).head(3.5, nod=6, yaw=-4).head(4.3, nod=0, yaw=0).head(n, nod=0)
+        up = a.wrist(R, (-.15, .03, .735), (.45, 1, .25), (.6, -.1, .6), (-.8, -.7, -.3), grip(b, R, "draped"))
+        a.hand(R, .6, rest[R]).hand(R, 1.25, up).hand(R, 1.75, a.wrist(R, (-.18, .05, .73), (.2, 1, .1), (.35, -.05, .9), (-.8, -.7, -.3), grip(b, R, "flat")))
+        a.hand(R, 2.7, up).hand(R, 3.5, rest[R])
+    else:
+        # Both hands at once, then remembers them and puts them back.
+        a.back(.5, bend=9).back(1.8, bend=6, turn=4).back(3.0, bend=1).back(n, **dict(back, turn=0))
+        a.head(.4, nod=6).head(.75, nod=-2).head(1.2, nod=5, yaw=8).head(1.6, nod=-1, yaw=5).head(2.5, nod=4, yaw=-6).head(3.1, nod=-3, yaw=0).head(4.2, nod=2).head(n, nod=0)
+        for s in (L, R):
+            k, late = (1, .07) if s == L else (-1, 0)
+            lift = a.wrist(s, side(s, .17, .09, .80), (-.55 * k, 1, .45), (-k, -.2, .2), side(s, .8, -.7, -.3), grip(b, s, "draped"))
+            wide = a.wrist(s, side(s, .25, .11, .79), (-.05 * k, 1, .35), (-.8 * k, -.1, .6), side(s, .8, -.7, -.3), grip(b, s, "flat"))
+            for t, hold in ((.25, rest[s]), (.72, lift), (1.15, wide), (1.55, lift), (1.95, wide), (2.5, wide), (3.0, rest[s])):
+                a.hand(s, t + late, hold)
+    return chair(a, bench=True)
+
+
+@clip()
+def Sitting_Exit(b):
+    a = Act(b, "Sitting_Exit", 9)
+    rest = sit_still(a)
+    a.keys["body"], a.keys["back"], a.keys["head"] = [], [], []
+    end = a.length = rise(a, 0)
+    for s in (L, R):
+        a.hand(s, 0, rest[s])
+        if is_("bram"):
+            a.hand(s, .40, on_thigh(a, s, .40, back=.10)).hand(s, .78, on_thigh(a, s, .78, back=.13)).hand(s, 1.15, on_thigh(a, s, 1.15, back=.17)).hand(s, end - .15, a.start(s))
+        else:
+            a.hand(s, end * .18, on_thigh(a, s, end * .18, back=.12))
+            a.hand(s, end * .55, a.wrist(s, side(s, .24, .05, .84), (0, .5, -.9), side(s, -.6, -.6, -.3), side(s, .6, -1, .1), grip(b, s, "draped"))).hand(s, end * .92, a.start(s))
+    return chair(a, bench=True)
+
+
+@clip()
+def Sitting_Eat(b):
+    n = pick(6.4, 6.4, 5.2)
+    a = Act(b, "Sitting_Eat", n, True, breaths=2, deep=.6)
+    down = seated(b)[0]
+    bowl = Vector((0, EDGE + .165, TABLE))
+    lean, low = pick(27, 9, 24), pick(20, 10, 22)
+    a.body(0, **dict(down, pitch=down["pitch"] + pick(7, 3, 9))).back(0, bend=lean).head(0, nod=low)
+    bites = pick([(0, 6.4)], [(0, 6.4)], [(0, 2.5), (2.5, 2.7)])
+    right = grip(b, R, "spoon")
+
+    def spoon(tip, way, up):
+        way = Vector(way).normalized()
+        return a.grasp(R, mark(Vector(tip) + way * .100, way, up), (-.75, -.55, -.75), right)
+    for at, much in bites:
+        # Down for it, up to meet it, and sat back to chew.
+        dip, lift, in_, out, over = (at + much * k for k in (.09, .22, .32, .40, .56))
+        a.back(lift, bend=lean + pick(6, 1, 4)).back(in_, bend=lean + pick(8, 2, 6)).back(over, bend=lean - pick(7, 3, 2)).back(at + much, bend=lean)
+        a.head(lift, nod=pick(13, 7, 12)).head(in_, nod=pick(5, 4, 5)).head(out, nod=pick(7, 5, 6)).head(over, nod=pick(4, 0, 15), yaw=pick(5, 0, 0)).head(at + much, nod=low, yaw=0)
+        mouth = rides(a, in_, "Head", face(b)["mouth"]) + Vector((0, .012, -.002))
+        in_bowl = spoon(bowl + Vector((-.012, -.012, .062)), (-.55, -.34, .74), (.2, .6, .5))
+        a.hand(R, at, in_bowl).hand(R, dip, spoon(bowl + Vector((.006, .004, .066)), (-.55, -.15, .62), (0, .2, 1)))
+        a.hand(R, dip * .55 + lift * .45, spoon(bowl + Vector((0, -.02, .135)), (-.68, .10, .40), (0, 0, 1)))
+        a.hand(R, lift, spoon(mouth + Vector((-.01, .10, -.055)), (-.75, .52, .22), (0, 0, 1)))
+        a.hand(R, in_, spoon(mouth, (-.66, .74, .10), (0, 0, 1)))
+        a.hand(R, out, spoon(mouth + Vector((-.012, .075, .006)), (-.70, .66, .24), (0, 0, 1)))
+        a.hand(R, over, spoon(bowl + Vector((-.02, -.01, .115)), (-.50, -.08, .72), (.1, .4, .8)))
+        a.hand(R, at + much, in_bowl)
+    if is_("bram"):
+        # An arm round the bowl.
+        a.hand(L, 0, a.palm(L, (.125, EDGE + .115, TABLE), (-.75, .8, -.02), (0, 0, -1), (.9, -.5, -.3), grip(b, L, "draped"), off=-.002))
+    elif is_("sarr"):
+        a.hand(L, 0, a.palm(L, (.165, EDGE + .085, TABLE), (-.30, 1, -.03), (0, 0, -1), (.7, -.9, -.2), grip(b, L, "flat"), off=-.002))
+    else:
+        # Holding on to it.
+        a.hand(L, 0, a.wrist(L, (.160, EDGE + .075, TABLE + .050), (-.52, .85, -.05), (-.75, -.45, .1), (.8, -.7, -.3), grip(b, L, "draped")))
+    a.suit(R, right)
+    a.stage.append((HELD + "stew.glb", mark(bowl, (0, 0, 1), (0, 1, 0))))
+    chair(a)
+    return with_ends(b, a, 1.1, .9, seat=True, held=[(HELD + "spoon.glb", R, "spoon", .75, .25)])
+
+
+@clip()
+def Sitting_Drink(b):
+    n = pick(9.0, 8.0, 7.0)
+    a = Act(b, "Sitting_Drink", n, True, breaths=2, deep=.8)
+    down = seated(b)[0]
+    bend, sip = pick(13, 3, 7), pick(3.2, 2.8, 2.2)
+    a.body(0, **down).back(0, bend=bend).head(0, nod=pick(10, 6, 12))
+    a.back(sip - 1, bend=bend).back(sip, bend=bend - pick(6, 2, 4)).back(sip + 1.1, bend=bend - pick(8, 3, 5)).back(sip + 2.4, bend=bend - pick(1, 0, 0)).back(n, bend=bend)
+    a.head(sip - 1.1, nod=pick(9, 5, 10)).head(sip - .1, nod=-2).head(sip + .9, nod=pick(-12, -8, -11)).head(sip + 1.6, nod=0)
+    a.head(sip + 2.6, nod=pick(2, 1, 4), yaw=pick(11, 0, -12)).head(n - 1.2, nod=pick(3, 2, 7), yaw=pick(9, 0, -8)).head(n, nod=pick(10, 6, 12), yaw=0)
+    right = grip(b, R, "mug")
+
+    def mug(mid, tip):
+        # Its upright tipped back towards the face, its middle at [mid].
+        t = math.radians(tip)
+        return a.grasp(R, mark(mid, (0, -math.sin(t), math.cos(t)), (.55, .5, 0)), (-.65, -.6, -.85), right)
+
+    def drinking(t, tip):
+        q = math.radians(tip)
+        lips = rides(a, t, "Head", face(b)["mouth"]) + Vector((0, .002, -.004))
+        up, near = Vector((0, -math.sin(q), math.cos(q))), Vector((0, -math.cos(q), -math.sin(q)))
+        return mug(lips - up * .048 - near * .043, tip)
+    rest = mug((-.085, EDGE + pick(.072, .115, .125), TABLE + .052), 0)
+    a.hand(R, 0, rest).hand(R, sip - 1.1, rest).hand(R, sip - .55, mug((-.06, EDGE + .10, TABLE + .19), 4)).hand(R, sip, drinking(sip, 20)).hand(R, sip + .9, drinking(sip + .9, pick(46, 38, 44)))
+    a.hand(R, sip + 1.35, drinking(sip + 1.35, 24)).hand(R, sip + 2.0, mug((-.06, EDGE + .09, TABLE + .17), 4)).hand(R, sip + 2.9, rest)
+    if is_("wilf"):
+        # Both hands round it, for the warmth.
+        h = a.wrist(L, (.035, EDGE + .030, TABLE + .040), (-.45, .9, .12), (-.85, -.45, .1), (.7, -.6, -.8), grip(b, L, "draped"))
+        on = a.palm(L, (.155, EDGE + .07, TABLE), (-.5, 1, -.03), (0, 0, -1), (.7, -.8, -.3), grip(b, L, "draped"))
+        a.hand(L, 0, h).hand(L, sip - 1.0, h).hand(L, sip - .2, on).hand(L, sip + 2.3, on).hand(L, sip + 3.1, h)
+    else:
+        a.hand(L, 0, on_thigh(a, L, 0, back=.12, out=.005))
+    chair(a)
+    laid = Matrix.Translation((0, -.050, 0)) @ Matrix.Rotation(math.radians(-84), 4, "Y")
+    return with_ends(b, a, 1.0, .9, seat=True, held=[(HELD + "mug.glb", R, "mug", .7, .25, dict(turned=laid))])
+
+
+@clip()
+def Write(b):
+    n = pick(9.6, 9.0, 8.4)
+    a = Act(b, "Write", n, True, breaths=2, deep=.7)
+    down = seated(b)[0]
+    lean, nod = pick(28, 17, 27), pick(26, 24, 30)
+    a.body(0, **dict(down, pitch=down["pitch"] + pick(10, 7, 11))).back(0, bend=lean, turn=3).head(0, nod=nod, yaw=3, tilt=pick(0, 0, 5))
+    pen, page = grip(b, R, "pen"), DESK + .040
+    ink = Vector((-.20, EDGE + .33, DESK + .050))
+
+    def nib(at, way=(-.38, -.30, .87)):
+        way = Vector(way).normalized()
+        return a.grasp(R, mark(Vector(at) + way * .042, way, (0, 1, 0)), (-.8, -.55, -.5), pen)
+    lines = [(0, pick(3.4, 3.0, 2.7), .118), (pick(3.8, 3.4, 3.0), pick(6.8, 6.2, 5.4), .100)]
+    left, right = .095, -.055
+    for i, (t0, t1, ahead) in enumerate(lines):
+        for k in range(4):
+            # A word, and a lift to the next.
+            x0, x1, x2 = (left + (right - left) * (k + q) / 4 for q in (0, .78, 1))
+            s0, s1, s2 = (t0 + (t1 - t0) * (k + q) / 4 for q in (0, .8, .9))
+            a.hand(R, s0 + .02 * (k > 0), nib((x0, EDGE + ahead, page))).hand(R, s1, nib((x1, EDGE + ahead, page))).hand(R, s2, nib(((x1 + x2) / 2, EDGE + ahead, page + .007)))
+        if i == 0:
+            a.hand(R, t1 + .2, nib((.03, EDGE + ahead - .01, page + .018)))
+    t = lines[1][1]
+    a.back(t, bend=lean, turn=3).back(t + .7, bend=lean + pick(9, 8, 9), turn=7).back(t + 1.25, bend=lean + pick(8, 7, 8), turn=7).back(n, bend=lean, turn=3)
+    a.head(1.2, yaw=3).head(lines[0][1], yaw=-3).head(lines[1][0], yaw=3).head(t, yaw=-3, nod=nod).head(t + .45, yaw=-16, nod=nod - 6).head(t + 1.3, yaw=-14, nod=nod - 5).head(n, yaw=3, nod=nod)
+    over = ink + Vector((0, 0, .050))
+    a.hand(R, t + .25, nib((-.07, EDGE + .14, page + .045))).hand(R, t + .68, nib(over, (-.22, -.35, .9))).hand(R, t + .92, nib(ink + Vector((0, 0, -.012)), (-.18, -.32, .93)))
+    a.hand(R, t + 1.12, nib(ink + Vector((.012, 0, .012)), (-.2, -.34, .92))).hand(R, t + 1.35, nib(over, (-.24, -.35, .9))).hand(R, n - .35, nib((.05, EDGE + .125, page + .030)))
+
+    def strokes(now):
+        for t0, t1, _ in lines:
+            k = (now - t0) / (t1 - t0) * 4
+            if 0 < k < 4 and k % 1 < .78:
+                on = math.sin(math.pi * (k % 1) / .78) ** .5
+                return (.0012 * on * math.sin(now * 23), .0034 * on * math.sin(now * 29 + math.sin(now * 7)), 0)
+        return (0, 0, 0)
+    a.suit(R, pen)
+    a.extra[R] = strokes
+    a.hand(L, 0, a.palm(L, (.175, EDGE + .085, page - .002), (-.42, 1, -.02), (0, 0, -1), (.8, -.7, -.25), grip(b, L, "flat"), off=-.001))
+    a.stage.append(("box", (.52, .34, .038), (.0, EDGE + .20, DESK + .019), (.9, .85, .72, 1)))
+    a.stage.append(("box", (.05, .05, .055), (ink.x, ink.y, DESK + .0275), (.1, .12, .2, 1)))
+    chair(a, desk=True)
+    return with_ends(b, a, 1.3, 1.0, seat=True, held=[(HELD + "quill.glb", R, "pen", .72, .22)],
+                     via={R: [(.55, nib(ink + Vector((-.02, -.02, .09)), (-.25, -.35, .9))), (.74, nib(ink, (-.18, -.32, .93)))]},
+                     away={R: [(.24, nib(ink + Vector((-.02, 0, .02)), (-.2, -.34, .92)))]})
+
+
+def pinching(b, s, at, fingers, palm, pole):
+    """A hand whose finger and thumb meet at a place."""
+    g, turned = grip(b, s, "pinch"), facing(s, fingers, palm)
+    return Hold(Matrix.Translation(P(*at) - turned @ g.point) @ turned.to_4x4(), P(*pole), g.fingers())
+
+
+@clip("sarr")
+def Read_Letter(b):
+    n = 9.5
+    a = Act(b, "Read_Letter", n, True, breaths=2, deep=.8)
+    a.body(0, **seated(b)[0]).back(0, bend=7).head(0, nod=19, yaw=4)
+    # Down the lines, then up from the page, with the letter let sink, and back to one of them.
+    for k in range(3):
+        a.head(.9 + k * 1.3, nod=20 + k * 1.2, yaw=-4).head(1.25 + k * 1.3, nod=20.6 + k * 1.2, yaw=4)
+    a.head(4.9, nod=23, yaw=-3).head(5.7, nod=2, yaw=-9).head(7.3, nod=1, yaw=-10).head(8.3, nod=20, yaw=3).head(n, nod=19, yaw=4)
+    a.back(4.9, bend=8).back(5.9, bend=3).back(7.3, bend=3).back(8.5, bend=7)
+
+    def sheet(at, tip):
+        # Leant back from upright by [tip], its writing to her.
+        t = math.radians(tip)
+        return mark(at, (0, math.sin(t), math.cos(t)), (0, -math.cos(t), math.sin(t)))
+
+    def held(s, at, tip):
+        t = math.radians(tip)
+        up, to_her = Vector((0, math.sin(t), math.cos(t))), Vector((0, -math.cos(t), math.sin(t)))
+        edge = Vector(at) + Vector((.066 if s == L else -.066, 0, 0)) - up * .055
+        inward = Vector((-1 if s == L else 1, 0, 0))
+        # The fingers behind the sheet and the thumb on its face.
+        return pinching(b, s, edge, inward * .75 + up * .62 - to_her * .25, to_her + inward * .2, side(s, .55, -.5, -1))
+    high, sunk = ((0, EDGE + .10, 1.045), 38), ((0, EDGE + .08, .955), 62)
+    for s in (L, R):
+        up, low = held(s, *high), held(s, *sunk)
+        a.hand(s, 0, up).hand(s, 5.0, up).hand(s, 5.9, low).hand(s, 7.4, low).hand(s, 8.4, up)
+    grip(b, R, "pinch").holds = held(R, *high).at.inverted() @ sheet(*high)
+    chair(a)
+    return with_ends(b, a, 1.3, 1.1, seat=True, held=[(HELD + "letter.glb", R, "pinch", .45, .5)])
+
+
+@clip("bram")
+def Mend_Net_Seated(b):
+    beat = 2.5
+    n = beat * 4
+    a = Act(b, "Mend_Net_Seated", n, True, breaths=2, deep=1.0)
+    a.body(0, **seated(b)[0]).back(0, bend=24, turn=-2).head(0, nod=27, tilt=3, yaw=4)
+    a.back(beat * 1.5, bend=25, turn=1).back(beat * 3, bend=22, turn=-1).back(n, bend=24, turn=-2)
+    a.head(beat, nod=28, tilt=3, yaw=3).head(beat * 2.1, nod=26, tilt=-2, yaw=5).head(beat * 2.9, nod=27, tilt=0, yaw=4)
+    # Once in four he looks up to see who that is, and goes on by feel.
+    a.head(beat * 3.15, nod=27, yaw=4).head(beat * 3.42, nod=4, yaw=-14).head(beat * 3.72, nod=4, yaw=-13).head(n, nod=27, tilt=3, yaw=4)
+    work, needle = Vector((.015, .02, .735)), grip(b, R, "needle")
+
+    def at_knot(off=(0, 0, 0)):
+        return pinching(b, L, work + Vector(off), (-.72, .55, -.30), (-.45, -.65, .35), (.85, -.55, -.45))
+
+    def thread(off, way):
+        return a.grasp(R, mark(work + Vector(off), way, (0, -.3, 1)), (-.85, -.5, -.45), needle)
+    for i in range(4):
+        t, w = i * beat, (1, .92, 1.06, .97)[i]
+        # Point through the mesh, under the knot, drawn out to the side, and pulled tight.
+        a.hand(R, t, thread((-.100, .005, .012), (.95, .1, -.15)))
+        a.hand(R, t + .50 * w, thread((-.062, .006, -.018), (.92, .05, .25))).hand(R, t + .86 * w, thread((-.052, .012, .026), (.70, .1, .75)))
+        a.hand(R, t + 1.40 * w, thread((-.175, .030, .120), (.86, -.05, .25))).hand(R, t + 1.66 * w, thread((-.215, .020, .105), (.92, -.05, .1)))
+        a.hand(R, t + 1.84 * w, thread((-.200, .022, .100), (.92, -.02, .08)))
+        a.hand(L, t, at_knot()).hand(L, t + .8 * w, at_knot((.002, .004, .006))).hand(L, t + 1.66 * w, at_knot((.018, -.002, .004))).hand(L, t + 2.0 * w, at_knot((.004, 0, 0)))
+    a.suit(R, needle)
+    a.stage.append((HELD + "lap_net.glb", mark((0, 0, 0), (0, 0, 1), (0, 1, 0))))
+    chair(a, bench=True)
+    return with_ends(b, a, 1.5, 1.2, seat=True, held=[(ROOT + "/assets/placeholder/households/netting_needle.glb", R, "needle", .55, .4, dict(turned=NEEDLE))])

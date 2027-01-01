@@ -1,0 +1,382 @@
+"""What the garrison's clips share (watch_clips.py): whose clip it is, the grips their hands close in, where
+their faces and laps are, sitting down and getting up, and getting to a job and away from it again."""
+
+import math
+import os
+
+import numpy as np
+from mathutils import Matrix, Vector
+
+import people
+import watch_rig as rig
+from watch_act import Act
+from watch_rig import Grip, bar, fist
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+HELD = os.path.join(ROOT, "assets", "placeholder", "watch_props") + os.sep
+ART = os.path.join(ROOT, "assets", "third_party") + os.sep
+SEAT, BACK, EDGE, BED = .46, .26, .14, .70
+L, R = "Left", "Right"
+NOW = {"who": ""}
+CLIPS, GRIPS = {}, {}
+
+
+def clip(*who):
+    def keep(f):
+        CLIPS[f.__name__] = (f, who or ("bram", "sarr", "wilf"))
+        return f
+    return keep
+
+
+def is_(name):
+    return NOW["who"] == name
+
+
+def pick(bram, sarr, wilf):
+    return {"bram": bram, "sarr": sarr, "wilf": wilf}[NOW["who"]]
+
+
+def side(s, out, ahead, up):
+    """The same place on either side of them."""
+    return (out if s == L else -out, ahead, up)
+
+
+# ---------------------------------------------------------------- the grips
+def grip(b, s, name):
+    key = (b.who, s, name)
+    if key not in GRIPS:
+        GRIPS[key] = _grip(b, s, name)
+    return GRIPS[key]
+
+
+def _grip(b, s, name):
+    g = Grip(b, s)
+    wide = g.local(b.head[s + "IndexProximal"])[0]
+    if name == "flat":
+        return g.loosely(Index=(6, 9, 5, 2), Middle=(5, 9, 5), Ring=(6, 10, 6), Little=(8, 11, 7, -4))
+    if name == "straight":
+        g.loosely(Index=(1, 3, 1, -1), Middle=(0, 3, 1), Ring=(0, 3, 1), Little=(1, 3, 1, 2))
+        return g.thumb((wide - .004, g.long * .98, g.thick * .9))
+    if name == "draped":
+        return g.loosely(Index=(16, 20, 12, 2), Middle=(19, 23, 13), Ring=(22, 25, 14), Little=(25, 26, 14, -3))
+    if name == "loose":
+        return g.loosely(Index=(22, 32, 16), Middle=(30, 38, 20), Ring=(36, 42, 22), Little=(40, 44, 22))
+    if name == "fist":
+        g.loosely(Index=(70, 92, 48), Middle=(76, 94, 48), Ring=(78, 94, 48), Little=(80, 92, 46))
+        return g.thumb((wide - .012, g.long + .012, g.thick + .034))
+    if name == "point":
+        g.loosely(Index=(8, 10, 5), Middle=(58, 80, 40), Ring=(66, 86, 44), Little=(70, 84, 44))
+        return g.thumb((.018, g.long + .008, g.thick + .036))
+    if name == "two":
+        g.loosely(Index=(4, 8, 4, -2), Middle=(3, 8, 4, 2), Ring=(70, 88, 44), Little=(74, 86, 44))
+        return g.thumb((-.004, g.long + .004, g.thick + .036))
+    if name in ("pen", "spoon", "needle"):
+        return _pinched(b, s, g, name)
+    if name == "pinch":
+        # A thin edge between the thumb and the side of the first finger.
+        x, y, p = .026, g.long + .040, g.thick + .026
+        g.loosely(Middle=(34, 46, 24), Ring=(40, 50, 26), Little=(44, 50, 26))
+        g.touch("Index", (x, y, p - .002), start=(30, 42, 18))
+        g.thumb((x, y, p + .002))
+        # The pinched place, for a hand put there by it, in the hand's own frame.
+        g.point = Vector((x, y, p if s == R else -p))
+        return g.place(x, y, p, (1, 0, 0), (0, 1, 0))
+    if name == "glass":
+        return fist(b, s, .0235, oblique=12)
+    if name == "under":
+        # Under the barrel of a spyglass, as under the fore-end of a gun.
+        oblique, r, y = 34, .0255, g.long * .92
+        p = g.thick * .95 + r
+        shape = bar(y, p, r, oblique)
+        g.wrap(shape, start=(4, 4, 2), most=(64, 70, 46))
+        g.thumb((.062, g.long * .62, p + .004), shape)
+        return g.place(0, y, p, along(oblique), (0, 0, 1))
+    if name == "mug":
+        g = fist(b, s, .046, y=pick(.096, .098, .090), oblique=6, thumb=None)
+        p = g.thick * .92 + .046
+        y = g.holds.translation.y
+        # The thumb goes round the near side of it, not up over the rim.
+        return g.thumb((.022, y - .040, p + .023), bar(y, p, .046, 6), (0, .87, -.5))
+    if name in ("ladle", "rope", "handle"):
+        return fist(b, s, {"ladle": .014, "rope": .012, "handle": .020}[name], oblique=16 if name == "ladle" else 9)
+    if name == "staff":
+        # A flag's staff goes on along the arm: across the palm from its heel, the first finger laid along it.
+        oblique, r, y = 48, .0105, g.long * .84
+        p = g.thick * .92 + r
+        shape = bar(y, p, r, oblique)
+        g.wrap(shape, fingers=("Middle", "Ring", "Little"), start=(14, 8, 4), gap=-.002)
+        g.wrap(shape, fingers=("Index",), start=(8, 2, 2), most=(44, 48, 30), gap=-.001)
+        way = along(oblique)
+        g.thumb((.052 * way[0], y + .052 * way[1] - .010, p + r * .4), shape)
+        return g.place(0, y, p, way, (0, 0, 1))
+    if name == "rail":
+        # Over a square handrail, 11 cm across.
+        g.wrap(lambda x, y, p: max(abs(y - .060) - .055, abs(p - g.thick - .037) - .037), start=(4, 4, 2), gap=.001, most=(70, 60, 40))
+        return g.thumb((.050, .050, g.thick + .026))
+    if name == "rag":
+        g.loosely(Index=(14, 16, 8, 3), Middle=(13, 16, 8), Ring=(14, 17, 9), Little=(17, 18, 9, -4))
+        return g.place(0, g.long * 1.06, g.thick + .012, (0, 1, 0), (0, 0, -1))
+    if name == "crate":
+        return g.loosely(Index=(30, 34, 12), Middle=(30, 34, 12), Ring=(30, 34, 12), Little=(30, 34, 12))
+    if name == "compass":
+        # A round case lying in the palm, its lid's hinge towards the wrist.
+        def case(x, y, p):
+            return max(math.hypot(x - .006, y - g.long * .98) - .048, abs(p - g.thick - .012) - .012)
+        g.wrap(case, start=(10, 6, 4), most=(36, 52, 34))
+        g.thumb((.050, g.long * .92, g.thick + .018), case)
+        return g.place(.006, g.long * .98, g.thick, (0, 0, 1), (0, -1, 0))
+    if name == "peak":
+        g.wrap(lambda x, y, p: abs(p - g.thick - .010) - .008 if y > .07 else 1, start=(16, 14, 8), most=(50, 60, 34))
+        return g.thumb((.030, g.long * 1.15, g.thick + .034))
+    if name == "hem":
+        g.loosely(Index=(52, 78, 34), Middle=(56, 80, 36), Ring=(60, 82, 38), Little=(64, 82, 38))
+        return g.thumb((.024, g.long + .020, g.thick + .034))
+    raise KeyError(name)
+
+
+def along(oblique):
+    return math.cos(math.radians(oblique)), math.sin(math.radians(oblique)), 0
+
+
+def _pinched(b, s, g, name):
+    """A thin thing between the first finger and the thumb, lying back over the root of the first finger."""
+    x, y, p, rest = {"pen": (.030, .046, .034, ((44, 48, 26), (56, 58, 30), (60, 58, 30))),
+                     "spoon": (.026, .034, .034, ((50, 56, 28), (60, 62, 32), (64, 62, 32))),
+                     "needle": (.030, .030, .030, ((50, 62, 30), (62, 70, 34), (66, 70, 34)))}[name]
+    y, p = y + g.long, p + g.thick
+    g.loosely(Middle=rest[0], Ring=rest[1], Little=rest[2])
+    g.touch("Index", (x + .002, y + .003, p - .004), start=(36, 38, 15))
+    g.thumb((x + .003, y - .005, p + .004))
+    if name == "needle":
+        return g.place(x, y, p, (.94, .22, -.1), (0, .2, 1))
+    knuckle = g.local(b.head[s + "IndexProximal"])
+    back = .012 if name == "pen" else .030
+    up = (knuckle[0] + .014 - x, knuckle[1] - back - y, knuckle[2] - b.flesh[s + "IndexProximal"] * .8 - p)
+    return g.place(x, y, p, up, (0, 1, 0) if name == "pen" else (-1, .2, .2))
+
+
+# ---------------------------------------------------------------- where they are
+def on_body(a, s, left, up, fingers, palm=(0, -1, 0), pole=(1, -.5, -.3), hand="flat", goes="chest", off=0.0):
+    """A hand laid on their own front, said as they stand, and going with them however they lie."""
+    b = a.b
+    hold = a.palm(s, (left, front(b, left, up), up), fingers, palm, side(s, *pole), grip(b, s, hand), off=off)
+    m = b.idle[rig.GOES[goes]].inverted()
+    return hold.but(at=m @ hold.at, pole=m.to_3x3() @ hold.pole, goes=goes)
+
+
+def bones(b, *ends):
+    return np.isin(b.main, [i for n, i in b.col.items() if any(e in n for e in ends)])
+
+
+def front(b, left, up, near=.03, now=None):
+    """How far ahead their front is at a height, as they stand."""
+    p = b.skin_at(now or b.idle)[~bones(b, "Arm", "Hand", "Thumb", *rig.FINGERS)]
+    d = (abs(p[:, 0] - left) < near) & (abs(p[:, 2] - up) < near)
+    return -float(p[d][:, 1].min())
+
+
+def rear(b, left, up, near=.03):
+    """How far behind them their back is at a height, as they stand."""
+    p = b.skin_at(b.idle)[~bones(b, "Arm", "Hand", "Thumb", *rig.FINGERS)]
+    d = (abs(p[:, 0] - left) < near) & (abs(p[:, 2] - up) < near)
+    return float(p[d][:, 1].max())
+
+
+def with_the(b, hold, goes):
+    """A hold said as they stand, gone with a part of them from there."""
+    m = b.idle[rig.GOES[goes]].inverted()
+    return hold.but(at=m @ hold.at, pole=m.to_3x3() @ hold.pole, goes=goes)
+
+
+def face(b):
+    """The eye they use, the mouth and the right brow, (left, ahead, up), as they stand."""
+    m = {"bram": people.BRAM, "sarr": people.SARR, "wilf": people.WILF}[NOW["who"]]
+    head = b.points[b.main == b.col["Head"]]
+
+    def at(x, z):
+        d = (abs(head[:, 0] - x) < .012) & (abs(head[:, 2] - z) < .008)
+        w = b.idle["Head"] @ Vector((x, float(head[d][:, 1].min()), z))
+        return Vector((w.x, -w.y, w.z))
+    e = m["eyes"]["Right"]
+    return dict(eye=at(e["x"], e["z"]), mouth=at(m["mouth"].get("x", 0), m["mouth"]["z"]), brow=at(-.050, m["brow"]["z"]))
+
+
+def rides(a, t, bone, place):
+    """Where a place on them as they stand has got to at a moment, (left, ahead, up)."""
+    w = a.pose(t)[bone] @ a.b.idle[bone].inverted() @ rig.P(*place)
+    return Vector((w.x, -w.y, w.z))
+
+
+def seated(b):
+    """The body and the back sat down: how each of them sits when nobody has said anything."""
+    said = pick(dict(pitch=-9, ahead=-BACK - .02), dict(pitch=-2, ahead=-BACK + .01), dict(pitch=1, ahead=-BACK + .05))
+    bend = pick(15, 3, 5)
+    # How far the joints of the hips are above a seat, for what each has under them. Sarr's coat can't say:
+    # its skirts hang past the seat on every side.
+    flesh = pick(.130, .115, .124)
+    return dict(up=SEAT + flesh - b.stands["LeftUpLeg"].z, **said), dict(bend=bend)
+
+
+def on_thigh(a, s, t, hand="draped", back=.10, out=0.0, inward=.25):
+    """A hand lying on its own thigh, [back] from the knee, wherever the thigh is at a moment."""
+    b, now = a.b, a.pose(t)
+    hip, knee = (now[s + n] @ b.head[s + n] for n in ("UpLeg", "Leg"))
+    at = hip.lerp(knee, 1 - back / (knee - hip).length)
+    sgn = 1 if s == L else -1
+    left = at.x + sgn * out
+    up = a.highest(now, left, -at.y, .025, .3) or at.z + .07
+    slope = (knee - hip).normalized().z
+    return a.palm(s, (left, -at.y, up), (-sgn * inward, 1, slope), (0, slope * .9, -1), side(s, .8, -.7, -.1), grip(b, s, hand), along=.9, off=-.004)
+
+
+def lap(a, s, t):
+    """Where each of them keeps their hands, sat down."""
+    if is_("bram"):
+        return on_thigh(a, s, t, back=.11, out=.012, inward=.35)
+    if is_("sarr"):
+        return on_thigh(a, s, t, back=.15, out=-.015, inward=.45)
+    return on_thigh(a, s, t, "flat", back=.07, out=-.01, inward=.12)
+
+
+def sit(a, t0=0.0):
+    """Down onto the seat from standing, from [t0]; gives the moment they're settled."""
+    down, back = seated(a.b)
+    low = down["up"]
+    if is_("bram"):
+        # Lets himself down by his hands on his thighs, and lands.
+        a.body(t0).body(t0 + .25, up=-.02, ahead=.015, pitch=5).body(t0 + .75, up=low * .42, ahead=-.15, pitch=24)
+        a.body(t0 + 1.28, **dict(down, pitch=10)).body(t0 + 1.42, **dict(down, up=low - .012, pitch=2)).body(t0 + 1.75, **down)
+        a.back(t0).back(t0 + .35, bend=10).back(t0 + .95, bend=27, side=2).back(t0 + 1.40, bend=24, side=0).back(t0 + 2.05, **back)
+        a.head(t0).head(t0 + .28, yaw=-16, nod=17).head(t0 + .95, yaw=-5, nod=20).head(t0 + 1.45, yaw=0, nod=10).head(t0 + 2.1, nod=2)
+        return t0 + 2.2
+    if is_("sarr"):
+        a.body(t0).body(t0 + .2, up=-.01, pitch=3).body(t0 + .62, up=low * .45, ahead=-.15, pitch=21).body(t0 + 1.12, **dict(down, pitch=6)).body(t0 + 1.45, **down)
+        a.back(t0).back(t0 + .30, bend=5).back(t0 + .74, bend=15).back(t0 + 1.5, **back)
+        a.head(t0).head(t0 + .30, nod=7).head(t0 + .8, nod=8).head(t0 + 1.5, nod=0)
+        return t0 + 1.7
+    # Too quick, onto the front of it, and up straight again at once.
+    a.body(t0).body(t0 + .12, up=-.02, pitch=6).body(t0 + .45, up=low * .52, ahead=-.13, pitch=26).body(t0 + .76, **dict(down, pitch=9))
+    a.body(t0 + .86, **dict(down, up=low - .006, pitch=3)).body(t0 + 1.05, **down)
+    a.back(t0).back(t0 + .2, bend=9).back(t0 + .55, bend=20).back(t0 + .95, bend=-3).back(t0 + 1.25, **back)
+    a.head(t0).head(t0 + .16, yaw=18, nod=17).head(t0 + .5, yaw=6, nod=12).head(t0 + .85, yaw=0, nod=-4).head(t0 + 1.25, nod=0)
+    return t0 + 1.35
+
+
+def rise(a, t0):
+    """Up from the seat onto their feet; gives the moment they're standing."""
+    down, back = seated(a.b)
+    low, gone = down["up"], pick(1.9, 1.5, 1.05)
+    a.body(t0, **dict(rig.BODY, **down)).back(t0, **dict(rig.BACK, **back))
+    a.body(t0 + gone * .26, **dict(down, ahead=down["ahead"] + .05, pitch=pick(20, 16, 19))).body(t0 + gone * .40, up=low * .93, ahead=-.12, pitch=pick(31, 25, 29))
+    a.body(t0 + gone * .68, up=low * .30, ahead=-.01, pitch=pick(17, 12, 13)).body(t0 + gone * .92, up=pick(-.012, -.004, 0), ahead=.012, pitch=2).body(t0 + gone * 1.14, up=0, ahead=0, pitch=0)
+    a.back(t0 + gone * .30, bend=pick(30, 16, 19)).back(t0 + gone * .62, bend=pick(24, 11, 12)).back(t0 + gone, bend=pick(3, 0, -3)).back(t0 + gone * 1.2, bend=0)
+    a.head(t0, nod=pick(2, 0, 0)).head(t0 + gone * .34, nod=pick(16, 8, 9)).head(t0 + gone * .95, nod=0, yaw=0, tilt=0)
+    return t0 + gone * 1.25
+
+
+def sit_still(a):
+    """Sat down for the whole of it. Gives each hand's place in their lap."""
+    down, back = seated(a.b)
+    a.body(0, **down).back(0, **back).head(0, nod=pick(2, 0, 0))
+    return {s: lap(a, s, 0) for s in (L, R)}
+
+
+def chair(a, desk=False, bench=False):
+    """The seat and the table, for the pictures."""
+    a.stage.append(("box", (.36, .36, .04), (0, -BACK, SEAT - .02)))
+    a.table = not bench
+    if not bench:
+        a.stage.append(("box", (1.0, .6, .04), (0, EDGE + .3, (.762 if desk else .752) - .02), (.62, .45, .3, 1)))
+    return a
+
+
+# ---------------------------------------------------------------- to a job, and away from it
+WHOLE = {"body": rig.BODY, "back": rig.BACK, "head": rig.HEAD, "fLeft": rig.FOOT, "fRight": rig.FOOT}
+
+
+def first_of(act):
+    """Everything a loop says at its first moment."""
+    return {k: dict(v.around(0)[0][1]) for k, v in act.tracks().items()}
+
+
+def into(b, loop, much, seat=False, via=None):
+    """From standing to a loop's first moment, sitting down first if it is done on a seat. [via] gives a
+    hand places on its way, each a share of the time and a hold (or something that makes one)."""
+    a = Act(b, loop.name + "_Down", much)
+    f = first_of(loop)
+    start = sit(a) - pick(.75, .55, .40) if seat else 0.0
+    a.length = start + much
+    for k, when in (("body", .74), ("back", .86), ("head", .92), ("fLeft", .7), ("fRight", .7)):
+        if seat:
+            a.keys[k] = [q for q in a.keys[k] if q[0] < (a.length - .2 if k == "body" else start)]
+        if not a.keys[k]:
+            a._key(k, start, {})
+        a._key(k, max(start + much * when, max(q[0] for q in a.keys[k]) + .15), f[k])
+    for s in (L, R):
+        late = .06 if s == L else 0
+        a.hand(s, 0, a.start(s))
+        if seat and is_("bram"):
+            a.hand(s, .30, a.start(s)).hand(s, .92, on_thigh(a, s, .92, back=.12)).hand(s, 1.3, on_thigh(a, s, 1.3, back=.11))
+        elif seat:
+            a.hand(s, start * .25, a.start(s)).hand(s, start, on_thigh(a, s, start, back=.12))
+        elif late:
+            a.hand(s, late, a.start(s))
+        if seat and getattr(loop, "table", False):
+            # Up from under the table's edge, not through it.
+            a.hand(s, start + much * .30, a.wrist(s, side(s, .20, -.07, .86), side(s, -.3, 1, .1), (0, -.1, -1), side(s, .7, -.9, -.3), grip(b, s, "draped")))
+        _through(a, s, (via or {}).get(s, []), start + late, much - late - .04)
+        a.hand(s, a.length, f[s]["hold"])
+    a.stage = loop.stage
+    return a
+
+
+def outof(b, loop, much, seat=False, via=None):
+    """From a loop's first moment back to standing."""
+    a = Act(b, loop.name + "_Up", much)
+    f = first_of(loop)
+    for k in WHOLE:
+        a._key(k, 0, f[k])
+    if seat:
+        down, back = seated(b)
+        up = much * .8
+        a._key("body", much * .25, f["body"])._key("back", much * .25, f["back"])
+        a.body(up * .8, **dict(rig.BODY, **down)).back(up * .8, **dict(rig.BACK, **back)).feet(up * .7, dict(rig.FOOT), dict(rig.FOOT))
+        a.length = rise(a, up)
+    else:
+        for k, when in (("body", .9), ("back", .84), ("head", .95), ("fLeft", .9), ("fRight", .9)):
+            a._key(k, much * when, WHOLE[k])
+    for s in (L, R):
+        late = .05 if s == L else 0
+        a.hand(s, 0, f[s]["hold"])
+        _through(a, s, (via or {}).get(s, []), late, much)
+        if seat:
+            gone = pick(1.9, 1.5, 1.05)
+            if getattr(loop, "table", False):
+                a.hand(s, much * .52, a.wrist(s, side(s, .20, -.07, .86), side(s, -.3, 1, .1), (0, -.1, -1), side(s, .7, -.9, -.3), grip(b, s, "draped")))
+            for t in (much * .76, much * .8 + gone * .34):
+                a.hand(s, t, on_thigh(a, s, t, back=.11))
+            a.hand(s, much * .8 + gone * .62, a.wrist(s, side(s, .25, .03, pick(.77, .84, .82)), (0, .5, -.9), side(s, -.6, -.6, -.3), side(s, .6, -1, .1), grip(b, s, "draped")))
+        a.hand(s, a.length - .08 + late, a.start(s))
+    a.stage = loop.stage
+    return a
+
+
+def _through(a, s, via, start, much):
+    for share, hold in via:
+        t = start + much * share
+        a.hand(s, t, hold(a, t) if callable(hold) else hold)
+
+
+def with_ends(b, loop, down, up, seat=False, via=None, away=None, held=()):
+    """A loop, and the getting to it and away from it. [held] is what it has in hand: (thing, side, grip,
+    when it is taken up in the first, when it is let go in the last, and how it is laid in the hand)."""
+    to, off = into(b, loop, down, seat, via), outof(b, loop, up, seat, away)
+    for thing, s, name, taken, gone, *more in held:
+        more = more[0] if more else {}
+        loop.holds(thing, s, grip(b, s, name), **more)
+        to.holds(thing, s, grip(b, s, name), since=to.length - down + down * taken, **more)
+        off.holds(thing, s, grip(b, s, name), until=up * gone, **more)
+    for a in (to, off):
+        if hasattr(loop, "views"):
+            a.views = loop.views
+    return [to, loop, off]
