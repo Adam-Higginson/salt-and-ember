@@ -19,24 +19,15 @@ extends PersonWalker
 ## [constant STEP_UP]. A path's drawn stones stand a little proud of the
 ## ground, so on them they stand on the slab, not in it (#1060).
 
-## The group of bodies a walker steps up onto and walks over, like a bridge's
-## deck, rather than the ground beneath.
-const WALKABLE: StringName = &"walkable"
-## How far above their feet something walkable can be for them to step onto
-## it, in metres: a bridge's end, not a deck they pass under.
-const STEP_UP: float = 0.6
+## The group of bodies a walker steps up onto and walks over ([Footing]).
+const WALKABLE: StringName = Footing.WALKABLE
+## How far above their feet something walkable can be for them to step onto it, in metres.
+const STEP_UP: float = Footing.STEP_UP
 ## How near somebody ahead must be before they step round them, how far to the
 ## side they step, and how close to their line counts as in the way, in metres.
 const ROUND_FROM: float = 1.7
 const ROUND_BY: float = 0.75
 const IN_THE_WAY: float = 0.6
-## How many things in the way a look down for something walkable passes
-## through (a rail, someone else) before giving up.
-const LOOKS: int = 4
-## How far ahead and behind along their way a stone still holds them, in
-## metres: up before the leading boot reaches its edge, not dropped while the
-## other is still on it, and not dipping into the gaps between stones.
-const STONE_REACH: float = 0.25
 ## How fast they rise onto a stone and settle off it, in metres a second: quick
 ## enough for a flight taken at a run, slow enough not to pop.
 const STONE_RISE: float = 2.0
@@ -51,7 +42,6 @@ const FOOTING: float = 0.25
 ## Whether they step round other people on the way (#885).
 @export var steps_round: bool = true
 
-var _terrain: Terrain3D = null
 ## Who they're stepping round just now, so they only do it once each.
 var _rounding: Node3D = null
 ## How far a path's stones hold them above the ground just now.
@@ -179,37 +169,14 @@ func _ground_at(point: Vector3) -> float:
 func _walkable_height(point: Vector3, ground: float) -> float:
 	if _crewmate == null or not _crewmate.is_inside_tree():
 		return NAN
-	var top: float = maxf(point.y, ground) + STEP_UP
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			Vector3(point.x, top, point.z), Vector3(point.x, ground - 0.05, point.z))
-	var space: PhysicsDirectSpaceState3D = _crewmate.get_world_3d().direct_space_state
-	var passed: Array[RID] = []
-	for i: int in LOOKS:
-		query.exclude = passed
-		var hit: Dictionary = space.intersect_ray(query)
-		if hit.is_empty():
-			return NAN
-		var body: Object = hit.get("collider")
-		if body is Node and (body as Node).is_in_group(WALKABLE):
-			var at: Vector3 = hit.get("position", Vector3.ZERO)
-			return at.y
-		var rid: RID = hit.get("rid", RID())
-		passed.append(rid)
-	return NAN
+	return Footing.deck(_crewmate, point, ground)
 
 
 # The island's ground height at [param point] (world), or NAN where there's
 # no ground to follow (no terrain, or off its edge). A room built into the hill
 # ([RoomFloor]) has its own. Tests stand in their own.
 func _ground_height(point: Vector3) -> float:
-	var indoors: float = RoomFloor.height_at(get_tree(), point)
-	if not is_nan(indoors):
-		return indoors
-	if _terrain == null:
-		_terrain = get_tree().get_first_node_in_group(GroundSnap.GROUND_GROUP) as Terrain3D
-	if _terrain == null:
-		return NAN
-	return GroundSnap.height_at(_terrain, point.x, point.z)
+	return Footing.ground(self, point)
 
 
 # Puts the way still to go at their own height while they're on the ground,
@@ -249,15 +216,8 @@ func _put_on_ground(at_once: bool = false) -> void:
 # How far above [param ground] (a place on it, in the world) a path's stones
 # hold somebody there, or just ahead of them on their way.
 func _stone_lift(ground: Vector3) -> float:
-	var tree: SceneTree = get_tree()
-	if not tree.has_group(&"path_slabs"):
-		return 0.0
-	var top: float = PathStones.top_at(tree, ground)
-	if is_walking and _next < _path.size():
-		var along: Vector3 = _flat(_path[_next] - ground).normalized() * STONE_REACH
-		for spot: Vector3 in [ground + along, ground - along]:
-			top = maxf(top, PathStones.top_at(tree, spot))
-	return maxf(0.0, top - ground.y) if is_finite(top) else 0.0
+	var on: bool = is_walking and _next < _path.size()
+	return Footing.stones(self, ground, _flat(_path[_next] - ground) if on else Vector3.ZERO)
 
 
 func _settle() -> void:
