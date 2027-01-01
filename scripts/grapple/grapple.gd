@@ -626,6 +626,13 @@ func _fly_out(delta: float) -> void:
 		_take_player()
 
 
+# The hook has them from here. A stumble or a shove would otherwise wait, frozen, for as long as
+# they hung there, and leave them unable to aim.
+func _still_player() -> void:
+	player.knock_back(Vector3.ZERO, 0.0)
+	player.set_physics_process(false)
+
+
 # Off stone it rings out, and anything near hears it.
 func _clang() -> void:
 	var at: Vector3 = _guns[_firing].tip
@@ -655,7 +662,7 @@ func _take_player() -> void:
 		_ahead = _flat(player.facing, _ahead)
 	_controls = player.take_controls()
 	# The hook moves the player from here.
-	player.set_physics_process(false)
+	_still_player()
 	_was_at = player.global_position
 	_blocked = 0.0
 	_setting_down = false
@@ -680,7 +687,7 @@ func _take_fish() -> void:
 		return
 	player.reset_motion()
 	_controls = player.take_controls()
-	player.set_physics_process(false)
+	_still_player()
 	_was_at = player.global_position
 	_flying = false
 	_held = true
@@ -721,7 +728,7 @@ func _take_heavy() -> void:
 func _stand_fast() -> void:
 	player.reset_motion()
 	_controls = player.take_controls()
-	player.set_physics_process(false)
+	_still_player()
 	_was_at = player.global_position
 	_flying = false
 	_held = true
@@ -776,7 +783,7 @@ func _take_loose() -> void:
 	if not _hanging:
 		player.reset_motion()
 		_controls = player.take_controls()
-		player.set_physics_process(false)
+		_still_player()
 		_was_at = player.global_position
 		_flying = false
 		_held = true

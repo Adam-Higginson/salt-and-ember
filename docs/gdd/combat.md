@@ -4,7 +4,7 @@ Part of the GDD. Index: [README.md](README.md).
 
 ## Combat
 
-**Small fights in the Great Mooring (#1212, trial).** A quick scrap between puzzles.
+**Small fights in the Great Mooring (#1212, trial).** A quick scrap between puzzles. Where each group is: `scenes/prototype/great_mooring/MAP.md`, "Small fights".
 Walk past or fight. No shutter waits for these creatures. Cut a rolling Bristleback
 back into its neighbours. A Wickwing brightens before diving to knife height.
 A Guttergob fills its cheeks and commits to a direction. Three translucent bubbles fan out one after another.

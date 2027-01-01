@@ -47,6 +47,43 @@ func test_partial_pack_resets_and_a_full_clear_survives_practice() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
+func test_every_group_stands_on_firm_ground_and_holds_off_from_somebody_hanging() -> void:
+	# The space to start from, and the group to be met there.
+	var met: Dictionary[String, String] = {"mill": "shells", "well": "well_moths", "vault": "vault_band"}
+	for from: String in met:
+		if is_instance_valid(trial):
+			trial.get_parent().remove_child(trial)
+		await open(from)
+		var key: String = met[from]
+		if from == "well":
+			await go_to([Vector3(10, 0, 84)], "the well")
+		await physics_ticks(runner, 4)
+		assert_bool(trial._encounters._packs.has(key)).override_failure_message(key).is_true()
+		var pack: FoePack = trial._encounters._packs[key]
+		var world: PhysicsDirectSpaceState3D = trial.get_world_3d().direct_space_state
+		for child: Node in pack.get_children():
+			var foe: MooringFoe = child as MooringFoe
+			if foe == null:
+				continue
+			var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+					foe.home + Vector3.UP * 0.5, foe.home + Vector3.DOWN * 0.5, 1)
+			assert_bool(world.intersect_ray(ray).is_empty()).override_failure_message(
+					"%s has no floor at %s" % [key, foe.home]).is_false()
+	var band: FoePack = trial._encounters._packs["vault_band"]
+	player.global_position = trial.spaces["vault"].to_global(Vector3(-2.4, 0.05, 3.0))
+	trial._encounters.step("vault")
+	assert_bool(band.engaged).is_true()
+	player.global_position += Vector3.UP * 2.0
+	trial._encounters.step("vault")
+	assert_bool(band.engaged).is_false()
+	# The stone goes home in front of them. They stay, and leave you alone.
+	player.global_position += Vector3.DOWN * 2.0
+	trial.flags["vault"] = true
+	trial._encounters.step("vault")
+	assert_bool(band.engaged).is_false()
+	assert_bool(trial._encounters._packs.has("vault_band")).is_true()
+
+
 func test_return_from_the_loft_exposes_a_hookable_spitter() -> void:
 	await open("well")
 	trial.flags["freed"] = true
