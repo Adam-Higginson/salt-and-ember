@@ -214,6 +214,13 @@ func stand_at(who: StringName, spot: Node3D, called: bool = true) -> void:
 		one.routine.go_round_again()
 
 
+## Whether [param who] still belongs at [param spot], and their day hasn't moved on since they were
+## sent there.
+func belongs_at(who: StringName, spot: Node3D) -> bool:
+	var one: Resident = residents.get(who)
+	return one != null and one.spot == spot
+
+
 ## Puts [param who] on [param spot] at once, unseen, on their round from there.
 func put_at(who: StringName, spot: Node3D) -> void:
 	var one: Resident = residents.get(who)

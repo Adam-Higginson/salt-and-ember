@@ -217,6 +217,21 @@ func test_the_arch_is_seen_once_reported_once_and_remembered() -> void:
 	assert_str(String(days.watch.signals.signaller)).is_empty()
 
 
+func test_whoever_signals_still_goes_to_the_lamp_when_their_day_moves_on() -> void:
+	var days: VoyageDays = _run.days
+	days.go_to(9 * 60 + 47)
+	days.watch.signals.sight()
+	assert_bool(await _until(
+			func() -> bool: return days.watch.signals.signaller != &"", 300)).is_true()
+	var who: StringName = days.watch.signals.signaller
+	var was: DayBlock = days.village.doing(who)
+	days.clock.wait_until(9 * 60 + 52)
+	assert_bool(await _until(func() -> bool: return days.village.doing(who) != was, 300)).is_true()
+	await physics_ticks_here(5)
+	assert_bool(days.village.belongs_at(days.watch.signals.signaller, _mark("SignalLamp"))).is_true()
+	assert_bool(days.watch.signals.is_sending()).is_false()
+
+
 func test_they_walk_to_work_and_to_bed_and_begin_when_they_are_there() -> void:
 	var wilf: VillageDay.Resident = _run.days.village.residents[&"Wilf"]
 	_run.days.go_to(4 * 60 + 59)

@@ -4,11 +4,9 @@ extends GameTestSuite
 
 const HOUSE: PackedScene = preload("res://scenes/props/home/watch_house.tscn")
 const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.tscn")
-const MARKS: Array[StringName] = [&"Telescope", &"Rail", &"RailNorth", &"SignalLamp", &"Handover",
-	&"Post", &"Desk", &"DeskStand", &"Shelf", &"Hooks", &"Stove", &"Table1", &"Table2", &"Table3",
-	&"BunkSarr", &"BunkBram", &"BunkWilf", &"LieSarr", &"LieBram", &"LieWilf", &"Bench",
-	&"Garden", &"Washing", &"Terrace1", &"Terrace2", &"Doorstep", &"Inside", &"CapPeg",
-	&"CapHook", &"CabinDesk"]
+const DAY: PackedScene = preload("res://scenes/prototype/first_voyage/days/watch_day.tscn")
+## Where the relief and the signal send them, whatever the hour.
+const SENT_TO: Array[StringName] = [&"Post", &"SignalLamp"]
 ## Where somebody sits or lies: the last step is down onto it.
 const SEATS: Array[StringName] = [&"Desk", &"CabinDesk", &"Table1", &"Table2", &"Table3", &"Bench",
 	&"LieSarr", &"LieBram", &"LieWilf", &"BunkSarr", &"BunkBram", &"BunkWilf"]
@@ -31,7 +29,7 @@ func test_every_mark_can_be_reached_and_stood_on() -> void:
 	var space: PhysicsDirectSpaceState3D = _house.get_world_3d().direct_space_state
 	var ways: Walkways = _house.get_node(^"Ways") as Walkways
 	var start: Vector3 = (ways.get_node(^"Path") as Node3D).global_position
-	for title: StringName in MARKS:
+	for title: StringName in _everywhere_they_go():
 		var mark: Marker3D = _house.mark(title)
 		assert_object(mark).override_failure_message("There is no mark %s" % title).is_not_null()
 		if mark == null or title.begins_with("Lie") or title == &"CapPeg":
@@ -295,3 +293,22 @@ func test_an_old_voyage_kept_where_the_house_now_stands_begins_outside() -> void
 			Vector3(0.0, -8.0, -2.9)] as Array[Vector3]:
 		var there: Vector3 = _house.to_global(fine)
 		assert_vector(WatchHouse.clear_of(get_tree(), there)).is_equal(there)
+
+
+# Every mark the timetable, the campaign's evening, the relief or the signal sends somebody to.
+func _everywhere_they_go() -> Array[StringName]:
+	var places: Array[StringName] = SENT_TO.duplicate()
+	var day: Node = DAY.instantiate()
+	auto_free(day)
+	for node: Node in day.find_children("*", "Node3D", true, false):
+		for field: String in ["mark", "lies_on"] as Array[String]:
+			var title: String = str(node.get(field)) if field in node else ""
+			if title != "" and StringName(title) not in places:
+				places.append(StringName(title))
+	for beat: WatchEvening.Beat in WatchEvening.DUTIES:
+		for duty: Array in WatchEvening.DUTIES[beat].values():
+			for entry: Array in duty:
+				var title: StringName = entry[0]
+				if title not in places:
+					places.append(title)
+	return places

@@ -79,7 +79,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _is_sending:
 		_work_the_lamp(delta)
-	elif not _is_there_for_it(signaller):
+	elif not _is_there_for_it(signaller) or not _village.belongs_at(signaller, _lamp()):
+		# Their day moved on before they got there, perhaps: somebody is sent again.
 		_let_go()
 	elif _village.has_come(signaller) and _is_free(signaller):
 		_begin()
@@ -89,12 +90,15 @@ func _send_somebody() -> void:
 	var who: StringName = _choose()
 	if who == &"":
 		return
-	var lamp: Node3D = _house.get_node_or_null(^"Marks/SignalLamp") as Node3D
+	var lamp: Node3D = _lamp()
 	if lamp == null:
 		return
 	signaller = who
-	# They don't go off to the next thing in their day before it's done.
 	_village.stand_at(who, lamp)
+
+
+func _lamp() -> Node3D:
+	return _house.get_node_or_null(^"Marks/SignalLamp") as Node3D
 
 
 # Whoever is up and about, but not the one with the watch, unless that's Wilf.
