@@ -126,6 +126,16 @@ func _floor() -> void:
 
 
 func _walls() -> void:
+	# A roof, far up, so that looking up is dark stone in mist and not the end of the world.
+	var roof: MeshInstance3D = MeshInstance3D.new()
+	var disc: CylinderMesh = CylinderMesh.new()
+	disc.top_radius = WIDE * 0.6
+	disc.bottom_radius = WIDE * 0.6
+	disc.height = 1.0
+	roof.mesh = disc
+	roof.material_override = _stone
+	roof.position.y = 33.0
+	add_child(roof)
 	for i: int in 24:
 		var turn: float = TAU * (i + 0.5) / 24
 		if absf(wrapf(turn - PI / 2, -PI, PI)) < 0.14:

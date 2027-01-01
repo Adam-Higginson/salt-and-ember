@@ -322,8 +322,8 @@ func show_rings() -> void:
 	var all: Array[GulletPlate] = all_plates()
 	for i: int in all.size():
 		var lit: bool = all[i].is_exposed
-		_hoops[i].material_override = _coat(GoldRing.COMES, 1.6) if lit else _metals[i]
-		_mark[i].light_energy = 3.5 if lit else 0.0
+		_hoops[i].material_override = _coat(GoldRing.COMES, 0.55) if lit else _metals[i]
+		_mark[i].light_energy = 2.2 if lit else 0.0
 
 
 func mouth() -> Vector3:

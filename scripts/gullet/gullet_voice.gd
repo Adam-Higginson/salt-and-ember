@@ -1,0 +1,145 @@
+class_name GulletVoice
+extends Node3D
+## Everything the Gullet's fight sounds like (#1180): a recording for each of its cues, the long
+## breath it draws, and the drums, which stop dead when it goes under.
+## A warning is played dry and a blow in the cavern, so that what matters is never lost in echo.
+
+const Sounds = preload("res://scripts/great_mooring/sounds.gd")
+const CAVERN: StringName = &"MooringCavern"
+const WARNINGS: Array[StringName] = [&"torrent_warns", &"slam_warns", &"sweep_warns", &"suction_warns", &"inhales"]
+## The sound, how loud in decibels, and its pitch.
+const SAYS: Dictionary[StringName, Array] = {
+	&"water_turns": [&"gullet_drinks_warn", -8.0, 0.6],
+	&"pebbles": [&"stone_drags", -15.0, 1.5],
+	&"eye_opens": [&"gullet_eye", 0.0, 0.9],
+	&"heaves_up": [&"gullet_heave", 3.0, 1.0],
+	&"first_roar": [&"gullet_roar", 6.0, 1.0],
+	&"torrent_warns": [&"gullet_jet_warn", 0.0, 1.0],
+	&"torrent_hits": [&"maw_bursts", 3.0, 0.86],
+	&"slam_warns": [&"gullet_slam_warn", 0.0, 1.0],
+	&"slams": [&"gullet_slam", 6.0, 1.0],
+	&"sweep_warns": [&"gullet_sweep_warn", 1.0, 1.0],
+	&"sweeps": [&"gullet_sweep", 3.0, 1.0],
+	&"suction_warns": [&"gullet_drinks_warn", 0.0, 1.0],
+	&"inhales": [&"gullet_drinks_warn", 3.0, 0.84],
+	&"gasps": [&"gullet_gasp", 2.0, 1.0],
+	&"slackens": [&"gullet_gasp", 3.0, 0.88],
+	&"shuts": [&"teeth_rise", -2.0, 0.8],
+	&"chain_takes": [&"gullet_strain", -7.0, 1.2],
+	&"strains": [&"gullet_strain", 0.0, 1.0],
+	&"stone_cracks": [&"gullet_crack_1", 4.0, 1.0],
+	&"anchor_gives": [&"gullet_crack_2", 3.0, 0.8],
+	&"plate_tears": [&"gullet_plate_tears", 7.0, 1.0],
+	&"great_wave": [&"gullet_wave", 3.0, 0.9],
+	&"pillar_goes": [&"bridge_falls", 2.0, 0.66],
+	&"silence": [&"gullet_sink", 4.0, 0.9],
+	&"hurt_roar": [&"gullet_hurt", 5.0, 1.0],
+	&"cut": [&"gullet_cut", 2.0, 1.0],
+	&"pulls_free": [&"gullet_sweep_warn", -7.0, 0.8],
+	&"last_call": [&"gullet_hurt", 5.0, 0.72],
+}
+const HUSH: float = -60.0
+## How hard the drums drive in each of its three parts.
+const HEAT: Array[float] = [0.25, 0.6, 1.0]
+
+var gullet: Gullet
+var _music: DuelMusic
+var _breath: AudioStreamPlayer3D
+var _cracks: int = 0
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_music = DuelMusic.new()
+	# The island's fight tune, slower and lower down here.
+	_music.pitch_scale = 0.86
+	add_child(_music)
+	_breath = _speaker(Sounds.loop(&"gullet_drinks"), HUSH, 1.0)
+	_breath.play()
+	gullet.cue.connect(hear)
+	gullet.part_begun.connect(_on_part)
+	gullet.tried_again.connect(_strike_up)
+
+
+## Plays the sound for [param title] from [param at].
+func hear(title: StringName, at: Vector3) -> void:
+	_lead(title)
+	if not SAYS.has(title):
+		return
+	var line: Array = SAYS[title]
+	var what: StringName = line[0]
+	var loud: float = line[1]
+	var pitch: float = line[2]
+	var clip: AudioStream = Sounds.clip(what)
+	if clip == null:
+		return
+	if title == &"stone_cracks":
+		# Each crack is lower than the last, until the whole thing goes.
+		_cracks = (_cracks + 1) % 3
+		pitch = 1.12 - 0.1 * _cracks
+	elif title == &"torrent_warns":
+		# It stops just as the water comes, however long the warning is.
+		pitch = clip.get_length() / gullet.jet_tell
+	elif title not in WARNINGS:
+		pitch *= _rng.randf_range(0.96, 1.04)
+	var voice: AudioStreamPlayer3D = _speaker(clip, loud, pitch)
+	if title in WARNINGS:
+		voice.bus = &"Master"
+	voice.global_position = at
+	voice.play()
+	voice.finished.connect(voice.queue_free)
+
+
+func _process(delta: float) -> void:
+	var drawn: float = gullet.draws() / Gullet.STRONG
+	var goal: float = linear_to_db(maxf(drawn, 0.001)) + 4.0
+	_breath.volume_db = move_toward(_breath.volume_db, maxf(goal, HUSH), 90.0 * delta)
+	_breath.pitch_scale = 0.8 + 0.25 * drawn
+	if gullet.body != null:
+		_breath.global_position = gullet.body.mouth()
+
+
+# What the drums do about it.
+func _lead(title: StringName) -> void:
+	match title:
+		&"first_roar":
+			_strike_up()
+		&"heaves_up":
+			if gullet.part == 2 and not _music.playing:
+				_strike_up()
+		&"silence", &"last_call":
+			_music.leave_off(0.25, true)
+		&"stone_cracks", &"plate_tears", &"cut":
+			_music.step_back()
+	if title in WARNINGS:
+		_music.wary = true
+	elif title in [&"torrent_hits", &"slams", &"sweeps", &"slackens", &"gasps"]:
+		_music.wary = false
+
+
+func _on_part(part: int) -> void:
+	if part == 3 and not _music.playing:
+		_strike_up()
+	_music.heat = HEAT[part - 1]
+
+
+func _strike_up() -> void:
+	if not gullet.is_on() or gullet.step in [Gullet.Step.DIVING, Gullet.Step.UNDER]:
+		return
+	_music.strike_up()
+	_music.heat = HEAT[gullet.part - 1]
+
+
+func _speaker(clip: AudioStream, loud: float, pitch: float) -> AudioStreamPlayer3D:
+	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	voice.stream = clip
+	voice.volume_db = loud
+	voice.pitch_scale = pitch
+	# It fills the hall: from across the water it is hardly quieter.
+	voice.unit_size = 16.0
+	voice.max_db = 6.0
+	voice.attenuation_filter_cutoff_hz = 20500.0
+	if AudioServer.get_bus_index(CAVERN) >= 0:
+		voice.bus = CAVERN
+	add_child(voice)
+	return voice

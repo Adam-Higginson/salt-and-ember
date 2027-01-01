@@ -41,6 +41,9 @@ const QUIET: float = 3.6
 ## Where it comes up the second time, by the pillar it pulled under: degrees round from the north.
 const ELSEWHERE: float = 128.0
 const FURTHER: float = 4.0
+## How far the camera stands off for all of it, so that an arm overhead is in the picture.
+const BACK: float = 2.2
+const DIES: float = 9.5
 
 @export var player: Player3D
 @export var launcher: Grapple
@@ -55,10 +58,11 @@ var part: int = 1
 var torn: Array[bool] = [false, false]
 var blows: int = 0
 var is_first_look: bool = true
+## How long the water it is about to spit takes to come.
+var jet_tell: float = TELL
 var _fighter: Duellist
 var _list: Array[StringName] = []
 var _jets: int = 0
-var _jet_tell: float = TELL
 var _aim: Vector3 = Vector3.ZERO
 var _warned: bool = false
 var _missed_windows: int = 0
@@ -71,8 +75,6 @@ var _jet: MeshInstance3D
 var _side: int = 1
 var _wet: float = 0.0
 var _was_kept: bool = false
-var _gave: int = 0
-var _slams: int = 0
 
 
 func _ready() -> void:
@@ -97,6 +99,14 @@ func _ready() -> void:
 		plate.refused.connect(_on_refused.bind(plate))
 		plate.anchor_gave.connect(_on_anchor_gave)
 	_build_marks()
+	var voice: GulletVoice = GulletVoice.new()
+	voice.name = "Voice"
+	voice.gullet = self
+	add_child(voice)
+	var stage: GulletStage = GulletStage.new()
+	stage.name = "Stage"
+	stage.gullet = self
+	add_child(stage)
 
 
 func is_on() -> bool:
@@ -133,14 +143,13 @@ func take_up(from: int, gone: Array[bool]) -> void:
 	_missed_windows = 0
 	_window = WINDOW
 	_went_first = 0
-	_slams = 0
-	_gave = 0
 	if part == 1:
 		body.sleep()
 		step = Step.ASLEEP
 		return
 	body.sleep()
 	body.rise(0.1)
+	player.camera_rig.stand_back = BACK
 	_take_fighter()
 	arena.shut(true)
 	part_begun.emit(part)
@@ -169,6 +178,11 @@ func lock_point() -> Vector3:
 ## How strongly everything is being drawn in, in metres a second.
 func draws() -> float:
 	return _pulls
+
+
+## Whether everything has gone quiet: it is under the water, or only just dead.
+func is_hushed() -> bool:
+	return step == Step.UNDER or step == Step.DYING and clock > 2.5
 
 
 func _take_fighter() -> void:
@@ -299,7 +313,7 @@ func _next() -> void:
 	match what:
 		&"torrent":
 			_jets = 1 if _went_first == 1 and is_first_look else 3
-			_jet_tell = TELL_FIRST if _went_first == 1 else TELL
+			jet_tell = TELL_FIRST if _went_first == 1 else TELL
 			_enter(Step.TORRENT)
 			_take_aim()
 		&"slam", &"limb":
@@ -327,7 +341,7 @@ func _wake() -> void:
 				cue.emit(&"eye_opens", body.eyes[_waking - 2].global_position)
 			6:
 				body.rise(3.4 if is_first_look else 1.5)
-				player.camera_rig.stand_back = 2.0
+				player.camera_rig.stand_back = BACK
 				cue.emit(&"heaves_up", body.mouth())
 				_shake(0.08)
 			7:
@@ -349,11 +363,11 @@ func _torrent() -> void:
 		_warned = true
 		_mark.show()
 		cue.emit(&"torrent_warns", body.mouth())
-	if clock < _jet_tell:
-		if clock < _jet_tell - LOCKS:
+	if clock < jet_tell:
+		if clock < jet_tell - LOCKS:
 			_take_aim()
-		body.draw_breath(smoothstep(0.0, 0.9, clock / _jet_tell))
-		_show_mark(clock / _jet_tell)
+		body.draw_breath(smoothstep(0.0, 0.9, clock / jet_tell))
+		_show_mark(clock / jet_tell)
 		return
 	body.spit()
 	_mark.hide()
@@ -365,7 +379,7 @@ func _torrent() -> void:
 	_jets -= 1
 	if _jets > 0:
 		_enter(Step.TORRENT)
-		_jet_tell = TELL
+		jet_tell = TELL
 		clock = -0.35
 		return
 	_enter(Step.RESTING)
@@ -383,7 +397,6 @@ func _throw_limb(sticks: bool) -> void:
 	_side = -1 if _here().x > 0.0 else 1
 	tendril.position = _limb_root(_side)
 	_enter(Step.SLAM)
-	_slams += 1
 	tendril.slam(player.global_position, sticks)
 	body.heft(&"slam")
 
@@ -427,7 +440,6 @@ func _suck(delta: float, hard: float, seconds: float) -> void:
 	if not _warned:
 		_warned = true
 		cue.emit(&"suction_warns" if step == Step.SUCTION else &"inhales", body.mouth())
-		player.camera_rig.stand_back = 1.5
 		body.drink(true)
 	var t: float = clock - PULL_TELL
 	_pulls = hard * smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(seconds - 0.4, seconds, t))
@@ -438,7 +450,6 @@ func _suck(delta: float, hard: float, seconds: float) -> void:
 	_pulls = 0.0
 	body.drink(false)
 	body.iron.is_braced = false
-	player.camera_rig.stand_back = 0.0
 	_enter(Step.SLACK if step == Step.INHALE else Step.RESTING)
 
 
@@ -500,7 +511,6 @@ func _on_refused(plate: GulletPlate) -> void:
 
 
 func _on_anchor_gave() -> void:
-	_gave += 1
 	var ring: Grip = launcher.hangs_from()
 	arena.slip(maxi(arena.anchors.find(ring), 0))
 	cue.emit(&"anchor_gives", player.global_position)
@@ -594,12 +604,14 @@ func _die() -> void:
 	if not _warned:
 		_warned = true
 		body.dive(4.0)
+		cue.emit(&"last_call", body.mouth())
 		cue.emit(&"great_wave", body.mouth())
 		_shake(0.2)
-	if clock < 7.0:
+	if clock < DIES:
 		return
 	body.hide()
 	step = Step.GONE
+	player.camera_rig.stand_back = 0.0
 	arena.shut(false)
 	arena.open_way()
 	_free_fighter()
