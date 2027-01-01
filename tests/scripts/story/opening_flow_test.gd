@@ -90,6 +90,8 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 		return
 	assert_str(String(SaveGame.where_of(SaveGame.read()))).is_equal(String(SaveGame.FIRST_VOYAGE))
 	assert_bool(film.resume_walk).is_false()
+	# It has a loading screen of its own, so the flow's is out of its way.
+	assert_object(_flow._loading).is_null()
 	film.cards.skip()
 	await _until(func() -> bool: return film.looking)
 	var run := film.voyage as Watch.Morning
