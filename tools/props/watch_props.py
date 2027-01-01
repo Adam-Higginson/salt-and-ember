@@ -211,8 +211,8 @@ def crate():
     obs.append(kit.block("Floor", (wide - .03, deep - .02, .014), M["WoodPale"], (0, 0, -high / 2 + .007), .004))
     tint(obs[-1], "8f683e", .18)
     for k in (-1, 1):
-        # It stands on these, so there is room for a hand under it on either side.
-        obs.append(kit.block("Runner", (.030, deep - .02, .055), M["WoodPale"], (k * .105, 0, -high / 2 - .0275), .004, .002, 1, 70 + k))
+        # It stands on these, so there is room under it for the thickest of their hands on either side (Bram's, 79 mm).
+        obs.append(kit.block("Runner", (.030, deep - .02, .082), M["WoodPale"], (k * .105, 0, -high / 2 - .041), .004, .002, 1, 70 + k))
         tint(obs[-1], "7c5834", .18)
     lid = kit.block("Lid", (wide - .05, deep - .03, .014), M["WoodPale"], (0, 0, high / 2 - .03), .004, .002, 2, 9)
     tint(lid, "b58a58", .2)

@@ -230,9 +230,10 @@ def Sleep_Up(b):
     a = Bed(b, "Sleep_Up", pick(4.9, 3.8, 3.0))
 
     def back_to(t):
-        # A slow start, and a stop sitting on the edge of the bed.
+        # A slow start, and a stop sitting on the edge of the bed. Their boots come down only once the game has
+        # all but finished carrying them off it: any sooner, it takes them for sunk in the floor and lifts them.
         u = t / a.length
-        marks = ((0, 1), (.10, .965), (.38, .62), (.56, .355), (pick(.72, .64, .62), .30), (1, 0))
+        marks = ((0, 1), (.10, .965), (.42, .62), (.63, .362), (pick(.72, .72, .71), .30), (1, 0))
         for (u0, s0), (u1, s1) in zip(marks, marks[1:]):
             if u <= u1:
                 i = marks.index((u1, s1))

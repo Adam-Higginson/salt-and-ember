@@ -433,8 +433,8 @@ def Carry_Crate(b):
     def ends(name, much, up):
         """Down to it, hold of it, and up by the legs; or the other way about."""
         e = Act(b, name, much)
-        # A hair off the boards, for the thickness of the hand under it.
-        floor = Vector((0, pick(.45, .42, .44), size[2] / 2 + .055 + pick(.008, .004, 0)))
+        # Stood on its runners, which leave room for the hands.
+        floor = Vector((0, pick(.45, .42, .44), -CRATE["runner"][2]))
         knee = Vector((0, pick(.41, .40, .42), pick(.66, .70, .72)))
         q = (lambda share: much * share) if up else (lambda share: much * (1 - share))
         keys = [(0, {}, {}, {}), (.18, dict(up=-.12, ahead=-.08, pitch=18), dict(bend=14), dict(nod=18)),

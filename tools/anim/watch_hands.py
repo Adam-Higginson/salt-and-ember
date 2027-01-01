@@ -278,7 +278,7 @@ def resting(g, shape, p, gives):
 
 # The crate's underside, measured on the model from its middle: a flat floor between a runner and the board at its
 # end, which leaves 89 mm for a hand.
-CRATE = dict(under=-.130, end=.209, runner=(.089, .120, -.185), deep=.151, plank=.221, batten=(.185, .215, .162))
+CRATE = dict(under=-.130, end=.209, runner=(.089, .120, -.212), deep=.151, plank=.221, batten=(.185, .215, .162))
 UNDER_CRATE = dict(out=.170, ahead=-.030, lean=4, along=1.0, gives=dict(bram=.014, sarr=.005, wilf=.004))
 
 
