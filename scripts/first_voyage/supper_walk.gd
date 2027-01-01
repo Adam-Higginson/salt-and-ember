@@ -1015,8 +1015,6 @@ func _use_lunch() -> void:
 		_write(DayPages.NET)
 		_save()
 		await _present(&"landing_net")
-		if wood.guards_net() and wood.nearby():
-			clem.head.say_now("Look! Gran’s stone!")
 		feedback = ""
 	if not feedback.is_empty():
 		notes.tell(feedback)

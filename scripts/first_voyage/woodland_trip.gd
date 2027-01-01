@@ -5,7 +5,23 @@ const OldStone = preload("res://scripts/intro/old_shrine.gd")
 const WORK = preload("res://scripts/first_voyage/pier_work.gd")
 enum Trip { PIER, CLIMB, GLADE, HOME }
 
+# Frame the daylight carving from higher up the slope, keeping the far
+# fence out of the shot without changing the original evening version.
+class GladeStone extends OldStone:
+	func _at_the_stone() -> void:
+		super()
+		_frame(_at(3.12, 1.62, 2.49), _at(1.68, -.02, .84), 36.0)
+		_key.global_position = _at(2.25, .54, 1.42)
+		_key.light_energy = 2.05
+
+	func _listening() -> void:
+		super()
+		_key.light_energy = 1.0
+
+
 var _trip := Trip.PIER
+const After = preload("res://scripts/first_voyage/woodland_aftermath.gd")
+var _after: After
 var _wood_film: WoodFilm
 var _memory: OldStone
 var _awakened := false
@@ -95,7 +111,7 @@ func _wood_walk(delta: float) -> bool:
 
 func _send_home() -> void:
 	_trip = Trip.HOME
-	var path := _hill.duplicate()
+	var path := _hill.slice(-5) if wood.defeated and lunch.net_taken else _hill.duplicate()
 	path.append_array(_outbound.slice(_fork, _outbound.size() - 6))
 	path.append(WORK.FEET)
 	var nearest := 0
@@ -104,7 +120,7 @@ func _send_home() -> void:
 			nearest = i
 	_stop = 4
 	_travel(Leg.WOOD, path.slice(nearest))
-	_walker.speed = 3.5
+	_walker.speed = 1.64 if wood.defeated else 3.5
 
 
 func _wood_objective() -> String:
@@ -133,9 +149,8 @@ func _wood_arrival() -> void:
 		return
 	if wood.defeated:
 		if lunch.net_taken and not _remembered and _trip == Trip.GLADE:
-			var stone := world.get_node(^"ShrineWood/ShrineStone") as Node3D
-			if player.global_position.distance_to(stone.global_position) < 4.8:
-				_visit_stone(stone)
+			_wood_cut(true)
+			_stage_after(true, true)
 		return
 	if not wood.given or not (player.get_node(^"Duellist") as Duellist).stick_selected():
 		return
@@ -178,10 +193,16 @@ func _wood_cut(on: bool) -> void:
 func _wood_frame(delta: float) -> bool:
 	if _memory != null:
 		return true
+	if _after != null:
+		if _after.play(delta):
+			_finish_after()
+		return true
 	if wood.filming and _wood_film != null:
 		if wood.defeated:
 			if _wood_film.afterwards(delta):
-				_end_wood()
+				_leave_duel()
+				wood.enemy.hide()
+				_stage_after(false, false)
 		elif _wood_film.opening(delta):
 			_face_guard(true)
 		return true
@@ -213,10 +234,42 @@ func _wood_won() -> void:
 	_wood_film.begin_afterwards()
 
 
+func _stage_after(leaving: bool, offer: bool) -> void:
+	_after = After.new()
+	world.add_child(_after)
+	_after.stage(player, clem, talk, world.get_node(^"Island/Terrain") as Terrain3D,
+			lunch._rack, leaving, offer, days.pages.written.has(DayPages.LEADS[0]))
+
+
+func _finish_after(skipped: bool = false) -> void:
+	var shrine := _after.shrine and not skipped
+	var leaving := _after.goodbye
+	var feet := _after.global_position
+	_after.finish()
+	_after = null
+	_wood_cut(false)
+	if shrine:
+		_visit_stone(world.get_node(^"ShrineWood/ShrineStone") as Node3D)
+		return
+	if leaving:
+		_rejoin(feet)
+		_send_home()
+	else:
+		_face_net()
+	_save()
+
+
+func _face_net() -> void:
+	_rejoin(lunch.net + Vector3(-.85, .02, -.46))
+	player.camera_rig.look_along(lunch.net - player.global_position)
+	player.camera_rig.reframe()
+
+
 func _end_wood() -> void:
 	_leave_duel()
 	wood.enemy.hide()
 	_wood_cut(false)
+	_face_net()
 	_save()
 
 
@@ -227,6 +280,8 @@ func _wood_skip(event: InputEvent) -> bool:
 		get_viewport().set_input_as_handled()
 		if _memory != null:
 			_leave_stone()
+		elif _after != null:
+			_finish_after(true)
 		elif wood.defeated:
 			_end_wood()
 		else:
@@ -239,7 +294,7 @@ func _visit_stone(stone: Node3D) -> void:
 	_walker.stop()
 	days.clock.pause(wood)
 	notes.hide()
-	_memory = OldStone.new()
+	_memory = GladeStone.new()
 	world.add_child(_memory)
 	_memory.finished.connect(_leave_stone)
 	_memory.begin(world.walk, clem, stone)
@@ -254,5 +309,5 @@ func _leave_stone() -> void:
 	notes.show()
 	player.camera_rig.look_along(wood.centre - player.global_position)
 	player.camera_rig.reframe()
-	_send_home()
-	_save()
+	_wood_cut(true)
+	_stage_after(true, false)
