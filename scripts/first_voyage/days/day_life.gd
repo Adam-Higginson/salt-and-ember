@@ -11,6 +11,8 @@ extends Node
 signal fish_seen
 ## The player has followed them all the way.
 signal fish_followed
+## The echo wren has got the tower bell right, with the player listening.
+signal wren_got_it
 
 const SHOAL: String = "Lanterns"
 ## Off the end of the jetty, where they come up at night, and how far under.
@@ -67,6 +69,8 @@ const GULLS: Array[String] = ["res://assets/audio/sea/gull_2.wav",
 ## How much of the painted wind is left in the dark, where white lines shout.
 const NIGHT_WIND: float = 0.07
 const CRICKET: String = "res://assets/audio/water/bank_cricket.ogg"
+## The day a gull last let its fish fall on land: once each day.
+const FISH_DAY: StringName = &"home_gull_fish_day"
 ## How near you are for Clem to look round at the night's first owl, in metres.
 const HEARS_WITH_YOU: float = 24.0
 const JETTY_WORDS: String = "See that? There’s a light under the water."
@@ -86,6 +90,7 @@ var _deep_cruise: float
 var _glow: float = 0.0
 var _gulls: Dictionary[Gull, float] = {}
 var _flocks: Array[Node3D] = []
+var _fishers: Array[FishingGulls] = []
 var _bees: Array[Node3D] = []
 var _wind: Dictionary[WindStreaks, float] = {}
 var _by_day: Dictionary[BedShot, Vector2] = {}
@@ -131,6 +136,12 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 			for gull: Gull in (node as HomeGulls).gulls:
 				if gull.perch == null:
 					_gulls[gull] = gull.circuit_radius
+		elif node is EchoWren:
+			(node as EchoWren).learnt.connect(func(_tune: Tune) -> void: wren_got_it.emit())
+		elif node is FishingGulls:
+			_fishers.append(node as FishingGulls)
+			(node as FishingGulls).dropped_ashore.connect(func(_fish: Smell) -> void:
+				Game.dialogue.set_flag(FISH_DAY, _village.clock.day()))
 		elif node is GullFlock:
 			_flocks.append(node as Node3D)
 		elif node is BeeSwarm:
@@ -163,6 +174,9 @@ func restore(seen: bool, followed: bool) -> void:
 func _process(delta: float) -> void:
 	show_now()
 	_wake_the_gulls(delta)
+	var is_owed: bool = Game.dialogue.value(FISH_DAY) != _village.clock.day()
+	for flock: FishingGulls in _fishers:
+		flock.may_drop = is_owed
 	if _shoal == null:
 		return
 	_shine(delta)

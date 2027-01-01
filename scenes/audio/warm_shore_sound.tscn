@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="4_zone"]
 [ext_resource type="Script" path="res://scripts/sound_bed/zone_loop.gd" id="5_zoneloop"]
 [ext_resource type="Script" path="res://scripts/sound_bed/bed_shot.gd" id="6_shot"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/hush.tscn" id="hush"]
 
 [sub_resource type="Curve" id="Hours_Birdsong"]
 _limits = [0.0, 2.0, 0.0, 24.0]
@@ -108,9 +109,12 @@ extents = Vector3(42.0, 28.0, 54.0)
 blend = 16.0
 ducks = {"OpenSwell": 0.3, "Wind": 0.45, "Gulls": 0.4, "DistantGulls": 0.5}
 
+[node name="Hush" parent="TwinsBay" instance=ExtResource("hush")]
+
 [node name="Cicadas" type="AudioStreamPlayer" parent="TwinsBay"]
 script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/cicadas.ogg"
+living = true
 max_db = -14.0
 
 [node name="Hours" type="Node" parent="TwinsBay/Cicadas"]
@@ -132,6 +136,7 @@ position = Vector3(16, 1, -26)
 [node name="Songbirds" type="Node" parent="TwinsBay" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/songbird_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/songbird_2.ogg", "res://assets/third_party/elevenlabs/warm_shore/songbird_3.ogg"])
+living = true
 anchors = [NodePath("../BeachTree"), NodePath("../BrookTree"), NodePath("../HutTree"), NodePath("../SouthTree")]
 audible_range = 45.0
 min_gap = 5.0
@@ -171,6 +176,7 @@ position = Vector3(-36, 4, -26)
 [node name="SoftGulls" type="Node" parent="TwinsBay" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/gulls_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/gulls_2.ogg"])
+living = true
 anchors = [NodePath("../OverTheBay"), NodePath("../OffThePoint")]
 audible_range = 90.0
 min_gap = 14.0
@@ -189,6 +195,7 @@ through_the_day = SubResource("Hours_Gulls")
 [node name="DawnChorus" type="AudioStreamPlayer" parent="TwinsBay"]
 script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/chorus.ogg"
+living = true
 max_db = -4.0
 
 [node name="Hours" type="Node" parent="TwinsBay/DawnChorus"]
@@ -198,6 +205,7 @@ through_the_day = SubResource("Hours_DawnChorus")
 [node name="NightCrickets" type="AudioStreamPlayer" parent="TwinsBay"]
 script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/crickets.ogg"
+living = true
 max_db = -12.0
 
 [node name="Hours" type="Node" parent="TwinsBay/NightCrickets"]
@@ -207,6 +215,7 @@ through_the_day = SubResource("Hours_Crickets")
 [node name="EveningBlackbird" type="Node" parent="TwinsBay" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/blackbird_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/blackbird_2.ogg"])
+living = true
 anchors = [NodePath("../BrookTree"), NodePath("../HutTree")]
 audible_range = 50.0
 min_gap = 6.0
@@ -261,6 +270,7 @@ position = Vector3(-8, 8, -26)
 [node name="HarbourGulls" type="Node" parent="Harbour" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/gulls_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/gulls_2.ogg"])
+living = true
 anchors = [NodePath("../OverTheRoofs"), NodePath("../OverTheWater")]
 audible_range = 70.0
 min_gap = 12.0
@@ -282,6 +292,7 @@ position = Vector3(6, 5, 14)
 [node name="RoofBlackbird" type="Node" parent="Harbour" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/blackbird_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/blackbird_2.ogg"])
+living = true
 anchors = [NodePath("../CottageRoof")]
 audible_range = 50.0
 min_gap = 7.0
@@ -299,6 +310,7 @@ through_the_day = SubResource("Hours_Blackbird")
 [node name="Swifts" type="Node" parent="Harbour" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/swifts.ogg"])
+living = true
 anchors = [NodePath("../OverTheRoofs")]
 audible_range = 70.0
 min_gap = 8.0
@@ -354,6 +366,7 @@ position = Vector3(8, 3, 6)
 [node name="Colony" type="Node" parent="GullsRest" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/colony.ogg", "res://assets/third_party/elevenlabs/warm_shore/gulls_2.ogg"])
+living = true
 anchors = [NodePath("../Nests"), NodePath("../Ledge"), NodePath("../Landing")]
 audible_range = 50.0
 min_gap = 6.0
@@ -378,6 +391,8 @@ extents = Vector3(28.0, 12.0, 20.0)
 blend = 6.0
 ducks = {"CottageLife": 0.6}
 
+[node name="Hush" parent="Meadow" instance=ExtResource("hush")]
+
 [node name="LongGrass" type="AudioStreamPlayer" parent="Meadow"]
 script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/grass.ogg"
@@ -398,6 +413,7 @@ position = Vector3(10, 14, -8)
 [node name="Skylark" type="Node" parent="Meadow" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/skylark_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/skylark_2.ogg"])
+living = true
 anchors = [NodePath("../OverTheField"), NodePath("../OverTheMill")]
 audible_range = 70.0
 min_gap = 12.0
@@ -415,6 +431,7 @@ through_the_day = SubResource("Hours_Skylark")
 [node name="DawnChorus" type="AudioStreamPlayer" parent="Meadow"]
 script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/chorus.ogg"
+living = true
 max_db = -8.0
 
 [node name="Hours" type="Node" parent="Meadow/DawnChorus"]
@@ -424,6 +441,7 @@ through_the_day = SubResource("Hours_DawnChorus")
 [node name="NightCrickets" type="AudioStreamPlayer" parent="Meadow"]
 script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/crickets.ogg"
+living = true
 max_db = -9.0
 
 [node name="Hours" type="Node" parent="Meadow/NightCrickets"]
@@ -456,6 +474,7 @@ position = Vector3(-30, -12, -40)
 [node name="FarGulls" type="Node" parent="Heights" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/gulls_2.ogg"])
+living = true
 anchors = [NodePath("../BelowTheLookout")]
 audible_range = 90.0
 min_gap = 20.0
@@ -474,6 +493,7 @@ through_the_day = SubResource("Hours_Gulls")
 [node name="NightCrickets" type="AudioStreamPlayer" parent="Heights"]
 script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/crickets.ogg"
+living = true
 max_db = -16.0
 
 [node name="Hours" type="Node" parent="Heights/NightCrickets"]
@@ -486,6 +506,7 @@ position = Vector3(8, 10, -8)
 [node name="Swifts" type="Node" parent="Heights" node_paths=PackedStringArray("anchors", "zone")]
 script = ExtResource("6_shot")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/swifts.ogg"])
+living = true
 anchors = [NodePath("../RoundTheTop")]
 audible_range = 70.0
 min_gap = 10.0

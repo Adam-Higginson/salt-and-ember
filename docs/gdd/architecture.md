@@ -55,6 +55,20 @@ Built (#326): you build map logic by dragging prefabs from `scenes/story/` and f
 ## Startles (#949)
 Built. `Commotion` (`scripts/people/`) is the one door: `swing` (called by the `Duellist` at each cut), `thrown` and `struck` (by `ThrownFood` while it goes fast enough), `flying` (by the `Grapple` and `HookLine` while you're carried). It is quiet during a conversation or a fight, asks each `Onlooker` whether it notices (distance, line of sight, free, cooldown), and lets the nearest speak. Every `Crewmate` adds its own `Onlooker`, which holds the cooldown and the escalation and drives the body clip (`React_Flinch`, `React_Duck`, `React_Hit`, `React_Wow`, listed in the cast file), the turn, the head and face, the line and the noise (`ReactionVoices`). A missing clip, face or sound is left out and the rest happens, so it runs without the art. Numbers are in `data/reactions.tres` (`ReactionSettings`). The clips are made by `tools/anim/react/react_clips.py`; `CharacterModel` replays each from the character's own standing pose.
 
+## Animals (#1238)
+Built, on the home island: two owls, the echo wren and the fishing gulls. The shared parts are in `scripts/life/wild/` and know nothing of which island they are on. To place one, see `docs/working-in-the-editor.md`, "Animals".
+
+- **The body:** `WildAnimal` is the base: clips, hours (`awake_from`, `awake_to`), `nerve` (how near you can come), prints, its head following you (`WildGaze`). `_think` is its mind and always runs. `_live` is its body and runs only while it could be seen. `PerchingBird` adds `Perches`, flight and landing. Its model is a `ThirdPartyModel` named `Body`; without the art it still lives.
+- **The voice:** `WildVoice`, under the animal. It can't sound unless the animal is there and awake, so every call can be followed to something. A sound of something alive with no body (a wood full of insects) has `living` on, and its reason in `data/life/no_body.txt`.
+- **Quiet:** `Hush`, under an `AmbienceZone`, is 0 settled to 1 silent. A walk does nothing, a jog thins the calls and never stops them, and a sprint, the knife, a thrown thing or the bell stops them all. It fills back in over 40 seconds, 20 if you sit. `hold(reason)` and `release(reason)` are for a story. It isn't `SoundBed.hush`, which turns down the whole mix.
+- **Frights:** `Commotion.WILD` is told of everything `Commotion` hears of, fights included. The tower bell only hushes: it frightens nobody.
+- **The time:** whoever runs the clock calls `Hours.tell(tree, hour)`. Nobody told is awake.
+- **Tunes:** a `Tune` (`data/tunes/`) is a few notes a mimic can learn. What plays it calls `Tune.sound`. A hearing readies one step, and the step is only taken on a try the player is near enough to hear. Kept as the flags `tune.<id>.learnt` and `tune.<id>.ready`.
+- **Fish:** `FishingGulls` sends one `FishingGull` at a time, and there is never more than one fish. In a beak it is `prize`, on the ground `Smell.lay`. They never take the player's food. `may_drop` allows one on land: `DayLife` gives it once a day, by `home_gull_fish_day`.
+- **Storms:** `StormShelter`, over an island's animals, sends them in and holds every `Hush` while an `IslandStorm` is up.
+- **A new one:** a model and its build script (`tools/props/wild/`), one script, one scene in `scenes/wildlife/`, any flags in the registry. `wildlife_rules_test.gd` checks the rest.
+- **Not moved over:** the bay's creatures (`BayWildlife`) extend `WildAnimal` but are still put out by code. The circling gulls are `Gull`, which is older.
+
 ## Things to smash (#1209)
 Built, on the test beach. Five scenes in `scenes/props/breakables/`, all `Breakable` (`scripts/props/breakable.gd`). What the design allows is in `combat.md`, "Things to smash"; how to place one is in `docs/working-in-the-editor.md`.
 

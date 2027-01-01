@@ -3,9 +3,12 @@
 [ext_resource type="PackedScene" path="res://scenes/wildlife/owl.tscn" id="1_owl"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/echo_wren.tscn" id="2_wren"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/listening_seat.tscn" id="3_seat"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/fishing_gulls.tscn" id="4_fishing"]
+[ext_resource type="Script" path="res://scripts/life/storm_shelter.gd" id="5_shelter"]
 
 [node name="Wildlife" type="Node3D"]
 editor_description = "The home island's animals (#1238), each a scene from scenes/wildlife. Open one here and drag the markers under Perches. Kept apart from home_waters.tscn so that both can be worked on at once."
+script = ExtResource("5_shelter")
 
 [node name="Owl" parent="." instance=ExtResource("1_owl")]
 
@@ -124,6 +127,55 @@ gizmo_extents = 0.3
 position = Vector3(-23.12, 24.03, 77.63)
 rotation = Vector3(0, 3.05, 0)
 
+[node name="JettyGulls" parent="." instance=ExtResource("4_fishing")]
+position = Vector3(38, 0, -4)
+
+[node name="Water0" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(-10, 0, 2)
+
+[node name="Water1" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(3.5, 0, 1)
+
+[node name="Water2" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(-4, 0, -8)
+
+[node name="Water3" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(10, 0, -6)
+
+[node name="Water4" type="Marker3D" parent="JettyGulls/Waters"]
+position = Vector3(-16, 0, -2)
+
+[node name="Landing0" type="Marker3D" parent="JettyGulls/Landings"]
+position = Vector3(-0.2, 1.1, 11.5)
+
+[node name="BayGulls" parent="." instance=ExtResource("4_fishing")]
+position = Vector3(-75, 0, 88)
+height = 6.0
+call_range = 37.0
+
+[node name="Water0" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-2, 0, -3)
+
+[node name="Water1" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-4, 0, 5)
+
+[node name="Water2" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-1, 0, 12)
+
+[node name="Water3" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-7, 0, -6)
+
+[node name="Water4" type="Marker3D" parent="BayGulls/Waters"]
+position = Vector3(-5, 0, -13)
+
+[node name="Landing0" type="Marker3D" parent="BayGulls/Landings"]
+position = Vector3(7.5, 0.35, 6)
+
+[node name="Landing1" type="Marker3D" parent="BayGulls/Landings"]
+position = Vector3(8, 0.45, 12)
+
 [editable path="Owl"]
 [editable path="FarOwl"]
 [editable path="EchoWren"]
+[editable path="JettyGulls"]
+[editable path="BayGulls"]

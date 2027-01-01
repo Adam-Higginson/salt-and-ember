@@ -20,7 +20,7 @@ func _ready() -> void:
 	_call.max_distance = call_range
 	_call_in = first_call
 	for index: int in birds:
-		var gull: Gull = Gull.new()
+		var gull: Gull = _hatch()
 		gull.seed_value = seed_value + index * 3
 		gull.top_level = true
 		add_child(gull)
@@ -31,6 +31,11 @@ func _ready() -> void:
 		gull.look_at(gull.global_position + gull.velocity)
 		_flock.append(gull)
 	_call.reparent(_flock[0], false)
+
+
+# What kind of gull this flock is of.
+func _hatch() -> Gull:
+	return Gull.new()
 
 
 func _process(delta: float) -> void:

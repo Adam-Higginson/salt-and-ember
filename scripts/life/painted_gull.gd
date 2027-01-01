@@ -52,10 +52,33 @@ func prepare(spot: GullPerch) -> void:
 	_feet.prepare(spot)
 
 
+## Learns the clips in the file at [param path], made for this same rig, as well as its own.
+## They go round and round.
+func learn(path: String) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var lesson: Node = (load(path) as PackedScene).instantiate()
+	var player: AnimationPlayer = lesson.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if player != null and not _player.has_animation_library(&"learnt"):
+		var clips: AnimationLibrary = player.get_animation_library(&"")
+		for clip: StringName in clips.get_animation_list():
+			clips.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		_player.add_animation_library(&"learnt", clips)
+	lesson.free()
+
+
+## Plays [param clip] in the air for a bird with plans of its own: one it has [method learn]ed, or
+## [param instead] without that file.
+func perform(clip: StringName, instead: StringName, delta: float, seed_value: int) -> void:
+	var learnt: StringName = StringName("learnt/%s" % clip)
+	_play(learnt if _player.has_animation(learnt) else instead, delta, 0.0, seed_value)
+
+
 ## Advance on the same clock as the flock, including paused shots and manual steps.
 func pose(bird: Gull, delta: float, elapsed: float, flapping: bool) -> void:
 	var spot: GullPerch = bird.perch
-	var approaching: bool = bird.state == Gull.State.LANDING
+	# One coming down for food has nowhere to sit, so nothing to flare for.
+	var approaching: bool = bird.state == Gull.State.LANDING and spot != null
 	var distance: float = bird.position.distance_to(spot.point()) if approaching else INF
 	var flare: float = 1.0 - smoothstep(TOUCHDOWN, FLARE_RANGE, distance)
 	var grounded: bool = bird.is_perched()

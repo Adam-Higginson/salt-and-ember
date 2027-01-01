@@ -180,6 +180,8 @@ flag home_oil You have bought lamp oil at the general store.
 flag home_loaf You have bought a loaf at the general store.
 flag home_spice_seen The shopkeeper has shown you the crate of spice.
 flag home_spent_coin You have spent a coin at a shop.
+flag home_gull_fish_day The day a fishing gull last dropped its fish on land (#1238): once each day.
+flag tune.* How far the echo wren has got with a tune: tune.bell.learnt is the best the player has heard it sing, tune.bell.ready what it could do next.
 flag shop.* A shop's record: shop.<shop>.<item> counts what it has sold, shop.<shop>.gaps.<item> which places on the counter stand empty, shop.<shop>.met is its greeting heard.
 
 # ---- Workshop: a place to try the editor workspace, not the game ------------

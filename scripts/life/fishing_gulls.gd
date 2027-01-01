@@ -1,0 +1,268 @@
+class_name FishingGulls
+extends "res://scripts/life/coastal_gulls.gd"
+## A small flock that fishes where you can watch it (#1238): see [FishingGull]. Drag its scene in,
+## put the markers under [b]Waters[/b] over water deep enough to dive in, and those under
+## [b]Landings[/b] where a dropped fish could lie for you to get to first.
+##
+## There is only ever one fish to follow. It ends up in a gull, in the sea, or in your hands.
+
+## A gull went under at [param at].
+signal dived(at: Vector3)
+## A fish has come down on dry land. Once for each time [member may_drop] is given.
+signal dropped_ashore(fish: Smell)
+
+## How the chase over a fish ends.
+enum Ending { KEPT, STOLEN, SEA, ASHORE }
+
+const SHY: Appetite = preload("res://data/appetites/gull.tres")
+const GRAVITY: float = 9.0
+## A fish nobody has picked up is taken from beside you after this long, in seconds: a full
+## toolbar, or just watching.
+const PATIENCE: float = 14.0
+
+## What they catch.
+@export var fish: Item = preload("res://data/items/herring.tres")
+## You have arrived when you are this near, in metres.
+@export var watched_from: float = 48.0
+## How soon after you arrive the first dive is, and how long between the rest, in seconds.
+@export var first_dive: Vector2 = Vector2(4.0, 9.0)
+@export var dives_every: Vector2 = Vector2(20.0, 42.0)
+@export_range(0.0, 1.0) var catches: float = 0.7
+@export_range(0.0, 1.0) var squabbles: float = 0.6
+## When they are about, 0 to 24.
+@export var about_from: float = 5.5
+@export var about_to: float = 19.6
+
+## Whether a fish may be dropped on land. Whoever keeps the days gives this once for each.
+var may_drop: bool = false
+var is_about: bool = true
+
+var _dive_in: float = -1.0
+var _holder: FishingGull = null
+var _chaser: FishingGull = null
+var _ending: Ending = Ending.KEPT
+var _landing: Vector3 = Vector3.ZERO
+var _ashore: Smell = null
+var _falling: Node3D = null
+var _falling_fish: ItemInstance = null
+var _falling_to: Vector3 = Vector3.ZERO
+var _falling_speed: Vector3 = Vector3.ZERO
+
+@onready var _waters: Array[Node] = $Waters.get_children()
+@onready var _landings: Array[Node] = $Landings.get_children()
+@onready var _plunge: OptionalSound3D = $Plunge
+@onready var _squabble: OptionalSound3D = $Squabble
+
+
+func _ready() -> void:
+	super()
+	add_to_group(Hours.GROUP)
+	for gull: Gull in _flock:
+		var bird: FishingGull = gull as FishingGull
+		bird.plunged.connect(_on_plunged.bind(bird))
+		bird.came_up.connect(_on_came_up.bind(bird))
+		bird.arrived.connect(_on_arrived.bind(bird))
+
+
+func show_hour(hour: float) -> void:
+	is_about = Hours.is_between(hour, about_from, about_to)
+
+
+func _hatch() -> Gull:
+	return FishingGull.new()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
+	if player != null and is_visible_in_tree():
+		step(delta, player.global_position)
+
+
+## Decides what they do next, with the player at [param you].
+func step(delta: float, you: Vector3) -> void:
+	_come_and_go()
+	_drop_on(delta)
+	_tempt()
+	if not is_about or you.distance_to(global_position) > watched_from:
+		_dive_in = -1.0
+		return
+	if _dive_in < 0.0:
+		_dive_in = _random.randf_range(first_dive.x, first_dive.y)
+	elif not is_one_up():
+		_dive_in -= delta
+		if _dive_in <= 0.0:
+			_dive_in = _random.randf_range(dives_every.x, dives_every.y)
+			send_one(you)
+
+
+## Whether there is a fish, or a dive for one, going on now.
+func is_one_up() -> bool:
+	return _falling != null or _ashore_still() \
+			or _flock.any(func(gull: Gull) -> bool: return (gull as FishingGull).is_busy())
+
+
+## Sends the gull nearest to a good piece of water down on it.
+func send_one(you: Vector3) -> FishingGull:
+	if _waters.is_empty() or _flock.is_empty():
+		return null
+	var spot: Vector3 = _water_for(you)
+	var bird: FishingGull = _nearest_idle(spot)
+	if bird != null:
+		bird.fish_at(spot, ItemInstance.new(fish) if _random.randf() < catches else null)
+	return bird
+
+
+# At night they are away to their roosts, and never go or come while you are looking.
+func _come_and_go() -> void:
+	for gull: Gull in _flock:
+		var bird: FishingGull = gull as FishingGull
+		if bird.is_busy() or bird.visible == is_about:
+			continue
+		if InSight.share(bird, bird.global_position, Gull.SPAN) <= 0.0:
+			bird.visible = is_about
+
+
+# The water most in front of you, neither at your feet nor too far off to see.
+func _water_for(you: Vector3) -> Vector3:
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	var best: Vector3 = (_waters[0] as Node3D).global_position
+	var most: float = -INF
+	for node: Node in _waters:
+		var at: Vector3 = (node as Node3D).global_position
+		var score: float = _random.randf_range(0.0, 0.6) - absf(at.distance_to(you) - 16.0) / 16.0
+		if eye != null and eye.is_position_in_frustum(at + Vector3.UP * 3.0):
+			score += 1.5
+		if score > most:
+			most = score
+			best = at
+	return best
+
+
+func _nearest_idle(at: Vector3) -> FishingGull:
+	var best: FishingGull = null
+	for gull: Gull in _flock:
+		var bird: FishingGull = gull as FishingGull
+		if bird.visible and not bird.is_busy() and (best == null
+				or bird.position.distance_to(at) < best.position.distance_to(at)):
+			best = bird
+	return best
+
+
+func _on_plunged(at: Vector3, _bird: FishingGull) -> void:
+	WaterSplash.make(self, at, 1.3, true, _plunge.stream == null)
+	var sea: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
+	if sea != null:
+		sea.splash(at, SeaSplashes.Shape.CROWN, Vector2.UP, 0.8, 1.7)
+	_plunge.global_position = at
+	_plunge.pitch_scale = _random.randf_range(0.94, 1.07)
+	_plunge.play()
+	dived.emit(at)
+
+
+func _on_came_up(bird: FishingGull) -> void:
+	if bird.prize == null:
+		return
+	_holder = bird
+	_chaser = _nearest_idle(bird.position) if _random.randf() < squabbles or may_drop else null
+	if _chaser == null:
+		_holder = null
+		return
+	_chaser.chase(bird)
+	_squabble.reparent(_chaser, false)
+	_squabble.play()
+	var roll: float = _random.randf()
+	_ending = Ending.STOLEN if roll < 0.4 else (Ending.SEA if roll < 0.75 else Ending.KEPT)
+	if may_drop and not _landings.is_empty():
+		_ending = Ending.ASHORE
+		_landing = _landing_for(bird.position)
+		bird.flee_to(_landing + Vector3.UP * 6.5)
+	else:
+		var way: Vector2 = Vector2.from_angle(_random.randf() * TAU) * 15.0
+		bird.flee_to(bird.position + Vector3(way.x, 3.0, way.y))
+
+
+func _landing_for(from: Vector3) -> Vector3:
+	var best: Vector3 = (_landings[0] as Node3D).global_position
+	for node: Node in _landings:
+		var at: Vector3 = (node as Node3D).global_position
+		if at.distance_to(from) < best.distance_to(from):
+			best = at
+	return best
+
+
+func _on_arrived(bird: FishingGull) -> void:
+	bird.give_over()
+	if bird != _holder:
+		return
+	match _ending:
+		Ending.STOLEN:
+			if bird.prize != null and is_instance_valid(_chaser):
+				_chaser.hold(bird.let_go())
+		Ending.SEA:
+			_let_fall(bird, Vector3(bird.position.x, 0.0, bird.position.z))
+		Ending.ASHORE:
+			may_drop = false
+			_let_fall(bird, _landing)
+	if is_instance_valid(_chaser) and _ending != Ending.STOLEN:
+		_chaser.give_over()
+	elif is_instance_valid(_chaser):
+		_chaser.errand = FishingGull.Errand.NONE
+	_holder = null
+
+
+func _let_fall(bird: FishingGull, to: Vector3) -> void:
+	_falling_fish = bird.let_go()
+	if _falling_fish == null:
+		return
+	_falling = Smell.show_food(_falling_fish)
+	_falling.scale = Vector3.ONE * ThiefGull.CARRIED
+	add_child(_falling)
+	_falling.global_position = bird.global_position
+	_falling_to = to
+	var seconds: float = sqrt(2.0 * maxf(bird.position.y - to.y, 0.2) / GRAVITY)
+	_falling_speed = (to - bird.global_position) * Vector3(1, 0, 1) / seconds
+
+
+func _drop_on(delta: float) -> void:
+	if _falling == null:
+		return
+	_falling_speed.y -= GRAVITY * delta
+	_falling.global_position += _falling_speed * delta
+	_falling.rotate_object_local(Vector3.RIGHT, 7.0 * delta)
+	_falling.scale = _falling.scale.move_toward(Vector3.ONE * Smell.SHOWN, 1.6 * delta)
+	if _falling.global_position.y > _falling_to.y:
+		return
+	_falling.queue_free()
+	_falling = null
+	if _ending == Ending.SEA:
+		WaterSplash.make(self, _falling_to, 0.35)
+		return
+	_ashore = Smell.lay(self, _falling_to, _falling_fish)
+	dropped_ashore.emit(_ashore)
+
+
+func _ashore_still() -> bool:
+	return is_instance_valid(_ashore) and not _ashore.is_queued_for_deletion()
+
+
+# One gull comes down for it. It waits for you to keep your distance, but not for ever.
+func _tempt() -> void:
+	if not _ashore_still() or _ashore.age < SHY.waits_seconds:
+		return
+	var bold: bool = _ashore.age > PATIENCE
+	for gull: Gull in _flock:
+		var bird: FishingGull = gull as FishingGull
+		if bird.is_after(_ashore):
+			if bold and bird.appetite == SHY:
+				bird.appetite = _bold()
+			return
+	var thief: FishingGull = _nearest_idle(_ashore.global_position)
+	if thief != null:
+		thief.go_for(_ashore, _bold() if bold else SHY)
+
+
+func _bold() -> Appetite:
+	var taste: Appetite = SHY.duplicate() as Appetite
+	taste.shy_of_you = 0.0
+	return taste
