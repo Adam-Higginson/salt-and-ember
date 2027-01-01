@@ -76,6 +76,44 @@ func test_something_carried_along_keeps_its_shadow() -> void:
 	assert_bool(_shadows.leaves_out(held)).is_false()
 
 
+func test_something_flying_up_to_a_still_camera_gets_its_shadow_back() -> void:
+	var gull: MeshInstance3D = _box(0.5, SmallShadows.reach_of(_camera))
+	# Far more than are measured in one round.
+	for i: int in SmallShadows.MEASURED * SmallShadows.ROUND * 2:
+		_shadows.meet(_box(0.5, 400.0))
+	# One to take them all in, and one to look at them.
+	_go_round()
+	_go_round()
+	assert_bool(_shadows.leaves_out(gull)).is_true()
+	gull.position.z = -SmallShadows.ALWAYS * 0.5
+	_go_round()
+	assert_bool(_shadows.leaves_out(gull)).is_false()
+
+
+func test_a_second_view_of_the_same_world_keeps_the_shadows_it_shows() -> void:
+	var far: float = SmallShadows.reach_of(_camera) * 2.0
+	var shape: MeshInstance3D = _box(0.5, far)
+	var view: SubViewport = SubViewport.new()
+	auto_free(view)
+	var eye: Camera3D = Camera3D.new()
+	view.add_child(eye)
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(view)
+	eye.global_position = shape.position + Vector3.BACK * 3.0
+	_shadows.meet(view)
+	_go_round()
+	assert_bool(_shadows.leaves_out(shape)).is_true()
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_go_round()
+	assert_bool(_shadows.leaves_out(shape)).is_true()
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_shadows._process(0.016)
+	assert_bool(_shadows.leaves_out(shape)).is_false()
+	view.own_world_3d = true
+	_go_round()
+	assert_bool(_shadows.leaves_out(shape)).is_true()
+
+
 func test_a_shape_that_only_casts_a_shadow_is_left_alone_and_a_freed_one_forgotten() -> void:
 	var far: float = SmallShadows.reach_of(_camera) * 2.0
 	var shell: MeshInstance3D = _box(0.5, far)
