@@ -13,7 +13,7 @@ var _model: Node3D = null
 var _carried: float = 0.0
 
 
-func step(delta: float, boat: Vector3, wind: WindModel) -> void:
+func _move(delta: float, boat: Vector3, wind: WindModel) -> void:
 	if prize != null:
 		_carried += delta
 		if _carried > appetite.seconds_for(prize.item):

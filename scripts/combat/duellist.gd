@@ -921,6 +921,12 @@ func _fit_stick(wood: bool) -> void:
 		var branch: PackedScene = preload("res://assets/placeholder/home_props/driftwood.glb")
 		_stick = branch.instantiate() as Node3D
 		_stick.name = "ClemStick"
+		# Raw driftwood imports white. Keep its grain visible in the hand, too.
+		var timber := preload("res://assets/placeholder/materials/weathered_wood.tres").duplicate() as StandardMaterial3D
+		timber.albedo_color = Color("ffdda4")
+		timber.uv1_scale = Vector3(.42, 1.8, 1.8)
+		for part: MeshInstance3D in _stick.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = timber
 		_knife.add_child(_stick)
 		var turn := Basis(Vector3.UP, PI * 0.5).scaled(Vector3(0.55, 0.4, 0.4))
 		var grip := Vector3(0.0, 0.01, -0.16) / 0.35

@@ -66,5 +66,5 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_player):
 		return
 	var at: Vector3 = _player.global_position
-	_bird.step(delta, at, WindModel.shared)
+	_bird.live(delta, at, WindModel.shared)
 	_watch.see(delta, at, _player.get_real_velocity(), at.y < 0.2, at.y < -1.2)

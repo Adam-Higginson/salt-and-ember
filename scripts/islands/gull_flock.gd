@@ -36,6 +36,8 @@ const PAINTED_SPAN: float = 1.45
 var _birds: Array[Node3D] = []
 var _art: Array[PaintedGull] = []
 var _time: float = 0.0
+# Since each painted gull was last posed, in seconds.
+var _unposed: PackedFloat32Array = PackedFloat32Array()
 # For each gull: the middle of its circle (x, height, z), then its radius,
 # its turns per second (negative flies the other way) and where it starts.
 var _middles: PackedVector3Array = PackedVector3Array()
@@ -78,11 +80,23 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_place_gulls()
+	if multimesh != null:
+		_place_gulls()
+		return
 	for index: int in _art.size():
+		var spot: Transform3D = gull_at(index, _time)
+		# Always moved, seen or not, or one left hanging would be there when you turned round.
+		_birds[index].transform = spot.scaled_local(Vector3.ONE / PAINTED_SPAN)
+		var seen: float = InSight.share(self, global_transform * spot.origin, wingspan)
+		if seen <= 0.0:
+			continue
+		_unposed[index] += delta
+		if _unposed[index] < InSight.gap(seen):
+			continue
 		# Mostly gliding, with a burst of beats now and then, each in its own time.
 		var beating: bool = sin(_time * 0.5 + _starts[index] * 3.0) > 0.4
-		_art[index].fly(delta, beating, flock_seed * 7 + index)
+		_art[index].fly(_unposed[index], beating, flock_seed * 7 + index)
+		_unposed[index] = 0.0
 
 
 ## Where gull number [param index] is, and which way it faces, [param time]
@@ -118,6 +132,7 @@ func _paint() -> bool:
 		add_child(bird)
 		_birds.append(bird)
 		_art.append(art)
+		_unposed.append(0.0)
 	return true
 
 

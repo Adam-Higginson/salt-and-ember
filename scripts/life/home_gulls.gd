@@ -106,7 +106,9 @@ static func within_island(at: Vector3) -> bool:
 
 
 func _process(delta: float) -> void:
-	step(delta, _boat_position(), WindModel.shared)
+	var boat_at: Vector3 = _boat_position()
+	for gull: Gull in gulls:
+		gull.live(delta, boat_at, WindModel.shared)
 
 
 ## Fills the flock: [member circlers] gulls on loops round the island, and the

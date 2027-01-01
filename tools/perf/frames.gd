@@ -13,7 +13,11 @@ extends Node
 ##   py tools/quiet/godot.py --show --audio-driver Dummy --path . res://tools/perf/frames.tscn
 ##
 ## Options, after a lone --:
-##   --at <beach|lookout>   where the player stands (beach by default)
+##   --at <place>           where the player stands: beach (by default), lookout, jetty, wood
+##                          or village
+##   --hour <minutes>       the time of day, in minutes since midnight, and the clock stopped there
+##   --compare              only times the wildlife at rest against all of it awake, by turns in
+##                          one run, which a busy machine can't skew as it does two runs
 ##   --steps <n>            the most physics steps a frame may take (the project's by default).
 ##                          1 stops a slow frame from making the next one slower
 ##   --deep <n>             how many levels down to look (3 by default)
@@ -30,6 +34,9 @@ const OPENED: int = 7
 const LISTED: int = 20
 ## How far the player may settle from the spot, in metres, and still be standing on it.
 const STRAYED: float = 4.0
+## Where each place is: the marker in the village's day that the player stands at.
+const PLACES: Dictionary[String, NodePath] = {"jetty": ^"Rest/JettyEnd", "wood": ^"Crickets/Wood",
+	"village": ^"Crickets/Green"}
 const STEPS: PackedStringArray = ["physics scripts", "physics engine", "frame scripts", "put off",
 	"drawing", "between frames"]
 
@@ -108,30 +115,47 @@ func _run() -> void:
 	_world = watch.voyage.world
 	await FrameSettle.wait(get_tree())
 	var hero: Player3D = _world.walk.player
-	if _option("--at", "beach") == "beach":
+	var at: String = _option("--at", "beach")
+	var days: VoyageDays = (watch.voyage as Walk).days
+	var spot: Vector3 = WestBay.SHORE
+	if PLACES.has(at):
+		spot = (days.village.get_node(PLACES[at]) as Node3D).global_position
+		# Some are only for a sound, and lie under the grass.
+		var ground: float = GroundSnap.height_or_sea(GroundSnap.terrain_in(get_tree()), spot.x, spot.z)
+		spot.y = maxf(spot.y, ground) + 0.3
+	if at != "lookout":
 		# Until the twins set off for the beach, the voyage puts anybody who leaves the den back in it.
 		var walk: Walk = watch.voyage as Walk
 		walk.hung = true
 		walk.stage = Walk.Stage.BEACH
 		walk.room.arrange(true, false)
 		walk.shoal.settle(true)
-		hero.global_position = WestBay.SHORE
+		hero.global_position = spot
 		hero.reset_motion()
 		hero.reset_physics_interpolation()
 		hero.camera_rig.look_along(Vector3(0.7, 0.0, 0.7))
+	var hour: String = _option("--hour", "")
+	if not hour.is_empty():
+		days.opening_step = Callable()
+		days.go_to(hour.to_int())
+		days.clock.pause(self)
 	var most: String = _option("--steps", "")
 	if not most.is_empty():
 		Engine.max_physics_steps_per_frame = most.to_int()
 	await _pass(FRAMES)
 	var stood: Vector3 = hero.global_position
-	if _option("--at", "beach") == "beach" and stood.distance_to(WestBay.SHORE) > STRAYED:
-		print("FRAMES the player was moved off the beach, to %s: nothing timed" % stood)
+	if at != "lookout" and stood.distance_to(spot) > STRAYED:
+		print("FRAMES the player was moved off the %s, to %s: nothing timed" % [at, stood])
 		get_tree().quit(1)
 		return
 	print("FRAMES the player is at %s" % stood)
 	var picture: String = _option("--picture", "")
 	if not picture.is_empty():
 		get_viewport().get_texture().get_image().save_png(picture)
+	if OS.get_cmdline_user_args().has("--compare"):
+		await _compare()
+		get_tree().quit(0)
+		return
 	_watch_the_frame()
 	var began: int = Time.get_ticks_usec()
 	await _pass(FRAMES)
@@ -142,6 +166,31 @@ func _run() -> void:
 	await _open_up(watch, _option("--deep", "3").to_int())
 	await _by_kind()
 	get_tree().quit(0)
+
+
+# The same view with the wildlife resting and awake, turn about.
+func _compare() -> void:
+	var frames: Dictionary[bool, PackedFloat64Array] = {true: [], false: []}
+	var scripts: Dictionary[bool, PackedFloat64Array] = {true: [], false: []}
+	_watch_the_frame()
+	for turn: int in 16:
+		var rests: bool = turn % 2 == 0
+		InSight.is_resting_allowed = rests
+		await _pass(6)
+		for i: int in 25:
+			var before: int = _steps.get("frame scripts", 0) + _steps.get("put off", 0)
+			var began: int = Time.get_ticks_usec()
+			await get_tree().process_frame
+			frames[rests].append((Time.get_ticks_usec() - began) / 1000.0)
+			scripts[rests].append((_steps["frame scripts"] + _steps["put off"] - before) / 1000.0)
+	_unwatch_the_frame()
+	InSight.is_resting_allowed = true
+	for rests: bool in [false, true]:
+		frames[rests].sort()
+		scripts[rests].sort()
+		print("FRAMES %s %s: middle frame %.2f ms, scripts and skeletons %.2f ms" % [
+				_option("--at", "beach"), "resting" if rests else "awake",
+				frames[rests][frames[rests].size() / 2], scripts[rests][scripts[rests].size() / 2]])
 
 
 func _option(called: String, otherwise: String) -> String:
