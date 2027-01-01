@@ -14,8 +14,12 @@ const IN_THE_WAY: float = 1.2
 const PATIENCE: float = 2.5
 ## Further up or down than this they're on another floor of the world.
 const TALL: float = 2.4
-## A camera this near the open leaf would see nothing else, so it isn't drawn.
-const LENS: float = 0.9
+## The open leaf fades out between these distances from the camera, or it would be all you saw,
+## and wherever it comes between the camera and the player.
+const LENS: float = 1.1
+const LENS_CLEAR: float = 1.7
+const FADE_SECONDS: float = 0.15
+const CHEST: float = 1.1
 const LEAF_WIDE: float = 0.97
 const LATCH: AudioStream = preload("res://assets/audio/combat/impactWood_light_001.ogg")
 
@@ -30,6 +34,8 @@ var openness: float = 0.0
 ## Whether it's open or opening.
 var is_wanted: bool = false
 
+var _faded: float = 0.0
+var _shown_faded: float = 0.0
 var _still_for: float = 0.0
 var _last_at: Vector3
 
@@ -38,14 +44,18 @@ var _last_at: Vector3
 @onready var _sound: AudioStreamPlayer3D = $Sound
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	var goal: float = 0.0
 	var lens: Camera3D = get_viewport().get_camera_3d()
-	if openness < 0.5 or lens == null:
-		_hinge.visible = true
+	if openness > 0.3 and lens != null:
+		goal = _hides(lens.global_position)
+	_faded = move_toward(_faded, goal, delta / FADE_SECONDS)
+	if is_equal_approx(_faded, _shown_faded):
 		return
-	var from: Vector3 = _hinge.to_local(lens.global_position)
-	from -= Vector3(clampf(from.x, 0.0, LEAF_WIDE), clampf(from.y, 0.0, 2.1), 0.0)
-	_hinge.visible = from.length() > LENS
+	_shown_faded = _faded
+	_hinge.visible = _faded < 0.98
+	for node: Node in _hinge.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).transparency = _faded
 
 
 func _physics_process(delta: float) -> void:
@@ -68,6 +78,22 @@ func _physics_process(delta: float) -> void:
 ## Whether anybody at all could walk through just now without touching it.
 func is_solid() -> bool:
 	return not _shape.disabled
+
+
+# How much the open leaf is in the way of a camera there, 0 to 1.
+func _hides(eye: Vector3) -> float:
+	var from: Vector3 = _hinge.to_local(eye)
+	var nearest: Vector3 = Vector3(clampf(from.x, 0.0, LEAF_WIDE), clampf(from.y, 0.0, TALL), 0.0)
+	var amount: float = 1.0 - smoothstep(LENS, LENS_CLEAR, from.distance_to(nearest))
+	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	if player == null:
+		return amount
+	var to: Vector3 = _hinge.to_local(player.global_position + Vector3.UP * CHEST)
+	if from.z * to.z < 0.0:
+		var across: Vector3 = from.lerp(to, from.z / (from.z - to.z))
+		if across.x > 0.0 and across.x < LEAF_WIDE and across.y < TALL:
+			return 1.0
+	return amount
 
 
 func _is_somebody_at_it(delta: float) -> bool:

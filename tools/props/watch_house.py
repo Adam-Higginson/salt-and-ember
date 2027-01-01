@@ -479,8 +479,9 @@ def walls():
     for x in (-W, W):
         for z in (0, -DEEP):
             obs += corner_stones(x, z, EAVE - .02)
-    obs += arch(DOOR, lambda u, v: Matrix.Translation(g(u, v, -.13)), .5, GREY)
-    obs += arch(WAY, lambda u, v: Matrix.Translation(g(W - .16, v, u)) @ Matrix.Rotation(math.pi / 2, 4, "Z"), .46, GREY)
+    # Proud of the plaster outside, and nearly flush with it indoors.
+    obs += arch(DOOR, lambda u, v: Matrix.Translation(g(u, v, -.118)), .455, GREY)
+    obs += arch(WAY, lambda u, v: Matrix.Translation(g(W - .135, v, u)) @ Matrix.Rotation(math.pi / 2, 4, "Z"), .41, GREY)
     for b in (BIG, SMALL):
         obs += window_stones(b, .03, 1) + reveal(b, lambda u, v, d: (u, v, -d), 1)
         obs += inn.casement(*b, -.24, 2, 2, "Wood", BLUE, .17, .034)
@@ -684,14 +685,14 @@ def inner_door():
     """A bedroom's: five oiled planks on two ledges, hinged at its own nought and shut along X."""
     wide, tall, obs = .87, 2.0, []
     for i in range(5):
-        obs.append(box(wide * i / 5 + .002, wide * (i + 1) / 5 - .002, .012, tall, -.02, .02, "Wood", OCHRE, .006, .002, 9))
+        obs.append(box(wide * i / 5 + .002, wide * (i + 1) / 5 - .002, .012, tall, -.02, .02, "Wood", ["7a5638", "835d3c", "714f33"], .006, .002, 9))
     for y in (.3, 1.68):
-        obs.append(box(.05, wide - .05, y - .065, y + .065, -.045, -.018, "Wood", ["b87f2a"], .006, .002, 4))
+        obs.append(box(.05, wide - .05, y - .065, y + .065, -.045, -.018, "Wood", ["573d28"], .006, .002, 4))
         obs.append(spar((0, y, .025), (wide * .66, y, .025), .01, .05, "Iron", IRON, .004, 0))
         obs.append(cord([(0, y - .05, 0), (0, y + .05, 0)], .014, "Iron", IRON, 8, 0))
         for i in range(3):
             obs.append(turned([(0, -.008), (.011, -.004), (.011, .004), (0, .008)], (.1 + i * .2, y, .032), "Iron", IRON, 7))
-    obs.append(spar((.1, .42, -.032), (wide - .1, 1.56, -.032), .024, .1, "Wood", ["b87f2a"], .006, .002, 5))
+    obs.append(spar((.1, .42, -.032), (wide - .1, 1.56, -.032), .024, .1, "Wood", ["573d28"], .006, .002, 5))
     x = wide - .1
     for s in (-.04, .035):
         obs.append(cord([(x + .045 * math.sin(t), .95 + .045 * math.cos(t), s) for t in [math.tau * k / 14 for k in range(15)]], .009, "Iron", IRON, 7, 0))
@@ -1318,12 +1319,12 @@ def compass():
 
 def mug_and_letter():
     """Bram's mug, and the letter it stands on, still sealed."""
-    obs = [box(-.085, .085, 0, .004, -.055, .055, "Cloth", "efe3c6", .001, .0008, 3, .25), ]
-    obs.append(flat("Seal", [(-.075, .0048, -.05), (0, .0052, .008), (.075, .0048, -.05)], [(0, 1, 2)], "Cloth", "dccba6", 1, .0008))
+    obs = [box(-.125, .125, 0, .004, -.08, .08, "Cloth", "efe3c6", .001, .0008, 3, .25), ]
+    obs.append(flat("Seal", [(-.115, .0048, -.075), (0, .0052, .015), (.115, .0048, -.075)], [(0, 1, 2)], "Cloth", "dccba6", 1, .0008))
     obs[-1].matrix_world = Matrix.Rotation(.25, 4, "Z")
-    obs.append(turned([(0, 0), (.015, 0), (.017, .002), (.012, .004), (0, .0035)], (.045, .004, .035), "Cloth", "a8322a", 14, .1))
+    obs.append(turned([(0, 0), (.015, 0), (.017, .002), (.012, .004), (0, .0035)], (.045, .0055, .03), "Cloth", "a8322a", 14, .1))
     # White enamel, with a broad blue band and a blue lip.
-    r, h, x, z = .05, .118, -.02, -.01
+    r, h, x, z = .05, .118, -.065, -.02
     cup = turned([(0, .001), (r * .93, .001), (r, .012), (r, .04), (r, .041), (r, .08), (r, .081), (r, h - .009), (r, h - .008), (r * 1.05, h), (r * .9, h - .002), (r * .88, .015), (0, .012)], (x, .0045, z), "Glaze", "f3eee2", 28, .005)
     blue, white = Vector(H("2a62a6")), Vector(H("f6f1e6"))
     kit.paint(cup, .06, 30, lambda p, n: tuple(blue if .0452 < p.z < .0848 or p.z > h + .003 else white), 3)
@@ -1941,6 +1942,33 @@ def butt():
 CHALK = "f3efe2"
 
 
+def wall_chart():
+    """The same waters as the table's, hung up between two battens: it lies flat, its top towards -Z."""
+    obs = chart(0, .006, 0, .78, .56, 0)
+    for z in (-.285, .285):
+        obs.append(box(-.42, .42, .0, .026, z - .016, z + .016, "Wood", BROWN, .006, .002, 4))
+        for x in (-.42, .42):
+            obs.append(turned([(0, -.02), (.018, -.016), (.022, 0), (.018, .016), (0, .02)], (x, .013, z), "Wood", BROWN, 10))
+    obs.append(cord([(-.36, .016, -.29), (-.02, .016, -.43), (0, .016, -.437), (.02, .016, -.43), (.36, .016, -.29)], .005, "Cloth", "c9b184", 6, 0))
+    obs.append(turned([(0, 0), (.012, .002), (.012, .03), (0, .034)], (0, 0, -.43), "Iron", IRON, 8))
+    return obs
+
+
+def lifebuoy():
+    """Canvas over cork, its red gone soft with weather, and a grab line round it. It lies flat, and hangs by +Y out."""
+    ring = lambda a, r, y=.055: (r * math.sin(a), y, r * math.cos(a))  # noqa: E731
+    obs = [cord([ring(math.tau * k / 48, .25) for k in range(49)], .064, "Cloth", ["efe3c8", "e6d7b6"], 16, 0)]
+    for q in range(4):
+        mid = math.tau * (q + .5) / 4
+        obs.append(cord([ring(mid + .30 * (k / 8 - .5) * 2, .25) for k in range(9)], .0665, "Cloth", ["a4442f", "99402c"], 16, 0))
+        for side in (-1, 1):
+            e = mid + side * .30
+            obs.append(cord([ring(e - .02, .25), ring(e + .02, .25)], .071, "Cloth", "cbb58b", 16, 0))
+        over = [ring(mid + math.tau / 4 * k / 8, .325 - .012 * abs(math.sin(math.pi * k / 8)), .06) for k in range(9)]
+        obs.append(cord(over, .009, "Cloth", "c9b184", 7, 0))
+    return obs
+
+
 def harbour_slate():
     """The harbour's slate, for the wall by the arch: its back at nought, facing +Z. Boats out and in, in
     fives, and a stick of chalk on the ledge."""
@@ -1981,7 +2009,7 @@ PARTS = {"walls": (walls, .5), "roof": (roof, .3), "room": (room, .5), "deck": (
         "mug_and_letter": (mug_and_letter, .05), "red_book": (red_book, .05), "table": (table, .3), "table_things": (table_things, .08),
         "stool": (inn.stool, .2), "desk": (desk, .3), "chair": (chair, .2), "desk_things": (desk_things, .08), "chart_bucket": (chart_bucket, .1),
         "stove": (stove, .2), "kettle": (kettle, 0), "log_box": (log_box, .12), "rug": (lambda: rug(.95, .62), 0), "door_rug": (lambda: rug(1.5, .8, seed=8), 0),
-        "washing": (washing, 0), "flag": (flag, 0), "garden": (garden, .25), "garden_wall": (garden_wall, .25), "slabs": (slabs, .2), "slate": (harbour_slate, 0), "slate_arch": (slate_arch, 0), "butt": (butt, .15)}
+        "washing": (washing, 0), "flag": (flag, 0), "garden": (garden, .25), "garden_wall": (garden_wall, .25), "slabs": (slabs, .2), "slate": (harbour_slate, 0), "wall_chart": (wall_chart, .04), "lifebuoy": (lifebuoy, .05), "slate_arch": (slate_arch, 0), "butt": (butt, .15)}
 
 
 def main():

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/props/doorway_view.gd" id="doorway_view"]
 [ext_resource type="Shader" path="res://shaders/watch_pane.gdshader" id="r0"]
 [ext_resource type="Shader" path="res://shaders/watch_flag.gdshader" id="r1"]
 [ext_resource type="Shader" path="res://shaders/painted_prop.gdshader" id="paint"]
@@ -55,8 +56,8 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/mug_and_letter.glb" id="r38"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/compass.glb" id="r39"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/bracket.glb" id="r40"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/pinned_map.tscn" id="r41"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/lifebuoy.tscn" id="r42"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/wall_chart.glb" id="r41"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/lifebuoy.glb" id="r42"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_hank.tscn" id="r43"]
 [ext_resource type="Script" path="res://scripts/props/flicker.gd" id="r44"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="r45"]
@@ -819,15 +820,17 @@ script = ExtResource("r4")
 model = ExtResource("slate_arch")
 seen_from = 45
 
-[node name="IslandMap" parent="Look" instance=ExtResource("r41")]
-position = Vector3(-0.915, 1.72, -2.2)
-rotation = Vector3(0, 1.571, 0)
-scale = Vector3(1.9, 1.9, 1.9)
+[node name="WallChart" type="Node3D" parent="Look"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -0.935, 1.66, -2.2)
+script = ExtResource("r4")
+model = ExtResource("r41")
+seen_from = 30
 
-[node name="Lifebuoy" parent="Look" instance=ExtResource("r42")]
-position = Vector3(-0.9, 1.72, -3.45)
-rotation = Vector3(0, 1.571, 0)
-scale = Vector3(0.85, 0.85, 0.85)
+[node name="Lifebuoy" type="Node3D" parent="Look"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -0.935, 1.7, -3.45)
+script = ExtResource("r4")
+model = ExtResource("r42")
+seen_from = 30
 
 [node name="RopeHank" parent="Look" instance=ExtResource("r43")]
 position = Vector3(-3.7, 1.75, -2.5)
@@ -850,7 +853,7 @@ intensity = 0.0
 blend_distance = 0.05
 
 [node name="StoveGlow" type="OmniLight3D" parent="Look"]
-position = Vector3(-0.5, 0.75, -4.25)
+position = Vector3(-0.2, 0.75, -4.1)
 light_color = Color(1, 0.83, 0.58, 1)
 omni_range = 6.0
 omni_attenuation = 1.1
@@ -862,7 +865,7 @@ distance_fade_begin = 34
 distance_fade_shadow = 14.0
 distance_fade_length = 8.0
 script = ExtResource("r44")
-base_energy = 2.0
+base_energy = 1.6
 amount = 0.22
 speed = 5
 
@@ -1116,6 +1119,32 @@ position = Vector3(0, 1, 0)
 volume_db = -14.0
 unit_size = 3.0
 max_distance = 18.0
+
+[node name="FrontView" type="Node3D" parent="."]
+editor_description = "Turns the player's view square to the front door as they go through it, so the camera fits. Its blue arrow lies along the way through."
+position = Vector3(1.1, 0, 0)
+script = ExtResource("doorway_view")
+aside = 1.0
+near = 1.9
+
+[node name="DeckView" type="Node3D" parent="."]
+position = Vector3(4.0, 0, -3.4)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("doorway_view")
+
+[node name="PassageView" type="Node3D" parent="."]
+position = Vector3(-2.7, 0, -0.85)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("doorway_view")
+aside = 0.5
+near = 2.4
+however = true
+
+[node name="BunkView" type="Node3D" parent="."]
+position = Vector3(-2.4, 0, -1.8)
+script = ExtResource("doorway_view")
+aside = 0.5
+near = 1.15
 
 [node name="BunkDoor" parent="." instance=ExtResource("inner_door")]
 position = Vector3(-2.4, 0, -1.41)

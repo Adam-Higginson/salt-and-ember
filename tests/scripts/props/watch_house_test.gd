@@ -97,6 +97,23 @@ func test_the_player_goes_through_to_the_bunks_and_the_cabin() -> void:
 				% [_player.position, stop]).is_true()
 
 
+func test_you_never_lose_sight_of_yourself_going_through_the_house() -> void:
+	var runner: GdUnitSceneRunner = _open_house()
+	_player.position = Vector3(1.1, 0.0, -1.1)
+	await physics_ticks(runner, 5)
+	var rig: CameraRig = _player.camera_rig
+	rig.look_along(Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(40.0)))
+	for stop: Vector3 in [Vector3(-0.5, 0.0, -0.85), Vector3(-2.4, 0.0, -0.85),
+			Vector3(-2.42, 0.0, -2.9), Vector3(-2.4, 0.0, -0.85), Vector3(-4.8, 0.0, -0.88),
+			Vector3(-0.5, 0.0, -0.85)] as Array[Vector3]:
+		assert_bool(await walk_to_3d(runner, _player, stop, 300, 0.3)).is_true()
+		await physics_ticks(runner, 40)
+		var lens: Vector3 = get_viewport().get_camera_3d().global_position
+		var head: Vector3 = _player.global_position + Vector3.UP * rig.height
+		assert_float(lens.distance_to(head)).override_failure_message(
+				"The camera is on top of you at %s" % stop).is_greater(rig.fade_start + 0.1)
+
+
 func test_the_door_is_never_solid_with_somebody_in_it() -> void:
 	var runner: GdUnitSceneRunner = _open_house()
 	await physics_ticks(runner, 3)

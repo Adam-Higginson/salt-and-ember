@@ -22,6 +22,8 @@
 -> watch_early
 ? tully_on_watch and home_watch_sent and watch_odd
 -> watch_quiet
+? tully_on_watch and home_watch_sent
+-> watch_quiet_2
 ? tully_on_watch and not watch_odd
 -> watch_morning_2
 ? tully_on_watch
@@ -64,6 +66,19 @@ tully: I've not liked to ask.
 
 ~ gull_all
 tully: It is. That's a good morning, in this job.
+-> END
+
+~ watch_quiet_2
+tully: I've trimmed the lamp. It didn't need it.
+- (Why did you, then?) -> quiet_lamp
+- (It looks very smart.) -> quiet_smart
+
+~ quiet_lamp
+tully: Well. If they did turn in, you'd want them to see where to put their feet.
+-> END
+
+~ quiet_smart
+tully: Doesn't it? Don't tell Wilf. He'll want to do it every day.
 -> END
 
 ~ watch_quiet
@@ -143,7 +158,7 @@ tully: It is, isn't it? Mind how you go.
 
 # The letter he hasn't opened.
 ~ seal_1
-tully: If you're ever in the house, don't lift my mug off the table, would you? It's keeping my place.
+tully: If you're ever in the house, don't lift the mug by my bed, would you? It's keeping my place.
 - (There's a letter under it.) -> seal_letter
 - (All right.) -> seal_right
 
