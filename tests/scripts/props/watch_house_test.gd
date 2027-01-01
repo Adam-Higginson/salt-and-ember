@@ -7,10 +7,11 @@ const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.ts
 const MARKS: Array[StringName] = [&"Telescope", &"Rail", &"RailNorth", &"SignalLamp", &"Handover",
 	&"Post", &"Desk", &"DeskStand", &"Shelf", &"Hooks", &"Stove", &"Table1", &"Table2", &"Table3",
 	&"BunkSarr", &"BunkBram", &"BunkWilf", &"LieSarr", &"LieBram", &"LieWilf", &"Bench",
-	&"Garden", &"Washing", &"Terrace1", &"Terrace2", &"Doorstep", &"Inside", &"CapPeg"]
+	&"Garden", &"Washing", &"Terrace1", &"Terrace2", &"Doorstep", &"Inside", &"CapPeg",
+	&"CapHook"]
 ## Where somebody sits or lies: the last step is down onto it.
 const SEATS: Array[StringName] = [&"Desk", &"Table1", &"Table2", &"Table3", &"Bench",
-	&"LieSarr", &"LieBram", &"LieWilf"]
+	&"LieSarr", &"LieBram", &"LieWilf", &"BunkSarr", &"BunkBram", &"BunkWilf"]
 ## On the hill, whose ground isn't in this scene.
 const OUT_OF_DOORS: Array[StringName] = [&"Bench", &"Garden", &"Washing", &"Terrace1",
 	&"Terrace2", &"Doorstep"]
@@ -169,13 +170,22 @@ func test_the_flag_is_in_by_night() -> void:
 	assert_bool(_house.are_colours_up()).is_false()
 
 
-func test_a_bunk_shows_whether_it_is_slept_in() -> void:
-	_open_house()
-	_house.set_bunk_taken(&"Sarr", true)
-	assert_bool((_house.get_node(^"Bunks/Sarr/Over") as Node3D).visible).is_true()
-	assert_bool((_house.get_node(^"Bunks/Bram/Over") as Node3D).visible).is_false()
-	_house.set_bunk_taken(&"Sarr", false)
-	assert_bool((_house.get_node(^"Bunks/Sarr/Made") as Node3D).visible).is_true()
+func test_a_blanket_is_drawn_up_over_whoever_sleeps_there() -> void:
+	var runner: GdUnitSceneRunner = _open_house()
+	var blanket: BunkBlanket = BunkBlanket.on(_house.mark(&"LieSarr"))
+	assert_object(blanket).is_not_null()
+	assert_object(BunkBlanket.on(_house.mark(&"LieBram"))).is_not_same(blanket)
+	var who: Crewmate = ISLANDER.instantiate() as Crewmate
+	_world.add_child(who)
+	await physics_ticks(runner, 2)
+	var rest: BedRest = BedRest.lie_down(who, who.get_node(^"Walker") as GroundWalker,
+			who.get_node(^"Animator") as CrewAnimator, _house.mark(&"BunkSarr").global_transform,
+			_house.mark(&"LieSarr"), false)
+	assert_int(blanket.lies).is_equal(BunkBlanket.Lies.TURNED_BACK)
+	await physics_ticks(runner, ceili(BedRest.PLAINLY * 60.0) + 5)
+	assert_int(blanket.lies).is_equal(BunkBlanket.Lies.DRAWN_UP)
+	rest.leave_at_once()
+	assert_int(blanket.lies).is_equal(BunkBlanket.Lies.MADE)
 
 
 # An islander at one of the ways' posts, setting off for another.

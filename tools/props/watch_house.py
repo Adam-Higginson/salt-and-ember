@@ -8,6 +8,7 @@ and field stones are the inn's (needle_and_net.py). GROUND is the island's groun
 it was measured there, so the stone foot, the piers and the garden meet it. Name parts to build only
 those.
 """
+import json
 import math
 import os
 import sys
@@ -937,38 +938,74 @@ def bunk():
     return obs
 
 
-def blanket(over=False):
-    """Navy wool with two pale stripes at the foot, and the sheet turned back over it. With
-    somebody in the bunk it lies over them, from their chest down."""
-    obs = []
-    x0, x1, B = (-.5 if over else -.42), .9, .44
-    n, m = 40, 30
+SLEEPERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "watch_sleepers.json")
+LAID = .468
+# How far up the bed each has it: to the chin, and no further.
+CHIN = {"bram": -.36, "sarr": -.54, "wilf": -.36}
+# Sarr is tall, and lies this much nearer the head (the LieSarr mark).
+UP = {"bram": 0, "sarr": .13, "wilf": 0}
+
+
+def asleep(who):
+    """How high the cloth lies over somebody in bed, at x along the bed and z across it: over what
+    tools/anim/watch_things.gd measured of them, hanging from the high places as wool does."""
+    with open(SLEEPERS) as file:
+        cells = [(x * .05 - UP[who], z * .05, y + .03) for x, z, y in json.load(file)[who] if x * .05 - UP[who] > CHIN[who] - .03]
+    grid, size = {}, .05
+    for i in range(-14, 23):
+        for j in range(-11, 12):
+            x, z = i * size, j * size
+            grid[i, j] = max([LAID] + [y - 1.0 * max(0, math.hypot(x - q, z - w) - .03) for q, w, y in cells if abs(x - q) < .5 and abs(z - w) < .5])
+    for _ in range(2):
+        # Softened, but never down into them.
+        soft = {(i, j): sum(grid.get((i + p, j + q), v) for p in (-1, 0, 1) for q in (-1, 0, 1)) / 9 for (i, j), v in grid.items()}
+        grid = {k: max(v, soft[k]) * .5 + soft[k] * .5 + .004 for k, v in grid.items()}
+
+    def high(x, z):
+        i, j = max(-14, min(21.99, x / size)), max(-11, min(10.99, z / size))
+        a, c = math.floor(i), math.floor(j)
+        p, q = i - a, j - c
+        at = lambda m, n: grid[min(22, a + m), min(11, c + n)]  # noqa: E731
+        return (at(0, 0) * (1 - p) + at(1, 0) * p) * (1 - q) + (at(0, 1) * (1 - p) + at(1, 1) * p) * q
+    return high
+
+
+def blanket(high=None, x0=-.42, turned_back=False, bare=False):
+    """Navy wool with two pale stripes at the foot, and the sheet turned back over it. [high] is how
+    it lies over somebody ([asleep]). Every way of laying it has the same points, so one can move to
+    another: made, turned back to the foot to get in, and drawn up."""
+    x1, B, n, m = .945, .44, 40, 42
 
     def lie(x, s):
         """Where the cloth is [s] across from the middle, measured along itself."""
         edge, drop = B + .005, max(0, abs(s) - B)
         way = 1 if s > 0 else -1
-        y, z = .468, max(-edge, min(edge, s))
-        if over:
-            body = math.exp(-(s / (.29 - .02 * step(-.2, .5, x))) ** 4)
-            tall = (.275 - .05 * step(-.3, .2, x)) * step(.74, .5, x) + .13 * math.exp(-((x - .47) / .1) ** 2)
-            y += tall * body
-            y += .014 * math.sin(x * 9 + s * 11) * (1 - body)
+        z = max(-edge, min(edge, s))
+        u = (x - x0) / (x1 - x0)
+        y = high(x, z) if high else LAID
+        if turned_back:
+            # Gathered in folds over the last of the bed.
+            x = .46 + .46 * u
+            y = LAID + .05 + .035 * math.sin(u * 30) * (1 - u) + .05 * (1 - u)
         y += .007 * noise.noise(Vector((x * 5, s * 5, 3)))
+        if high and not turned_back:
+            y += .006 * math.sin(x * 9 + s * 11)
+        if high and not turned_back:
+            # Tucked in behind the foot of the bed.
+            y = y + (min(y, .47) - y) * step(.905, .945, x)
         if drop:
             z += way * (.014 + .016 * step(0, .2, drop) * (1 + math.sin(x * 13)))
-            y = .455 - drop
-        else:
-            y -= .035 * step(.1, 0, edge - abs(s)) * (1 if not over else .6)
-        return y, z
+            y = (y - .013) - drop / .2 * (y - .013 - .255)
+        elif not high or turned_back:
+            y -= .035 * step(.1, 0, edge - abs(s))
+        return x, y, z
 
     def cloth(a, b, lift, shade, rows):
         v, f = [], []
         for j in range(rows + 1):
-            x = a + (b - a) * j / rows
             for i in range(n + 1):
                 s = (i / n * 2 - 1) * (B + .2)
-                y, z = lie(x, s)
+                x, y, z = lie(a + (b - a) * j / rows, s)
                 out = lift if abs(s) < B else 0
                 v.append(g(x, y + out, z + (0 if abs(s) < B else math.copysign(lift, s))))
         for j in range(rows):
@@ -979,12 +1016,33 @@ def blanket(over=False):
         k = ob.modifiers.new("t", "SOLIDIFY")
         k.thickness, k.offset = .014, 1
         kit.apply(ob)
+        if bare:
+            return ob
         kit.tidy(ob)
         return kit.paint(ob, .12, 13, shade, 5)
     navy, pale = Vector(H(NAVY)), Vector(H("c6cfd8"))
-    obs.append(cloth(x0, x1, .0, lambda p, nrm: tuple(pale if .56 < p.x < .6 or .655 < p.x < .695 else navy), m))
-    obs.append(cloth(x0 - .02, x0 + .2, .013, lambda p, nrm: H("f4ecdd"), 6))
-    return obs
+    return [cloth(x0, x1, .0, lambda p, nrm: tuple(pale if .56 < p.x < .6 or .655 < p.x < .695 else navy), m),
+            cloth(x0 - .02, x0 + .2, .013, lambda p, nrm: H("f4ecdd"), 6)]
+
+
+def sleeping(who):
+    """Somebody's blanket over them, with the other ways it can lie as shape keys: Flat and Back."""
+    def draped():
+        return blanket(asleep(who), CHIN[who])
+    ways = {"Flat": dict(), "Back": dict(high=asleep(who), x0=CHIN[who], turned_back=True)}
+
+    def keys(whole):
+        whole.shape_key_add(name="Basis")
+        for name, how in ways.items():
+            at = [tuple(v.co) for ob in blanket(bare=True, **how) for v in ob.data.vertices]
+            for ob in [o for o in bpy.data.objects if o is not whole]:
+                bpy.data.objects.remove(ob)
+            assert len(at) == len(whole.data.vertices), (name, len(at), len(whole.data.vertices))
+            key = whole.shape_key_add(name=name)
+            for point, co in zip(key.data, at):
+                point.co = co
+    draped.keys = keys
+    return draped
 
 
 def side_table():
@@ -1070,18 +1128,19 @@ def table():
 
 
 def table_things():
-    """On the table, at nought: a jug, apples, two mugs and a chart they argue over."""
-    obs = chart(.16, 0, .12, .46, .32, -.08)
-    obs.append(turned(inn.rounded([(0, 0), (.05, 0), (.06, .01), (.085, .08), (.075, .14), (.045, .18), (.055, .215), (.048, .215), (.038, .18), (0, .17)]), (.02, 0, -.19), "Glaze", "b88a54", 24, .01))
-    obs.append(cord([(.065, .19, -.19), (.125, .17, -.19), (.12, .1, -.19), (.1, .08, -.19)], .009, "Glaze", "a87a48", 7, 4))
-    obs.append(turned([(0, 0), (.05, 0), (.055, .01), (.11, .06), (.115, .075), (.105, .07), (.05, .02), (0, .018)], (-.34, 0, -.03), "Glaze", "dfe6e2", 26))
-    for i, (x, z, y) in enumerate(((-.38, -.05, .05), (-.31, -.06, .05), (-.34, .02, .05), (-.345, -.03, .1))):
-        r = .036
+    """On the table, at nought: a jug, apples, a mug and a chart they argue over. All towards the
+    stove, so there is room for a bowl at each of the three places and for Wilf's writing case."""
+    obs = chart(.06, 0, -.19, .44, .30, -.08)
+    jx, jz = .36, -.27
+    obs.append(turned(inn.rounded([(0, 0), (.05, 0), (.06, .01), (.085, .08), (.075, .14), (.045, .18), (.055, .215), (.048, .215), (.038, .18), (0, .17)]), (jx, 0, jz), "Glaze", "b88a54", 24, .01))
+    obs.append(cord([(jx + .045, .19, jz), (jx + .105, .17, jz), (jx + .1, .1, jz), (jx + .08, .08, jz)], .009, "Glaze", "a87a48", 7, 4))
+    ax, az = -.31, -.26
+    obs.append(turned([(0, 0), (.05, 0), (.055, .01), (.11, .06), (.115, .075), (.105, .07), (.05, .02), (0, .018)], (ax, 0, az), "Glaze", "dfe6e2", 26))
+    for i, (x, z, y) in enumerate(((-.04, -.02, .05), (.03, -.03, .05), (0, .05, .05), (-.005, 0, .1))):
+        r, x, z = .036, x + ax, z + az
         obs.append(turned([(0, .006), (r * .6, -r * .0), (r, r * .8), (r * .8, r * 1.5), (r * .3, r * 1.72), (0, r * 1.5)], (x, y, z), "Glaze", ["b3302a", "c43d2e", "a82a2a"], 14))
         obs.append(cord([(x, y + .05, z), (x + .006, y + .072, z)], .002, "Wood", "4a3020", 4, 0))
-    obs += inn.mug(-.16, 0, .16, 2.2, ("8f9499", "6c7278"))
-    obs.append(turned([(0, 0), (.03, 0), (.045, .03), (.043, .04), (.036, .036), (0, .01)], (.27, 0, -.2), "Glaze", "b88a54", 18))
-    return obs
+    return obs + inn.mug(-.13, .003, -.10, 2.2, ("8f9499", "6c7278"))
 
 
 COAST = [[(-.4, .1), (-.3, .25), (-.16, .2), (-.1, .32), (.04, .26), (.02, .1), (-.12, .0), (-.2, -.08), (-.34, -.06), (-.4, .1)],
@@ -1652,8 +1711,8 @@ def butt():
 
 
 PARTS = {"walls": (walls, .5), "roof": (roof, .3), "room": (room, .5), "deck": (deck, .4), "glass": (glass, 0), "door": (door, 0),
-        "fittings": (fittings, .2), "coats": (coats, .15), "boots": (boots, .1), "bunk": (bunk, .25), "blanket": (blanket, 0),
-        "blanket_over": (lambda: blanket(True), 0), "side_table": (side_table, .2), "lantern": (lantern, 0), "bracket": (bracket, 0), "compass": (compass, 0),
+        "fittings": (fittings, .2), "coats": (coats, .15), "boots": (boots, .1), "bunk": (bunk, .25), 
+        **{"blanket_" + who: (sleeping(who), 0) for who in ("sarr", "bram", "wilf")}, "side_table": (side_table, .2), "lantern": (lantern, 0), "bracket": (bracket, 0), "compass": (compass, 0),
         "mug_and_letter": (mug_and_letter, .05), "red_book": (red_book, .05), "table": (table, .3), "table_things": (table_things, .08),
         "stool": (inn.stool, .2), "desk": (desk, .3), "chair": (chair, .2), "desk_things": (desk_things, .08), "chart_bucket": (chart_bucket, .1),
         "stove": (stove, .2), "kettle": (kettle, 0), "log_box": (log_box, .12), "rug": (lambda: rug(.95, .62), 0), "door_rug": (lambda: rug(1.5, .8, seed=8), 0),
@@ -1673,6 +1732,8 @@ def main():
         whole = kit.joined(part.title().replace("_", ""), build())
         if corners:
             kit.shade_corners(corners, .65, 12)
+        if hasattr(build, "keys"):
+            build.keys(whole)
         kit.save(os.path.join(OUT, part + ".glb"))
         whole.data.calc_loop_triangles()
         print("BUILT", part, len(whole.data.vertices), "corners", len(whole.data.loop_triangles), "triangles", flush=True)

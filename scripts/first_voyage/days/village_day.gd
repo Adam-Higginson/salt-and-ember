@@ -377,11 +377,11 @@ func _set_on_the_ground(block: DayBlock) -> void:
 			spot.global_position.y = ground
 
 
-# People chat only at a stop marked for it, so standing in company is a round of one. So are
-# sitting down and going to bed, which they walk up to on their feet.
+# People chat only at a stop marked for it, so standing in company is a round of one. So is a job
+# of work, sitting down or going to bed: they walk up to it on their feet, and begin when there.
 func _give_company(block: DayBlock, house: Node3D) -> void:
-	var seat: bool = block.clip in CrewAnimator.SEATED
-	if not (block.company or seat or not block.lies_on.is_empty()) or block.stops_here():
+	if not (block.company or block.clip != &"" or not block.lies_on.is_empty()) \
+			or block.stops_here() or block.indoors or not block.round_path.is_empty():
 		return
 	var stop: IslanderStop = IslanderStop.new()
 	stop.name = "Company"
@@ -498,8 +498,8 @@ func _belongs(who: Resident, block: DayBlock) -> void:
 	who.spot = null
 	who.routine.go_round_again()
 	who.routine.move_home(_post(who, block))
-	# A seat is taken at the stop, so that they get there on their feet.
-	var stands: bool = block.clip == &"" or block.indoors or block.clip in CrewAnimator.SEATED
+	# A job is done at the stop, so that they're only walking until they get there.
+	var stands: bool = block.clip == &"" or block.indoors or block.has_node(^"Company")
 	who.routine.home_animation = who.idle if stands else block.clip
 	who.routine.errand = null
 	# A round, even an empty one, is what puts them on the footpaths.
@@ -561,7 +561,7 @@ func _stand(who: Resident, block: DayBlock) -> void:
 	who.routine.start_over(true)
 	_put_on_their_place(who)
 	var seat: IslanderStop = block.get_node_or_null(^"Company") as IslanderStop
-	if seat != null and (seat.bed != null or block.clip in CrewAnimator.SEATED):
+	if seat != null and (seat.bed != null or block.clip != &""):
 		who.routine.start_at(seat)
 
 

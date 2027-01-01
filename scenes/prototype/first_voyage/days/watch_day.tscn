@@ -30,24 +30,30 @@ house = "Island/WatchHouse"
 
 [node name="Breakfast" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "05:30"
+from = "05:22"
 what = "has breakfast"
 clip = &"Sitting_Eat"
 mark = "Table1"
 
 [node name="Letters" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "05:50"
+from = "05:42"
 what = "reads the Admiralty letters again"
 clip = &"Read_Letter"
 mark = "Table1"
 
+[node name="TakesCap" type="Marker3D" parent="Sarr"]
+script = ExtResource("7_block")
+from = "05:56"
+what = "takes the cap down to go out"
+clip = &"Cap_Take"
+mark = "CapHook"
+
 [node name="GreatChain" type="Marker3D" parent="Sarr"]
 transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -6.7, 40.0, 66.0)
 script = ExtResource("7_block")
-from = "06:05"
+from = "06:12"
 what = "goes up to look at the great chain"
-clip = &"Check_Compass"
 
 [node name="Entries" type="Marker3D" parent="Sarr"]
 transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 13.35, 1.62, 14.1)
@@ -64,7 +70,6 @@ seconds = Vector2(14, 22)
 [node name="Hearth" type="Marker3D" parent="Sarr/Entries"]
 transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 5.050, 0, -1.200)
 script = ExtResource("8_stop")
-animation = &"Warm_Hands"
 seconds = Vector2(14, 20)
 
 [node name="Bar" type="Marker3D" parent="Sarr/Entries"]
@@ -74,7 +79,7 @@ seconds = Vector2(20, 30)
 
 [node name="Home" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "10:35"
+from = "10:30"
 what = "comes home, and looks the house over"
 mark = "Garden"
 
@@ -91,8 +96,14 @@ seconds = Vector2(12, 18)
 [node name="Doorstep" type="Marker3D" parent="Sarr/Home"]
 script = ExtResource("8_stop")
 mark = "Doorstep"
-animation = &"Check_Compass"
 seconds = Vector2(8, 12)
+
+[node name="HangsCap" type="Marker3D" parent="Sarr"]
+script = ExtResource("7_block")
+from = "11:28"
+what = "hangs the cap up"
+clip = &"Cap_Hang"
+mark = "CapHook"
 
 [node name="Watch" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
@@ -105,7 +116,7 @@ post = true
 [node name="Telescope" type="Marker3D" parent="Sarr/Watch"]
 script = ExtResource("8_stop")
 mark = "Telescope"
-animation = &"Spyglass"
+animation = &"Telescope"
 seconds = Vector2(14, 20)
 
 [node name="Ledger" type="Marker3D" parent="Sarr/Watch"]
@@ -191,7 +202,7 @@ post = true
 [node name="Telescope" type="Marker3D" parent="Bram/Watch"]
 script = ExtResource("8_stop")
 mark = "Telescope"
-animation = &"Spyglass"
+animation = &"Telescope"
 seconds = Vector2(18, 26)
 
 [node name="Rail" type="Marker3D" parent="Bram/Watch"]
@@ -383,7 +394,7 @@ seconds = Vector2(16, 24)
 [node name="Telescope" type="Marker3D" parent="Wilf/Watch"]
 script = ExtResource("8_stop")
 mark = "Telescope"
-animation = &"Spyglass"
+animation = &"Telescope"
 seconds = Vector2(16, 24)
 
 [node name="Warm" type="Marker3D" parent="Wilf/Watch"]
@@ -414,7 +425,8 @@ seconds = Vector2(20, 30)
 when = &"watch_hour < 5"
 
 [node name="NetStool" parent="." instance=ExtResource("9_stool")]
-transform = Transform3D(0.6306, 0, -0.7761, 0, 1, 0, 0.7761, 0, 0.6306, 38.0, 1.6, 16.3)
+editor_description = "What Bram mends nets on: 26 cm behind their mark, and as high as the clip sits."
+transform = Transform3D(0.6306, 0, -0.7761, 0, 1.643, 0, 0.7761, 0, 0.6306, 37.798, 1.6, 16.464)
 
 [node name="Meetings" type="Node3D" parent="."]
 editor_description = "What the garrison shares with each other and with the island. Each one happens when the clock has its two people near each other."
@@ -425,7 +437,7 @@ script = ExtResource("5_meeting")
 one = &"Sarr"
 other = &"Nell"
 from = "09:00"
-until = "10:35"
+until = "10:30"
 near = 3.2
 moments = Array[StringName]([&"entries", &"entries_mended"])
 seconds = 9.0

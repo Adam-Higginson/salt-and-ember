@@ -27,12 +27,12 @@ const WHO: Array[StringName] = [&"Sarr", &"Bram", &"Wilf"]
 ## somewhere they stay.
 const DUTIES: Dictionary[Beat, Dictionary] = {
 	Beat.BEFORE: {
-		&"Sarr": [[&"Rail", &"Rail_Lean"], [&"Telescope", &"Spyglass"], [&"SignalLamp", &"Lamp_Oil"]],
+		&"Sarr": [[&"Rail", &"Rail_Lean"], [&"Telescope", &"Telescope"], [&"SignalLamp", &"Lamp_Oil"]],
 		&"Bram": [[&"Terrace1", &"Flag_Signal"]],
 		&"Wilf": [[&"Terrace2", &"Flag_Signal"]],
 	},
 	Beat.SAILS: {
-		&"Sarr": [[&"Telescope", &"Spyglass"]],
+		&"Sarr": [[&"Telescope", &"Telescope"]],
 		&"Bram": [[&"Bench", &"Sitting_Idle"]],
 		&"Wilf": [[&"RailNorth", &"Rail_Lean"], [&"Shelf", &""]],
 	},
@@ -49,7 +49,7 @@ const DUTIES: Dictionary[Beat, Dictionary] = {
 	Beat.BEDTIME: {
 		&"Sarr": [[&"Desk", &"Write"]],
 		&"Bram": [[&"BunkBram", &"Sleep"]],
-		&"Wilf": [[&"RailNorth", &"Rail_Lean"], [&"Telescope", &"Spyglass"], [&"Stove", &"Warm_Hands"]],
+		&"Wilf": [[&"RailNorth", &"Rail_Lean"], [&"Telescope", &"Telescope"], [&"Stove", &"Warm_Hands"]],
 	},
 }
 ## The flags that can change which part it is.

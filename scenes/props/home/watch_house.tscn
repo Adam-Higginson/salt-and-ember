@@ -32,8 +32,10 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/door_rug.glb" id="r29"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/boots.glb" id="r30"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/bunk.glb" id="r31"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/blanket.glb" id="r32"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/blanket_over.glb" id="r33"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/blanket_sarr.glb" id="blanket_sarr"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/blanket_bram.glb" id="blanket_bram"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/blanket_wilf.glb" id="blanket_wilf"]
+[ext_resource type="Script" path="res://scripts/props/bunk_blanket.gd" id="bunk_blanket"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/rug.glb" id="r34"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/side_table.glb" id="r35"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/lantern.glb" id="r36"]
@@ -391,21 +393,21 @@ seen_from = 22
 casts_shadow = false
 
 [node name="Stool1" type="Node3D" parent="Look"]
-position = Vector3(-0.5, 0, -2.7)
+position = Vector3(-0.67, 0, -2.7)
 rotation = Vector3(0, 0.2, 0)
 script = ExtResource("r4")
 model = ExtResource("r21")
 seen_from = 28
 
 [node name="Stool2" type="Node3D" parent="Look"]
-position = Vector3(1.2, 0, -2.7)
+position = Vector3(1.37, 0, -2.7)
 rotation = Vector3(0, 1.1, 0)
 script = ExtResource("r4")
 model = ExtResource("r21")
 seen_from = 28
 
 [node name="Stool3" type="Node3D" parent="Look"]
-position = Vector3(0.35, 0, -1.95)
+position = Vector3(0.35, 0, -1.9)
 rotation = Vector3(0, 2.3, 0)
 script = ExtResource("r4")
 model = ExtResource("r21")
@@ -418,14 +420,14 @@ model = ExtResource("r22")
 seen_from = 30
 
 [node name="DeskThings" type="Node3D" parent="Look"]
-position = Vector3(2.45, 0.762, -5.08)
+position = Vector3(2.45, 0.762, -5)
 script = ExtResource("r4")
 model = ExtResource("r23")
 seen_from = 25
 casts_shadow = false
 
 [node name="Chair" type="Node3D" parent="Look"]
-position = Vector3(2.35, 0, -4.4)
+position = Vector3(2.35, 0, -4.34)
 script = ExtResource("r4")
 model = ExtResource("r24")
 seen_from = 30
@@ -443,8 +445,15 @@ script = ExtResource("r4")
 model = ExtResource("r26")
 seen_from = 35
 
+[node name="Pot" type="Node3D" parent="Look"]
+position = Vector3(-0.43, 0.81, -4.82)
+script = ExtResource("r45")
+path = "res://assets/third_party/tripo/fireside_iron_pot/fireside_iron_pot.glb"
+fit_size = Vector3(0.34, 0.16, 0.34)
+editor_description = "What the stew is made in. Whoever stirs it stands at the Stove mark, and the ladle goes in here."
+
 [node name="Kettle" type="Node3D" parent="Look"]
-position = Vector3(-0.5, 0.8, -4.9)
+position = Vector3(-0.68, 0.8, -5.02)
 script = ExtResource("r4")
 model = ExtResource("r27")
 seen_from = 25
@@ -486,7 +495,7 @@ seen_from = 22
 casts_shadow = false
 
 [node name="Bunks" type="Node3D" parent="."]
-editor_description = "Each bunk has its blanket twice: laid flat, and over somebody. set_bunk_taken shows one or the other."
+editor_description = "Each blanket was measured over its own sleeper. It turns back and draws up by itself when they go to bed."
 
 [node name="Wilf" type="Node3D" parent="Bunks"]
 position = Vector3(-2.7, 0, -4.9)
@@ -496,17 +505,11 @@ script = ExtResource("r4")
 model = ExtResource("r31")
 seen_from = 30
 
-[node name="Made" type="Node3D" parent="Bunks/Wilf"]
-script = ExtResource("r4")
-model = ExtResource("r32")
-seen_from = 30
-casts_shadow = false
-
-[node name="Over" type="Node3D" parent="Bunks/Wilf"]
-script = ExtResource("r4")
-model = ExtResource("r33")
-seen_from = 30
-visible = false
+[node name="Blanket" type="Node3D" parent="Bunks/Wilf" node_paths=PackedStringArray("mattress")]
+script = ExtResource("bunk_blanket")
+mattress = NodePath("../../../Marks/LieWilf")
+model = ExtResource("blanket_wilf")
+seen_from = 30.0
 casts_shadow = false
 
 [node name="Rug" type="Node3D" parent="Bunks/Wilf"]
@@ -549,17 +552,11 @@ script = ExtResource("r4")
 model = ExtResource("r31")
 seen_from = 30
 
-[node name="Made" type="Node3D" parent="Bunks/Bram"]
-script = ExtResource("r4")
-model = ExtResource("r32")
-seen_from = 30
-casts_shadow = false
-
-[node name="Over" type="Node3D" parent="Bunks/Bram"]
-script = ExtResource("r4")
-model = ExtResource("r33")
-seen_from = 30
-visible = false
+[node name="Blanket" type="Node3D" parent="Bunks/Bram" node_paths=PackedStringArray("mattress")]
+script = ExtResource("bunk_blanket")
+mattress = NodePath("../../../Marks/LieBram")
+model = ExtResource("blanket_bram")
+seen_from = 30.0
 casts_shadow = false
 
 [node name="Rug" type="Node3D" parent="Bunks/Bram"]
@@ -602,17 +599,11 @@ script = ExtResource("r4")
 model = ExtResource("r31")
 seen_from = 30
 
-[node name="Made" type="Node3D" parent="Bunks/Sarr"]
-script = ExtResource("r4")
-model = ExtResource("r32")
-seen_from = 30
-casts_shadow = false
-
-[node name="Over" type="Node3D" parent="Bunks/Sarr"]
-script = ExtResource("r4")
-model = ExtResource("r33")
-seen_from = 30
-visible = false
+[node name="Blanket" type="Node3D" parent="Bunks/Sarr" node_paths=PackedStringArray("mattress")]
+script = ExtResource("bunk_blanket")
+mattress = NodePath("../../../Marks/LieSarr")
+model = ExtResource("blanket_sarr")
+seen_from = 30.0
 casts_shadow = false
 
 [node name="Rug" type="Node3D" parent="Bunks/Sarr"]
@@ -1001,7 +992,7 @@ position = Vector3(-1.25, 0.225, -5.115)
 shape = SubResource("box_0p5_0p45_0p47")
 
 [node name="Chair" type="CollisionShape3D" parent="Solid"]
-position = Vector3(2.35, 0.25, -4.4)
+position = Vector3(2.35, 0.25, -4.34)
 shape = SubResource("box_0p44_0p5_0p4")
 
 [node name="ChartBucket" type="CollisionShape3D" parent="Solid"]
@@ -1033,15 +1024,15 @@ position = Vector3(-3.5, 0.25, -1.05)
 shape = SubResource("box_0p44_0p5_0p4")
 
 [node name="Stool1" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-0.5, 0.23, -2.7)
+position = Vector3(-0.67, 0.23, -2.7)
 shape = SubResource("stool")
 
 [node name="Stool2" type="CollisionShape3D" parent="Solid"]
-position = Vector3(1.2, 0.23, -2.7)
+position = Vector3(1.37, 0.23, -2.7)
 shape = SubResource("stool")
 
 [node name="Stool3" type="CollisionShape3D" parent="Solid"]
-position = Vector3(0.35, 0.23, -1.95)
+position = Vector3(0.35, 0.23, -1.9)
 shape = SubResource("stool")
 
 [node name="RailEast" type="CollisionShape3D" parent="Solid"]
@@ -1222,7 +1213,7 @@ max_distance = 24.0
 [node name="Marks" type="Node3D" parent="."]
 
 [node name="Telescope" type="Marker3D" parent="Marks"]
-position = Vector3(5.902, 0, -3.248)
+position = Vector3(5.583, 0, -3.225)
 rotation = Vector3(0, -1.499, 0)
 
 [node name="SignalLamp" type="Marker3D" parent="Marks"]
@@ -1262,7 +1253,7 @@ position = Vector3(4.85, 0, -2.95)
 rotation = Vector3(0, -0.5764, 0)
 
 [node name="Desk" type="Marker3D" parent="Marks"]
-position = Vector3(2.35, 0, -4.4)
+position = Vector3(2.35, 0, -4.6)
 rotation = Vector3(0, 0, 0)
 
 [node name="DeskStand" type="Marker3D" parent="Marks"]
@@ -1273,6 +1264,11 @@ rotation = Vector3(0, 0, 0)
 position = Vector3(0.85, 0, -4.75)
 rotation = Vector3(0, 0, 0)
 
+[node name="CapHook" type="Marker3D" parent="Marks"]
+position = Vector3(1.96, 0, -0.925)
+rotation = Vector3(0, 3.142, 0)
+editor_description = "Where Sarr stands to hang the cap on its peg, or take it down."
+
 [node name="Hooks" type="Marker3D" parent="Marks"]
 position = Vector3(3.05, 0, -1.6)
 rotation = Vector3(0, -1.571, 0)
@@ -1282,43 +1278,43 @@ position = Vector3(-0.5, 0, -4.12)
 rotation = Vector3(0, 0, 0)
 
 [node name="Table1" type="Marker3D" parent="Marks"]
-position = Vector3(-0.5, 0, -2.7)
+position = Vector3(-0.41, 0, -2.7)
 rotation = Vector3(0, -1.571, 0)
 
 [node name="Table2" type="Marker3D" parent="Marks"]
-position = Vector3(1.2, 0, -2.7)
+position = Vector3(1.11, 0, -2.7)
 rotation = Vector3(0, 1.571, 0)
 
 [node name="Table3" type="Marker3D" parent="Marks"]
-position = Vector3(0.35, 0, -1.95)
+position = Vector3(0.35, 0, -2.16)
 rotation = Vector3(0, 0, 0)
 
 [node name="BunkWilf" type="Marker3D" parent="Marks"]
-position = Vector3(-1.3, 0, -4.9)
-rotation = Vector3(0, -1.571, 0)
+position = Vector3(-2.7, 0, -4.2)
+rotation = Vector3(0, 3.142, 0)
 
 [node name="LieWilf" type="Marker3D" parent="Marks"]
 position = Vector3(-2.7, 0.46, -4.9)
 rotation = Vector3(0, -1.571, 0)
 
 [node name="BunkBram" type="Marker3D" parent="Marks"]
-position = Vector3(-1.3, 0, -3.37)
-rotation = Vector3(0, -1.571, 0)
+position = Vector3(-2.7, 0, -2.67)
+rotation = Vector3(0, 3.142, 0)
 
 [node name="LieBram" type="Marker3D" parent="Marks"]
 position = Vector3(-2.7, 0.46, -3.37)
 rotation = Vector3(0, -1.571, 0)
 
 [node name="BunkSarr" type="Marker3D" parent="Marks"]
-position = Vector3(-1.3, 0, -1.82)
-rotation = Vector3(0, -1.571, 0)
+position = Vector3(-2.83, 0, -1.12)
+rotation = Vector3(0, 3.142, 0)
 
 [node name="LieSarr" type="Marker3D" parent="Marks"]
-position = Vector3(-2.7, 0.46, -1.82)
+position = Vector3(-2.83, 0.46, -1.82)
 rotation = Vector3(0, -1.571, 0)
 
 [node name="Bench" type="Marker3D" parent="Marks"]
-position = Vector3(2.62, -0.5226, 0.42)
+position = Vector3(2.62, -0.5226, 0.68)
 rotation = Vector3(0, 3.142, 0)
 
 [node name="Garden" type="Marker3D" parent="Marks"]
@@ -1412,22 +1408,32 @@ links = Array[StringName]([&"Sill", &"South"])
 [node name="South" type="Marker3D" parent="Ways"]
 position = Vector3(-0.75, 0, -1.1)
 script = ExtResource("r55")
-links = Array[StringName]([&"AisleSouth"])
+links = Array[StringName]([&"AisleSouth", &"GapSarr"])
 
 [node name="AisleSouth" type="Marker3D" parent="Ways"]
 position = Vector3(-1.2, 0, -1.75)
 script = ExtResource("r55")
-links = Array[StringName]([&"AisleMid"])
+links = Array[StringName]([&"AisleMid", &"GapSarr"])
 
 [node name="AisleMid" type="Marker3D" parent="Ways"]
 position = Vector3(-1.2, 0, -3.3)
 script = ExtResource("r55")
-links = Array[StringName]([&"AisleNorth"])
+links = Array[StringName]([&"AisleNorth", &"GapBram"])
 
 [node name="AisleNorth" type="Marker3D" parent="Ways"]
 position = Vector3(-1.2, 0, -4.1)
 script = ExtResource("r55")
 links = Array[StringName]([&"ByStove"])
+
+[node name="GapSarr" type="Marker3D" parent="Ways"]
+position = Vector3(-1.4, 0, -1.1)
+script = ExtResource("r55")
+links = Array[StringName]([])
+
+[node name="GapBram" type="Marker3D" parent="Ways"]
+position = Vector3(-1.4, 0, -2.62)
+script = ExtResource("r55")
+links = Array[StringName]([&"AisleSouth"])
 
 [node name="ByStove" type="Marker3D" parent="Ways"]
 position = Vector3(-0.3, 0, -3.85)

@@ -139,16 +139,6 @@ func are_colours_up() -> bool:
 	return not BEDTIME.any(Game.dialogue.is_set)
 
 
-## Draws the blankets of [param who]'s bunk over somebody in it, or lays them flat.
-func set_bunk_taken(who: StringName, taken: bool) -> void:
-	var bunk: Node3D = get_node_or_null("Bunks/%s" % who) as Node3D
-	if bunk == null:
-		push_error("WatchHouse: there's no bunk for %s" % who)
-		return
-	(bunk.get_node(^"Made") as Node3D).visible = not taken
-	(bunk.get_node(^"Over") as Node3D).visible = taken
-
-
 ## What the lamp does for [param pattern], in turn: (1 lit or 0 dark, for how many seconds).
 static func beats_of(pattern: String) -> Array[Vector2]:
 	var beats: Array[Vector2] = []

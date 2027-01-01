@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cqertgxvy28w6"
-path="res://.godot/imported/blanket.glb-928b3aa6511dc1f651e083c5e7a0601b.scn"
+uid="uid://bw2idjhuq3qq3"
+path="res://.godot/imported/blanket_bram.glb-1d4ee43c1fe19fdb313758db5df81983.scn"
 
 [deps]
 
-source_file="res://assets/placeholder/watch_house/blanket.glb"
-dest_files=["res://.godot/imported/blanket.glb-928b3aa6511dc1f651e083c5e7a0601b.scn"]
+source_file="res://assets/placeholder/watch_house/blanket_bram.glb"
+dest_files=["res://.godot/imported/blanket_bram.glb-1d4ee43c1fe19fdb313758db5df81983.scn"]
 
 [params]
 

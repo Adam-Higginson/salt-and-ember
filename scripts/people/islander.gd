@@ -73,8 +73,10 @@ const TOUCHES: float = 0.72
 const INSTEAD: Dictionary[StringName, StringName] = {
 	&"Sitting_Eat": &"Sitting_Idle", &"Sitting_Drink": &"Sitting_Idle", &"Write": &"Sitting_Idle",
 	&"Read_Letter": &"Sitting_Idle", &"Mend_Net_Seated": &"Sitting_Idle",
-	&"Spyglass": &"", &"Rail_Lean": &"", &"Lamp_Signal": &"", &"Lamp_Oil": &"", &"Stir_Pot": &"",
-	&"Warm_Hands": &"", &"Flag_Signal": &"", &"Carry_Crate": &"", &"Check_Compass": &"",
+	&"Spyglass": &"", &"Telescope": &"", &"Rail_Lean": &"",
+	&"Lamp_Signal": &"", &"Lamp_Oil": &"", &"Stir_Pot": &"",
+	&"Warm_Hands": &"", &"Flag_Signal": &"", &"Carry_Crate": &"", &"Check_Compass": &"", &"Cap_Take": &"", &"Cap_Hang": &"",
+	&"Sleep": &"",
 }
 
 ## The person this is the routine of: the parent, found if unset.

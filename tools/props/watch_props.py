@@ -210,12 +210,33 @@ def crate():
             tint(obs[-1], "7c5834", .18)
     obs.append(kit.block("Floor", (wide - .03, deep - .02, .014), M["WoodPale"], (0, 0, -high / 2 + .007), .004))
     tint(obs[-1], "8f683e", .18)
+    for k in (-1, 1):
+        # It stands on these, so there is room for a hand under it on either side.
+        obs.append(kit.block("Runner", (.030, deep - .02, .055), M["WoodPale"], (k * .105, 0, -high / 2 - .0275), .004, .002, 1, 70 + k))
+        tint(obs[-1], "7c5834", .18)
     lid = kit.block("Lid", (wide - .05, deep - .03, .014), M["WoodPale"], (0, 0, high / 2 - .03), .004, .002, 2, 9)
     tint(lid, "b58a58", .2)
     return [*obs, lid]
 
 
-PARTS = {f.__name__: f for f in (spyglass, quill, letter, spoon, flag, rag, mug, stew, lap_net, crate)}
+def writing():
+    """What Wilf writes home on: a flat writing case with a sheet on it and an ink bottle beside.
+    Nought is where he sits, on a table top, with the page where the clip has his pen."""
+    top, far = .038, .25
+    obs = [kit.block("Case", (.34, .25, top - .006), M["WoodPale"], (.0, far, (top - .006) / 2), .006, .002, 2, 3),
+            kit.block("Blotter", (.30, .21, .004), M["Cloth"], (.0, far, top - .005), .002, .001, 1, 4)]
+    tint(obs[0], "6d4429", .2)
+    tint(obs[1], "41586b", .1)
+    rows = [[((u - .5) * .165 + .02, top + .0015 + .002 * v * u, -far + (v - .5) * .2) for u in (0, .25, .5, .75, 1)] for v in (0, .25, .5, .75, 1)]
+    obs.append(leaf_of(rows, "Cloth", "f2e6c9", .0011))
+    for k in range(4):
+        end = .078 if k % 3 else .03
+        obs.append(cord([(-.045 + (end + .045) * i / 9, top + .0045, -far - .078 + .018 * k + .0014 * math.sin(i * 2.6 + k)) for i in range(10)], .0011, "Iron", INK, 4, 0))
+    obs.append(turned([(0, 0), (.026, 0), (.030, .006), (.030, .030), (.016, .039), (.018, .048), (.012, .048), (0, .034)], (.20, 0, -.47), "Glass", "27323f", 18))
+    return obs
+
+
+PARTS = {f.__name__: f for f in (writing, spyglass, quill, letter, spoon, flag, rag, mug, stew, lap_net, crate)}
 
 
 def main():

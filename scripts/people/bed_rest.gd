@@ -32,6 +32,8 @@ var _bed: Transform3D
 var _wakes_to: StringName
 var _seconds: float = PLAINLY
 var _gone: float = 0.0
+## The blanket on it, if it's one that moves.
+var _blanket: BunkBlanket
 
 
 ## Puts [param who] to bed on [param mattress] (its -Z towards the feet), having stood beside it at
@@ -45,6 +47,7 @@ static func lie_down(who: Crewmate, walker: GroundWalker, animator: CrewAnimator
 	rest._animator = animator
 	rest._beside = _level(beside)
 	rest._bed = _level(mattress.global_transform)
+	rest._blanket = BunkBlanket.on(mattress)
 	who.add_child(rest)
 	walker.follow_ground = false
 	who.keeps_seat = true
@@ -55,6 +58,7 @@ static func lie_down(who: Crewmate, walker: GroundWalker, animator: CrewAnimator
 		animator.skip_getting_down()
 		who.snap_turn()
 		rest._sleep()
+		rest._cover(BunkBlanket.Lies.DRAWN_UP, true)
 		who.reset_physics_interpolation()
 	else:
 		rest._begin(Part.GETTING_IN, GET_IN)
@@ -104,6 +108,8 @@ func leave_at_once() -> void:
 	if part != Part.GETTING_UP:
 		_animator.start_standing(&"Idle")
 		_animator.set_idle(&"Idle")
+	_cover(BunkBlanket.Lies.MADE)
+	_shut_eyes(false)
 	got_up.emit()
 	queue_free()
 
@@ -111,6 +117,8 @@ func leave_at_once() -> void:
 func _begin(what: Part, clip: StringName) -> void:
 	part = what
 	_gone = 0.0
+	_cover(BunkBlanket.Lies.TURNED_BACK)
+	_shut_eyes(false)
 	var length: float = 0.0
 	if _animator.character != null:
 		length = _animator.character.clip_length(clip)
@@ -120,6 +128,23 @@ func _begin(what: Part, clip: StringName) -> void:
 func _sleep() -> void:
 	part = Part.ASLEEP
 	_who.global_transform = _bed
+	_cover(BunkBlanket.Lies.DRAWN_UP)
+	_shut_eyes(true)
+
+
+func _shut_eyes(shut: bool) -> void:
+	if _animator.character == null:
+		return
+	var face: ShapeFace = _animator.character.get_node_or_null(^"Face") as ShapeFace
+	if face != null:
+		face.eyes_closed = shut
+	else:
+		_animator.character.eyes_shut = shut
+
+
+func _cover(how: BunkBlanket.Lies, at_once: bool = false) -> void:
+	if is_instance_valid(_blanket):
+		_blanket.lay(how, at_once)
 
 
 static func _level(at: Transform3D) -> Transform3D:

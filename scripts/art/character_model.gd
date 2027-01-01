@@ -197,7 +197,7 @@ const PAN_PARRY: StringName = &"Raise_Pan"
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
 		"Land_Crouch", "Climb_Over", "Ledge_", "Go_Down", "Dip_", "Pour_", "Heave_", "Raise_Pan", "Flare_Flinch",
-		"Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
+		"Cap_Take", "Cap_Hang", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
 		"Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Get_Up", "Death", "Hit_", "Drink_", "React_",

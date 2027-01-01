@@ -69,7 +69,7 @@ the harbour window, a way straight from the room to the deck. **Roots, marks and
 - `Floors/` (`RoomFloor`) for the room and for the deck.
 - `Door`: opens for anybody who comes up to it, player or not, and closes behind them; never traps or shoves anybody. Real hinged leaf.
 - Script `scripts/props/watch_house.gd` (`class_name WatchHouse`): `mark(name: StringName) -> Marker3D`, `set_hour(minute: float, dark: float)`,
-  `set_lamp(on: bool)`, `flash(pattern: String)` (dots and dashes on the signal lamp, signal `flashed`), `set_bunk_taken(who: StringName, taken: bool)`.
+  `set_lamp(on: bool)`, `flash(pattern: String)` (dots and dashes on the signal lamp, signal `flashed`). `BedRest` moves each bunk's `BunkBlanket`.
 
 ## The signal
 First Voyage: when the player picks out the arch through the hut's glass (`hut.gd`), the garrison sees it too. Campaign: the Returners' arrival flags.

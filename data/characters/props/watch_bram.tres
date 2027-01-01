@@ -1,0 +1,162 @@
+[gd_resource type="Resource" script_class="WorkPropSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/work_prop_set.gd" id="1_7ptq5"]
+[ext_resource type="Script" path="res://scripts/data/work_prop.gd" id="2_3mgon"]
+
+[sub_resource type="Resource" id="Resource_rm765"]
+script = ExtResource("2_3mgon")
+model = "res://assets/third_party/tripo/fireside_ladle/fireside_ladle.glb"
+bone = &"RightHand"
+held_at = Transform3D(-0.0042, -0.0293, -0.4588, 0.0239, 0.4178, -0.0324, 0.3291, -0.0307, -0.0035, -0.1778, 0.0332, 0.0469)
+held = Dictionary[StringName, Vector2]({
+&"Stir_Pot": Vector2(-1, 1000000),
+&"Stir_Pot_Down": Vector2(0.33, 1000000),
+&"Stir_Pot_Up": Vector2(-1, 0.7)
+})
+
+[sub_resource type="Resource" id="Resource_15bs6"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/spyglass.glb"
+bone = &"RightHand"
+held_at = Transform3D(0.2751, 0.9419, 0.1926, -0.8039, 0.3353, -0.4912, -0.5272, -0.0197, 0.8495, -0.1155, 0.0627, 0.0557)
+held = Dictionary[StringName, Vector2]({
+&"Spyglass": Vector2(-1, 1000000),
+&"Spyglass_Down": Vector2(0.374, 1000000),
+&"Spyglass_Up": Vector2(-1, 1.152)
+})
+
+[sub_resource type="Resource" id="Resource_tt2e0"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/rag.glb"
+bone = &"RightHand"
+held_at = Transform3D(-0.9909, -0.1314, -0.0291, -0.1321, 0.991, 0.0233, 0.0258, 0.0269, -0.9993, -0.0126, 0.1039, 0.0445)
+held = Dictionary[StringName, Vector2]({
+&"Lamp_Oil": Vector2(-1, 1000000),
+&"Lamp_Oil_Down": Vector2(0.22, 1000000),
+&"Lamp_Oil_Up": Vector2(-1, 0.75)
+})
+
+[sub_resource type="Resource" id="Resource_c1cg7"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/flag.glb"
+bone = &"LeftHand"
+held_at = Transform3D(0.1153, -0.5653, 0.8168, 0.0748, 0.8249, 0.5604, -0.9905, -0.0035, 0.1374, 0.0098, 0.0822, 0.04)
+held = Dictionary[StringName, Vector2]({
+&"Flag_Signal": Vector2(-1, 1000000),
+&"Flag_Signal_Down": Vector2(0.275, 1000000),
+&"Flag_Signal_Up": Vector2(-1, 0.75)
+})
+
+[sub_resource type="Resource" id="Resource_jfya5"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/flag.glb"
+bone = &"RightHand"
+held_at = Transform3D(-0.0571, 0.5654, -0.8229, 0.0357, 0.8248, 0.5643, 0.9977, 0.0028, -0.0673, -0.0099, 0.0821, 0.0401)
+held = Dictionary[StringName, Vector2]({
+&"Flag_Signal": Vector2(-1, 1000000),
+&"Flag_Signal_Down": Vector2(0.275, 1000000),
+&"Flag_Signal_Up": Vector2(-1, 0.75)
+})
+
+[sub_resource type="Resource" id="Resource_gumh6"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/crate.glb"
+bone = &"RightHand"
+held_at = Transform3D(-0.785, 0.0292, 0.6189, 0.6184, -0.0234, 0.7855, 0.0374, 0.9993, 0.0003, -0.1351, 0.2331, 0.1692)
+held = Dictionary[StringName, Vector2]({
+&"Carry_Crate": Vector2(-1, 1000000),
+&"Carry_Crate_Down": Vector2(1.125, 1000000),
+&"Carry_Crate_Up": Vector2(-1, 1.32)
+})
+lies_at = Transform3D(-1.0000211, -0.00014656782, 0.00020840361, -0.00016523898, 1.0000002, 0.0004877478, -0.00013639488, 0.0004967336, -1.0000236, 0.00065401196, 0.18667589, -0.4500486)
+lies = Dictionary[StringName, Vector2]({
+&"Carry_Crate_Down": Vector2(-1, 1.125),
+&"Carry_Crate_Up": Vector2(1.32, 1000000)
+})
+
+[sub_resource type="Resource" id="Resource_1fkxx"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/spoon.glb"
+bone = &"RightHand"
+held_at = Transform3D(0.4898, 0.2634, 0.8311, -0.5637, -0.6315, 0.5324, 0.6651, -0.7292, -0.1609, 0.01, 0.1345, 0.0666)
+held = Dictionary[StringName, Vector2]({
+&"Sitting_Eat": Vector2(-1, 1000000),
+&"Sitting_Eat_Down": Vector2(2.275, 1000000),
+&"Sitting_Eat_Up": Vector2(-1, 0.225)
+})
+lies_at = Transform3D(-0.74698746, 0.38968197, -0.53862494, -0.0074103177, 0.80523366, 0.5929028, 0.66481173, 0.4468236, -0.59867805, 0.090321146, 0.87918204, -0.21536687)
+lies = Dictionary[StringName, Vector2]({
+&"Sitting_Eat_Down": Vector2(-1, 2.275),
+&"Sitting_Eat_Up": Vector2(0.225, 1000000)
+})
+
+[sub_resource type="Resource" id="Resource_yvosv"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/mug.glb"
+bone = &"RightHand"
+held_at = Transform3D(0.0535, 0.9717, -0.2299, -0.1249, 0.235, 0.9639, 0.9907, -0.0229, 0.1339, -0.0591, 0.0817, 0.077)
+held = Dictionary[StringName, Vector2]({
+&"Sitting_Drink": Vector2(-1, 1000000),
+&"Sitting_Drink_Down": Vector2(2.15, 1000000),
+&"Sitting_Drink_Up": Vector2(-1, 0.225)
+})
+lies_at = Transform3D(-0.7512928, -0.567228, 0.33720255, -0.5289223, 0.82320046, 0.20640296, -0.3946506, -0.023317289, -0.91846544, 0.13510227, 0.7753554, -0.1626894)
+lies = Dictionary[StringName, Vector2]({
+&"Sitting_Drink_Down": Vector2(-1, 2.15),
+&"Sitting_Drink_Up": Vector2(0.225, 1000000)
+})
+
+[sub_resource type="Resource" id="Resource_1dk1l"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/quill.glb"
+bone = &"RightHand"
+held_at = Transform3D(0.8007, 0.2276, -0.5542, 0.5618, -0.6066, 0.5625, -0.2082, -0.7617, -0.6135, 0.0124, 0.1469, 0.0668)
+held = Dictionary[StringName, Vector2]({
+&"Write": Vector2(-1, 1000000),
+&"Write_Down": Vector2(2.386, 1000000),
+&"Write_Up": Vector2(-1, 0.22)
+})
+lies_at = Transform3D(-0.9816113, 0.18094459, 0.06137281, 0.19111846, 0.9298514, 0.31431, -0.00017849356, 0.32029304, -0.94729555, 0.1997846, 0.85869944, -0.41660956)
+lies = Dictionary[StringName, Vector2]({
+&"Write_Down": Vector2(-1, 2.386),
+&"Write_Up": Vector2(0.22, 1000000)
+})
+
+[sub_resource type="Resource" id="Resource_b4p20"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/households/netting_needle.glb"
+bone = &"RightHand"
+held_at = Transform3D(-0.3746, 0.023, -0.9269, 0.8551, -0.3778, -0.355, -0.3583, -0.9256, 0.1219, 0.0606, 0.1511, 0.0619)
+held = Dictionary[StringName, Vector2]({
+&"Mend_Net_Seated": Vector2(-1, 1000000),
+&"Mend_Net_Seated_Down": Vector2(2.275, 1000000),
+&"Mend_Net_Seated_Up": Vector2(-1, 0.48)
+})
+lies_at = Transform3D(0.049822994, -0.09401317, 0.9943394, 0.23174915, 0.9694653, 0.080015756, -0.97144735, 0.2264856, 0.07010682, 0.04256557, 0.68571854, 0.0005334243)
+lies = Dictionary[StringName, Vector2]({
+&"Mend_Net_Seated_Down": Vector2(-1, 2.275),
+&"Mend_Net_Seated_Up": Vector2(0.48, 1000000)
+})
+
+[sub_resource type="Resource" id="Resource_w5kry"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/stew.glb"
+lies_at = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.752, -0.305)
+lies = Dictionary[StringName, Vector2]({
+&"Sitting_Eat": Vector2(-1, 1000000),
+&"Sitting_Eat_Down": Vector2(-1, 1000000),
+&"Sitting_Eat_Up": Vector2(-1, 1000000)
+})
+
+[sub_resource type="Resource" id="Resource_ocyta"]
+script = ExtResource("2_3mgon")
+model = "res://assets/placeholder/watch_props/lap_net.glb"
+lies = Dictionary[StringName, Vector2]({
+&"Mend_Net_Seated": Vector2(-1, 1000000),
+&"Mend_Net_Seated_Down": Vector2(-1, 1000000),
+&"Mend_Net_Seated_Up": Vector2(-1, 1000000)
+})
+
+[resource]
+script = ExtResource("1_7ptq5")
+things = Array[ExtResource("2_3mgon")]([SubResource("Resource_rm765"), SubResource("Resource_15bs6"), SubResource("Resource_tt2e0"), SubResource("Resource_c1cg7"), SubResource("Resource_jfya5"), SubResource("Resource_gumh6"), SubResource("Resource_1fkxx"), SubResource("Resource_yvosv"), SubResource("Resource_1dk1l"), SubResource("Resource_b4p20"), SubResource("Resource_w5kry"), SubResource("Resource_ocyta")])

@@ -45,6 +45,8 @@ func setup(world: Node3D, village: VillageDay, clock: VoyageClock) -> void:
 	relief.setup(village, clock, house.get_node(^"Marks/Post") as Node3D)
 	signals.setup(village, clock, relief, house)
 	meetings.setup(village, clock)
+	(village.residents[&"Sarr"].body.get_node(^"Cap") as OfficersCap).setup(village,
+			house.get_node_or_null(^"Marks/CapPeg/Cap") as Node3D)
 	signals.sighted.connect(func() -> void: _seen_on = _clock.day())
 	_answer_for_the_watch()
 
@@ -76,9 +78,6 @@ func unpack(kept: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	if house == null:
 		return
-	if house.has_method(&"set_bunk_taken"):
-		for who: StringName in WHO:
-			house.call(&"set_bunk_taken", who, _village.residents[who].routine.is_abed())
 	_until_murmur -= delta
 	if _murmur.go_on() or _until_murmur > 0.0:
 		return

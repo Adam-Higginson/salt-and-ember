@@ -10,6 +10,11 @@
 [ext_resource type="Resource" path="res://data/characters/cast/watch_wilf.tres" id="cast_wilf"]
 [ext_resource type="PackedScene" path="res://scenes/props/watch/satchel.tscn" id="satchel"]
 [ext_resource type="Script" path="res://scripts/people/work_sounds.gd" id="work"]
+[ext_resource type="Script" path="res://scripts/people/work_props.gd" id="work_props"]
+[ext_resource type="Script" path="res://scripts/watch/officers_cap.gd" id="cap"]
+[ext_resource type="Resource" path="res://data/characters/props/watch_sarr.tres" id="props_sarr"]
+[ext_resource type="Resource" path="res://data/characters/props/watch_bram.tres" id="props_bram"]
+[ext_resource type="Resource" path="res://data/characters/props/watch_wilf.tres" id="props_wilf"]
 
 [node name="Watch" type="Node3D"]
 editor_description = "The harbour garrison: three people who live in the watch house. In First Voyage the clock moves them (scenes/prototype/first_voyage/days/watch_day.tscn); in the campaign Evening does, by the story. Each one's cast is the cast_ line at the top of this file."
@@ -34,6 +39,13 @@ listen_animation = &"Idle"
 home_animation = &"Idle"
 home_seconds = Vector2(5, 9)
 coat_colour = Color(0.16, 0.22, 0.38, 1)
+
+[node name="WorkProps" type="Node3D" parent="Sarr"]
+script = ExtResource("work_props")
+props = ExtResource("props_sarr")
+
+[node name="Cap" type="Node" parent="Sarr"]
+script = ExtResource("cap")
 
 [node name="WorkSounds" type="Node3D" parent="Sarr"]
 script = ExtResource("work")
@@ -62,6 +74,10 @@ listen_animation = &"Idle"
 home_animation = &"Idle"
 home_seconds = Vector2(5, 9)
 coat_colour = Color(0.3, 0.32, 0.4, 1)
+
+[node name="WorkProps" type="Node3D" parent="Bram"]
+script = ExtResource("work_props")
+props = ExtResource("props_bram")
 
 [node name="WorkSounds" type="Node3D" parent="Bram"]
 script = ExtResource("work")
@@ -92,6 +108,10 @@ listen_animation = &"Idle"
 home_animation = &"Idle"
 home_seconds = Vector2(5, 9)
 coat_colour = Color(0.22, 0.32, 0.5, 1)
+
+[node name="WorkProps" type="Node3D" parent="Wilf"]
+script = ExtResource("work_props")
+props = ExtResource("props_wilf")
 
 [node name="WorkSounds" type="Node3D" parent="Wilf"]
 script = ExtResource("work")

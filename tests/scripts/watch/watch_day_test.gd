@@ -178,6 +178,36 @@ func test_the_arch_is_seen_once_reported_once_and_remembered() -> void:
 	assert_str(String(days.watch.signals.signaller)).is_empty()
 
 
+func test_they_walk_to_work_and_to_bed_and_begin_when_they_are_there() -> void:
+	var wilf: VillageDay.Resident = _run.days.village.residents[&"Wilf"]
+	_run.days.go_to(4 * 60 + 59)
+	await physics_ticks_here(2)
+	assert_str(wilf.block.lies_on).is_empty()
+	var bed: Vector3 = _mark("LieWilf").global_position
+	var early: bool = false
+	for tick: int in 2400:
+		await physics_ticks_here(1)
+		if wilf.routine.is_abed():
+			break
+		early = early or wilf.routine.animator.idle_animation == BedRest.SLEEP
+	assert_bool(early).is_false()
+	assert_bool(wilf.routine.is_abed()).is_true()
+	assert_bool(await _until(func() -> bool:
+			return wilf.body.global_position.distance_to(bed) < 0.05, 600)).is_true()
+	assert_bool(await _until(func() -> bool:
+			return BunkBlanket.on(_mark("LieWilf")).lies == BunkBlanket.Lies.DRAWN_UP, 600)).is_true()
+
+
+func test_the_cap_is_on_its_peg_whenever_sarr_is_at_home() -> void:
+	var cap: OfficersCap = _run.days.village.residents[&"Sarr"].body.get_node(^"Cap") as OfficersCap
+	for when: Array in [[9 * 60, true], [14 * 60, false], [23 * 60, false], [7 * 60, true]]:
+		var minute: int = when[0]
+		var out: bool = when[1]
+		_run.days.go_to(minute)
+		await physics_ticks_here(5)
+		assert_bool(cap.is_carried()).override_failure_message("At %d" % minute).is_equal(out)
+
+
 func test_nobody_asleep_is_woken_to_talk() -> void:
 	_run.days.go_to(2 * 60)
 	await physics_ticks_here(3)
