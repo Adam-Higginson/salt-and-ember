@@ -181,7 +181,7 @@ func _faces(t: float) -> void:
 	var glance := Faces._beat(t, 12.6, 13.38, 13.72, 14.3)
 	var first := Faces._blink(t, [1.5, 5.2, 11.98, 15.8, 19.6, 23.9, 27.1])
 	var other := Faces._blink(t, [.75, 4.3, 10.45, 14.9, 18.8, 22.4, 26.6])
-	_clem.look(.12 * sin(now*2), .53 * (study + shock))
+	_clem.look(0.0 if t < 4.0 else .12 * sin(now*2), .53 * (study + shock))
 	_clem.eyes(maxf(first, Faces._blink(fmod(_held, 3.74), [1.8])), .45 * study, .8 * shock, .43 * grin)
 	_clem.brows(.8 * shock, .53 * study, .58 * grin)
 	_clem.mouth(now, words.is_typing(), .88 * grin, .43 * study, 0)

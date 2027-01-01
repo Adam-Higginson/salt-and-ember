@@ -6,6 +6,7 @@ const GIRL := preload("res://data/characters/cast/twin_girl.tres")
 var hero: CharacterModel
 var twin: CharacterModel
 var boat: Node3D
+var _springs: Array[HairSprings] = []
 
 
 func setup(girl: bool) -> void:
@@ -14,7 +15,16 @@ func setup(girl: bool) -> void:
 			if girl else "res://assets/placeholder/anims/inspection/hero_boy.glb")
 	twin = _actor(BOY if girl else GIRL, "res://assets/placeholder/anims/inspection/clem_boy.glb"
 			if girl else "res://assets/placeholder/anims/inspection/clem_girl.glb")
+	for actor: CharacterModel in [hero, twin]:
+		if actor.skeleton:
+			var hair := actor.skeleton.get_node_or_null(^"HairSprings") as HairSprings
+			if hair:
+				_springs.append(hair)
 	frame(0.0)
+	twin.watch = hero
+	hero.watch = twin
+	twin.turn_head(1.0)
+	hero.turn_head(1.0, .55)
 
 
 func _actor(parts: CharacterParts, path: String) -> CharacterModel:
@@ -28,6 +38,10 @@ func _actor(parts: CharacterParts, path: String) -> CharacterModel:
 
 func frame(t: float) -> void:
 	if t < 4.0:
+		# The springs need a few frames in their new reference frame on the
+		# pier. Simulate immediately, but blend in only the settled movement.
+		for hair: HairSprings in _springs:
+			hair.influence = smoothstep(.33, .75, t)
 		# Use the gameplay stride and its normal blend to idle. Brake over the
 		# last step, then turn towards Clem in the gap between the piles.
 		var brake := clampf(t - 1.6, 0.0, .4)
@@ -39,6 +53,10 @@ func frame(t: float) -> void:
 		# Clem just led the way here. Keep the normal idle through the first line.
 		twin.global_transform = Transform3D(Basis.looking_at(Vector3(1, 0, -.52)), Vector3(-68.6, 1.3, 70.29))
 		return
+	if twin.watch != null:
+		for actor: CharacterModel in [hero, twin]:
+			actor.watch = null
+			actor.turn_head(0.0)
 	if t < 22.0:
 		hero.global_transform = boat.global_transform * Transform3D(
 				Basis.looking_at(Vector3.RIGHT), Vector3(-0.06, -0.19, 0.18))
