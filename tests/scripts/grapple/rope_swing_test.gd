@@ -237,7 +237,10 @@ func test_being_put_back_leaves_none_of_the_swings_view() -> void:
 	await _hang(20.0)
 	await physics_ticks(_runner, 40)
 	assert_float(_player.camera_rig.ride_hold).is_greater(0.0)
+	var arm: SpringArm3D = _player.camera_rig.get_node(^"Pitch/SpringArm3D") as SpringArm3D
+	assert_float(arm.spring_length).is_greater(_player.camera_rig.zoom + 0.2)
 	_rope.let_go_now()
+	assert_float(arm.spring_length).is_equal_approx(_player.camera_rig.zoom, 0.01)
 	assert_float(_player.camera_rig.ride_hold).is_equal(0.0)
 	assert_float(_player.camera_rig.ride_back).is_equal(0.0)
 	await physics_ticks(_runner, 2)

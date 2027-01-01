@@ -188,8 +188,7 @@ func let_go_now() -> void:
 	# The view too, or it eases back from the rope to wherever they are put.
 	_camera_out = 0.0
 	if is_instance_valid(player):
-		player.camera_rig.ride_hold = 0.0
-		player.camera_rig.ride_back = 0.0
+		player.camera_rig.end_ride()
 	if _level != null:
 		_level.kill()
 	_righting = 0.0
