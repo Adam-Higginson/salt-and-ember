@@ -27,6 +27,19 @@ const WAVE_RATE: float = 24.0
 const WAVE_FADE: float = 5.0
 ## How high the hips are, which a leap turns the model upright about.
 const HIPS: float = 0.75
+## How long the camera takes to draw back as you catch, and to come home after.
+const CAMERA_OUT: float = 0.4
+const CAMERA_HOME: float = 0.5
+## A swing at least this far out creaks as it turns, louder up to the greatest angle.
+const CREAK_FROM: float = 20.0
+const CATCH_SOUND: AudioStream = preload("res://assets/audio/combat/clothBelt2.ogg")
+const LEAVE_SOUND: AudioStream = preload("res://assets/audio/combat/cloth2.ogg")
+const CREAKS: Array[AudioStream] = [
+	preload("res://assets/audio/ship/hull_creak_1.ogg"),
+	preload("res://assets/audio/ship/hull_creak_2.ogg"),
+	preload("res://assets/audio/ship/hull_creak_3.ogg"),
+	preload("res://assets/audio/ship/hull_creak_4.ogg"),
+]
 
 @export var player: Player3D
 @export var feel: RopeSwingFeel = preload("res://data/grapple/rope_swing_feel.tres")
@@ -72,6 +85,10 @@ var _left_at: Vector3 = Vector3.ZERO
 # How much longer the model is turned upright after a leap or drop.
 var _righting: float = 0.0
 var _amount_at_catch: float = 0.0
+var _camera_out: float = 0.0
+var _turned: Vector3 = Vector3.ZERO
+var _creaks: int = 0
+var _apex: float = 0.0
 
 @onready var _model: Node3D = player.get_node(^"Model") as Node3D
 @onready var _character: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
@@ -84,6 +101,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(player):
+		player.camera_rig.ride_hold = 0.0
+		player.camera_rig.ride_back = 0.0
 	if is_riding():
 		_free_player()
 
@@ -97,6 +117,7 @@ func _physics_process(delta: float) -> void:
 		_ride(delta)
 	else:
 		_watch(delta)
+	_hold_the_camera(delta)
 	_place_hands()
 	_lay_rope(player.global_position)
 	_cord.step(delta)
@@ -176,6 +197,10 @@ func take() -> void:
 	_righting = 0.0
 	_leap.clear()
 	_grip()
+	_turned = along
+	var hard: float = clampf(flat_speed / 6.0, 0.0, 1.0)
+	_sound(CATCH_SOUND, -6.0, 0.9)
+	HookLauncher.rumble(0.15 + 0.25 * hard, 0.3 * hard, 0.08)
 	caught.emit()
 
 
@@ -184,12 +209,15 @@ func leap() -> void:
 	if not is_riding():
 		return
 	var speed: Vector3 = _weight.velocity + Vector3.UP * feel.kick
+	_sound(LEAVE_SOUND, -8.0, 1.2)
+	HookLauncher.rumble(0.2, 0.0, 0.06)
 	_release(_nudged(player.global_position, speed), true)
 
 
 ## Lets go with the speed you have.
 func drop() -> void:
 	if is_riding():
+		_sound(LEAVE_SOUND, -15.0, 1.0)
 		_release(_weight.velocity, false)
 
 
@@ -214,6 +242,51 @@ func _grip() -> void:
 	_pose.active = true
 	_pose.amount = _amount_at_catch
 	_pose.held = [0.0, 0.0]
+	_pose.still = 0.0
+	_pose.breath = 0.0
+
+
+# The rope takes the strain each time the swing turns, which is when to push.
+func _creak() -> void:
+	var flat: Vector3 = _weight.velocity.slide(Vector3.UP)
+	if flat.length() < STILL:
+		return
+	if flat.dot(_turned) < 0.0:
+		var far: float = angle()
+		if far >= CREAK_FROM:
+			_creaks += 1
+			_sound(CREAKS[_creaks % CREAKS.size()],
+					remap(minf(far, feel.max_angle), CREAK_FROM, feel.max_angle, -20.0, -10.0), 1.3)
+	_turned = flat
+
+
+func _sound(clip: AudioStream, level: float, pitch: float) -> void:
+	var cue: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	cue.stream = clip
+	cue.volume_db = level
+	cue.pitch_scale = pitch
+	cue.finished.connect(cue.queue_free)
+	add_child(cue)
+	cue.global_position = player.global_position + Vector3.UP
+	cue.play()
+
+
+# The thud and dust of coming down from the top of the leap.
+func _thud() -> void:
+	var contact: Node = player.get_node_or_null(^"GroundContact")
+	if contact != null and player.global_position.y >= water_height:
+		contact.call(&"land", maxf(_apex - player.global_position.y, 0.0))
+
+
+func _hold_the_camera(delta: float) -> void:
+	var riding: bool = is_riding()
+	_camera_out = move_toward(_camera_out, 1.0 if riding else 0.0,
+			delta / (CAMERA_OUT if riding else CAMERA_HOME))
+	var rig: CameraRig = player.camera_rig
+	var eased: float = smoothstep(0.0, 1.0, _camera_out)
+	rig.ride_anchor = global_position + Vector3.DOWN * _length() + Vector3.UP * rig.height
+	rig.ride_hold = feel.camera_hold * eased
+	rig.ride_back = feel.camera_back * eased
 
 
 func _length() -> float:
@@ -259,11 +332,13 @@ func _fly() -> void:
 		return
 	if player.is_on_floor():
 		_flying = false
-		player.lunge(_flight.limit_length(9.0) * 0.5)
+		player.lunge(_flight.limit_length(9.0) * 0.75)
+		_thud()
 		return
 	if player.stick_direction().dot(_flight.normalized()) < -0.3:
 		_flying = false
 		return
+	_apex = maxf(_apex, player.global_position.y)
 	Commotion.flying(get_tree(), player.global_position, player.velocity)
 	player.fly_along(_flight)
 
@@ -333,6 +408,7 @@ func _swing(delta: float) -> void:
 		_weight.bumped(player.global_position, player.velocity)
 	else:
 		player.velocity = _weight.velocity
+	_creak()
 	_was_at = player.global_position
 	Commotion.flying(get_tree(), player.global_position, _weight.velocity)
 	_move_body(push, stick, steadying, delta)
@@ -374,6 +450,10 @@ func _move_body(push: Vector3, stick: Vector3, steadying: bool, delta: float) ->
 		_pose.held = [clampf(_ride_time / CLOSING, 0.0, 1.0),
 				clampf((_ride_time - SECOND_HAND) / CLOSING, 0.0, 1.0)]
 		_pose.legs = _body.legs
+		var quiet: bool = stick.is_zero_approx() and _weight.velocity.length() < 0.9 \
+				and angle() < 8.0
+		_pose.still = move_toward(_pose.still, 1.0 if quiet else 0.0, delta * 1.5)
+		_pose.breath += delta
 
 
 # A push or a change of speed as the body feels it: x the way it faces, y to its right.
@@ -439,6 +519,7 @@ func _start_leap(speed: Vector3, leapt: bool) -> void:
 	var back: bool = _flight.length() > 0.5 and _flight.normalized().dot(_ahead) < -0.3
 	_leap.start(speed, back, leapt)
 	_left_at = player.global_position
+	_apex = _left_at.y
 	# Turned upright in the air about the hips, not snapped about the feet.
 	if _level != null:
 		_level.kill()

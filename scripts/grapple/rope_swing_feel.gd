@@ -32,7 +32,7 @@ extends Resource
 ## How much of your flat speed goes into the swing as you catch it.
 @export_range(0.0, 1.5, 0.05) var catch_keep: float = 1.0
 ## How long your body takes to settle onto the rope from where you caught it, in seconds.
-@export_range(0.05, 0.6, 0.01) var catch_ease_seconds: float = 0.22
+@export_range(0.05, 0.6, 0.01) var catch_ease_seconds: float = 0.3
 ## How long after letting go before the rope can be caught again, unless you land first.
 @export_range(0.0, 2.0, 0.05) var regrab_seconds: float = 0.6
 
@@ -65,6 +65,12 @@ extends Resource
 @export_range(0.0, 0.2, 0.01) var arm_give: float = 0.06
 ## How far the rope bows as you catch it, in metres.
 @export_range(0.0, 0.5, 0.01) var rope_whip: float = 0.14
+
+@export_group("The camera")
+## How much the camera stays over the foot of the rope instead of following you: 0 follows.
+@export_range(0.0, 1.0, 0.05) var camera_hold: float = 0.75
+## How much further back it sits while you're on the rope, in metres.
+@export_range(0.0, 3.0, 0.1) var camera_back: float = 2.5
 
 @export_group("Hanging empty")
 ## How far the rope sways by itself, in degrees.

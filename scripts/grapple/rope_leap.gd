@@ -21,7 +21,7 @@ const BACK: float = 10.0 / 30.0
 const FALL: float = 20.0 / 30.0
 ## Flat speeds, in metres a second, of a hop and of a full leap.
 const SMALL: float = 2.5
-const BIG: float = 6.0
+const BIG: float = 4.8
 ## The feet start to reach this long before they land, and are there by this.
 const REACH_FROM: float = 0.3
 const REACHED: float = 0.06
@@ -32,10 +32,10 @@ const RISE: float = 0.34
 ## How long a settle is held before it is handed back, and how long handing back takes,
 ## running on and standing.
 const SETTLED: float = 0.4
-const RUN_ON: float = 0.16
+const RUN_ON: float = 0.2
 const HAND_BACK: float = 0.2
 ## How long the hands take to come off the rope, and how far the second is behind.
-const LET_GO: float = 0.08
+const LET_GO: float = 0.14
 const SECOND: float = 0.07
 
 var phase: Phase = Phase.NONE
@@ -90,8 +90,9 @@ func step(delta: float, to_land: float, grounded: bool, moving: bool) -> void:
 				var near: float = 1.0 - smoothstep(REACHED, REACH_FROM, to_land)
 				reach = move_toward(reach, near, delta / 0.08)
 		Phase.LANDING:
-			# Moving off carries straight on, even from the bottom of a settle.
-			if moving:
+			# The knees give first, then moving off carries straight on, even from the bottom
+			# of a settle.
+			if moving and time > GIVE:
 				amount = move_toward(amount, 0.0, delta / RUN_ON)
 			elif time > SETTLED:
 				amount = move_toward(amount, 0.0, delta / HAND_BACK)
@@ -134,6 +135,7 @@ func layers() -> Array[Vector3]:
 		if backwards:
 			out.append(Vector3(Clip.ELSE, BACK, other))
 		else:
-			out.append(Vector3(Clip.ELSE, HOP, other * (1.0 - size) * 0.7))
-	out.append(Vector3(Clip.LEAP, REACH, reach))
+			out.append(Vector3(Clip.ELSE, HOP, other * (1.0 - size) * 0.9))
+	# A small hop reaches less grandly.
+	out.append(Vector3(Clip.LEAP, REACH, reach * lerpf(0.65, 1.0, size)))
 	return out

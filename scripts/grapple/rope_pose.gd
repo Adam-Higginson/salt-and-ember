@@ -10,6 +10,14 @@ const CLIP_PATH: String = "res://assets/placeholder/anims/rope/Rope_Swing.glb"
 ## The leap's files, in the order of [enum RopeLeap.Clip].
 const LEAPS: Array[StringName] = [&"Rope_Leap", &"Rope_Leap_Else"]
 const LEAP_FOLDER: String = "res://assets/placeholder/anims/rope/"
+## The breathing loop of a rope that is nearly still.
+const HANG: StringName = &"Rope_Hang"
+const HANG_PATH: String = "res://assets/placeholder/anims/rope/Rope_Hang.glb"
+## How far each finger stays curled in the air, as a share of the grip: a soft, open hand.
+const AIR_CURL: Dictionary[String, float] = {"thumb": 0.12, "index": 0.18, "middle": 0.28,
+		"ring": 0.38, "pinky": 0.48}
+## How much further than the grip's own the upper thumb closes, over the first finger.
+const THUMB_OVER: float = 1.3
 const GRIPS: Dictionary[PlayerLook.Body, String] = {
 	PlayerLook.Body.BOY: "res://assets/placeholder/anims/rope/Rope_Grip_boy.glb",
 	PlayerLook.Body.GIRL: "res://assets/placeholder/anims/rope/Rope_Grip_girl.glb",
@@ -33,7 +41,7 @@ const LATE: Dictionary[String, float] = {"upperarm_r": 0.0, "lowerarm_r": 0.03,
 const APART: float = 0.055
 const SIDES: Array[String] = ["_r", "_l"]
 ## How far in front of the middle of the body the rope is held, in metres.
-const FORWARD: float = 0.18
+const FORWARD: float = 0.22
 ## How straight the arms are as they take the rope, as a share of their length: the rest is
 ## there to give.
 const BENT: float = 0.84
@@ -43,6 +51,9 @@ var amount: float = 0.0
 var held: Array[float] = [0.0, 0.0]
 ## From 1, tucked with the legs forward, to -1, arched with them behind.
 var legs: float = 0.0
+## How still the rope is, 0 to 1, and how long it has been breathing there.
+var still: float = 0.0
+var breath: float = 0.0
 ## The poses of a leap to mix, as [method RopeLeap.layers] gives them; none while on the
 ## rope.
 var leap: Array[Vector3] = []
@@ -61,6 +72,10 @@ var grip_at: Vector3 = Vector3(0.0, 1.4, -0.12)
 
 var _clip: Animation = null
 var _grip: Animation = null
+var _hang: Animation = null
+var _hang_turns: Dictionary[int, int] = {}
+var _finger_curl: Dictionary[int, float] = {}
+var _top_thumb: Dictionary[int, bool] = {}
 # Each bone's turning track, and the hips' moving one.
 var _turns: Dictionary[int, int] = {}
 var _hips: int = -1
@@ -96,6 +111,8 @@ static func fit(character: CharacterModel, model: Node3D, body: PlayerLook.Body)
 	if rig == null or character.finger_bones().is_empty() \
 			or not character.learn(CLIP, CLIP_PATH):
 		return null
+	if not character.learn(HANG, HANG_PATH):
+		return null
 	var grip_name: StringName = StringName("Rope_Grip_%d" % body)
 	if not character.learn(grip_name, GRIPS[body]):
 		return null
@@ -111,6 +128,11 @@ static func fit(character: CharacterModel, model: Node3D, body: PlayerLook.Body)
 			pose._turns[bone] = track
 		elif pose._clip.track_get_type(track) == Animation.TYPE_POSITION_3D and bone == pose._hips:
 			pose._hips_track = track
+	pose._hang = character.clip_of(HANG)
+	for track: int in pose._hang.get_track_count():
+		var bone: int = rig.find_bone(pose._hang.track_get_path(track).get_concatenated_subnames())
+		if bone >= 0 and pose._hang.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			pose._hang_turns[bone] = track
 	for name_of: StringName in LEAPS:
 		if not character.learn(name_of, LEAP_FOLDER + name_of + ".glb"):
 			pose.free()
@@ -157,8 +179,13 @@ func _process_modification() -> void:
 		rig.set_bone_pose_position(_hips, rig.get_bone_pose_position(_hips).lerp(hips, amount))
 	for bone: int in _fingers:
 		var closed: Quaternion = _grip.rotation_track_interpolate(_fingers[bone], 0.0)
-		rig.set_bone_pose_rotation(bone, rig.get_bone_pose_rotation(bone).slerp(closed,
-				held[_finger_side[bone]]))
+		var open: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+		if _top_thumb.has(bone):
+			closed = open.slerp(closed, THUMB_OVER)
+		var now: Quaternion = rig.get_bone_pose_rotation(bone)
+		if not leap.is_empty():
+			now = now.slerp(open.slerp(closed, _finger_curl[bone]), amount)
+		rig.set_bone_pose_rotation(bone, now.slerp(closed, held[_finger_side[bone]]))
 	if leap.is_empty():
 		_keep_shoulders(rig)
 	if blend < 1.0:
@@ -175,7 +202,11 @@ func _wanted(turns: Dictionary[int, Quaternion]) -> Vector3:
 	if leap.is_empty():
 		var other: float = TUCK_AT if legs > 0.0 else ARCH_AT
 		for bone: int in _turns:
-			turns[bone] = _clip.rotation_track_interpolate(_turns[bone], 0.0).slerp(
+			var hung: Quaternion = _clip.rotation_track_interpolate(_turns[bone], 0.0)
+			if still > 0.0 and _hang_turns.has(bone):
+				hung = hung.slerp(_hang.rotation_track_interpolate(_hang_turns[bone],
+						fmod(breath, _hang.length)), still)
+			turns[bone] = hung.slerp(
 					_clip.rotation_track_interpolate(_turns[bone], other), absf(legs))
 		return _clip.position_track_interpolate(_hips_track, 0.0) \
 				if _hips_track >= 0 else Vector3.ZERO
@@ -321,6 +352,10 @@ func _learn_hands(character: CharacterModel, body: PlayerLook.Body) -> void:
 					var bone: int = rig.find_bone(names[pack_name])
 					_fingers[bone] = track
 					_finger_side[bone] = side
+					_finger_curl[bone] = AIR_CURL[pack_name.get_slice("_", 0)]
+					if side == 0 and pack_name.begins_with("thumb") \
+							and not pack_name.begins_with("thumb_01"):
+						_top_thumb[bone] = true
 		var arm: ArmReach = ArmReach.new()
 		arm.side = ends
 		arm.shoulder_bone = character.bone_name("clavicle" + ends)
@@ -329,7 +364,7 @@ func _learn_hands(character: CharacterModel, body: PlayerLook.Body) -> void:
 		arm.hand_bone = character.bone_name("hand" + ends)
 		arm.shoulder_share = 0.25
 		arm.orient_wrist = true
-		arm.forearm_twist = 0.8
+		arm.forearm_twist = 0.6
 		arm.elbow_pole = Vector3.DOWN
 		# After this one, so they work from the pose it has just made.
 		rig.add_child(arm)

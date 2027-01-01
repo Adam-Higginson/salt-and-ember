@@ -173,6 +173,23 @@ func test_the_body_is_handed_back_after_a_dry_landing_and_a_wet_one_is_none() ->
 		assert_bool(_player.controls_enabled).is_true()
 
 
+func test_a_dry_landing_is_heard_and_the_camera_comes_home() -> void:
+	var thuds: Array[bool] = []
+	var contact: Node = _player.get_node("GroundContact")
+	contact.connect(&"sounded", func(_surface: StringName, landing: bool, _skid: bool) -> void:
+		thuds.append(landing))
+	await _hang(0.0, Vector3(-5.6, 0, 0))
+	await _until(func() -> bool: return _rope.angle() > 20.0 and _player.global_position.x < 0.0)
+	assert_float(_player.camera_rig.ride_hold).is_greater(0.0)
+	thuds.clear()
+	_rope.leap()
+	await _until(func() -> bool: return _player.is_on_floor())
+	await physics_ticks(_runner, 40)
+	assert_bool(thuds.has(true)).is_true()
+	assert_float(_player.camera_rig.ride_hold).is_zero()
+	assert_float(_player.camera_rig.ride_back).is_zero()
+
+
 func test_a_catch_or_anyone_taking_the_controls_ends_the_leap() -> void:
 	await _hang(0.0)
 	_rope.leap()

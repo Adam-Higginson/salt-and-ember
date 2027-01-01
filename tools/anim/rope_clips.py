@@ -5,6 +5,10 @@
 Writes Rope_Swing.glb, which isn't a movement but three poses a third of a second apart,
 for RopePose to go between as the stick asks, with its own lag on top:
 
+Rope_Hang is a loop for a rope that is nearly still: a breath, a foot that drifts, a look
+down at the water.
+
+Rope_Swing's frames:
     0    hang   both hands up in front, long in the back, one knee slack
     10   tuck   legs thrown forward, knees up, the chest curled over them
     20   arch   legs trailing behind, back hollowed, chin up
@@ -35,6 +39,11 @@ TUCK = dict(ARMS, lt=(0.12, -0.98, -0.16), ls=(0.05, -0.50, -0.86), lo=(0.06, -0
 ARCH = dict(ARMS, lt=(0.07, 0.26, -0.96), ls=(0.04, 0.76, -0.65), lo=(0.05, 0.62, -0.78),
             rt=(-0.08, 0.10, -0.99), rs=(-0.05, 0.56, -0.83), ro=(-0.08, 0.34, -0.94),
             bend=-12, lean=0, twist=6, nod=-22, turn=0, loll=2, tip=5, hips=(0, -0.02, 0.0))
+IN = dict(HANG, bend=-1, nod=-15, rs=(-0.05, 0.48, -0.88), ls=(0.04, 0.19, -0.98))
+DRIFTED = dict(HANG, bend=3, nod=-8, loll=5, rt=(-0.08, -0.40, -0.91), rs=(-0.05, 0.30, -0.95),
+               ls=(0.04, 0.24, -0.97))
+DOWN = dict(HANG, bend=5, nod=12, turn=14, loll=4, rs=(-0.05, 0.38, -0.92))
+BREATHING = [(0, HANG), (24, IN), (48, DRIFTED), (60, IN), (78, DOWN), (96, HANG)]
 
 
 def main():
@@ -42,10 +51,12 @@ def main():
     os.makedirs(out, exist_ok=True)
     G.CLIPS.clear()
     # The same rig and export as every other clip, with no bobbing of the hips between keys.
-    G.SETTLED.add("Rope_Swing")
+    G.SETTLED.update(("Rope_Swing", "Rope_Hang"))
     G.CLIPS["Rope_Swing"] = (False, [(0, HANG), (APART, TUCK), (APART * 2, ARCH)])
+    G.CLIPS["Rope_Hang"] = (True, BREATHING)
     G.ease = lambda rig, loops: None
     G.make("Rope_Swing", out)
+    G.make("Rope_Hang", out)
 
 
 if __name__ == "__main__":
