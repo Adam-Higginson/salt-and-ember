@@ -1,0 +1,158 @@
+class_name WildAnimal
+extends Node3D
+## Any animal of the islands (#1238): its clips, how near it lets you come, when it is about,
+## and how it rests when nobody can see it. What it does with its time is up to each kind.
+##
+## [b]Every new animal extends this[/b] and has a scene of its own in
+## [code]scenes/wildlife/[/code], to drag in and set up in the Inspector. Put its model under it
+## as a [ThirdPartyModel] named [code]Body[/code]. Without the art it has no body to show, but
+## it still lives, so a fresh clone plays the same.
+##
+## Two things go on while it is about. [method _think] is its mind: cheap, and it runs however
+## far off you are, so that an owl across the island still calls. [method _live] is its body,
+## and runs only while you could see or hear it up close.
+##
+## It knows nothing of which island it is on. What it remembers is a story flag, never [Kept].
+
+const RUNNING: float = 5.0
+## Beyond this many metres from you its body holds still, to save work.
+const ASLEEP: float = 62.0
+## The name of its model in the scene.
+const BODY: NodePath = ^"Body"
+
+## How near you can come at a run before it minds, in metres. Walking, you get nearer, and
+## standing still nearer yet.
+@export var nerve: float = 5.0
+## The hours it is up, 0 to 24. Past midnight is fine: 19.5 to 6. The same hour twice is always.
+@export_range(0.0, 24.0, 0.05) var awake_from: float = 0.0
+@export_range(0.0, 24.0, 0.05) var awake_to: float = 24.0
+## Whether it ever sets foot on the ground. Only what lives in the air says no.
+@export var walks: bool = true
+## The clips that go round and round. The rest play once.
+@export var round_clips: Array[StringName] = []
+## Its colours are painted on the points of the model, which the importer leaves switched off.
+@export var is_vertex_painted: bool = false
+
+@export_group("Feet")
+## What a foot leaves in soft ground, how far apart, and how tall it stands, in metres.
+@export var foot: GroundPrints.Shape = GroundPrints.Shape.PAW
+@export var stride: float = 0.2
+@export var tall: float = 0.3
+
+## Takes the glare off painted ones in the low sun.
+@export var shade: Color = Color.WHITE
+
+var _clips: AnimationPlayer
+var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+var _asleep: bool = false
+
+
+## Whether it takes fright: a walk can come nearer than a run, and standing still nearer yet.
+static func minds(distance: float, speed: float, nerve_at: float) -> bool:
+	return distance < nerve_at * lerpf(0.45, 1.0, clampf(speed / RUNNING, 0.0, 1.0))
+
+
+## Where something thrown or leaping is, [param along] (0 to 1) from [param from] to
+## [param to], rising [param high] metres on the way.
+static func arc(from: Vector3, to: Vector3, high: float, along: float) -> Vector3:
+	return from.lerp(to, along) + Vector3.UP * high * 4.0 * along * (1.0 - along)
+
+
+func _ready() -> void:
+	Seeding.apply(_random, self, &"wild_animal")
+	var body: ThirdPartyModel = get_node_or_null(BODY) as ThirdPartyModel
+	set_physics_process(body != null)
+	if body == null:
+		return
+	if body.model != null:
+		_take(body.model)
+	if walks:
+		Traces.give(self, foot, stride, tall)
+
+
+func _physics_process(delta: float) -> void:
+	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
+	if player != null:
+		step(delta, player.global_position, player.get_real_velocity().length())
+
+
+## Moves on by [param delta] seconds with the player at [param at], going [param speed].
+func step(delta: float, at: Vector3, speed: float) -> void:
+	var still: bool = _rests(at.distance_to(global_position))
+	if still != _asleep:
+		_asleep = still
+		if _clips != null:
+			_clips.active = not still
+	_think(delta, at, speed)
+	if not still:
+		_live(delta, at, speed)
+
+
+## Something at [param _from] has frightened it.
+func startle(_from: Vector3) -> void:
+	pass
+
+
+## Whether its body is holding still to save work.
+func is_resting() -> bool:
+	return _asleep
+
+
+## Whether its body may hold still with the player [param away] metres off.
+func _rests(away: float) -> bool:
+	return away > ASLEEP or InSight.share(self, global_position, maxf(tall, 0.1) * 3.0) <= 0.0
+
+
+## What goes on in its head, seen or not. Keep it cheap.
+func _think(_delta: float, _at: Vector3, _speed: float) -> void:
+	pass
+
+
+## What it does with its body. Only while it could be seen or heard up close.
+func _live(_delta: float, _at: Vector3, _speed: float) -> void:
+	pass
+
+
+# Takes the clips of [param model], and switches on its painted colours.
+func _take(model: Node3D) -> void:
+	_clips = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _clips != null:
+		for clip: StringName in _clips.get_animation_list():
+			if clip in round_clips:
+				_clips.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var drawn: MeshInstance3D = part as MeshInstance3D
+		drawn.visibility_range_end = ASLEEP + 20.0
+		if not is_vertex_painted:
+			continue
+		for surface: int in drawn.mesh.get_surface_count():
+			_paint(drawn.mesh.surface_get_material(surface) as StandardMaterial3D, shade)
+
+
+func _play(clip: StringName, blend: float = 0.16, pace: float = 1.0) -> void:
+	if _clips != null and (_clips.current_animation != clip or not _clips.is_playing()):
+		_clips.play(clip, blend, pace)
+
+
+func _say(sound: OptionalSound3D) -> void:
+	if sound != null and sound.stream != null and sound.is_inside_tree():
+		sound.pitch_scale = _random.randf_range(0.93, 1.08)
+		sound.play()
+
+
+# Turns to look along [param way], as fast as [param quick] allows.
+func _face(way: Vector3, delta: float, quick: float = 9.0) -> void:
+	if Vector2(way.x, way.z).length() > 0.001:
+		rotation.y = lerp_angle(rotation.y, atan2(way.x, way.z), 1.0 - exp(-quick * delta))
+
+
+static func _paint(paint: StandardMaterial3D, shade_by: Color) -> void:
+	if paint == null or paint.vertex_color_use_as_albedo:
+		return
+	if paint.albedo_texture == null:
+		paint.vertex_color_use_as_albedo = true
+		paint.albedo_color = shade_by
+	else:
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		paint.alpha_scissor_threshold = 0.4
+		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
