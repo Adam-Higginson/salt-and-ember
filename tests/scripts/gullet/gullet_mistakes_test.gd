@@ -37,6 +37,57 @@ func test_mistakes_cost_little_and_can_be_put_right() -> void:
 	assert_bool(_gullet.is_on()).is_true()
 
 
+func test_trying_again_leaves_nothing_solid_where_an_arm_lay() -> void:
+	await _open(2)
+	_gullet.tendril.slam(Vector3(0, 0, 3), true)
+	assert_bool(await _until(func() -> bool: return _gullet.tendril.act == GulletTendril.Act.DOWN \
+			or _gullet.tendril.act == GulletTendril.Act.STUCK, 300)).is_true()
+	assert_array(_solid_arms()).is_not_empty()
+	duellist_of(_player).comes_back.call()
+	assert_array(_solid_arms()).is_empty()
+
+
+func test_iron_cannot_be_torn_by_somebody_who_has_let_go() -> void:
+	await _open(3)
+	var iron: GulletPlate = _gullet.body.iron
+	assert_bool(await _until(func() -> bool: return iron.is_exposed)).is_true()
+	_put(_arena.safe_spot(Vector3(-20, 0, -4)))
+	await _hang(0)
+	await _take(iron)
+	await press(_runner, "jump")
+	await physics_ticks(_runner, 3)
+	assert_object(_hook.hangs_from()).is_null()
+	assert_bool(iron.is_gripped).is_false()
+	_runner.simulate_action_press("use_tool")
+	await physics_ticks(_runner, 30)
+	_runner.simulate_action_release("use_tool")
+	assert_float(iron.strain).is_equal(0.0)
+
+
+func test_once_the_last_iron_is_off_it_is_won_and_nothing_can_undo_it() -> void:
+	await _open(3)
+	var told: Array[StringName] = []
+	_gullet.won.connect(func(_quality: float) -> void: told.append(&"won"))
+	_gullet.beaten.connect(func(_quality: float) -> void: told.append(&"beaten"))
+	var iron: GulletPlate = _gullet.body.iron
+	iron.is_exposed = true
+	iron.set_cracked(iron.cracks - 1)
+	iron.step(true, iron.holds)
+	assert_array(told).is_equal([&"won"])
+	var hearts: Hearts = duellist_of(_player).hearts
+	var had: int = hearts.halves
+	_put(Vector3(-14, GulletArena.DROWNS - 0.5, 0))
+	await physics_ticks(_runner, 10)
+	assert_float(_arena.to_local(_player.global_position).y).is_greater(-0.5)
+	assert_int(hearts.halves).is_equal(had)
+	assert_int(_gullet.step).is_equal(Gullet.Step.DYING)
+
+
+func _solid_arms() -> Array[Node]:
+	return _gullet.tendril.find_children("*", "PhysicsBody3D", true, false).filter(
+			func(arm: Node) -> bool: return arm.can_process())
+
+
 func test_the_way_home_can_be_walked() -> void:
 	await _open()
 	_gullet.be_gone()

@@ -18,6 +18,9 @@ func test_the_well_takes_you_down_and_brings_you_back_to_the_way_out() -> void:
 	assert_bool(trial.done("gullet_met")).is_true()
 	assert_bool(trial.done("nest")).is_false()
 	var xp: int = Game.crafts.xp(Crafts.COMBAT)
+	# It counts from when the last iron comes off, not from when it has finished dying.
+	deep().gullet.won.emit(1.0)
+	assert_bool(trial.done("nest")).is_true()
 	lay_it_to_rest()
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_greater(xp)
 	assert_bool(trial.done("nest")).is_true()

@@ -124,9 +124,10 @@ func hear(title: StringName, at: Vector3) -> void:
 	if title in [&"heaves_up", &"first_roar"]:
 		_long = voice
 	if title == &"first_roar":
-		get_tree().create_timer(ROARS, false).timeout.connect(func() -> void:
-			if is_instance_valid(voice):
-				_fade_out(voice, 1.0))
+		# Its own, so that it goes with it if something else has cut it short.
+		var ends: Tween = voice.create_tween()
+		ends.tween_interval(ROARS)
+		ends.tween_callback(_fade_out.bind(voice, 1.0))
 	voice.finished.connect(voice.queue_free)
 
 

@@ -60,6 +60,7 @@ func build() -> void:
 	gullet.arena = arena
 	add_child(gullet)
 	gullet.plate_lost.connect(func(which: int) -> void: mark(TORN[which]))
+	gullet.won.connect(_on_beaten)
 	gullet.beaten.connect(_on_beaten)
 
 

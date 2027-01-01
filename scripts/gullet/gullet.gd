@@ -12,6 +12,9 @@ signal begun
 signal plate_lost(which: int)
 signal part_begun(part: int)
 signal beaten(quality: float)
+## The last iron is off and it is dying. This is when it is won: quitting before it has gone
+## under doesn't take that back.
+signal won(quality: float)
 signal tried_again
 ## Something to hear, and where.
 signal cue(title: StringName, at: Vector3)
@@ -369,11 +372,21 @@ func _see_past_the_pillar(delta: float) -> void:
 			player.camera_rig.see_through(arena.posts[i], was == 0.0)
 
 
+# However the chain came off: they jumped, or fell, or were hit. Or the button alone would go on
+# tearing at it from the floor.
+func _let_go_with_the_hook() -> void:
+	if launcher.state == Grapple.State.HEAVING:
+		return
+	for plate: GulletPlate in body.all_plates():
+		plate.drop()
+
+
 func _hangs() -> bool:
 	return launcher.hangs_from() != null
 
 
 func _physics_process(delta: float) -> void:
+	_let_go_with_the_hook()
 	_watch_water(delta)
 	_hold_the_view(delta)
 	_feel_the_ring(delta)
@@ -789,7 +802,10 @@ func _on_torn(plate: GulletPlate) -> void:
 		_pulls = 0.0
 		_mark.hide()
 		_stray = Stray.OVER
+		_jet.hide()
+		tendril.leave()
 		_enter(Step.DYING)
+		won.emit(_quality())
 		return
 	var side: int = body.plates.find(plate)
 	torn[side] = true
@@ -889,7 +905,11 @@ func _die() -> void:
 		cue.emit(&"gate_falls", arena.way_home())
 	player.camera_rig.show_point(arena.way_home())
 	_free_fighter()
-	beaten.emit(clampf(1.0 - 0.1 * blows, 0.0, 1.0))
+	beaten.emit(_quality())
+
+
+func _quality() -> float:
+	return clampf(1.0 - 0.1 * blows, 0.0, 1.0)
 
 
 # Out of the water and back on the stone, with half a heart gone.
@@ -905,7 +925,7 @@ func _watch_water(delta: float) -> void:
 	player.reset_motion()
 	player.reset_physics_interpolation()
 	(player.get_node(^"LanternSpirit") as LanternSpirit).snap_to_player()
-	if is_on():
+	if is_on() and step != Step.DYING:
 		blows += 1
 		_fighter.sting()
 
@@ -915,6 +935,8 @@ func _struck_by(what: GulletTendril, halves: int) -> bool:
 
 
 func _hurt(halves: int, from: Vector3) -> bool:
+	if step == Step.DYING:
+		return false
 	if _fighter.is_slipping():
 		_fighter.slip_past()
 		return false

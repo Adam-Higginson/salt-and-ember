@@ -37,6 +37,9 @@ The crab pot, gold ring and the notes beside them in the journal
 (assets/journal/supper_pots.png) were made with ElevenLabs (elevenlabs.io) and
 set into our own page.
 
+The Gullet in the journal (assets/journal/he_who_sleeps_beneath.png) was painted with
+OpenAI's image tool from our own concept pictures.
+
 The faces of the twins and the islanders were made with VRoid Studio
 (vroid.com, pixiv Inc.).
 

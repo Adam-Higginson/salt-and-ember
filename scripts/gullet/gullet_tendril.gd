@@ -170,6 +170,7 @@ func leave(at_once: bool = false) -> void:
 		act = Act.AWAY
 		hide()
 		_set_target(false)
+		_body.process_mode = Node.PROCESS_MODE_DISABLED
 	elif act != Act.AWAY and act != Act.LEAVING:
 		_enter(Act.LEAVING)
 
