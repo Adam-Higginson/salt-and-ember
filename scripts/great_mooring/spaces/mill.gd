@@ -494,6 +494,18 @@ func _clems_ring() -> void:
 	_lamp(on_walk(RING_WAY - 0.15, 15.0) + Vector3.UP * 2.3, 7, 1.0)
 
 
+## Whether the great chain is in the picture, no further off than [param from] metres.
+func sees_chain(from: float) -> bool:
+	var view: Camera3D = get_viewport().get_camera_3d()
+	if view == null:
+		return false
+	for link: Node3D in _chain_links:
+		if view.is_position_in_frustum(link.global_position) \
+				and view.global_position.distance_to(link.global_position) < from:
+			return true
+	return false
+
+
 ## Something down below has hold of the far end of it, for a moment.
 func tug_chain() -> void:
 	var axis: Vector3 = (inside(Map.CHAIN_END) - inside(Map.CHAIN_TOP)).normalized()

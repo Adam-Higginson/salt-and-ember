@@ -8,7 +8,10 @@ const Finish = preload("res://scripts/great_mooring/finish.gd")
 const UNDERNEATH: Shader = preload("res://shaders/great_mooring/underneath.gdshader")
 ## How long somebody has been about in a place before its sign, in seconds.
 const POOL_WAITS: float = 1.2
-const CHAIN_WAITS: float = 7.0
+const CHAIN_WAITS: float = 3.0
+## The chain is tugged once it is in the picture and this near, in metres, or unseen after a while.
+const CHAIN_SEEN_FROM: float = 26.0
+const CHAIN_GIVES_UP: float = 30.0
 const GROAN_WAITS: float = 9.0
 ## Across the pool under the bridge, in island metres, and how long it takes.
 const POOL_FROM: Vector3 = Vector3(36.0, -3.02, 78.0)
@@ -36,7 +39,7 @@ func watch(delta: float, space: String, here: Space) -> void:
 				_told[space] = true
 				_pass_under(here)
 		"mill":
-			if _waited > CHAIN_WAITS:
+			if _waited > CHAIN_GIVES_UP or _waited > CHAIN_WAITS and here.call(&"sees_chain", CHAIN_SEEN_FROM):
 				_told[space] = true
 				here.call(&"tug_chain")
 		"vault":

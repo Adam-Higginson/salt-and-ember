@@ -63,11 +63,8 @@ func say(what: String) -> void:
 # Where it is in the film, if there is one. Every blow that stops the game for a moment goes on being
 # filmed, so the fight's own clock falls behind.
 func _film_time() -> float:
-	var args: PackedStringArray = OS.get_cmdline_args()
-	var at: int = args.find("--fixed-fps")
-	if Engine.get_write_movie_path().is_empty() or at < 0:
-		return t
-	return Engine.get_process_frames() / float(args[at + 1])
+	var rate: float = float(_arg("--film", "0"))
+	return Engine.get_process_frames() / rate if rate > 0.0 else t
 
 
 func _physics_process(delta: float) -> void:

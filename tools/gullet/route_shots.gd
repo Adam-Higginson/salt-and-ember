@@ -6,6 +6,7 @@ extends SceneTree
 
 const SCENE: String = "res://scenes/prototype/great_mooring/expedition.tscn"
 
+var _lens: Camera3D
 var _out: String = ""
 var _player: CharacterBody3D
 var _rig: Node3D
@@ -53,11 +54,13 @@ func _signs(trial: Node) -> void:
 	var flags: Dictionary = trial.get(&"flags")
 	# The black stair first, since it is only ever once.
 	await _from("stair_0", Vector3(11.2, -1.0, 92.0), Vector3(0, -0.5, 1), 10)
+	# From over their head, where whoever is walking down will have it in front of them.
+	_eye(Vector3(11.3, -2.6, 97.0), Vector3(10.6, -8.4, 106.0))
 	_player.global_position = Vector3(11.9, -2.2, 95.2)
-	_rig.set(&"pitch", -0.55)
 	for i: int in 6:
 		await _wait(24)
 		await _keep("stair_%d" % (i + 1))
+	_eye()
 	flags.erase("stair")
 	flags.erase("culvert")
 	await _from("pool_0", Vector3(31.0, -2.5, 85.6), Vector3(-0.1, -0.55, -1), 50)
@@ -65,10 +68,23 @@ func _signs(trial: Node) -> void:
 		await _wait(32)
 		await _keep("pool_%d" % (i + 1))
 	flags["culvert"] = true
-	await _from("chain_0", Vector3(-14.5, 6.05, 92.5), Vector3(-0.5, 0.35, -1), 212)
+	await _from("chain_0", Vector3(-19.0, 6.05, 86.0), Vector3(-0.1, 0.5, -1), 20)
+	_eye(Vector3(-18.0, 8.0, 87.0), Vector3(-20.7, 15.0, 75.4))
+	await _wait(65)
 	for i: int in 3:
 		await _wait(8)
 		await _keep("chain_%d" % (i + 1))
+
+
+# A lens of its own at [param at], or the player's again.
+func _eye(at: Vector3 = Vector3.ZERO, to: Vector3 = Vector3.ZERO) -> void:
+	if _lens == null:
+		_lens = Camera3D.new()
+		_lens.fov = 65
+		root.add_child(_lens)
+	_lens.current = at != to
+	if at != to:
+		_lens.look_at_from_position(at, to)
 
 
 func _from(title: String, at: Vector3, way: Vector3, frames: int = 45) -> void:
