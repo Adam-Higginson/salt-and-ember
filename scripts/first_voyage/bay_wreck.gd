@@ -26,8 +26,6 @@ var _next_foot: int = 0
 var _step: float = 0.0
 var _sample: Node3D
 var _wash: Tween
-var _demonstrated: bool = false
-var _watching := 0.0
 var saw_bite := false
 var _strand: Vector3
 var broken: bool = false
@@ -115,9 +113,9 @@ func enable_salvage() -> void:
 	# tossed just past the wet sand floats here instead of sinking out of sight.
 	var shallows := FishingCove.new()
 	shallows.terrain = get_parent().get_node(^"Island/Terrain") as Terrain3D
-	# Wash up on the clear stretch between the boulders and the bow.
-	_strand = BayFrame.point(-2.75, 2.05, 0)
-	_strand.y = maxf(0.0, GroundSnap.height_at(shallows.terrain, _strand.x, _strand.z)) + .09
+	_strand = BayFrame.point(-3.05, 5.1, 0)
+	_strand.y = maxf(0.0, GroundSnap.height_at(shallows.terrain, _strand.x, _strand.z))
+	shallows.terrain.material.set_shader_param(&"strand_pool", Vector3(_strand.x, _strand.z, 3.9))
 	shallows.position = to_local(BayFrame.point(-3, 3.25, 0))
 	shallows.rotation.y = PI * 0.5
 	shallows.half_width = 5.6
@@ -182,61 +180,27 @@ func _scatter_sand(delta: float) -> void:
 	_next_foot = (_next_foot + 1) % _sand.size()
 
 
-func _show_fish(delta: float) -> void:
-	if _demonstrated or salvaged or fed or defeated or not _hero.controls_enabled:
-		return
-	var gap := _hero.global_position.distance_to(guard.global_position)
-	var lens := get_viewport().get_camera_3d()
-	if gap > 9.0 or _has_bait() or guard.is_distracted() or guard.investigate > 0 \
-			or lens == null or not lens.is_position_in_frustum(guard.global_position + Vector3.UP * .5) \
-			or not lens.is_position_in_frustum(_strand):
-		_watching = 0.0
-		return
-	# A runner sees the crab charge first. A cautious observer can learn
-	# the trick from outside its reach without having to take a hit.
-	if not guard.challenged and (gap > 8.2 or _hero.is_walking):
-		_watching = 0.0
-		return
-	_watching += delta
-	if _watching < (.65 if guard.challenged else 3.0):
-		return
-	_watching = 0.0
-	_demonstrated = true
-	if _wash != null:
-		_wash.kill()
-	var item := ItemInstance.new(NetFishing.HERRING)
-	_sample = Smell.show_food(item)
-	_sample.scale *= 1.38
-	add_child(_sample)
-	var start := BayFrame.point(.45, 3.6, .08)
-	_sample.global_position = start
-	_splashes.splash(start, SeaSplashes.Shape.CROWN, -BayFrame.RIGHT, .8, 1.15)
-	_foley(SKIP[0], start, -5, 1.08)
+func can_show_gull() -> bool:
+	if salvaged or defeated or fed or guard.is_distracted() or guard.investigate > 0.0:
+		return false
+	var here := _hero.global_position
+	var path := BayFrame.seen(here)
+	var distance := here.distance_to(bow.global_position)
+	return path.x > -11.5 and path.x < -.5 and path.y > 11.8 and path.y < 15.6 \
+			and distance >= 13.0 and distance <= 16.5 and guard.global_position.distance_to(here) > 8.5 \
+			and _hero.facing.dot((_strand - here).normalized()) > .45 and _hero.is_on_floor()
+
+
+func offer_sample(fish: Node3D) -> void:
+	_sample = fish
+	guard.washed = Smell.on(fish, ItemInstance.new(NetFishing.HERRING))
+	guard.washed.shows = false
+	guard.washed.taken.connect(fish.queue_free)
 	_wash = create_tween()
-	_wash.tween_method(func(t: float) -> void:
-		_sample.global_position = start.lerp(_strand, t) + Vector3.UP * (4.0 * t * (1.0 - t)) * 1.17
-		_sample.rotation.z = .82 * cos(t * PI)
-	, 0.0, 1.0, .96)
+	_wash.tween_interval(7.0)
 	_wash.tween_callback(func() -> void:
-		_splash(_strand, 1)
-		guard.washed = Smell.on(_sample, item)
-		guard.washed.shows = false
-		guard.washed.taken.connect(_sample.queue_free)
-		guard.washed.taken.connect(func() -> void:
-			_demonstrated = saw_bite))
-	# Two weakening flops. The normal eating animation takes over on contact.
-	_wash.tween_method(func(t: float) -> void:
-		if not is_instance_valid(_sample) or guard.eating_sample():
-			return
-		var hop := absf(sin(t * TAU)) * (1.0 - t)
-		_sample.global_position = _strand + Vector3.UP * .36 * hop
-		_sample.rotation.z = sin(t * TAU) * 1.15 * (1.0 - t)
-	, 0.0, 1.0, .9)
-	_wash.tween_interval(6.1)
-	_wash.tween_callback(func() -> void:
-		if is_instance_valid(_sample) and not guard.eating_sample():
-			_sample.queue_free()
-			_demonstrated = false)
+		if is_instance_valid(fish) and not guard.eating_sample():
+			fish.queue_free())
 
 
 func _spawn() -> void:
@@ -250,6 +214,9 @@ func _spawn() -> void:
 	guard.position = BayFrame.point(-4.68, 3.25, 0.48)
 	guard.rotation.y = BayFrame.FACING
 	guard.boards = bow.global_position
+	guard.retry_sand = BayFrame.point(-4.85, 14.4, 0)
+	var terrain := get_parent().get_node(^"Island/Terrain") as Terrain3D
+	guard.retry_sand.y = GroundSnap.height_at(terrain, guard.retry_sand.x, guard.retry_sand.z) + .05
 	guard.health_override = 40
 	guard.windup_seconds = 1.6
 	guard.commit_seconds = 0.43
@@ -273,7 +240,6 @@ func _process(delta: float) -> void:
 		if guard.eating_sample() and not saw_bite:
 			var view := get_viewport().get_camera_3d()
 			saw_bite = view != null and view.is_position_in_frustum(guard.global_position + Vector3.UP * .5)
-		_show_fish(delta)
 		_scatter_sand(delta)
 	if _winding > 0.0:
 		_winding = maxf(0.0, _winding - delta)
@@ -330,8 +296,6 @@ func _open(value: bool) -> void:
 func restore(open: bool, dead: bool, morning: bool) -> void:
 	if timber != null:
 		timber.cancel()
-		_demonstrated = false
-		_watching = 0.0
 		saw_bite = false
 		if _wash != null:
 			_wash.kill()

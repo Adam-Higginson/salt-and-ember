@@ -63,6 +63,8 @@ const REST: Vector3 = Vector3(0, 0.551, 0)
 
 ## The patch of bark under the carrier, in rig coordinates.
 var crown: Vector3
+## Seat the eyes under the bark fringe in the side-on woodland close-up.
+var eye_inset := 0.0
 var dust: Dust = Dust.new()
 ## How lit its eyes are with what it's about to do, from 0 to 1.
 var anger: float = 0.0
@@ -297,7 +299,7 @@ func _turn(bone: StringName, angles: Vector3) -> void:
 func _wear(open: float, glow: float) -> void:
 	var torso: Basis = Basis(_now[TRUNK]) if _now.has(TRUNK) else Basis.IDENTITY
 	crown = _root + torso * Vector3(-0.158, 0.849, 0.085)
-	_eyes.position = _root + torso * Vector3(0, 0.27, 0.432)
+	_eyes.position = _root + torso * Vector3(0, 0.27, 0.432 - eye_inset)
 	_eyes.basis = torso.scaled_local(Vector3(1, maxf(open, 0.001), 1) * (1.0 + 0.9 * _flash))
 	_eyes.visible = open > 0.02
 	_glow.position = _eyes.position + torso.z * 0.1
