@@ -105,6 +105,12 @@ func _physics_process(delta: float) -> void:
 	_cooldown = 0.105
 
 
+## Sounds and scatters a landing from [param drop] metres up, for a flight the player's own
+## [signal Player3D.landed] doesn't cover.
+func land(drop: float) -> void:
+	_land(drop, _player.global_position)
+
+
 func _land(drop: float, _takeoff: Vector3) -> void:
 	reset()
 	if drop > 18.0 or not _player.controls_enabled or not _player.is_visible_in_tree():
