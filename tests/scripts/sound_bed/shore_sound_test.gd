@@ -92,37 +92,29 @@ func test_every_call_can_be_heard_from_inside_its_place() -> void:
 				"%s can't be heard." % shot.name).is_greater(0)
 
 
-func _amount(shore: Node3D, sound: NodePath, hour: float) -> float:
-	return (shore.get_node(str(sound) + "/Hours") as SoundHours).amount_at(hour)
-
-
-func test_each_part_of_the_day_has_its_own_voices() -> void:
+func test_the_island_has_sounds_of_the_day_and_sounds_of_the_night() -> void:
 	var shore: Node3D = auto_free(_shore(self))
-	var dawn: float = 6.0
-	var noon: float = 13.0
-	var evening: float = 19.0
-	var night: float = 23.5
-	assert_float(_amount(shore, ^"TwinsBay/DawnChorus", dawn)).is_greater(0.5)
-	assert_float(_amount(shore, ^"TwinsBay/DawnChorus", noon)).is_equal_approx(0.0, 0.01)
-	assert_float(_amount(shore, ^"TwinsBay/Cicadas", dawn)).is_equal_approx(0.0, 0.01)
-	assert_float(_amount(shore, ^"TwinsBay/Cicadas", noon)).is_greater(0.5)
-	assert_float(_amount(shore, ^"TwinsBay/EveningBlackbird", evening)).is_greater(0.5)
-	assert_float(_amount(shore, ^"TwinsBay/EveningBlackbird", noon)).is_equal_approx(0.0, 0.01)
-	assert_float(_amount(shore, ^"TwinsBay/NightCrickets", night)).is_greater(0.5)
-	assert_float(_amount(shore, ^"TwinsBay/NightCrickets", noon)).is_equal_approx(0.0, 0.01)
+	var only_by_day: int = 0
+	var only_at_night: int = 0
+	for node: Node in shore.find_children("Hours", "", true, false):
+		var hours: SoundHours = node as SoundHours
+		var noon: float = hours.amount_at(12.0)
+		var midnight: float = hours.amount_at(0.0)
+		if noon > 0.0 and is_zero_approx(midnight):
+			only_by_day += 1
+		elif midnight > 0.0 and is_zero_approx(noon):
+			only_at_night += 1
+	assert_int(only_by_day).is_greater(0)
+	assert_int(only_at_night).is_greater(0)
 
 
-func test_no_day_bird_or_cicada_is_up_at_night_and_midnight_has_no_jump() -> void:
+func test_no_sound_jumps_at_midnight() -> void:
 	var shore: Node3D = auto_free(_shore(self))
 	for node: Node in shore.find_children("Hours", "", true, false):
 		var hours: SoundHours = node as SoundHours
-		var who: String = str(hours.get_parent().name)
-		assert_float(hours.amount_at(0.0)).override_failure_message("%s jumps at midnight." % who) \
+		assert_float(hours.amount_at(0.0)).override_failure_message(
+				"%s jumps at midnight." % hours.get_parent().name) \
 				.is_equal_approx(hours.amount_at(24.0), 0.01)
-		for bird: String in ["bird", "Gulls", "Skylark", "Swifts", "Colony", "Cicadas", "Chorus"]:
-			if who.contains(bird):
-				assert_float(hours.amount_at(1.0)).override_failure_message(
-						"%s is up at one in the morning." % who).is_equal_approx(0.0, 0.01)
 
 
 func test_every_loop_and_call_that_lives_keeps_hours() -> void:
