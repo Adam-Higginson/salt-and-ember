@@ -75,6 +75,7 @@ func _show() -> void:
 		if at >= 0:
 			_cloth.set_blend_shape_value(at, smoothstep(0.0, 1.0, much))
 	var across: float = smoothstep(0.0, 1.0, _back)
-	var lift: float = BILLOWS * 4.0 * across * (1.0 - across) * (1.0 - _flat)
+	# Up at once, and down only at the last: their boots are under it from the first pull.
+	var lift: float = BILLOWS * sqrt(4.0 * across * (1.0 - across)) * (1.0 - _flat)
 	position.y += lift - _lift
 	_lift = lift
