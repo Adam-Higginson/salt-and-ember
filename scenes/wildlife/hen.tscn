@@ -8,7 +8,9 @@
 editor_description = "An ember hen (#1239). Give her a Yard: a node with markers under it, where she scratches about by day. Markers named Dust are where she bathes. Going in at night is done for her by whoever keeps her (HomeHens on the home island)."
 script = ExtResource("1_animal")
 nerve = 3.0
-round_clips = Array[StringName]([&"stand", &"walk", &"hurry", &"scatter", &"sit", &"sleep", &"dust"])
+round_clips = Array[StringName]([&"stand", &"walk", &"hurry", &"scatter", &"sit", &"sleep", &"pillow", &"dust"])
+is_vertex_painted = true
+shade = Color(1, 1.02, 1.06, 1)
 turns_head = true
 foot = 4
 stride = 0.1

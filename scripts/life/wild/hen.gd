@@ -25,6 +25,10 @@ const GRUMBLES: float = 2.5
 const GLOW: Vector2 = Vector2(0.55, 1.25)
 const KINDLES: float = 0.35
 const BREATHS: float = 2.5
+## How far into [method glare] she shoves, in seconds.
+const SHOVES: float = 2.15
+## A step higher than this she hops, in metres.
+const UP: float = 0.06
 
 ## Where she spends the day: the markers under this. Without any, about where she was put.
 @export var yard: Node3D = null
@@ -34,10 +38,13 @@ const BREATHS: float = 2.5
 var mood: Mood = Mood.POTTERING
 ## Keeps her awake a little longer than the rest, in seconds.
 var wakeful: float = 0.0
+## She sleeps with her cheek on whatever is to her left, and doesn't stir until it moves.
+var leans: bool = false
 
 var _home: Transform3D
 var _cross: float = 0.0
 var _roost: Transform3D
+var _sleeping: bool = false
 var _ember: StandardMaterial3D = null
 var _heat: float = 0.0
 var _breath: float = 0.0
@@ -72,10 +79,18 @@ func potter_at_once() -> void:
 	_next_thing()
 
 
-## Waits for a [Flock] to lead her.
-func be_led() -> void:
+## Waits for a [Flock] to lead her. If she was asleep she gets up first, and down to
+## [param down], and then does [param then].
+func be_led(down: Vector3 = Vector3.INF, then: Callable = Callable()) -> void:
+	var was: Mood = mood
 	mood = Mood.LED
-	halt()
+	_sleeping = false
+	if was != Mood.ROOSTING or not down.is_finite():
+		halt()
+		if then.is_valid():
+			then.call()
+		return
+	act(&"rise", 0.0, func() -> void: hop_to(down, then))
 
 
 ## Goes by [param way] to [param seat], hops up if it is off the ground, and settles there for the
@@ -86,28 +101,52 @@ func roost(way: PackedVector3Array, seat: Transform3D, speed: float = 0.0) -> vo
 	walk_via(way, Vector3.ZERO, speed, _get_up)
 
 
+## Gets down from where she is sleeping to [param down], walks to [param to], and settles at
+## [param seat], which may be off the ground again.
+func move_to(down: Vector3, to: Vector3, seat: Transform3D) -> void:
+	mood = Mood.GOING_UP
+	leans = false
+	_roost = seat
+	act(&"rise", 0.0, func() -> void:
+		var on: Callable = func() -> void:
+			walk_via(PackedVector3Array([to]), Vector3.ZERO, pace * 1.4, _get_up)
+		if absf(down.y - global_position.y) > UP:
+			hop_to(down, on)
+		else:
+			on.call())
+
+
 ## Is asleep at [param seat] at once.
 func sleep_at(seat: Transform3D) -> void:
 	mood = Mood.ROOSTING
 	_roost = seat
-	stand_at(seat, &"sleep")
+	stand_at(seat, &"pillow" if leans else &"sleep")
 	_heat = 1.0
 	_sleep()
 
 
 func is_asleep() -> bool:
-	return mood == Mood.ROOSTING and _clips != null and _clips.current_animation == &"sleep"
+	return mood == Mood.ROOSTING and _sleeping
 
 
-## Wakes, glares at what is to her left, shoves it and goes back to sleep.
+## Wakes, glares at what is to her left, shoves it ([constant SHOVES] seconds in) and goes back
+## to sleep.
 func glare() -> void:
+	_sleeping = false
 	act(&"glare", 0.0, _sleep)
 	_alarm.call_out(2.75, 0.8)
 	woken.emit()
 
 
+## Says what she thinks of that.
+func complain() -> void:
+	_alarm.call_out(0.0, 0.82)
+	woken.emit()
+
+
 ## Lifts her head and looks at [param what].
 func look_up(what: Vector3) -> void:
+	_sleeping = false
 	act(&"sit", 60.0, _nod_off)
 	look_at_this(what)
 	_cluck.call_out(0.4)
@@ -118,7 +157,9 @@ func startle(from: Vector3) -> void:
 	_alarm.call_out()
 	if mood == Mood.ROOSTING or mood == Mood.GOING_UP:
 		# She won't give up the warm. She stands up in it and tells you.
-		act(&"glare", 0.0, _settle if mood == Mood.GOING_UP else _sleep)
+		if mood == Mood.ROOSTING:
+			_sleeping = false
+			act(&"glare", 0.0, _sleep)
 		woken.emit()
 		return
 	_cross = GRUMBLES
@@ -214,7 +255,7 @@ func _nearest_dust(where: Vector3) -> Node3D:
 
 
 func _get_up() -> void:
-	if _roost.origin.y - global_position.y > 0.06 or global_position.distance_to(_roost.origin) > 0.3:
+	if _roost.origin.y - global_position.y > UP:
 		hop_to(_roost.origin, _turn_round)
 	else:
 		_turn_round()
@@ -239,7 +280,12 @@ func _nod_off() -> void:
 
 
 func _sleep() -> void:
-	act(&"sleep", _random.randf_range(SLEEPS.x, SLEEPS.y), func() -> void:
+	_sleeping = true
+	act(&"pillow" if leans else &"sleep", _random.randf_range(SLEEPS.x, SLEEPS.y), func() -> void:
+		if leans:
+			_sleep()
+			return
+		_sleeping = false
 		act(&"sit", _random.randf_range(2.0, 5.0), _nod_off))
 
 

@@ -14,6 +14,8 @@ const Inn = preload("res://scripts/first_voyage/inn/needle_and_net.gd")
 const InnTalk = preload("res://scripts/first_voyage/inn/inn_talk.gd")
 const INN: PackedScene = preload(
 		"res://scenes/prototype/first_voyage/inn/needle_and_net.tscn")
+const InnHearth = preload("res://scripts/first_voyage/inn/inn_hearth.gd")
+const HEARTH: PackedScene = preload("res://scenes/prototype/first_voyage/inn/inn_hearth.tscn")
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
@@ -40,6 +42,7 @@ var gull: GullIsland = GullIsland.new()
 var hut: Hut = Hut.new()
 var inn: Inn
 var inn_talk: InnTalk = InnTalk.new()
+var hearth: InnHearth
 var rowing: DayRowing
 var hull: VoyageHullRepair
 var _rings: Rings
@@ -148,6 +151,9 @@ func _ready() -> void:
 	inn.follow(days.sky, days.village)
 	world.add_child(inn_talk)
 	inn_talk.setup(world, days, inn.public_floor)
+	hearth = HEARTH.instantiate() as InnHearth
+	inn.add_child(hearth)
+	days.life.keep_hens(hearth)
 	home.days.follow(days)
 	var trail: Trail = Trail.new()
 	world.add_child(trail)

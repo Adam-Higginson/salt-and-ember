@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_hearth.gd" id="1_hearth"]
+[ext_resource type="PackedScene" path="res://scenes/props/leaned_lantern.tscn" id="2_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/listening_seat.tscn" id="3_sit"]
+
+[node name="InnHearth" type="Node3D"]
+editor_description = "Bea's hens at the Needle & Net's fire (#1239), in the inn's own space. Drag the markers under Roosts to move where they sleep: a hen faces along a marker's +Z, which is its blue arrow. The last one sleeps against the lantern, which stands on her left."
+script = ExtResource("1_hearth")
+
+[node name="Roosts" type="Node3D" parent="."]
+
+[node name="First" type="Marker3D" parent="Roosts"]
+position = Vector3(-2.93, 0.18, 1.5)
+rotation = Vector3(0, 1.4, 0)
+gizmo_extents = 0.15
+
+[node name="Second" type="Marker3D" parent="Roosts"]
+position = Vector3(-2.93, 0.18, 1.79)
+rotation = Vector3(0, 1.72, 0)
+gizmo_extents = 0.15
+
+[node name="Leaner" type="Marker3D" parent="Roosts"]
+position = Vector3(-2.92, 0.18, 2.225)
+rotation = Vector3(0, 1.5, 0)
+gizmo_extents = 0.15
+
+[node name="Lantern" parent="." instance=ExtResource("2_lantern")]
+position = Vector3(-2.9, 0.18, 2.04)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="Chair" parent="." instance=ExtResource("3_sit")]
+position = Vector3(-2.62, 0.008, 0.84)
+prompt_text = "Sit by the fire"
+
+[node name="Seat" parent="Chair" index="0"]
+position = Vector3(0.05, 0.02, 0.18)
+rotation = Vector3(0, -2.74, 0)
+
+[node name="ByTheBoots" type="Marker3D" parent="."]
+position = Vector3(-2.28, 0, 1.52)
+rotation = Vector3(0, 2.3, 0)
+gizmo_extents = 0.15
+
+[editable path="Chair"]

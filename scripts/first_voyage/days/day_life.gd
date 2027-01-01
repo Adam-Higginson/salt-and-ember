@@ -14,6 +14,7 @@ signal fish_followed
 ## The echo wren has got the tower bell right, with the player listening.
 signal wren_got_it
 
+const HomeHens = preload("res://scripts/first_voyage/days/home_hens.gd")
 const SHOAL: String = "Lanterns"
 ## Off the end of the jetty, where they come up at night, and how far under.
 const UP: Vector3 = Vector3(35.4, -1.7, -8.5)
@@ -77,6 +78,8 @@ const JETTY_WORDS: String = "See that? There’s a light under the water."
 
 var is_risen: bool = false
 var bees_are_home: bool = false
+
+var hens: HomeHens = HomeHens.new()
 
 var _world: ReefWaters
 var _sky: VoyageSky
@@ -162,6 +165,12 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 		(owl as Owl).called.connect(_let_clem_listen.bind(owl))
 	_was_dark = sky.dark
 	show_now()
+
+
+## Bea's hens have their day too, and [param hearth] to sleep at.
+func keep_hens(hearth: HomeHens.Hearth) -> void:
+	add_child(hens)
+	hens.setup(_world, _village, hearth)
 
 
 ## What has been seen already, from a kept voyage.

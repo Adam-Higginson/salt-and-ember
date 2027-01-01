@@ -172,6 +172,11 @@ def sleep(t):
     o = {**sat(t), **DOZE}; o["Body"] = {**o["Body"], "z": puffed(t, 2)}
     o["Head"] = {**DOZE["Head"], "p": -17 + 2.5 * wave(t, 2, -.1), "r": 2 * wave(t, 1)}
     return stood({**o, **lids(1), **wings(7 + 2 * wave(t, 2)), **trail(3 * wave(t, 2, -.2))}, (0, -.02, 0), (0, .02, 0))
+def pillow(t):
+    """Asleep with her cheek on something to her left that is warm, and not hers."""
+    o = sleep(t); o["Body"] = {**o["Body"], "r": 7 + .8 * wave(t, 2), "y": 5, "m": (0, .035, LOW)}
+    o["Neck"] = {**DOZE["Neck"], "r": 13, "y": 9}; o["Head"] = {"p": -12 + 2 * wave(t, 2, -.1), "m": (-.01, 0, -.02), "r": 20, "y": 7}
+    return stood({**o, **trail(3 * wave(t, 2, -.2), 22)}, (0, -.02, 0), (0, .02, 0))
 def glare(t):
     # Woken. Up comes the head, round it goes, and the thing that did it is looked at, hard, twice,
     # shoved with the whole of her, and told.
@@ -200,7 +205,7 @@ def dust(t):
     o.update({"Wing.L": {"r": -(12 + 26 * d * on)}, "Wing.R": {"r": 12 + 26 * (1 - d) * (1 - on)}, "Neck": {"y": 12 * wave(t, 1, .1), "p": -9, "r": -.5 * roll}, "Head": {"y": 10 * wave(t, 2), "r": -.4 * roll}, "Tail": {"p": 8 + 8 * wave(t, 4), "y": 10 * wave(t, 1, .3)}, **lids(.45 + .4 * on), **trail(6 * wave(t, 8), 10 * wave(t, 4))})
     return stood(o, (.05 * d * on, .0, 0), (.05 * (1 - d) * on, 0, 0))
 MOVES = (("stand", 6, stand), ("walk", .5333, walk), ("hurry", .3333, hurry), ("scatter", .2667, scatter), ("peck", 2.8, peck), ("scratch", 3, scratch), ("settle", 2.4, settle), ("sit", 5, sit),
-         ("drift", 3.4, drift), ("sleep", 5, sleep), ("glare", 4, glare), ("rise", 2.4, rise), ("hop", .9, hop), ("dust", 2.4, dust))
+         ("drift", 3.4, drift), ("sleep", 5, sleep), ("pillow", 5, pillow), ("glare", 4, glare), ("rise", 2.4, rise), ("hop", .9, hop), ("dust", 2.4, dust))
 only = os.environ.get("ONLY")
 for n, sec, fn in MOVES:
     if not only or n in only.split(","): c.clip(n, sec, fn)

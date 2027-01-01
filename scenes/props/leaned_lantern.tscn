@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/leaned_lantern.gd" id="1_lean"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="2_model"]
+[ext_resource type="Script" path="res://scripts/art/painted_glow.gd" id="3_glow"]
+[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="4_flicker"]
+
+[node name="LeanedLantern" type="Node3D"]
+editor_description = "A small lit lantern that tips slowly towards +X while something sleeps against it, and is shoved upright again."
+script = ExtResource("1_lean")
+
+[node name="EdgeNear" type="Marker3D" parent="."]
+position = Vector3(0.065, 0, 0)
+gizmo_extents = 0.03
+
+[node name="EdgeFar" type="Marker3D" parent="."]
+position = Vector3(-0.065, 0, 0)
+gizmo_extents = 0.03
+
+[node name="Foot" type="Node3D" parent="."]
+
+[node name="Body" type="Node3D" parent="Foot"]
+script = ExtResource("2_model")
+path = "res://assets/third_party/meshy/lantern_floor/model/model.glb"
+fit_size = Vector3(0.3, 0.31, 0.3)
+
+[node name="Glow" type="Node" parent="Foot" node_paths=PackedStringArray("model")]
+script = ExtResource("3_glow")
+model = NodePath("../Body")
+energy = 2.2
+
+[node name="Light" type="OmniLight3D" parent="Foot"]
+position = Vector3(0, 0.14, 0)
+light_color = Color(1, 0.66, 0.3, 1)
+omni_range = 1.5
+script = ExtResource("4_flicker")
+base_energy = 0.55
+amount = 0.18

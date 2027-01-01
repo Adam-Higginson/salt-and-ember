@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/wildlife/fishing_gulls.tscn" id="4_fishing"]
 [ext_resource type="Script" path="res://scripts/life/storm_shelter.gd" id="5_shelter"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="6_model"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/hen.tscn" id="7_hen"]
+[ext_resource type="Script" path="res://scripts/life/wild/flock.gd" id="8_flock"]
 
 [sub_resource type="CapsuleShape3D" id="SnagShape"]
 radius = 0.24
@@ -202,6 +204,53 @@ position = Vector3(7.5, 0.35, 6)
 
 [node name="Landing1" type="Marker3D" parent="BayGulls/Landings"]
 position = Vector3(8, 0.45, 12)
+
+[node name="BeasHens" type="Node3D" parent="."]
+editor_description = "Bea's hens (#1239). Drag the markers under Yard to say where they scratch about, and under Quay where they wait for Bea before supper. The first in Yard is where they come home to, and ones named Dust are where they bathe."
+
+[node name="Yard" type="Node3D" parent="BeasHens"]
+
+[node name="Gate" type="Marker3D" parent="BeasHens/Yard"]
+position = Vector3(26.3, 9.85, 32.5)
+gizmo_extents = 0.2
+
+[node name="Dust" type="Marker3D" parent="BeasHens/Yard"]
+position = Vector3(25.6, 9.87, 34.1)
+gizmo_extents = 0.2
+
+[node name="Beds" type="Marker3D" parent="BeasHens/Yard"]
+position = Vector3(26.5, 9.87, 35.2)
+gizmo_extents = 0.2
+
+[node name="Corner" type="Marker3D" parent="BeasHens/Yard"]
+position = Vector3(27.4, 9.9, 36.7)
+gizmo_extents = 0.2
+
+[node name="Quay" type="Node3D" parent="BeasHens"]
+
+[node name="ByBea" type="Marker3D" parent="BeasHens/Quay"]
+position = Vector3(23.6, 1.62, 8.9)
+gizmo_extents = 0.2
+
+[node name="ByTheLamp" type="Marker3D" parent="BeasHens/Quay"]
+position = Vector3(25.6, 1.62, 8.8)
+gizmo_extents = 0.2
+
+[node name="Cinder" parent="BeasHens" node_paths=PackedStringArray("yard") instance=ExtResource("7_hen")]
+position = Vector3(26.4, 9.87, 33.2)
+yard = NodePath("../Yard")
+
+[node name="Clinker" parent="BeasHens" node_paths=PackedStringArray("yard") instance=ExtResource("7_hen")]
+position = Vector3(26.0, 9.87, 34.3)
+yard = NodePath("../Yard")
+
+[node name="Smut" parent="BeasHens" node_paths=PackedStringArray("yard") instance=ExtResource("7_hen")]
+position = Vector3(27.2, 9.87, 36.4)
+yard = NodePath("../Yard")
+
+[node name="Flock" type="Node" parent="BeasHens" node_paths=PackedStringArray("members")]
+script = ExtResource("8_flock")
+members = [NodePath("../Cinder"), NodePath("../Clinker"), NodePath("../Smut")]
 
 [editable path="Owl"]
 [editable path="FarOwl"]

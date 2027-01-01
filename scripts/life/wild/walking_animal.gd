@@ -149,9 +149,9 @@ func can_walk_to(to: Vector3) -> bool:
 	var steps: int = maxi(ceili(here.distance_to(to) / 0.5), 1)
 	var was: float = here.y
 	for i: int in range(1, steps + 1):
-		var height: float = Footing.ground(self, here.lerp(to, float(i) / steps))
-		if is_nan(height):
-			height = was
+		var spot: Vector3 = here.lerp(to, float(i) / steps)
+		spot.y = was
+		var height: float = Footing.under(self, spot)
 		if absf(height - was) > 0.3:
 			return false
 		was = height

@@ -62,12 +62,16 @@ func _physics_process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = TELLS
+	var place: int = 0
 	for i: int in members.size():
-		_tell(i)
+		# One of them may be the one in front.
+		if members[i] != leader:
+			_tell(i, place)
+			place += 1
 
 
-func _tell(i: int) -> void:
-	var back: float = behind + apart * i
+func _tell(i: int, place: int) -> void:
+	var back: float = behind + apart * place
 	if i == members.size() - 1 and _late < notices * 0.6:
 		back += straggles
 	var to: int = _crumbs.size() - 1 - ceili(back / CRUMB)
