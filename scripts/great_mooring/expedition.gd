@@ -229,7 +229,8 @@ func _load() -> void:
 	for key: String in save.get_value("trial", "solved", []):
 		flags[key] = true
 	var stores: Dictionary = save.get_value("trial", "stores", {})
-	_stores.restore(stores)
+	if _stores != null:
+		_stores.restore(stores)
 
 
 func _build() -> void:

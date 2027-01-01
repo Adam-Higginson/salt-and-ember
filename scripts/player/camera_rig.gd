@@ -485,6 +485,13 @@ func follow_heading(direction: Vector3, delta: float) -> void:
 	yaw += clampf(turn * 2.2, -1.6, 1.6) * delta
 
 
+## Eases round to look along [param direction], standing or moving, until the player turns it.
+func ease_towards(direction: Vector3, delta: float) -> void:
+	if _manual > 0.0 or is_fixed or is_locked() or _target == null:
+		return
+	yaw += clampf(angle_difference(yaw, yaw_along(direction)) * 5.0, -2.6, 2.6) * delta
+
+
 ## Starts gliding to [param zone]'s fixed shot. Called by the zone when the
 ## player walks in.
 func enter_zone(zone: CameraZone) -> void:

@@ -279,7 +279,10 @@ func _spit(angle: float = 0.0) -> void:
 	bubble.top_level = true
 	add_child(bubble)
 	bubble.add_to_group(Commotion.HEAVY)
-	bubble.global_position = global_position + MOUTH + Vector3.UP * 0.1
+	# Out of the front of it, but never past somebody standing at its nose.
+	var room: float = (_aim - global_position).slide(Vector3.UP).length() - 0.7
+	bubble.global_position = global_position + MOUTH + Vector3.UP * 0.1 \
+			- global_basis.z.normalized() * clampf(room, 0.0, 0.4)
 	var aim: Vector3 = bubble.global_position.direction_to(_aim)
 	bubble.velocity = aim.rotated(Vector3.UP, deg_to_rad(angle)) * SPIT_SPEED
 	_bubbles.append(bubble)

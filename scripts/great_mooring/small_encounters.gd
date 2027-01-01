@@ -113,7 +113,7 @@ func _offer(key: String, rooms: Array[String], wanted: bool, spots: Array[Vector
 	var near: bool = absf(offset.y) < 2.5
 	if _packs.has(key):
 		# No longer wanted, but still in sight: it settles, rather than going out like a lamp.
-		if not near or _room not in rooms or (not allowed and offset.length() > 16.0):
+		if _room not in rooms or (offset.length() > 16.0 and not (near and allowed)):
 			_packs[key].queue_free()
 			_packs.erase(key)
 			_roused.erase(key)
@@ -122,7 +122,7 @@ func _offer(key: String, rooms: Array[String], wanted: bool, spots: Array[Vector
 			var reach: float = radius + (shaken_off if _roused.has(key) else 0.0)
 			# Nothing comes at anybody still climbing out of the water.
 			var can_come: bool = _roused.has(key) or offset.y > -0.3
-			if allowed and can_come and _nearest(group) <= reach:
+			if allowed and near and can_come and _nearest(group) <= reach:
 				if not _roused.has(key):
 					_roused[key] = true
 					_hold_the_entrance()

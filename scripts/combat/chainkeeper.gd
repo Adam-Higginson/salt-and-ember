@@ -139,6 +139,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if phase == &"collapse" and is_instance_valid(_player):
+		_frame_fall(0.0, 0.0)
 	if active and is_instance_valid(_player) and _player.is_inside_tree() and is_instance_valid(_fighter):
 		_leave()
 	if is_instance_valid(_light) and _light.held == _post:
@@ -373,7 +375,14 @@ func _enter(next: StringName) -> void:
 			noise.emit(&"swing_links", global_position)
 	elif next in [&"knee", &"stomp", &"belly_slam", &"retreat"]:
 		_aim = global_basis.z
-		noise.emit(&"grind" if next == &"retreat" else &"bark", global_position)
+		match next:
+			&"retreat":
+				noise.emit(&"grind", global_position)
+			&"knee":
+				noise.emit(&"bark", global_position)
+			_:
+				# Lower, and with his links: this one is coming through the ground.
+				noise.emit(&"ground_bark", global_position)
 	elif next == &"rage":
 		furious = true
 		_close = 0
@@ -398,13 +407,15 @@ func _enter(next: StringName) -> void:
 		_start = _player.global_position
 	elif next == &"collapse":
 		(_player.get_node(^"HitStop") as HitStop).freeze(7)
-		noise.emit(&"stone_plate", global_position)
+		# Under the tune, which ends on this blow.
+		noise.emit(&"felled", global_position)
 	rig.cue(Color.BLACK)
 
 
 # All contacts after the killing blow are scenery. Never run the cast hit test.
 func _collapse(delta: float) -> void:
 	var previous: float = elapsed - delta
+	_frame_fall(smoothstep(0.0, 0.7, elapsed) * (1.0 - smoothstep(4.3, LAST_STAND, elapsed)), delta)
 	if _retract:
 		rig.stretch(_end, 1.0 - smoothstep(0.0, 0.4, elapsed))
 		if elapsed >= 0.4:
@@ -440,6 +451,16 @@ func _collapse(delta: float) -> void:
 			_light.let_go()
 	if elapsed >= LAST_STAND:
 		_enter(&"defeated")
+
+
+# Steps the view back so that all of him is in it as he goes down. Turning it stays the player's.
+func _frame_fall(share: float, delta: float) -> void:
+	var camera: CameraRig = _player.camera_rig
+	var baseline: float = camera.zoom - _pullback
+	camera.zoom = baseline * (1.0 + 0.4 * share)
+	_pullback = camera.zoom - baseline
+	camera.height = _eye_height + 0.43 * share
+	camera.ease_towards(global_position - _player.global_position, share * delta)
 
 
 func advance(delta: float) -> void:
