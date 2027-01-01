@@ -104,9 +104,16 @@ func pull_under(which: int, at_once: bool = false) -> void:
 	if at_once:
 		cover.position.y = -14.0
 		return
-	var sinks: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel()
-	sinks.tween_property(cover, "position:y", -14.0, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	sinks.tween_property(cover, "rotation:x", 0.35, 2.0)
+	var sinks: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	# It is shaken first, for as long as it takes to look round.
+	for i: int in 6:
+		sinks.tween_property(cover, "position:x", 0.09 if i % 2 == 0 else -0.09, 0.09)
+	sinks.tween_property(cover, "position:y", -14.0, 1.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+## Where the foot of that lesser pillar is, whether or not it still stands.
+func foot_of(which: int) -> Vector3:
+	return to_global(Vector3(COVER.x * (-1.0 if which == 0 else 1.0), 0, COVER.z))
 
 
 ## Whether that lesser pillar is still there to be pulled down.
@@ -116,8 +123,7 @@ func stands(which: int) -> bool:
 
 func mend() -> void:
 	for cover: StaticBody3D in covers:
-		cover.position.y = 0.0
-		cover.rotation.x = 0.0
+		cover.position = Vector3.ZERO
 	for ring: Grip in anchors:
 		ring.position.y = RING_HIGH
 

@@ -56,6 +56,7 @@ func _on_cue(title: StringName, at: Vector3) -> void:
 			_surge(at, 1.1)
 		&"pillar_goes":
 			_surge(at, 0.6)
+			_churn(at)
 		&"plate_tears", &"stone_cracks":
 			_burst(at, 26 if title == &"plate_tears" else 8)
 		&"torrent_hits":
@@ -90,6 +91,19 @@ func _surge(at: Vector3, high: float) -> void:
 	var here: Vector3 = gullet.arena.water.to_local(at)
 	for section: int in 3:
 		gullet.arena.water.strike_water(Vector2(here.x + (section - 1) * 5.0, here.z), section, high)
+
+
+# The water boils white round the foot of a pillar for as long as it takes to go down.
+func _churn(at: Vector3) -> void:
+	var white: GPUParticles3D = GulletLook.spume(70, 1.1, Vector3(2.0, 0.1, 2.0), Vector2(3.0, 7.0), 9.0,
+			Vector2(0.8, 2.4), Color(0.74, 0.88, 0.94, 0.75), 0.6)
+	add_child(white)
+	white.global_position = at
+	var ends: Tween = white.create_tween()
+	ends.tween_interval(2.2)
+	ends.tween_callback(white.set_emitting.bind(false))
+	ends.tween_interval(1.5)
+	ends.tween_callback(white.queue_free)
 
 
 func _burst(at: Vector3, count: int, tint: Color = Color(0.42, 0.47, 0.5, 0.6)) -> void:

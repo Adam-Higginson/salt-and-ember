@@ -853,10 +853,11 @@ func _creep() -> void:
 		_warned = true
 		if elsewhere:
 			_side = -1 if _here().x > 0.0 else 1
-		if elsewhere and arena.stands(0 if _side < 0 else 1):
-			arena.pull_under(0 if _side < 0 else 1)
-			player.camera_rig.show_point(arena.covers[0 if _side < 0 else 1].global_position + Vector3.UP * 2.0)
-			cue.emit(&"pillar_goes", arena.covers[0 if _side < 0 else 1].global_position)
+		var goes: int = 0 if _side < 0 else 1
+		if elsewhere and arena.stands(goes):
+			arena.pull_under(goes)
+			player.camera_rig.show_point(arena.foot_of(goes) + Vector3.UP * 5.0)
+			cue.emit(&"pillar_goes", arena.foot_of(goes))
 			_shake(0.06)
 	if clock < quiet:
 		return
@@ -867,7 +868,8 @@ func _creep() -> void:
 	body.rise(1.6)
 	cue.emit(&"comes_up", body.mouth())
 	if elsewhere:
-		player.camera_rig.show_point(body.mouth())
+		# Where its eyes will be. They are still under the water.
+		player.camera_rig.show_point(body.global_position + Vector3.UP * 6.5)
 	_enter(Step.RISING)
 
 
