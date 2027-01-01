@@ -32,12 +32,16 @@ const SAYS: Dictionary[StringName, Array] = {
 	&"plate_tears": [&"gullet_plate_tears", 7.0, 1.0],
 	&"great_wave": [&"gullet_wave", 3.0, 0.9],
 	&"pillar_goes": [&"bridge_falls", 2.0, 0.66],
-	&"silence": [&"gullet_sink", 4.0, 0.9],
+	&"silence": [&"gullet_sink", -2.0, 0.9],
 	&"hurt_roar": [&"gullet_hurt", 5.0, 1.0],
 	&"cut": [&"gullet_cut", 2.0, 1.0],
 	&"pulls_free": [&"gullet_sweep_warn", -7.0, 0.8],
 	&"last_call": [&"gullet_hurt", 5.0, 0.72],
 }
+## Taken off everything it says, so that the blows have somewhere to go before the ceiling.
+const TRIM: float = -9.0
+## And off a warning, which has to carry.
+const TRIM_WARNING: float = -6.0
 const HUSH: float = -60.0
 ## How hard the drums drive in each of its three parts.
 const HEAT: Array[float] = [0.25, 0.6, 1.0]
@@ -53,6 +57,7 @@ func _ready() -> void:
 	_music = DuelMusic.new()
 	# The island's fight tune, slower and lower down here.
 	_music.pitch_scale = 0.86
+	_music.loud = -15.0
 	add_child(_music)
 	_breath = _speaker(Sounds.loop(&"gullet_drinks"), HUSH, 1.0)
 	_breath.play()
@@ -68,7 +73,7 @@ func hear(title: StringName, at: Vector3) -> void:
 		return
 	var line: Array = SAYS[title]
 	var what: StringName = line[0]
-	var loud: float = line[1]
+	var loud: float = line[1] + (TRIM_WARNING if title in WARNINGS else TRIM)
 	var pitch: float = line[2]
 	var clip: AudioStream = Sounds.clip(what)
 	if clip == null:
@@ -92,7 +97,7 @@ func hear(title: StringName, at: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	var drawn: float = gullet.draws() / Gullet.STRONG
-	var goal: float = linear_to_db(maxf(drawn, 0.001)) + 4.0
+	var goal: float = linear_to_db(maxf(drawn, 0.001)) - 5.0
 	_breath.volume_db = move_toward(_breath.volume_db, maxf(goal, HUSH), 90.0 * delta)
 	_breath.pitch_scale = 0.8 + 0.25 * drawn
 	if gullet.body != null:

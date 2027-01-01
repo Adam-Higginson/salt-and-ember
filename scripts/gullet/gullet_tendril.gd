@@ -59,11 +59,25 @@ func _ready() -> void:
 	var ink: StandardMaterial3D = StandardMaterial3D.new()
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.albedo_texture = _soft_edge()
 	ink.albedo_color = Color(0.0, 0.01, 0.02, 0.0)
 	_shadow.material_override = ink
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shadow)
 	hide()
+
+
+# Dark down the middle and nothing at the sides.
+func _soft_edge() -> GradientTexture2D:
+	var fade: Gradient = Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0)])
+	fade.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+	var sheet: GradientTexture2D = GradientTexture2D.new()
+	sheet.gradient = fade
+	sheet.width = 64
+	sheet.height = 4
+	return sheet
 
 
 func _build() -> void:

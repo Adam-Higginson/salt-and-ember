@@ -18,12 +18,12 @@ void vertex() {
 void fragment() {
 	vec2 at = UV * 2.0 - 1.0;
 	float n = texture(grain, UV * 0.55 + seed).r * 0.65 + texture(grain, UV * 1.9 - seed).r * 0.35;
-	float body = smoothstep(1.0, 0.1, length(at) + (n - 0.5) * 1.1 * torn);
+	float body = smoothstep(0.95, 0.0, length(at) + (n - 0.5) * 1.1 * torn);
 	float depth = textureLod(depth_texture, SCREEN_UV, 0.0).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	float soft = clamp((VERTEX.z - behind.z / behind.w) * 0.8, 0.0, 1.0);
 	float near = smoothstep(0.8, 3.0, -VERTEX.z);
 	ALBEDO = COLOR.rgb;
 	EMISSION = COLOR.rgb * 0.3;
-	ALPHA = body * COLOR.a * soft * near * mix(1.0, smoothstep(0.42, 0.56, n + texture(grain, UV * 4.3 + seed * 3.0).r * 0.3 - 0.15), torn);
+	ALPHA = body * COLOR.a * soft * near * mix(1.0, smoothstep(0.34, 0.74, n + texture(grain, UV * 4.3 + seed * 3.0).r * 0.3 - 0.15), torn);
 }

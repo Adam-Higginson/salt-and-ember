@@ -24,6 +24,8 @@ const WARY: float = 4.0
 var heat: float = 0.0
 ## Something is about to come down on you.
 var wary: bool = false
+## How loud it plays, in decibels.
+var loud: float = LOUD
 
 var _together: AudioStreamSynchronized = AudioStreamSynchronized.new()
 var _brass: float = 0.0
@@ -56,7 +58,7 @@ func strike_up() -> void:
 	_down = 0.0
 	_since = 9.0
 	_mix()
-	volume_db = LOUD
+	volume_db = loud
 	play()
 	set_process(true)
 

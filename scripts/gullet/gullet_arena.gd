@@ -148,6 +148,10 @@ func _walls() -> void:
 		var wall: StaticBody3D = _slab(self, Vector3(cos(turn), 0, sin(turn)) * WIDE * 0.5 + Vector3.UP * 7,
 				Vector3(9, 60, 1.5), true)
 		wall.rotation.y = PI / 2 - turn
+	# The way in: a doorway at the foot of the wall, and dark beyond it.
+	_slab(self, Vector3(0, 21.5, WIDE * 0.5), Vector3(18, 32, 1.5), true)
+	for side: float in [-1.0, 1.0]:
+		_slab(self, Vector3(5.8 * side, -9, WIDE * 0.5), Vector3(7, 29, 1.5), true)
 
 
 func _anchor(side: float) -> void:

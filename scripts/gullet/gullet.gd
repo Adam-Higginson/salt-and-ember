@@ -727,6 +727,8 @@ func _build_marks() -> void:
 	rope.top_radius = 1.1
 	rope.bottom_radius = 0.5
 	rope.height = 1.0
+	rope.cap_top = false
+	rope.cap_bottom = false
 	_jet.mesh = rope
 	var wet: ShaderMaterial = ShaderMaterial.new()
 	wet.shader = preload("res://shaders/great_mooring/maw_jet.gdshader")

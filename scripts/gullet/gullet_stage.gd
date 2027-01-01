@@ -17,6 +17,7 @@ var _streaks: GPUParticles3D
 var _drawn: float = 0.0
 var _lights: Dictionary[Light3D, float] = {}
 var _ambient: float = -1.0
+var _stone: Array[ShaderMaterial] = []
 var _flame: float = -1.0
 var _dark: Tween
 var _card: CanvasLayer
@@ -46,13 +47,15 @@ func _on_cue(title: StringName, at: Vector3) -> void:
 		&"gasps", &"slackens", &"silence":
 			_lean(false)
 		&"heaves_up":
-			_surge(at, 0.9)
+			_surge(at, 0.6)
 		&"great_wave":
-			_surge(at, 2.2)
+			_surge(at, 1.1)
 		&"pillar_goes":
 			_surge(at, 0.6)
 		&"plate_tears", &"stone_cracks":
 			_burst(at, 26 if title == &"plate_tears" else 8)
+		&"torrent_hits":
+			_burst(at, 22, Color(0.5, 0.68, 0.75, 0.34))
 		&"last_call":
 			_lean(false)
 			_go_dark()
@@ -84,9 +87,9 @@ func _surge(at: Vector3, high: float) -> void:
 		gullet.arena.water.strike_water(Vector2(here.x + (section - 1) * 5.0, here.z), section, high)
 
 
-func _burst(at: Vector3, count: int) -> void:
+func _burst(at: Vector3, count: int, tint: Color = Color(0.42, 0.47, 0.5, 0.6)) -> void:
 	var dust: GPUParticles3D = GulletLook.spume(count, 1.0, Vector3.ONE * 0.5, Vector2(2.0, 6.0), 8.0,
-			Vector2(0.5, 1.7), Color(0.42, 0.47, 0.5, 0.6), 0.7)
+			Vector2(0.5, 1.7), tint, 0.7)
 	dust.one_shot = true
 	dust.explosiveness = 0.95
 	add_child(dust)
@@ -137,8 +140,8 @@ func _slide(delta: float) -> void:
 
 
 func _build_streaks() -> void:
-	_streaks = GulletLook.spume(90, 1.5, Vector3(9, 2.2, 7), Vector2(0.0, 0.4), 0.0,
-			Vector2(0.25, 0.9), Color(0.5, 0.66, 0.72, 0.34), 0.75)
+	_streaks = GulletLook.spume(46, 1.5, Vector3(9, 2.2, 7), Vector2(0.0, 0.4), 0.0,
+			Vector2(0.9, 2.4), Color(0.5, 0.66, 0.72, 0.12), 0.6)
 	var moves: ParticleProcessMaterial = _streaks.process_material as ParticleProcessMaterial
 	moves.gravity = Vector3(0, 0.3, -9.0)
 	moves.spread = 180.0
@@ -189,8 +192,13 @@ func _go_dark() -> void:
 	for node: Node in gullet.arena.find_children("*", "SpotLight3D", true, false):
 		var light: Light3D = node as Light3D
 		_lights[light] = light.light_energy
+	for node: Node in gullet.arena.find_children("*", "MeshInstance3D", true, false):
+		var look: ShaderMaterial = (node as MeshInstance3D).material_override as ShaderMaterial
+		if look != null and look.shader == GulletLook.STONE and look not in _stone:
+			_stone.append(look)
 	_ambient = air.ambient_light_energy if air != null else -1.0
 	_flame = spirit.warmth
+	spirit.is_snuffed = true
 	_dark = create_tween()
 	_dark.tween_interval(DARKENS)
 	_dark.tween_method(_dim, 1.0, 0.0, 0.9)
@@ -207,6 +215,8 @@ func _dim(share: float) -> void:
 	for light: Light3D in _lights:
 		if is_instance_valid(light):
 			light.light_energy = _lights[light] * share
+	for look: ShaderMaterial in _stone:
+		look.set_shader_parameter(&"lights", share)
 	if _ambient >= 0.0:
 		get_world_3d().environment.ambient_light_energy = _ambient * lerpf(0.06, 1.0, share)
 
@@ -216,6 +226,8 @@ func _lift_dark() -> void:
 	if _dark != null:
 		_dark.kill()
 		_dark = null
+	if is_instance_valid(gullet.player):
+		(gullet.player.get_node(^"LanternSpirit") as LanternSpirit).is_snuffed = false
 	if _lights.is_empty():
 		return
 	_dim(1.0)

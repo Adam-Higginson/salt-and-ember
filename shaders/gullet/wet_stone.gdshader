@@ -17,6 +17,8 @@ uniform vec3 pale : source_color = vec3(0.52, 0.54, 0.55);
 uniform vec3 rust : source_color = vec3(0.42, 0.29, 0.13);
 uniform vec3 glint : source_color = vec3(0.25, 0.78, 0.82);
 uniform float veins : hint_range(0.0, 3.0) = 1.0;
+// Goes to 0 when the light over the pool goes out.
+uniform float lights : hint_range(0.0, 1.0) = 1.0;
 uniform float water_level = -0.1;
 // Standing wet all over, whatever its height.
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -73,5 +75,5 @@ void fragment() {
 	NORMAL_MAP = mix(vec3(0.5 + (fine.r - 0.5) * 0.4, 0.5 + (grit.r - 0.5) * 0.35, 1.0), texture(sculpt_normal, UV).rgb, has_sculpt);
 	NORMAL_MAP_DEPTH = mix(0.55, 1.15, has_sculpt);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	EMISSION = glint * (caught * 0.34 + edge * 0.03 * soaked) * (1.0 - hidden);
+	EMISSION = glint * (caught * 0.34 + edge * 0.03 * soaked) * (1.0 - hidden) * lights;
 }
