@@ -335,16 +335,7 @@ def build():
 
     # --- the shapes her face makes
     obj.shape_key_add(name="Basis")
-    fields = {
-        "Fcl_EYE_Close": dict(REST, shut=1.0),
-        "Fcl_ALL_Joy": dict(shut=0.92, happy=1.0, smile=1.0, jaw=0.42, brow=2.5, cheek=1.0, sly=0.4),
-        "Fcl_ALL_Fun": dict(shut=0.16, low=0.55, smile=0.90, brow=1.2, cheek=0.9, sly=1.0),
-        "Fcl_ALL_Sorrow": dict(shut=0.30, smile=-0.85, inner=7.0, outer=-3.5, pout=0.4),
-        "Fcl_ALL_Angry": dict(shut=0.2, low=0.35, smile=-0.75, inner=-6.5, outer=2.0, knit=1.0, press=1.0),
-        "Fcl_ALL_Surprised": dict(shut=-0.05, wide=1.0, brow=7.5, jaw=0.5, round=0.7, smile=-0.45),
-        "Fcl_MTH_A": dict(REST, jaw=1.0),
-    }
-    for name, want in fields.items():
+    for name, want in SHAPES.items():
         key = obj.shape_key_add(name=name)
         moved = pose(P, flat_all, skin, L, kind, want)
         key.data.foreach_set("co", world(moved).astype(np.float32).ravel())
@@ -354,6 +345,16 @@ def build():
 # How she looks when she isn't doing anything: calm and kind. The warmth is in her
 # eyes and brows; her mouth is easy, and only just turns up.
 REST = dict(low=0.24, cheek=0.25, brow=0.8, inner=1.2, outer=-0.8, sly=0.14, ease=0.60)
+# The shapes her face makes, by the names the game knows them.
+SHAPES = {
+    "Fcl_EYE_Close": dict(REST, shut=1.0),
+    "Fcl_ALL_Joy": dict(shut=0.92, happy=1.0, smile=1.0, jaw=0.42, brow=2.5, cheek=1.0, sly=0.4),
+    "Fcl_ALL_Fun": dict(shut=0.16, low=0.55, smile=0.90, brow=1.2, cheek=0.9, sly=1.0),
+    "Fcl_ALL_Sorrow": dict(shut=0.30, smile=-0.85, inner=7.0, outer=-3.5, pout=0.4),
+    "Fcl_ALL_Angry": dict(shut=0.2, low=0.35, smile=-0.75, inner=-6.5, outer=2.0, knit=1.0, press=1.0),
+    "Fcl_ALL_Surprised": dict(shut=-0.05, wide=1.0, brow=7.5, jaw=0.5, round=0.7, smile=-0.45),
+    "Fcl_MTH_A": dict(REST, jaw=1.0),
+}
 
 
 def pose(P, flat, skin, low, kind, want):
@@ -513,13 +514,28 @@ def stroke(p, points, width, soft=1.0):
 SKIN, WARM, DEEP = rgb("a4633a"), rgb("bd7a4a"), rgb("693820")
 
 
+# How strongly her age and the planes of her face are painted in. A gentler face (../nell_soft) turns these down.
+PAINT = dict(
+    hollows=0.55, underneath=0.30, about_mouth=0.34, sides=0.52, cheekbones=0.46, beside_nose=0.38, under_lip=0.26,
+    bridge=0.34, sockets=0.50,
+    brow_thick=5.6, brow_edge=(1.0, -0.6), brow_colour="35231d", brow_strength=0.88, brow_hairs=0.12, brow_light="6b5a55",
+    # Lines a life leaves, each through three points: how wide, how strong.
+    lines=[([(28, 74, -27), (36.5, 66, -38), (41, 57, -54)], 1.5, 0.44), ([(30, 74, -29), (38, 66, -40), (42, 57, -52)], 4.0, 0.28),
+        ([(58, 53, 1.5), (63, 48, 4), (68, 41, 8)], 0.9, 0.42), ([(58, 53, -2.5), (64, 47, -3), (69, 40, -2.5)], 0.9, 0.42),
+        ([(57, 54, -6), (62, 48, -9.5), (66, 43, -12)], 0.8, 0.30),
+        ([(23, 73, -10), (35, 73, -15), (48, 66, -12)], 1.3, 0.32), ([(26, 73, -14), (36, 72, -19), (46, 67, -17)], 1.0, 0.10),
+        ([(0, 74, 46), (18, 71, 48.5), (36, 62, 45)], 1.0, 0.42), ([(0, 73, 56), (15, 70, 57.8), (30, 63, 55)], 0.9, 0.32),
+        ([(5.5, 76, 20), (5, 76, 24), (6.0, 75, 29)], 0.9, 0.10), ([(48, 50, -62), (50.5, 46, -70), (47.5, 45, -79)], 1.6, 0.10),
+        ([(0, 78, -71), (7, 77, -70.6), (13, 76, -69.5)], 1.5, 0.12)])
+
+
 def skin_tone(p, ao):
     """Skin anywhere on her, in world metres."""
     c = mix(np.broadcast_to(SKIN, p.shape), WARM, 0.55 * smooth(0.4, 0.75, fbm(p, 14)))
     # Skin is never one colour: redder where the blood is near, olive where it isn't.
     c = mix(c, rgb("ab5535"), 0.42 * smooth(0.48, 0.74, fbm(p, 24, 3)))
     c = mix(c, rgb("94683c"), 0.42 * smooth(0.48, 0.74, fbm(p, 20, 8)))
-    c = mix(c, DEEP, 0.55 * (1 - ao))
+    c = mix(c, DEEP, PAINT["hollows"] * (1 - ao))
     return c
 
 
@@ -553,18 +569,18 @@ def paint():
     face = smooth(10, 40, f)
     c = skin_tone(world(p), ao)
     c = mix(c, WARM, 0.35 * smooth(0.1, 0.8, up) * face)
-    c = mix(c, DEEP, 0.30 * smooth(-0.15, -0.8, up))
+    c = mix(c, DEEP, PAINT["underneath"] * smooth(-0.15, -0.8, up))
     # The planes of her face, painted in: golden on the brow, olive about the mouth
     # and jaw, shade down the sides and under the cheekbones, light where it's round.
     spot = lambda cx, cz, wide, high: np.exp(-((x - cx) / wide) ** 2 - ((z - cz) / high) ** 2) * face
     c = mix(c, rgb("c4884f"), 0.42 * spot(0, 44, 34, 17))
-    c = mix(c, rgb("8b5f38"), 0.34 * spot(0, -66, 46, 20))
-    c = mix(c, DEEP, 0.52 * smooth(0.62, 0.98, out_wards) * smooth(-30, 20, f))
-    c = mix(c, rgb("7a3d26"), 0.46 * np.exp(-((z + 47 - 0.35 * (x - 52)) / 9) ** 2 - ((x - 58) / 15) ** 2) * face)
-    c = mix(c, rgb("7a3d26"), 0.38 * spot(14.5, -15, 5, 14))
-    c = mix(c, rgb("733a26"), 0.26 * spot(0, -73, 20, 3.6))
+    c = mix(c, rgb("8b5f38"), PAINT["about_mouth"] * spot(0, -66, 46, 20))
+    c = mix(c, DEEP, PAINT["sides"] * smooth(0.62, 0.98, out_wards) * smooth(-30, 20, f))
+    c = mix(c, rgb("7a3d26"), PAINT["cheekbones"] * np.exp(-((z + 47 - 0.35 * (x - 52)) / 9) ** 2 - ((x - 58) / 15) ** 2) * face)
+    c = mix(c, rgb("7a3d26"), PAINT["beside_nose"] * spot(14.5, -15, 5, 14))
+    c = mix(c, rgb("733a26"), PAINT["under_lip"] * spot(0, -73, 20, 3.6))
     c = mix(c, rgb("d29560"), 0.20 * spot(0, -84, 20, 9))
-    c = mix(c, rgb("d29560"), 0.34 * spot(0, 6, 4.5, 20))
+    c = mix(c, rgb("d29560"), PAINT["bridge"] * spot(0, 6, 4.5, 20))
     # Rosy cheeks and nose.
     rose = rgb("b4472f")
     c = mix(c, rose, 0.64 * np.exp(-((x - 43) / 17) ** 2 - ((z + 27) / 13) ** 2) * face)
@@ -572,7 +588,7 @@ def paint():
     c = mix(c, rgb("d18a5a"), 0.5 * np.exp(-((x - 0) / 5) ** 2 - ((z + 16) / 7) ** 2) * smooth(80, 92, f))
     c = mix(c, rgb("d08a5c"), 0.30 * np.exp(-((x - 40) / 13) ** 2 - ((z + 13) / 5) ** 2) * face)
     # Sockets and lids.
-    c = mix(c, rgb("7c3e28"), 0.50 * np.exp(-((x - 36) / 19) ** 2 - ((z - 11.5) / 5.5) ** 2) * face)
+    c = mix(c, rgb("7c3e28"), PAINT["sockets"] * np.exp(-((x - 36) / 19) ** 2 - ((z - 11.5) / 5.5) ** 2) * face)
     c = mix(c, DEEP, 0.55 * stroke(q, [(20, 70, 6), (28, 71, 13.4), (38, 71, 14.8), (49, 65, 12), (57, 56, 6)], 0.9) * face)
     c = mix(c, DEEP, 0.30 * stroke(q, [(23, 72, -10), (34, 73, -13), (47, 67, -11)], 1.0, 1.2) * face)
     # Painted, not airbrushed: broad soft dabs, laid before anything is drawn on
@@ -595,12 +611,12 @@ def paint():
     # Brows, hair by hair.
     along = np.clip((x - 13) / 42, 0, 1)
     arch = 25.2 + 8.0 * np.sin(np.minimum(along / 0.66, 1) * math.pi / 2) ** 1.25 - 7.5 * np.maximum(along - 0.62, 0) ** 1.5 / 0.234
-    thick = 5.6 * (1 - 0.72 * along ** 1.7) * (0.55 + 0.45 * smooth(0.0, 0.20, along))
+    thick = PAINT["brow_thick"] * (1 - 0.72 * along ** 1.7) * (0.55 + 0.45 * smooth(0.0, 0.20, along))
     hairs = 0.5 + 0.5 * np.sin((x * 0.9 + (z - arch) * (0.7 + 1.6 * along)) * 2.2 + 3 * noise(q, 0.25))
     rag = noise(q * vec(1, 1, 0.4), 0.9) * 1.6
-    brow = smooth(1.0, -0.6, np.abs(z - arch) - thick + rag * 0.8) * smooth(10.5, 14, x) * smooth(56, 51, x) * smooth(5, 15, f)
-    c = mix(c, rgb("35231d"), brow * (0.88 + 0.12 * hairs))
-    c = mix(c, rgb("6b5a55"), brow * 0.10 * smooth(0.80, 1.0, hairs))
+    brow = smooth(*PAINT["brow_edge"], np.abs(z - arch) - thick + rag * 0.8) * smooth(10.5, 14, x) * smooth(56, 51, x) * smooth(5, 15, f)
+    c = mix(c, rgb(PAINT["brow_colour"]), brow * (PAINT["brow_strength"] + PAINT["brow_hairs"] * hairs))
+    c = mix(c, rgb(PAINT["brow_light"]), brow * 0.10 * smooth(0.80, 1.0, hairs))
     # Lips.
     line = mouth_z(x)
     half = MOUTH_HALF + 1.0
@@ -617,14 +633,7 @@ def paint():
     # Laid as seen from in front, however far forward the skin is there: a soft
     # dark stroke, and light caught on the fold beside it.
     seen = q * vec(1, 0.04, 1)
-    lines = [([(28, 74, -27), (36.5, 66, -38), (41, 57, -54)], 1.5, 0.44), ([(30, 74, -29), (38, 66, -40), (42, 57, -52)], 4.0, 0.28),
-             ([(58, 53, 1.5), (63, 48, 4), (68, 41, 8)], 0.9, 0.42), ([(58, 53, -2.5), (64, 47, -3), (69, 40, -2.5)], 0.9, 0.42),
-             ([(57, 54, -6), (62, 48, -9.5), (66, 43, -12)], 0.8, 0.30),
-             ([(23, 73, -10), (35, 73, -15), (48, 66, -12)], 1.3, 0.32), ([(26, 73, -14), (36, 72, -19), (46, 67, -17)], 1.0, 0.10),
-             ([(0, 74, 46), (18, 71, 48.5), (36, 62, 45)], 1.0, 0.42), ([(0, 73, 56), (15, 70, 57.8), (30, 63, 55)], 0.9, 0.32),
-             ([(5.5, 76, 20), (5, 76, 24), (6.0, 75, 29)], 0.9, 0.10), ([(48, 50, -62), (50.5, 46, -70), (47.5, 45, -79)], 1.6, 0.10),
-             ([(0, 78, -71), (7, 77, -70.6), (13, 76, -69.5)], 1.5, 0.12)]
-    for path, width, strength in lines:
+    for path, width, strength in PAINT["lines"]:
         path = [(a, b * 0.04, h) for a, b, h in path]
         c = mix(c, line_dark, strength * stroke(seen, path, width, 1.0) * face)
         c = mix(c, rgb("cc8558"), 0.40 * strength * stroke(seen + vec(0.8, 0, 2.2), path, width, 1.0) * face)

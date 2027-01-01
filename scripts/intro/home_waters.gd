@@ -305,6 +305,7 @@ func _ready() -> void:
 			sea.ignore_occlusion_culling = true
 			for part: Node in sea.find_children("*", "GeometryInstance3D", true, false):
 				(part as GeometryInstance3D).ignore_occlusion_culling = true
+	add_child(UnseenPeople.new())
 	_staff_store()
 	BuildWatch.breathe()
 	if has_node(^"NellsCottage/Bedtime"):
