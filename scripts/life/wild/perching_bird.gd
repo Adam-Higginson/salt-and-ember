@@ -13,6 +13,10 @@ const PERCHES: NodePath = ^"Perches"
 ## the ground between, in metres.
 const DROPS: float = 1.1
 const CLEARS: float = 1.8
+## With you nearer than this it flies all the way, even off screen: you may turn to follow it.
+const FOLLOWS: float = 30.0
+## How high somebody's eyes are, in metres: above their hair, so they don't block themselves.
+const EYES_UP: float = 1.8
 
 ## Which perch it starts on.
 @export var first_perch: int = 0
@@ -93,10 +97,14 @@ func startle(from: Vector3) -> void:
 
 
 ## The perch to go to from something at [param from]: one you can see, between
-## [param near] and [param far] metres from it, with nothing in the way. Failing that the
-## furthest from it.
+## [param near] and [param far] metres from it, with nothing in the way. Failing that
+## one you would see if you turned round, then the nearest that far off, which can be followed
+## by ear, then one a little too near, and only then the furthest.
 func best_perch(from: Vector3, near: float, far: float) -> int:
-	var best: int = -1
+	var seen: int = -1
+	var open: int = -1
+	var close: int = -1
+	var tight: int = -1
 	var furthest: int = on
 	for i: int in perches.size():
 		if i == on:
@@ -104,11 +112,27 @@ func best_perch(from: Vector3, near: float, far: float) -> int:
 		var away: float = perches[i].origin.distance_to(from)
 		if furthest == on or away > perches[furthest].origin.distance_to(from):
 			furthest = i
-		if away < near or away > far or not _shows(perches[i].origin):
+		if away > far or away < near * 0.5:
 			continue
-		if best < 0 or away < perches[best].origin.distance_to(from):
-			best = i
-	return best if best >= 0 else furthest
+		if away < near:
+			if tight < 0 or away > perches[tight].origin.distance_to(from):
+				tight = i
+			continue
+		if close < 0 or away < perches[close].origin.distance_to(from):
+			close = i
+		if (open < 0 or away < perches[open].origin.distance_to(from)) and _is_clear(
+				from + Vector3.UP * EYES_UP, perches[i].origin):
+			open = i
+		if _shows(perches[i].origin) and (
+				seen < 0 or away < perches[seen].origin.distance_to(from)):
+			seen = i
+	if seen >= 0:
+		return seen
+	if open >= 0:
+		return open
+	if close >= 0:
+		return close
+	return tight if tight >= 0 else furthest
 
 
 func _think(delta: float, at: Vector3, _speed: float) -> void:
@@ -136,7 +160,8 @@ func _on_landed() -> void:
 
 
 func _rests(away: float) -> bool:
-	return super(away) and (state != State.FLYING or not _shows(perches[on].origin))
+	return super(away) and (state != State.FLYING
+			or (away > FOLLOWS and not _shows(perches[on].origin)))
 
 
 # Only from where you can't see it, to where you can't see it.
@@ -198,6 +223,10 @@ func _shows(spot: Vector3) -> bool:
 	var eye: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	if eye == null or not eye.is_position_in_frustum(spot):
 		return false
+	return _is_clear(eye.global_position, spot)
+
+
+func _is_clear(eye: Vector3, spot: Vector3) -> bool:
 	var ask: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			eye.global_position, spot.lerp(eye.global_position, 0.03) + Vector3.UP * 0.15)
+			eye, spot.lerp(eye, 0.03) + Vector3.UP * 0.15)
 	return get_world_3d().direct_space_state.intersect_ray(ask).is_empty()

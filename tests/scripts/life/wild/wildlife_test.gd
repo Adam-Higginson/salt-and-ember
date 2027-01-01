@@ -41,6 +41,18 @@ func test_an_animal_that_is_not_there_never_calls() -> void:
 	assert_int(_calls(owl)).is_zero()
 
 
+func test_a_startled_owl_stays_near_enough_to_follow() -> void:
+	var owl: Owl = _animal("owl") as Owl
+	owl.perches.assign([Transform3D.IDENTITY, Transform3D(Basis(), Vector3(0, 0, -60)),
+			Transform3D(Basis(), Vector3(0, 0, -12)), Transform3D(Basis(), Vector3(0, 0, -3))])
+	owl.on = 0
+	# Nobody is looking at any of them.
+	assert_int(owl.best_perch(Vector3(0, 0, 4), 8.0, 24.0)).is_equal(2)
+	# With none at a good distance, one a little too near is better than one out of earshot.
+	owl.perches.remove_at(2)
+	assert_int(owl.best_perch(Vector3(0, 0, 4), 8.0, 24.0)).is_equal(2)
+
+
 func test_the_wren_gets_the_bell_right_only_after_hearing_it_and_being_listened_to() -> void:
 	var wren: EchoWren = _animal("echo_wren") as EchoWren
 	wren.show_hour(12.0)
