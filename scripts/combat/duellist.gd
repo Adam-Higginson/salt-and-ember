@@ -144,6 +144,10 @@ var hearts: Hearts = null
 var hurt_direction: Vector3 = Vector3.ZERO
 ## Whether the blow [signal hurt] is telling of has thrown the player off their feet.
 var was_thrown: bool = false
+## Whether the last hurt was the water, not a blow: nothing struck them, so nothing shows as if it had.
+var hurt_by_water: bool:
+	get:
+		return _hurt_by == &"drowned"
 ## Whether something shows the end of a lost fight and calls [method stand_up]
 ## itself. The HUD sets it. Without it you're up again at once.
 var has_an_ending: bool = false

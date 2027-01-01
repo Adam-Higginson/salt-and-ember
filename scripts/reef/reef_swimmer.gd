@@ -1027,6 +1027,7 @@ func _drown(delta: float) -> void:
 	if _next_hurt > 0.0 or _duellist == null:
 		return
 	_next_hurt += feel.drown_every
+	player.stamina.refused.emit()
 	_duellist.drown()
 
 
