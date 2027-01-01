@@ -40,6 +40,8 @@ const BREACHES: float = 0.58
 const STEERS_A_LEAP: float = 0.05
 ## How long the lens and the heart take to settle once they have air, in seconds.
 const SETTLES: float = 1.5
+## How fast they sink once the sea has them, in metres a second.
+const SINKS: float = 0.5
 ## How long a press is remembered while there's nothing it could do yet, in seconds.
 const REMEMBERS: float = 0.15
 ## When the climb is at the edge, heaving, and up, as parts of it.
@@ -151,6 +153,12 @@ var _kicks: float = 0.0
 var _down_for: float = 0.0
 var _falls_for: float = 1.0
 var _need: float = 0.0
+var _duellist: Duellist
+# Out of breath, and how long until the next half a heart.
+var _spent: bool = false
+var _next_hurt: float = 0.0
+# Losing hearts this tick, or about to.
+var _drowning: bool = false
 
 
 func _ready() -> void:
@@ -160,6 +168,7 @@ func _ready() -> void:
 	_round.radius = SWIM_RADIUS
 	_model = player.get_node(^"Model") as Node3D
 	_body = player.get_node(^"Model/Character") as CharacterModel
+	_duellist = player.get_node_or_null(^"Duellist") as Duellist
 	_shape = player.get_node(^"Shape") as CollisionShape3D
 	_own_shape = _shape.shape
 	_own_shape_at = _shape.position
@@ -219,6 +228,10 @@ func _physics_process(delta: float) -> void:
 	_remember(delta)
 	if is_swimming():
 		_take_free_controls()
+	_drowning = false
+	if is_swimming() and state != State.CLIMB and _duellist != null and _duellist.is_down:
+		_go_limp(delta)
+		return
 	match state:
 		State.LAND:
 			_on_land(delta)
@@ -332,6 +345,9 @@ func _go_in(headfirst: bool) -> void:
 	flow = speed * feel.plunge_keeps
 	_level = surface()
 	var hopped: bool = _hopping
+	if player.stamina.is_winded and not hopped:
+		# A breath before you go in, however hard you ran to get here.
+		player.stamina.gasp(feel.gasp)
 	_hopping = false
 	if hopped and not headfirst:
 		# Only a hop out of the sea and back: you stay on top of it.
@@ -499,6 +515,8 @@ func _on_surface(delta: float) -> void:
 	flat = flat.lerp(goal, 1.0 - exp(-grip * delta))
 	# Up and down with the swell, never bolted to it.
 	var goal_y: float = level - feel.float_line + (0.12 if wish.length() > 0.12 else 0.0)
+	if _drowning:
+		goal_y -= feel.goes_under
 	var lift: float = (goal_y - player.global_position.y) * 26.0 - flow.y * 6.5
 	flow = Vector3(flat.x, clampf(flow.y + lift * delta, -4.0, 4.0), flat.z)
 	_move(delta)
@@ -566,7 +584,7 @@ func _wave_overhead() -> Vector3:
 
 
 func _dive(wish: Vector3) -> void:
-	if _bed_below() < 1.6 or _is_spent():
+	if _bed_below() < 1.6 or _is_out_of_breath():
 		# No room to go anywhere, or no breath to go on, but your head goes under.
 		if _once.is_empty():
 			flow.y = -2.6
@@ -640,7 +658,8 @@ func _under_water(delta: float) -> void:
 		rises = 0.0
 	var along: float = minf(wish.length(), 1.0)
 	var asked: Vector3 = wish + Vector3.UP * rises * (0.9 if along > 0.1 else 1.0)
-	var fast: bool = (_held(&"sprint") or helped) and asked.length() > 0.1
+	var can_kick: bool = _held(&"sprint") and not _is_out_of_breath()
+	var fast: bool = (can_kick or helped) and asked.length() > 0.1
 	kicking = fast and not helped
 	if _fresh > 0.0:
 		_carry_on(delta)
@@ -873,6 +892,8 @@ func _come_up(asked: Vector3, delta: float) -> void:
 	helped = false
 	flow.y = minf(flow.y, 1.6)
 	_phase = 0.0
+	if player.stamina.is_winded and feel.breath == ReefFeel.Breath.DROWNS:
+		player.stamina.gasp(feel.gasp)
 	if breath < 0.55:
 		_start_once(&"Reef_Gasp", 1.1)
 	_idle = delta
@@ -958,10 +979,13 @@ func _climbing(delta: float) -> void:
 # Under the water it goes. On land the player looks after their own ring, and on top it's
 # _tire_on_top that does.
 func _breathe(delta: float) -> void:
+	if not player.stamina.is_winded or (state == State.LAND and player.is_on_floor()):
+		_spent = false
+		_next_hurt = feel.drown_after
 	if state == State.CLIMB:
-		_rest(delta, 1.0)
+		player.rest(delta)
 	if state != State.UNDER or feel.breath == ReefFeel.Breath.ENDLESS:
-		_need = move_toward(_need, 0.0, delta / SETTLES)
+		_need = move_toward(_need, 1.0 if _drowning else 0.0, delta / SETTLES)
 		if is_swimming() and feel.breath == ReefFeel.Breath.ENDLESS:
 			player.stamina.refill()
 		return
@@ -971,9 +995,10 @@ func _breathe(delta: float) -> void:
 		cost *= feel.breath_seconds / feel.kick_seconds * meal_swim_cost
 	player.stamina.spend(cost)
 	_need = 1.0 - clampf(breath * lasts / feel.warning_seconds, 0.0, 1.0)
-	if _is_spent() and not helped:
-		helped = true
-		breath_spent.emit()
+	if _is_out_of_breath():
+		_run_out()
+		helped = feel.breath == ReefFeel.Breath.GENEROUS
+		_drown(delta)
 
 
 # How long a full ring lasts them down there, in seconds, not kicking.
@@ -981,22 +1006,59 @@ func _breath_lasts() -> float:
 	return feel.breath_seconds * meal_breath * (feel.gear_breath if feel.diving_gear else 1.0)
 
 
-# Out of breath, and the sea won't let them stay down like that.
-func _is_spent() -> bool:
-	return player.stamina.is_winded and feel.breath == ReefFeel.Breath.GENEROUS
+func _is_out_of_breath() -> bool:
+	return player.stamina.is_winded and feel.breath != ReefFeel.Breath.ENDLESS
+
+
+# Said once for each time it goes, however long they go without.
+func _run_out() -> void:
+	if not _spent:
+		_spent = true
+		breath_spent.emit()
+
+
+# Every moment of this costs hearts in the end. It stops counting, but never starts again, while
+# something else has the stick (a talk, a book) or they lie still on top.
+func _drown(delta: float) -> void:
+	if feel.breath != ReefFeel.Breath.DROWNS or not is_listening():
+		return
+	_drowning = true
+	_next_hurt -= delta
+	if _next_hurt > 0.0 or _duellist == null:
+		return
+	_next_hurt += feel.drown_every
+	_duellist.drown()
+
+
+# The sea has them: nothing moves but the water, and down they go.
+func _go_limp(delta: float) -> void:
+	state = State.UNDER
+	kicking = false
+	helped = false
+	flow = flow.lerp(Vector3.DOWN * SINKS + current, 1.0 - exp(-1.5 * delta))
+	_kicks = move_toward(_kicks, 0.0, delta * 2.0)
+	player.camera_rig.rush = _kicks
+	_once = &""
+	_bank = lerpf(_bank, 0.0, 1.0 - exp(-2.0 * delta))
+	_tilt = lerpf(_tilt, 0.5, 1.0 - exp(-1.5 * delta))
+	_move(delta)
+	_pose_body(player.global_position)
+	_stroke(&"Reef_Sink", delta, 0.4, 0.6)
 
 
 # A crawl spends the ring. Floating gives it back as standing does on land, and paddling slowly.
+# Out of breath altogether, only floating does, and swimming on drowns you (#1207).
 func _tire_on_top(crawls: bool, paddles: bool, delta: float) -> void:
+	var drowns: bool = player.stamina.is_winded and feel.breath == ReefFeel.Breath.DROWNS
 	if crawls:
 		player.stamina.spend(delta * meal_swim_cost / feel.crawl_seconds)
+	elif drowns and paddles:
+		_run_out()
+		_drown(delta)
 	else:
-		_rest(delta, feel.paddle_rest if paddles else 1.0)
-
-
-func _rest(delta: float, share: float) -> void:
-	if share > 0.0:
-		player.stamina.rest(delta, player.breath_pause, player.breath_refill_seconds / share)
+		player.rest(delta, feel.paddle_rest if paddles else 1.0)
+		if drowns and breath >= feel.gasp:
+			player.stamina.gasp(feel.gasp)
 
 
 ## How near the end of a breath they are, under the water: 0 plenty, 1 none.
