@@ -18,7 +18,7 @@ func _sun(shadow: bool = true) -> DirectionalLight3D:
 	return sun
 
 
-func test_a_sun_arriving_takes_the_shadow_level_and_high_is_as_it_was_made() -> void:
+func test_a_sun_arriving_takes_the_shadow_level_and_high_reaches_as_far_as_it_was_made() -> void:
 	GameSettings.set_shadow_level(1)
 	var sun: DirectionalLight3D = _sun()
 	assert_bool(sun.shadow_enabled).is_true()
@@ -26,8 +26,14 @@ func test_a_sun_arriving_takes_the_shadow_level_and_high_is_as_it_was_made() -> 
 	GameSettings.set_shadow_level(0)
 	assert_bool(sun.shadow_enabled).is_true()
 	assert_float(sun.directional_shadow_max_distance).is_equal_approx(180.0, 0.01)
-	assert_int(sun.directional_shadow_mode).is_equal(
-			DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
+
+
+func test_no_level_draws_a_suns_shadow_in_four_bands() -> void:
+	var sun: DirectionalLight3D = _sun()
+	for level: int in GameSettings.SHADOW_LEVELS.size():
+		GameSettings.set_shadow_level(level)
+		assert_int(sun.directional_shadow_mode).is_equal(
+				DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
 
 
 func test_each_lower_level_reaches_no_further_and_the_last_is_off() -> void:

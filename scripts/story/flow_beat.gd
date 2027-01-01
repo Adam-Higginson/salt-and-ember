@@ -28,6 +28,10 @@ var leave_white: bool = false
 ## Whether the sea and wind are heard through the dark as this beat comes in (see
 ## [SeaAcross]): for one that opens on the same water the last one left.
 var sea_across: bool = false
+## Whether the scene builds its place behind a loading screen of its own (#1216). The flow
+## then hands over to that at once. Its root has a [code]read_ahead[/code] to keep the art
+## the flow has read.
+var loads_itself: bool = false
 
 
 ## A beat called [param beat_id] whose scene is at [param path]. An empty or

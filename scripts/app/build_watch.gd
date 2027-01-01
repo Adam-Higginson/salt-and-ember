@@ -89,6 +89,13 @@ func watch(place: Node) -> void:
 	_root.disable_3d = true
 
 
+## Also draws as nodes the place makes for itself come in, which [method watch] couldn't
+## count (#1216). Call after [method watch]. It lasts until [method settle].
+func watch_what_it_makes() -> void:
+	if _nodes > 0 and not _root.get_tree().node_added.is_connected(_on_made):
+		_root.get_tree().node_added.connect(_on_made)
+
+
 ## The place is in the tree, so the tree draws its own frames again. It still isn't seen
 ## or played until [method settle].
 func built() -> void:
@@ -102,10 +109,16 @@ func settle() -> void:
 	if _nodes == 0:
 		return
 	_nodes = 0
+	if _root.get_tree().node_added.is_connected(_on_made):
+		_root.get_tree().node_added.disconnect(_on_made)
 	if _current == self:
 		_current = null
 	_root.gui_disable_input = false
 	_root.disable_3d = false
+
+
+func _on_made(_node: Node) -> void:
+	_draw_if_due()
 
 
 func _on_built(node: Node) -> void:

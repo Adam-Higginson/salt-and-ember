@@ -2,11 +2,16 @@ extends CanvasLayer
 ## Only this rehearsal takes over the last page. Keep the narration and clip clock.
 
 signal brass_heard
+## Emitted a moment before the iris lets the island through, which has been resting.
+signal island_needed
 
 const IRIS: Shader = preload("res://shaders/beacon_iris.gdshader")
 const FIELD: float = 10.15
 const EYE := Vector3(8.7, 4.2, -46.0)
 const END: float = 54.85
+## When the island is woken: as late as it can be, as drawing it costs the page its
+## smoothness. The iris first lets something through at 49.85.
+const WAKE: float = 49.6
 const RIM := Vector2(482.0, 220.0)
 
 var matched: bool = false
@@ -17,6 +22,7 @@ var _glass: Camera3D
 var _world: ReefWaters
 var _start_yaw: float
 var _closing: bool = false
+var _woken: bool = false
 
 
 ## Extend the page clock on this instance only. The voice, captions and earlier
@@ -41,7 +47,9 @@ func set_up(cards: Overture, glass: Camera3D, world: ReefWaters,
 	_glass = glass
 
 	_legend = cards.get_node("Legend/View") as Legend
-	(cards.get_node("Legend") as Stage).covers_world = false
+	# The island's drawing is turned off and on by whoever rests it.
+	for part: String in ["Credit", "Legend"]:
+		(cards.get_node(part) as Stage).covers_world = false
 	var spring: SubViewport = _legend.get_node("Pages/Spring") as SubViewport
 	_page = spring.get_node("Page") as Node2D
 	_ink.shader = IRIS
@@ -80,6 +88,9 @@ func _process(_delta: float) -> void:
 	var rim: Vector2 = Vector2(369, 169).lerp(Vector2(640, 204), close)
 	_page.position = rim - RIM * scale_at
 	_page.position.y = minf(_page.position.y, 0.0)
+	if t >= WAKE and not _woken:
+		_woken = true
+		island_needed.emit()
 	if t < 46.72:
 		return
 	if not _closing:
