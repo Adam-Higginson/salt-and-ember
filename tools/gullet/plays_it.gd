@@ -3,6 +3,7 @@ extends Node
 ## see: the mark on the floor, the shadow, and the arm going round.
 
 const TRIAL: String = "res://scenes/prototype/great_mooring/gullet_trial.tscn"
+const WHOLE: String = "res://scenes/prototype/great_mooring/expedition.tscn"
 
 var fight: Gullet
 var arena: GulletArena
@@ -28,15 +29,19 @@ func _ready() -> void:
 	process_physics_priority = -50
 	slow = float(_arg("--slow", "0.25"))
 	limit = float(_arg("--limit", "420"))
-	var trial: Node3D = (load(TRIAL) as PackedScene).instantiate() as Node3D
+	var whole: bool = OS.get_cmdline_user_args().has("--whole")
+	var trial: Node3D = (load(WHOLE if whole else TRIAL) as PackedScene).instantiate() as Node3D
+	if whole:
+		trial.set(&"preview", "swallow" if not OS.get_cmdline_user_args().has("--quick") else "gullet")
 	trial.set(&"from_part", int(_arg("--from", "1")))
 	trial.set(&"wakes_slowly", not OS.get_cmdline_user_args().has("--quick"))
 	get_tree().root.add_child.call_deferred(trial)
 	await trial.ready
 	get_tree().current_scene = trial
 	player = trial.get_node(^"Player") as Player3D
-	fight = trial.get_node(^"Gullet") as Gullet
-	arena = trial.get_node(^"Arena") as GulletArena
+	var den: Node = trial.get_node(^"Gullet") if whole else trial
+	fight = den.get_node(^"Gullet") as Gullet
+	arena = den.get_node(^"Arena") as GulletArena
 	hook = trial.get_node(^"Grapple") as Grapple
 	hearts = (player.get_node(^"Duellist") as Duellist).hearts
 	_had = hearts.halves

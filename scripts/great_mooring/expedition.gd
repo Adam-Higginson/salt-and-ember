@@ -3,6 +3,10 @@ extends Node3D
 ## always there, so walking from one to the next never loads or moves the player.
 ## A trial of its own. It leaves the campaign and its save slots alone.
 
+const FirstWatch = preload("res://scripts/intro/first_watch.gd")
+const Notes = preload("res://scripts/reading/voyage_notes.gd")
+const SENT_AWAY: StringName = &"home_gullet_gone"
+const PAGE_READ: String = "gullet_page_read"
 const Space = preload("res://scripts/great_mooring/spaces/space.gd")
 const Falls = preload("res://scripts/great_mooring/spaces/falls.gd")
 const Mill = preload("res://scripts/great_mooring/spaces/mill.gd")
@@ -131,9 +135,10 @@ var _reloading: bool = false
 ## [member resume_trial] says about a first start.
 static var goes_on: bool = false
 # The campaign's own answers to what this trial sets, put back on leaving.
-var _before: Dictionary[StringName, bool] = {}
+var _before: Dictionary = {}
 var _spirit_hidden: bool = false
 var _encounters: Encounters
+var _news: JournalNews
 var _stores: Stores
 
 @onready var _player: Player3D = $Player
@@ -148,13 +153,13 @@ var _stores: Stores
 
 
 func _enter_tree() -> void:
-	for flag: StringName in [Crossing.OWNED, Crossing.CHEST_FLAG]:
-		_before[flag] = Game.dialogue.is_set(flag)
+	_before = Game.dialogue.to_dict()
 
 
 func _exit_tree() -> void:
-	for flag: StringName in _before:
-		_tell_story(flag, _before[flag])
+	if Game.dialogue.flag_changed.is_connected(_on_story):
+		Game.dialogue.flag_changed.disconnect(_on_story)
+	Game.dialogue.restore(_before)
 
 
 func _ready() -> void:
@@ -180,8 +185,9 @@ func _ready() -> void:
 	add_child(_stores)
 	_load()
 	_stores.disturbed.connect(_save)
-	for flag: StringName in _before:
+	for flag: StringName in [Crossing.OWNED, Crossing.CHEST_FLAG]:
 		_tell_story(flag, done("launcher"))
+	_take_the_journal()
 	if done("launcher"):
 		_player.give_missing_tools()
 		_draw_launcher()
@@ -201,6 +207,7 @@ func _ready() -> void:
 	_launcher.bit.connect((spaces["nest"] as Nest).hooked)
 	(spaces["falls"] as Falls).left_for_home.connect(finish)
 	_gullet_space().gullet.beaten.connect(func(_quality: float) -> void: (spaces["nest"] as Nest).lift_grille())
+	_gullet_space().gullet.beaten.connect(func(_quality: float) -> void: _tell_story(SENT_AWAY, true))
 
 
 func done(key: String) -> bool:
@@ -403,6 +410,7 @@ func _start() -> void:
 
 
 func _process(_delta: float) -> void:
+	_news.show_if(_player.controls_enabled and ($Hud3D as Hud3D).wants_play_parts(), _player)
 	_clear_the_lens()
 	# The camera fades whoever it comes too close to, or who gets in its way. Halfway there a face
 	# is a ghost's, so down here Clem is gone only when the lens is all but touching them, lantern
@@ -454,6 +462,15 @@ func _input(event: InputEvent) -> void:
 		_reloading = true
 		goes_on = true
 		start_again.call_deferred()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if finished or not _player.controls_enabled or _gullet_space().is_fighting() or ViewButton.is_raw(event):
+		return
+	var at_recipes: bool = event is InputEventKey and event.is_action_pressed(&"journal_recipes")
+	if (at_recipes or event.is_action_pressed(&"journal")) \
+			and _news.read(FirstWatch.island_journal(Game.quests, Game.dialogue), _player, at_recipes):
+		get_viewport().set_input_as_handled()
 
 
 func _physics_process(delta: float) -> void:
@@ -693,6 +710,26 @@ func _save() -> void:
 	if save.save(unfinished) != OK \
 			or DirAccess.rename_absolute(unfinished, checkpoint_path) != OK:
 		push_warning("The mooring trial couldn't be saved")
+
+
+# The journal is in the bag by the time anyone comes down here. What it has to say about the
+# trial is the trial's own, and goes when it does.
+func _take_the_journal() -> void:
+	Game.dialogue.set_flag(&"home_journal")
+	_news = JournalNews.new()
+	add_child(_news)
+	_news.join($Hud3D)
+	if done("nest") and done("gullet_met"):
+		_tell_story(SENT_AWAY, true)
+		if done(PAGE_READ):
+			Game.dialogue.clear(Notes.UNREAD[Notes.GULLET])
+	Game.dialogue.flag_changed.connect(_on_story)
+
+
+func _on_story(flag: StringName, value: int) -> void:
+	if value == 0 and flag == Notes.UNREAD[Notes.GULLET]:
+		flags[PAGE_READ] = true
+		_save()
 
 
 func _tell_story(flag: StringName, on: bool) -> void:

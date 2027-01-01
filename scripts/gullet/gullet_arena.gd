@@ -35,7 +35,17 @@ var _stone: ShaderMaterial
 var _parts: Node3D
 
 
+## How high its water stands at [param at], or -INF away from it, for what it wets (#1210).
+func level_at(at: Vector3) -> float:
+	var here: Vector3 = to_local(at)
+	if Vector2(here.x, here.z).length() > 33.0 or here.y > 1.0 or here.y < WATER - 9.0:
+		return -INF
+	return to_global(Vector3(0, WATER, 0)).y
+
+
 func _ready() -> void:
+	add_to_group(Traces.WATERS)
+	GulletLook.water = global_position.y + WATER
 	_stone = GulletLook.stone()
 	_parts = (load(CISTERN) as PackedScene).instantiate() as Node3D
 	add_child(_parts)
@@ -56,6 +66,8 @@ func _ready() -> void:
 
 ## Where to put somebody who went into the water at [param at], in this arena's own space.
 func safe_spot(at: Vector3) -> Vector3:
+	if gate.position.y < -1.0 and at.z > DAIS:
+		return Vector3(0, 0.05, clampf(at.z, DAIS, 31.0))
 	var flat: Vector3 = Vector3(at.x, 0, at.z)
 	return flat.limit_length(DAIS - 2.5) + Vector3.UP * 0.05
 
@@ -245,7 +257,7 @@ func _light() -> void:
 	back.spot_attenuation = 0.7
 	back.shadow_enabled = true
 	add_child(back)
-	back.look_at_from_position(Vector3(-9, 27, -29), Vector3(1, 0, -4))
+	_point(back, Vector3(-9, 27, -29), Vector3(1, 0, -4))
 	var front: SpotLight3D = SpotLight3D.new()
 	front.light_color = Color("a3b6c2")
 	front.light_energy = 34.0
@@ -255,12 +267,16 @@ func _light() -> void:
 	front.spot_attenuation = 0.8
 	front.shadow_enabled = true
 	add_child(front)
-	front.look_at_from_position(Vector3(10, 21, 17), Vector3(-1, 3, -12))
+	_point(front, Vector3(10, 21, 17), Vector3(-1, 3, -12))
 	var mist: GPUParticles3D = GulletLook.spume(34, 14.0, Vector3(27, 1.0, 9), Vector2(0.05, 0.2), 0.0,
 			Vector2(9, 17), Color(0.14, 0.27, 0.33, 0.24), 0.25)
 	mist.position = Vector3(0, 2.0, -24)
 	mist.preprocess = 14.0
 	add_child(mist)
+
+
+func _point(light: Light3D, from: Vector3, at: Vector3) -> void:
+	light.transform = Transform3D(Basis.looking_at(at - from), from)
 
 
 func _water() -> void:

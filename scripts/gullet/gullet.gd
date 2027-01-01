@@ -267,10 +267,10 @@ func _hangs() -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if step in [Step.ASLEEP, Step.GONE]:
+	_watch_water(delta)
+	if not is_on():
 		return
 	clock += delta
-	_watch_water(delta)
 	_hand_over()
 	if _fighter.is_down:
 		_pulls = 0.0
@@ -682,7 +682,7 @@ func _die() -> void:
 func _watch_water(delta: float) -> void:
 	_wet = maxf(0.0, _wet - delta)
 	var at: Vector3 = _here()
-	if at.y > GulletArena.DROWNS or _wet > 0.0 or _fighter.is_down:
+	if at.y > GulletArena.DROWNS or at.y < GulletArena.DROWNS - 9.0 or _wet > 0.0 or _fighter.is_down:
 		return
 	_wet = 1.0
 	WaterSplash.make(self, arena.to_global(Vector3(at.x, GulletArena.WATER, at.z)), 1.2)
@@ -691,8 +691,9 @@ func _watch_water(delta: float) -> void:
 	player.reset_motion()
 	player.reset_physics_interpolation()
 	(player.get_node(^"LanternSpirit") as LanternSpirit).snap_to_player()
-	blows += 1
-	_fighter.sting()
+	if is_on():
+		blows += 1
+		_fighter.sting()
 
 
 func _struck_by(what: GulletTendril, halves: int) -> bool:

@@ -2,6 +2,8 @@ extends MooringSuite
 ## The well behind the Maw, and what a save keeps of the fight at the foot of it.
 ## The fight itself is played in tests/scripts/gullet/gullet_test.gd.
 
+const Notes = preload("res://scripts/reading/voyage_notes.gd")
+
 
 func test_the_well_takes_you_down_and_brings_you_back_to_the_way_out() -> void:
 	await open("swallow")
@@ -19,6 +21,10 @@ func test_the_well_takes_you_down_and_brings_you_back_to_the_way_out() -> void:
 	lay_it_to_rest()
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_greater(xp)
 	assert_bool(trial.done("nest")).is_true()
+	assert_bool(Game.dialogue.is_set(Notes.UNREAD[Notes.GULLET])).is_true()
+	# Read it, and it stays read.
+	Game.dialogue.clear(Notes.UNREAD[Notes.GULLET])
+	assert_bool(trial.done("gullet_page_read")).is_true()
 	# Once, however often it is told.
 	xp = Game.crafts.xp(Crafts.COMBAT)
 	deep().gullet.beaten.emit(1.0)

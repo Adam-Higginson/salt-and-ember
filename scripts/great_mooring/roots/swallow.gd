@@ -9,7 +9,7 @@ const TOP: float = 41.0
 ## Where the well is, in this space's own metres.
 const WELL: Vector3 = Vector3(0, 0, 37.5)
 const WIDE: float = 2.75
-const FLOATS: float = 2.4
+const FLOATS: float = 2.38
 const DEEP_STONE: float = 0.5
 ## The ride, at its quickest, in metres a second, and how long it takes to get there.
 const PACE: float = 5.0
@@ -42,6 +42,7 @@ var _shared: ShaderMaterial
 func build() -> void:
 	chill = 1.0
 	follow = false
+	GulletLook.water = global_position.y + GulletArena.WATER
 	hew(cave("swallow", "", false, true), 0.25, 0.9)
 	_ledge()
 	_walls()
@@ -221,9 +222,9 @@ func _walls() -> void:
 		var out: Vector3 = axes.z * (WIDE + 0.25)
 		_stonework(WELL + out + Vector3.UP * (low + TOP - 0.02) * 0.5, Vector3(side, TOP - 0.02 - low, 0.5), axes)
 		# Courses, so that you can see how fast you are going.
-		for k: int in 7:
-			var high: float = 5.2 + k * 5.4
-			_stonework(WELL + out - axes.z * 0.1 + Vector3.UP * high, Vector3(side, 0.45, 0.5), axes, false)
+		for k: int in 12:
+			var high: float = 5.2 + k * 3.1
+			_stonework(WELL + out - axes.z * 0.2 + Vector3.UP * high, Vector3(side, 0.55, 0.5), axes, false)
 	_stonework(WELL + Vector3.DOWN * 1.1, Vector3(7, 1.0, 7), Basis.IDENTITY)
 	# From the foot of it to the causeway.
 	_stonework(Vector3(0, -0.5, 34.05), Vector3(5.2, 1.0, 2.3), Basis.IDENTITY)
@@ -247,8 +248,9 @@ func _stonework(at: Vector3, size: Vector3, axes: Basis, is_solid: bool = true) 
 func _basalt() -> ShaderMaterial:
 	if _shared == null:
 		_shared = GulletLook.stone()
-		_shared.set_shader_parameter(&"water_level", -50.1)
-		_shared.set_shader_parameter(&"wet", 0.45)
+		_shared.set_shader_parameter(&"wet", 0.35)
+		_shared.set_shader_parameter(&"rust", Color("3a2f24"))
+		_shared.set_shader_parameter(&"veins", 0.6)
 	return _shared
 
 

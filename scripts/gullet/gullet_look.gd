@@ -9,6 +9,8 @@ const THROAT: Shader = preload("res://shaders/gullet/throat.gdshader")
 const FALLS: Shader = preload("res://shaders/gullet/shell_falls.gdshader")
 const SPUME: Shader = preload("res://shaders/gullet/spume.gdshader")
 
+## How high the water stands, on the map, for the stone that is wet by it. Set before any is made.
+static var water: float = GulletArena.WATER
 static var _grain: NoiseTexture2D
 static var _cells: NoiseTexture2D
 
@@ -29,6 +31,7 @@ static func stone(sculpt: BaseMaterial3D = null, moves: bool = false) -> ShaderM
 		look.set_shader_parameter(&"sculpt", sculpt.albedo_texture)
 		look.set_shader_parameter(&"sculpt_normal", sculpt.normal_texture)
 	look.set_shader_parameter(&"moves", 1.0 if moves else 0.0)
+	look.set_shader_parameter(&"water_level", water)
 	return look
 
 
