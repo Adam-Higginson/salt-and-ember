@@ -89,6 +89,10 @@ func _hatch() -> Gull:
 	return FishingGull.new()
 
 
+func _wary_of() -> Vector3:
+	return _you if _you.is_finite() else Vector3.ZERO
+
+
 func _process(since: float) -> void:
 	_unlived += since
 	if _unlived < RESTING and not is_one_up() \
@@ -322,7 +326,8 @@ func _slap_down(high: float, quieter: float) -> void:
 
 
 func _ashore_still() -> bool:
-	return is_instance_valid(_ashore) and not _ashore.is_queued_for_deletion()
+	# Taken or picked up, it leaves the group at once, and goes a moment later.
+	return is_instance_valid(_ashore) and _ashore.is_in_group(Smell.GROUP)
 
 
 # One gull comes down for it. It waits for you to keep your distance, but not for ever.
@@ -336,6 +341,8 @@ func _tempt() -> void:
 			if bold and bird.appetite == SHY:
 				bird.appetite = _bold()
 			return
+	if not bold and not SHY.wants(_ashore, _you):
+		return
 	var thief: FishingGull = _nearest_idle(_ashore.global_position)
 	if thief != null:
 		thief.go_for(_ashore, _bold() if bold else SHY)

@@ -583,6 +583,9 @@ func _load_checkpoint() -> bool:
 		return false
 	# Unpacking the shelf emits changes. Don't checkpoint a half-restored outing.
 	_stand_up()
+	var seat: Sit = Sit.at(player)
+	if seat != null and seat.is_sitting():
+		seat.stand_up()
 	var playing: bool = _ready_to_play
 	_ready_to_play = false
 	var xyz: Array = data["feet"]

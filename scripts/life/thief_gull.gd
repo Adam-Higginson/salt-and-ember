@@ -24,6 +24,11 @@ var _carried: float = 0.0
 
 
 func _move(delta: float, boat: Vector3, wind: WindModel) -> void:
+	if state == State.LANDING and perch == null and not is_instance_valid(_target):
+		# What it was coming down for has been picked up. Freed, it passes for null below.
+		_target = null
+		_take_off(boat)
+		return
 	if prize != null:
 		_carried += delta
 		if _carried > (appetite.seconds_for(prize.item) if appetite != null else EATS):

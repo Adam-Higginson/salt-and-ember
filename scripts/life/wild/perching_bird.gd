@@ -26,6 +26,8 @@ const WING: float = 0.3
 const LETS_GO: float = 1.2
 ## How far it looks ahead at a time on the way, in metres.
 const STEP: float = 0.8
+## Put up before it has thought, it tries this many ways and takes the best of them.
+const HURRIED: int = 8
 ## The ways round it tries, gentlest first: to the side, up, and snaking, in metres.
 const BENDS: Array[Vector3] = [
 	Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 1.5, 0),
@@ -96,9 +98,12 @@ func _ready() -> void:
 func fly_to(to: int) -> void:
 	if state == State.FLYING or to == on:
 		return
-	while not _ways.has(Vector2i(on, to)):
+	var pair := Vector2i(on, to)
+	for i: int in HURRIED:
+		if _ways.has(pair):
+			break
 		_plan(to)
-	_route = _way_round(perches[to].origin, _ways[Vector2i(on, to)])
+	_route = _way_round(perches[to].origin, _ways[pair] if _ways.has(pair) else _gentlest)
 	on = to
 	_gone = 0.0
 	_aloft = 0.0

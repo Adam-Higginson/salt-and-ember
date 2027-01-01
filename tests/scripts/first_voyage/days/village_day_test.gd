@@ -550,3 +550,17 @@ func test_the_voyage_offers_every_listening_seat() -> void:
 		_run._use()
 		assert_bool(seat.is_sitting()).is_false()
 		assert_bool(_run.player.controls_enabled).is_true()
+
+		# Long after the prompt has gone, the button itself still gets you up.
+		_run._use()
+		assert_bool(seat.is_sitting()).is_true()
+		await _ticks(ceili(Sit.TELLS * 60.0) + 10)
+		assert_str(_run._action()).is_empty()
+		for down: bool in [true, false]:
+			var press := InputEventAction.new()
+			press.action = &"interact"
+			press.pressed = down
+			Input.parse_input_event(press)
+			await _ticks(3)
+		assert_bool(seat.is_sitting()).is_false()
+		assert_bool(_run.player.controls_enabled).is_true()

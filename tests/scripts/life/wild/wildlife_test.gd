@@ -3,6 +3,8 @@ extends GameTestSuite
 ## one owner, and everybody in out of the storm.
 
 const STEP: float = 0.1
+## A swoop is too quick for steps as long as that.
+const FRAME: float = 1.0 / 30.0
 const FAR: Vector3 = Vector3(90, 0, 0)
 const CLOSE: Vector3 = Vector3(0.05, 0.05, 0.05)
 
@@ -176,6 +178,53 @@ func test_a_fish_ends_with_one_owner_or_in_the_sea() -> void:
 		flock.free()
 
 
+func test_a_fish_is_safe_while_you_stand_by_it_until_they_lose_patience() -> void:
+	var flock: FishingGulls = _fishers()
+	# Off in a corner of the world, so that only the distance to you can matter.
+	var lies: Vector3 = Vector3(10, 0.3, 14)
+	_lay(flock, lies)
+	for tick: int in 240:
+		_pass(flock, lies + Vector3(1, 0, 0))
+	assert_bool(flock._ashore_still()).is_true()
+	assert_bool(flock._flock.any(func(gull: Gull) -> bool:
+		return (gull as FishingGull).is_busy())).is_false()
+
+	_lay(flock, lies)
+	for tick: int in 360:
+		_pass(flock, lies + Vector3(9, 0, 0))
+		if not flock._ashore_still():
+			break
+	assert_bool(flock._ashore_still()).is_false()
+	flock.free()
+
+
+func test_picking_up_the_fish_sends_the_gull_coming_for_it_away() -> void:
+	var flock: FishingGulls = _fishers()
+	var fish: Smell = _lay(flock, Vector3(10, 0.3, 14))
+	var away: Vector3 = Vector3(30, 0, 14)
+	var thief: FishingGull = null
+	for tick: int in 300:
+		_pass(flock, away)
+		for gull: Gull in flock._flock:
+			if (gull as FishingGull).is_after(fish) and gull.state == Gull.State.LANDING:
+				thief = gull as FishingGull
+		if thief != null:
+			break
+	assert_object(thief).is_not_null()
+	# In hand it is nobody else's, even before it is gone from the sand.
+	var pickup: Pickup3D = fish.get_parent() as Pickup3D
+	pickup.picked_up.emit(pickup.item)
+	assert_bool(fish.is_in_group(Smell.GROUP)).is_false()
+	pickup.free()
+	for tick: int in 90:
+		_pass(flock, away)
+	assert_int(thief.state).is_not_equal(Gull.State.LANDING)
+	assert_bool(thief.is_busy()).is_false()
+	assert_object(thief.prize).is_null()
+	assert_object(thief.appetite).is_null()
+	flock.free()
+
+
 func test_a_storm_sends_them_in_and_silences_the_wood() -> void:
 	var zone: AmbienceZone = AmbienceZone.new()
 	auto_free(zone)
@@ -198,6 +247,21 @@ func test_a_storm_sends_them_in_and_silences_the_wood() -> void:
 	for tick: int in int((hush.settles_in + 1.0) / STEP):
 		hush.step(STEP)
 	assert_float(hush.amount).is_zero()
+
+
+# A fish on the sand that has lain long enough to be dared for.
+func _lay(flock: FishingGulls, at: Vector3) -> Smell:
+	if flock._ashore_still():
+		flock._ashore.get_parent().free()
+	flock._ashore = Smell.lay(flock, at, ItemInstance.new(flock.fish))
+	flock._ashore.age = FishingGulls.SHY.waits_seconds + 0.1
+	return flock._ashore
+
+
+# One frame as the game lives it, with you at [param you].
+func _pass(flock: FishingGulls, you: Vector3) -> void:
+	flock._process(FRAME)
+	flock.step(FRAME, you)
 
 
 func _owners(flock: FishingGulls) -> int:

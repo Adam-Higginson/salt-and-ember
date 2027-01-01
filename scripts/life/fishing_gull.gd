@@ -131,11 +131,11 @@ func _remember_loop() -> void:
 func _move(delta: float, boat: Vector3, wind: WindModel) -> void:
 	_rest_its_feet()
 	if errand == Errand.NONE:
-		var was_after: bool = _target != null
 		super(delta, boat, wind)
-		if was_after and _target == null:
+		# It only ever wants the one it was sent for.
+		if not is_instance_valid(_target):
 			appetite = null
-		elif state == State.CIRCLING and _state_time > 1.0 and circuit_height != _high \
+		if state == State.CIRCLING and _state_time > 1.0 and circuit_height != _high \
 				and _loop != Vector3.ZERO:
 			give_over()
 		return
