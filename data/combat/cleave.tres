@@ -10,6 +10,7 @@ hit_at = 0.25
 reach = 2.4
 arc_degrees = 70.0
 damage = 20
+wasted_breath = 0.25
 hitstop_ticks = 7
 push = 9.0
 step = 5.5

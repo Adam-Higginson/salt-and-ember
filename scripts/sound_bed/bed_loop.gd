@@ -20,6 +20,9 @@ enum Falloff { NEAR, OFFSHORE }
 @export var falloff: Falloff = Falloff.NEAR
 ## Where the sound comes from.
 @export var anchors: Array[Node3D] = []
+## A line it comes from, such as the water's edge: the sound is at whichever
+## point of it is nearest the listener.
+@export var along: Path3D
 ## Whether the boat's hull is one of its anchors.
 @export var at_boat: bool = false
 ## NEAR: the distance, in metres, inside which it's full. OFFSHORE: the
@@ -51,6 +54,9 @@ func _ready() -> void:
 	bus = Ambience.BUS
 	pitch_scale = pitch
 	_bed = get_parent() as SoundBed
+	if _bed == null:
+		# A layer in a scene of its own belongs to the world's bed.
+		_bed = get_tree().get_first_node_in_group(SoundBed.GROUP) as SoundBed
 	if not Ambience.has_sound(recording):
 		set_process(false)
 		return
@@ -123,7 +129,14 @@ func sources() -> Array[Vector3]:
 			found.append(anchor.global_position)
 	if at_boat and _bed != null and is_instance_valid(_bed.boat):
 		found.append(_bed.boat.global_position)
+	if is_instance_valid(along) and _bed != null:
+		found.append(nearest_along(along, _bed.listener_position()))
 	return found
+
+
+## The point of [param line] nearest to [param point], both in the world.
+static func nearest_along(line: Path3D, point: Vector3) -> Vector3:
+	return line.to_global(line.curve.get_closest_point(line.to_local(point)))
 
 
 func _apply() -> void:

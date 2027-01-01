@@ -94,6 +94,25 @@ func test_long_set_up_lets_frames_be_drawn_only_while_a_place_is_built() -> void
 	assert_int(drawn[0]).is_equal(1)
 
 
+func test_what_a_place_makes_for_itself_lets_frames_be_drawn_until_it_is_settled() -> void:
+	var drawn: Array[int] = [0]
+	var watch: BuildWatch = BuildWatch.new(get_tree().root,
+			func(_share: float, _delta: float) -> void: drawn[0] += 1)
+	var place: Node = auto_free(Node3D.new())
+	BuildWatch.always = true
+	watch.watch(place)
+	BuildWatch.always = false
+	watch.watch_what_it_makes()
+	add_child(place)
+	watch._drawn_at -= BuildWatch.FRAME_MS * 2
+	place.add_child(Node3D.new())
+	assert_int(drawn[0]).is_equal(1)
+	watch.settle()
+	watch._drawn_at -= BuildWatch.FRAME_MS * 2
+	place.add_child(Node3D.new())
+	assert_int(drawn[0]).is_equal(1)
+
+
 func test_a_slow_part_is_noted_without_the_time_spent_drawing() -> void:
 	var watch: BuildWatch = BuildWatch.new(get_tree().root,
 			func(_share: float, _delta: float) -> void: OS.delay_msec(150))
