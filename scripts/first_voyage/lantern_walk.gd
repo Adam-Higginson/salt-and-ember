@@ -39,6 +39,7 @@ var _inspection: Inspection
 var _movie: Recovery
 var _hud_mode: ProcessMode
 var _ashore: bool = false
+var _welcomed_plank := false
 var _pulled: bool = false
 var _dock: Landing
 var _dock_time := 0.
@@ -243,6 +244,9 @@ func _lead_down(delta: float) -> void:
 		return
 	if hull.is_discovered():
 		_line_work.tend(clem, delta)
+		if not _welcomed_plank and hull.repairs.loose & 1 and here.distance_to(clem.global_position) < 4.0:
+			_welcomed_plank = true
+			notes.tell("Clem: You got it! Still got all your toes?")
 		return
 	if _stop == 0:
 		_stop = 1
@@ -421,6 +425,8 @@ func _physics_process(delta: float) -> void:
 					_turn_back = Vector3.INF
 				_last_landing = here
 		return
+	if wreck.saw_bite and not wreck.guard.eating_sample() and not days.pages.written.has(DayPages.LEADS[0]):
+		_write(DayPages.LEADS[0])
 	if _at_gate() and not _gate_hint:
 		_gate_hint = true
 		notes.tell("Tess’s latch is down. She opens up at the supper bell.")
@@ -1110,13 +1116,19 @@ func _inspect() -> void:
 			_interest = -1
 		hull._refresh()
 		parts.refresh(kit.fitted)
+		if index == 0:
+			parts.seat_plank()
 		if _downhill:
 			notes.checklist = null if kit.ready() else kit.checklist()
 		if kit.ready() and _downhill:
 			_downhill = false
 			_line_work.finish()
-		clem.head.say_now("I’ll hold her steady. There!" if not kit.ready() else "She floats!")
-		notes.tell("Fitted the %s." % Repairs.LABELS[index])
+		if index == 0:
+			# The player faces the hull here and Clem can be behind the camera.
+			notes.tell("Clem: She floats!" if kit.ready() else "Clem: That’s a snug fit!")
+		else:
+			clem.head.say_now("I’ll hold her steady. There!" if not kit.ready() else "She floats!")
+			notes.tell("Fitted the %s." % Repairs.LABELS[index])
 	else:
 		kit.inspect(index)
 		_interest = index
@@ -1191,17 +1203,23 @@ func _evening_goal() -> String:
 		if not (player.get_node(^"Duellist") as Duellist).stick_selected():
 			return "Select the stick to face the Stumpback"
 		return "Step towards the Stumpback when you’re ready"
-	if not _has_part(1) and player.global_position.distance_to(wreck.guard.global_position) < 11:
+	if not _has_part(1) and not wreck.defeated and player.global_position.distance_to(wreck.guard.global_position) < 11:
 		if wreck.timber.active:
 			return "Hold steady…"
 		if wreck.guard.can_salvage():
 			return "Pull the plank free while the way is clear"
-		if wreck.guard.is_eating() and not wreck.guard.eating_sample():
+		if wreck.guard.eating_sample():
+			return ""
+		if wreck.guard.is_eating():
 			return "Too close to the plank. Try throwing farther out"
+		# Give the crab room to show its appetite before suggesting the net.
+		# An explicit question to Clem still gets an immediate answer.
 		if wreck.guard.is_distracted():
-			return "Look where that fish has led it"
+			return ""
 		if not lunch.net_taken:
-			return "Our net’s by the shrine in the woods"
+			if days.pages.written.has(DayPages.LEADS[0]) or wreck.fed or _interest == 0:
+				return "Our net’s by the shrine in the woods"
+			return ""
 		if player.toolbar.has_item(NetFishing.HERRING.id):
 			var held := player.toolbar.top()
 			if held and held.item == NetFishing.HERRING:
@@ -1210,6 +1228,12 @@ func _evening_goal() -> String:
 		return lunch.fishing_goal()
 	if rowing.can_board():
 		return "" if not hull.is_repaired() else "She floats!"
+	if not _has_part(1) and not wreck.defeated and not hull.repairs.loose and _interest <= 0 \
+			and days.pages.written.has(DayPages.LEADS[0]):
+		if not lunch.net_taken:
+			return "Our net’s by the shrine in the woods"
+		if not player.toolbar.has_item(NetFishing.HERRING.id):
+			return lunch.fishing_goal()
 	if _downhill and book.campaign and _interest < 0 and not hull.repairs.loose:
 		return ""
 	return _lead()
@@ -1366,6 +1390,7 @@ func _load_checkpoint() -> bool:
 	if _downhill and hull.is_discovered():
 		_start_repairs()
 	_ashore = saved.get("ashore", false)
+	_welcomed_plank = false
 	_pulled = saved.get("pulled", book.rowed)
 	_homeward = saved.get("homeward", false)
 	_return_time = 0.0

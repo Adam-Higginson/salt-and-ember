@@ -7,6 +7,7 @@ var boards: Vector3
 var investigate: float = 0.0
 var guarding_timber: bool = false
 var washed: Smell
+var challenged := false
 var _stone: Vector3
 var _warned: bool = false
 
@@ -100,6 +101,11 @@ func _fight(delta: float) -> void:
 	super(delta)
 
 
+func _start_fight() -> void:
+	challenged = true
+	super()
+
+
 func _approach(delta: float, distance: float, seen: bool) -> void:
 	if not guarding_timber or not seen or cycle.state != CrabCycle.State.IDLE:
 		super(delta, distance, seen)
@@ -130,7 +136,8 @@ func _go_to_food(who: Player3D) -> bool:
 	if is_eating() and _meal.item.item == NetFishing.HERRING:
 		if guarding_timber:
 			_meal_seconds = 1.4 if eating_sample() else 9.0
-		fish_taken.emit()
+		if not eating_sample():
+			fish_taken.emit()
 	return tempted
 
 

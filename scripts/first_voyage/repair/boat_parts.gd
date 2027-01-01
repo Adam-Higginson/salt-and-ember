@@ -69,6 +69,20 @@ func build(dry_start: bool = false) -> void:
 			tooth.reparent(fork, false)
 
 
+## Seat the wood against the painted hull. Only play on fitting, never restore.
+func seat_plank() -> void:
+	var sound := AudioStreamPlayer3D.new()
+	add_child(sound)
+	sound.position = board.position
+	sound.stream = preload("res://assets/audio/reef/wood_step_1.wav")
+	sound.pitch_scale = .78
+	sound.finished.connect(sound.queue_free)
+	var settle := create_tween()
+	settle.tween_property(board, "position", board.position, .3).from(
+			board.position + Vector3(.18, .08, 0)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	settle.tween_callback(sound.play)
+
+
 func refresh(fitted: int) -> void:
 	hull_finish.set_shader_parameter("split", (fitted & 1) == 0)
 	hull_finish.set_shader_parameter("leak", (fitted & 2) == 0)

@@ -51,7 +51,7 @@ const WORDS: Dictionary[StringName, String] = {
 	SUPPER: "Our window\n\nClem found green glass\nwhere the falls meet\nthe sand. Let’s finish\nour window. Ask Clem\nwhen it’s time for home.",
 	FLOWERS: "By the rail\n\nWe’ve got wildflowers\nat the den now. I hope\nthe butterflies find us.",
 	SMOKE: "Quiet bees\n\nGreen heather smokes\nover the fire. Hold it\nby the hive and wait\nfor the bees to settle.",
-	NET: "In the shallows\n\nWade up to a shoal and\nsweep the net. Herring\nfor us and one to throw\npast the crab.",
+	NET: "In the shallows\n\nWade up to a shoal and\nsweep the net. Silver\nflashes in the shallows\nbeside the jetty.",
 	BAIT: "A hungry crab\n\nWhile it eats a fish\nwe can slip past it to\nthe wreck. A stick won’t\nscratch that shell.",
 	STICK: "One good swing\n\nBack away when it lifts\nits fist. Swing while\nits knuckles are stuck\nin the ground.",
 	LUNCH: "Gran’s Broth\n\nWhole for stock,\nchunks for soup,\nfillets for stew.\nPack a flask and drink\nbefore diving. 50% more\nair for 5 minutes.",
