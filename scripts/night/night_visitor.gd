@@ -125,7 +125,7 @@ func in_shadow(who: Node3D) -> StandardMaterial3D:
 	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dark.albedo_color = Color(0.01, 0.012, 0.025, 0.93)
 	for part: Node in who.find_children("*", "GeometryInstance3D", true, false):
-		(part as GeometryInstance3D).material_overlay = dark
+		Soaking.lay_over(part as GeometryInstance3D, dark)
 	return dark
 
 
@@ -135,9 +135,7 @@ func out_of_shadow(who: Node3D, dark: StandardMaterial3D, seconds: float) -> voi
 	lift.tween_property(dark, "albedo_color:a", 0.0, seconds)
 	await lift.finished
 	for part: Node in who.find_children("*", "GeometryInstance3D", true, false):
-		var drawn: GeometryInstance3D = part as GeometryInstance3D
-		if drawn.material_overlay == dark:
-			drawn.material_overlay = null
+		Soaking.take_off(part as GeometryInstance3D, dark)
 
 
 func _exit_tree() -> void:

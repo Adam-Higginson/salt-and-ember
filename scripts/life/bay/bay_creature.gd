@@ -18,6 +18,20 @@ const RUNNING: float = 5.0
 ## How near a player at a run can come before it minds, in metres.
 var nerve: float = 5.0
 
+## What its feet leave, by kind: the shape, its stride and how tall it
+## is, all in metres at life size (#1210). One that isn't here leaves [constant TREAD].
+const TREADS: Dictionary[String, Array] = {
+	"rabbit": [GroundPrints.Shape.BOUNDS, 0.8, 0.25],
+	"squirrel": [GroundPrints.Shape.BOUNDS, 0.6, 0.18],
+	"frog": [GroundPrints.Shape.WEB, 0.3, 0.08],
+	"kingfisher": [GroundPrints.Shape.WEB, 0.08, 0.15],
+	"crab": [GroundPrints.Shape.PRICKS, 0.05, 0.12],
+}
+const TREAD: Array = [GroundPrints.Shape.PAW, 0.2, 0.3]
+
+## Whether it ever sets foot on the ground. Only what lives in the air says no.
+var walks: bool = true
+
 var _clips: AnimationPlayer
 var _voice: OptionalSound3D
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -52,6 +66,12 @@ func become(kind: String, size: float, seed_value: int) -> void:
 		drawn.visibility_range_end = ASLEEP + 20.0
 		for surface: int in drawn.mesh.get_surface_count():
 			_paint(drawn.mesh.surface_get_material(surface) as StandardMaterial3D)
+	if walks:
+		var tread: Array = TREADS.get(kind, TREAD)
+		var shape: GroundPrints.Shape = tread[0]
+		var stride: float = tread[1]
+		var tall: float = tread[2]
+		Traces.give(self, shape, stride * size, tall * size)
 
 
 ## Gives it a voice from [param recording], heard about [param reach] metres off.

@@ -3,6 +3,7 @@ extends GameTestSuite
 ## in reach, a save never pays twice or loses any, and the pieces tidy themselves away.
 
 const POT: PackedScene = preload("res://scenes/props/breakables/pot_blue_wave.tscn")
+const BARREL: PackedScene = preload("res://scenes/props/breakables/barrel.tscn")
 const TOMATO: Item = preload("res://data/items/tomato.tres")
 const FLAG: StringName = &"cove_smashed_test"
 
@@ -208,15 +209,24 @@ func test_a_wall_keeps_a_pot_behind_it_whole() -> void:
 	wall.add_child(slab)
 	_place.add_child(wall)
 	await physics_ticks(_runner, 2)
-	wall.look_at_from_position(player.global_position + player.facing * 0.6,
+	wall.look_at_from_position(player.global_position + player.facing * 1.0,
 			player.global_position + player.facing * 2.0)
 	var pot: Breakable = _pot()
-	pot.global_position = player.global_position + player.facing * 1.1
+	pot.global_position = player.global_position + player.facing * 1.4
 	await physics_ticks(_runner, 2)
 	var cut: KnifeCut = KnifeCut.new()
 	cut.reach = 1.6
 	cut.arc_degrees = 110.0
 	assert_int(Breakable.swept(player, cut)).is_equal(0)
+
+	# Nor does one tall enough to hide the wall let the blade through to it.
+	var near: Breakable = BARREL.instantiate() as Breakable
+	_place.add_child(near)
+	near.global_position = player.global_position + player.facing * 0.6
+	await physics_ticks(_runner, 2)
+	assert_int(Breakable.swept(player, cut)).is_equal(1)
+	assert_bool(near.is_broken).is_true()
+	assert_bool(pot.is_broken).is_false()
 
 
 func test_a_run_of_smashes_climbs_and_a_pause_starts_again() -> void:

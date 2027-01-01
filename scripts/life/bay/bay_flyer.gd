@@ -19,6 +19,10 @@ var _time: float = 0.0
 var _age: float = 0.0
 
 
+func _init() -> void:
+	walks = false
+
+
 func settle(first: Vector3) -> void:
 	_at = first
 	_to = first

@@ -221,7 +221,9 @@ instance uniform float shell = 0.0;
 // rain still running off them (#834): the two share one uniform
 // because a shader may have no more than sixteen of them. The third is how
 // far the hair is out of the wind, 1 under a roof ([HairSprings] sets it).
-instance uniform vec3 surface = vec3(1.0, 0.0, 0.0);
+// The fourth is the water they've been in (#1210): how far up it came in whole
+// centimetres, and after the point how wet it has left them.
+instance uniform vec4 surface = vec4(1.0, 0.0, 0.0, 0.0);
 
 // How wet things look (#747). Water darkens and deepens what it soaks
 // (Lagarde, "Water drop 3b"), hair most of all, and makes it glossy: a
@@ -760,11 +762,17 @@ void fragment() {
 		paint += max(vec3(0.32, 0.097, 0.036) - paint, vec3(0.0))
 				* clamp(slope.b * 1.8, 0.0, 0.63) * skin;
 	}
-	if (surface.y > 0.0) {
+	if (surface.y > 0.0 || surface.w > 0.0) {
 		// A ragged line, not a ruled one.
 		float line = soak_line + (brush_noise(UV * 40.0) - 0.5) * 0.2;
 		wet_here = max(smoothstep(-0.2, 0.04, line) * clamp(surface.y * 3.0, 0.0, 1.0),
 				hair_here * smoothstep(0.0, 0.35, surface.y));
+		// Up to where the water came, and a little further where the cloth drew it up.
+		float waded = fract(surface.w) / 0.99;
+		float tide = floor(surface.w) * 0.01 - height
+				+ (brush_noise(UV * 40.0) - 0.5) * 0.05;
+		float dipped = smoothstep(-0.02, 0.015, tide);
+		wet_here = max(wet_here, dipped * smoothstep(0.0, 0.5, waded));
 		float brightness = dot(paint, vec3(0.299, 0.587, 0.114));
 		// Skin isn't porous: water only puts a sheen on it. Told apart by
 		// its colour (warm, middling bright, a little saturated: not the
@@ -780,7 +788,8 @@ void fragment() {
 		float darker = mix(wet_darkening, wet_hair_darkening, hair_here) * (1.0 - skin);
 		paint = mix(paint, mix(deeper, paint, skin) * (1.0 - darker), wet_here);
 		skin_here = skin;
-		float streaming = clamp(surface.y - 1.0, 0.0, 1.0);
+		float streaming = max(clamp(surface.y - 1.0, 0.0, 1.0),
+				dipped * smoothstep(0.7, 1.0, waded));
 		if (streaming > 0.0) {
 			// Laid on from the side the surface faces, in the body's own space, so
 			// it runs down whatever the paint's layout is.

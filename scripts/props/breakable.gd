@@ -246,12 +246,20 @@ func _flash(player: Player3D, stop: HitStop) -> void:
 			false, false)
 
 
-# Whether something solid stands between [param player] and this: a wall, not its neighbours.
+# Whether something solid stands between [param player] and this: a wall, not its
+# neighbours, which are looked past because a wall may stand behind them.
 func _is_walled_off(player: Player3D) -> bool:
-	var hit: Dictionary = _look_along(player.global_position + Vector3.UP * 0.7,
-			global_position + Vector3.UP * 0.35, [player.get_rid()])
-	return not hit.is_empty() and hit["collider"] is StaticBody3D \
-			and not hit["collider"] is Breakable
+	var past: Array[RID] = [player.get_rid()]
+	while true:
+		var hit: Dictionary = _look_along(player.global_position + Vector3.UP * 0.7,
+				global_position + Vector3.UP * 0.35, past)
+		if hit.is_empty():
+			return false
+		if hit["collider"] is StaticBody3D and not hit["collider"] is Breakable:
+			return true
+		var body: RID = hit["rid"]
+		past.append(body)
+	return false
 
 
 func _look_along(from: Vector3, to: Vector3, but: Array[RID] = []) -> Dictionary:

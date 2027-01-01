@@ -1157,6 +1157,13 @@ People start when you swing the knife near them, throw things past or at them, o
 - **Turn one person off:** select them in the scene and untick **Reacts** in the Inspector.
 - **Watch a clip on its own:** open `tools/anim/react/react_moves.blend` in Blender; each is an action named for its clip and style.
 
+## Prints and wet clothes
+
+Everyone who walks on sand leaves prints, and everyone who gets in the water comes out wet up to where it reached. Anyone you add does both with nothing to set up.
+
+- **Try it:** F6 on `scenes/prototype/first_voyage/island.tscn`, go down to the twins' beach, and walk and run on the sand. Then wade in and come out again.
+- **Make a floor take prints:** select its collision body, or any parent of it, and in the Inspector choose **Add Metadata**: the name `step_surface`, type String, value `sand`. It sounds like sand too. Ground painted with a texture named Sand already does.
+
 ## Beats
 
 A beat is a story moment you can start at. Beats are files in `data/beats/`.
