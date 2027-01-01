@@ -16,6 +16,8 @@ const WHEEL: String = "res://assets/third_party/tripo/gullet/iron.glb"
 ## The real creature stands with its chin this far under and behind this node's origin.
 const SEATED: Vector3 = Vector3(0, -2.75, -7.55)
 const PLATE_SCALE: float = 0.86
+## What the lantern doesn't light: an arm going by beside somebody hanging there would glare white.
+const HIDE: int = 1 << 13
 const LOOPS: Array[StringName] = [&"asleep", &"idle", &"drink", &"gasp", &"stuck", &"wrench_l", &"wrench_r"]
 const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 
@@ -97,6 +99,8 @@ func _build_real() -> void:
 		var part: MeshInstance3D = node as MeshInstance3D
 		var what: String = part.name
 		part.extra_cull_margin = 8.0
+		if what == "Body" or what.begins_with("Scales_"):
+			part.layers = HIDE
 		if what == "Body":
 			_stone = GulletLook.stone(part.mesh.surface_get_material(0) as BaseMaterial3D, true)
 			part.material_override = _stone

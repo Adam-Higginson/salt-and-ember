@@ -77,6 +77,9 @@ func _physics_process(delta: float) -> void:
 		_get_up()
 		return
 	_think(delta)
+	# Nobody stands about looking at their feet.
+	if not _held.get("lock_on", false) and hook.hangs_from() == null:
+		player.camera_rig.pitch = lerpf(player.camera_rig.pitch, -0.14, 0.05)
 
 
 func _finish() -> void:

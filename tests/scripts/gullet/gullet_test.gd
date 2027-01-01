@@ -76,19 +76,3 @@ func _open_up() -> void:
 		if _gullet.tendril.can_be_cut():
 			_gullet.tendril.take_cut()
 		return _gullet.step == Gullet.Step.OPEN, 3600)).is_true()
-
-
-# Steps out from under whatever is coming, by hand: this is about the order of things.
-func _dodges() -> bool:
-	if _gullet.tendril.act == GulletTendril.Act.RAISED and _gullet.tendril.clock > 1.2:
-		var aside: Vector3 = _gullet.tendril.global_basis.x * 2.2
-		var at: Vector3 = _arena.to_local(_gullet.tendril.nearest(_player.global_position) + aside)
-		_put(_arena.safe_spot(at))
-	return true
-
-
-func _stay_alive_until(step: Gullet.Step) -> void:
-	assert_bool(await _until(func() -> bool:
-		_dodges()
-		duellist_of(_player).hearts.refill()
-		return _gullet.step == step)).is_true()

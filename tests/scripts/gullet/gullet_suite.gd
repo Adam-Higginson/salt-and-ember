@@ -84,3 +84,19 @@ func _picture(what: String) -> void:
 	_runner.scene().get_viewport().get_texture().get_image().save_png(
 			"%s/%02d_%s.png" % [_pictures, _taken, what])
 	_taken += 1
+
+
+func _stay_alive_until(step: Gullet.Step) -> void:
+	assert_bool(await _until(func() -> bool:
+		_dodges()
+		duellist_of(_player).hearts.refill()
+		return _gullet.step == step)).is_true()
+
+
+# Steps out from under whatever is coming, by hand: this is about the order of things.
+func _dodges() -> bool:
+	if _gullet.tendril.act == GulletTendril.Act.RAISED and _gullet.tendril.clock > 1.2:
+		var aside: Vector3 = _gullet.tendril.global_basis.x * 2.2
+		var at: Vector3 = _arena.to_local(_gullet.tendril.nearest(_player.global_position) + aside)
+		_put(_arena.safe_spot(at))
+	return true

@@ -417,14 +417,14 @@ def scales(arm):
                 # The free end of each is rounded, like a fingernail.
                 bow = [0.34 * math.sin(math.pi * i / n) + laid.rng.uniform(-0.05, 0.05) for i in range(n + 1)]
                 shape = [(a * 3.0, 0.0) for a in edge] + [(a * 3.0, long + b) for a, b in list(zip(edge, bow))[::-1]]
-                laid.block(shape, 0.3 + laid.rng.uniform(-0.05, 0.07), -0.35, bevel=0.15, rough=0.1, tilt=0.03)
+                laid.block(shape, 0.3 + laid.rng.uniform(-0.05, 0.07), -0.35, shade=laid.rng.uniform(0.1, 0.42), bevel=0.15, rough=0.1, tilt=0.03)
                 spots.append(start)
             start += long * 0.74
             row += 1
         each = laid.each
         o = laid.finish("Scales_" + side, grey)
         v = points_of(o)
-        whole = np.array(v)
+        flat, whole = np.array(v), np.array(v)
         outs, ry, rz = np.array(LIMB).T
         for (first, past), from_x in zip(each, spots):
             a, along, high = v[first:past, 0] / 3.0, v[first:past, 1], v[first:past, 2]
@@ -433,13 +433,17 @@ def scales(arm):
             v[first:past] = np.stack([x * s, 0.55 - np.cos(a) * (np.interp(x, outs, ry) + high),
                                       7.25 + np.sin(a) * (np.interp(x, outs, rz) + high)], 1)
             whole[first:past] = v[first:past].mean(0)
+            # Each has its own piece of the grain, laid as it was before it was bent.
+            flat[first:past] += (from_x * 1.7, from_x * 2.3, 0)
         o.data.vertices.foreach_set("co", v.ravel())
         o.data.update()
         # Bending can turn them inside out.
         outward = sum(p.normal.y * (p.center.y - 0.55) + p.normal.z * (p.center.z - 7.25) for p in o.data.polygons)
         if outward < 0:
             o.data.flip_normals()
-        rest_uv(o)
+        rest = o.data.uv_layers.new(name="Rest").data
+        for loop in o.data.loops:
+            rest[loop.index].uv = flat[loop.vertex_index][:2] + flat[loop.vertex_index][2] * 0.7
         bind(o, arm, holds(whole))
 
 
@@ -511,8 +515,8 @@ def furnish(arm, fronts):
             for k in range(cols):
                 f = (i * (cols + 1) + k, i * (cols + 1) + k + 1, (i + 1) * (cols + 1) + k + 1, (i + 1) * (cols + 1) + k)
                 faces.append(f if d > 0 else f[::-1])
-        spots = [(0, 0), (1, 0), (1, 1), (0, 1)]
-        patch = mesh_object(f"Wound_{side}", verts, faces, lambda f, k: spots[k], raw)
+        patch = mesh_object(f"Wound_{side}", verts, faces,
+                            lambda f, k: (faces[f][k] % (cols + 1) / cols, faces[f][k] // (cols + 1) / rows), raw)
         bind(patch, arm, {"body": np.ones(len(verts))})
     for i, (x, z, half, _) in enumerate(EYES):
         at = Vector((x, fronts[i] + half * DEEP, z))

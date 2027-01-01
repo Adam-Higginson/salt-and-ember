@@ -41,6 +41,8 @@ const QUIET: float = 3.6
 ## Where it comes up the second time, by the pillar it pulled under: degrees round from the north.
 const ELSEWHERE: float = 128.0
 const FURTHER: float = 4.0
+## How long the view is held after a pull, in seconds.
+const LINGERS: float = 1.1
 ## How far the camera stands off for all of it, so that an arm overhead is in the picture.
 const BACK: float = 2.2
 const DIES: float = 9.5
@@ -65,6 +67,7 @@ var blows: int = 0
 var is_first_look: bool = true
 ## How long the water it is about to spit takes to come.
 var jet_tell: float = TELL
+var _lingers: float = 0.0
 var _fighter: Duellist
 var _list: Array[StringName] = []
 var _jets: int = 0
@@ -106,6 +109,7 @@ func _ready() -> void:
 		plate.gripped.connect(func() -> void: cue.emit(&"chain_takes", plate.global_position))
 		plate.refused.connect(_on_refused.bind(plate))
 		plate.anchor_gave.connect(_on_anchor_gave)
+	_shade_from_lantern(true)
 	_build_marks()
 	var voice: GulletVoice = GulletVoice.new()
 	voice.name = "Voice"
@@ -195,6 +199,13 @@ func is_hushed() -> bool:
 	return step == Step.UNDER or step == Step.DYING and clock > 2.5
 
 
+func _shade_from_lantern(on: bool) -> void:
+	for node: Node in player.get_node(^"LanternSpirit").find_children("*", "Light3D", true, false):
+		var light: Light3D = node as Light3D
+		light.light_cull_mask = (light.light_cull_mask & ~GulletBody.HIDE) if on \
+				else (light.light_cull_mask | GulletBody.HIDE)
+
+
 func _take_fighter() -> void:
 	if _fighter.comes_back.is_valid():
 		return
@@ -214,8 +225,10 @@ func _exit_tree() -> void:
 	if is_instance_valid(_fighter):
 		_free_fighter()
 	if is_instance_valid(player):
+		_shade_from_lantern(false)
 		player.camera_rig.stand_back = 0.0
 		player.camera_rig.climbs = true
+		player.camera_rig.held_shoulder = 0.0
 
 
 func _try_again() -> void:
@@ -263,13 +276,24 @@ func _here() -> Vector3:
 	return arena.to_local(player.global_position)
 
 
+# Beside a pillar there is no room behind them. Rather than run up their back, or go and look down
+# from the roof, the camera stays at their shoulder until what they pulled has come away.
+func _hold_the_view(delta: float) -> void:
+	var rig: CameraRig = player.camera_rig
+	var in_it: bool = step not in [Step.ASLEEP, Step.GONE]
+	rig.climbs = not in_it
+	_lingers = LINGERS if in_it and launcher.state == Grapple.State.HEAVING else _lingers - delta
+	rig.held_shoulder = move_toward(rig.held_shoulder, 1.0 if _lingers > 0.0 else 0.0,
+			delta * (6.0 if _lingers > 0.0 else 1.4))
+
+
 func _hangs() -> bool:
 	return launcher.hangs_from() != null
 
 
 func _physics_process(delta: float) -> void:
 	_watch_water(delta)
-	player.camera_rig.climbs = not (is_on() and _hangs())
+	_hold_the_view(delta)
 	if not is_on():
 		return
 	clock += delta

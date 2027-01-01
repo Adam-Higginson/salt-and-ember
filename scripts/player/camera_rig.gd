@@ -192,6 +192,8 @@ var ride_back: float = 0.0
 ## The same for the throwing arm (#1142), which has its own so that neither eases the
 ## other's aim away. See [method over_shoulder].
 var throw_shoulder: float = 0.0
+## And a fight's, to hold the view where it is for a moment after a pull.
+var held_shoulder: float = 0.0
 
 ## Left/right turn in radians. 0 looks along -Z (Godot's forward).
 var yaw: float:
@@ -404,7 +406,7 @@ func next_zoom() -> float:
 
 ## How far in over the shoulder the camera is, 0 to 1, for whatever is aiming.
 func over_shoulder() -> float:
-	return maxf(shoulder, throw_shoulder)
+	return maxf(maxf(shoulder, throw_shoulder), held_shoulder)
 
 
 ## Turns the camera by [param yaw_degrees] (positive turns left) and tilts it by
