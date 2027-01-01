@@ -8,9 +8,9 @@ const MARKS: Array[StringName] = [&"Telescope", &"Rail", &"RailNorth", &"SignalL
 	&"Post", &"Desk", &"DeskStand", &"Shelf", &"Hooks", &"Stove", &"Table1", &"Table2", &"Table3",
 	&"BunkSarr", &"BunkBram", &"BunkWilf", &"LieSarr", &"LieBram", &"LieWilf", &"Bench",
 	&"Garden", &"Washing", &"Terrace1", &"Terrace2", &"Doorstep", &"Inside", &"CapPeg",
-	&"CapHook"]
+	&"CapHook", &"CabinDesk"]
 ## Where somebody sits or lies: the last step is down onto it.
-const SEATS: Array[StringName] = [&"Desk", &"Table1", &"Table2", &"Table3", &"Bench",
+const SEATS: Array[StringName] = [&"Desk", &"CabinDesk", &"Table1", &"Table2", &"Table3", &"Bench",
 	&"LieSarr", &"LieBram", &"LieWilf", &"BunkSarr", &"BunkBram", &"BunkWilf"]
 ## On the hill, whose ground isn't in this scene.
 const OUT_OF_DOORS: Array[StringName] = [&"Bench", &"Garden", &"Washing", &"Terrace1",
@@ -59,7 +59,8 @@ func test_the_ways_are_clear() -> void:
 	var runner: GdUnitSceneRunner = _open_house()
 	_player.position = Vector3(1.1, 0.1, 8.0)
 	await physics_ticks(runner, 3)
-	(_house.get_node(^"Door/Solid/Shape") as CollisionShape3D).disabled = true
+	for door: NodePath in [^"Door", ^"BunkDoor", ^"CabinDoor"] as Array[NodePath]:
+		(_house.get_node(door).get_node(^"Solid/Shape") as CollisionShape3D).disabled = true
 	await physics_ticks(runner, 2)
 	var ways: Walkways = _house.get_node(^"Ways") as Walkways
 	var ends: PackedVector3Array = ways.link_ends()
@@ -81,6 +82,19 @@ func test_the_player_walks_in_at_the_door_and_out_by_the_deck() -> void:
 				% [_player.position, stop]).is_true()
 	assert_bool(_house.door.is_solid()).is_true()
 	assert_bool(await walk_to_3d(runner, _player, Vector3(5.05, 0.0, 0.4), 300, 0.35)).is_true()
+
+
+func test_the_player_goes_through_to_the_bunks_and_the_cabin() -> void:
+	var runner: GdUnitSceneRunner = _open_house()
+	_player.position = Vector3(1.1, 0.0, -1.1)
+	await physics_ticks(runner, 5)
+	for stop: Vector3 in [Vector3(-0.5, 0.0, -0.85), Vector3(-2.4, 0.0, -0.85),
+			Vector3(-2.42, 0.0, -2.9), Vector3(-2.4, 0.0, -0.85), Vector3(-4.8, 0.0, -0.88),
+			Vector3(-5.3, 0.0, -1.9), Vector3(-4.8, 0.0, -0.88),
+			Vector3(-0.5, 0.0, -0.85)] as Array[Vector3]:
+		var got_there: bool = await walk_to_3d(runner, _player, stop, 300, 0.3)
+		assert_bool(got_there).override_failure_message("Stuck at %s on the way to %s"
+				% [_player.position, stop]).is_true()
 
 
 func test_the_door_is_never_solid_with_somebody_in_it() -> void:
@@ -105,7 +119,9 @@ func test_two_at_the_door_take_turns() -> void:
 	# By the front door, by the deck's arch, and by the deck's stair, the second a little later.
 	for ends: Array in [[&"Path", &"South", 0], [&"South", &"Path", 60],
 			[&"ByDesk", &"DeckEast", 0], [&"DeckEast", &"ByDesk", 60],
-			[&"DeckEast", &"Terrace", 0]]:
+			[&"DeckEast", &"Terrace", 0], [&"InCabin", &"ByDoor", 0], [&"ByDoor", &"CabinMid", 60],
+			[&"BetweenBunks", &"ByDoor", 0], [&"ByDoor", &"BetweenBunks", 60],
+			[&"BetweenBunks", &"CabinMid", 0]]:
 		var first: StringName = ends[0]
 		var second: StringName = ends[1]
 		var later: int = ends[2]
@@ -126,6 +142,19 @@ func test_two_at_the_door_take_turns() -> void:
 		one.queue_free()
 		other.queue_free()
 		await physics_ticks(runner, 2)
+
+
+func test_three_at_the_passage_all_get_by() -> void:
+	var runner: GdUnitSceneRunner = _open_house()
+	_player.position = Vector3(1.1, 0.1, 8.0)
+	await physics_ticks(runner, 3)
+	var three: Array[GroundWalker] = [_somebody_from(&"BetweenBunks", &"ByDoor"),
+			_somebody_from(&"CabinMid", &"BetweenBunks"), _somebody_from(&"ByDoor", &"CabinMid")]
+	var ticks: int = 0
+	while three.any(func(walker: GroundWalker) -> bool: return walker.is_walking) and ticks < 3000:
+		await physics_ticks(runner, 5)
+		ticks += 5
+	assert_int(ticks).is_less(3000)
 
 
 func test_nobody_waits_at_the_door_for_ever() -> void:

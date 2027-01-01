@@ -27,13 +27,22 @@ R = inn.R
 W, DEEP, WALL = 4.1, 5.8, .35
 DOOR = (.6, 1.6, 1.62)
 BIG, SMALL = (-1.95, -.75, 1.02, 1.92), (2.3, 2.95, 1.1, 1.85)
-HARBOUR, CABIN = (1.3, 3.6, 1.0, 2.12), (-3.2, -2.6, 1.3, 1.95)
+HARBOUR, BUNKS = (1.3, 3.6, 1.0, 2.12), (-2.73, -2.13, 1.3, 1.95)
 WAY = (-3.9, -2.9, 1.66)
 EAVE, TOP, OVER = 2.5, 4.55, .42
 MID = -DEEP / 2
 RIDGE = (-1.5, 2.0)
 DECK = (4.1, 7.3, -6.0, -1.5)
 STEPS = (4.5, 5.6)
+# The commander's cabin, built on to the west end: its outside, its wall, its two windows (the second
+# along Z), and the roof, whose ridge runs into the big one's hip.
+CAB = (-7.25, -4.1, -3.9, -.1)
+CAB_WALL, CEILING = .3, 2.35
+CAB_FRONT, CAB_WEST = (-5.95, -5.3, 1.05, 1.75), (-2.8, -2.1, 1.15, 1.8)
+CAB_ROOF = (2.32, 3.75, .25, -4.25, -7.6)
+# The bunk room's two walls (each from, to) and its door along X; the cabin's door along Z.
+LONG, CROSS = (-1.47, -1.35), (-1.1, -.95)
+BUNK_DOOR, CAB_DOOR, LINTEL = (-2.85, -1.95), (-1.32, -.44), 2.02
 
 LIME = ["f6e9d0", "efe0c3", "faf0db", "e9d9ba"]
 GREY = ["b3a694", "a5998a", "bfb19c", "998f86", "b8a892"]
@@ -328,14 +337,14 @@ def chimney():
 
 # ------------------------------------------------------------------ the walls
 
-def reveal(b, face, out):
+def reveal(b, face, out, deep=WALL):
     """The thickness of the wall round a window. [face] puts (along, up, in from outside) in place."""
     a0, a1, y0, y1 = b
     obs = []
     for p, q, r, s in (((a0 - .05, y0), (a0, y0), (a0, y1), (a0 - .05, y1)), ((a1, y0), (a1 + .05, y0), (a1 + .05, y1), (a1, y1)),
             ((a0 - .05, y1), (a1 + .05, y1), (a1 + .05, y1 + .05), (a0 - .05, y1 + .05)),
             ((a0 - .05, y0 - .05), (a1 + .05, y0 - .05), (a1 + .05, y0), (a0 - .05, y0))):
-        v = [face(u, h, d) for d in (-.02, WALL + .01) for u, h in (p, q, r, s)]
+        v = [face(u, h, d) for d in (-.02, deep + .01) for u, h in (p, q, r, s)]
         obs.append(flat("Reveal", v, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], "Plaster", LIME))
     return obs
 
@@ -380,10 +389,12 @@ def arch(door, place, deep, colours):
     return obs
 
 
-def foot():
+def foot(west=-W, east=W, back=-DEEP, front=0, joined=False):
     """Dark field stones from the slope up to the floor, leaning in a little as they rise."""
     obs = []
-    sides = [((-W, 0), (W, 0), (0, 1)), ((W, 0), (W, -DEEP), (1, 0)), ((W, -DEEP), (-W, -DEEP), (0, -1)), ((-W, -DEEP), (-W, 0), (-1, 0))]
+    sides = [((west, front), (east, front), (0, 1)), ((east, front), (east, back), (1, 0)), ((east, back), (west, back), (0, -1)), ((west, back), (west, front), (-1, 0))]
+    if joined:
+        sides.pop(1)
     for (ax, az), (bx, bz), (nx, nz) in sides:
         L = math.hypot(bx - ax, bz - az)
         y = .12
@@ -403,14 +414,15 @@ def foot():
                     out = .02 + .09 * (row * .3) ** .8
                     some = True
                     lay = (w * 1.0, .34) if nz else (.34, w * 1.0)
-                    if not (row == 0 and nz > 0 and DOOR[0] - .1 < x < DOOR[1] + .1):
+                    within_cabin = not joined and nx < 0 and CAB[2] < z < CAB[3]
+                    if not within_cabin and not (row == 0 and nz > 0 and DOOR[0] - .1 < x < DOOR[1] + .1):
                         obs.append(boulder(x + nx * (out - .1), top - tall / 2, z + nz * (out - .1), lay[0], tall * 1.06, lay[1], DARK, .2, 2, .03))
                 u += w * .97
             y -= tall * .96
             row += 1
             if not some:
                 break
-    obs.append(box(-W + .06, W - .06, -3, -.06, -DEEP + .06, -.06, "Stone", "4a474c", 0, 0, 0))
+    obs.append(box(west + .06, east - .06, -3, -.06, back + .06, front - .06, "Stone", "4a474c", 0, 0, 0))
     return obs
 
 
@@ -426,7 +438,7 @@ def bare_stones():
     obs = []
     front, west, east = (lambda u, v: (u, v, -.035)), (lambda u, v: (-W + .035, v, u)), (lambda u, v: (W - .035, v, u))
     for put, u, v, rows in ((front, -3.1, .55, 3), (front, -2.7, 2.16, 1), (front, -.35, .5, 2), (front, 2.35, .5, 2), (front, 3.3, 1.55, 3), (front, 2.1, 2.2, 1),
-            (west, -1.0, .6, 3), (west, -3.1, 1.5, 3), (west, -4.9, .5, 2), (east, -4.9, .7, 3), (east, -2.0, 1.2, 2)):
+            (west, -4.9, .5, 2), (east, -4.9, .7, 3), (east, -2.0, 1.2, 2)):
         for row in range(rows):
             x = u + R.uniform(-.16, .1)
             for _ in range(R.choice((2, 3)) if row else 2):
@@ -453,15 +465,16 @@ def rafter_ends():
 
 def walls():
     obs = foot()
-    solid = lambda u, v: True  # noqa: E731
+    # Where the cabin stands against it, its own room shows.
+    west = lambda u, v: not within(u, v, (CAB[2], CAB[3], -1, CAB_ROOF[0]))  # noqa: E731
     top = lambda u: EAVE + .24  # noqa: E731
     front = lambda u, v: not (arched(u, v, DOOR, .08) or within(u, v, BIG) or within(u, v, SMALL))  # noqa: E731
-    back = lambda u, v: not (within(u, v, HARBOUR) or within(u, v, CABIN))  # noqa: E731
+    back = lambda u, v: not (within(u, v, HARBOUR) or within(u, v, BUNKS))  # noqa: E731
     east = lambda u, v: not arched(u, v, WAY, .08)  # noqa: E731
     obs.append(skin("Front", lambda u, v, o: (u, v, .012 + o), -W, W, -.12, top, front, .042, "Plaster", .032, 11, .3, LIME))
     obs.append(skin("Back", lambda u, v, o: (u, v, -DEEP - .012 - o), -W, W, -.12, top, back, .06, "Plaster", .032, 17, .28, LIME))
     obs.append(skin("East", lambda u, v, o: (W + .012 + o, v, u), -DEEP, 0, -.12, top, east, .05, "Plaster", .032, 23, .28, LIME))
-    obs.append(skin("West", lambda u, v, o: (-W - .012 - o, v, u), -DEEP, 0, -.12, top, solid, .05, "Plaster", .032, 37, .28, LIME))
+    obs.append(skin("West", lambda u, v, o: (-W - .012 - o, v, u), -DEEP, 0, -.12, top, west, .05, "Plaster", .032, 37, .28, LIME))
     obs += bare_stones() + rafter_ends()
     for x in (-W, W):
         for z in (0, -DEEP):
@@ -471,7 +484,7 @@ def walls():
     for b in (BIG, SMALL):
         obs += window_stones(b, .03, 1) + reveal(b, lambda u, v, d: (u, v, -d), 1)
         obs += inn.casement(*b, -.24, 2, 2, "Wood", BLUE, .17, .034)
-    for b, n, m in ((HARBOUR, 1, 1), (CABIN, 2, 2)):
+    for b, n, m in ((HARBOUR, 1, 1), (BUNKS, 2, 2)):
         obs += window_stones(b, -DEEP - .03, -1) + reveal(b, lambda u, v, d: (u, v, -DEEP + d), -1)
         obs += inn.casement(*b, -DEEP + .06, n, m, "Wood", BLUE if n > 1 else BROWN, .17, .034)
     # The harbour window: three lights between posts, each with small panes over a tall one.
@@ -489,7 +502,6 @@ def walls():
     obs.append(boulder(1.1, -.045, .1, 1.32, .1, .62, ["9d9690"], .06, 4, .012))
     obs.append(boulder(1.12, -.25, .58, 1.6, .2, .56, ["a39b95"], .08, 4, .02))
     obs.append(boulder(1.14, -.43, .98, 1.9, .18, .62, ["958e8c"], .1, 4, .02))
-    obs.append(cord([(-3.86, 1.62, .0), (-3.86, 1.62, .1), (-3.86, 1.66, .13)], .012, "Iron", IRON, 7, 2))
     return obs + coil(.17, 1.52, .1)
 
 
@@ -512,11 +524,17 @@ def coil(x, y, z, r=.15, long=.3, turns=6, way=1):
 def glass():
     """Panes that face out of doors, so that the shader knows which side it is seen from."""
     v, f = [], []
-    for (a, b, c, d), z, way in ((BIG, -.17, 1), (SMALL, -.17, 1), (HARBOUR, -DEEP + .135, -1), (CABIN, -DEEP + .135, -1)):
+    for (a, b, c, d), z, way in ((BIG, -.17, 1), (SMALL, -.17, 1), (HARBOUR, -DEEP + .135, -1), (BUNKS, -DEEP + .135, -1)):
         n = len(v)
         ring = [g(a, c, z), g(b, c, z), g(b, d, z), g(a, d, z)]
         v += ring if way > 0 else [ring[1], ring[0], ring[3], ring[2]]
         f.append((n, n + 1, n + 2, n + 3))
+    (a, b, c, d), z = CAB_FRONT, CAB[3] - .15
+    f.append(tuple(len(v) + k for k in range(4)))
+    v += [g(a, c, z), g(b, c, z), g(b, d, z), g(a, d, z)]
+    (a, b, c, d), x = CAB_WEST, CAB[0] + .15
+    f.append(tuple(len(v) + k for k in range(4)))
+    v += [g(x, c, a), g(x, c, b), g(x, d, b), g(x, d, a)]
     me = bpy.data.meshes.new("Panes")
     me.from_pydata(v, [], f)
     uv = me.uv_layers.new(name="UVMap")
@@ -527,6 +545,187 @@ def glass():
     ob = bpy.data.objects.new("Panes", me)
     bpy.context.scene.collection.objects.link(ob)
     return [kit.paint(ob, 0)]
+
+
+# ------------------------------------------------------------------ the commander's cabin
+
+def westward(obs, face):
+    """Turns what was made along X, facing out along Z from nought, to a wall that faces west at [face]."""
+    turn = Matrix.Translation(g(face, 0, 0)) @ Matrix.Rotation(-math.pi / 2, 4, "Z")
+    for ob in obs:
+        ob.matrix_world = turn @ ob.matrix_basis
+    return obs
+
+
+def cabin():
+    """The outside of it: foot, walls, windows, and a roof whose ridge runs into the hip of the big one."""
+    x0, x1, z0, z1 = CAB
+    low, high, near_z, far_z, end = CAB_ROOF
+    mid = (near_z + far_z) / 2
+    rise = (high - low) / (near_z - mid)
+    obs = foot(x0, x1, z0, z1, True)
+    flat_top = lambda u: low + rise * (near_z - z1)  # noqa: E731
+    gable = lambda u: low + rise * (near_z - mid - abs(u - mid)) - .03  # noqa: E731
+    obs.append(skin("Front", lambda u, v, o: (u, v, z1 + .012 + o), x0, x1, -.12, flat_top, lambda u, v: not within(u, v, CAB_FRONT), .045, "Plaster", .032, 41, .3, LIME))
+    obs.append(skin("Back", lambda u, v, o: (u, v, z0 - .012 - o), x0, x1, -.12, flat_top, lambda u, v: True, .06, "Plaster", .032, 43, .28, LIME))
+    obs.append(skin("West", lambda u, v, o: (x0 - .012 - o, v, u), z0, z1, -.12, gable, lambda u, v: not within(u, v, CAB_WEST), .045, "Plaster", .032, 47, .28, LIME))
+    for z in (z0, z1):
+        obs += corner_stones(x0, z, low + .1)
+    obs += window_stones(CAB_FRONT, z1 + .03, 1) + reveal(CAB_FRONT, lambda u, v, d: (u, v, z1 - d), 1, CAB_WALL)
+    obs += inn.casement(*CAB_FRONT, z1 - .22, 2, 2, "Wood", BLUE, .15, .034)
+    obs += westward(window_stones(CAB_WEST, .03, 1) + inn.casement(*CAB_WEST, -.22, 2, 2, "Wood", BLUE, .15, .034), x0)
+    obs += reveal(CAB_WEST, lambda u, v, d: (x0 + d, v, u), 1, CAB_WALL)
+    for u, v, rows in ((-6.75, .55, 3), (-4.95, 1.9, 1)):
+        for row in range(rows):
+            x = u + R.uniform(-.16, .1)
+            for _ in range(2):
+                w = R.uniform(.2, .36)
+                obs.append(boulder(x + w / 2, v + row * .175, z1 - .035, w * .97, .17, .14, ["a89c90", "9a8f89", "b3a695", "8f8580"], .22, 3, .016))
+                x += w
+    # The roof. It stops where the big one's slates begin.
+    def near(p):
+        edge = -W if p.y < EAVE - .12 else -W - OVER + (RIDGE[0] + W + OVER) * (p.y - EAVE) / (TOP - EAVE) - .06
+        return Vector((min(p.x, edge), p.y, p.z))
+    still = lambda x, z: .03 * noise.noise(Vector((x * .7, z * .6, 21))) - .04 * step(0, 1, 1 - abs(x + 6) / 1.8)  # noqa: E731
+    deep = -2.4
+    obs += slope((end, low, near_z), (deep, low, near_z), (end, high, mid), (deep, high, mid), still, 21000, near)
+    obs += slope((deep, low, far_z), (end, low, far_z), (deep, high, mid), (end, high, mid), still, 23000, near)
+    obs += caps((end, high, mid), (near(Vector((0, high, mid))).x, high, mid), still)
+    for z in (near_z, far_z):
+        obs.append(spar((end, low - .03, z), (end, high + .03, mid), .05, .18, "Wood", OAK, .01, .006, 4))
+        obs.append(spar((end, low - .06, z), (-W - .05, low - .06, z), .04, .11, "Wood", OAK, .008, .006, 4))
+    for z, way in ((z1, 1), (z0, -1)):
+        for i in range(6):
+            x = end + .3 + i * .55
+            obs.append(spar((x, low + .17, z - way * .1), (x, low - .05, z + way * .28), .07, .09, "Wood", BROWN, .01, .003, 2))
+    # The hook the washing line hangs from.
+    obs.append(cord([(x0 + .2, 1.62, z1), (x0 + .2, 1.62, z1 + .1), (x0 + .2, 1.66, z1 + .13)], .012, "Iron", IRON, 7, 2))
+    return obs
+
+
+def cabin_room():
+    """The inside of it: the same boards and limewash, under a low boarded ceiling."""
+    warm = ["f1e4cc", "ebdcc0", "f5ead5"]
+    x0, x1, z0, z1 = CAB[0] + CAB_WALL, CAB[1], CAB[2] + CAB_WALL, CAB[3] - CAB_WALL
+    top = lambda u: CEILING + .02  # noqa: E731
+    obs = planks(x0 - .03, x1 + .02, z0 - .03, z1 + .03, .19, BOARD)
+    obs.append(skin("Room", lambda u, v, o: (u, v, z1 - .008 - o), x0, x1, 0, top, lambda u, v: not within(u, v, CAB_FRONT), .055, "Plaster", .009, 81, .1, warm))
+    obs.append(skin("Room", lambda u, v, o: (u, v, z0 + .008 + o), x0, x1, 0, top, lambda u, v: True, .055, "Plaster", .009, 83, .12, warm))
+    obs.append(skin("Room", lambda u, v, o: (x0 + .008 + o, v, u), z0, z1, 0, top, lambda u, v: not within(u, v, CAB_WEST), .055, "Plaster", .009, 87, .1, warm))
+    obs.append(skin("Room", lambda u, v, o: (x1 - .008 - o, v, u), z0, z1, 0, top, lambda u, v: not within(u, v, (*CAB_DOOR, -1, LINTEL)), .055, "Plaster", .009, 89, .12, warm))
+    z = z0
+    while z < z1 - .01:
+        w = min(.2, z1 - z)
+        obs.append(box(x0, x1, CEILING, CEILING + .03, z + .002, z + w - .002, "Wood", BOARD, .005, .0015, 5))
+        z += w
+    for x in (-6.3, -5.5, -4.7):
+        obs.append(box(x - .055, x + .055, CEILING - .1, CEILING, z0, z1, "Wood", BROWN, .014, .005, 6))
+    for x in (x0 + .06, x1 - .06):
+        for z in (z0 + .05, z1 - .05):
+            obs.append(box(x - .06, x + .06, 0, CEILING, z - .05, z + .05, "Wood", BROWN, .014, .006, 3))
+    a, b, c, d = CAB_FRONT
+    obs.append(box(a - .1, b + .1, c - .06, c, z1 - .09, z1 + .02, "Wood", BROWN, .012))
+    obs.append(box(a - .1, b + .1, d, d + .1, z1 - .05, z1, "Wood", BROWN, .012))
+    a, b, c, d = CAB_WEST
+    obs.append(box(x0 - .02, x0 + .09, c - .06, c, a - .1, b + .1, "Wood", BROWN, .012))
+    obs.append(box(x0, x0 + .05, d, d + .1, a - .1, b + .1, "Wood", BROWN, .012))
+    for z in (z0 + .02, z1 - .02):
+        obs.append(box(x0, x1, 0, .12, z - .016, z + .016, "Wood", BROWN, .006, .002, 4))
+    obs.append(box(x0 + .004, x0 + .036, 0, .12, z0, z1, "Wood", BROWN, .006, .002, 4))
+    obs.append(box(x1 - .036, x1 - .004, 0, .12, z0, CAB_DOOR[0] - .08, "Wood", BROWN, .006, .002, 4))
+    return obs
+
+
+def frame(a, b, put):
+    """A plain door frame round an opening from [a] to [b]. [put] makes a box of (along, up, through)."""
+    obs = []
+    for p, q in ((a - .08, a + .01), (b - .01, b + .08)):
+        obs.append(put(p, q, 0, LINTEL + .1, 3))
+    obs.append(put(a - .08, b + .08, LINTEL, LINTEL + .11, 3))
+    return obs
+
+
+def inner_walls():
+    """What walls the bunk room off: limewashed panels between timbers, up to the slates, and the two
+    bedroom doors' frames. It stops the stove's light, as the rest of the room's inside doesn't."""
+    warm = ["f1e4cc", "ebdcc0", "f5ead5"]
+    west, far = -W + WALL, -DEEP + WALL
+    under = lambda x, z: roof_y(x, z) + dip(x, z) - .03  # noqa: E731
+    solid, obs = (lambda u, v: True), []
+    doorway = lambda u, v: not within(u, v, (*BUNK_DOOR, -1, LINTEL))  # noqa: E731
+    a, b = LONG
+    c, d = CROSS
+    for z, way, seed in ((b, 1, 91), (a, -1, 93)):
+        obs.append(skin("Inner", lambda u, v, o, z=z, way=way: (u, v, z + way * o), west, d if way > 0 else c, 0, lambda u, z=z: under(u, z), doorway, .055, "Plaster", .008, seed, .1, warm))
+    for x, way, seed in ((d, 1, 95), (c, -1, 97)):
+        obs.append(skin("Inner", lambda u, v, o, x=x, way=way: (x + way * o, v, u), far, b if way > 0 else a, 0, lambda u, x=x: under(x, u), solid, .055, "Plaster", .008, seed, .12, warm))
+    m, n = .018, EAVE
+    # Its timbers stand a little proud of both faces.
+    obs.append(box(c - m, d + m, 0, under(d, b) - .1, a - m, b + m, "Wood", BROWN, .014, .006, 5))
+    for z in (-2.75, -4.15):
+        obs.append(box(c - m, d + m, 0, n, z - .06, z + .06, "Wood", BROWN, .012, .005, 4))
+    # As deep as the tie that rides on it.
+    obs.append(box(c - .03, d + .03, n - .09, n + .22, far, b, "Wood", BROWN, .014, .006, 8))
+    obs.append(box(west, d, n - .09, n + .05, a - m, b + m, "Wood", BROWN, .014, .006, 6))
+    obs.append(box(west, west + .1, 0, n, a - m, b + m, "Wood", BROWN, .012, .005, 4))
+    for z in (a - .02, b + .02):
+        for p, q in ((west, BUNK_DOOR[0] - .08), (BUNK_DOOR[1] + .08, c if z < a else d)):
+            obs.append(box(p, q, 0, .12, z - .014, z + .014, "Wood", BROWN, .006, .002, 3))
+    obs.append(box(d + .006, d + .034, 0, .12, far, b, "Wood", BROWN, .006, .002, 4))
+    obs.append(box(c - .034, c - .006, 0, .12, far, a, "Wood", BROWN, .006, .002, 4))
+    obs += frame(*BUNK_DOOR, lambda p, q, y0, y1, k: box(p, q, y0, y1, a - .035, b + .035, "Wood", BROWN, .012, .004, k))
+    # The cabin's is as deep as the stone it goes through.
+    obs += frame(*CAB_DOOR, lambda p, q, y0, y1, k: box(-W - .035, -W + WALL + .035, y0, y1, p, q, "Wood", BROWN, .012, .004, k))
+    obs.append(box(-W - .03, -W + WALL + .03, -.05, .004, CAB_DOOR[0], CAB_DOOR[1], "Wood", BROWN, .008, .003, 2))
+    return obs
+
+
+def inner_door():
+    """A bedroom's: five oiled planks on two ledges, hinged at its own nought and shut along X."""
+    wide, tall, obs = .87, 2.0, []
+    for i in range(5):
+        obs.append(box(wide * i / 5 + .002, wide * (i + 1) / 5 - .002, .012, tall, -.02, .02, "Wood", OCHRE, .006, .002, 9))
+    for y in (.3, 1.68):
+        obs.append(box(.05, wide - .05, y - .065, y + .065, -.045, -.018, "Wood", ["b87f2a"], .006, .002, 4))
+        obs.append(spar((0, y, .025), (wide * .66, y, .025), .01, .05, "Iron", IRON, .004, 0))
+        obs.append(cord([(0, y - .05, 0), (0, y + .05, 0)], .014, "Iron", IRON, 8, 0))
+        for i in range(3):
+            obs.append(turned([(0, -.008), (.011, -.004), (.011, .004), (0, .008)], (.1 + i * .2, y, .032), "Iron", IRON, 7))
+    obs.append(spar((.1, .42, -.032), (wide - .1, 1.56, -.032), .024, .1, "Wood", ["b87f2a"], .006, .002, 5))
+    x = wide - .1
+    for s in (-.04, .035):
+        obs.append(cord([(x + .045 * math.sin(t), .95 + .045 * math.cos(t), s) for t in [math.tau * k / 14 for k in range(15)]], .009, "Iron", IRON, 7, 0))
+        obs.append(turned([(0, -.012), (.026, -.01), (.026, .01), (0, .012)], (x, .995, s), "Iron", IRON, 12))
+    return obs
+
+
+def cabin_desk():
+    """Where the commander reads her post: as high as the watch desk, half as long, its knees from +Z."""
+    L, B, T, obs = .55, .29, .76, []
+    for i in range(3):
+        z = -B - .01 + .2 * i
+        obs.append(box(-L, L, T - .045, T, z + .001, z + .199, "Wood", ["8c5d3a", "7f5334", "966440"], .009, .003, 4))
+    for x in (-L + .06, L - .06):
+        for z in (-B + .05, B - .05):
+            obs.append(box(x - .032, x + .032, 0, T - .045, z - .032, z + .032, "Wood", OAK, .01, .003, 4))
+        obs.append(box(x - .02, x + .02, .16, .21, -B + .05, B - .05, "Wood", OAK, .008, .002, 2))
+    obs.append(box(-L + .08, L - .08, T - .15, T - .045, -B + .03, B - .08, "Wood", OAK, .01, .003, 3))
+    for x in (-L + .1, 0, L - .1):
+        obs.append(box(x - .008, x + .008, T, T + .16, -B, -B + .17, "Wood", OAK, .004, .002, 1))
+    obs.append(box(-L + .09, L - .09, T + .16, T + .178, -B - .005, -B + .18, "Wood", OAK, .006, .002, 3))
+    return obs
+
+
+def letters():
+    """On it: her sister's last three, tied up, one open, and the ink."""
+    obs = []
+    for i in range(3):
+        obs.append(box(-.36, -.2, .001 + i * .009, .008 + i * .009, -.03 + .004 * i, .08 + .003 * i, "Cloth", ["efe3c6", "e6d8b6"], .001, .0008, 2, .1 * i))
+    obs.append(box(-.285, -.275, .0, .031, -.034, .088, "Cloth", "2f5570", .001, 0, 1))
+    obs += inn.sheet(.06, .0, .05, .2, .26, "efe5cb", [("5d4937", .0016, [(-.36, .36 - .09 * k), (.3 if k % 3 else .1, .36 - .09 * k)]) for k in range(8)], .12)
+    obs.append(turned([(0, 0), (.03, 0), (.034, .012), (.03, .04), (.016, .046), (.018, .056), (0, .05)], (.33, 0, -.02), "Glaze", "27466b", 16))
+    obs.append(cord([(.33, .045, -.02), (.35, .12, -.03), (.385, .2, -.05)], .004, "Cloth", "f2ead8", 5, 3))
+    return obs
 
 
 # ------------------------------------------------------------------ the room
@@ -564,11 +763,11 @@ def room():
     obs.append(skin("Room", lambda u, v, o: (u, v, near - .008 - o), -inner, inner, 0, top,
             lambda u, v: not (arched(u, v, DOOR, .08) or within(u, v, BIG) or within(u, v, SMALL)), .055, "Plaster", .009, 61, .1, warm))
     obs.append(skin("Room", lambda u, v, o: (u, v, far + .008 + o), -inner, inner, 0, top,
-            lambda u, v: not (within(u, v, HARBOUR) or within(u, v, CABIN)), .055, "Plaster", .009, 63, .12, warm))
+            lambda u, v: not (within(u, v, HARBOUR) or within(u, v, BUNKS)), .055, "Plaster", .009, 63, .12, warm))
     obs.append(skin("Room", lambda u, v, o: (inner - .008 - o, v, u), far, near, 0, top, lambda u, v: not arched(u, v, WAY, .08), .055, "Plaster", .009, 67, .1, warm))
-    obs.append(skin("Room", lambda u, v, o: (-inner + .008 + o, v, u), far, near, 0, top, lambda u, v: True, .055, "Plaster", .009, 71, .12, warm))
+    obs.append(skin("Room", lambda u, v, o: (-inner + .008 + o, v, u), far, near, 0, top, lambda u, v: not within(u, v, (*CAB_DOOR, -1, LINTEL)), .055, "Plaster", .009, 71, .12, warm))
     # Posts against the walls, a plate along their heads, ties across and the roof's bones.
-    for x in (-3.66, -1.78, .22, 1.2, 3.66):
+    for x in (-3.66, .22, 1.2, 3.66):
         obs.append(box(x - .07, x + .07, 0, EAVE - .02, far, far + .11, "Wood", BROWN, .014, .006, 3))
     for x in (-3.66, -.35, 3.66):
         obs.append(box(x - .07, x + .07, 0, EAVE - .02, near - .11, near, "Wood", BROWN, .014, .006, 3))
@@ -576,10 +775,13 @@ def room():
     obs.append(box(-inner, inner, EAVE - .04, EAVE + .12, near - .15, near, "Wood", BROWN, .016, .006, 9))
     for x in (-inner + .075, inner - .075):
         obs.append(box(x - .075, x + .075, EAVE - .04, EAVE + .12, far, near, "Wood", BROWN, .016, .006, 7))
-    for x in (-1.78, 1.2):
+    # The west one rides on the bunk room's wall.
+    for x in (-1.025, 1.2):
         obs.append(box(x - .08, x + .08, EAVE + .02, EAVE + .2, far, near, "Wood", BROWN, .018, .008, 8))
         obs.append(box(x - .06, x + .06, EAVE + .18, roof_y(x, MID) - .1, MID - .06, MID + .06, "Wood", BROWN, .012, .004, 3))
         for z in (far + .05, near - .05):
+            if x < 0:
+                continue
             way = 1 if z < MID else -1
             obs.append(spar((x, EAVE - .55, z), (x, EAVE + .06, z + way * .55), .09, .1, "Wood", BROWN, .012))
         for way in (1, -1):
@@ -597,15 +799,15 @@ def room():
             a = (cx * inner, roof_y(cx * inner, cz) - .1, cz)
             obs.append(spar(a, (RIDGE[0 if cx < 0 else 1], TOP - .13, MID), .1, .13, "Wood", BROWN, .012, .006, 4))
     # Sills and heads inside, and skirting dark with boots.
-    for (a, b, c, d), z, way in ((BIG, near, -1), (SMALL, near, -1), (CABIN, far, 1), (HARBOUR, far, 1)):
+    for (a, b, c, d), z, way in ((BIG, near, -1), (SMALL, near, -1), (BUNKS, far, 1), (HARBOUR, far, 1)):
         obs.append(box(a - .1, b + .1, c - .06, c, z - .02, z + way * .09, "Wood", BROWN, .012))
         obs.append(box(a - .1, b + .1, d, d + .1, z, z + way * .05, "Wood", BROWN, .012))
-    for a, b, z in ((-inner, DOOR[0] - .3, near - .02), (DOOR[1] + .3, inner, near - .02), (-inner, -1.0, far + .02), (.1, inner, far + .02)):
+    for a, b, z in ((-inner, DOOR[0] - .3, near - .02), (DOOR[1] + .3, inner, near - .02), (-inner, CROSS[0], far + .02), (.1, inner, far + .02)):
         obs.append(box(a, b, 0, .12, z - .016, z + .016, "Wood", BROWN, .006, .002, 4))
     for a, b in ((far, WAY[0] - .3), (WAY[1] + .3, near)):
         obs.append(box(inner - .036, inner - .004, 0, .12, a, b, "Wood", BROWN, .006, .002, 3))
-    obs.append(box(-inner + .004, -inner + .036, 0, .12, far, near, "Wood", BROWN, .006, .002, 4))
-    return obs
+    obs.append(box(-inner + .004, -inner + .036, 0, .12, far, CAB_DOOR[0] - .08, "Wood", BROWN, .006, .002, 4))
+    return obs + cabin_room()
 
 
 def coat(x, y, z):
@@ -651,7 +853,7 @@ def coat(x, y, z):
 
 
 PEGS = (-2.49, -2.0, -1.51, -1.05)
-CAP_PEG = 1.96
+CAP_PEG = -1.95
 
 
 def coats():
@@ -708,34 +910,59 @@ def fittings():
     pan = turned([(0, 0), (.095, 0), (.125, .045), (.118, .045), (.09, .01), (0, .01)], (0, 0, 0), "Iron", "2a272c", 26)
     pan.matrix_world = Matrix.Translation(g(.04, 1.54, far + .025)) @ Matrix.Rotation(math.pi / 2, 4, "X")
     obs.append(pan)
-    # A shelf over the far bunk: books, and a plant that gets the window's light.
+    # A shelf over Wilf's bunk: books, and a plant that gets the window's light.
     y = 1.62
-    obs.append(box(-2.42, -1.86, y - .03, y, far + .0, far + .2, "Wood", OAK, .008, .003, 3))
-    for x in (-2.34, -1.94):
+    obs.append(box(-3.52, -2.96, y - .03, y, far + .0, far + .2, "Wood", OAK, .008, .003, 3))
+    for x in (-3.44, -3.04):
         obs.append(spar((x, y - .2, far + .02), (x, y - .03, far + .17), .04, .045, "Wood", OAK, .008))
-    x = -2.4
+    x = -3.5
     for c, t, h in (("7a3a30", .035, .2), ("5b3b2c", .03, .18), ("2f5570", .038, .21), ("6a4a30", .03, .19)):
         obs += upright(x, y, far + .1, t, h, c)
         x += t + .004
-    obs += plant(-2.06, y, far + .11)
-    # Somebody's ship, drawn twice.
-    obs += drawing(-1.46, 1.66, far + .02, .26, .32, True)
-    obs += drawing(-2.42, 1.3, far + .02, .34, .24, False)
+    obs += plant(-3.16, y, far + .11)
+    # Wilf's ship, and a net of Bram's over his own bed.
+    obs += drawing(-3.3, 1.28, far + .02, .34, .24, False) + hung_net(-1.6, 1.98, far + .05)
+    # The commander's books, over her desk.
+    back = CAB[2] + CAB_WALL
+    obs.append(box(-5.3, -4.5, 1.52, 1.55, back, back + .19, "Wood", OAK, .008, .003, 3))
+    for x in (-5.2, -4.6):
+        obs.append(spar((x, 1.35, back + .02), (x, 1.52, back + .16), .035, .04, "Wood", OAK, .008))
+    x = -5.24
+    for c, t, h in (("27466b", .04, .21), ("27466b", .04, .21), ("27466b", .04, .21), ("7a3a30", .032, .18), ("8a7a58", .045, .2), ("3d5a52", .03, .17)):
+        obs += upright(x, 1.55, back + .1, t, h, c)
+        x += t + .004
     # Pegs along the lookout's wall, and the rack the boots stand in.
     obs.append(box(inner - .05, inner - .005, 1.66, 1.8, -2.72, -.8, "Wood", OAK, .012, .003, 4))
     for z in PEGS:
         obs.append(cord([(inner - .04, 1.72, z), (inner - .1, 1.7, z), (inner - .13, 1.74, z)], .011, "Brass", BRASS, 7, 3))
         obs.append(turned([(0, -.014), (.016, -.005), (.016, .008), (0, .016)], (inner - .13, 1.75, z), "Brass", BRASS, 10))
-    # One more by the door, for the officer's cap.
-    x, near = CAP_PEG, -WALL
-    obs.append(box(x - .07, x + .07, 1.36, 1.53, near - .022, near, "Wood", OAK, .012, .003, 3))
-    obs.append(cord([(x, 1.44, near - .01), (x, 1.455, near - .1), (x, 1.485, near - .19)], .011, "Brass", BRASS, 8, 3))
-    obs.append(turned([(0, -.014), (.016, -.005), (.016, .008), (0, .016)], (x, 1.488, near - .195), "Brass", BRASS, 10))
+    # One in the cabin, for the officer's cap.
+    z, near = CAP_PEG, CAB[1]
+    obs.append(box(near - .022, near, 1.36, 1.53, z - .07, z + .07, "Wood", OAK, .012, .003, 3))
+    obs.append(cord([(near - .01, 1.44, z), (near - .1, 1.455, z), (near - .19, 1.485, z)], .011, "Brass", BRASS, 8, 3))
+    obs.append(turned([(0, -.014), (.016, -.005), (.016, .008), (0, .016)], (near - .195, 1.488, z), "Brass", BRASS, 10))
     for a, b in ((.37, .21), (.2, .04)):
         obs.append(box(inner - a, inner - b, .17, .2, -2.68, -.84, "Wood", OAK, .008, .003, 4))
     for z in (-2.68, -.86):
         obs.append(box(inner - .39, inner - .03, 0, .3, z - .028, z + .028, "Wood", OAK, .014))
     obs.append(box(inner - .4, inner - .37, .1, .22, -2.7, -.83, "Wood", OAK, .01, .002, 4))
+    return obs
+
+
+def hung_net(x, y, z, wide=.62, long=.72):
+    """A net over two pegs, gathered where it hangs, with its corks along the foot."""
+    obs, n, m = [], 8, 7
+    at = lambda i, j: (x + wide * (i / n - .5) * (1 - .35 * (j / m) ** 2), y - .12 * math.sin(math.pi * i / n) * (1 - j / m) - long * j / m - .05 * math.sin(i * 1.9) * j / m, z + .012 * math.sin(i * 2.1 + j))  # noqa: E731
+    for i in range(n + 1):
+        for way in (1, -1):
+            line = [at(k, j) for j in range(m + 1) for k in (i + way * (j % 2),) if 0 <= k <= n]
+            if len(line) > 2:
+                obs.append(cord(line, .0032, "Rope", ["b8a072", "a8905f"], 4, 2))
+    obs.append(cord([at(i, 0) for i in range(n + 1)], .007, "Rope", "c9a968", 6, 3))
+    for i in range(0, n + 1, 2):
+        obs.append(turned([(0, -.03), (.024, -.024), (.026, .02), (0, .03)], at(i, m), "Wood", ["b98a55", "c69660"], 10))
+    for s in (-.5, .5):
+        obs.append(box(x + wide * s - .014, x + wide * s + .014, y - .014, y + .014, z - .05, z + .04, "Wood", BROWN, .005, 0))
     return obs
 
 
@@ -1714,7 +1941,7 @@ def butt():
 CHALK = "f3efe2"
 
 
-def slate():
+def harbour_slate():
     """The harbour's slate, for the wall by the arch: its back at nought, facing +Z. Boats out and in, in
     fives, and a stick of chalk on the ledge."""
     obs = [box(-.27, .27, -.38, .38, .012, .03, "Stone", "3b4450", .004, .002, 5)]
@@ -1748,12 +1975,13 @@ def slate_arch():
 
 
 PARTS = {"walls": (walls, .5), "roof": (roof, .3), "room": (room, .5), "deck": (deck, .4), "glass": (glass, 0), "door": (door, 0),
+        "cabin": (cabin, .5), "inner_walls": (inner_walls, .35), "inner_door": (inner_door, 0), "cabin_desk": (cabin_desk, .2), "letters": (letters, .04), "sea_chest": (lambda: chest(-.4, .4, -.24, .24, 0), .1),
         "fittings": (fittings, .2), "coats": (coats, .15), "boots": (boots, .1), "bunk": (bunk, .25), 
         **{"blanket_" + who: (sleeping(who), 0) for who in ("sarr", "bram", "wilf")}, "side_table": (side_table, .2), "lantern": (lantern, 0), "bracket": (bracket, 0), "compass": (compass, 0),
         "mug_and_letter": (mug_and_letter, .05), "red_book": (red_book, .05), "table": (table, .3), "table_things": (table_things, .08),
         "stool": (inn.stool, .2), "desk": (desk, .3), "chair": (chair, .2), "desk_things": (desk_things, .08), "chart_bucket": (chart_bucket, .1),
         "stove": (stove, .2), "kettle": (kettle, 0), "log_box": (log_box, .12), "rug": (lambda: rug(.95, .62), 0), "door_rug": (lambda: rug(1.5, .8, seed=8), 0),
-        "washing": (washing, 0), "flag": (flag, 0), "garden": (garden, .25), "garden_wall": (garden_wall, .25), "slabs": (slabs, .2), "slate": (slate, 0), "slate_arch": (slate_arch, 0), "butt": (butt, .15)}
+        "washing": (washing, 0), "flag": (flag, 0), "garden": (garden, .25), "garden_wall": (garden_wall, .25), "slabs": (slabs, .2), "slate": (harbour_slate, 0), "slate_arch": (slate_arch, 0), "butt": (butt, .15)}
 
 
 def main():

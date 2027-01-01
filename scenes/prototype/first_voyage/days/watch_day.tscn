@@ -40,7 +40,7 @@ script = ExtResource("7_block")
 from = "05:42"
 what = "reads the Admiralty letters again"
 clip = &"Read_Letter"
-mark = "Table1"
+mark = "CabinDesk"
 
 [node name="TakesCap" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")

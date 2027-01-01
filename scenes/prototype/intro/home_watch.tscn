@@ -52,6 +52,12 @@ script = ExtResource("work")
 sounds = Dictionary[StringName, String]({
 &"Write": "res://assets/third_party/elevenlabs/watch/quill.ogg"
 })
+once = Dictionary[StringName, String]({
+&"Receive": "res://assets/audio/ui/bookClose.ogg"
+})
+once_at = Dictionary[StringName, float]({
+&"Receive": 3.12
+})
 volume_db = -8.0
 
 [node name="Bram" parent="." instance=ExtResource("1_cast")]
@@ -86,6 +92,12 @@ sounds = Dictionary[StringName, String]({
 &"Mend_Net_Seated": "res://assets/third_party/elevenlabs/watch/net.ogg",
 &"Sleep": "res://assets/third_party/elevenlabs/watch/snore.ogg"
 })
+once = Dictionary[StringName, String]({
+&"Receive": "res://assets/audio/ui/bookClose.ogg"
+})
+once_at = Dictionary[StringName, float]({
+&"Receive": 3.12
+})
 volume_db = -8.0
 
 [node name="Wilf" parent="." instance=ExtResource("1_cast")]
@@ -117,6 +129,12 @@ props = ExtResource("props_wilf")
 script = ExtResource("work")
 sounds = Dictionary[StringName, String]({
 &"Write": "res://assets/third_party/elevenlabs/watch/quill.ogg"
+})
+once = Dictionary[StringName, String]({
+&"Receive": "res://assets/audio/ui/bookClose.ogg"
+})
+once_at = Dictionary[StringName, float]({
+&"Receive": 3.12
 })
 volume_db = -8.0
 

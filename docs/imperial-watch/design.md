@@ -59,10 +59,10 @@ reported in a line or two that fits the hour, the log or lamp key changes hands,
 ## The watch house
 One reusable scene, `scenes/props/home/watch_house.tscn`, in `home_island.tscn` so that First Voyage and the campaign share it.
 One storey and a loft's height of roof, whitewashed stone, low slate roof, copper chimney, ochre plank door, blue window frames, a timber lookout.
-One walkable plan: door on the side nearest the path, bunks at the far end, stove in the middle of the back wall, table in the middle, desk under
+One walkable plan: door on the side nearest the path, a walled bunk room at the far end and the commander's cabin built on beyond it, joined by a passage along the front wall (Adam's blueprint, 1 January 2027; `NarrowWay` lets one through at a time), stove in the middle of the back wall, table in the middle, desk under
 the harbour window, a way straight from the room to the deck. **Roots, marks and names other parts rely on:**
 - `Marks/` (Marker3D, -Z is the way they face, on the floor): `Telescope`, `Rail`, `RailNorth`, `SignalLamp`, `Handover` (relief) and `Post` (guard, facing it),
-  `Desk` (at the desk chair), `DeskStand`, `Shelf`, `Hooks`, `Stove`, `Table1` `Table2` `Table3` (on each stool, facing the table),
+  `Desk` (at the desk chair), `CabinDesk` (at the commander's own), `CapHook` and `CapPeg` (in the cabin), `DeskStand`, `Shelf`, `Hooks`, `Stove`, `Table1` `Table2` `Table3` (on each stool, facing the table),
   `BunkSarr` `BunkBram` `BunkWilf` (standing beside the bunk, its back to it), and `LieSarr` `LieBram` `LieWilf` (on the mattress, -Z towards the feet, Y at the mattress top),
   `Bench` (outside, sitting), `Garden`, `Washing`, `Terrace1` and `Terrace2` (signal lesson, facing each other), `Doorstep`, `Inside`.
 - `Ways/` (`Waypoint`s joined by name): room, deck, door, terrace and the spur to the painted path.

@@ -1,7 +1,7 @@
 class_name WatchHouse
 extends Node3D
-## The Imperial Watch's house on the hill over the jetty: one room, a lookout deck, and the three
-## who share them. Its [code]Marks[/code] are where people stand, sit and sleep, its
+## The Imperial Watch's house on the hill over the jetty: the watch room, a bunk room, the commander's
+## cabin and a lookout deck, and the three who share them. Its [code]Marks[/code] are where people stand, sit and sleep, its
 ## [code]Ways[/code] how they get about. It is modelled by [code]tools/props/watch_house.py[/code];
 ## the boxes under [code]Solid[/code] carry feet and shadows.
 ##
@@ -39,7 +39,8 @@ const READS_EVERY: float = 0.25
 ## Lights that burn once the lamps are lit.
 @export var lamps: Array[Light3D] = []
 @export var stove: Flicker
-@export var room_light: ReflectionProbe
+## Each room's own light: a probe that fills it.
+@export var room_lights: Array[ReflectionProbe] = []
 @export var pane_glass: ShaderMaterial
 @export var lamp_glass: StandardMaterial3D
 @export var signal_beam: SpotLight3D
@@ -262,7 +263,8 @@ func _show_hour() -> void:
 	pane_glass.set_shader_parameter(&"glow", lit)
 	lamp_glass.emission_energy_multiplier = GLASS_LIT * lit
 	var night: float = maxf(lit * 0.6, dark)
-	room_light.ambient_color = DAY.lerp(NIGHT, night)
-	room_light.ambient_color_energy = lerpf(DAY_FILL, NIGHT_FILL, night)
+	for room: ReflectionProbe in room_lights:
+		room.ambient_color = DAY.lerp(NIGHT, night)
+		room.ambient_color_energy = lerpf(DAY_FILL, NIGHT_FILL, night)
 	if not _is_lamp_on:
 		_show_lamp(false)

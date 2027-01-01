@@ -90,6 +90,15 @@ func who_is_going() -> PersonWalker:
 	return _going
 
 
+## Whether any narrow opening is keeping [param walker] waiting just now.
+static func is_kept(walker: PersonWalker) -> bool:
+	for node: Node in walker.get_tree().get_nodes_in_group(GROUP):
+		var opening: OneAtATime = node as OneAtATime
+		if opening != null and opening.is_keeping(walker):
+			return true
+	return false
+
+
 ## Whether [param walker] is being kept waiting here just now.
 func is_keeping(walker: PersonWalker) -> bool:
 	return walker in _keeping
@@ -99,6 +108,9 @@ func _is_kept_elsewhere(walker: PersonWalker) -> bool:
 	for node: Node in get_tree().get_nodes_in_group(GROUP):
 		var other: OneAtATime = node as OneAtATime
 		if other != null and other != self and other.is_keeping(walker):
+			return true
+	for node: Node in get_tree().get_nodes_in_group(NarrowWay.GROUP):
+		if (node as NarrowWay).is_keeping(walker):
 			return true
 	return false
 

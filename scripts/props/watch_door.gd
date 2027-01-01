@@ -1,5 +1,5 @@
 extends Node3D
-## The watch house's front door. It opens inwards for anybody who comes up to it, player or not,
+## A door of the watch house's. It opens inwards for anybody who comes up to it, player or not,
 ## stays open while anybody is in its way, and shuts behind the last of them.
 ##
 ## It can't trap or shove anybody: it's only solid when it is quite shut with nobody near, and
@@ -8,11 +8,6 @@ extends Node3D
 ## Shut, and standing open, in radians. Any wider and it would be in the wall.
 const OPEN: float = 1.5
 const SWING_SECONDS: float = 0.42
-## How near somebody is when it opens for them, from the middle of the doorway: to either side,
-## out of doors and indoors. Somebody at the table or on the path isn't at the door.
-const ASIDE: float = 1.05
-const OUT: float = 2.3
-const IN: float = 1.75
 ## The part of that it would sweep through them in.
 const IN_THE_WAY: float = 1.2
 ## It doesn't wait for somebody who has only stopped near it.
@@ -23,6 +18,12 @@ const TALL: float = 2.4
 const LENS: float = 0.9
 const LEAF_WIDE: float = 0.97
 const LATCH: AudioStream = preload("res://assets/audio/combat/impactWood_light_001.ogg")
+
+## How near somebody is when it opens for them, from the middle of the doorway: to either side,
+## before it and behind it. Somebody at the table or on the path isn't at the door.
+@export var aside: float = 1.05
+@export var out: float = 2.3
+@export var indoors: float = 1.75
 
 ## How open it is, 0 to 1.
 var openness: float = 0.0
@@ -73,7 +74,7 @@ func _is_somebody_at_it(delta: float) -> bool:
 	var nearest: Vector3 = Vector3.INF
 	for body: Node3D in _people():
 		var here: Vector3 = to_local(body.global_position)
-		if absf(here.y) > TALL or absf(here.x) > ASIDE or here.z > OUT or here.z < -IN:
+		if absf(here.y) > TALL or absf(here.x) > aside or here.z > out or here.z < -indoors:
 			continue
 		if Vector2(here.x, here.z).length() < IN_THE_WAY:
 			_still_for = 0.0

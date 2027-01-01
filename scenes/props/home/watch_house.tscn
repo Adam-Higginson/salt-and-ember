@@ -5,6 +5,13 @@
 [ext_resource type="Shader" path="res://shaders/painted_prop.gdshader" id="paint"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/limewash.webp" id="limewash"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/watch_house/watch_flag.png" id="r2"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/cabin.glb" id="cabin"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/inner_walls.glb" id="inner_walls"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/cabin_desk.glb" id="cabin_desk"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/letters.glb" id="letters"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/sea_chest.glb" id="sea_chest"]
+[ext_resource type="Script" path="res://scripts/props/narrow_way.gd" id="narrow_way"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/watch_inner_door.tscn" id="inner_door"]
 [ext_resource type="Script" path="res://scripts/terrain/grass_clearing.gd" id="r3"]
 [ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="r4"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/walls.glb" id="r5"]
@@ -297,13 +304,62 @@ bottom_radius = 0.11
 height = 0.12
 material = SubResource("grey_navy")
 
-[node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("slate_arch", "lamps", "stove", "room_light", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound", "flag")]
+[sub_resource type="BoxShape3D" id="in_0p35_4p8_4p13"]
+size = Vector3(0.35, 4.8, 4.13)
+
+[sub_resource type="BoxShape3D" id="in_0p35_4p8_0p09"]
+size = Vector3(0.35, 4.8, 0.09)
+
+[sub_resource type="BoxShape3D" id="in_0p35_0p78_0p88"]
+size = Vector3(0.35, 0.78, 0.88)
+
+[sub_resource type="BoxShape3D" id="in_0p15_4p1_4p1"]
+size = Vector3(0.15, 4.1, 4.1)
+
+[sub_resource type="BoxShape3D" id="in_0p9_3_0p12"]
+size = Vector3(0.9, 3, 0.12)
+
+[sub_resource type="BoxShape3D" id="in_1_3p6_0p12"]
+size = Vector3(1, 3.6, 0.12)
+
+[sub_resource type="BoxShape3D" id="in_0p9_1p08_0p12"]
+size = Vector3(0.9, 1.08, 0.12)
+
+[sub_resource type="BoxShape3D" id="in_3p15_4p3_0p3"]
+size = Vector3(3.15, 4.3, 0.3)
+
+[sub_resource type="BoxShape3D" id="in_0p3_4p3_3p2"]
+size = Vector3(0.3, 4.3, 3.2)
+
+[sub_resource type="BoxShape3D" id="in_3p15_0p14_3p8"]
+size = Vector3(3.15, 0.14, 3.8)
+
+[sub_resource type="BoxShape3D" id="in_1p1_0p78_0p58"]
+size = Vector3(1.1, 0.78, 0.58)
+
+[sub_resource type="BoxShape3D" id="in_0p44_0p5_0p4"]
+size = Vector3(0.44, 0.5, 0.4)
+
+[sub_resource type="BoxShape3D" id="in_0p8_0p48_0p48"]
+size = Vector3(0.8, 0.48, 0.48)
+
+[sub_resource type="BoxShape3D" id="in_3p2_0p3_3p8"]
+size = Vector3(3.2, 0.3, 3.8)
+
+[sub_resource type="ConcavePolygonShape3D" id="cabin_roof"]
+data = PackedVector3Array(-7.6, 2.32, 0.25, -4.1, 2.32, 0.25, -2.7, 3.75, -2, -7.6, 2.32, 0.25, -2.7, 3.75, -2, -7.6, 3.75, -2, -4.1, 2.32, -4.25, -7.6, 2.32, -4.25, -7.6, 3.75, -2, -4.1, 2.32, -4.25, -7.6, 3.75, -2, -2.7, 3.75, -2)
+backface_collision = true
+
+[sub_resource type="BoxShape3D" id="in_bed"]
+size = Vector3(0.94, 0.55, 2.02)
+
+[node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("slate_arch", "lamps", "stove", "room_lights", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound", "flag")]
 editor_description = "The Imperial Watch's house. +Z is out of the front door, +X the lookout deck, -Z the sea. The models come from tools/props/watch_house.py; move anything by hand here."
 script = ExtResource("r56")
 slate_arch = NodePath("Look/Slate/Arch")
-lamps = [NodePath("Look/DeskGlow"), NodePath("Look/BedGlow"), NodePath("Look/BeamGlow"), NodePath("Look/PorchGlow"), NodePath("Look/DeckGlow")]
+lamps = [NodePath("Look/DeskGlow"), NodePath("Look/BedGlow"), NodePath("Look/CabinGlow"), NodePath("Look/PassageGlow"), NodePath("Look/BeamGlow"), NodePath("Look/PorchGlow"), NodePath("Look/DeckGlow")]
 stove = NodePath("Look/StoveGlow")
-room_light = NodePath("Look/RoomLight")
+room_lights = [NodePath("Look/RoomLight"), NodePath("Look/CabinLight")]
 pane_glass = SubResource("pane")
 lamp_glass = SubResource("lamp_glass")
 signal_beam = NodePath("Signal/Beam")
@@ -316,7 +372,7 @@ banner = SubResource("banner")
 
 [node name="NoGrass" type="Node3D" parent="."]
 script = ExtResource("r3")
-outline = PackedVector2Array(-4.5, -6.2, 4.5, -6.2, 7.5, -6.3, 7.5, -1.2, 5.9, 0.6, 2.4, 1.2, -0.1, 1.5, -1, 1.8, -4.1, 1.7)
+outline = PackedVector2Array(-4.5, -6.2, 4.5, -6.2, 7.5, -6.3, 7.5, -1.2, 5.9, 0.6, 2.4, 1.2, -0.1, 1.5, -1, 1.8, -4.1, 1.7, -4.4, 0.3, -7.65, 0.3, -7.65, -4.3, -4.5, -4.3)
 margin = 0.35
 
 [node name="Look" type="Node3D" parent="."]
@@ -324,6 +380,13 @@ margin = 0.35
 [node name="Walls" type="Node3D" parent="Look"]
 script = ExtResource("r4")
 model = ExtResource("r5")
+instead = Dictionary[String, Material]({
+"Plaster": SubResource("limewash_out")
+})
+
+[node name="Cabin" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("cabin")
 instead = Dictionary[String, Material]({
 "Plaster": SubResource("limewash_out")
 })
@@ -344,6 +407,14 @@ instead = Dictionary[String, Material]({
 })
 seen_from = 45
 casts_shadow = false
+
+[node name="InnerWalls" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("inner_walls")
+instead = Dictionary[String, Material]({
+"Plaster": SubResource("limewash_in")
+})
+seen_from = 45
 
 [node name="Fittings" type="Node3D" parent="Look"]
 script = ExtResource("r4")
@@ -381,7 +452,7 @@ seen_from = 90
 casts_shadow = false
 
 [node name="Washing" type="Node3D" parent="Look"]
-position = Vector3(-5.9, -0.2, 0.14)
+position = Vector3(-8.95, -0.2, 0.02)
 script = ExtResource("r4")
 model = ExtResource("r15")
 wind = 0.9
@@ -407,34 +478,34 @@ model = ExtResource("r18")
 seen_from = 70
 
 [node name="Table" type="Node3D" parent="Look"]
-position = Vector3(0.35, 0, -2.7)
+position = Vector3(0.7, 0, -2.7)
 script = ExtResource("r4")
 model = ExtResource("r19")
 seen_from = 30
 
 [node name="TableThings" type="Node3D" parent="Look"]
-position = Vector3(0.35, 0.752, -2.7)
+position = Vector3(0.7, 0.752, -2.7)
 script = ExtResource("r4")
 model = ExtResource("r20")
 seen_from = 22
 casts_shadow = false
 
 [node name="Stool1" type="Node3D" parent="Look"]
-position = Vector3(-0.67, 0, -2.7)
+position = Vector3(-0.32, 0, -2.7)
 rotation = Vector3(0, 0.2, 0)
 script = ExtResource("r4")
 model = ExtResource("r21")
 seen_from = 28
 
 [node name="Stool2" type="Node3D" parent="Look"]
-position = Vector3(1.37, 0, -2.7)
+position = Vector3(1.72, 0, -2.7)
 rotation = Vector3(0, 1.1, 0)
 script = ExtResource("r4")
 model = ExtResource("r21")
 seen_from = 28
 
 [node name="Stool3" type="Node3D" parent="Look"]
-position = Vector3(0.35, 0, -1.9)
+position = Vector3(0.7, 0, -1.9)
 rotation = Vector3(0, 2.3, 0)
 script = ExtResource("r4")
 model = ExtResource("r21")
@@ -458,6 +529,49 @@ position = Vector3(2.35, 0, -4.34)
 script = ExtResource("r4")
 model = ExtResource("r24")
 seen_from = 30
+
+[node name="CabinDesk" type="Node3D" parent="Look"]
+position = Vector3(-4.9, 0, -3.3)
+script = ExtResource("r4")
+model = ExtResource("cabin_desk")
+seen_from = 28
+casts_shadow = false
+
+[node name="Letters" type="Node3D" parent="Look"]
+position = Vector3(-4.9, 0.762, -3.24)
+script = ExtResource("r4")
+model = ExtResource("letters")
+seen_from = 20
+casts_shadow = false
+
+[node name="CabinChair" type="Node3D" parent="Look"]
+position = Vector3(-4.9, 0, -2.61)
+script = ExtResource("r4")
+model = ExtResource("r24")
+seen_from = 28
+casts_shadow = false
+
+[node name="CabinLantern" type="Node3D" parent="Look"]
+position = Vector3(-4.48, 0.762, -3.34)
+script = ExtResource("r4")
+model = ExtResource("r36")
+instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
+seen_from = 28
+casts_shadow = false
+
+[node name="SeaChest" type="Node3D" parent="Look"]
+position = Vector3(-6.45, 0, -1)
+script = ExtResource("r4")
+model = ExtResource("sea_chest")
+seen_from = 28
+casts_shadow = false
+
+[node name="BunkChest" type="Node3D" parent="Look"]
+position = Vector3(-3.33, 0, -1.85)
+script = ExtResource("r4")
+model = ExtResource("sea_chest")
+seen_from = 28
+casts_shadow = false
 
 [node name="ChartBucket" type="Node3D" parent="Look"]
 position = Vector3(3.5, 0, -4.78)
@@ -487,7 +601,8 @@ seen_from = 25
 casts_shadow = false
 
 [node name="LogBox" type="Node3D" parent="Look"]
-position = Vector3(-1.25, 0, -5.1)
+position = Vector3(0.08, 0, -5.12)
+rotation = Vector3(0, 1.571, 0)
 script = ExtResource("r4")
 model = ExtResource("r28")
 seen_from = 28
@@ -525,7 +640,8 @@ casts_shadow = false
 editor_description = "Each blanket was measured over its own sleeper. It turns back and draws up by itself when they go to bed."
 
 [node name="Wilf" type="Node3D" parent="Bunks"]
-position = Vector3(-2.7, 0, -4.9)
+position = Vector3(-3.24, 0, -4.3)
+rotation = Vector3(0, -1.571, 0)
 
 [node name="Bed" type="Node3D" parent="Bunks/Wilf"]
 script = ExtResource("r4")
@@ -539,40 +655,17 @@ model = ExtResource("blanket_wilf")
 seen_from = 30.0
 casts_shadow = false
 
-[node name="Rug" type="Node3D" parent="Bunks/Wilf"]
-position = Vector3(1.42, 0, 0)
-rotation = Vector3(0, 1.571, 0)
-script = ExtResource("r4")
-model = ExtResource("r34")
-seen_from = 22
-casts_shadow = false
-
-[node name="SideTable" type="Node3D" parent="Bunks/Wilf"]
-position = Vector3(-0.8, 0, 0.77)
-script = ExtResource("r4")
-model = ExtResource("r35")
-seen_from = 26
-casts_shadow = false
-
-[node name="Lantern" type="Node3D" parent="Bunks/Wilf"]
-position = Vector3(-0.9, 0.46, 0.69)
-rotation = Vector3(0, 0.4, 0)
-script = ExtResource("r4")
-model = ExtResource("r36")
-seen_from = 26
-casts_shadow = false
-instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
-
 [node name="Own" type="Node3D" parent="Bunks/Wilf"]
-position = Vector3(-0.72, 0.46, 0.84)
-rotation = Vector3(0, -0.3, 0)
+position = Vector3(-0.68, 0.46, -0.72)
+rotation = Vector3(0, 0.5, 0)
 script = ExtResource("r4")
 model = ExtResource("r37")
 seen_from = 18
 casts_shadow = false
 
 [node name="Bram" type="Node3D" parent="Bunks"]
-position = Vector3(-2.7, 0, -3.37)
+position = Vector3(-1.6, 0, -4.3)
+rotation = Vector3(0, -1.571, 0)
 
 [node name="Bed" type="Node3D" parent="Bunks/Bram"]
 script = ExtResource("r4")
@@ -587,7 +680,7 @@ seen_from = 30.0
 casts_shadow = false
 
 [node name="Rug" type="Node3D" parent="Bunks/Bram"]
-position = Vector3(1.42, 0, 0)
+position = Vector3(1.55, 0, 0.82)
 rotation = Vector3(0, 1.571, 0)
 script = ExtResource("r4")
 model = ExtResource("r34")
@@ -595,14 +688,14 @@ seen_from = 22
 casts_shadow = false
 
 [node name="SideTable" type="Node3D" parent="Bunks/Bram"]
-position = Vector3(-0.8, 0, 0.77)
+position = Vector3(-0.8, 0, 0.82)
 script = ExtResource("r4")
 model = ExtResource("r35")
 seen_from = 26
 casts_shadow = false
 
 [node name="Lantern" type="Node3D" parent="Bunks/Bram"]
-position = Vector3(-0.9, 0.46, 0.69)
+position = Vector3(-0.92, 0.46, 0.82)
 rotation = Vector3(0, 0.4, 0)
 script = ExtResource("r4")
 model = ExtResource("r36")
@@ -611,7 +704,7 @@ casts_shadow = false
 instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
 
 [node name="Own" type="Node3D" parent="Bunks/Bram"]
-position = Vector3(-0.72, 0.46, 0.84)
+position = Vector3(-0.68, 0.46, 0.72)
 rotation = Vector3(0, -0.3, 0)
 script = ExtResource("r4")
 model = ExtResource("r38")
@@ -619,7 +712,8 @@ seen_from = 18
 casts_shadow = false
 
 [node name="Sarr" type="Node3D" parent="Bunks"]
-position = Vector3(-2.7, 0, -1.82)
+position = Vector3(-6.44, 0, -2.42)
+rotation = Vector3(0, -1.571, 0)
 
 [node name="Bed" type="Node3D" parent="Bunks/Sarr"]
 script = ExtResource("r4")
@@ -634,22 +728,22 @@ seen_from = 30.0
 casts_shadow = false
 
 [node name="Rug" type="Node3D" parent="Bunks/Sarr"]
-position = Vector3(1.42, 0, 0)
-rotation = Vector3(0, 1.571, 0)
+position = Vector3(0.55, 0, -1)
+rotation = Vector3(0, 0, 0)
 script = ExtResource("r4")
 model = ExtResource("r34")
 seen_from = 22
 casts_shadow = false
 
 [node name="SideTable" type="Node3D" parent="Bunks/Sarr"]
-position = Vector3(-0.8, 0, 0.77)
+position = Vector3(-0.8, 0, -0.77)
 script = ExtResource("r4")
 model = ExtResource("r35")
 seen_from = 26
 casts_shadow = false
 
 [node name="Lantern" type="Node3D" parent="Bunks/Sarr"]
-position = Vector3(-0.9, 0.46, 0.69)
+position = Vector3(-0.9, 0.46, -0.69)
 rotation = Vector3(0, 0.4, 0)
 script = ExtResource("r4")
 model = ExtResource("r36")
@@ -658,7 +752,7 @@ casts_shadow = false
 instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
 
 [node name="Own" type="Node3D" parent="Bunks/Sarr"]
-position = Vector3(-0.72, 0.46, 0.84)
+position = Vector3(-0.7, 0.46, -0.86)
 rotation = Vector3(0, -0.3, 0)
 script = ExtResource("r4")
 model = ExtResource("r39")
@@ -709,22 +803,30 @@ model = ExtResource("slate_arch")
 seen_from = 45
 
 [node name="IslandMap" parent="Look" instance=ExtResource("r41")]
-position = Vector3(-3.72, 1.72, -3.37)
+position = Vector3(-0.915, 1.72, -2.2)
 rotation = Vector3(0, 1.571, 0)
 scale = Vector3(1.9, 1.9, 1.9)
 
 [node name="Lifebuoy" parent="Look" instance=ExtResource("r42")]
-position = Vector3(-3.71, 1.72, -1.75)
+position = Vector3(-0.9, 1.72, -3.45)
 rotation = Vector3(0, 1.571, 0)
 scale = Vector3(0.85, 0.85, 0.85)
 
 [node name="RopeHank" parent="Look" instance=ExtResource("r43")]
-position = Vector3(-3.7, 1.75, -4.9)
+position = Vector3(-3.7, 1.75, -2.5)
 rotation = Vector3(0, 1.571, 0)
 
 [node name="RoomLight" type="ReflectionProbe" parent="Look"]
 position = Vector3(0, 2, -2.9)
 size = Vector3(7.55, 4.6, 5.2)
+interior = true
+ambient_mode = 2
+intensity = 0.0
+blend_distance = 0.05
+
+[node name="CabinLight" type="ReflectionProbe" parent="Look"]
+position = Vector3(-5.53, 1.2, -2)
+size = Vector3(2.84, 2.5, 3.24)
 interior = true
 ambient_mode = 2
 intensity = 0.0
@@ -765,9 +867,9 @@ amount = 0.07
 speed = 2
 
 [node name="BedGlow" type="OmniLight3D" parent="Look"]
-position = Vector3(-3.1, 1.05, -2.5)
+position = Vector3(-2.42, 1.15, -4.7)
 light_color = Color(1, 0.87, 0.65, 1)
-omni_range = 3.4
+omni_range = 2.7
 omni_attenuation = 1.1
 shadow_enabled = false
 shadow_bias = 0.04
@@ -780,6 +882,56 @@ script = ExtResource("r44")
 base_energy = 0.45
 amount = 0.07
 speed = 2
+
+[node name="CabinGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-5.0, 1.2, -2.9)
+light_color = Color(1, 0.87, 0.65, 1)
+omni_range = 3.2
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.35
+distance_fade_enabled = true
+distance_fade_begin = 34
+distance_fade_shadow = 14.0
+distance_fade_length = 8.0
+script = ExtResource("r44")
+base_energy = 0.7
+amount = 0.07
+speed = 2
+
+[node name="PassageGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-2.5, 1.75, -0.72)
+light_color = Color(1, 0.87, 0.65, 1)
+omni_range = 2.4
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.35
+distance_fade_enabled = true
+distance_fade_begin = 34
+distance_fade_shadow = 14.0
+distance_fade_length = 8.0
+script = ExtResource("r44")
+base_energy = 0.4
+amount = 0.07
+speed = 2
+
+[node name="PassageBracket" type="Node3D" parent="Look"]
+position = Vector3(-2.45, 2.12, -0.55)
+rotation = Vector3(0, 3.142, 0)
+script = ExtResource("r4")
+model = ExtResource("r40")
+seen_from = 30
+casts_shadow = false
+
+[node name="PassageLantern" type="Node3D" parent="Look"]
+position = Vector3(-2.45, 1.725, -0.55)
+script = ExtResource("r4")
+model = ExtResource("r36")
+seen_from = 30
+casts_shadow = false
+instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
 
 [node name="BeamGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(0.9, 2.1, -1.9)
@@ -948,12 +1100,23 @@ volume_db = -14.0
 unit_size = 3.0
 max_distance = 18.0
 
+[node name="BunkDoor" parent="." instance=ExtResource("inner_door")]
+position = Vector3(-2.4, 0, -1.41)
+out = 0.55
+indoors = 1.2
+
+[node name="CabinDoor" parent="." instance=ExtResource("inner_door")]
+position = Vector3(-3.925, 0, -0.88)
+rotation = Vector3(0, 1.571, 0)
+out = 0.9
+indoors = 1.3
+
 [node name="DoorManners" type="Node3D" parent="."]
 position = Vector3(1.1, 0, 0)
 script = ExtResource("r49")
 step_behind = -1.05
 step_before = 1.75
-aside_behind = PackedVector3Array(-0.9, 0, -2.1)
+aside_behind = PackedVector3Array(-1.45, 0, -1.75)
 aside_before = PackedVector3Array(0, 0, 2.75, 1.3, 0, 2.75)
 
 [node name="StairManners" type="Node3D" parent="."]
@@ -972,6 +1135,35 @@ step_behind = -0.63
 step_before = 1.02
 aside_behind = PackedVector3Array(-1.1, 0, -0.68)
 aside_before = PackedVector3Array(1.2, 0, 0.62)
+
+[node name="Passage" type="Node3D" parent="."]
+editor_description = "The passage to the bedrooms is one wide. Whoever is second waits in the room they're in, at the marker under its mouth."
+script = ExtResource("narrow_way")
+parts = Array[Rect2]([Rect2(-4.25, -1.35, 3.45, 1), Rect2(-2.85, -1.8, 0.9, 0.5)])
+
+[node name="WatchRoom" type="Marker3D" parent="Passage"]
+position = Vector3(-0.6, 0, -0.8)
+
+[node name="Wait" type="Marker3D" parent="Passage/WatchRoom"]
+position = Vector3(0.1, 0, -0.95)
+
+[node name="WaitToo" type="Marker3D" parent="Passage/WatchRoom"]
+position = Vector3(0.8, 0, -1)
+
+[node name="BunkRoom" type="Marker3D" parent="Passage"]
+position = Vector3(-2.4, 0, -2.05)
+
+[node name="Wait" type="Marker3D" parent="Passage/BunkRoom"]
+position = Vector3(0.85, 0, -0.35)
+
+[node name="WaitToo" type="Marker3D" parent="Passage/BunkRoom"]
+position = Vector3(-0.85, 0, -0.55)
+
+[node name="Cabin" type="Marker3D" parent="Passage"]
+position = Vector3(-4.6, 0, -0.88)
+
+[node name="Wait" type="Marker3D" parent="Passage/Cabin"]
+position = Vector3(-0.9, 0, 0.18)
 
 [node name="Solid" type="StaticBody3D" parent="."]
 editor_description = "Walls, roof and what stands about. The floors are under Underfoot."
@@ -992,9 +1184,68 @@ shape = SubResource("box_1_0p7_0p35")
 position = Vector3(0, 0.4, -5.625)
 shape = SubResource("box_8p2_4p8_0p35")
 
-[node name="West" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-3.925, 0.4, -2.9)
-shape = SubResource("box_0p35_4p8_5p1")
+[node name="WestBack" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.925, 0.4, -3.385)
+shape = SubResource("in_0p35_4p8_4p13")
+
+[node name="WestFront" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.925, 0.4, -0.395)
+shape = SubResource("in_0p35_4p8_0p09")
+
+[node name="WestHead" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.925, 2.41, -0.88)
+shape = SubResource("in_0p35_0p78_0p88")
+
+[node name="BunkWallEast" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-1.025, 2.05, -3.4)
+shape = SubResource("in_0p15_4p1_4p1")
+
+[node name="BunkWallWest" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.3, 1.5, -1.41)
+shape = SubResource("in_0p9_3_0p12")
+
+[node name="BunkWallMid" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-1.45, 1.8, -1.41)
+shape = SubResource("in_1_3p6_0p12")
+
+[node name="BunkWallHead" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-2.4, 2.56, -1.41)
+shape = SubResource("in_0p9_1p08_0p12")
+
+[node name="CabinFront" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-5.675, 0.4, -0.25)
+shape = SubResource("in_3p15_4p3_0p3")
+
+[node name="CabinBack" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-5.675, 0.4, -3.75)
+shape = SubResource("in_3p15_4p3_0p3")
+
+[node name="CabinWest" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-7.1, 0.4, -2)
+shape = SubResource("in_0p3_4p3_3p2")
+
+[node name="CabinCeiling" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-5.675, 2.43, -2)
+shape = SubResource("in_3p15_0p14_3p8")
+
+[node name="CabinDesk" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-4.9, 0.39, -3.3)
+shape = SubResource("in_1p1_0p78_0p58")
+
+[node name="CabinChair" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-4.9, 0.25, -2.61)
+shape = SubResource("in_0p44_0p5_0p4")
+
+[node name="SeaChest" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-6.45, 0.24, -1)
+shape = SubResource("in_0p8_0p48_0p48")
+
+[node name="BunkChest" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.33, 0.24, -1.85)
+shape = SubResource("in_0p8_0p48_0p48")
+
+[node name="CabinRoof" type="CollisionShape3D" parent="Solid"]
+shape = SubResource("cabin_roof")
 
 [node name="EastBack" type="CollisionShape3D" parent="Solid"]
 position = Vector3(3.925, 0.4, -4.675)
@@ -1016,7 +1267,7 @@ position = Vector3(-0.5, 5.2, -3.925)
 shape = SubResource("box_0p9_1p8_0p85")
 
 [node name="Table" type="CollisionShape3D" parent="Solid"]
-position = Vector3(0.35, 0.38, -2.7)
+position = Vector3(0.7, 0.38, -2.7)
 shape = SubResource("box_1p24_0p76_0p8")
 
 [node name="Desk" type="CollisionShape3D" parent="Solid"]
@@ -1028,7 +1279,7 @@ position = Vector3(-0.5, 0.425, -4.935)
 shape = SubResource("box_0p64_0p85_0p63")
 
 [node name="LogBox" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-1.25, 0.225, -5.115)
+position = Vector3(0.08, 0.225, -5.12)
 shape = SubResource("box_0p5_0p45_0p47")
 
 [node name="Chair" type="CollisionShape3D" parent="Solid"]
@@ -1040,39 +1291,35 @@ position = Vector3(3.5, 0.35, -4.78)
 shape = SubResource("box_0p32_0p7_0p32")
 
 [node name="BunkWilf" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-2.71, 0.275, -4.9)
-shape = SubResource("box_2p02_0p55_0p94")
-
-[node name="SideWilf" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-3.5, 0.25, -4.13)
-shape = SubResource("box_0p44_0p5_0p4")
+position = Vector3(-3.24, 0.275, -4.29)
+shape = SubResource("in_bed")
 
 [node name="BunkBram" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-2.71, 0.275, -3.37)
-shape = SubResource("box_2p02_0p55_0p94")
+position = Vector3(-1.6, 0.275, -4.29)
+shape = SubResource("in_bed")
 
 [node name="SideBram" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-3.5, 0.25, -2.6)
+position = Vector3(-2.42, 0.25, -5.1)
 shape = SubResource("box_0p44_0p5_0p4")
 
 [node name="BunkSarr" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-2.71, 0.275, -1.82)
-shape = SubResource("box_2p02_0p55_0p94")
+position = Vector3(-6.44, 0.275, -2.41)
+shape = SubResource("in_bed")
 
 [node name="SideSarr" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-3.5, 0.25, -1.05)
+position = Vector3(-5.67, 0.25, -3.22)
 shape = SubResource("box_0p44_0p5_0p4")
 
 [node name="Stool1" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-0.67, 0.23, -2.7)
+position = Vector3(-0.32, 0.23, -2.7)
 shape = SubResource("stool")
 
 [node name="Stool2" type="CollisionShape3D" parent="Solid"]
-position = Vector3(1.37, 0.23, -2.7)
+position = Vector3(1.72, 0.23, -2.7)
 shape = SubResource("stool")
 
 [node name="Stool3" type="CollisionShape3D" parent="Solid"]
-position = Vector3(0.35, 0.23, -1.9)
+position = Vector3(0.7, 0.23, -1.9)
 shape = SubResource("stool")
 
 [node name="RailEast" type="CollisionShape3D" parent="Solid"]
@@ -1167,7 +1414,7 @@ position = Vector3(-0.02, -0.35, 1)
 shape = SubResource("box_0p34_0p9_1p3")
 
 [node name="WashingPost" type="CollisionShape3D" parent="Solid"]
-position = Vector3(-5.9, 0.55, 0.14)
+position = Vector3(-8.95, 0.55, 0.02)
 shape = SubResource("box_0p12_2p3_0p12")
 
 [node name="Underfoot" type="StaticBody3D" parent="." groups=["walkable"]]
@@ -1176,6 +1423,10 @@ editor_description = "Floors, and a slope under every step so nothing catches a 
 [node name="RoomFloor" type="CollisionShape3D" parent="Underfoot"]
 position = Vector3(0, -0.15, -2.9)
 shape = SubResource("box_8p2_0p3_5p8")
+
+[node name="CabinFloor" type="CollisionShape3D" parent="Underfoot"]
+position = Vector3(-5.65, -0.15, -2)
+shape = SubResource("in_3p2_0p3_3p8")
 
 [node name="DeckFloor" type="CollisionShape3D" parent="Underfoot"]
 position = Vector3(5.72, -0.125, -3.75)
@@ -1194,6 +1445,11 @@ position = Vector3(0, 0, -2.85)
 script = ExtResource("r50")
 size = Vector3(8.2, 2.9, 5.9)
 
+[node name="Cabin" type="Node3D" parent="Floors"]
+position = Vector3(-5.65, 0, -2)
+script = ExtResource("r50")
+size = Vector3(3.2, 2.5, 3.8)
+
 [node name="Deck" type="Node3D" parent="Floors"]
 position = Vector3(5.72, 0, -3.75)
 script = ExtResource("r50")
@@ -1203,6 +1459,14 @@ size = Vector3(3.24, 2.6, 4.56)
 position = Vector3(0, 1.9, -2.9)
 script = ExtResource("r51")
 extents = Vector3(3.8, 2.2, 2.6)
+blend = 1.3
+ducks = {"sea": 0.5, "wind": 0.35, "gulls": 0.45, "village": 0.4}
+muffles = {"sea": 1000.0, "wind": 750.0, "gulls": 1500.0, "village": 1200.0}
+
+[node name="CabinHushed" type="Node3D" parent="."]
+position = Vector3(-5.5, 1.2, -2)
+script = ExtResource("r51")
+extents = Vector3(1.4, 1.3, 1.6)
 blend = 1.3
 ducks = {"sea": 0.5, "wind": 0.35, "gulls": 0.45, "village": 0.4}
 muffles = {"sea": 1000.0, "wind": 750.0, "gulls": 1500.0, "village": 1200.0}
@@ -1265,11 +1529,12 @@ position = Vector3(6.18, 0, -5.415)
 rotation = Vector3(0, -1.563, 0)
 
 [node name="CapPeg" type="Marker3D" parent="Marks"]
-position = Vector3(1.96, 1.382, -0.475)
-rotation = Vector3(0.611, 3.142, 0)
+position = Vector3(-4.225, 1.382, -1.95)
+rotation = Vector3(0, 1.571, 0)
 editor_description = "Where the officer's cap hangs: the cap model goes here as it is, its badge down this marker's +Z."
 
 [node name="Cap" type="Node3D" parent="Marks/CapPeg" node_paths=PackedStringArray("stand_ins")]
+scale = Vector3(1.12, 1.12, 1.12)
 script = ExtResource("r45")
 path = "res://assets/third_party/tripo/watch_cap/model.glb"
 keep_placement = true
@@ -1304,13 +1569,17 @@ rotation = Vector3(0, 0, 0)
 position = Vector3(2.95, 0, -4.4)
 rotation = Vector3(0, 0, 0)
 
+[node name="CabinDesk" type="Marker3D" parent="Marks"]
+position = Vector3(-4.9, 0, -2.87)
+rotation = Vector3(0, 0, 0)
+
 [node name="Shelf" type="Marker3D" parent="Marks"]
 position = Vector3(0.85, 0, -4.75)
 rotation = Vector3(0, 0, 0)
 
 [node name="CapHook" type="Marker3D" parent="Marks"]
-position = Vector3(1.96, 0, -0.925)
-rotation = Vector3(0, 3.142, 0)
+position = Vector3(-4.675, 0, -1.95)
+rotation = Vector3(0, -1.571, 0)
 editor_description = "Where Sarr stands to hang the cap on its peg, or take it down."
 
 [node name="Hooks" type="Marker3D" parent="Marks"]
@@ -1322,40 +1591,40 @@ position = Vector3(-0.5, 0, -4.12)
 rotation = Vector3(0, 0, 0)
 
 [node name="Table1" type="Marker3D" parent="Marks"]
-position = Vector3(-0.41, 0, -2.7)
+position = Vector3(-0.06, 0, -2.7)
 rotation = Vector3(0, -1.571, 0)
 
 [node name="Table2" type="Marker3D" parent="Marks"]
-position = Vector3(1.11, 0, -2.7)
+position = Vector3(1.46, 0, -2.7)
 rotation = Vector3(0, 1.571, 0)
 
 [node name="Table3" type="Marker3D" parent="Marks"]
-position = Vector3(0.35, 0, -2.16)
+position = Vector3(0.7, 0, -2.16)
 rotation = Vector3(0, 0, 0)
 
 [node name="BunkWilf" type="Marker3D" parent="Marks"]
-position = Vector3(-2.7, 0, -4.2)
-rotation = Vector3(0, 3.142, 0)
+position = Vector3(-2.54, 0, -4.3)
+rotation = Vector3(0, -1.571, 0)
 
 [node name="LieWilf" type="Marker3D" parent="Marks"]
-position = Vector3(-2.7, 0.46, -4.9)
-rotation = Vector3(0, -1.571, 0)
+position = Vector3(-3.24, 0.46, -4.3)
+rotation = Vector3(0, 3.142, 0)
 
 [node name="BunkBram" type="Marker3D" parent="Marks"]
-position = Vector3(-2.7, 0, -2.67)
-rotation = Vector3(0, 3.142, 0)
+position = Vector3(-2.3, 0, -4.3)
+rotation = Vector3(0, 1.571, 0)
 
 [node name="LieBram" type="Marker3D" parent="Marks"]
-position = Vector3(-2.7, 0.46, -3.37)
-rotation = Vector3(0, -1.571, 0)
-
-[node name="BunkSarr" type="Marker3D" parent="Marks"]
-position = Vector3(-2.83, 0, -1.12)
+position = Vector3(-1.6, 0.46, -4.3)
 rotation = Vector3(0, 3.142, 0)
 
-[node name="LieSarr" type="Marker3D" parent="Marks"]
-position = Vector3(-2.83, 0.46, -1.82)
+[node name="BunkSarr" type="Marker3D" parent="Marks"]
+position = Vector3(-5.74, 0, -2.55)
 rotation = Vector3(0, -1.571, 0)
+
+[node name="LieSarr" type="Marker3D" parent="Marks"]
+position = Vector3(-6.44, 0.46, -2.55)
+rotation = Vector3(0, 3.142, 0)
 
 [node name="Bench" type="Marker3D" parent="Marks"]
 position = Vector3(2.62, -0.5226, 0.68)
@@ -1366,7 +1635,7 @@ position = Vector3(-1.72, 0.1902, 2.35)
 rotation = Vector3(0, 0, 0)
 
 [node name="Washing" type="Marker3D" parent="Marks"]
-position = Vector3(-5.1, -0.0833, 0.85)
+position = Vector3(-8.15, -0.09, 0.85)
 rotation = Vector3(0, 0, 0)
 
 [node name="Terrace1" type="Marker3D" parent="Marks"]
@@ -1440,7 +1709,7 @@ script = ExtResource("r55")
 links = Array[StringName]([&"East", &"ByStove"])
 
 [node name="East" type="Marker3D" parent="Ways"]
-position = Vector3(2.3, 0, -2.6)
+position = Vector3(2.5, 0, -2.6)
 script = ExtResource("r55")
 links = Array[StringName]([&"ByDoor"])
 
@@ -1455,34 +1724,44 @@ script = ExtResource("r55")
 links = Array[StringName]([&"Sill", &"South"])
 
 [node name="South" type="Marker3D" parent="Ways"]
-position = Vector3(-0.75, 0, -1.1)
+position = Vector3(-0.6, 0, -0.8)
 script = ExtResource("r55")
-links = Array[StringName]([&"AisleSouth", &"GapSarr"])
+links = Array[StringName]([&"AtBunkDoor"])
 
-[node name="AisleSouth" type="Marker3D" parent="Ways"]
-position = Vector3(-1.2, 0, -1.75)
+[node name="AtBunkDoor" type="Marker3D" parent="Ways"]
+position = Vector3(-2.4, 0, -0.78)
 script = ExtResource("r55")
-links = Array[StringName]([&"AisleMid", &"GapSarr"])
+links = Array[StringName]([&"InBunkRoom", &"PassageEnd"])
 
-[node name="AisleMid" type="Marker3D" parent="Ways"]
-position = Vector3(-1.2, 0, -3.3)
+[node name="InBunkRoom" type="Marker3D" parent="Ways"]
+position = Vector3(-2.4, 0, -2.1)
 script = ExtResource("r55")
-links = Array[StringName]([&"AisleNorth", &"GapBram"])
+links = Array[StringName]([&"BetweenBunks"])
 
-[node name="AisleNorth" type="Marker3D" parent="Ways"]
-position = Vector3(-1.2, 0, -4.1)
-script = ExtResource("r55")
-links = Array[StringName]([&"ByStove"])
-
-[node name="GapSarr" type="Marker3D" parent="Ways"]
-position = Vector3(-1.4, 0, -1.1)
+[node name="BetweenBunks" type="Marker3D" parent="Ways"]
+position = Vector3(-2.42, 0, -3)
 script = ExtResource("r55")
 links = Array[StringName]([])
 
-[node name="GapBram" type="Marker3D" parent="Ways"]
-position = Vector3(-1.4, 0, -2.62)
+[node name="PassageEnd" type="Marker3D" parent="Ways"]
+position = Vector3(-3.3, 0, -0.86)
 script = ExtResource("r55")
-links = Array[StringName]([&"AisleSouth"])
+links = Array[StringName]([&"InCabin"])
+
+[node name="InCabin" type="Marker3D" parent="Ways"]
+position = Vector3(-4.8, 0, -0.88)
+script = ExtResource("r55")
+links = Array[StringName]([&"CabinMid"])
+
+[node name="CabinMid" type="Marker3D" parent="Ways"]
+position = Vector3(-5.35, 0, -1.75)
+script = ExtResource("r55")
+links = Array[StringName]([])
+
+[node name="ByTable" type="Marker3D" parent="Ways"]
+position = Vector3(-0.45, 0, -3.45)
+script = ExtResource("r55")
+links = Array[StringName]([&"ByStove"])
 
 [node name="ByStove" type="Marker3D" parent="Ways"]
 position = Vector3(-0.3, 0, -3.85)
@@ -1513,3 +1792,8 @@ links = Array[StringName]([&"Drying"])
 position = Vector3(-5, 0.061, 1.3)
 script = ExtResource("r55")
 links = Array[StringName]([])
+
+[node name="DryingWest" type="Marker3D" parent="Ways"]
+position = Vector3(-8.05, 0.06, 1.3)
+script = ExtResource("r55")
+links = Array[StringName]([&"Drying"])

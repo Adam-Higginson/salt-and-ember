@@ -75,7 +75,7 @@ comes out the same whether the announcement was watched, skipped or had already 
 ## The watch house
 
 Whitewashed stone, a low slate roof, a copper chimney, an ochre door, blue frames and a timber deck with a telescope, a signal lamp and the
-Admiralty's flag. One room: three bunks, a stove, a table, and a desk under the harbour window. You can walk in at any hour. It stands on the
+Admiralty's flag. The watch room has the stove, the table and a desk under the harbour window. A passage leads off it to the bunk room, which Bram and Wilf share, and to Sarr's own cabin, with a bed, a desk for letters and the peg for the officer's cap. The passage is one wide, so whoever is second waits for the other. You can walk in at any hour. It stands on the
 shelf below the top path, where it keeps clear of the two ships in the twins' promise (`docs/imperial-watch/site.md` has the trials). The flag comes in at last light (21:00, or when the
 twins are sent to bed) and goes up again at 05:30. Two people who meet at a doorway take turns.
 
