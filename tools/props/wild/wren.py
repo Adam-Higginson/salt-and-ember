@@ -85,9 +85,9 @@ def note(t): return sung(t, 0)
 def last(t): return sung(t, 1)
 def wrong(t):
     # It heard that. A stop, feathers flat, and a small cross shake.
-    stop = hold(t, .0, .07, .80, 1); shake = math.sin(TAU * 6 * t) * bump(t, .34, .72)
-    o = sit(-6 * stop, (-.02 * stop, 0, -.02 * stop), z=(1 - .03 * stop, 1 - .05 * stop, 1))
-    return {**o, "Head": {"p": -7 * stop, "r": -18 * hold(t, .05, .12, .30, .38), "y": 26 * shake}, "Tail": {"p": -30 * stop, "y": -9 * shake}}
+    stop = hold(t, .0, .05, .80, 1) + .5 * bump(t, .0, .14); shake = math.sin(TAU * 5 * t) * bump(t, .34, .72)
+    o = sit(-6 * stop, (-.02 * stop, 0, -.04 * stop), z=(1 - .03 * stop, 1 - .05 * stop, 1 - .10 * min(1, stop)))
+    return {**o, "Head": {"p": -7 * stop, "r": -18 * hold(t, .05, .12, .30, .38), "y": 36 * shake}, "Tail": {"p": -30 * stop, "y": -9 * shake}}
 def proud(t):
     # Swells up to twice the bird, shivers it all out, and looks to see who noticed.
     puff = hold(t, .0, .22, .58, .72); sh = math.sin(TAU * 11 * t) * bump(t, .26, .60); hop = bump(t, .74, .86)
@@ -103,10 +103,41 @@ def flap(t):
     for k, m in (("L", 1), ("R", -1)):
         o["Wing." + k] = {"r": -m * lift, "p": 24 + 16 * wave(t)}; o["Tip." + k] = {"r": -m * 28 * wave(t, 1, .03)}; o["Leg." + k] = {"p": -62, "m": (0, 0, .07)}
     return o
+SHUT = {"Fold.L": {"z": (.5, 1, .9)}, "Fold.R": {"z": (.5, 1, .9)}, **{"Wing." + k: {"r": m * 74, "p": -40, "z": .7} for k, m in (("L", 1), ("R", -1))}, **{"Tip." + k: {"y": m * 40} for k, m in (("L", 1), ("R", -1))}}
 def bound(t):
     # Wrens fly in bursts, and fall with their wings shut in between.
-    return {**FOLDED, "Body": {"p": -30 - 3 * wave(t)}, "Head": {"p": 27}, "Tail": {"p": 52}, "Leg.L": {"p": -62, "m": (0, 0, .07)}, "Leg.R": {"p": -62, "m": (0, 0, .07)}}
-for n, sec, fn in (("perch", 7, perch), ("listen", 3, listen), ("note", .55, note), ("last", 1.3, last), ("wrong", 1.3, wrong), ("proud", 2.4, proud), ("hop", .34, hop), ("flap", .1334, flap), ("bound", .4, bound)):
+    return {**SHUT, "Body": {"p": -30 - 3 * wave(t)}, "Head": {"p": 27}, "Tail": {"p": 52}, "Leg.L": {"p": -62, "m": (0, 0, .07)}, "Leg.R": {"p": -62, "m": (0, 0, .07)}}
+def mix(a, b, k):
+    o = {}
+    for n in set(a) | set(b):
+        o[n] = {}
+        for q in set(a.get(n, {})) | set(b.get(n, {})):
+            base = 1.0 if q == "z" else (0, 0, 0) if q == "m" else 0.0
+            x, y = (v.get(n, {}).get(q, base) for v in (a, b))
+            o[n][q] = tuple(np.broadcast_to(x, 3) * (1. - k) + np.broadcast_to(y, 3) * float(k)) if q in "zm" else x * (1 - k) + y * k
+    return o
+def put_away(o, k):
+    """Shuts the wings by turning them in to the flank, then hands over to the painted ones."""
+    o = {**o, **mix({n: o.get(n, {}) for n in SHUT}, SHUT, min(1, k / .8))}
+    if k > .8:
+        late = ease(k, .8, 1)
+        for n in ("Wing.L", "Wing.R"): o[n]["z"] = (max(.01, .7 * (1 - late)),) * 3
+        for n in ("Fold.L", "Fold.R"): o[n] = {"z": tuple(1 + (v - 1) * (1 - late) for v in (.5, 1, .9))}
+    return o
+def leave(t):
+    # A crouch, gone almost before you have seen it, and a jump with the wings opening.
+    down = ease(t, 0, .26) * (1 - ease(t, .33, .55)); k = ease(t, .30, .95)
+    o = sit(-14 * down, (-.01 * down, 0, -.085 * down)); o["Head"] = {"p": 12 * down}; o["Tail"] = {"p": 30 * down}
+    beat = flap((t * .4 / .1334) % 1); body = mix(o, beat, k)
+    return put_away({**body, **{n: beat[n] for n in beat if n[:4] in ("Wing", "Tip.")}}, 1 - ease(t, .22, .50))
+def arrive(t):
+    # Feet out in front, two hard beats, down (at .4), and the tail says so.
+    beat = flap((min(t, .4) * .5 / .1334) % 1); hit = bump(t, .38, .68); flick = bump(t, .42, .62) + .6 * bump(t, .66, .82)
+    brake = {**beat, "Body": {"p": 20}, "Head": {"p": -16}, "Tail": {"p": -26}, "Leg.L": {"p": 26}, "Leg.R": {"p": 26}}
+    o = sit(-9 * hit, (0, 0, -.11 * hit)); o["Head"] = {"p": 8 * hit}; o["Tail"] = {"p": 30 * flick}
+    body = mix(mix(beat, brake, ease(t, 0, .2)), o, ease(t, .32, .46))
+    return put_away({**body, **{n: beat[n] for n in beat if n[:4] in ("Wing", "Tip.")}}, ease(t, .42, .80))
+for n, sec, fn in (("perch", 7, perch), ("listen", 3, listen), ("note", .55, note), ("last", 1.3, last), ("wrong", 1.3, wrong), ("proud", 2.4, proud), ("hop", .34, hop), ("flap", .1334, flap), ("bound", .4, bound), ("leave", .4, leave), ("arrive", .5, arrive)):
     c.clip(n, sec, fn)
 c.finish(); c.save(BLEND, GLB)
 print("WREN jaw points", int(c.jaw.sum()), "tris", sum(len(pg.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for pg in o.data.polygons))

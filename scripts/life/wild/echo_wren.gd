@@ -22,6 +22,9 @@ const STILL: float = 0.3
 const ARMS_LENGTH: float = 2.0
 ## How much sooner it tries again with you sitting quietly by.
 const KEEN: float = 0.4
+## Its recorded note is an F and its crack lower still: these bring them to the A the bell is in.
+const IN_KEY: float = 1.244
+const CRACK_IN_KEY: float = 1.6
 const NOTE_OPENS: float = 0.05
 
 ## What it knows of, in the order it takes them up.
@@ -148,7 +151,8 @@ func _sing() -> void:
 			return
 		var is_slip: bool = _version == Tune.WRONG and _next == _tune.slips_on
 		var is_last: bool = _version == Tune.WHOLE and _next == _pitches.size() - 1
-		(_crack if is_slip else _note).call_out(NOTE_OPENS, _pitches[_next])
+		(_crack if is_slip else _note).call_out(NOTE_OPENS,
+				_pitches[_next] * (CRACK_IN_KEY if is_slip else IN_KEY))
 		_restart(&"last" if is_last else &"note")
 		_next += 1
 		_time = 0.0

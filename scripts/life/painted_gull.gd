@@ -12,7 +12,7 @@ const FLARE_RANGE: float = 1.1
 const HEAD: StringName = &"DEF-Head"
 ## Something held across its beak, from its head bone.
 const BEAK: Transform3D = Transform3D(Vector3(-0.539, 0.837, 0.1), Vector3(0.773, 0.538, -0.336),
-		Vector3(-0.335, -0.103, -0.937), Vector3(-0.093, 0.094, 0.0))
+		Vector3(-0.335, -0.103, -0.937), Vector3(-0.1116, 0.1044, 0.0102))
 
 var _player: AnimationPlayer
 var _feet: Feet

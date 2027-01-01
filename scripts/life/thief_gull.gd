@@ -10,6 +10,9 @@ const IN_BEAK: Vector3 = Vector3(0.0, 0.335, -0.37)
 ## How big the food is drawn there. It grows to [constant Smell.SHOWN] where it lies.
 const CARRIED: float = 1.1
 
+## How big it shows what it holds.
+var holds_at: float = CARRIED
+
 ## What it will steal, how long it waits first, how shy it is of you, and how
 ## long it carries it about. Empty for a gull that steals nothing.
 var appetite: Appetite = preload("res://data/appetites/gull.tres")
@@ -64,7 +67,7 @@ func hold(food: ItemInstance) -> void:
 	prize = food
 	_carried = 0.0
 	_model = Smell.show_food(prize)
-	_model.scale = Vector3.ONE * CARRIED
+	_model.scale = Vector3.ONE * holds_at
 	if _art != null:
 		_art.carry(_model)
 		return

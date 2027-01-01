@@ -6,12 +6,14 @@ extends ThiefGull
 
 ## It has gone under, at [param at] on the water.
 signal plunged(at: Vector3)
+## It has broken the surface, at [param at].
+signal surfaced(at: Vector3)
 ## It is out again, with whatever it was sent for.
 signal came_up
 ## It has got to where it was making for with its fish.
 signal arrived
 
-enum Errand { NONE, GOING, HANGING, DIVING, UNDER, RISING, FLEEING, CHASING }
+enum Errand { NONE, GOING, HANGING, DIVING, UNDER, LEAPING, RISING, FLEEING, CHASING }
 
 const DIVE: String = "res://assets/third_party/meshy/herring_gull/moves/dive.glb"
 ## How high over the water it hangs, in metres, and for how long, in seconds.
@@ -21,12 +23,19 @@ const HANGS: Vector2 = Vector2(0.9, 1.5)
 const FALLS: float = 17.0
 const FASTEST: float = 15.0
 const UNDER: float = 0.65
-const RISING: float = 1.9
+const RISING: float = 1.3
+## How long it takes to beat its way out of the water, in seconds, from how far under its back
+## is to how far clear, in metres.
+const LEAPS: float = 0.84
+const LEAPS_FROM: float = -0.45
+const LEAPS_TO: float = 1.0
 ## How fast it goes with another after it, and the other behind it.
 const FLEES: float = 7.6
 const CHASES: float = 8.2
 ## How far behind the chaser keeps, in metres.
 const BEHIND: float = 1.5
+## Small enough that it shows its face over the fish.
+const HOLDS_AT: float = 0.8
 
 var errand: Errand = Errand.NONE
 
@@ -44,6 +53,7 @@ func _init() -> void:
 	super()
 	# It takes what it is shown, and never somebody's supper.
 	appetite = null
+	holds_at = HOLDS_AT
 	if _art != null:
 		_art.learn(DIVE)
 
@@ -146,6 +156,8 @@ func _move(delta: float, boat: Vector3, wind: WindModel) -> void:
 		Errand.UNDER:
 			if _for > UNDER:
 				_surface()
+		Errand.LEAPING:
+			_leap(delta)
 		Errand.RISING:
 			_make_for(position + _heading() * 4.0 + Vector3.UP * 3.0, FLY_SPEED * 0.9, 2.2, delta)
 			if _for > RISING:
@@ -198,14 +210,27 @@ func _fall(delta: float) -> void:
 
 func _surface() -> void:
 	var on: Vector3 = _heading()
-	position = _spot + on * 0.7
-	velocity = on * 2.0 + Vector3.UP * 3.4
-	basis = Basis.looking_at(on, Vector3.UP)
+	position = _spot + Vector3.UP * LEAPS_FROM
+	velocity = on * 0.6 + Vector3.UP * 1.5
+	basis = Basis.looking_at((on + Vector3.UP).normalized(), Vector3.UP)
 	visible = true
 	if _catch != null:
 		hold(_catch)
 		_catch = null
-	_begin(Errand.RISING)
+	_begin(Errand.LEAPING)
+	surfaced.emit(_spot)
+
+
+# Out with a heave at each of two strokes, and hanging a little between them.
+func _leap(delta: float) -> void:
+	var along: float = minf(_for / LEAPS, 1.0)
+	var was: float = position.y
+	position.y = _spot.y + lerpf(LEAPS_FROM, LEAPS_TO, along - 0.07 * sin(TAU * 2.0 * along))
+	var on: Vector3 = _heading() * lerpf(0.5, 2.6, along)
+	position += on * delta
+	velocity = on + Vector3.UP * (position.y - was) / maxf(delta, 0.001)
+	if along >= 1.0:
+		_begin(Errand.RISING)
 
 
 # Side to side and up and down, each on its own beat, so the one behind never quite has it.
@@ -239,6 +264,10 @@ func _pose(delta: float, wind: WindModel) -> void:
 		Errand.DIVING:
 			face = Basis.looking_at((velocity + _heading() * 1.5).normalized(), Vector3.UP)
 			quick = 9.0
+		Errand.LEAPING:
+			# Nose up, and levelling as it gets hold of the air.
+			var nose: float = lerpf(0.8, 0.3, smoothstep(0.3, 1.0, _for / LEAPS))
+			face = Basis.looking_at(_heading(), Vector3.UP) * Basis(Vector3.RIGHT, nose)
 		_:
 			if velocity.length() < 0.1:
 				return
@@ -256,6 +285,9 @@ func _pose(delta: float, wind: WindModel) -> void:
 func _show_pose() -> void:
 	if errand == Errand.DIVING:
 		_art.perform(&"Stoop", &"Glide", _unposed, seed_value)
+		_unposed = 0.0
+	elif errand == Errand.LEAPING:
+		_art.perform(&"Emerge", &"Beat", _unposed, seed_value)
 		_unposed = 0.0
 	else:
 		super()

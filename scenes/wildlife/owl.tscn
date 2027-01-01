@@ -15,22 +15,23 @@ round_clips = Array[StringName]([&"perch", &"doze", &"flap", &"glide"])
 is_vertex_painted = true
 turns_head = true
 shade = Color(0.68, 0.86, 0.95, 1)
-tall = 0.34
+tall = 0.48
 cruise = 5.5
 dip = 0.16
 leaves = &"takeoff"
-leaves_after = 0.24
+leaves_after = 0.4
 arrives = &"land"
 arrives_before = 0.6
 spells = Vector2(0.88, 1.5)
 
 [node name="Body" type="Node3D" parent="."]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0)
 script = ExtResource("3_model")
 path = "res://assets/third_party/tripo/scops_owl/owl.glb"
 keep_placement = true
 
 [node name="Toot" type="AudioStreamPlayer3D" parent="."]
-position = Vector3(0, 0.25, 0.08)
+position = Vector3(0, 0.35, 0.11)
 volume_db = -4.0
 script = ExtResource("2_voice")
 recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/scops_1.ogg"])
@@ -40,16 +41,16 @@ pitch_spread = 0.015
 layer = "Owl"
 
 [node name="Chirr" type="AudioStreamPlayer3D" parent="."]
-position = Vector3(0, 0.25, 0.08)
-volume_db = -10.0
+position = Vector3(0, 0.35, 0.11)
+volume_db = 0.0
 script = ExtResource("2_voice")
 recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/owl_chirr_1.ogg", "res://assets/third_party/elevenlabs/island_life/owl_chirr_2.ogg"])
 carries = 12.0
 gaps = Vector2(6, 10)
 
 [node name="Clack" type="AudioStreamPlayer3D" parent="."]
-position = Vector3(0, 0.25, 0.08)
-volume_db = -8.0
+position = Vector3(0, 0.35, 0.11)
+volume_db = 2.0
 script = ExtResource("2_voice")
 recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/owl_clack.ogg"])
 carries = 16.0

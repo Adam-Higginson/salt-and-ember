@@ -20,9 +20,16 @@ volume_db = -10.0
 [node name="Plunge" type="AudioStreamPlayer3D" parent="."]
 unit_size = 9.0
 max_distance = 70.0
-volume_db = -3.0
+volume_db = 3.0
 script = ExtResource("3_sound")
 recording = "res://assets/third_party/elevenlabs/island_life/gull_plunge_1.ogg"
+
+[node name="Wash" type="AudioStreamPlayer3D" parent="."]
+unit_size = 11.0
+max_distance = 70.0
+volume_db = -4.0
+script = ExtResource("3_sound")
+recording = "res://assets/audio/grave/stroke.ogg"
 
 [node name="Squabble" type="AudioStreamPlayer3D" parent="."]
 unit_size = 11.0
@@ -34,7 +41,7 @@ recording = "res://assets/third_party/elevenlabs/island_life/gull_squabble_1.ogg
 [node name="Slap" type="AudioStreamPlayer3D" parent="."]
 unit_size = 7.0
 max_distance = 45.0
-volume_db = -8.0
+volume_db = 0.0
 script = ExtResource("3_sound")
 recording = "res://assets/third_party/elevenlabs/island_life/gull_plunge_1.ogg"
 

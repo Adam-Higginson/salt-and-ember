@@ -1290,7 +1290,7 @@ func _process(delta: float) -> void:
 		_detector.focused = null
 		_detector.clear_busy()
 	else:
-		if not _local_action().is_empty() or _beside_clem() or pool.near_coin() or inside or _at_step() \
+		if not _seat_action().is_empty() or not _local_action().is_empty() or _beside_clem() or pool.near_coin() or inside or _at_step() \
 				or finds.target(player.global_position) >= 0 or not wreck.action().is_empty() \
 				or not lunch.action().is_empty() or finds.at_hammock(player.global_position) \
 				or finds.at_workbench(player.global_position):

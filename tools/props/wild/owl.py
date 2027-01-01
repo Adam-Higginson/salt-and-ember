@@ -81,7 +81,7 @@ def perch(t):
     # Three looks, each quick and then quite still, and never evenly spaced.
     y = 48 * hold(t, .10, .125, .33, .355) - 78 * hold(t, .46, .49, .70, .735) 
     r = 16 * hold(t, .20, .22, .33, .355)
-    return {**FOLDED, **breath(t, 3), **blink(t, .11, .47, .84), **tufts(5 * wave(t, 2)),
+    return {**FOLDED, **breath(t, 3), **blink(t, .11, .29, .47, .62, .84), **tufts(5 * wave(t, 2)),
             "Head": {"y": y, "r": r, "p": 2 * wave(t, 3, .1)}, "Tail": {"p": -4 * bump(t, .5, .6)}}
 def bob(t):
     # Finding the distance: down and across and up, with the eyes never leaving you.
@@ -91,11 +91,11 @@ def bob(t):
             "Leg.L": {"p": 13 * a, "m": (0, -x, .035 * a)}, "Leg.R": {"p": 13 * a, "m": (0, -x, .035 * a)}}
 def call(t):
     # One note: fills, leans into it, and listens for the answer afterwards.
-    fill = ease(t, .05, .22) * (1 - ease(t, .24, .46)); push = bump(t, .20, .46)
+    fill = ease(t, .05, .22) * (1 - ease(t, .24, .46)); push = ease(t, .20, .28) * (1 - ease(t, .34, .48))
     return {**FOLDED, **lids(.45 * hold(t, .1, .2, .42, .5)), **tufts(-8 * push + 8 * hold(t, .55, .62, .9, 1)),
-            "Throat": {"z": 1 + .55 * push + .2 * fill, "m": (.030 * push, 0, 0)}, "Body": {"p": 3 * fill - 9 * push, "z": (1 + .03 * fill, 1 + .04 * fill, 1)},
-            "Head": {"p": -4 * fill + 3 * push, "m": (.012 * push, 0, -.012 * push), "y": 24 * hold(t, .58, .62, .90, 1), "r": 12 * hold(t, .58, .64, .90, 1)},
-            "Tail": {"p": 8 * push}, "Leg.L": {"p": 9 * push - 3 * fill}, "Leg.R": {"p": 9 * push - 3 * fill}}
+            "Throat": {"z": 1 + .5 * push + .25 * fill, "m": (.022 * push, 0, 0)}, "Body": {"p": 4 * fill - 18 * push, "z": (1 + .03 * fill, 1 + .04 * fill, 1)},
+            "Head": {"p": -5 * fill + 9 * push, "m": (.012 * push, 0, -.012 * push), "y": 24 * hold(t, .58, .62, .90, 1), "r": 12 * hold(t, .58, .64, .90, 1)},
+            "Tail": {"p": 20 * push}, "Leg.L": {"p": 18 * push - 4 * fill}, "Leg.R": {"p": 18 * push - 4 * fill}}
 def doze(t):
     return {**FOLDED, **breath(t, 1), **lids(1 - .35 * bump(t, .55, .7)), **tufts(-14), "Head": {"p": -9 - 2 * wave(t), "m": (0, 0, -.03)}}
 def air(pitch, lift, lag, sweep=0, reach=1., feet=0., twist=0.):
@@ -105,11 +105,26 @@ def air(pitch, lift, lag, sweep=0, reach=1., feet=0., twist=0.):
         o["Tip." + k] = {"r": -m * lag, "y": m * sweep * .8}
         o["Leg." + k] = {"p": -65 * (1 - feet) + 55 * feet, "m": (0, 0, .05 * (1 - feet))}
     return o
+def stow(o, k):
+    """Shuts the open wings by turning them: down, back and in along the flank. Only once they cover
+    the painted folded ones (the last tenth of k) do the two change places."""
+    shut = {}
+    for n, m in (("L", 1), ("R", -1)):
+        shut["Wing." + n] = {"r": m * 76, "p": -56, "z": .62}; shut["Tip." + n] = {"r": m * 4, "y": m * 38}
+        shut["Fold." + n] = {}
+    part = {n: o.get(n, {}) for n in shut}
+    o = {**o, **blend(part, shut, ease(k, 0, .88))}
+    if k > .88:
+        for n in ("Wing.L", "Wing.R"): o[n]["z"] = (max(.01, .62 * (1 - ease(k, .88, 1))),) * 3
+    return o
+def sink(d, lean=0.):
+    """Down on its legs by d, its feet staying where they are."""
+    return {"Body": {"p": lean, "m": (0, 0, -d)}, "Head": {"p": -lean * .9}, "Leg.L": {"p": -lean, "m": (0, 0, d)}, "Leg.R": {"p": -lean, "m": (0, 0, d)}}
 def flap(t):
     o = air(50, 14 + 44 * wave(t, 1, .25), 6 + 24 * wave(t, 1, .03), 6 - 6 * wave(t), twist=12 * wave(t))
     o["Body"]["m"] = (0, 0, -.035 * wave(t, 1, .25)); return o
 def glide(t): 
-    o = air(56, 20 + 2 * wave(t), 6 + 3 * wave(t, 1, -.1), twist=15); o["Body"]["r"] = 2 * wave(t, 1, .2); return o
+    o = air(56, 27 + 2 * wave(t), -10 + 3 * wave(t, 1, -.1), twist=-28); o["Body"]["r"] = 7 * wave(t, 1, .2); return o
 def blend(a, b, k):
     o = {}
     for n in set(a) | set(b):
@@ -120,22 +135,25 @@ def blend(a, b, k):
             v = p0 * (1 - k) + p1 * k; o[n][q] = tuple(v) if q in "zm" else v
     return o
 def takeoff(t):
-    # Crouch, lean past the balance, and only then the wings: it falls into the flight.
-    crouch = bump(t, 0, .42); still = {**perch(0), "Body": {"p": -24 * crouch, "m": (.02 * crouch, 0, -.05 * crouch)}, "Head": {"p": 22 * crouch},
-        "Leg.L": {"p": 24 * crouch, "m": (0, 0, .05 * crouch)}, "Leg.R": {"p": 24 * crouch, "m": (0, 0, .05 * crouch)}}
-    k = ease(t, .28, .8); o = blend(still, flap(.0 if t < .45 else (t - .45) / .55), k)
-    r = ease(t, .26, .48)
-    for n in ("Wing.L", "Wing.R"): o[n]["z"] = (max(.01, r),) * 3
-    return o
+    # Down into its legs and held there, and it opens up before it goes: its feet leave at the half,
+    # with the wings at the top of the first stroke.
+    down = ease(t, 0, .2) * (1 - ease(t, .38, .52))
+    still = {**perch(0), **sink(.13 * down, -20 * down), "Tail": {"p": 26 * down}}
+    o = blend(still, flap(0 if t < .5 else (t - .5) / .5), ease(t, .36, .56))
+    up = flap(0)
+    for n in ("Wing.L", "Wing.R", "Tip.L", "Tip.R"): o[n] = (up if t < .5 else flap((t - .5) / .5))[n]
+    return stow(o, 1 - ease(t, .24, .48))
 def land(t):
-    # Wings up and back as a brake, feet first, then the weight comes down through the legs.
-    brake = air(-12, 46 - 26 * wave(t, 2, .2) * (1 - t), 20, -14, feet=1, twist=-34)
-    k = ease(t, 0, .3); o = blend(flap(0), brake, k); sit = bump(t, .58, .9)
-    still = {**perch(0), "Body": {"p": -10 * sit, "m": (0, 0, -.045 * sit)}, "Head": {"p": 10 * sit}, "Leg.L": {"p": 10 * sit, "m": (0, 0, .045 * sit)}, "Leg.R": {"p": 10 * sit, "m": (0, 0, .045 * sit)}}
-    o = blend(o, still, ease(t, .5, .78)); r = 1 - ease(t, .56, .80)
-    for n in ("Wing.L", "Wing.R"): o[n]["z"] = (max(.01, r),) * 3
-    return o
-for n, sec, fn in (("perch", 9, perch), ("bob", 1.5, bob), ("call", 2.4, call), ("doze", 5, doze), ("flap", .44, flap), ("glide", 2.6, glide), ("takeoff", .7, takeoff), ("land", .9, land)):
+    # Wings up and back as a brake, one whole beat against the air, feet down (at .55), the weight
+    # coming through the legs, and only then are the wings put away.
+    beat = math.cos(TAU * min(1, max(0, (t - .14) / .40)))
+    brake = air(-14, 24 + 40 * beat, 12 + 22 * math.cos(TAU * min(1, max(0, (t - .19) / .40))), -14 + 10 * beat, feet=1, twist=-30)
+    o = blend(flap(0), brake, ease(t, 0, .16)); hit = bump(t, .52, .84)
+    still = {**perch(0), **sink(.12 * hit, -14 * hit), "Tail": {"p": -18 * hit}, **lids(.5 * hit)}
+    wings = {n: o[n] for n in ("Wing.L", "Wing.R", "Tip.L", "Tip.R")}
+    o = {**blend(o, still, ease(t, .46, .60)), **wings}
+    return stow(o, ease(t, .58, .86))
+for n, sec, fn in (("perch", 9, perch), ("bob", 1.5, bob), ("call", 2.4, call), ("doze", 5, doze), ("flap", .44, flap), ("glide", 2.6, glide), ("takeoff", .8, takeoff), ("land", 1.1, land)):
     c.clip(n, sec, fn)
 c.finish()
 c.save(BLEND, GLB)

@@ -16,6 +16,9 @@ const CLEARS: float = 1.8
 ## How it slows for a perch: its speed for each metre left, and as its feet touch.
 const BRAKES: float = 3.0
 const TOUCHES: float = 1.6
+## It comes down on to a perch, from this far above and behind it, in metres.
+const COMES_DOWN: float = 0.14
+const COMES_FROM: float = 0.4
 ## With you nearer than this it flies all the way, even off screen: you may turn to follow it.
 const FOLLOWS: float = 30.0
 ## How high somebody's eyes are, in metres: above their hair, so they don't block themselves.
@@ -84,6 +87,8 @@ func fly_to(to: int) -> void:
 			point.y = maxf(point.y, GroundSnap.height_or_sea(ground, point.x, point.z) + CLEARS
 					* minf(1.0, minf(along, 1.0 - along) * 4.0))
 		through.append(point)
+	through.append(goal - (goal - from).slide(Vector3.UP).normalized() * COMES_FROM
+			+ Vector3.UP * COMES_DOWN)
 	through.append(goal)
 	_route = smooth(through)
 	on = to
@@ -191,8 +196,10 @@ func _travel(delta: float) -> void:
 	_aloft += delta
 	if _aloft < leaves_after:
 		_play(leaves, 0.06)
-		_face(perches[on].origin - global_position, delta, 9.0)
+		# Its head goes first. It can't turn with its feet still holding on.
+		look_at_this(perches[on].origin)
 		return
+	look_at_this(Vector3.ZERO, false)
 	var left: float = _route.get_baked_length() - _gone
 	# It gathers way, and brakes over the last of it.
 	_pace = move_toward(_pace, minf(cruise, maxf(left * BRAKES, TOUCHES)), cruise * 2.2 * delta)
@@ -205,7 +212,7 @@ func _travel(delta: float) -> void:
 	var way: Vector3 = _route.sample_baked(_gone + 0.25) - at
 	global_position = at
 	var nearly: bool = left < cruise * 0.5
-	_face(-perches[on].basis.z if nearly else way, delta, 8.0)
+	_face(-perches[on].basis.z if nearly else way, delta, 12.0)
 	if arrives != &"" and _until_down(left) <= arrives_before:
 		# Once: it can be over a moment before its feet are down.
 		if _clips != null and _clips.assigned_animation != arrives:

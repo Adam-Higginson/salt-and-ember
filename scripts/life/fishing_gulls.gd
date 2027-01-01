@@ -27,7 +27,7 @@ const SPREAD: float = 44.0
 const WITHIN_REACH: float = 25.0
 ## How often it flops where it lies, in seconds.
 const FLOPS_EVERY: float = 1.5
-const SLAP_DB: float = -8.0
+const SLAP_DB: float = 0.0
 
 ## What they catch.
 @export var fish: Item = preload("res://data/items/herring.tres")
@@ -63,6 +63,7 @@ var _you: Vector3 = Vector3.INF
 @onready var _waters: Array[Node] = $Waters.get_children()
 @onready var _landings: Array[Node] = $Landings.get_children()
 @onready var _plunge: OptionalSound3D = $Plunge
+@onready var _wash: OptionalSound3D = $Wash
 @onready var _squabble: OptionalSound3D = $Squabble
 @onready var _slap: OptionalSound3D = $Slap
 
@@ -73,6 +74,7 @@ func _ready() -> void:
 	for gull: Gull in _flock:
 		var bird: FishingGull = gull as FishingGull
 		bird.plunged.connect(_on_plunged.bind(bird))
+		bird.surfaced.connect(_on_surfaced)
 		bird.came_up.connect(_on_came_up.bind(bird))
 		bird.arrived.connect(_on_arrived.bind(bird))
 
@@ -92,6 +94,11 @@ func _process(since: float) -> void:
 		return
 	var delta: float = _unlived
 	_unlived = 0.0
+	# Nobody calls who isn't there, nor into a place that has gone quiet.
+	if not is_about or Hush.at(get_tree(), _call.global_position) > 0.5:
+		_call_in = maxf(_call_in, 2.0)
+	if not is_about and _call.playing:
+		_call.stop()
 	super(delta)
 	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
 	if player != null and is_visible_in_tree():
@@ -173,13 +180,24 @@ func _nearest_idle(at: Vector3) -> FishingGull:
 func _on_plunged(at: Vector3, _bird: FishingGull) -> void:
 	var sea: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
 	# The sea throws up drops of its own, finer than these.
-	WaterSplash.make(self, at, 0.6, sea == null or _plunge.stream == null, _plunge.stream == null)
+	WaterSplash.make(self, at, 0.6, sea == null, false)
 	if sea != null:
 		sea.splash(at, SeaSplashes.Shape.CROWN, Vector2.UP, 0.8, 0.8)
 	_plunge.global_position = at
 	_plunge.pitch_scale = _random.randf_range(0.94, 1.07)
 	_plunge.play()
+	# The crack of it going in, and the weight of water after.
+	_wash.global_position = at
+	_wash.pitch_scale = _plunge.pitch_scale
+	_wash.play()
 	dived.emit(at)
+
+
+func _on_surfaced(at: Vector3) -> void:
+	WaterSplash.make(self, at, 0.4, false)
+	var sea: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
+	if sea != null:
+		sea.splash(at, SeaSplashes.Shape.CROWN, Vector2.UP, 0.4, 0.5)
 
 
 func _on_came_up(bird: FishingGull) -> void:
@@ -192,6 +210,7 @@ func _on_came_up(bird: FishingGull) -> void:
 		return
 	_chaser.chase(bird)
 	_squabble.reparent(_chaser, false)
+	_squabble.pitch_scale = _random.randf_range(0.94, 1.06)
 	_squabble.play()
 	var roll: float = _random.randf()
 	_ending = Ending.STOLEN if roll < 0.4 else (Ending.SEA if roll < 0.75 else Ending.KEPT)
@@ -239,9 +258,11 @@ func _let_fall(bird: FishingGull, to: Vector3) -> void:
 	if _falling_fish == null:
 		return
 	_falling = Smell.show_food(_falling_fish)
-	_falling.scale = Vector3.ONE * ThiefGull.CARRIED
+	_falling.scale = Vector3.ONE * FishingGull.HOLDS_AT
 	add_child(_falling)
 	_falling.global_position = bird.global_position
+	# Its silver side to you as it turns over.
+	_falling.rotation.y = atan2(_you.x - bird.position.x, _you.z - bird.position.z)
 	_falling_to = to
 	var seconds: float = sqrt(2.0 * maxf(bird.position.y - to.y, 0.2) / GRAVITY)
 	_falling_speed = (to - bird.global_position) * Vector3(1, 0, 1) / seconds
@@ -252,7 +273,7 @@ func _drop_on(delta: float) -> void:
 		return
 	_falling_speed.y -= GRAVITY * delta
 	_falling.global_position += _falling_speed * delta
-	_falling.rotate_object_local(Vector3.RIGHT, 7.0 * delta)
+	_falling.rotate_object_local(Vector3.BACK, 7.0 * delta)
 	_falling.scale = _falling.scale.move_toward(Vector3.ONE * Smell.SHOWN, 1.6 * delta)
 	if _falling.global_position.y > _falling_to.y:
 		return

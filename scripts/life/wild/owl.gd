@@ -55,6 +55,8 @@ var _shine: StandardMaterial3D = null
 func _ready() -> void:
 	super()
 	add_to_group(GROUP)
+	if _gaze != null:
+		_gaze.cocks = 14.0
 	_light_eyes()
 
 

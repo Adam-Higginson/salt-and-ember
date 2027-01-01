@@ -13,7 +13,8 @@ extends Node3D
 ##
 ## With [member looks_freely] there is no framing and no music: you keep the camera, and get up
 ## by walking off or with Interact, jump or back. That is a seat for listening, and the [Hush] of the place knows you're in it.
-## Its scene needs no View or Music.
+## Its scene needs no View or Music. Somewhere that offers its own prompts, as First Voyage does,
+## asks [method at] for the seat to offer, shows what it [method says] and passes on the [method press].
 ##
 ## Anything in the group [constant HIDDEN_GROUP] (the HUD, the help text) is
 ## hidden while you sit, and shown again after.
@@ -21,6 +22,10 @@ extends Node3D
 ## The group of screen furniture (a CanvasItem or CanvasLayer) hidden while
 ## you sit.
 const HIDDEN_GROUP: StringName = &"hides_while_sitting"
+## Every seat that keeps the camera free.
+const SEATS: StringName = &"listening_seats"
+## Nearer than this to one of those, sitting comes before whatever else is in reach, in metres.
+const AT_HAND: float = 1.2
 
 ## Emitted when you've sat down.
 signal sat
@@ -50,6 +55,8 @@ var _player: Player3D = null
 ## The stick has been let go of since you sat down, so that walking up to it isn't walking off.
 var _let_go: bool = false
 var _sitting: bool = false
+# What Player3D.take_controls gave, to tell whether something else has had them since.
+var _controls: int = -1
 var _since: float = 0.0
 var _rest: Transform3D
 var _rest_fov: float = 50.0
@@ -72,12 +79,18 @@ func _ready() -> void:
 		_rest_fov = _view.fov
 	set_process_unhandled_input(false)
 	set_process(false)
+	if looks_freely:
+		add_to_group(SEATS)
 	_loop_music()
 
 
 func _process(delta: float) -> void:
 	_since += delta
 	if not looks_freely:
+		return
+	if not _player.holds_controls(_controls):
+		# A scene or somebody talking has them now: just stop sitting.
+		stand_up()
 		return
 	var push: float = Input.get_vector("move_left", "move_right", "move_up", "move_down").length()
 	_let_go = _let_go or push < 0.2
@@ -127,6 +140,37 @@ func prompt() -> String:
 	return "" if _sitting or _is_closed() else prompt_text
 
 
+## The seat [param player] is in, or else the nearest one at hand to sit in, or null.
+static func at(player: Player3D) -> Sit:
+	var nearest: Sit = null
+	for node: Node in player.get_tree().get_nodes_in_group(SEATS):
+		var seat: Sit = node as Sit
+		if seat.is_sitting():
+			return seat
+		if not player.controls_enabled or not player.is_on_floor() or seat.prompt().is_empty():
+			continue
+		var away: float = player.global_position.distance_to(seat._seat.global_position)
+		if away < AT_HAND and (nearest == null
+				or away < player.global_position.distance_to(nearest._seat.global_position)):
+			nearest = seat
+	return nearest
+
+
+## What Interact does here now: sits you down or, for a little while after that, gets you up.
+func says() -> String:
+	if _sitting:
+		return "Get up" if _since < TELLS else ""
+	return prompt()
+
+
+## Interact, for somewhere that offers its own prompts.
+func press(player: Player3D) -> void:
+	if not _sitting:
+		use(player)
+	elif _since >= settle_seconds:
+		stand_up()
+
+
 ## Whether you're sitting here.
 func is_sitting() -> bool:
 	return _sitting
@@ -142,7 +186,10 @@ func use(player: Player3D) -> void:
 	_since = 0.0
 	set_process(true)
 	set_process_unhandled_input(true)
-	player.controls_enabled = false
+	if looks_freely:
+		_controls = player.take_controls()
+	else:
+		player.controls_enabled = false
 	player.global_position = _seat.global_position
 	player.velocity = Vector3.ZERO
 	player.rotation.y = _seat.global_rotation.y
@@ -168,7 +215,7 @@ func stand_up() -> void:
 	if looks_freely:
 		_say("")
 		_settle_down(false)
-		_player.controls_enabled = true
+		_player.give_back_controls(_controls)
 		stood.emit()
 		return
 	_fade_music(-60.0, true)

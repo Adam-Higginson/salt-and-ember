@@ -126,3 +126,16 @@ func test_walking_up_to_a_listening_seat_does_not_walk_you_off_it() -> void:
 	seat._process(0.1)
 	Input.action_release("move_up")
 	assert_bool(seat.is_sitting()).is_false()
+
+
+func test_a_scene_that_takes_over_while_you_listen_keeps_the_controls() -> void:
+	var seat: Sit = (load("res://scenes/wildlife/listening_seat.tscn") as PackedScene).instantiate()
+	_player.get_parent().add_child(seat)
+	seat.use(_player)
+	# Whatever took over holds them off.
+	_player.controls_enabled = false
+
+	seat._process(0.1)
+
+	assert_bool(seat.is_sitting()).is_false()
+	assert_bool(_player.controls_enabled).is_false()

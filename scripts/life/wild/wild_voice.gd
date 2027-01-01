@@ -49,6 +49,8 @@ func _ready() -> void:
 	_loud = volume_db
 	unit_size = maxf(carries * 0.25, 1.0)
 	max_distance = carries * 1.5
+	# The usual muffling with distance would take the top off a small bird, which is all top.
+	attenuation_filter_db = 0.0
 	_wait = _random.randf_range(0.0, gaps.y)
 	set_physics_process(false)
 
