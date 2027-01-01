@@ -67,8 +67,8 @@ func build() -> void:
 	vaulted("to_crossing", Vector3.RIGHT, 3, 1, 1)
 	vaulted("pier_way", Vector3.RIGHT, 4, 2, 0, false)
 	vaulted("culvert", Vector3.RIGHT, 5, 1, 0, false)
-	rubble(Vector3(20.3, -1.0, 82.75), 1.5, 0.2)
-	rubble(Vector3(14.9, -1.0, 85.3), 1.3, PI + 0.3)
+	heap(Vector3(20.3, -1.0, 82.75), 1.4, 0.2)
+	heap(Vector3(14.9, -1.0, 85.3), 1.2, 2.3)
 	# The hall is round and these ways are square, so stone fills the wedges between.
 	block(Vector3(18.0, 8.2, 91.5), Vector3(1.8, 6, 1.3), STONE, Basis.IDENTITY, true)
 	block(Vector3(17.9, 5.75, 88.7), Vector3(2.0, 0.47, 5), STONE, Basis.IDENTITY, true)

@@ -57,6 +57,7 @@ func build() -> void:
 				0.5 * side, Vector2(0.08, side * 0.14))
 	mouth.boulder(here * Vector3(-14.7, 10.6, 30.9), Vector3(0.8, 0.7, 0.7), 0.5, Vector2(0.2, 0.1))
 	mouth.boulder(here * Vector3(-9.2, 10.5, 30.8), Vector3(0.6, 0.45, 0.6), 1.9, Vector2(0.1, -0.2))
+	mouth.dim = 0.62
 	hew(mouth, 0.85, 0.9)
 	ferns([Vector4(-14.7, 10.4, 31.5, 1.5), Vector4(-14.2, 10.4, 32.3, 0.8), Vector4(-14.8, 10.4, 33.0, 0.5),
 			Vector4(-9.3, 10.4, 34.6, 1.3), Vector4(-9.5, 10.4, 35.5, 0.6)])
@@ -152,8 +153,8 @@ func _kerb(rock: Cave) -> void:
 		fallen(Vector3(stone.x, 6.0 + stone.z * 0.16, stone.y), stone.z * 0.8, stone.w)
 		barrier(Vector3(stone.x, 6.2, stone.y), Vector3(1.5, 0.9, 1.4) * stone.z)
 	# What broke smaller lies between them, against the wall.
-	rubble(Vector3(2.5, 6, 47.7), 2.6, -PI / 2 + 0.2)
-	rubble(Vector3(-7.2, 6, 39.7), 2.0, PI / 2 - 0.3)
+	heap(Vector3(2.5, 6, 47.7), 2.4, 1.2)
+	heap(Vector3(-7.2, 6, 39.7), 1.9, 4.0)
 
 
 # One length of it, [param tall] from its foot, with a coping stone if it still has one.
@@ -242,9 +243,11 @@ func _light() -> void:
 	sun.spot_angle = 24.0
 	sun.light_volumetric_fog_energy = 2.5
 	sun.shadow_enabled = true
-	lamp(Vector3(-12, 12.0, 31.6), Color("bfe9f2"), 9, 1.2)
+	lamp(Vector3(-12, 12.0, 31.6), Color("bfe9f2"), 9, 0.8)
 	# Thrown back up off the water, under the brow.
-	lamp(Vector3(-12, 11.3, 33.0), Color("8fc4d6"), 4.5, 1.5)
+	lamp(Vector3(-12, 11.3, 33.0), Color("8fc4d6"), 4.5, 0.8)
+	# The evening through it, on the floor and the near rocks.
+	lamp(Vector3(-12, 11.5, 34.6), Color("ffbe82"), 5.5, 1.5)
 	lamp(Vector3(-4, 10.0, 43), Color("4f74b8"), 16, 2.2)
 	# On the jambs, clear of the shutter as it goes up.
 	for side: float in [-1.0, 1.0]:

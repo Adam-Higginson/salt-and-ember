@@ -168,7 +168,7 @@ func vaulted(key: String, along: Vector3, ribs: int, old: int = -1, shrine: int 
 			if not fit(MODEL_WALL, into * (middle + Vector3.UP * tall * 0.5), deep, turn):
 				block(into * (middle + Vector3.UP * tall * 0.5), deep, STONE, turn)
 			if (i + int(side)) % 2 == 0:
-				moss(into * (middle + Vector3(-side * 0.22, tall, 0)), bay * 0.6, 0.9, turn)
+				root_down(into * (middle + Vector3(-side * 0.25, tall + 0.3, 0)), tall, turn)
 		_barrel(into, wide, high, bay, bay * (i + 0.5) - long + 0.35)
 	# Flags in two courses, never quite level, their joints out of step.
 	var rows: int = maxi(2, roundi(long * 2.0 / 1.7))
@@ -256,7 +256,7 @@ func courses(a: Vector3, b: Vector3, high: float, gaps: Array[Vector3] = [], rea
 		var fallen: bool = luck < -0.72
 		if fallen:
 			tall *= 0.5
-			rubble(foot + face * 0.75, 1.5, atan2(face.x, face.z) + 0.3 * luck)
+			heap(foot + face * 0.8, 1.5, foot.x + foot.z)
 		# Turned over every so often, so that nobody sees the same stones twice running.
 		var lies: Basis = axes * Basis(Vector3.BACK, PI * ((i + first) % 2))
 		var size: Vector3 = Vector3(long + 0.06, tall, 0.5)
@@ -264,7 +264,7 @@ func courses(a: Vector3, b: Vector3, high: float, gaps: Array[Vector3] = [], rea
 			block(foot + Vector3.UP * tall * 0.5, size, STONE, axes)
 		barrier(foot + Vector3.UP * high * 0.5, Vector3(long, high, 0.5), axes)
 		if luck > 0.1:
-			moss(foot + face * 0.26 + Vector3.UP * (tall + 0.05), long * 0.7, 1.1, axes)
+			root_down(foot + face * 0.3 + Vector3.UP * (tall + 0.15), tall * 0.9, axes)
 		elif not fallen:
 			_old_iron(foot + face * 0.27 + Vector3.UP * minf(1.9, tall * 0.6), face)
 		if (i + first) % 2 == 0 and not fallen:
@@ -283,6 +283,10 @@ func pillar(at: Vector3, high: float, wide: float, axes: Basis, deep: float = 0.
 		# Each a little out of true with the one below.
 		var lies: Basis = axes * Basis(Vector3.UP, 0.05 * sin(i * 2.6 + at.x))
 		var broad: float = wide * (1.0 + 0.05 * sin(i * 3.7 + at.z))
+		# A stone's thin edge is drawn out into streaks, so each side has a worn face of its own.
+		for side: float in [-1.0, 1.0]:
+			_air_dry(fit(MODEL_SLAB, middle + lies.x * side * (broad * 0.5 - 0.03), Vector3(deep + 0.02, 0.1, tall - 0.03),
+					lies * Basis(Vector3.UP, side * PI / 2) * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, PI * (i % 2))))
 		if wide > 1.2 and ResourceLoader.exists(MODEL_SLAB):
 			# Two stones to a course in a broad one, the joint never over the last.
 			var cut: float = 0.42 if i % 2 == 0 else 0.58
@@ -328,9 +332,12 @@ func paving(a: Vector3, b: Vector3) -> void:
 func sunken(stones: Array[Vector4]) -> void:
 	for stone: Vector4 in stones:
 		var size: Vector3 = Vector3(1.25 + 0.3 * sin(stone.x * 3.7), 0.2, 0.95 + 0.2 * sin(stone.z * 2.9))
-		var lies: Basis = Basis(Vector3.UP, stone.w) * Basis(Vector3.BACK, 0.05 * sin(stone.x * 5.1 + stone.z)) \
+		# Every third one has broken, and the sand has the other half.
+		if absf(sin(stone.x * 7.7 + stone.z)) > 0.75:
+			size.x *= 0.52
+		var lies: Basis = Basis(Vector3.UP, stone.w) * Basis(Vector3.BACK, 0.065 * sin(stone.x * 5.1 + stone.z)) \
 				* Basis(Vector3.RIGHT, 0.04 * sin(stone.z * 4.3))
-		_air_dry(fit(MODEL_SLAB, inside(Vector3(stone.x, stone.y - 0.075, stone.z)), size, basis.inverse() * lies))
+		_air_dry(fit(MODEL_SLAB, inside(Vector3(stone.x, stone.y - 0.092, stone.z)), size, basis.inverse() * lies))
 
 
 # Something was fixed here once. The stub that is left has wept rust down the stone. There is
@@ -401,6 +408,32 @@ func puddle(at: Vector3, half: Vector2, lands: Vector2, splash: float) -> void:
 
 ## Fallen stone against a wall, in this space's own metres.
 func rubble(at: Vector3, wide: float, turn: float) -> void:
+	_carved(at, wide, turn)
+
+
+## What fell out of a wall, stone by stone: no two heaps alike.
+func heap(at: Vector3, wide: float, luck: float) -> void:
+	for i: int in 7:
+		var way: float = luck + i * 2.4
+		var out: float = wide * 0.34 * sqrt(i / 6.0)
+		var big: float = wide * (0.3 - 0.028 * i) * (1.0 + 0.2 * sin(luck * 3.0 + i * 1.9))
+		var up: float = big * 0.3 + (wide * 0.13 if i == 1 else 0.0)
+		fallen(at + Vector3(cos(way) * out, up, sin(way) * out), big, way * 1.7)
+
+
+## A thick root that has come over the top of a wall at [param at] and found its way down it.
+func root_down(at: Vector3, drop: float, axes: Basis) -> void:
+	var lean: float = 0.1 * sin(at.x * 2.3 + at.z)
+	var root: Node3D = fit(MODEL_ROOT, at + Vector3.DOWN * drop * 0.5, Vector3(drop, minf(drop * 0.4, 1.1), 0.42),
+			axes * Basis(Vector3.BACK, PI / 2 + lean))
+	if root:
+		_clears_the_lens(root)
+	else:
+		moss(at, 0.9, drop, axes)
+
+
+# The old carved stones. There are only two heaps of these, or they look like a stamp.
+func _carved(at: Vector3, wide: float, turn: float) -> void:
 	fit(MODEL_RUBBLE, at + Vector3.UP * wide * 0.21, Vector3(wide, wide * 0.46, wide * 0.85),
 			Basis(Vector3.UP, turn))
 
@@ -732,7 +765,13 @@ func lever(at: Vector3, axes: Basis = Basis.IDENTITY, metal: Color = GOLD) -> No
 	var foot: Vector3 = at + Vector3.UP * HandsOn.PIVOT * 0.5
 	# Slimmer to walk into than to look at, so there is room to stand over it.
 	barrier(foot, Vector3(0.5, HandsOn.PIVOT, 0.2), axes)
-	block(foot + Vector3.DOWN * 0.05, Vector3(0.5, HandsOn.PIVOT - 0.1, 0.23), END, axes)
+	block(foot + Vector3.DOWN * 0.05, Vector3(0.44, HandsOn.PIVOT - 0.1, 0.2), OAK, axes)
+	for side: float in [-1.0, 1.0]:
+		block(foot + axes.x * side * 0.21 + Vector3.DOWN * 0.04, Vector3(0.07, HandsOn.PIVOT - 0.08, 0.25), IRON, axes)
+	for up: float in [-0.3, 0.32]:
+		block(foot + Vector3.UP * HandsOn.PIVOT * up, Vector3(0.52, 0.07, 0.26), IRON, axes)
+		for side: float in [-1.0, 1.0]:
+			drum(foot + axes * Vector3(side * 0.13, HandsOn.PIVOT * up, 0.135), 0.022, 0.03, metal, axes.z)
 	block(at + Vector3.UP * 0.06, Vector3(0.64, 0.12, 0.3), IRON, axes)
 	var stand: Node3D = Node3D.new()
 	stand.transform = Transform3D(axes, at + Vector3.UP * HandsOn.PIVOT)
@@ -740,6 +779,12 @@ func lever(at: Vector3, axes: Basis = Basis.IDENTITY, metal: Color = GOLD) -> No
 	for side: float in [-1.0, 1.0]:
 		chunk(stand, Vector3(side * 0.085, -0.03, 0), Vector3(0.05, 0.2, 0.2), IRON)
 	drum(Vector3.ZERO, 0.035, 0.27, metal, Vector3.RIGHT, stand)
+	# The toothed quarter it swings over.
+	for i: int in 9:
+		var turn: Basis = Basis(Vector3.RIGHT, (i - 4) * 0.21)
+		var tooth: MeshInstance3D = chunk(stand, turn * Vector3(-0.085, 0.19, 0),
+				Vector3(0.04, 0.05 if i % 2 else 0.075, 0.045), IRON)
+		tooth.basis = turn * tooth.basis
 	var handle: Node3D = Node3D.new()
 	handle.rotation.x = -HandsOn.SWING
 	stand.add_child(handle)

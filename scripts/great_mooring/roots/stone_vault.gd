@@ -119,6 +119,21 @@ func _grooves() -> void:
 	for bed: Rect2 in beds:
 		var middle: Vector2 = bed.get_center()
 		block(Vector3(middle.x, 0.012, middle.y), Vector3(bed.size.x, 0.024, bed.size.y), WORN)
+		# Two iron runners let into it, bitten short in places, with grit ground off the stone.
+		var lies: bool = bed.size.x > bed.size.y
+		var long: float = maxf(bed.size.x, bed.size.y)
+		var half_wide: float = minf(bed.size.x, bed.size.y) * 0.5
+		var turn: Basis = Basis.IDENTITY if lies else Basis(Vector3.UP, PI / 2)
+		var lengths: int = maxi(2, roundi(long / 0.9))
+		for i: int in lengths:
+			var along: float = (i + 0.5) / lengths * long - long * 0.5
+			for side: float in [-1.0, 1.0]:
+				if sin(i * 5.3 + side * 2.0 + middle.x) < -0.8:
+					continue
+				block(Vector3(middle.x, 0.024, middle.y) + turn * Vector3(along, 0, side * half_wide * 0.55),
+						Vector3(long / lengths - 0.03, 0.03, 0.12), Color("2e2723"), turn)
+			block(Vector3(middle.x, 0.026, middle.y) + turn * Vector3(along + 0.2 * sin(i * 3.1), 0, half_wide * 0.3 * sin(i * 2.3)),
+					Vector3(0.7, 0.008, 0.035), DARK, turn * Basis(Vector3.UP, 0.12 * sin(i * 4.7)))
 	for bed: Rect2 in beds:
 		var corners: Array[Vector2] = [bed.position, bed.position + Vector2(bed.size.x, 0), bed.end,
 				bed.position + Vector2(0, bed.size.y)]

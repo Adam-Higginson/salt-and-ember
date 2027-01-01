@@ -135,6 +135,12 @@ void fragment() {
 			vec2 block_m = abs(upward) > 0.8 ? vec2(1.5, 1.03) : vec2(1.05, 0.57);
 			vec2 count = max(vec2(1.0), round(extent * 2.0 / block_m));
 			vec2 grid = (face / extent + 1.0) * 0.5 * count;
+			if (abs(upward) > 0.8 && count.x > 2.0) {
+				// Long flags and short ones, row by row.
+				float row = pick(vec2(floor(grid.y), seed * 7.0));
+				count.x = max(2.0, round(count.x * mix(0.62, 1.5, row)));
+				grid.x = (face.x / extent.x + 1.0) * 0.5 * count.x;
+			}
 			grid += (vec2(stroke, fleck) - 0.5) * 0.048;
 			if (count.x > 1.0) {
 				grid.x += mod(floor(grid.y), 2.0) * 0.5;
@@ -156,16 +162,25 @@ void fragment() {
 		paint *= mix(0.71, 1.21, course) * mix(0.79, 1.17, flake);
 		paint *= 1.0 + (fleck - 0.5) * 0.18 + (stroke - 0.5) * 0.31 + (wash - 0.5) * 0.48;
 		float salt = dab(at * vec2(1.3, 0.21));
-		paint += vec3(0.054, 0.058, 0.062) * smoothstep(0.69, 0.82, salt + (fleck - 0.5) * 0.25)
+		paint += vec3(0.03, 0.032, 0.034) * smoothstep(0.64, 0.92, salt + (fleck - 0.5) * 0.25)
 				// It runs down walls. On a floor it looks like rain.
 				* (1.0 - step(0.88, upward));
 		rough = 0.79 - smoothstep(0.43, 0.64, wash * 0.61 + slate * 0.39) * 0.36;
+		if (abs(upward) < 0.5 && square_cut) {
+			// A stone gone here and there, and the damp come down from every ledge.
+			paint *= course < 0.07 ? 0.42 : 1.0;
+			float weeps = smoothstep(0.55, 0.68, dab(vec2(at.x * 0.31, at.y * 0.035)));
+			paint *= 1.0 - 0.4 * weeps;
+		}
 		if (upward > 0.88) {
+			// Cracked right across, now and then.
+			float crack = abs(dab(at * vec2(0.11, 0.13) + 0.37) - 0.5);
+			paint *= 1.0 - 0.6 * smoothstep(0.012, 0.003, crack) * step(0.55, course);
 			// A few broad wet stretches with dry stone between them.
 			float broad = dab(at * vec2(0.021, 0.027));
 			float pool = smoothstep(0.44, 0.56, broad * 0.8 + wash * 0.14 + slate * 0.06);
 			paint *= mix(vec3(0.83), vec3(0.48, 0.51, 0.59), pool);
-			rough = mix(0.46, 0.21, pool);
+			rough = mix(0.58, 0.4, pool);
 			shine += vec3(0.016, 0.033, 0.056) * pool * grazing;
 		}
 	} else if (finish == IRON || finish == BRASS) {
@@ -186,7 +201,12 @@ void fragment() {
 		float flash = dot(reflection, vec3(-0.47, 0.66, 0.58)) + (stroke - 0.5) * 0.09;
 		shine += vec3(1.0, 0.64, 0.24) * (brass ? 1.46 : 0.37) * smoothstep(0.92, 0.99, flash);
 		if (brass && stain.r < 0.4) {
-			shine *= 0.28;
+			// Old green bronze: chalky, with the brown metal showing where hands have been.
+			shine *= 0.1;
+			polish = 0.12;
+			rough = 0.74;
+			paint = mix(paint, vec3(0.42, 0.66, 0.55), 0.5 * smoothstep(0.52, 0.64, fleck));
+			paint = mix(paint, vec3(0.16, 0.1, 0.06), 0.75 * smoothstep(0.58, 0.68, stroke));
 		}
 	} else if (finish == LAMP) {
 		float core = square_cut ? 1.0 - smoothstep(0.19, 1.0, length(face / extent)) : facing;
@@ -210,6 +230,14 @@ void fragment() {
 		vec3 wear = finish == BRASS ? vec3(0.94, 0.63, 0.21) : vec3(0.33, 0.27, 0.23);
 		if (finish <= DECK) {
 			wear = vec3(0.29, 0.23, 0.19);
+		}
+		if (finish == MASONRY && abs(upward) < 0.5) {
+			wear *= 0.45;
+		}
+		if (finish == MASONRY && upward > 0.88) {
+			// Dirt lies in the joints of a floor: they are darker than the stone.
+			wear = vec3(0.045, 0.042, 0.05);
+			paint *= 1.0 - 0.55 * lip;
 		}
 		paint = mix(paint, wear, chip * lip * 0.71);
 		paint *= 1.0 - 0.63 * smoothstep(0.66, 1.0, lip);

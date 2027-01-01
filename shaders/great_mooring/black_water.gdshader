@@ -51,9 +51,10 @@ void fragment() {
 	ALBEDO = deep;
 	if (foam > 0.0) {
 		vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_picture, SCREEN_UV).r, 1.0);
-		float gap = max(VERTEX.z - behind.z / behind.w, 0.0);
+		// Straight down, not along the view, or a leg under the water is drawn in froth.
+		float gap = max((INV_VIEW_MATRIX * vec4(VERTEX - behind.xyz / behind.w, 0.0)).y, 0.0);
 		float broken = texture(noise, at * 0.13 + TIME * vec2(0.02, -0.014)).r;
-		float edge = smoothstep(0.2, 0.03, gap + (broken - 0.5) * 0.16);
+		float edge = smoothstep(0.09, 0.0, gap + (broken - 0.42) * 0.22);
 		ALBEDO = mix(ALBEDO, vec3(0.34, 0.5, 0.54), edge * foam);
 	}
 	EMISSION = glow * pool * (0.12 + 0.55 * crest * crests) * (0.7 + 0.5 * stir);

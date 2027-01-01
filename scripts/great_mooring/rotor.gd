@@ -21,6 +21,11 @@ const PROFILE: Array[Vector2] = [
 
 func build() -> void:
 	drum(Vector3.ZERO, 0.82, 15.76, IRON, Vector3.BACK)
+	# One great oak, cased where it shows and hooped with iron.
+	for side: float in [-1.0, 1.0]:
+		drum(Vector3.BACK * side * 4.1, 0.87, 3.3, OAK.darkened(0.42), Vector3.BACK)
+		for i: int in 4:
+			drum(Vector3.BACK * side * (2.7 + i * 0.95), 0.93, 0.2, IRON, Vector3.BACK)
 	# The lift room has its own cradle clearances and keeps its existing wheel.
 	var mill: Wheel = get_parent() as Wheel
 	if mill and mill.hall_assembly:

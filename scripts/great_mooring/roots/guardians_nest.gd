@@ -256,7 +256,7 @@ func _stair() -> void:
 	links(inside(Vector3(11.2, -5.2, 106.4)), inside(Vector3(11.2, -3.6, 106.4)))
 	paving(inside(Vector3(9.7, -9, 104.0)), inside(Vector3(12.75, -9, 107.4)))
 	courses(inside(Vector3(12.7, -9, 107.35)), inside(Vector3(9.7, -9, 107.35)), 3.6)
-	lamp(inside(Vector3(11.2, -4.5, 100.5)), Color("5a78b8"), 7, 0.2)
+	lamp(inside(Vector3(11.2, -3.6, 97.2)), Color("d09a74"), 6, 0.7)
 	lamp(inside(Vector3(11.2, -6.4, 105.6)), VEIN, 7, 0.28)
 
 
@@ -459,7 +459,12 @@ func _spillways() -> void:
 		# The mouth it stops: an arch over it, with its foot in the water.
 		rib(Vector3(hook.x, -0.6, hook.z - 0.35), 0.95, 5.2, Basis.IDENTITY)
 		# The hole itself, seen once it is out. No rim to it: a rim would look like a ring to hook.
-		drum(hook + Vector3(0, 0, 0.24), 0.6, 0.04, Color("070b10"), Vector3.BACK)
+		for ringed: Array in [[0.76, 0.225, STONE.darkened(0.25)], [0.62, 0.235, DARK.darkened(0.1)],
+				[0.54, 0.245, DARK.darkened(0.55)], [0.43, 0.255, Color("070b10")]]:
+			var broad: float = ringed[0]
+			var out: float = ringed[1]
+			var tint: Color = ringed[2]
+			drum(hook + Vector3(0, (0.76 - broad) * 0.35, out), broad, 0.04, tint, Vector3.BACK)
 		_plug(i)
 		var water: Waterfall = Waterfall.new()
 		water.position = hook + Vector3(0, 0.3, -0.1)

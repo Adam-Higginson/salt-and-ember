@@ -18,6 +18,8 @@ void fragment() {
 	float edge = length(p) + bite;
 	float cloud = texture(noise, UV * vec2(0.45, 0.8) + TIME * 0.0015).r;
 	vec3 sky = mix(rim, core, smoothstep(0.3, 0.62, cloud + 0.25 * (0.5 - UV.y)));
+	// Deeper overhead and brightest low down, like any evening.
+	sky *= mix(vec3(0.62, 0.72, 0.95), vec3(1.1, 1.0, 0.88), smoothstep(-0.6, 0.6, p.y + (cloud - 0.5) * 0.7));
 	// The rock round it is lit by it, so the edge glows out instead of stopping.
 	float open_air = smoothstep(0.62, 0.36, edge);
 	ALBEDO = mix(lip, sky * energy, open_air);

@@ -118,6 +118,10 @@ void fragment() {
 	vec3 far_paint = around(rock, p.yzx * 0.37 + 0.31, w.yzx);
 	float value = dot(near_paint * 0.65 + far_paint * 0.35, vec3(0.3, 0.59, 0.11));
 	value = mix(value * 0.55 + 0.145 + (dab.r - 0.5) * 0.23, value, COLOR.g);
+	// Smaller marks where the eye is close enough to want them.
+	float close_to = smoothstep(8.0, 2.5, length(VERTEX)) * (1.0 - COLOR.g);
+	vec3 small_dab = around(dabs, vec3(world.y, world.x, -world.z) / 0.93, w.yxz);
+	value += (small_dab.r - 0.5) * 0.2 * close_to;
 	float wash = around(stain, p * 0.6, w).g;
 	float open = COLOR.r;
 	// Three tones, as a brush would lay them: hollow, body and light, each soft into the next.
@@ -160,6 +164,7 @@ void fragment() {
 	float chip = smoothstep(0.2, 0.1, edge_far) * smoothstep(0.5, 0.58, dab.g) * smoothstep(0.42, 0.5, dab.r);
 	paint = mix(paint, deep_lit * mix(1.25, 1.75, slab.y), 0.6 * chip * open * (1.0 - COLOR.g));
 	paint *= 1.0 - 0.1 * dab.b * (1.0 - COLOR.g);
+	paint *= 1.0 - 0.16 * small_dab.b * close_to;
 	paint *= 1.0 - 0.72 * split;
 
 	// Water: in runs down a face, in pools on a floor.
@@ -186,7 +191,7 @@ void fragment() {
 	SPECULAR = mix(0.18, 0.5, max(wet * 0.4, pool));
 	// The painting's own relief, from the side that shows most.
 	vec2 at = w.y > max(w.x, w.z) ? p.xz : (w.x > w.z ? p.zy : p.xy);
-	vec2 dent = (texture(rock_normal, at).rg * 2.0 - 1.0) * (1.0 - pool) * 0.75;
+	vec2 dent = (texture(rock_normal, at).rg * 2.0 - 1.0) * (1.0 - pool) * 0.75 * (1.0 - 0.75 * COLOR.g * swept);
 	vec3 side = normalize(cross(NORMAL, abs(NORMAL.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
 	NORMAL = normalize(NORMAL + side * dent.x + cross(NORMAL, side) * dent.y);
 	AO = mix(0.45, 1.0, open);

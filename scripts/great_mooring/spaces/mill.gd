@@ -110,6 +110,9 @@ func build() -> void:
 	var hall: Node3D = HALL.instantiate() as Node3D
 	add_child(hall)
 	_wheel = hall.get_node(^"GreatWaterwheel") as Wheel
+	# None of these is a lamp that anyone can see, so none may shine back off the wet floor.
+	for light: Node in hall.find_children("*", "Light3D", true, false):
+		(light as Light3D).light_specular = 0.08
 	_pool = hall.get_node(^"Masonry/MillPool") as Sea
 	_gallery = hall.get_node(^"GalleryLight") as OmniLight3D
 	_gallery.light_color = Color("a79fc6")
@@ -146,7 +149,8 @@ func build() -> void:
 	# The ground round the well, and the hole the hoist comes up through.
 	ring_wall(19.2, -4.0, -3.5, 5.6, 48, DARK, [Vector4(HOIST_WAY, 1.8, -4.0, -3.5)])
 	ring_wall(16.95, BED - 0.5, -3.7, 0.6, 48, DARK, [
-		Vector4(CULVERT_WAY, 1.6, LOW, -4.0), Vector4(STAIR_WAY, 1.35, LOW, -4.0)])
+		# The bare ends of it stop behind the piers at the stair, out of the camera's way.
+		Vector4(CULVERT_WAY, 1.6, LOW, -4.0), Vector4(STAIR_WAY, 2.1, LOW, -4.0)])
 	_roof()
 	_well_floor()
 	_footings()
@@ -395,9 +399,10 @@ func _cradle_works() -> void:
 	_arm.transform = Transform3D(Basis(Vector3.UP, WHEEL_YAW), WHEEL)
 	add_child(_arm)
 	for a: float in [LANE - 1.0, LANE + 0.95]:
-		# In lengths, so only what is right in front of the rider's camera fades.
-		for i: int in 10:
-			_fade(chunk(_arm, Vector3(0, -7.95 + i * 1.1, a), Vector3(0.34, 1.1, 0.24), OAK), 1.3)
+		# Its paint thins it away by itself where it comes right up against the lens.
+		chunk(_arm, Vector3(0, -3.0, a), Vector3(0.34, 11.0, 0.24), OAK.darkened(0.45))
+		for y: float in [-8.46, -5.2, -0.4, 2.3]:
+			chunk(_arm, Vector3(0, y, a), Vector3(0.39, 0.22, 0.29), IRON)
 	# The weight that balances the rider: an iron drum with brass hoops.
 	drum(Vector3(0, 2.7, LANE), 0.8, 1.5, IRON, Vector3.BACK, _arm)
 	for hoop: float in [-0.55, 0.55]:

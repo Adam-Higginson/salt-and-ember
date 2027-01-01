@@ -86,8 +86,8 @@ const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
 
 ## Turn off to start from the waterfall and replace the trial checkpoint.
 @export var resume_trial: bool = true
-## Ticked, the twins lift the first door with the newer of the two animations.
-@export var new_door_lift: bool = false
+## Untick to have the twins lift the first door with the earlier of the two animations.
+@export var new_door_lift: bool = true
 ## What a quick load does. A test puts something gentler here.
 var start_again: Callable = func() -> void: get_tree().reload_current_scene()
 ## Start in this space for testing, with what comes before it done. Leaves the

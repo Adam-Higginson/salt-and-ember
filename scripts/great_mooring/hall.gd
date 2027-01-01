@@ -136,7 +136,20 @@ func _entrance() -> void:
 		_lamp(Vector3(side * 4.28, 2.45, 22.6), 5.0)
 	block(Vector3(0, 5.9, 23.2), Vector3(11, 0.8, 8), END, Basis.IDENTITY, true)
 	for side: float in [-1, 1]:
-		block(Vector3(side * 3.5, 2.75, 27.1), Vector3(3, 5.5, 0.55), OAK, Basis.IDENTITY, true)
+		block(Vector3(side * 3.5, 2.75, 27.1), Vector3(3, 5.5, 0.5), DARK, Basis.IDENTITY, true)
+		# Boards of every width with iron across them, both sides of it.
+		var from: float = 2.02
+		for i: int in 6:
+			var wide: float = [0.52, 0.44, 0.58, 0.4, 0.55, 0.47][i]
+			var tall: float = 5.44 - 0.07 * absf(sin(i * 2.9 + side))
+			var tint: Color = [OAK, BOARD, OAK, END, BOARD, OAK][i]
+			block(Vector3(side * (from + wide * 0.5), tall * 0.5, 27.1), Vector3(wide - 0.025, tall, 0.56 + 0.05 * (i % 3)), tint)
+			from += wide
+		for y: float in [1.0, 3.9]:
+			block(Vector3(side * 3.5, y, 27.1), Vector3(2.96, 0.17, 0.74), IRON)
+			for i: int in 5:
+				for face: float in [-1.0, 1.0]:
+					drum(Vector3(side * (2.3 + i * 0.6), y, 27.1 + face * 0.38), 0.04, 0.04, END, Vector3.BACK)
 	block(Vector3(0, 4.95, 27.1), Vector3(4, 1.38, 0.55), OAK, Basis.IDENTITY, true)
 
 

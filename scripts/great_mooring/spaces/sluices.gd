@@ -219,6 +219,25 @@ func _house() -> void:
 		var from: float = [8.0, 9.3, 10.8][i % 3]
 		block(Vector3(-3.0 + i * 1.15, from - runs * 0.5, -6.375), Vector3(0.12 + 0.03 * (i % 4), runs, 0.02), DARK)
 	block(Vector3(0, 12.45, -5.75), Vector3(15.4, 0.85, 0.8), PLANK)
+	# Straps standing proud of it with rust run down from their bolts, the mark the water
+	# left, and two boards that have split and been patched.
+	for i: int in 4:
+		var x: float = -2.7 + i * 1.8
+		block(Vector3(x, 9.5, -6.3), Vector3(0.2, 5.0, 0.12), IRON)
+		for j: int in 4:
+			var bolt: Vector3 = Vector3(x, 7.6 + j * 1.25, -6.22)
+			drum(bolt, 0.055, 0.06, OLD_BRASS, Vector3.BACK)
+			var runs: float = 0.45 + 0.35 * absf(sin(i * 2.1 + j * 3.7))
+			block(bolt + Vector3(0.02, -0.1 - runs * 0.5, -0.018), Vector3(0.05, runs, 0.012), Color("6b3a22"))
+	block(Vector3(0, 7.62, -6.37), Vector3(7.7, 0.5, 0.03), DARK)
+	for i: int in 2:
+		var patch: Vector3 = [Vector3(-1.75, 9.9, -6.33), Vector3(1.85, 8.7, -6.33)][i]
+		block(patch, Vector3(0.95, 0.26, 0.09), OAK, Basis(Vector3.BACK, 0.16 - 0.26 * i))
+	# Somebody worked here: a coil of spare chain, and what they leant on the wall.
+	for i: int in 3:
+		hoop(Vector3(-3.0, 6.08 + i * 0.09, -5.1), 0.42 - 0.05 * i, 0.09, IRON)
+	span(Vector3(3.1, 6.0, -5.2), Vector3(3.25, 8.0, -5.95), 0.07, 0.07, OAK)
+	span(Vector3(2.8, 6.0, -5.25), Vector3(2.7, 7.7, -5.95), 0.06, 0.06, IRON)
 	barrier(Vector3(0, 9, -6.45), Vector3(7.8, 6, 0.3))
 	for side: float in [-1.0, 1.0]:
 		block(Vector3(side * 3.9, 6.25, -5.95), Vector3(0.9, 0.5, 0.9), STONE, Basis.IDENTITY, true)

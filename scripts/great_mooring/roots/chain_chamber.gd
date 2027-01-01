@@ -308,7 +308,7 @@ func _roof_break() -> void:
 	# The day on the broken edge, or the sky looks cut out and stuck on.
 	lamp(hole * Vector3(0, -0.4, 2.2), Color("ffc48a"), 8.5, 3.2)
 	for i: int in 3:
-		var at: Vector3 = hole * [Vector3(-3.4, 2.4, 1.2), Vector3(0.6, 3.6, 1.4), Vector3(3.6, 1.8, 1.0)][i]
+		var at: Vector3 = hole * [Vector3(-3.4, 2.4, 1.2), Vector3(-1.4, 4.5, 1.4), Vector3(4.4, 2.2, 1.0)][i]
 		var long: float = [5.5, 3.4, 4.6][i]
 		moss(at, 2.6, long, Basis(Vector3.UP, 0.4 * (i - 1)))
 
@@ -1069,6 +1069,8 @@ func _rusted(mesh: MeshInstance3D) -> ShaderMaterial:
 	var plain: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
 	var rust: ShaderMaterial = ShaderMaterial.new()
 	rust.shader = OLD_IRON
+	rust.set_shader_parameter(&"eaten", 0.26)
+	rust.set_shader_parameter(&"rough", 0.62)
 	if plain:
 		rust.set_shader_parameter(&"albedo_texture", plain.albedo_texture)
 		rust.set_shader_parameter(&"normal_texture", plain.normal_texture)

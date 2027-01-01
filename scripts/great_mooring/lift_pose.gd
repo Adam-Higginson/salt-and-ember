@@ -17,7 +17,7 @@ const RELEASE: float = 1.60
 const DURATION: float = 2.40
 
 ## Whether to play the second version ([member Expedition.new_door_lift]).
-static var plays_new: bool = false
+static var plays_new: bool = true
 
 var _knife: Duellist
 var _body: CharacterModel
