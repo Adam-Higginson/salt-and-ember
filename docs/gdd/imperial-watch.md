@@ -37,12 +37,12 @@ In First Voyage the clock moves them, like the rest of the village ([The whole d
 
 | | Sarr | Bram | Wilf |
 |---|---|---|---|
-| Before dawn | up at 04:50; breakfast and letters | up at 03:20, his mug; relieves Wilf at 04:00 | a bite by the stove; bed at 05:00 |
+| Before dawn | up at 04:20; breakfast and letters | up at 03:20, his mug; relieves Wilf at 04:00 | a bite by the stove; bed at 05:00 |
 | Morning | up to look at the great chain; the harbour entries with Nell; the washing | **on watch** | asleep |
 | Noon | relieves Bram | dinner on the quay with the fishermen | up at 13:00 |
 | Afternoon | **on watch** | nets beside Tom; stores home; signals with Wilf at 16:25 | bread from Tess; bells with Ivo; signals with Bram |
 | Evening | relieved at 20:00; supper, her report | supper with Wilf; his mug outside; bed at 19:10 | writes home; fusses with his jacket; relieves Sarr at 20:00 |
-| Night | bed at 21:40 | asleep | **on watch** |
+| Night | bed at 21:12 | asleep | **on watch** |
 
 On watch they go between the telescope, the rail, the signal lamp, the ledger and, on a cold hour, the stove.
 

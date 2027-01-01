@@ -7,7 +7,7 @@ const WHO: Array[StringName] = [&"Sarr", &"Bram", &"Wilf"]
 ## How fast people walk, in metres for each minute by the clock.
 const METRES_A_MINUTE: float = 1.1 * 75.0 / 60.0
 ## How much longer a walk takes with people to greet on it, and the least they stay after a long one.
-const GREETINGS: float = 1.15
+const GREETINGS: float = 1.25
 const LONG_WALK: float = 30.0
 const STAYS: float = 8.0
 const EATING: Array[StringName] = [&"Breakfast", &"Supper", &"Dinner", &"Bite", &"FirstMug"]

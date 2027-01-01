@@ -35,6 +35,9 @@ const IN_THE_WAY: float = 0.6
 const ELBOW_ROOM: float = 0.55
 const GIVES_GROUND: float = 1.0
 const LAST_STEPS: float = 0.6
+## After this long giving ground they carry on regardless, or somebody stood on a corner of their
+## way would hold them there.
+const GIVES_UP: float = 1.0
 ## How many things in the way a look down for something walkable passes
 ## through (a rail, someone else) before giving up.
 const LOOKS: int = 4
@@ -59,6 +62,8 @@ const FOOTING: float = 0.25
 var _terrain: Terrain3D = null
 ## Who they're stepping round just now, so they only do it once each.
 var _rounding: Node3D = null
+## Seconds they have been giving ground without a break.
+var _giving: float = 0.0
 ## How far a path's stones hold them above the ground just now.
 var _lift: float = 0.0
 ## Where they were last stood on the ground, for good, and how long until they look again.
@@ -150,9 +155,14 @@ func _step_round() -> void:
 # Paths that cross at an angle, or a gap with no room to step round: they edge past each other
 # rather than through.
 func _give_ground(delta: float) -> void:
+	_giving = _giving + delta if _edge_past(delta) else 0.0
+
+
+# Whether somebody is that close. Past GIVES_UP they are left where they are.
+func _edge_past(delta: float) -> bool:
 	var here: Vector3 = _crewmate.global_position
 	if _next == _path.size() - 1 and _flat(_path[_next] - here).length() < LAST_STEPS:
-		return
+		return false
 	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
 		var other: Crewmate = node.get_parent() as Crewmate
 		if other == null or other == _crewmate or not other.is_present() or other.asleep:
@@ -161,6 +171,8 @@ func _give_ground(delta: float) -> void:
 		var gap: float = apart.length()
 		if gap >= ELBOW_ROOM or absf(other.global_position.y - here.y) > 1.5:
 			continue
+		if _giving > GIVES_UP:
+			return true
 		var ahead: Vector3 = _flat(_path[_next] - here).normalized()
 		var aside: Vector3 = ahead.cross(Vector3.UP)
 		# To the side they're already on, or their right if they're face to face.
@@ -169,9 +181,10 @@ func _give_ground(delta: float) -> void:
 		if not _is_clear(here, here + aside * ELBOW_ROOM):
 			aside = -aside
 			if not _is_clear(here, here + aside * ELBOW_ROOM):
-				return
+				return true
 		_crewmate.global_position += aside * minf(GIVES_GROUND * delta, ELBOW_ROOM - gap)
-		return
+		return true
+	return false
 
 
 # Whether nothing solid (people aside) stands between two points at knee height.

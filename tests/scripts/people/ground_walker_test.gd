@@ -62,6 +62,23 @@ func test_they_go_through_each_point_in_turn() -> void:
 	assert_vector(_person.global_position).is_equal_approx(MARK.origin, NEAR)
 
 
+func test_somebody_stood_on_a_corner_of_their_way_doesnt_hold_them_up() -> void:
+	_build()
+	var corner: Vector3 = Vector3(0, 0, -6)
+	# However they've stopped there: a little short of it, past it or to either side.
+	for beside: Vector3 in [Vector3.ZERO, Vector3(0.15, 0, 0.1), Vector3(-0.2, 0, 0.1),
+			Vector3(0.1, 0, -0.2)] as Array[Vector3]:
+		var idler: Crewmate = ISLANDER.instantiate() as Crewmate
+		idler.position = corner + beside
+		idler.name = "Idler%d" % _player.get_parent().get_child_count()
+		_player.get_parent().add_child(idler)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.walk_via(PackedVector3Array([corner, MARK.origin]))
+	await physics_ticks(runner, 10 * 60)
+	assert_bool(_walker.is_walking).is_false()
+
+
 func test_with_nowhere_to_go_they_stay() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
