@@ -7,8 +7,11 @@ const GIRL := preload("res://data/characters/cast/twin_girl.tres")
 const BARK := "res://assets/third_party/meshy/driftwood/model/model.glb"
 const ROOTS := Vector3(-22.0, 24.0, 93.5)
 const EXIT := Vector3(-25.0, 24.0, 92.0)
-const LINES := {1.25: &"wood_hurt", 5.0: &"wood_help", 8.93: &"wood_bark",
-		10.95: &"wood_nell", 14.5: &"wood_hoop", 17.45: &"wood_back", 20.23: &"wood_thanks"}
+const INSPECT := 11.2
+const NET := INSPECT + 4.5
+const LEAVE := INSPECT + 9.05
+const LINES := {2.18: &"wood_hurt", 10.64: &"wood_help", 13.09: &"wood_bark",
+		15.38: &"wood_nell", 18.63: &"wood_hoop", 20.56: &"wood_back", 23.56: &"wood_thanks"}
 var time := 0.0
 var shrine := false
 var goodbye := false
@@ -53,6 +56,10 @@ func stage(player: Player3D, twin: Crewmate, words: Conversation, ground: Terrai
 			if girl else "res://assets/placeholder/anims/aftermath/hero_boy.glb")
 	_clem = _cast(BOY if girl else GIRL, "res://assets/placeholder/anims/aftermath/clem_boy.glb"
 			if girl else "res://assets/placeholder/anims/aftermath/clem_girl.glb")
+	_learn_return(_hero, "res://assets/placeholder/anims/woodland_return/hero_girl.glb"
+			if girl else "res://assets/placeholder/anims/woodland_return/hero_boy.glb")
+	_learn_return(_clem, "res://assets/placeholder/anims/woodland_return/clem_boy.glb"
+			if girl else "res://assets/placeholder/anims/woodland_return/clem_girl.glb")
 	_a.bind(_hero)
 	_b.bind(_clem)
 	_sun.light_color = Color("ffda9e")
@@ -88,15 +95,15 @@ func stage(player: Player3D, twin: Crewmate, words: Conversation, ground: Terrai
 	_net = NetFishing.MODEL.instantiate() as Node3D
 	add_child(_net)
 	_stump.path = "res://assets/third_party/quaternius_stylized_nature/ours/old_stump_1.glb"
-	_stump.fit_size = Vector3(1.18,.84,1.18)
-	_stump.position = Vector3(.19,.038,.755)
+	_stump.fit_size = Vector3(.81,.836,.81)
+	_stump.position = Vector3(-.23,0,.692)
 	add_child(_stump)
 	add_child(_camera)
 	_camera.near = .022
 	_camera.attributes = _lens
 	_lens.dof_blur_far_enabled = true
 	_camera.make_current()
-	time = 16.75 if goodbye else 0.0
+	time = LEAVE if goodbye else 0.0
 	frame()
 	if offer:
 		_choice = true
@@ -121,7 +128,7 @@ func _contacts() -> void:
 	var patch := PlaneMesh.new()
 	patch.material = paint
 	patch.size = Vector2(.57,.58)
-	for i: int in 5:
+	for i: int in 6:
 		var spot := MeshInstance3D.new()
 		spot.mesh = patch
 		spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -136,9 +143,13 @@ func _feet(t: float) -> void:
 		var spot := _shade[i]
 		var at := _joint(foot, body) - body.basis.z * .037
 		if i == 4:
-			at = body.position + Vector3(.056,0,.06)
+			at = _joint("Hips", body)
 			spot.scale = Vector3.ONE * 1.54
-			spot.transparency = smoothstep(2.8,3.38,t)
+			spot.transparency = smoothstep(5.35,5.9,t)
+		elif i == 5:
+			at = _joint("RightLowerLeg", _hero)
+			spot.scale = Vector3.ONE * .82
+			spot.transparency = smoothstep(.16, .34, at.y)
 		else:
 			spot.transparency = smoothstep(.16,.33,at.y - body.position.y)
 		var here := to_global(at)
@@ -173,6 +184,11 @@ func _cast(parts: CharacterParts, path: String) -> CharacterModel:
 	return body
 
 
+func _learn_return(body: CharacterModel, path: String) -> void:
+	if ResourceLoader.exists(path):
+		body.learn(&"Return", path)
+
+
 func play(delta: float) -> bool:
 	_clock += delta
 	if not _talk.is_active():
@@ -188,7 +204,7 @@ func play(delta: float) -> bool:
 				_talk.begin(&"twin", null, null, section)
 				break
 	frame()
-	return time >= (21.8 if goodbye else 16.12)
+	return time >= (25.14 if goodbye else 20.21)
 
 
 func _place(at: Vector3) -> void:
@@ -203,34 +219,39 @@ func _shot(eye: Vector3, aim: Vector3, fov: float, deep: float = .24) -> void:
 	_lens.dof_blur_far_distance = eye.distance_to(aim) + deep
 	_lens.dof_blur_far_transition = 1.6
 	_lens.dof_blur_amount = .106
-	_sun.light_energy = 1.3 if time < 3.38 else 2.15
-	_rim.light_energy = 2.4 if time < 3.38 else 4.6
+	_sun.light_energy = 1.3 if time < 5.64 else 2.15
+	_rim.light_energy = 3.1 if time < 5.64 else 5.1
 	_rim.position = aim + Vector3(.58,.85,-.83)
 	_sun.position = aim + Vector3(-.58, .77, .74)
 
 
 func frame() -> void:
 	var t := time
-	_hero.hold(&"Glade", t)
-	_clem.hold(&"Glade", t)
-	var relief := Faces._beat(t, 3.52, 4.52, 5.81, 6.55)
-	var joy := relief * .45 + .38 * Faces._beat(t, 18.95, 20, 21.6, 22.6)
-	var worry := Faces._beat(t, 6.38, 7.6, 11.52, 12.47)
-	_a.eyes(Faces._blink(fmod(_clock, 3.7), [1.21]), 0, .31 * worry, joy)
-	_b.eyes(Faces._blink(fmod(_clock, 4.8), [2.08]), .24 * worry, .14, joy * .36)
+	var clip := &"Glade" if t < INSPECT else &"Return"
+	var pose_time := t if t < INSPECT else t - INSPECT
+	_hero.hold(clip, pose_time)
+	_clem.hold(clip, pose_time)
+	var push := Faces._beat(t, 4.84, 5.55, 5.92, 6.47)
+	var relief := Faces._beat(t, 6.85, 7.7, 8.24, 9.12) + Faces._beat(t, 9.82, 10.53, 10.88, INSPECT)
+	var joy := relief * .49 + .45 * Faces._beat(t, 17.44, 18.52, 19.06, 20.14) + .57 * Faces._beat(t, 22.17, 23.04, 23.87, 24.61)
+	var worry := Faces._beat(t, 11.6, 12.5, 15.05, 16.4)
+	_a.eyes(Faces._blink(fmod(_clock, 3.7), [1.21]), push * .44, .31 * worry, joy * .32)
+	_b.eyes(Faces._blink(fmod(_clock, 4.8), [2.08]), .24 * worry + push * .71, .14, joy * .36)
+	_a.look(.05, .19 * Faces._beat(t, 1, 2, 4, 6))
+	_b.look(0, .32 * Faces._beat(t, 2.36, 2.8, 3.34, 3.71))
 	_a.brows(.32, .39 * worry, joy)
 	_b.brows(.31, .65 * worry, joy)
 	_a.mouth(_clock, false, joy, .16 * worry, 0)
-	_b.mouth(_clock, _talk.is_typing(), joy * 1.47, .32 * worry, 0)
-	_bank.visible = t < 11.89
-	_bark.visible = t >= 7.86 and t < 11.89
-	_net.visible = t >= 11.89 and not goodbye
+	_b.mouth(_clock, _talk.is_typing(), joy * 1.25, .32 * worry + .54 * push, 0)
+	_bank.visible = t < NET
+	_bark.visible = t >= INSPECT and t < NET
+	_net.visible = t >= NET and not goodbye
 	_stump.visible = _net.visible
 	if not goodbye:
 		_rack.visible = not _net.visible
 	if goodbye:
 		_farewell(t)
-	elif t >= 11.89:
+	elif t >= NET:
 		_hoop(t)
 	else:
 		_roots(t)
@@ -248,25 +269,25 @@ func _joint(bone: String, body: CharacterModel = null) -> Vector3:
 
 func _roots(t: float) -> void:
 	_place(ROOTS)
-	_hero.position = Vector3(-.471, -.078, -.019)
+	_hero.position = Vector3(-.869, -.078, -.095)
 	_hero.rotation.y = -PI / 2
-	_clem.position = Vector3(.536, -.070 - .022 * (1.0 - smoothstep(1.88,2.52,t)), .019)
+	_clem.position = Vector3(.541, -.070 - .022 * (1.0 - smoothstep(5.25,5.87,t)), .091)
 	_clem.rotation.y = PI / 2
 	_feet(t)
-	if t < 3.38:
-		var lift := smoothstep(2.76, 4.1, t)
-		_shot(Vector3(-.2,.51,2.14-.08*smoothstep(0,3.5,t)), Vector3(.03,.494+.38*lift,0), 36)
-	elif t < 7.86:
-		var up := smoothstep(3.32,4.16,t)
-		_shot(Vector3(-.11,.93,1.62-.09*up), Vector3(0,.672+.364*up,0), 28)
+	if t < 5.64:
+		var settle := smoothstep(.38, 2.25, t)
+		_shot(Vector3(-.2,.76,2.47-.28*settle), Vector3(-.12,.68-.19*settle,0), 34)
+	elif t < INSPECT:
+		var up := smoothstep(5.5,6.51,t)
+		_shot(Vector3(-.11,.93,1.66-.12*up), Vector3(-.11,.644+.391*up,0), 30)
 	else:
 		_hero.hide()
 		var hand := _joint("RightHand").lerp(_joint("RightMiddleProximal"), .72)
 		_bark.position = hand + Vector3.UP * .019
 		_bark.rotation.y = .14
-		_mist.set_shader_parameter(&"age", .28 + .45*smoothstep(8.5,10.85,t))
-		if t < 10.33:
-			_shot(Vector3(-.369,1.229,.089), Vector3(.0,1.045,-.052), 26, .02)
+		_mist.set_shader_parameter(&"age", .28 + .45*smoothstep(12.45,15.05,t))
+		if t < 14.16:
+			_shot(Vector3(-.369,1.229,.261), Vector3(.084,.824+.196*smoothstep(11.45,12.93,t),.064), 26, .02)
 			_lens.dof_blur_far_transition = .79
 		else:
 			_shot(Vector3(-.53,1.216,.43), Vector3(.28,1.116,0), 31)
@@ -276,29 +297,32 @@ func _hoop(t: float) -> void:
 	_place(_rack.global_position + Vector3(-1.28,0,.25))
 	_hero.show()
 	_clem.position = Vector3(-.23,0,0)
-	_clem.rotation.y = PI+.26
-	_hero.position = Vector3(.54,0,.14)
-	_hero.rotation.y = 1.87
+	_clem.rotation.y = PI
+	_hero.position = Vector3(.707,0,.23)
+	_hero.rotation.y = PI / 2
 	_net.rotation = Vector3(1.24,.31,-.04)
 	_net.scale = Vector3.ONE * .72
 	var grip := (_joint("RightMiddleProximal") + _joint("LeftMiddleProximal"))*.5
-	var lifted := smoothstep(13.1,13.38,t) - smoothstep(15.14,15.42,t)
-	var rest := Vector3(-.095,.959,.506)
+	var lifted := smoothstep(17.09,17.41,t) - smoothstep(19.55,19.81,t)
+	var rest := Vector3(-.23,.92,.46)
 	_net.position = rest.lerp(grip,lifted) - _net.basis * Vector3(0,0,-1.465)
-	_shot(Vector3(.19,1.37,2.36),Vector3(.08,.847,.27),32-.67*(t-12))
+	_shot(Vector3(.19,1.37,2.64),Vector3(.18,.847,.27),33-.67*(t-NET))
 
 
 func _farewell(t: float) -> void:
 	_place(EXIT)
 	rotation.y = 1.95
-	_hero.position = Vector3(-.623,0,1.25)
-	_hero.rotation.y = -.36
-	_clem.position = Vector3(.13,0,0)
-	_clem.rotation.y = 1.34
-	var turn := smoothstep(18.3,19.67,t)
-	_shot(Vector3(-.51,1.49,2.14),Vector3(.04,1.1,0),34-8*turn,.28)
+	_hero.position = Vector3(.937,0,.23)
+	_hero.rotation.y = PI / 2
+	_clem.position = Vector3.ZERO
+	_clem.rotation.y = PI
+	if t < 22.13:
+		_shot(Vector3(1.98,1.19,2.96),Vector3(.23,.78,0),34,.8)
+		return
+	var turn := smoothstep(22.13,23.53,t)
+	_shot(Vector3(1.53,1.42,.86),Vector3(-.21,1.062,.035),26-3*turn,.28)
 	_lens.dof_blur_near_enabled = true
-	_lens.dof_blur_near_distance = 1.4
+	_lens.dof_blur_near_distance = 1.2
 	_lens.dof_blur_near_transition = .64
 
 
