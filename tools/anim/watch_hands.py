@@ -89,7 +89,9 @@ def _grip(b, s, name):
         p = g.thick * .95 + r
         shape = bar(y, p, r, oblique)
         g.wrap(shape, start=(4, 4, 2), most=(64, 70, 46))
-        g.thumb((.062, g.long * .62, p + .004), shape)
+        # The thumb laid along its near side, touching it, and no higher than its top.
+        x, up, face = pick((.095, .012, (0, 1, 0)), (.062, 0, None), (.062, .012, None))
+        g.thumb((x, y + x * math.tan(math.radians(oblique)) - .038, p + up), shape, face)
         return g.place(0, y, p, along(oblique), (0, 0, 1))
     if name == "mug":
         g = fist(b, s, .046, y=pick(.096, .098, .090), oblique=6, thumb=None)
@@ -105,7 +107,8 @@ def _grip(b, s, name):
         # A flag's staff goes on along the arm as near as a closed hand lets it: every finger round it, the thumb over them.
         g = fist(b, s, .0115, oblique=24, thumb=None)
         wide, y, p = g.local(b.head[s + "IndexProximal"])[0], g.long * 1.02, g.thick * .92 + .0115
-        return g.thumb((wide + .012, y + (wide + .012) * .445 - .002, p + .020), bar(y, p, .0115, 24), (0, .15, -1))
+        x, back, face = pick((wide + .036, .004, (0, .15, -1)), (wide + .012, .002, (0, .15, -1)), (wide, .014, (0, .9, -.5)))
+        return g.thumb((x, y + x * .445 - back, p + .022), bar(y, p, .0115, 24), face)
     if name == "rail":
         # Over a square handrail, 11 cm across.
         g.wrap(lambda x, y, p: max(abs(y - .060) - .055, abs(p - g.thick - .037) - .037), start=(4, 4, 2), gap=.001, most=(70, 60, 40))
