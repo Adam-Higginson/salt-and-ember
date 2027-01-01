@@ -434,3 +434,17 @@ func _swap_walker(walker: GroundWalker) -> void:
 	_person.add_child(walker)
 	(_person.get_node("Animator") as CrewAnimator).walker = walker
 	(_person.get_node("Routine") as Islander).walker = walker
+
+
+func test_somebody_standing_still_notices_the_ground_change_under_them() -> void:
+	_build()
+	var land: Terrain3D = new_test_terrain(0.0)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 30)
+	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.02)
+	for x: int in range(-4, 5):
+		for z: int in range(-4, 5):
+			land.data.set_height(START + Vector3(x, 0.0, z) * 0.5, 1.0)
+	land.data.update_maps(Terrain3DRegion.TYPE_HEIGHT, true, false)
+	await physics_ticks(runner, ceili(GroundWalker.FOOTING * 1.2 * 60.0) + 2)
+	assert_float(_person.global_position.y).is_equal_approx(1.0, 0.02)

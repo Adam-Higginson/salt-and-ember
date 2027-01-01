@@ -285,6 +285,7 @@ func _ready() -> void:
 				# The fog banks fade over the far water. Both are centred on one spot, so which was
 				# drawn last was anybody's guess, and the horizon came and went with a hard edge.
 				(part as GeometryInstance3D).sorting_offset = -1000.0
+	add_child(UnseenPeople.new())
 	_staff_store()
 	BuildWatch.breathe()
 	if has_node(^"NellsCottage/Bedtime"):
