@@ -6,3 +6,4 @@
 
 scripts/reef/reef_sleeper.gd        Lives under the sea.
 scripts/sea/starback_passage.gd     Lives in the sea.
+scripts/combat/foes/wickwing.gd     Only flies.

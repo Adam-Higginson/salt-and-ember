@@ -24,6 +24,11 @@ func _ready() -> void:
 	add_to_group(LockOn.GROUP)
 
 
+## Prints behind it and water on it, for the ones that walk. Called once the body is on.
+func leave_traces(shape: GroundPrints.Shape, stride: float, tall: float) -> void:
+	Traces.give(self, shape, stride, tall, 0.6)
+
+
 func can_attack() -> bool:
 	if dead or not active or not is_instance_valid(hero) or not hero.controls_enabled:
 		return false

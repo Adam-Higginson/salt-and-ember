@@ -27,6 +27,7 @@ func _ready() -> void:
 	shape.position.y = RADIUS
 	add_child(shape)
 	_dress()
+	leave_traces(GroundPrints.Shape.PRICKS, 0.2, RADIUS * 2.0)
 	_play(&"Idle")
 
 

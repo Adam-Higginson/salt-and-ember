@@ -50,6 +50,7 @@ func _ready() -> void:
 	_hook.pulled.connect(_haul)
 	add_child(_hook)
 	_build()
+	leave_traces(GroundPrints.Shape.WEB, 0.5, 0.6)
 	_play(&"Watch")
 
 
