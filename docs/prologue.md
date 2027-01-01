@@ -4,7 +4,9 @@
 **Estimated playtime:** 30–45 minutes
 **Purpose:** introduce the world, establish the relationship between the player and the lantern, teach exploration and cooking through the first puzzle, and bring the player to the first island.
 
-This is the script the opening is being rebuilt to (#181), now led by the Unmooring (#233, below): your home, the chain breaking and the ship finding you. The GDD's *The opening as intended* and *MVP: the Prologue* summarise it; the scene-by-scene words are here. Each scene says which issue builds it, and whether it's built or planned.
+**A new game now opens First Voyage (#1201), not the scenes below.** The storm, the Grave and the ship are still to be joined to it ([roadmap](gdd/mvp-and-roadmap.md)).
+
+This is the script the original opening was being rebuilt to (#181), now led by the Unmooring (#233, below): your home, the chain breaking and the ship finding you. The GDD's *The opening as intended* and the earlier roadmap summarised it; the scene-by-scene words are here. Each scene says which issue builds it, and whether it's built or planned.
 
 **How it was fitted to the game (decided 2026-11-24; some of it superseded by the Unmooring, #233, as marked):**
 - **The ship is the Salt and Ember**, not the Wayward. *(Superseded: the title screen no longer stays her carved nameboard on a new voyage, which opens on home waters; her name is the title drop when she finds you, #231, #232. A saved voyage still opens on the nameboard. The rail scene no longer begins on your press: it is replaced by the Grave scene, #230.)*

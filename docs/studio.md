@@ -84,8 +84,9 @@ The GDD's five pillars stand. Of the six principles first suggested, one is alre
 
 ## Now
 
-- **Focus:** the Salt & Ember editor workspace, being built (#349 to #356, `docs/workspace/plan.md`).
-- **Then:** directing the real opening with it, together.
+- **Focus:** First Voyage (#1147), the opening a new game plays. Play it through from the title, then settle what is left.
+- **Then:** join it to the storm, the lost ship and the first shore ([roadmap](gdd/mvp-and-roadmap.md)).
+- **Finished:** the Salt & Ember editor workspace (#349 to #356, `docs/workspace/plan.md`).
 
 ## Decisions
 

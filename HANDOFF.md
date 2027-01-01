@@ -1,6 +1,6 @@
 # Hand-off: a whole day at home, 28 December 2026
 
-Branch `first-voyage-whole-day`, from `1154-home-waters` at `12ea3a5c`. Local only: nothing pushed, no PR.
+Merged into `main` with First Voyage (#1198) on 31 December 2026. What comes next is in [the roadmap](docs/gdd/mvp-and-roadmap.md).
 
 - **How it fits together, and what to change for the hut, the economy and the story:** [`scripts/first_voyage/days/README.md`](scripts/first_voyage/days/README.md).
 - **The design and the timetable:** [`docs/gdd/whole-day-at-home.md`](docs/gdd/whole-day-at-home.md).

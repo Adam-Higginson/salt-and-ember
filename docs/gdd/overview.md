@@ -2,6 +2,8 @@
 
 Working title: **Salt and Ember** (the sea and the flame: you and the lantern). The project, the game's window and the Mac app have been called that since #143; the repo is still called `restaurant`. In the story it's also the name of the ship that finds you at the end of the opening (the title drop, #231).
 
+**What a new game plays today is First Voyage** (#1147, #1201). Joining it to the Unmooring below is the next step ([roadmap](mvp-and-roadmap.md)).
+
 **How to read this document.** The game has a new world and a new opening, *the Unmooring* (#233; see "The world" and "The opening as intended"). Sections are marked **built** (it's in the game today), **planned** (decided, not built) or **open** (not decided yet). Much of what's below was written for the earlier opening (the rail talk, the rescue, the waking aboard with a captain beside you), and it's still what the build plays until the Unmooring replaces it, issue by issue (#227 to #232). Those sections say so where they start, and the Unmooring wins wherever the two disagree.
 
 ## Pitch
