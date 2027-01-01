@@ -89,6 +89,8 @@ var _camera_out: float = 0.0
 var _turned: Vector3 = Vector3.ZERO
 var _creaks: int = 0
 var _apex: float = 0.0
+## A leap still owes its thud, however it was steered on the way down.
+var _to_thud: bool = false
 
 @onready var _model: Node3D = player.get_node(^"Model") as Node3D
 @onready var _character: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
@@ -183,6 +185,7 @@ func take() -> void:
 	player.set_physics_process(false)
 	_was_at = at
 	_flying = false
+	_to_thud = false
 	_ride_time = 0.0
 	var flat_speed: float = along.length()
 	_body.catch(flat_speed, feel)
@@ -307,6 +310,7 @@ func _watch(delta: float) -> void:
 	if player.is_on_floor():
 		_cooldown = 0.0
 		_early = 0.0
+	_come_down()
 	_fly()
 	if _cooldown <= 0.0 and player.controls_enabled and not player.is_on_floor() \
 			and not player.is_dodging() and not player.is_stumbling() and _is_in_reach():
@@ -332,15 +336,27 @@ func _fly() -> void:
 		return
 	if player.is_on_floor():
 		_flying = false
-		player.lunge(_flight.limit_length(9.0) * 0.75)
-		_thud()
+		# The run carries on if they are asking for it; a landing they mean to stick doesn't skate.
+		var carry: float = 0.5 if player.stick_direction().is_zero_approx() else 0.75
+		player.lunge(_flight.limit_length(9.0) * carry)
 		return
 	if player.stick_direction().dot(_flight.normalized()) < -0.3:
 		_flying = false
 		return
-	_apex = maxf(_apex, player.global_position.y)
 	Commotion.flying(get_tree(), player.global_position, player.velocity)
 	player.fly_along(_flight)
+
+
+func _come_down() -> void:
+	if not _to_thud:
+		return
+	if not player.controls_enabled:
+		_to_thud = false
+	elif player.is_on_floor():
+		_to_thud = false
+		_thud()
+	else:
+		_apex = maxf(_apex, player.global_position.y)
 
 
 func _ride(delta: float) -> void:
@@ -508,6 +524,7 @@ func _release(speed: Vector3, leapt: bool) -> void:
 		player.launch(speed)
 		_flight = speed.slide(Vector3.UP)
 		_flying = true
+		_to_thud = true
 		_start_leap(speed, leapt)
 	else:
 		player.reset_motion()

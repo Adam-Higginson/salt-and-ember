@@ -70,7 +70,7 @@ extends Resource
 ## How much the camera stays over the foot of the rope instead of following you: 0 follows.
 @export_range(0.0, 1.0, 0.05) var camera_hold: float = 0.75
 ## How much further back it sits while you're on the rope, in metres.
-@export_range(0.0, 3.0, 0.1) var camera_back: float = 2.5
+@export_range(0.0, 3.0, 0.1) var camera_back: float = 1.5
 
 @export_group("Hanging empty")
 ## How far the rope sways by itself, in degrees.

@@ -30,6 +30,7 @@ func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_look.shader = HEMP
 	_look.set_shader_parameter(&"moving", true)
+	_look.set_shader_parameter(&"near_fade", true)
 	_look.set_shader_parameter(&"radius", radius)
 	material_override = _look
 	var strip := ImmediateMesh.new()
