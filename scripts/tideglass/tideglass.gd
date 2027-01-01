@@ -9,6 +9,8 @@ const FLECKS: float = 0.39
 const HOVER: float = 0.69
 
 @export var found_flag: StringName
+## Also gone once this is set: the find it belongs to ([LooseCoins]) was taken whole.
+@export var whole_flag: StringName
 @export var player: Player3D
 
 var _grounded: bool = false
@@ -39,11 +41,17 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	_elapsed = -1.0
-	visible = not found_flag.is_empty() and not Game.dialogue.is_set(found_flag)
+	visible = not found_flag.is_empty() and not is_found()
 	set_physics_process(visible)
 	_shadow.show()
 	_drop.show()
 	_float()
+
+
+## Whether it has been pocketed.
+func is_found() -> bool:
+	return Game.dialogue.is_set(found_flag) \
+			or (not whole_flag.is_empty() and Game.dialogue.is_set(whole_flag))
 
 
 func _float() -> void:
@@ -73,7 +81,7 @@ func _physics_process(delta: float) -> void:
 			set_physics_process(false)
 		return
 	_float()
-	if player == null:
+	if player == null or not is_visible_in_tree():
 		return
 	var reef := player.get_parent() as ReefWaters
 	var swimming: bool = reef != null and reef.swimmer != null and reef.swimmer.player == player \

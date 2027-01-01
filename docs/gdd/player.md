@@ -64,7 +64,7 @@ Cleaning, Combat and Cooking each earn XP and level up on their own. **A level b
 - It won't open over another panel, or while the title is asking you something (it has its own settings and Quit). The Esc that stops chopping or closes a panel does only that.
 
 ### The HUD fades away
-While you explore, the HUD shows only what matters now (Adam, 23 December 2026). **Hearts** show while you're hurt or in a fight, **coins** when they change and at a shop's counter, and **the toolbar** when what you hold changes, when Use would do something to what's in front of you, and while your hands are busy. Each stays about three seconds more, then fades. **What to do next** fades once read, and comes back when it changes or after you have stood still for eight seconds. The action prompt and the unread book and pot come and go as they always have.
+While you explore, the HUD shows only what matters now (Adam, 23 December 2026). **Hearts** show while you're hurt or in a fight, **Tideglass** (your money) when it changes and at a shop's counter, and **the toolbar** when what you hold changes, when Use would do something to what's in front of you, and while your hands are busy. Each stays about three seconds more, then fades. **What to do next** fades once read, and comes back when it changes or after you have stood still for eight seconds. The action prompt and the unread book and pot come and go as they always have.
 
 - **One button shows it all** for about four seconds: H, or up on the D-pad. The first time the toolbar fades, the button is named in its place, until you've used it once.
 - **It all stays up on the walk to Nell's**, while a new player learns what's there.
@@ -136,7 +136,7 @@ Every button, stick, D-pad direction, key and mouse button is shown as a picture
 | Sneak | C | Click the left stick (or ease it gently) | Crouch and creep; click again to stand |
 | Parry | R | Y | Raise the frying pan for a moment, if you carry one |
 | Local map at home | M | Hold Select / View | Open or close the map while exploring; holding View from inside the journal goes to the map, and tapping it shuts the map. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |
-| Show the HUD | H | D-pad up | Bring back the hearts, coins, toolbar and what to do next for a moment. |
+| Show the HUD | H | D-pad up | Bring back the hearts, Tideglass, toolbar and what to do next for a moment. |
 | Journal | J | Tap Select / View, or Y on the map | Read the twins' journal, or shut it (or the map). With the map but no journal yet, a tap shows the map. Aboard ship there is no map, so holding does nothing (#1100). |
 | Lean in to read (journal held up) | Space / scroll | A | Bring the handwritten journal close and hold it back again (#720). Close up, movement looks over the spread: left and right go to the other page first, then turn it; up and down go to the top or the foot of the page. |
 | Pocket flute | P | D-pad down | Play on foot after borrowing the flute. |

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/placeholder/tideglass.glb" id="1"]
+[ext_resource type="Shader" path="res://shaders/tideglass.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="glass"]
+shader = ExtResource("2")
+shader_parameter/brass = false
+
+[sub_resource type="ShaderMaterial" id="brass"]
+shader = ExtResource("2")
+shader_parameter/brass = true
+
+[node name="TideglassPrize" type="Node3D"]
+editor_description = "A piece of Tideglass to hold up, or for the toolbar's picture (#1208)."
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Glass" parent="Model" index="0"]
+material_override = SubResource("glass")
+
+[node name="Brass" parent="Model" index="1"]
+material_override = SubResource("brass")
+
+[editable path="Model"]

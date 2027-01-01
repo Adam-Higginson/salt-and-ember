@@ -107,7 +107,7 @@ const USAGE: Dictionary[StringName, String] = {
 	&"read": "@read recipe_book (opens it, and waits until it's closed)",
 	&"give": "@give toy_boat (puts that item in your hands)",
 	&"pay": "@pay crabs (pays that side job what it owes you, once)",
-	&"earn": "@earn 6 (puts that many coins in your purse)",
+	&"earn": "@earn 6 (puts that much Tideglass in your purse)",
 	&"quest": "@quest start home_errand (gives you that quest: a file in data/quests)",
 	&"break": "@break hum_off, alarm, end, or one of chain_falls, twin_runs, row, "
 			+ "look_back, fog with seconds after: @break chain_falls 7.0 (the chain "

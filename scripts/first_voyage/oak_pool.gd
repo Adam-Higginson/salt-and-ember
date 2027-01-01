@@ -182,11 +182,12 @@ func _spring() -> void:
 	var stone := Vector3(1.83, 7.65, 1.22)
 	art(Plants.MOSS_BOULDER, stone - Vector3.UP * 0.62, Vector3(1.1,0.62,1), 0.8)
 	coins = COINS.instantiate() as LooseCoins
-	coins.get_node(^"GroundSnap").free()
+	coins.found_flag = &"home_coins_pool"
+	coins.by_touch = false
+	coins.on_ground = false
 	coins.position = stone
 	add_child(coins)
 	coins.hide()
-	(coins.get_node(^"Reach") as Interactable3D).enabled = false
 	add_child(frog)
 	frog.top_level = true
 	frog.become("frog", 1.3, 18)
@@ -276,7 +277,6 @@ func _understorey() -> void:
 func restore(taken: bool) -> void:
 	pocketed = taken
 	coins.visible = not pocketed and frog.state == BayFrog.State.UNDER
-	(coins.get_node(^"Reach") as Interactable3D).enabled = false
 
 
 func near_coin() -> bool:
