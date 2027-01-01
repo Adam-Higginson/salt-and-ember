@@ -233,6 +233,17 @@ func test_being_put_back_takes_the_arms_off_the_rope() -> void:
 	assert_float(arm.amount).is_equal(0.0)
 
 
+func test_being_put_back_leaves_none_of_the_swings_view() -> void:
+	await _hang(20.0)
+	await physics_ticks(_runner, 40)
+	assert_float(_player.camera_rig.ride_hold).is_greater(0.0)
+	_rope.let_go_now()
+	assert_float(_player.camera_rig.ride_hold).is_equal(0.0)
+	assert_float(_player.camera_rig.ride_back).is_equal(0.0)
+	await physics_ticks(_runner, 2)
+	assert_float(_player.camera_rig.ride_hold).is_equal(0.0)
+
+
 func test_you_can_walk_out_of_the_water_to_either_bank() -> void:
 	for side: float in [1.0, -1.0]:
 		_place(Vector3(0, 7.05, 4.5 * side))
