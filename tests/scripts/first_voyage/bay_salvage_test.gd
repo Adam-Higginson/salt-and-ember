@@ -22,8 +22,24 @@ func test_a_meal_buys_time_but_losing_the_distraction_releases_both_hands() -> v
 	assert_bool(crab.can_salvage()).is_false()
 	var meals: Array[bool] = []
 	crab.fish_taken.connect(func() -> void: meals.append(true))
-	var minnow := Smell.lay(world, crab.global_position, ItemInstance.new(NetFishing.HERRING))
-	crab.washed = minnow
+	var wreck := Wreck.new()
+	world.add_child(wreck)
+	wreck.add_child(wreck.bow)
+	wreck.set_process(false)
+	wreck.guard = crab
+	wreck._strand = crab.global_position
+	var drop := preload("res://scripts/first_voyage/gull_drop.gd").new()
+	world.add_child(drop)
+	drop.begin(wreck, hero)
+	assert_bool(hero.controls_enabled).is_false()
+	assert_bool(is_instance_valid(crab.washed)).is_false()
+	drop.release()
+	var sample := crab.washed
+	drop.release()
+	assert_bool(crab.washed == sample).is_true()
+	assert_bool(hero.controls_enabled).is_true()
+	assert_bool(hero.camera_rig.camera.current).is_true()
+	assert_bool(crab.drop_time < 0.0).is_true()
 	assert_bool(crab._go_to_food(hero)).is_true()
 	assert_bool(crab.is_eating()).is_true()
 	assert_bool(crab.can_salvage()).is_false()

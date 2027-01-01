@@ -33,6 +33,9 @@ var _slot: int = 0
 var _interest: int = -1
 var _missed_at := Vector3.INF
 var _gate_hint: bool = false
+const GullDrop := preload("res://scripts/first_voyage/gull_drop.gd")
+var _drop: GullDrop
+var _gull_seen := false
 var _busy: bool = false
 const Inspection := preload("res://scripts/first_voyage/repair/inspection.gd")
 var _inspection: Inspection
@@ -462,6 +465,10 @@ func _physics_process(delta: float) -> void:
 					_turn_back = Vector3.INF
 				_last_landing = here
 		return
+	if not _gull_seen and _downhill and hull.is_discovered() and not world.swimmer.is_swimming() \
+			and not grapple.is_busy() and not lunch.simmering and wreck.can_show_gull():
+		_begin_drop()
+		return
 	if wreck.saw_bite and not wreck.guard.eating_sample() and not days.pages.written.has(DayPages.LEADS[0]):
 		_write(DayPages.LEADS[0])
 	if _at_gate() and not _gate_hint:
@@ -558,7 +565,33 @@ func _suggest() -> void:
 	_save()
 
 
+func _begin_drop() -> void:
+	_busy = true
+	_drop = GullDrop.new()
+	world.add_child(_drop)
+	days.clock.pause(_drop)
+	_hud.hide()
+	notes.hide()
+	_detector.clear_busy()
+	_detector.focused = null
+	_drop.released.connect(_release_drop, CONNECT_ONE_SHOT)
+	_drop.begin(wreck, player)
+
+
+func _release_drop() -> void:
+	days.clock.resume(_drop)
+	_busy = false
+	_gull_seen = true
+	notes.show()
+	_hud.show()
+	_save()
+
+
 func _process(delta: float) -> void:
+	if is_instance_valid(_drop):
+		_drop.advance(delta)
+		if _drop.filming:
+			return
 	if _inspection != null:
 		return
 	if _dock != null:
@@ -592,6 +625,12 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_drop) and _drop.filming:
+		get_viewport().set_input_as_handled()
+		if event.is_action_pressed(&"skip_cutscene") or event.is_action_pressed(&"menu_back") \
+				or event.is_action_pressed(&"ui_cancel"):
+			_drop.release()
+		return
 	if _dock != null:
 		get_viewport().set_input_as_handled()
 		if event.is_action_pressed(&"skip_cutscene") or event.is_action_pressed(&"menu_back"):
@@ -1390,7 +1429,7 @@ func why_not() -> String:
 
 func capture() -> Dictionary:
 	book.sections["stranded"] = {"stage": stage, "downhill": _downhill, "hung": hung, "tin": tinderbox,
-			"shore_stop": strand.next_stop,
+			"shore_stop": strand.next_stop, "gull_seen": _gull_seen,
 			"pulled": _pulled, "homeward": _homeward,
 			"fire": apiary.record(), "slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
 	return super()
@@ -1420,6 +1459,10 @@ func _load_checkpoint() -> bool:
 		_start_repairs()
 	_ashore = saved.get("ashore", false)
 	_welcomed_plank = false
+	_gull_seen = saved.get("gull_seen", false)
+	if is_instance_valid(_drop):
+		_drop.queue_free()
+		_drop = null
 	_pulled = saved.get("pulled", book.rowed)
 	_homeward = saved.get("homeward", false)
 	_return_time = 0.0

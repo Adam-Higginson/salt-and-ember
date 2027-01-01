@@ -7,7 +7,8 @@ var boards: Vector3
 var investigate: float = 0.0
 var guarding_timber: bool = false
 var washed: Smell
-var challenged := false
+var drop_time := -1.0
+var drop_point: Vector3
 var _stone: Vector3
 var _warned: bool = false
 
@@ -63,6 +64,14 @@ func distract(at: Vector3) -> void:
 
 
 func _fight(delta: float) -> void:
+	if drop_time >= 0.0:
+		if drop_time < 6.0:
+			_walk_to(_post, .15, 1.3)
+		elif drop_time > 8.6:
+			_turn_to(drop_point, delta * .36)
+			if drop_time > 11.25:
+				_walk_to(drop_point, .82, 2.35)
+		return
 	var foe: Duellist = _find_duellist()
 	if foe == null:
 		return
@@ -101,9 +110,19 @@ func _fight(delta: float) -> void:
 	super(delta)
 
 
-func _start_fight() -> void:
-	challenged = true
-	super()
+func _animate(delta: float) -> void:
+	if drop_time >= 8.6 and drop_time < 11.25 and _player != null:
+		_pose(&"Alert", smoothstep(8.6, 10.25, drop_time), delta)
+	else:
+		super(delta)
+
+
+func _eat(delta: float) -> void:
+	if eating_sample():
+		var fish := _meal.get_parent() as Node3D
+		var bite := global_position - global_basis.z * .62 + Vector3.UP * .58
+		fish.global_position = fish.global_position.lerp(bite, 1.0 - exp(-delta * 6.0))
+	super(delta)
 
 
 func _approach(delta: float, distance: float, seen: bool) -> void:
