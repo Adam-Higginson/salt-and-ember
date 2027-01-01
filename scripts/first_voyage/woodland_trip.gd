@@ -10,7 +10,7 @@ enum Trip { PIER, CLIMB, GLADE, HOME }
 class GladeStone extends OldStone:
 	func _at_the_stone() -> void:
 		super()
-		_frame(_at(3.02, 1.8, 1.84), _at(1.68, -.02, .96), 39.0)
+		_frame(_at(3.12, 1.62, 2.49), _at(1.68, -.02, .84), 36.0)
 		_key.global_position = _at(2.25, .54, 1.42)
 		_key.light_energy = 2.05
 

@@ -118,7 +118,7 @@ func _contacts() -> void:
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var patch := PlaneMesh.new()
 	patch.material = paint
-	patch.size = Vector2(.43,.32)
+	patch.size = Vector2(.5,.39)
 	for i: int in 5:
 		var spot := MeshInstance3D.new()
 		spot.mesh = patch
@@ -138,9 +138,9 @@ func _feet(t: float) -> void:
 			spot.scale = Vector3.ONE * 1.54
 			spot.transparency = smoothstep(2.8,3.38,t)
 		else:
-			spot.transparency = smoothstep(.16,.33,at.y)
+			spot.transparency = smoothstep(.16,.33,at.y - body.position.y)
 		var here := to_global(at)
-		at.y = GroundSnap.height_or_sea(_ground, here.x, here.z) - global_position.y + .019
+		at.y = GroundSnap.height_or_sea(_ground, here.x, here.z) - global_position.y + .026
 		spot.position = at
 
 
@@ -242,17 +242,17 @@ func _joint(bone: String, body: CharacterModel = null) -> Vector3:
 
 func _roots(t: float) -> void:
 	_place(ROOTS)
-	_hero.position = Vector3(-.471, -.024, -.019)
+	_hero.position = Vector3(-.471, -.078, -.019)
 	_hero.rotation.y = -PI / 2
-	_clem.position = Vector3(.536, -.016, .019)
+	_clem.position = Vector3(.536, -.070, .019)
 	_clem.rotation.y = PI / 2
 	_feet(t)
 	if t < 3.38:
 		var lift := smoothstep(2.76, 4.1, t)
-		_shot(Vector3(-.2,.42,2.14-.08*smoothstep(0,3.5,t)), Vector3(.03,.548+.38*lift,0), 36)
+		_shot(Vector3(-.2,.42,2.14-.08*smoothstep(0,3.5,t)), Vector3(.03,.494+.38*lift,0), 36)
 	elif t < 7.86:
 		var up := smoothstep(3.32,4.16,t)
-		_shot(Vector3(-.11,.93,1.62-.09*up), Vector3(0,.726+.364*up,0), 28)
+		_shot(Vector3(-.11,.93,1.62-.09*up), Vector3(0,.672+.364*up,0), 28)
 	else:
 		_hero.hide()
 		var hand := _joint("RightHand").lerp(_joint("RightMiddleProximal"), .72)
@@ -260,10 +260,10 @@ func _roots(t: float) -> void:
 		_bark.rotation.y = .14
 		_mist.set_shader_parameter(&"age", .28 + .45*smoothstep(8.5,10.85,t))
 		if t < 10.33:
-			_shot(Vector3(-.369,1.283,.089), Vector3(.0,1.099,-.052), 26, .02)
+			_shot(Vector3(-.369,1.229,.089), Vector3(.0,1.045,-.052), 26, .02)
 			_lens.dof_blur_far_transition = .79
 		else:
-			_shot(Vector3(-.53,1.27,.43), Vector3(.28,1.17,0), 31)
+			_shot(Vector3(-.53,1.216,.43), Vector3(.28,1.116,0), 31)
 
 
 func _hoop(t: float) -> void:
