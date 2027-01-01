@@ -7,6 +7,8 @@ extends Node3D
 signal landed(hit: bool)
 signal stuck
 signal cut_loose
+## Nobody cut it, and it has got itself out.
+signal pulled_free
 signal finished
 ## Something to hear: &"slam_warns", &"sweep_warns", &"slams", &"sweeps", &"cut", &"pulls_free".
 signal cue(title: StringName, at: Vector3)
@@ -22,8 +24,8 @@ const LIES: float = 0.9
 const STICKS: float = 6.5
 const SWEEP_TELL: float = 1.25
 const SWEEP_TIME: float = 1.25
-## How high your feet must be for a sweep to go under.
-const OVER: float = 0.42
+## How high your feet must be for a sweep to go under: a tapped jump just does it.
+const OVER: float = 0.3
 const CUTS: int = 3
 const MODEL: String = "res://assets/placeholder/gullet/arm.glb"
 
@@ -208,7 +210,7 @@ func _physics_process(delta: float) -> void:
 				_enter(Act.FALLING)
 		Act.FALLING:
 			if clock >= FALL:
-				var hit: bool = _touches(THICK + 0.32, 1.6) and strikes.call(self, 2)
+				var hit: bool = _touches(THICK + 0.32, 2.0) and strikes.call(self, 2)
 				cue.emit(&"slams", nearest(player.global_position))
 				landed.emit(hit)
 				_enter(Act.STUCK if may_stick and not hit else Act.DOWN)
@@ -219,6 +221,7 @@ func _physics_process(delta: float) -> void:
 			if clock >= STICKS:
 				cue.emit(&"pulls_free", along(0.5))
 				_enter(Act.LEAVING)
+				pulled_free.emit()
 		Act.BACKING, Act.LEAVING:
 			if clock >= 1.1:
 				_enter(Act.AWAY)
@@ -237,7 +240,7 @@ func _physics_process(delta: float) -> void:
 
 func _touches(near: float, below: float) -> bool:
 	var at: Vector3 = player.global_position
-	return at.y - global_position.y < below + 0.5 and nearest(at).distance_to(at) < near
+	return at.y - global_position.y < below and nearest(at).distance_to(at) < near
 
 
 func _process(_delta: float) -> void:

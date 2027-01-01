@@ -24,9 +24,9 @@ const TITLE: String = "He Who Sleeps Beneath"
 const FIRST_LOOK: float = 23.0
 const TELL_FIRST: float = 1.7
 const TELL: float = 1.25
-## The mark stops following for this long before the water comes.
-const LOCKS: float = 0.42
-const JET_RADIUS: float = 1.9
+## The mark stops following for this long before the water comes: long enough to run out of it.
+const LOCKS: float = 0.7
+const JET_RADIUS: float = 1.7
 const WINDOW: float = 10.0
 ## How much longer it gapes each time nobody made anything of it, up to three times.
 const MERCY: float = 2.0
@@ -44,6 +44,11 @@ const FURTHER: float = 4.0
 ## How far the camera stands off for all of it, so that an arm overhead is in the picture.
 const BACK: float = 2.2
 const DIES: float = 9.5
+## A stuck arm this near is the knife's, and this much further off the hook comes back.
+const KNIFE_NEAR: float = 2.6
+const KNIFE_SLACK: float = 1.4
+## It tires of being stuck after this many times, cut or not, and has to lie open.
+const TIRES: int = 3
 
 @export var player: Player3D
 @export var launcher: Grapple
@@ -75,6 +80,8 @@ var _jet: MeshInstance3D
 var _side: int = 1
 var _wet: float = 0.0
 var _was_kept: bool = false
+var _put_by: int = -1
+var _got_free: int = 0
 
 
 func _ready() -> void:
@@ -91,6 +98,7 @@ func _ready() -> void:
 	tendril.cue.connect(func(title: StringName, at: Vector3) -> void: cue.emit(title, at))
 	tendril.landed.connect(_on_slam)
 	tendril.cut_loose.connect(_on_cut_loose)
+	tendril.pulled_free.connect(_on_pulled_free)
 	_fighter = player.get_node(^"Duellist") as Duellist
 	for plate: GulletPlate in body.all_plates():
 		plate.cracked.connect(_on_cracked.bind(plate))
@@ -140,6 +148,7 @@ func take_up(from: int, gone: Array[bool]) -> void:
 	body.rotation = Vector3.ZERO
 	arena.mend()
 	_list.clear()
+	_got_free = 0
 	_missed_windows = 0
 	_window = WINDOW
 	_went_first = 0
@@ -210,12 +219,19 @@ func _exit_tree() -> void:
 func _try_again() -> void:
 	is_first_look = false
 	launcher.release(0.0)
+	var so_far: Array[int] = []
+	for plate: GulletPlate in body.all_plates():
+		so_far.append(plate.times_cracked())
 	player.global_position = arena.to_global(Vector3(0, 0.05, 5.5))
 	player.reset_motion()
 	player.reset_physics_interpolation()
 	player.camera_rig.look_along(arena.global_basis * Vector3.FORWARD)
 	(player.get_node(^"LanternSpirit") as LanternSpirit).snap_to_player()
 	take_up(part, torn.duplicate())
+	# What they broke stays broken.
+	for i: int in 3:
+		if not body.all_plates()[i].is_torn:
+			body.all_plates()[i].set_cracked(so_far[i])
 	if part == 1:
 		begin()
 	tried_again.emit()
@@ -223,6 +239,7 @@ func _try_again() -> void:
 
 func _clear() -> void:
 	tendril.leave(true)
+	_hand_over()
 	_mark.hide()
 	_jet.hide()
 	_pulls = 0.0
@@ -253,6 +270,7 @@ func _physics_process(delta: float) -> void:
 		return
 	clock += delta
 	_watch_water(delta)
+	_hand_over()
 	if _fighter.is_down:
 		_pulls = 0.0
 		return
@@ -426,7 +444,34 @@ func _on_slam(hit: bool) -> void:
 		body.heft(&"stuck")
 
 
+# Next to a stuck arm the button is the knife's, and then the hook is back in their hand.
+func _hand_over() -> void:
+	var bar: Toolbar = player.toolbar
+	var near: float = KNIFE_NEAR + (KNIFE_SLACK if _put_by >= 0 else 0.0)
+	var wanted: bool = tendril.can_be_cut() and not _hangs() and not launcher.is_flying() \
+			and not _fighter.is_down and tendril.nearest(player.global_position).distance_to(player.global_position) < near
+	if wanted and _put_by < 0 and launcher.is_in_hand() and not launcher.is_aiming():
+		var held: int = bar.selected_index
+		bar.select_knife()
+		if bar.selected_index != held:
+			_put_by = held
+	elif not wanted and _put_by >= 0:
+		if _fighter.is_knife_out() and not _fighter.combo.is_cutting():
+			bar.select(_put_by)
+			_put_by = -1
+		elif not _fighter.is_knife_out():
+			# They chose something else themselves.
+			_put_by = -1
+
+
+func _on_pulled_free() -> void:
+	_got_free += 1
+	if _got_free >= TIRES:
+		_on_cut_loose()
+
+
 func _on_cut_loose() -> void:
+	_got_free = 0
 	_shake(0.08)
 	body.roar()
 	cue.emit(&"hurt_roar", body.mouth())
@@ -504,6 +549,19 @@ func _on_cracked(times: int, plate: GulletPlate) -> void:
 	body.flinch(plate)
 	_shake(0.05 + 0.03 * times)
 	HookLauncher.rumble(0.5, 0.9, 0.16)
+	if plate != body.iron:
+		_shrug_off(plate)
+
+
+# Each crack hurts, and it wrenches itself off the hook: one to each time it lies open.
+func _shrug_off(plate: GulletPlate) -> void:
+	plate.drop()
+	_set_open(false)
+	cue.emit(&"hurt_roar", body.mouth())
+	_missed_windows = 0
+	_window = WINDOW
+	_enter(Step.RESTING if part == 1 else Step.DIVING)
+	clock = -1.2
 
 
 func _on_refused(plate: GulletPlate) -> void:
@@ -587,6 +645,7 @@ func _creep() -> void:
 		_warned = true
 		if elsewhere:
 			_side = -1 if _here().x > 0.0 else 1
+		if elsewhere and arena.stands(0 if _side < 0 else 1):
 			arena.pull_under(0 if _side < 0 else 1)
 			cue.emit(&"pillar_goes", arena.covers[0 if _side < 0 else 1].global_position)
 			_shake(0.06)

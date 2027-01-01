@@ -80,6 +80,11 @@ func pull_under(which: int, at_once: bool = false) -> void:
 	sinks.tween_property(cover, "rotation:x", 0.35, 2.0)
 
 
+## Whether that lesser pillar is still there to be pulled down.
+func stands(which: int) -> bool:
+	return covers[which].position.y > -1.0
+
+
 func mend() -> void:
 	for cover: StaticBody3D in covers:
 		cover.position.y = 0.0

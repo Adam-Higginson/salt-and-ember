@@ -52,13 +52,30 @@ func _tear(side: int) -> void:
 	await _hang(side)
 	await _picture("hang")
 	var plate: GulletPlate = _gullet.body.plates[side]
+	var so_far: int = plate.times_cracked()
 	await _take(plate)
 	_runner.simulate_action_press("use_tool")
 	await physics_ticks(_runner, 60)
 	await _picture("pull")
-	assert_bool(await _until(func() -> bool: return plate.is_torn, 300)).is_true()
+	assert_bool(await _until(func() -> bool: return plate.is_torn or not plate.is_gripped, 300)).is_true()
 	_runner.simulate_action_release("use_tool")
 	_hook.release(0.0)
+	# Each crack shakes them off, and it has to be got at again for the next.
+	assert_bool(plate.is_torn or plate.times_cracked() == so_far + 1).is_true()
+	if not plate.is_torn:
+		assert_bool(plate.is_exposed).is_false()
+		await _open_up()
+		await _tear(side)
+
+
+# Lives through whatever it does until it lies open again, cutting any arm that sticks.
+func _open_up() -> void:
+	assert_bool(await _until(func() -> bool:
+		_dodges()
+		duellist_of(_player).hearts.refill()
+		if _gullet.tendril.can_be_cut():
+			_gullet.tendril.take_cut()
+		return _gullet.step == Gullet.Step.OPEN, 3600)).is_true()
 
 
 # Steps out from under whatever is coming, by hand: this is about the order of things.
