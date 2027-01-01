@@ -89,3 +89,40 @@ func test_the_tune_loops_over_its_whole_length() -> void:
 
 	assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
 	assert_int(wav.loop_end).is_equal(int(wav.get_length() * float(wav.mix_rate)))
+
+
+func test_a_listening_seat_lets_you_up_with_the_button_that_sat_you_down() -> void:
+	var seat: Sit = (load("res://scenes/wildlife/listening_seat.tscn") as PackedScene).instantiate()
+	seat.settle_seconds = 0.0
+	_player.get_parent().add_child(seat)
+	seat.use(_player)
+	var detector: InteractionDetector3D = _player.get_node("InteractionDetector")
+	assert_str(detector.interact_prompt()).is_not_empty()
+	var press: InputEventAction = InputEventAction.new()
+	press.pressed = true
+	press.action = &"ui_left"
+	seat._unhandled_input(press)
+	assert_bool(seat.is_sitting()).is_true()
+
+	press.action = &"interact"
+	seat._unhandled_input(press)
+
+	assert_bool(seat.is_sitting()).is_false()
+	assert_bool(_player.controls_enabled).is_true()
+
+
+func test_walking_up_to_a_listening_seat_does_not_walk_you_off_it() -> void:
+	var seat: Sit = (load("res://scenes/wildlife/listening_seat.tscn") as PackedScene).instantiate()
+	seat.settle_seconds = 0.0
+	_player.get_parent().add_child(seat)
+	Input.action_press("move_up")
+	seat.use(_player)
+	seat._process(1.0)
+	assert_bool(seat.is_sitting()).is_true()
+
+	Input.action_release("move_up")
+	seat._process(0.1)
+	Input.action_press("move_up")
+	seat._process(0.1)
+	Input.action_release("move_up")
+	assert_bool(seat.is_sitting()).is_false()

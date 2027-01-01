@@ -17,8 +17,11 @@ const FOLLOWED: float = 60.0
 const ANSWERS_YOU: Vector2 = Vector2(2.5, 4.5)
 const MOVING: float = 1.2
 const TOOT_AT: float = 0.55
-## How long it bobs to work out how far off you are, before it goes.
+## How long it bobs to work out how far off you are, before it goes. Stop or back off in that
+## time and it thinks better of it, and doesn't ask again for a moment.
 const BOBS: float = 1.5
+const BOBS_AT_LEAST: float = 0.6
+const SATISFIED: float = 3.0
 ## With somebody sitting to listen, it comes to where they can see it after this long, in
 ## seconds, to a perch no further than this from them, in metres.
 const COMES_AFTER: float = 50.0
@@ -42,6 +45,7 @@ var _still: float = 0.0
 var _answers_in: float = INF
 var _patience: float = 3.0
 var _sizing_up: float = -1.0
+var _satisfied: float = 0.0
 var _away_from: Vector3
 var _calls_on_landing: bool = false
 var _sat_with: float = 0.0
@@ -81,6 +85,9 @@ func _think(delta: float, at: Vector3, speed: float) -> void:
 		_owes = true
 	_first_in -= delta
 	_answers_in -= delta
+	_satisfied -= delta
+	if state == State.PERCHED and _sizing_up >= 0.0:
+		_size_up(delta, away, speed)
 	if state != State.PERCHED or _sizing_up >= 0.0:
 		return
 	_come_to_a_listener(delta, at)
@@ -104,19 +111,16 @@ func _live(delta: float, at: Vector3, speed: float) -> void:
 	look_at_this(at + Vector3.UP * 1.1, watches and away < NOTICES)
 	if _shine != null:
 		var bright: float = (1.0 - smoothstep(NOTICES, SHINES, away)) if watches else 0.0
-		_shine.albedo_color = Color(SHINE, lerpf(_shine.albedo_color.a, bright * 0.38, delta * 3.0))
+		_shine.albedo_color = Color(SHINE, lerpf(_shine.albedo_color.a, bright * 0.25, delta * 3.0))
 	if not is_up:
 		_play(&"doze", 0.4)
 		return
 	if state != State.PERCHED:
 		return
 	if _sizing_up >= 0.0:
-		_sizing_up -= delta
 		_play(&"bob", 0.1)
-		if _sizing_up < 0.0:
-			_calls_on_landing = true
-			fly_to(best_perch(_away_from, 8.0, 24.0))
-	elif minds(away, speed, nerve):
+	elif minds(away, speed, nerve) and (_satisfied <= 0.0 or speed > RUNNING
+			or minds(away, 0.0, nerve)):
 		_away_from = at
 		if speed > RUNNING:
 			startle(at)
@@ -124,8 +128,21 @@ func _live(delta: float, at: Vector3, speed: float) -> void:
 			_sizing_up = BOBS
 			_toot.cut_off()
 			_chirr.call_out(0.2)
-	elif _clips == null or not _clips.is_playing() or _clips.current_animation == &"doze":
+	elif _clips == null or not _clips.is_playing() \
+			or _clips.current_animation in [&"doze", &"bob"]:
 		_play(&"perch", 0.25)
+
+
+# Whether to go. Carried on with whether or not anybody is looking at it.
+func _size_up(delta: float, away: float, speed: float) -> void:
+	_sizing_up -= delta
+	if minds(away, 0.0, nerve) or _sizing_up < 0.0:
+		_sizing_up = -1.0
+		_calls_on_landing = true
+		fly_to(best_perch(_away_from, 8.0, 24.0))
+	elif _sizing_up < BOBS - BOBS_AT_LEAST and not minds(away, speed, nerve * 1.15):
+		_sizing_up = -1.0
+		_satisfied = SATISFIED
 
 
 func _on_leaving() -> void:
@@ -182,8 +199,11 @@ func _light_eyes() -> void:
 	head.bone_name = "Head"
 	skeleton.add_child(head)
 	var fade: Gradient = Gradient.new()
-	fade.set_color(0, Color.WHITE)
+	# A ring: it lights the iris and leaves the pupil dark.
+	fade.set_color(0, Color(1, 1, 1, 0))
 	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.45, Color(1, 1, 1, 0))
+	fade.add_point(0.7, Color.WHITE)
 	var round_spot: GradientTexture2D = GradientTexture2D.new()
 	round_spot.gradient = fade
 	round_spot.fill = GradientTexture2D.FILL_RADIAL

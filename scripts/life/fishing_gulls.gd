@@ -23,6 +23,11 @@ const PATIENCE: float = 14.0
 const RESTING: float = 0.1
 ## How much room the flock takes up, in metres, to know whether it can be seen.
 const SPREAD: float = 44.0
+## It only lets the day's fish fall on land with you this near to where, in metres.
+const WITHIN_REACH: float = 25.0
+## How often it flops where it lies, in seconds.
+const FLOPS_EVERY: float = 1.5
+const SLAP_DB: float = -8.0
 
 ## What they catch.
 @export var fish: Item = preload("res://data/items/herring.tres")
@@ -52,11 +57,14 @@ var _falling: Node3D = null
 var _falling_fish: ItemInstance = null
 var _falling_to: Vector3 = Vector3.ZERO
 var _falling_speed: Vector3 = Vector3.ZERO
+var _flops_in: float = 0.0
+var _you: Vector3 = Vector3.INF
 
 @onready var _waters: Array[Node] = $Waters.get_children()
 @onready var _landings: Array[Node] = $Landings.get_children()
 @onready var _plunge: OptionalSound3D = $Plunge
 @onready var _squabble: OptionalSound3D = $Squabble
+@onready var _slap: OptionalSound3D = $Slap
 
 
 func _ready() -> void:
@@ -92,8 +100,10 @@ func _process(since: float) -> void:
 
 ## Decides what they do next, with the player at [param you].
 func step(delta: float, you: Vector3) -> void:
+	_you = you
 	_come_and_go()
 	_drop_on(delta)
+	_flop(delta)
 	_tempt()
 	if not is_about or you.distance_to(global_position) > watched_from:
 		_dive_in = -1.0
@@ -161,10 +171,11 @@ func _nearest_idle(at: Vector3) -> FishingGull:
 
 
 func _on_plunged(at: Vector3, _bird: FishingGull) -> void:
-	WaterSplash.make(self, at, 0.6, true, _plunge.stream == null)
 	var sea: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
+	# The sea throws up drops of its own, finer than these.
+	WaterSplash.make(self, at, 0.6, sea == null or _plunge.stream == null, _plunge.stream == null)
 	if sea != null:
-		sea.splash(at, SeaSplashes.Shape.CROWN, Vector2.UP, 0.8, 1.7)
+		sea.splash(at, SeaSplashes.Shape.CROWN, Vector2.UP, 0.8, 0.8)
 	_plunge.global_position = at
 	_plunge.pitch_scale = _random.randf_range(0.94, 1.07)
 	_plunge.play()
@@ -185,8 +196,9 @@ func _on_came_up(bird: FishingGull) -> void:
 	var roll: float = _random.randf()
 	_ending = Ending.STOLEN if roll < 0.4 else (Ending.SEA if roll < 0.75 else Ending.KEPT)
 	if may_drop and not _landings.is_empty():
-		_ending = Ending.ASHORE
 		_landing = _landing_for(bird.position)
+	if may_drop and not _landings.is_empty() and _landing.distance_to(_you) < WITHIN_REACH:
+		_ending = Ending.ASHORE
 		bird.flee_to(_landing + Vector3.UP * 6.5)
 	else:
 		var way: Vector2 = Vector2.from_angle(_random.randf() * TAU) * 15.0
@@ -250,7 +262,38 @@ func _drop_on(delta: float) -> void:
 		WaterSplash.make(self, _falling_to, 0.35)
 		return
 	_ashore = Smell.lay(self, _falling_to, _falling_fish)
+	_flops_in = FLOPS_EVERY
+	_slap_down(0.25, 0.0)
 	dropped_ashore.emit(_ashore)
+
+
+# It is still alive, and it lies where it fell.
+func _flop(delta: float) -> void:
+	if not _ashore_still():
+		return
+	_flops_in -= delta
+	if _flops_in <= 0.0:
+		_flops_in = FLOPS_EVERY * _random.randf_range(0.8, 1.3)
+		_slap_down(0.07, -6.0)
+
+
+# A hop [param high] metres up and a smaller one after it, with a wet slap as it lands.
+func _slap_down(high: float, quieter: float) -> void:
+	_slap.global_position = _ashore.global_position
+	_slap.volume_db = SLAP_DB + quieter
+	_slap.pitch_scale = _random.randf_range(1.4, 1.6)
+	_slap.play()
+	var shown: Node3D = _ashore.get_parent().get_node_or_null(^"Item") as Node3D
+	if shown == null:
+		return
+	var hops: Tween = shown.create_tween()
+	for hop: float in [high, high * 0.45]:
+		var up: float = hop / Smell.SHOWN
+		var turns: float = shown.rotation.y + deg_to_rad(40.0) * signf(_random.randf() - 0.5)
+		hops.tween_method(func(along: float) -> void:
+				shown.position.y = up * 4.0 * along * (1.0 - along), 0.0, 1.0,
+				2.0 * sqrt(2.0 * hop / GRAVITY))
+		hops.parallel().tween_property(shown, ^"rotation:y", turns, 2.0 * sqrt(2.0 * hop / GRAVITY))
 
 
 func _ashore_still() -> bool:

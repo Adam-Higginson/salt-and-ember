@@ -53,6 +53,24 @@ func test_a_startled_owl_stays_near_enough_to_follow() -> void:
 	assert_int(owl.best_perch(Vector3(0, 0, 4), 8.0, 24.0)).is_equal(2)
 
 
+func test_an_owl_stays_if_you_stop_when_it_bobs() -> void:
+	var owl: Owl = _animal("owl") as Owl
+	owl.perches.assign([Transform3D.IDENTITY, Transform3D(Basis(), Vector3(0, 0, -12))])
+	owl.on = 0
+	owl.show_hour(23.0)
+	var near: Vector3 = Vector3(0, 0, owl.nerve * 0.6)
+	owl._sizing_up = Owl.BOBS
+	for i: int in 30:
+		owl._think(STEP, near, 0.0)
+	assert_int(owl.state).is_equal(PerchingBird.State.PERCHED)
+
+	# Carry on, and it goes, even with nobody looking.
+	owl._sizing_up = Owl.BOBS
+	for i: int in 30:
+		owl._think(STEP, near, WildAnimal.RUNNING)
+	assert_int(owl.on).is_equal(1)
+
+
 func test_the_wren_gets_the_bell_right_only_after_hearing_it_and_being_listened_to() -> void:
 	var wren: EchoWren = _animal("echo_wren") as EchoWren
 	wren.show_hour(12.0)

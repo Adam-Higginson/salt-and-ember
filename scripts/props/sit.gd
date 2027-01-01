@@ -12,7 +12,7 @@ extends Node3D
 ## and [code]Music[/code] (an [AudioStreamPlayer]).
 ##
 ## With [member looks_freely] there is no framing and no music: you keep the camera, and get up
-## by walking off. That is a seat for listening, and the [Hush] of the place knows you're in it.
+## by walking off or with Interact, jump or back. That is a seat for listening, and the [Hush] of the place knows you're in it.
 ## Its scene needs no View or Music.
 ##
 ## Anything in the group [constant HIDDEN_GROUP] (the HUD, the help text) is
@@ -43,7 +43,12 @@ signal stood
 ## The flag that closes this seat once it's set. Empty for one that never closes.
 @export var closed_by: StringName = &"home_first_watch"
 
+## How long it says which button gets you up, in seconds.
+const TELLS: float = 4.0
+
 var _player: Player3D = null
+## The stick has been let go of since you sat down, so that walking up to it isn't walking off.
+var _let_go: bool = false
 var _sitting: bool = false
 var _since: float = 0.0
 var _rest: Transform3D
@@ -72,17 +77,37 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_since += delta
-	if looks_freely and _since >= settle_seconds \
-			and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.5:
+	if not looks_freely:
+		return
+	var push: float = Input.get_vector("move_left", "move_right", "move_up", "move_down").length()
+	_let_go = _let_go or push < 0.2
+	if _let_go and _since >= settle_seconds and push > 0.5:
 		stand_up()
+	elif _since >= TELLS:
+		_say("")
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _sitting or looks_freely or _since < settle_seconds:
+	if not _sitting or _since < settle_seconds:
 		return
-	if _is_press(event):
+	if _gets_up(event) if looks_freely else _is_press(event):
 		get_viewport().set_input_as_handled()
 		stand_up()
+
+
+func _gets_up(event: InputEvent) -> bool:
+	return [&"interact", &"jump", &"ui_cancel", &"menu_back"].any(
+			func(action: StringName) -> bool: return event.is_action_pressed(action))
+
+
+# What the corner says Interact does, while you keep the camera.
+func _say(words: String) -> void:
+	var detector: InteractionDetector3D = \
+			_player.get_node_or_null(^"InteractionDetector") as InteractionDetector3D
+	if detector != null and _sitting:
+		detector.set_busy(words, "")
+	elif detector != null:
+		detector.clear_busy()
 
 
 # Whether [param event] is a key, mouse button or pad button going down.
@@ -122,6 +147,8 @@ func use(player: Player3D) -> void:
 	player.velocity = Vector3.ZERO
 	player.rotation.y = _seat.global_rotation.y
 	if looks_freely:
+		_let_go = false
+		_say("Get up")
 		_settle_down(true)
 		sat.emit()
 		return
@@ -139,6 +166,7 @@ func stand_up() -> void:
 	set_process(false)
 	set_process_unhandled_input(false)
 	if looks_freely:
+		_say("")
 		_settle_down(false)
 		_player.controls_enabled = true
 		stood.emit()

@@ -109,7 +109,7 @@ def flap(t):
     o = air(50, 14 + 44 * wave(t, 1, .25), 6 + 24 * wave(t, 1, .03), 6 - 6 * wave(t), twist=12 * wave(t))
     o["Body"]["m"] = (0, 0, -.035 * wave(t, 1, .25)); return o
 def glide(t): 
-    o = air(56, 7 + 2 * wave(t), 3 + 3 * wave(t, 1, -.1)); o["Body"]["r"] = 2 * wave(t, 1, .2); return o
+    o = air(56, 20 + 2 * wave(t), 6 + 3 * wave(t, 1, -.1), twist=15); o["Body"]["r"] = 2 * wave(t, 1, .2); return o
 def blend(a, b, k):
     o = {}
     for n in set(a) | set(b):

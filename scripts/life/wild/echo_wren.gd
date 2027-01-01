@@ -14,12 +14,14 @@ signal sang(tune: Tune, version: int)
 enum Mood { IDLE, LISTENING, SINGING, KNOWING }
 
 ## How near you must be for a try to count as heard, and for it to sing it right, in metres.
-const HEARD: float = 16.0
+const HEARD: float = 24.0
 const TRUSTS: float = 9.0
 ## Slower than this is keeping still, in metres a second.
 const STILL: float = 0.3
 ## It comes a perch nearer, but never this near.
 const ARMS_LENGTH: float = 2.0
+## How much sooner it tries again with you sitting quietly by.
+const KEEN: float = 0.4
 const NOTE_OPENS: float = 0.05
 
 ## What it knows of, in the order it takes them up.
@@ -160,6 +162,9 @@ func _sing() -> void:
 func _finish(at: Vector3, away: float) -> void:
 	mood = Mood.IDLE
 	_wait = _random.randf_range(practises.x, practises.y)
+	# Somebody keeping it company hears more of it.
+	if away < TRUSTS and _still > 3.0:
+		_wait *= KEEN
 	sang.emit(_tune, _version)
 	if away <= HEARD and _tune.perform(_version):
 		learnt.emit(_tune)
