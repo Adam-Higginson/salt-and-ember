@@ -2,16 +2,16 @@ extends CanvasLayer
 ## Only this rehearsal takes over the last page. Keep the narration and clip clock.
 
 signal brass_heard
-## Emitted a moment before the iris opens on the island, which has been resting.
+## Emitted a moment before the iris lets the island through, which has been resting.
 signal island_needed
 
 const IRIS: Shader = preload("res://shaders/beacon_iris.gdshader")
 const FIELD: float = 10.15
 const EYE := Vector3(8.7, 4.2, -46.0)
 const END: float = 54.85
-## When the island is woken: late, as drawing it costs the page its smoothness, but with
-## time for its first frame before the iris.
-const WAKE: float = 45.8
+## When the island is woken: as late as it can be, as drawing it costs the page its
+## smoothness. The iris first lets something through at 49.85.
+const WAKE: float = 49.6
 const RIM := Vector2(482.0, 220.0)
 
 var matched: bool = false

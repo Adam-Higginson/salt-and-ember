@@ -638,6 +638,9 @@ func _request(path: String, index: int, count: int) -> PackedScene:
 
 
 func _play(beat: FlowBeat) -> void:
+	if beat.loads_itself and _panel != null:
+		# All its files are read, and its own loading bar goes on from here.
+		_panel.progress = LOADED
 	var first: bool = _scene == null
 	var sea: SeaAcross = null
 	if beat.sea_across and not first and fade != null:

@@ -86,6 +86,10 @@ func _ready() -> void:
 		push_error("Could not load the island")
 		return
 	await _read_art(scene, painting)
+	# With every file read already, nothing has waited yet. The loading screen must be drawn
+	# once before the build: in the frames drawn from inside that, nothing new is.
+	for _drawn: int in 2:
+		await get_tree().process_frame
 	if not is_inside_tree():
 		return
 	var world: ReefWaters = scene.instantiate() as ReefWaters
