@@ -84,6 +84,9 @@ static func erase_test_save() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		erase_test_save()
+		# Or the next suite is still playing this one's voyage, and trying a lost fight
+		# again loads a save instead.
+		VoyageSlots.being_played = false
 
 
 ## Keeps everyone in [param world] where they live: no rounds, so nobody

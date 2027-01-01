@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 		return
 	# These gulls have no perch, so they never react to the boat.
 	for gull: Gull in _flock:
-		gull.step(delta, Vector3.ZERO, WindModel.shared)
+		gull.live(delta, Vector3.ZERO, WindModel.shared)
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null or camera.global_position.distance_to(_call.global_position) > call_range:
 		return

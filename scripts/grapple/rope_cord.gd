@@ -4,6 +4,9 @@ extends MeshInstance3D
 ## from the pivot to the hands, bends there, and hangs loose below. Let go, all of it
 ## falls free, whips with the speed it had and settles. It is only for show.
 
+## It has just been put on screen.
+signal drawn
+
 ## The shader's own number of points is one more than this.
 const LINKS: int = 16
 ## Of those, the links below the lower hand.
@@ -42,6 +45,22 @@ func _init() -> void:
 				strip.surface_add_vertex(Vector3(k, cos(j * TAU / SIDES), sin(j * TAU / SIDES)))
 	strip.surface_end()
 	mesh = strip
+
+
+## Makes it a rope of [param thickness] metres' radius, [param bleached] by the sun from 0 to 1.
+func paint(thickness: float, bleached: float) -> void:
+	radius = thickness
+	_look.set_shader_parameter(&"radius", radius)
+	_look.set_shader_parameter(&"sun_bleached", bleached)
+
+
+## Where the loose end is, and the way the last of it runs.
+func loose_end() -> Transform3D:
+	if _points.is_empty():
+		return Transform3D(Basis.IDENTITY, _grips[2])
+	var way: Vector3 = _points[LINKS - 1].direction_to(_points[LINKS])
+	var turn: Basis = Basis.IDENTITY if way.is_zero_approx() else Basis(Quaternion(Vector3.DOWN, way))
+	return Transform3D(turn, _points[LINKS])
 
 
 ## Held by the hands at [param upper] and [param lower], the run above them bowed by
@@ -113,6 +132,7 @@ func draw() -> void:
 	_look.set_shader_parameter(&"side", Vector3.BACK if side.length() < 0.01
 			else run.cross(side).normalized())
 	_look.set_shader_parameter(&"centres", _points)
+	drawn.emit()
 
 
 func _lay_straight() -> void:

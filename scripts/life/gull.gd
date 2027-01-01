@@ -22,6 +22,10 @@ const FLEE_RANGE: float = 5.0
 ## A gull only lands again when the boat is this many times the flee range
 ## from its perch.
 const SETTLE_RANGE_FACTOR: float = 2.0
+## From wingtip to wingtip, in metres.
+const SPAN: float = 1.45
+## How long a gull out of sight goes between moves, in seconds.
+const STRIDE: float = 0.2
 const TAKE_OFF_SECONDS: float = 2.0
 const FLY_SPEED: float = 7.0
 ## How far the usual breeze pushes a circling gull's loop downwind, in
@@ -60,6 +64,9 @@ var _restless_in: float = 100.0
 var _away: Vector3 = Vector3.ZERO
 var _art: PaintedGull
 var _treads: Treads
+# Since its art was last posed, in seconds ([method live]).
+var _unposed: float = 0.0
+var _unmoved: float = 0.0
 var _wing_left: Node3D = null
 var _wing_right: Node3D = null
 
@@ -107,8 +114,44 @@ func circle(centre: Vector2, radius: float, height: float, angle: float) -> void
 	velocity = Vector3(tangent.x, 0.0, tangent.y) * FLY_SPEED
 
 
+## As [method step], for a flock to call every frame. A gull nobody can see goes about its
+## business in long strides and isn't posed, and a far one beats its wings fewer times a second
+## ([InSight]).
+func live(delta: float, boat: Vector3, wind: WindModel) -> void:
+	_unposed += delta
+	_unmoved += delta
+	var seen: float = InSight.share(self, global_position, SPAN) if is_visible_in_tree() else 0.0
+	# One on its way to something would overshoot it in strides.
+	var is_settled: bool = state == State.CIRCLING or state == State.PERCHED
+	if seen <= 0.0 and is_settled and _unmoved < STRIDE:
+		return
+	var since: float = minf(_unmoved, STRIDE)
+	_unmoved = 0.0
+	_move(since, boat, wind)
+	if seen <= 0.0:
+		return
+	# A flare or a launch is over in a moment, and is fitted to the perch: those are never skipped.
+	if _art != null and (_unposed >= InSight.gap(seen) or not is_settled):
+		_show_pose()
+
+
 ## Moves it on [param delta] seconds. [param boat] is where the boat is.
 func step(delta: float, boat: Vector3, wind: WindModel) -> void:
+	_unposed = delta
+	_unmoved = 0.0
+	_move(delta, boat, wind)
+	if _art != null:
+		_show_pose()
+
+
+func _show_pose() -> void:
+	_art.pose(self, _unposed, _state_time, _is_flapping())
+	_unposed = 0.0
+
+
+## What it does with [param delta] seconds, and how it holds itself. A kind of gull with plans of
+## its own changes this, so it has them whether it's watched or not.
+func _move(delta: float, boat: Vector3, wind: WindModel) -> void:
 	_age += delta
 	_state_time += delta
 	match state:
@@ -256,21 +299,24 @@ func _pose(delta: float, wind: WindModel) -> void:
 				face = face * Basis(Vector3.BACK, -0.35 * turn_direction)
 			basis = Basis(basis.get_rotation_quaternion().slerp(
 					face.get_rotation_quaternion(), 1.0 - exp(-6.0 * delta)))
-		# Circling gulls glide, flapping in bursts; the rest beat steadily.
-		flapping = state != State.CIRCLING \
-				or sin(_age * 0.5 + float(seed_value)) > 0.55
+		flapping = _is_flapping()
 		if flapping and _art == null:
 			_flap_phase += delta * TAU * (5.0 if state == State.TAKING_OFF else 3.2)
 			flap = sin(_flap_phase) * 0.6 + 0.1
 		else:
 			flap = 0.12
 	if _art != null:
-		_art.pose(self, delta, _state_time, flapping)
 		return
 	_wing_right.rotation.z = flap
 	_wing_left.rotation.z = -flap
 	_wing_right.scale.x = spread
 	_wing_left.scale.x = spread
+
+
+# Circling gulls glide, flapping in bursts; the rest beat steadily.
+func _is_flapping() -> bool:
+	return state != State.PERCHED and (state != State.CIRCLING
+			or sin(_age * 0.5 + float(seed_value)) > 0.55)
 
 
 func _build() -> void:
