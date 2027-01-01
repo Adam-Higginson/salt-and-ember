@@ -50,6 +50,9 @@ signal stood
 
 ## How long it says which button gets you up, in seconds.
 const TELLS: float = 4.0
+## What a seat to listen in turns the view to: this far out from it and this far up, in metres.
+const VIEW_OFF: float = 10.0
+const VIEW_UP: float = 4.0
 
 var _player: Player3D = null
 ## The stick has been let go of since you sat down, so that walking up to it isn't walking off.
@@ -192,9 +195,11 @@ func use(player: Player3D) -> void:
 		player.controls_enabled = false
 	player.global_position = _seat.global_position
 	player.velocity = Vector3.ZERO
-	player.rotation.y = _seat.global_rotation.y
+	# The model turns on its own inside the player, so it is the one to point.
+	player.face_towards(_seat.global_position - _seat.global_basis.z)
 	if looks_freely:
 		_let_go = false
+		_look_out(player)
 		_say("Get up")
 		_settle_down(true)
 		sat.emit()
@@ -220,6 +225,12 @@ func stand_up() -> void:
 		return
 	_fade_music(-60.0, true)
 	_swing_back()
+
+
+# Eases the view round to what the seat looks out on. Moving the view takes it back.
+func _look_out(player: Player3D) -> void:
+	player.camera_rig.show_point(_seat.global_position - _seat.global_basis.z * VIEW_OFF
+			+ Vector3.UP * VIEW_UP)
 
 
 func _is_closed() -> bool:

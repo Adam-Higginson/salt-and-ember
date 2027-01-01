@@ -5,6 +5,11 @@
 [ext_resource type="PackedScene" path="res://scenes/wildlife/listening_seat.tscn" id="3_seat"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/fishing_gulls.tscn" id="4_fishing"]
 [ext_resource type="Script" path="res://scripts/life/storm_shelter.gd" id="5_shelter"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="6_model"]
+
+[sub_resource type="CapsuleShape3D" id="SnagShape"]
+radius = 0.24
+height = 2.1
 
 [node name="Wildlife" type="Node3D"]
 editor_description = "The home island's animals (#1238), each a scene from scenes/wildlife. Open one here and drag the markers under Perches. Kept apart from home_waters.tscn so that both can be worked on at once."
@@ -47,6 +52,12 @@ gizmo_extents = 0.3
 [node name="Perch8" type="Marker3D" parent="Owl/Perches"]
 position = Vector3(-29.15, 25.7, 52.38)
 rotation = Vector3(0, -1.767, 0)
+gizmo_extents = 0.3
+
+[node name="Perch9" type="Marker3D" parent="Owl/Perches"]
+editor_description = "On the broken trunk beside the listening seat, looking at whoever sits there."
+position = Vector3(-24.945, 25.585, 82.575)
+rotation = Vector3(0, -0.51, 0)
 gizmo_extents = 0.3
 
 [node name="FarOwl" parent="." instance=ExtResource("1_owl")]
@@ -124,8 +135,26 @@ rotation = Vector3(0, -1.97, 0)
 gizmo_extents = 0.3
 
 [node name="ListeningSeat" parent="." instance=ExtResource("3_seat")]
-position = Vector3(-23.12, 24.03, 77.63)
+position = Vector3(-23.4, 23.52, 80)
 rotation = Vector3(0, 3.05, 0)
+
+[node name="SeatLog" type="Node3D" parent="."]
+editor_description = "The fallen log under the listening seat, out in the clearing where no trunk stands behind you."
+transform = Transform3D(1.3117369e-08, 0, -3.2, 0, 1, 0, 1.1, 0, 3.815962e-08, -22.48, 23.456, 79.77)
+script = ExtResource("6_model")
+path = "res://assets/third_party/tripo/fallen_log/fallen_log.fbx"
+
+[node name="OwlSnag" type="Node3D" parent="."]
+editor_description = "A broken-off trunk for the owl to come to when somebody sits and listens. It stands against the sky from the seat. Move the owl's Perch9 with it."
+transform = Transform3D(0.48800, 0, 0.87284, 0, 1, 0, -0.87284, 0, 0.48800, -24.915, 23.5, 82.705)
+script = ExtResource("6_model")
+path = "res://assets/third_party/quaternius_stylized_nature/ours/old_snag.glb"
+keep_placement = true
+
+[node name="Solid" type="StaticBody3D" parent="OwlSnag"]
+
+[node name="Shape" type="CollisionShape3D" parent="OwlSnag/Solid"]
+shape = SubResource("SnagShape")
 
 [node name="JettyGulls" parent="." instance=ExtResource("4_fishing")]
 position = Vector3(38, 0, -4)

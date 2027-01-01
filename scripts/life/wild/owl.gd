@@ -26,6 +26,9 @@ const SATISFIED: float = 3.0
 ## seconds, to a perch no further than this from them, in metres.
 const COMES_AFTER: float = 50.0
 const COMES_WITHIN: float = 17.0
+## It comes no nearer than this to somebody listening, in metres. Keep it further than it minds
+## anybody sitting still.
+const COMES_NO_NEARER: float = 3.0
 
 ## Its eyes catch the light when it looks at you from nearer than this, in metres.
 const SHINES: float = 16.0
@@ -72,8 +75,12 @@ func startle(from: Vector3) -> void:
 
 ## Another owl has called. It answers in a moment.
 func hear_an_owl() -> void:
-	if is_up and not is_finite(_answers_in) and _random.randf() < 0.7:
+	if is_up and not is_finite(_answers_in) and _random.randf() < 0.5:
 		_answers_in = _random.randf_range(1.6, 3.2)
+
+
+func _idles() -> bool:
+	return super() and _sizing_up < 0.0
 
 
 func _think(delta: float, at: Vector3, speed: float) -> void:
@@ -186,7 +193,7 @@ func _come_to_a_listener(delta: float, at: Vector3) -> void:
 	_sat_with = -INF
 	if at.distance_to(global_position) < COMES_WITHIN and _shows(global_position):
 		return
-	var to: int = best_perch(at, 5.0, COMES_WITHIN)
+	var to: int = best_perch(at, COMES_NO_NEARER, COMES_WITHIN)
 	if perches[to].origin.distance_to(at) <= COMES_WITHIN:
 		_calls_on_landing = true
 		fly_to(to)

@@ -17,6 +17,7 @@ c = Painted("ScopsOwl", .34)
 c.bone("Root", (0, 0, 0), (0, 0, .1))
 c.bone("Body", (-.02, 0, .30), (.0, 0, .55), "Root")
 c.bone("Head", (.03, 0, .575), (.03, 0, .80), "Body")
+c.bone("Jaw", (.262, 0, .640), (.30, 0, .60), "Head")
 c.bone("Tuft.L", (.06, .15, .84), (.03, .24, .98), "Head")
 c.bone("Lid.L", (.235, .115, .775), (.27, .115, .775), "Head")
 c.bone("Throat", (.16, 0, .52), (.27, 0, .52), "Body")
@@ -33,7 +34,7 @@ tuft = soft(u, .83, .90) * soft(side, .12, .17)
 legs = (1 - soft(u, .13, .19)) * soft(f, -.10, -.04) 
 fold = soft(side, .165 - .05 * (1 - soft(f, -.2, .1)), .215 - .05 * (1 - soft(f, -.2, .1))) * (1 - soft(u, .56, .60)) * soft(u, .1, .16)
 tail = (1 - soft(u, .17, .27)) * (1 - soft(f, -.19, -.11))
-throat = soft(f, .16, .24) * np.exp(-((u - .50) / .055) ** 2) * (1 - soft(side, .07, .15)) * .8
+throat = soft(f, .16, .24) * np.exp(-((u - .51) / .075) ** 2) * (1 - soft(side, .05, .17)) * .8
 L, R = s > 0, s < 0
 c.weigh({"Body": f * 0, "Tuft.L": tuft * L, "Tuft.R": tuft * R, "Head": neck, "Leg.L": legs * L, "Leg.R": legs * R,
          "Fold.L": fold * L, "Fold.R": fold * R, "Tail": tail, "Throat": throat})
@@ -68,12 +69,26 @@ for k, m in (("L", 1), ("R", -1)):
             a = i * 17 + j; faces.append((a, a + 1, a + 18, a + 17))
     c.sheet("Lid" + k, {"Lid." + k: [1] * len(pts)}, pts, faces, col)
 
+# Its beak was made shut, and hangs over its chin. Under the hook there is a mouth and a lower half
+# of the beak, shrunk away behind it until it calls.
+def chin():
+    pts, faces, col = [], [], []
+    for i, (across, down) in enumerate([(0, 0), (.030, -.004), (.034, -.026), (.022, -.050), (0, -.060), (-.022, -.050), (-.034, -.026), (-.030, -.004)]):
+        pts.append((.286 - .25 * abs(across) + .10 * down, across, .655 + down)); col.append(hexed("5c1a1c"))
+    faces += [(0, i, i + 1) for i in range(1, 7)]
+    n = len(pts)
+    for across, down, out in [(.024, -.034, .004), (0, -.030, .022), (-.024, -.034, .004), (.017, -.056, .004), (0, -.070, .018), (-.017, -.056, .004)]:
+        pts.append((.284 + out * .6, across, .652 + down)); col.append(hexed("3d3430"))
+    faces += [(n, n + 3, n + 4, n + 1), (n + 1, n + 4, n + 5, n + 2)]
+    faces += [tuple(reversed(q)) for q in faces]
+    c.sheet("Chin", {"Jaw": [1] * len(pts)}, pts, faces, col)
+chin()
 AWAY = {"z": .01}
 OPEN, SHUT = {"z": (1, 1, .01)}, {"z": 1}
 def lids(amount):
     z = max(.01, amount); return {"Lid.L": {"z": (1, 1, z) if z > .02 else .01}, "Lid.R": {"z": (1, 1, z) if z > .02 else .01}}
 def blink(t, *when): return lids(max([bump(t, w, w + .035) for w in when] + [0]))
-FOLDED = {"Wing.L": AWAY, "Wing.R": AWAY, "Tip.L": {}, "Tip.R": {}}
+FOLDED = {"Jaw": AWAY, "Wing.L": AWAY, "Wing.R": AWAY, "Tip.L": {}, "Tip.R": {}}
 def breath(t, n): return {"Body": {"z": (1 + .010 * wave(t, n), 1 + .014 * wave(t, n), 1)}}
 def tufts(up, lag=0): return {"Tuft.L": {"p": up, "r": 5 * lag}, "Tuft.R": {"p": up * .8, "r": -4 * lag}}
 
@@ -90,16 +105,20 @@ def bob(t):
             "Body": {"p": -13 * a, "m": (.01 * a, x, -.035 * a)}, "Head": {"p": 13 * a, "r": -9 * (bump(t, .05, .45) - bump(t, .45, .85)), "m": (.015 * a, 0, -.02 * a)},
             "Leg.L": {"p": 13 * a, "m": (0, -x, .035 * a)}, "Leg.R": {"p": 13 * a, "m": (0, -x, .035 * a)}}
 def call(t):
-    # One note: fills, leans into it, and listens for the answer afterwards.
-    fill = ease(t, .05, .22) * (1 - ease(t, .24, .46)); push = ease(t, .20, .28) * (1 - ease(t, .34, .48))
-    return {**FOLDED, **lids(.45 * hold(t, .1, .2, .42, .5)), **tufts(-8 * push + 8 * hold(t, .55, .62, .9, 1)),
-            "Throat": {"z": 1 + .5 * push + .25 * fill, "m": (.022 * push, 0, 0)}, "Body": {"p": 4 * fill - 18 * push, "z": (1 + .03 * fill, 1 + .04 * fill, 1)},
-            "Head": {"p": -5 * fill + 9 * push, "m": (.012 * push, 0, -.012 * push), "y": 24 * hold(t, .58, .62, .90, 1), "r": 12 * hold(t, .58, .64, .90, 1)},
-            "Tail": {"p": 20 * push}, "Leg.L": {"p": 18 * push - 4 * fill}, "Leg.R": {"p": 18 * push - 4 * fill}}
+    # One note: dips to fill itself, then up tall and sends it at the sky, throat round and beak
+    # open, stays there for as long as it sounds, and listens, head over, for the answer.
+    fill = ease(t, .03, .16) * (1 - ease(t, .18, .235)); up = ease(t, .18, .235) * (1 - ease(t, .34, .50)); sag = bump(t, .44, .58)
+    lean = -17 * fill + 13 * up - 4 * sag; rise = -.055 * fill + .020 * up - .012 * sag
+    return {**FOLDED, **lids(.55 * hold(t, .18, .24, .36, .46) + bump(t, .52, .57) + bump(t, .92, .96)), **tufts(-16 * fill - 20 * up + 12 * hold(t, .55, .62, .9, 1)),
+            "Jaw": {"z": max(.01, up), "p": -14 * up},
+            "Throat": {"z": 1 + .55 * up + .1 * fill, "m": (.020 * up, 0, .006 * up)},
+            "Body": {"p": lean, "m": (-.01 * up, 0, rise), "z": (1 - .02 * up + .04 * fill, 1 - .03 * up + .07 * fill, 1 + .07 * up)},
+            "Head": {"p": 13 * fill + 24 * up, "m": (0, 0, .012 * up), "y": 24 * hold(t, .58, .62, .90, 1), "r": 12 * hold(t, .58, .64, .90, 1)},
+            "Tail": {"p": 20 * fill - 22 * up}, **{"Leg." + k: {"p": -lean, "m": (0, 0, -rise)} for k in "LR"}}
 def doze(t):
     return {**FOLDED, **breath(t, 1), **lids(1 - .35 * bump(t, .55, .7)), **tufts(-14), "Head": {"p": -9 - 2 * wave(t), "m": (0, 0, -.03)}}
 def air(pitch, lift, lag, sweep=0, reach=1., feet=0., twist=0.):
-    o = {"Body": {"p": -pitch}, "Head": {"p": pitch * .92}, "Tail": {"p": 10 + .25 * pitch}, "Fold.L": {"z": (.35, 1, .8)}, "Fold.R": {"z": (.35, 1, .8)}, **lids(0), **tufts(-22)}
+    o = {"Body": {"p": -pitch}, "Head": {"p": pitch * .92}, "Jaw": AWAY, "Tail": {"p": 10 + .25 * pitch}, "Fold.L": {"z": (.35, 1, .8)}, "Fold.R": {"z": (.35, 1, .8)}, **lids(0), **tufts(-22)}
     for k, m in (("L", 1), ("R", -1)):
         o["Wing." + k] = {"r": -m * lift, "p": pitch * .9 + twist, "y": m * sweep, "z": max(.01, reach)}
         o["Tip." + k] = {"r": -m * lag, "y": m * sweep * .8}

@@ -26,7 +26,7 @@ const RESTING: float = 0.1
 ## How much room the flock takes up, in metres, to know whether it can be seen.
 const SPREAD: float = 44.0
 ## It only lets the day's fish fall on land with you this near to where, in metres.
-const WITHIN_REACH: float = 25.0
+const WITHIN_REACH: float = 18.0
 ## How often it flops where it lies, in seconds.
 const FLOPS_EVERY: float = 1.5
 const SLAP_DB: float = 0.0
