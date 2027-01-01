@@ -80,7 +80,7 @@ CACHE = os.path.join(".godot", "imported")
 SETTINGS = os.path.join(".godot", "salt_ember_import_settings.json")
 # Smaller files save next to nothing, and Godot's .md5 notes are among them.
 WORTH_SHARING = 16 * 1024
-# The kinds of file in the art that Godot always imports.
+# The kinds of file that Godot always imports.
 IMPORTED = (".glb", ".gltf", ".fbx", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".exr", ".hdr",
             ".ogg", ".wav", ".mp3", ".ttf", ".otf")
 # Godot's notes on what it has already imported. Everything else in .godot stays
@@ -314,7 +314,7 @@ def _to_import(project):
     had = set(os.listdir(cache)) if os.path.isdir(cache) else set()
     # A new file has no .import record until Godot first sees it.
     new = 0
-    for folder, folders, names in os.walk(os.path.join(project, INSIDE)):
+    for folder, folders, names in os.walk(project):
         folders[:] = [name for name in folders if not name.startswith(".")]
         if ".gdignore" in names:
             folders[:] = []

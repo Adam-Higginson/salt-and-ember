@@ -360,6 +360,13 @@ class ImportMainTest(unittest.TestCase):
                 wrote.write("model")
             self.assertEqual(self._run(folder)[0], 1)
         with tempfile.TemporaryDirectory() as folder:
+            self._main(folder)
+            # Our own art, outside the private folder.
+            os.makedirs(os.path.join(folder, "assets", "placeholder"))
+            with open(os.path.join(folder, "assets", "placeholder", "new.png"), "w") as wrote:
+                wrote.write("picture")
+            self.assertEqual(self._run(folder)[0], 1)
+        with tempfile.TemporaryDirectory() as folder:
             picture, converted = self._main(folder)
             with open(picture, "w") as wrote:
                 wrote.write("another")
