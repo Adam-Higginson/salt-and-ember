@@ -12,6 +12,8 @@ var recipe_badge: UnreadBadge = UnreadBadge.make("StockNews", JournalNews.RECIPE
 var variations: Array[StringName] = []
 var stock_unread: bool = false
 var objective: Label
+var _slip: ObjectiveSlip
+var _last_goal: String = ""
 var prompt: Label
 ## Somebody is speaking: the hints keep out of the way and come back afterwards.
 var talking: bool = false
@@ -131,13 +133,30 @@ func tell(words: String, seconds: float = 4.0) -> void:
 	note.text = words
 
 
+func use_hud(hud: Hud3D) -> void:
+	_slip = ObjectiveSlip.new()
+	hud.add_child(_slip)
+	hud.objective_wanted.connect(_slip.remind)
+	objective.hide()
+
+
 func _process(delta: float) -> void:
 	recipe_badge.visible = stock_unread and not talking and not page.visible
 	recipe_badge.position = JournalNews.PLACE + (JournalNews.STEP if badge.visible else Vector2.ZERO)
 	if not talking:
 		_timer = maxf(_timer - delta, 0.0)
 	note.visible = _timer > 0.0 and not page.visible and not talking
-	objective.visible = not page.visible and lens == null and not talking
+	var exploring := not page.visible and lens == null and not talking
+	objective.visible = _slip == null and exploring
+	if _slip != null:
+		if _last_goal != objective.text:
+			_last_goal = objective.text
+			var next: QuestNote
+			if not _last_goal.is_empty():
+				next = QuestNote.new(&"first_voyage", &"journey", "First voyage",
+						[QuestNote.Step.new(_last_goal)])
+			_slip.show_note(next)
+		_slip.step(visible and exploring and not _last_goal.is_empty(), delta)
 	prompt.visible = not page.visible and not talking
 	_turning.text = "%s%s%s" % ["◂   " if _open > 0 else "", _when,
 			"   ▸" if _open < _pages.size() - 1 else ""]

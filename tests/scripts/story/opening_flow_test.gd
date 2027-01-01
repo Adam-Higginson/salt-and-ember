@@ -96,6 +96,7 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	hold_islanders_still(run.world)
 	film._lower()
 	await _until(func() -> bool: return run.shoal.glass.current)
+	assert_bool(film._lens.visible).is_false()
 	assert_bool(run.shoal.lantern.visible).is_true()
 	assert_bool(run.shoal.lantern.freeze).is_false()
 	# Even skipping the breaker and the balcony leaves the same physical
@@ -170,6 +171,18 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
 	assert_float((run.world.get_node(^"SoundBed") as SoundBed).hush).is_zero()
 	assert_bool(run._walker.is_leading).is_true()
+	# Stop at the crossing, then ask for the bridge instead of jumping.
+	run._walker.stop()
+	run._leg = run.Leg.WOOD
+	run._stop = 1
+	run._rejoin(run._outbound[run._bank_end])
+	run._place(run._outbound[run._bank_end - 1])
+	run._lead_down(0.0)
+	assert_bool(run._can_pass()).is_true()
+	assert_bool(run.clem in run.player.get_collision_exceptions()).is_false()
+	run._use()
+	assert_bool(run.clem in run.player.get_collision_exceptions()).is_true()
+	assert_bool(run._walker.is_walking).is_true()
 	# Skipping the stream must still let the player discover the leak.
 	run._place(DayRowing.WEST_PIER)
 	for tick: int in 6:

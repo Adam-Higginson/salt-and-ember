@@ -99,7 +99,7 @@ func begin_walk() -> void:
 	safe = player.global_position
 	_start = safe
 	# As on the night walk, doubling back past Clem must always be possible.
-	player.add_collision_exception_with(clem)
+	_allow_passing(true)
 	_door = (world.get_node(^"NellsStep") as Node3D).global_position
 	_walker = clem.get_node(^"Walker") as GroundWalker
 	_walker.follow_ground = false
@@ -202,6 +202,17 @@ func _shelf_view(active: bool) -> void:
 func _write(page: StringName) -> void:
 	if days.pages.write(page):
 		_record_discovery()
+
+
+# Jolt counts repeated exceptions. Restoring a save after setup must not
+# leave an extra exception when Clem stands in the way at the crossing.
+func _allow_passing(allowed: bool) -> void:
+	if (clem in player.get_collision_exceptions()) == allowed:
+		return
+	if allowed:
+		player.add_collision_exception_with(clem)
+	else:
+		player.remove_collision_exception_with(clem)
 
 
 func _stairs() -> void:
@@ -930,7 +941,7 @@ func _wake() -> void:
 	_sleeping = true
 	player.controls_enabled = false
 	morning = true
-	player.remove_collision_exception_with(clem)
+	_allow_passing(false)
 	garden.end_visit()
 	_in_kitchen(false)
 	days.clock.wait_until(8 * 60)
@@ -1361,10 +1372,10 @@ func _load_checkpoint() -> bool:
 		player.camera_rig.reframe()
 	morning = state.get("morning", false)
 	if morning:
-		player.remove_collision_exception_with(clem)
+		_allow_passing(false)
 		garden.end_visit()
 	else:
-		player.add_collision_exception_with(clem)
+		_allow_passing(true)
 	spotted = state.get("spotted", false)
 	_upstairs = state.get("upstairs", false)
 	if not morning:

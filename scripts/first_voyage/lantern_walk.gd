@@ -50,6 +50,7 @@ var _previous: Camera3D
 var _on_wall: bool = false
 var _hill := PackedVector3Array()
 var _fork: int
+var _called_back: bool = false
 var _downhill: bool = false
 var _line_work := preload("res://scripts/first_voyage/pier_work.gd").new()
 var strand := preload("res://scripts/first_voyage/strand.gd").new()
@@ -122,6 +123,8 @@ func begin_walk() -> void:
 
 # Install the interactions before the first journal entry triggers autosave.
 func _offer_resume() -> void:
+	if book.campaign:
+		notes.use_hud(_hud)
 	wood.guard_net(lunch, home.finds)
 	wreck.enable_salvage()
 	wreck.timber.freed.connect(_gather.bind(&"timber"))
@@ -206,10 +209,8 @@ func _travel(leg: Leg, path: PackedVector3Array) -> void:
 
 
 func _lead_leg(leg: Leg) -> void:
-	_walker.lead(player, leg == Leg.WOOD)
-	if leg == Leg.STAIRS:
-		_walker.speed = 2.65
-	elif _stop == 3:
+	_walker.lead(player, true)
+	if leg == Leg.STAIRS or _stop == 3:
 		_walker.speed = 4.35
 
 
@@ -222,6 +223,10 @@ func _play_by_the_water() -> void:
 			_answer("You cleared it! I owe you one.")
 		return
 	super()
+
+
+func _can_pass() -> bool:
+	return _downhill and _stop == 2 and player.global_position.distance_to(clem.global_position) < 2.3
 
 
 func _lead_down(delta: float) -> void:
@@ -239,17 +244,18 @@ func _lead_down(delta: float) -> void:
 		return
 	if _stop == 0:
 		_stop = 1
-		_travel(Leg.WOOD, _outbound.slice(0, _bank_end))
+		_travel(Leg.WOOD, _outbound.slice(0, _bank_end + 1))
 	elif _stop in [1, 2]:
 		_stop = 2
 		clem.face_towards(here)
 		var bank := pool.to_local(here)
-		# The dare is optional. The player can take either bank, the log,
-		# the swing, or a shortcut straight down to the beach.
-		if bank.x > 2.45 and here.y > 6.7 and _bet != 2 and _nearest_path(here) < _bank_end + 9:
+		if bank.x > 2.45 and here.y > 6.7 and _bet != 2 and not pool._log and not pool._wet \
+				and _nearest_path(here) < _bank_end + 9:
+			_allow_passing(false)
 			return
+		_allow_passing(true)
 		_stop = 3
-		var route := _outbound.slice(_bank_end, _bank_end + 9 + Coast.STAIR.size())
+		var route := _outbound.slice(_bank_end + 1, _bank_end + 9 + Coast.STAIR.size())
 		var terrain := world.get_node(^"Island/Terrain") as Terrain3D
 		var land := BayFrame.point(-8.07, 22.34, 1.3)
 		var sand := land + (land - BayFrame.point(-3.85, 17.8, 1.3)).normalized() * 1.6
@@ -351,6 +357,25 @@ func _within_den(here: Vector3) -> bool:
 	return false
 
 
+func _call_back(here: Vector3) -> void:
+	if _stop > 2 or hull.is_discovered() or here.y < 7.0 or _within_den(here):
+		return
+	var at := _nearest_path(here)
+	if at > _bank_end or here.distance_to(clem.global_position) < 3.0:
+		_called_back = false
+		return
+	var gap := here.distance_to(_outbound[at])
+	if gap < 2.0:
+		_called_back = false
+	elif not _called_back and gap > 3.5 and here.distance_to(_hill[-1]) < gap:
+		_called_back = true
+		var call_out := "Oi! This way! Follow the stream down to the boat."
+		if player.camera_rig.camera.is_position_in_frustum(clem.global_position + Vector3.UP):
+			clem.head.say_now(call_out)
+		else:
+			notes.tell("Clem: " + call_out)
+
+
 func _physics_process(delta: float) -> void:
 	if viewing or _busy:
 		return
@@ -359,6 +384,8 @@ func _physics_process(delta: float) -> void:
 			or _presenting or _aboard() or pool.active or wood.active():
 		return
 	var here: Vector3 = player.global_position
+	if _downhill and _leg == Leg.WOOD:
+		_call_back(here)
 	if _downhill and _leg == Leg.STAIRS and _walker.is_leading and here.y < clem.global_position.y - 3.0:
 		var rest := _walker.remaining()
 		_walker.stop()
@@ -559,6 +586,8 @@ func _local_action() -> String:
 			or not player.controls_enabled or wood.active() or _aboard():
 		return ""
 	var here: Vector3 = player.global_position
+	if _can_pass():
+		return "Ask Clem to let you through"
 	var local: Vector3 = room.to_local(here)
 	if absf(local.y) < 0.85:
 		if not tinderbox and local.x < -0.58 and local.distance_to(Room.TIN) < 1.22:
@@ -638,6 +667,10 @@ func _action() -> String:
 
 func _use() -> void:
 	if _busy:
+		return
+	if _can_pass():
+		_answer("All right, bridge it is!")
+		_lead_down(0.0)
 		return
 	if _bell:
 		super()
@@ -982,6 +1015,7 @@ func _inspect() -> void:
 	if not hull.is_discovered():
 		_busy = true
 		if _downhill:
+			_allow_passing(true)
 			_leg = Leg.WOOD
 			_stop = 4
 			_walker.stop()
@@ -1048,6 +1082,10 @@ func _next_fault(index: int) -> void:
 
 
 func _lead() -> String:
+	if _downhill and _stop == 2:
+		return "Try the log or ask Clem to move"
+	if _downhill and _stop < 2:
+		return "Follow Clem down to the stream"
 	if not hull.is_discovered():
 		return "Follow the stream to our red boat"
 	if _recovered():
