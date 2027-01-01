@@ -38,6 +38,18 @@
 [ext_resource type="Resource" path="res://data/tools/chefs_knife.tres" id="41_e"]
 [ext_resource type="Resource" path="res://data/tools/chain_launchers.tres" id="42_e"]
 [ext_resource type="Resource" path="res://data/tools/landing_net.tres" id="43_e"]
+[ext_resource type="PackedScene" path="res://scenes/props/breakables/pot_blue_wave.tscn" id="b_blue"]
+[ext_resource type="PackedScene" path="res://scenes/props/breakables/pot_ochre_rope.tscn" id="b_ochre"]
+[ext_resource type="PackedScene" path="res://scenes/props/breakables/pot_cream_fish.tscn" id="b_fish"]
+[ext_resource type="PackedScene" path="res://scenes/props/breakables/barrel.tscn" id="b_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/props/breakables/crate.tscn" id="b_crate"]
+[ext_resource type="Resource" path="res://data/items/tomato.tres" id="i_tomato"]
+[ext_resource type="Resource" path="res://data/items/onion.tres" id="i_onion"]
+[ext_resource type="Resource" path="res://data/items/herbs.tres" id="i_herbs"]
+[ext_resource type="Resource" path="res://data/items/sea_salt.tres" id="i_sea_salt"]
+[ext_resource type="Resource" path="res://data/items/blackberries.tres" id="i_blackberries"]
+[ext_resource type="Resource" path="res://data/items/herring.tres" id="i_herring"]
+[ext_resource type="Resource" path="res://data/items/loaf.tres" id="i_loaf"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.36, 0.55, 0.72, 1)
@@ -943,3 +955,62 @@ shape = SubResource("shape_BoulderRight")
 player = NodePath("../Player")
 
 [editable path="Crab"]
+
+[node name="Breakables" type="Node3D" parent="."]
+
+[node name="FirstOchre" parent="Breakables" instance=ExtResource("b_ochre")]
+transform = Transform3D(0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, 0.76604, 6.0, 0, 14.6)
+item = ExtResource("i_tomato")
+
+[node name="FirstBlue" parent="Breakables" instance=ExtResource("b_blue")]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, 6.6, 0, 14.2)
+tideglass = 2
+found_flag = &"cove_smashed_firstblue"
+
+[node name="FirstFish" parent="Breakables" instance=ExtResource("b_fish")]
+transform = Transform3D(-0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, -0.93969, 6.7, 0, 14.95)
+
+[node name="FireOchre" parent="Breakables" instance=ExtResource("b_ochre")]
+transform = Transform3D(0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, 0.98481, 8.3, 0, 7.4)
+item = ExtResource("i_onion")
+
+[node name="FireSalt" parent="Breakables" instance=ExtResource("b_ochre")]
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 8.0, 0, 6.75)
+item = ExtResource("i_sea_salt")
+
+[node name="HutOchreA" parent="Breakables" instance=ExtResource("b_ochre")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 14.9, 0, 18.4)
+item = ExtResource("i_herbs")
+
+[node name="HutOchreB" parent="Breakables" instance=ExtResource("b_ochre")]
+transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, 14.95, 0, 19.05)
+
+[node name="HutFish" parent="Breakables" instance=ExtResource("b_fish")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 14.9, 0, 21.6)
+tideglass = 1
+found_flag = &"cove_smashed_hutfish"
+
+[node name="HutBlue" parent="Breakables" instance=ExtResource("b_blue")]
+transform = Transform3D(-0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, -0.93969, 14.85, 0, 22.2)
+item = ExtResource("i_blackberries")
+how_many = 2
+
+[node name="StoreCrateA" parent="Breakables" instance=ExtResource("b_crate")]
+transform = Transform3D(0.99027, 0, 0.13917, 0, 1, 0, -0.13917, 0, 0.99027, -9.4, 0, 13.4)
+item = ExtResource("i_herring")
+how_many = 2
+
+[node name="StoreCrateB" parent="Breakables" instance=ExtResource("b_crate")]
+transform = Transform3D(0.9703, 0, -0.24192, 0, 1, 0, 0.24192, 0, 0.9703, -10.3, 0, 13.6)
+
+[node name="StoreBarrelA" parent="Breakables" instance=ExtResource("b_barrel")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -8.5, 0, 13.2)
+
+[node name="StoreBarrelB" parent="Breakables" instance=ExtResource("b_barrel")]
+transform = Transform3D(0.64279, 0, 0.76604, 0, 1, 0, -0.76604, 0, 0.64279, -9.0, 0, 14.3)
+item = ExtResource("i_loaf")
+
+[node name="LookoutFish" parent="Breakables" instance=ExtResource("b_fish")]
+transform = Transform3D(-0.70711, 0, 0.70711, 0, 1, 0, -0.70711, 0, -0.70711, -14.4, 6, 11.3)
+tideglass = 3
+found_flag = &"cove_smashed_lookoutfish"

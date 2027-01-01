@@ -248,6 +248,7 @@ flag cove_arriving The ship is on its way into the cove: the arrival plays on la
 flag cove_arrived The ship has reached the cove.
 flag cove_opened_beach_chest The chest on the cove beach has been opened.
 flag cove_tideglass_* Green Tideglass found in the standalone playtest cove.
+flag cove_smashed_* Tideglass out of a smashed pot on the test beach has been found: all of cove_smashed_hutfish, or one piece of it, cove_smashed_hutfish_1.
 flag home_tideglass_* Green Tideglass pocketed on the twins’ first voyage.
 
 # ---- Families the game builds as it goes ------------------------------------

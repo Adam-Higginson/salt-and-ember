@@ -67,6 +67,8 @@ The Needle & Net's limewash, oak, slate and marks of wear (gpt-image-2.5-sunburs
 The woodland bay's wildlife and leaves (eleven_text_to_sound_v3, 28 December 2026):
   squirrel, frog, kingfisher, rabbit, crab, dragonfly and running through plants.
   Kept in the private art pack.
+Smashing pots, barrels and crates (eleven_text_to_sound_v3, 1 January 2027), mixed with
+  synthesised thumps by tools/audio/breakables.py. Kept in the private art pack.
 Original interface sounds synthesised for Salt and Ember (assets/audio/ui/):
   linen, wood, reply, lantern_glass, leather, satchel, rekindle and brass.
 Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.

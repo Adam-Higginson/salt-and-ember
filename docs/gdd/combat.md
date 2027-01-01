@@ -78,6 +78,17 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 - **Healing.** Let amber light rise from the point, settle into the correct fill and lift the fog as health leaves the danger range. Keep the HUD still at rest.
 - **Review in play.** Compare the same view at full, half and critical health against bright sky and dark rock. Check the last half with motion off, the unread book below the row and extra heart capacity. Watch a hit through recovery and a meal through healing. Verify that a real contact lines up and that a normal crab hit still costs half a heart. Heartbeat audio and companion reactions remain open decisions.
 
+### Things to smash (#1209)
+
+Built, on the test beach only. One cut breaks a pot, barrel or crate. The pieces fly apart under live physics, so no two breaks match, then shrink away after about two seconds. They can't trip or push anybody. What was inside is left where it stood.
+
+- **What's inside:** everyday ingredients, placed by hand, and now and then Tideglass, found once ever. Never hearts (see below), never endless money, and many are empty.
+- **It's loud:** creatures hear it and people look round.
+- **It stays broken** in the save. After a night's sleep it's to be back, empty.
+- **Sound:** smashes in quick succession climb in pitch, and what pops out goes up a five-note scale.
+- **No XP:** it isn't practice of any craft.
+- **Planned, one at a time:** lifting and throwing pots, then tall grass you can cut.
+
 ### Getting hearts back
 **Built (#950).** Only food you cooked heals. Shops and foraging give ingredients and jars, never a ready-made heart, so every heart you get back goes through the kitchen.
 - **Eating costs time.** With a flask or jar in hand, Use stops you where you stand for about a second and a half, and the hearts come near the end of it. A blow, a dodge, a jump or a parry breaks it off, and you still have the food: what it costs in a fight is the moment. Then the knife comes back to your hand. With full hearts it stays shut.

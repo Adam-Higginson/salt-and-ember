@@ -1134,6 +1134,17 @@ Open `scenes/prototype/intro/home_forage.tscn`. **Bushes** and **Coins** hold wh
 - **How much:** set **Coins** on a find: that many pieces of Tideglass appear, worth one each. Walking into a piece picks it up (#1208). A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
 - **On a rock, a deck or a step:** turn off **On Ground** on a Tideglass find, or it drops to the terrain beneath. Known limit: a bush has no such switch. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
 
+### Things to smash (#1209)
+
+Pots, barrels and crates that a cut of the knife breaks. They're in `scenes/props/breakables/`: three pots (`pot_blue_wave`, `pot_ochre_rope`, `pot_cream_fish`), `barrel` and `crate`.
+
+- **Add one:** drag it into a scene, stand it on the ground and turn it a little, so two side by side don't match.
+- **Put something in it:** under **Inside**, set **Item** to a file from `data/items` and **How Many**. Leave **Item** empty for nothing: most should be empty, or smashing stops being a surprise.
+- **Put money in it:** set **Tideglass**, and a **Found Flag** of its own from `data/story/registry.txt`. It's found once ever. A yellow triangle means the flag is missing.
+- **Keep them off slopes and out of doorways.** What's inside is left where the pot stood, so stand it where the player can reach.
+
+See "Known limits" for what they don't do yet.
+
 ## Startles
 
 People start when you swing the knife near them, throw things past or at them, or fly past on the chains. Anyone you add does it with nothing to set up.
@@ -1188,6 +1199,8 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - [Cast](workspace/guide/cast.md) (World, fourth page): look at your characters, compare candidates with the artwork, watch them move, leave notes and approve.
 
 ## Known limits (4 December 2026)
+
+- **Things to smash** are only on the test beach so far, and only the knife breaks them: they can't be lifted, thrown, or pulled by the chain launcher yet. They look the same as the ordinary `barrel.tscn` and `crate.tscn`, which don't break, so don't mix the two in one place. Putting them back after a night's sleep is written (`Breakable.mend_all`), but no bed calls it yet.
 
 - **Starback** requires the private art pack. Preview bypasses range and the wait,
   but works only while freely exploring and outside an existing sighting. It does
