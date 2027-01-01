@@ -14,6 +14,8 @@ const HEIGHT_STEPS: int = 4
 ## How many search steps it takes when the waves are peaked (a sharper
 ## search, Newton's method, as they push the surface further sideways).
 const PEAKED_HEIGHT_STEPS: int = 5
+## How many numbers [method _trains] keeps for each layer.
+const TRAIN: int = 8
 
 
 ## Where the still-water point [param still] (x and z) is moved to at
@@ -47,45 +49,78 @@ static func crest_at(settings: WaveSettings, still: Vector2, time: float) -> flo
 ## How high the sea's surface is above the still-water level at the world
 ## spot [param spot] (x and z), at [param time] seconds.
 static func height_at(settings: WaveSettings, spot: Vector2, time: float) -> float:
-	return offset(settings, still_point(settings, spot, time), time).y
+	var trains: PackedFloat64Array = _trains(settings, time)
+	var still: Vector2 = _search(trains, settings.is_peaked(), spot)
+	var height: float = 0.0
+	for at: int in range(0, trains.size(), TRAIN):
+		height += trains[at + 4] * sin(trains[at] * still.x + trains[at + 1] * still.y
+				- trains[at + 2])
+	return height
 
 
 ## The still-water point that the waves carry to the world spot
 ## [param spot] at [param time]: searched back, since points move sideways.
 static func still_point(settings: WaveSettings, spot: Vector2, time: float) -> Vector2:
-	var still: Vector2 = spot
-	if settings.is_peaked():
-		for i: int in PEAKED_HEIGHT_STEPS:
-			still = _newton_step(settings, spot, still, time)
-		return still
-	for i: int in HEIGHT_STEPS:
-		var moved: Vector3 = offset(settings, still, time)
-		still = spot - Vector2(moved.x, moved.z)
-	return still
+	return _search(_trains(settings, time), settings.is_peaked(), spot)
 
 
-# One step of Newton's method towards the still point that lands on
-# [param spot]: the plain search (above) crawls where peaked crests push
-# points far sideways, so this also follows how the push changes from one
-# point to the next (its slope, a 2x2 matrix) and lands in a few steps.
-static func _newton_step(settings: WaveSettings, spot: Vector2, still: Vector2,
-		time: float) -> Vector2:
+# What the search needs of each layer, one after another, worked out once and not at every step
+# of it: a dozen things ask for the sea's height every frame. Each is the slope of its phase
+# along x and z, its phase now, how far it pushes sideways, its amplitude, and how its push
+# changes (xx, xz, zz).
+static func _trains(settings: WaveSettings, time: float) -> PackedFloat64Array:
+	var layers: Array[WaveLayer] = settings.layers
+	var count: int = mini(layers.size(), WaveSettings.MAX_LAYERS)
 	var t: float = time * settings.time_scale
-	var miss: Vector2 = still - spot
-	# The slope of where a point lands, starting from "unmoved" (identity).
-	var xx: float = 1.0
-	var xz: float = 0.0
-	var zz: float = 1.0
-	for layer: WaveLayer in settings.used_layers():
+	var trains: PackedFloat64Array = []
+	trains.resize(count * TRAIN)
+	for i: int in count:
+		var layer: WaveLayer = layers[i]
 		var dir: Vector2 = layer.direction()
-		var phase: float = layer.wave_number() * (dir.dot(still) - layer.speed() * t)
+		var k: float = layer.wave_number()
 		var push: float = layer.sideways() * layer.amplitude
-		miss += dir * push * cos(phase)
-		var bend: float = -layer.sharpness() * sin(phase)
-		xx += bend * dir.x * dir.x
-		xz += bend * dir.x * dir.y
-		zz += bend * dir.y * dir.y
-	var det: float = xx * zz - xz * xz
-	if absf(det) < 0.001:
-		return still - miss
-	return still - Vector2(zz * miss.x - xz * miss.y, xx * miss.y - xz * miss.x) / det
+		var sharp: float = push * k
+		var at: int = i * TRAIN
+		trains[at] = k * dir.x
+		trains[at + 1] = k * dir.y
+		trains[at + 2] = k * layer.speed() * t
+		trains[at + 3] = push / k
+		trains[at + 4] = layer.amplitude
+		trains[at + 5] = sharp * dir.x * dir.x
+		trains[at + 6] = sharp * dir.x * dir.y
+		trains[at + 7] = sharp * dir.y * dir.y
+	return trains
+
+
+# Peaked crests push points far sideways, where the plain search crawls. Newton's method also
+# follows how the push changes from one point to the next (its slope, a 2x2 matrix) and lands
+# in a few steps.
+static func _search(trains: PackedFloat64Array, peaked: bool, spot: Vector2) -> Vector2:
+	var x: float = spot.x
+	var z: float = spot.y
+	for step: int in PEAKED_HEIGHT_STEPS if peaked else HEIGHT_STEPS:
+		var miss_x: float = x - spot.x
+		var miss_z: float = z - spot.y
+		# The slope of where a point lands, starting from "unmoved" (identity).
+		var xx: float = 1.0
+		var xz: float = 0.0
+		var zz: float = 1.0
+		for at: int in range(0, trains.size(), TRAIN):
+			var phase: float = trains[at] * x + trains[at + 1] * z - trains[at + 2]
+			var side: float = trains[at + 3] * cos(phase)
+			miss_x += trains[at] * side
+			miss_z += trains[at + 1] * side
+			if peaked:
+				var bend: float = -sin(phase)
+				xx += bend * trains[at + 5]
+				xz += bend * trains[at + 6]
+				zz += bend * trains[at + 7]
+		var det: float = xx * zz - xz * xz
+		if absf(det) < 0.001:
+			det = 1.0
+			xx = 1.0
+			xz = 0.0
+			zz = 1.0
+		x -= (zz * miss_x - xz * miss_z) / det
+		z -= (xx * miss_z - xz * miss_x) / det
+	return Vector2(x, z)

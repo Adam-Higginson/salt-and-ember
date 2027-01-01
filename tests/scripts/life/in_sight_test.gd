@@ -95,3 +95,62 @@ func test_a_thief_out_of_sight_still_steals_what_is_left_lying() -> void:
 		if thief.prize != null:
 			break
 	assert_object(thief.prize).is_not_null()
+
+
+func test_something_silent_and_shadowless_rests_as_soon_as_it_leaves_the_picture() -> void:
+	var behind: Vector3 = Vector3(0, 0, InSight.NEAR * 0.5)
+	assert_float(InSight.share(_asker, behind, 0.2, 0.0)).is_equal(0.0)
+	assert_float(InSight.share(_asker, -behind, 0.2, 0.0)).is_greater(0.0)
+
+
+func test_a_lamp_hangs_still_behind_you_and_swings_once_you_turn_to_it() -> void:
+	var swing: Swinging = auto_free(Swinging.new())
+	swing.swing_degrees = 20.0
+	swing.period = 2.0
+	swing.position = Vector3(0, 0, FAR)
+	add_child(swing)
+	var hung: Vector3 = swing.rotation
+	for i: int in 30:
+		swing._physics_process(STEP)
+	assert_vector(swing.rotation).is_equal(hung)
+	_camera.rotation.y = PI
+	# A cut is answered at the next frame.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for i: int in 30:
+		swing._physics_process(STEP)
+	assert_float(swing.rotation.distance_to(hung)).is_greater(0.01)
+
+
+func test_an_empty_boat_behind_you_still_ends_up_on_the_water() -> void:
+	var sea: Sea = auto_free((load("res://scenes/prototype/weather/sea_surface.tscn") as PackedScene) \
+			.instantiate() as Sea)
+	add_child(sea)
+	sea.set_process(false)
+	var boat: Rowboat = auto_free((load("res://scenes/prototype/intro/rowboat.tscn") as PackedScene) \
+			.instantiate() as Rowboat)
+	boat.controls_enabled = false
+	boat.position = Vector3(0, 0, FAR * 2.0)
+	add_child(boat)
+	boat.ride()
+	var level: float = boat.global_position.y
+	boat.global_position.y = level + 3.0
+	for i: int in 30:
+		boat._physics_process(STEP)
+	assert_float(boat.global_position.y).is_equal_approx(level, 0.01)
+
+
+func test_water_running_far_off_is_left_alone_and_heard_again_when_you_come_back() -> void:
+	var sound: WaterSound = auto_free(WaterSound.new())
+	add_child(sound)
+	var line: PackedVector3Array = [Vector3(0, 0, -5), Vector3(0, 0, 5)]
+	sound.follow(line, [0.0, 0.0], 0.0)
+	_camera.position = Vector3(0, 0, 4)
+	sound._process(STEP)
+	assert_vector(sound.global_position).is_equal(line[1])
+	_camera.position = Vector3(0, 0, -300)
+	sound._process(STEP)
+	assert_vector(sound.global_position).is_equal(line[1])
+	_camera.position = Vector3(0, 0, -6)
+	sound._process(STEP)
+	assert_vector(sound.global_position).is_equal(line[0])

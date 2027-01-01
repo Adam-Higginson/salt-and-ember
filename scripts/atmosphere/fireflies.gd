@@ -147,7 +147,7 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	# The scatter may hang over ground far above or below this node, so ask about where they are.
-	var seen: float = InSight.share(self, global_transform * _middle, _across)
+	var seen: float = InSight.share(self, global_transform * _middle, _across, 0.0)
 	_unplaced += delta
 	if seen <= 0.0 or (is_finite(seen) and _unplaced < InSight.SMALL_GAP):
 		return

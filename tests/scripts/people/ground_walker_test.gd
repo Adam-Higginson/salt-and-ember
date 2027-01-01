@@ -356,6 +356,28 @@ func test_they_walk_over_something_walkable_rather_than_under_it() -> void:
 	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
 
 
+func test_they_still_cross_the_bridge_and_arrive_where_nobody_can_see_them() -> void:
+	_build(true)
+	_add_block(Vector3(0, 0.1, -7), true)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	# Far off, and looking the other way.
+	var camera: Camera3D = auto_free(Camera3D.new())
+	camera.position = Vector3(0, 0, 100)
+	camera.rotation.y = PI
+	_player.get_parent().add_child(camera)
+	camera.make_current()
+	await physics_ticks(runner, 2)
+	assert_float(InSight.share(_person, _person.global_position, GroundWalker.TALL)).is_equal(0.0)
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -11)]))
+
+	var highest: float = await _highest_on_the_way(runner)
+
+	assert_float(highest).is_equal_approx(_BLOCK_TOP, 0.02)
+	assert_bool(_walker.is_walking).is_false()
+	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
+
+
 func test_they_dont_step_onto_what_isnt_walkable_or_is_out_of_reach() -> void:
 	_build(true)
 	# A plain box in the way, and a walkable deck too high above to step onto.

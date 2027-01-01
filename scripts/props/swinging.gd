@@ -7,6 +7,10 @@ extends Node3D
 ## The ship itself stays still, so this is where the sea's motion shows
 ## aboard. Swings are small and slow so nothing on screen lurches.
 
+## How often one that is out of sight looks whether it still is, in seconds: by the time the
+## camera has swung round to it, it's swinging.
+const LOOKS: float = 0.1
+
 ## The widest swing to each side, in degrees.
 @export var swing_degrees: float = 4.0
 ## Seconds for one full swing, out and back.
@@ -30,6 +34,9 @@ extends Node3D
 @export var most_sideways_degrees: float = 90.0
 
 var _time: float = 0.0
+# How long since it was last moved, and until it looks again whether it's in sight, in seconds.
+var _still_for: float = 0.0
+var _look_in: float = 0.0
 var _rest: Basis = Basis.IDENTITY
 ## Extra swing from a knock (a bell rung, say), dying away, in radians.
 var _kick: float = 0.0
@@ -47,7 +54,24 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	_kick = move_toward(_kick, 0.0, _kick * 0.6 * delta + 0.002 * delta)
+	# Out of sight it hangs still, and far off it moves fewer times a second (#1215).
+	_still_for += delta
+	_look_in -= delta
+	if _look_in > 0.0:
+		return
+	var seen: float = InSight.share(self, global_position, across())
+	if seen <= 0.0:
+		_look_in = LOOKS
+		return
+	if _still_for < InSight.gap(seen):
+		return
+	_still_for = 0.0
 	_swing_to(_time)
+
+
+## How much room its swinging shows in, in metres: itself, and any light it throws.
+func across() -> float:
+	return 2.0
 
 
 ## Knocks it into a bigger swing, [param degrees] wide, that dies away over a

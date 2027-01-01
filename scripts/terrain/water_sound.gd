@@ -25,6 +25,8 @@ const RUN_HEARD_TO: float = 13.0
 ## Over a beach it is only a trickle: how much quieter (decibels), and how high.
 const BEACH_QUIETER: float = -7.0
 const BEACH_PITCH: float = 1.25
+## How far outside where it can be heard it starts minding its volume, in metres.
+const EARSHOT: float = 4.0
 
 ## How loud it is before anything hushes it, in decibels.
 var full_db: float = 0.0
@@ -32,6 +34,8 @@ var full_db: float = 0.0
 var _layer: String = ""
 var _line: PackedVector3Array = PackedVector3Array()
 var _beach: PackedFloat32Array = PackedFloat32Array()
+# Everywhere the water runs, and everywhere it can be heard from.
+var _heard_in: AABB = AABB()
 
 
 ## A fall [param height] metres tall, at [param loudest] decibels were it the tallest.
@@ -58,6 +62,10 @@ func follow(line: PackedVector3Array, beach: PackedFloat32Array, loudest: float)
 	max_distance = RUN_HEARD_TO
 	max_db = full_db
 	if not line.is_empty():
+		_heard_in = AABB(line[0], Vector3.ZERO)
+		for point: Vector3 in line:
+			_heard_in = _heard_in.expand(point)
+		_heard_in = _heard_in.grow(RUN_HEARD_TO + EARSHOT)
 		_load(RUNNING)
 
 
@@ -75,12 +83,20 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var loud: float = full_db
 	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera != null and not _is_in_earshot(camera.global_position):
+		return
 	if not _line.is_empty() and camera != null:
 		var row: int = nearest(camera.global_position)
 		global_position = _line[row]
 		loud += BEACH_QUIETER * _beach[row]
 		pitch_scale = lerpf(1.0, BEACH_PITCH, _beach[row])
 	volume_db = BedMix.to_db(left_by_the_zones(), loud)
+
+
+func _is_in_earshot(ears: Vector3) -> bool:
+	if not _line.is_empty():
+		return _heard_in.has_point(ears)
+	return ears.distance_to(global_position) < max_distance + EARSHOT
 
 
 ## How much of it, 0 to 1, the zones and a hushed sound bed leave.
