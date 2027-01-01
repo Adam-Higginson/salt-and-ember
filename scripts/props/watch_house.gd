@@ -35,6 +35,12 @@ const BEDTIME: Array[StringName] = [&"home_bedtime", &"home_sent_up", &"home_twi
 const COLOURS_SECONDS: float = 5.0
 ## How long before it looks again for a clock to keep, and how often it reads it.
 const READS_EVERY: float = 0.25
+const GROUP: StringName = &"watch_house"
+## Nobody fits under these floors, down to this deep and this far past their edges, in metres:
+## there's stone under the rooms, and no headroom under the near end of the deck.
+const FOOTING: Dictionary[String, float] = {"Room": -3.0, "Cabin": -3.0, "Deck": -1.8}
+const PAST: float = 0.45
+const UNDER: float = -0.25
 
 ## Lights that burn once the lamps are lit.
 @export var lamps: Array[Light3D] = []
@@ -82,6 +88,10 @@ var _flag_in: float = -1.0
 @onready var _marks: Node3D = $Marks
 
 
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+
+
 func _ready() -> void:
 	for light: Light3D in lamps:
 		var flicker: Flicker = light as Flicker
@@ -101,6 +111,21 @@ func _process(delta: float) -> void:
 		return
 	_wait = READS_EVERY
 	_read_the_light()
+
+
+## Where to stand somebody whose voyage was kept at [param point] (world): there, or outside on the
+## terrace if the house has been built over it since.
+static func clear_of(tree: SceneTree, point: Vector3) -> Vector3:
+	var house: WatchHouse = tree.get_first_node_in_group(GROUP) as WatchHouse
+	if house == null:
+		return point
+	for title: String in FOOTING:
+		var room: RoomFloor = house.get_node("Floors/" + title) as RoomFloor
+		var there: Vector3 = room.to_local(point)
+		if absf(there.x) < room.size.x * 0.5 + PAST and there.y > FOOTING[title] \
+				and absf(there.z) < room.size.z * 0.5 + PAST and there.y < UNDER:
+			return house.mark(&"Terrace1").global_position
+	return point
 
 
 ## The marker called [param title] in [code]Marks[/code], or null.

@@ -580,7 +580,7 @@ func _load_checkpoint() -> bool:
 	var x: float = xyz[0]
 	var y: float = xyz[1]
 	var z: float = xyz[2]
-	safe = Vector3(x, y, z)
+	safe = WatchHouse.clear_of(get_tree(), Vector3(x, y, z))
 	world.swimmer.let_go()
 	var course: Dictionary = data["rowing"]
 	days.unpack(book, course)

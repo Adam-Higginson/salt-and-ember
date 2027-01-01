@@ -283,3 +283,15 @@ func _in_the_way(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3,
 			var shape: int = hit["shape"]
 			return (solid.shape_owner_get_owner(solid.shape_find_owner(shape)) as Node).name
 	return ""
+
+
+func test_an_old_voyage_kept_where_the_house_now_stands_begins_outside() -> void:
+	_open_house()
+	for under: Vector3 in [Vector3(0.0, -0.9, -2.9), Vector3(-5.6, -1.2, -2.0)] as Array[Vector3]:
+		assert_vector(WatchHouse.clear_of(get_tree(), _house.to_global(under))) \
+				.is_equal(_house.mark(&"Terrace1").global_position)
+	# In the room, out on the path, and down on the quay, they're left where they were.
+	for fine: Vector3 in [Vector3(0.0, 0.0, -2.9), Vector3(1.1, -0.4, 4.0),
+			Vector3(0.0, -8.0, -2.9)] as Array[Vector3]:
+		var there: Vector3 = _house.to_global(fine)
+		assert_vector(WatchHouse.clear_of(get_tree(), there)).is_equal(there)
