@@ -161,6 +161,14 @@ func test_the_lamp_sends_what_it_is_given() -> void:
 	assert_bool(_house.is_lamp_on()).is_false()
 
 
+func test_the_flag_is_in_by_night() -> void:
+	_open_house()
+	_house.set_hour(720.0, 0.0)
+	assert_bool(_house.are_colours_up()).is_true()
+	_house.set_hour(1350.0, 1.0)
+	assert_bool(_house.are_colours_up()).is_false()
+
+
 func test_a_bunk_shows_whether_it_is_slept_in() -> void:
 	_open_house()
 	_house.set_bunk_taken(&"Sarr", true)

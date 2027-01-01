@@ -11,6 +11,8 @@ uniform float length_m = 2.8;
 // How far the wind is turned by the time it is round the roof, in radians. Straight down the
 // island's own wind the flag would be edge-on to the path, and nobody could read it.
 uniform float turned = -0.7;
+// How far it has been taken in, 0 flying to 1 gathered at the pole.
+uniform float gathered : hint_range(0.0, 1.0) = 0.0;
 varying float fold;
 
 // How far the cloth is out of its plane, [u] of the way along.
@@ -26,13 +28,14 @@ void vertex() {
 	vec3 down = normalize(vec3(blowing.x, 0.0, blowing.y));
 	vec3 along = normalize((inverse(MODEL_MATRIX) * vec4(down, 0.0)).xyz);
 	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), along));
-	float droop = mix(0.95, 0.1, smoothstep(0.1, 0.75, blow));
+	float droop = mix(mix(0.95, 0.1, smoothstep(0.1, 0.75, blow)), 1.5, gathered);
 	float y = VERTEX.y;
 	float off = ripple(u, y, blow) * mix(0.5, 1.0, blow);
 	float slope = (ripple(u + 0.02, y, blow) - ripple(u - 0.02, y, blow)) / (0.04 * length_m);
 	fold = off;
-	float out_by = VERTEX.x * cos(droop * u) * (1.0 - 0.07 * blow);
-	VERTEX = along * out_by + side * off + vec3(0.0, y - VERTEX.x * sin(droop * u)
+	float out_by = VERTEX.x * cos(droop * u) * (1.0 - 0.07 * blow) * (1.0 - 0.9 * gathered);
+	off *= 1.0 - 0.8 * gathered;
+	VERTEX = along * out_by + side * off + vec3(0.0, y - VERTEX.x * sin(droop * u) * (1.0 - 0.6 * gathered)
 			+ 0.03 * u * sin(TIME * 4.0 - u * 5.0), 0.0);
 	NORMAL = normalize(side - along * slope);
 }

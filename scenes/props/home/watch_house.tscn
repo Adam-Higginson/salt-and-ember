@@ -275,7 +275,7 @@ bottom_radius = 0.11
 height = 0.12
 material = SubResource("grey_navy")
 
-[node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("lamps", "stove", "room_light", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound")]
+[node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("lamps", "stove", "room_light", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound", "flag")]
 editor_description = "The Imperial Watch's house. +Z is out of the front door, +X the lookout deck, -Z the sea. The models come from tools/props/watch_house.py; move anything by hand here."
 script = ExtResource("r56")
 lamps = [NodePath("Look/DeskGlow"), NodePath("Look/BedGlow"), NodePath("Look/BeamGlow"), NodePath("Look/PorchGlow"), NodePath("Look/DeckGlow")]
@@ -288,6 +288,8 @@ signal_lens = NodePath("Signal/Lens")
 signal_glare = NodePath("Signal/Glare")
 shutters = [NodePath("Signal/Shutter1"), NodePath("Signal/Shutter2"), NodePath("Signal/Shutter3")]
 flag_sound = NodePath("FlagSound")
+flag = NodePath("Look/Flag")
+banner = SubResource("banner")
 
 [node name="NoGrass" type="Node3D" parent="."]
 script = ExtResource("r3")

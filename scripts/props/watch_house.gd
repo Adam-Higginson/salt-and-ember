@@ -26,6 +26,13 @@ const NIGHT_FILL: float = 0.72
 const STOVE_BY_DAY: float = 0.55
 ## Lamplight in the lantern glass, lit and not.
 const GLASS_LIT: float = 2.6
+## The Watch takes its flag in at last light and puts it up again at dawn, by the clock. With no
+## clock it comes in once the twins are sent to bed.
+const COLOURS_UP: float = 330.0
+const COLOURS_DOWN: float = 1260.0
+const BEDTIME: Array[StringName] = [&"home_bedtime", &"home_sent_up", &"home_twins_asleep"]
+## How long taking it in or putting it up takes, in seconds.
+const COLOURS_SECONDS: float = 5.0
 ## How long before it looks again for a clock to keep, and how often it reads it.
 const READS_EVERY: float = 0.25
 
@@ -41,6 +48,8 @@ const READS_EVERY: float = 0.25
 ## The signal lamp's shutter, a clack for each flash, in turn.
 @export var shutters: Array[OptionalSound3D] = []
 @export var flag_sound: OptionalSound3D
+@export var flag: Node3D
+@export var banner: ShaderMaterial
 
 ## How dark the sky is, 0 to 1, and how far the lamps are lit.
 var dark: float = 0.6
@@ -61,6 +70,8 @@ var _is_lamp_on: bool = false
 var _beats: Array[Vector2] = []
 var _beat_left: float = 0.0
 var _clacks: int = 0
+## How far the flag is in, 0 flying to 1 put away.
+var _flag_in: float = -1.0
 
 @onready var door: Leaf = $Door
 @onready var _marks: Node3D = $Marks
@@ -73,12 +84,12 @@ func _ready() -> void:
 	_stove_full = stove.base_energy
 	_show_lamp(false)
 	_show_hour()
-	if flag_sound.stream != null:
-		flag_sound.play()
+	_mind_the_flag(INF)
 
 
 func _process(delta: float) -> void:
 	_keep_signalling(delta)
+	_mind_the_flag(delta)
 	_wait -= delta
 	if _told or _wait > 0.0:
 		return
@@ -121,6 +132,13 @@ func is_lamp_on() -> bool:
 	return _is_lamp_on
 
 
+## Whether the flag should be flying now.
+func are_colours_up() -> bool:
+	if _told or is_instance_valid(_sky):
+		return minute_shown >= COLOURS_UP and minute_shown < COLOURS_DOWN
+	return not BEDTIME.any(Game.dialogue.is_set)
+
+
 ## Draws the blankets of [param who]'s bunk over somebody in it, or lays them flat.
 func set_bunk_taken(who: StringName, taken: bool) -> void:
 	var bunk: Node3D = get_node_or_null("Bunks/%s" % who) as Node3D
@@ -141,6 +159,22 @@ static func beats_of(pattern: String) -> Array[Vector2]:
 		elif letter == " " and not beats.is_empty():
 			beats[-1].y = DOT * 3.0
 	return beats
+
+
+func _mind_the_flag(delta: float) -> void:
+	var aim: float = 0.0 if are_colours_up() else 1.0
+	if is_equal_approx(_flag_in, aim):
+		return
+	# The first look at it finds it already up or down.
+	_flag_in = aim if _flag_in < 0.0 else move_toward(_flag_in, aim, delta / COLOURS_SECONDS)
+	flag.visible = _flag_in < 1.0
+	banner.set_shader_parameter(&"gathered", smoothstep(0.0, 1.0, _flag_in))
+	if flag_sound.stream == null:
+		return
+	if flag.visible and not flag_sound.playing:
+		flag_sound.play()
+	elif not flag.visible:
+		flag_sound.stop()
 
 
 func _keep_signalling(delta: float) -> void:

@@ -115,14 +115,7 @@ func _ask_aside(walker: GroundWalker, side: float) -> void:
 	for point: Vector3 in walker.remaining():
 		if points.size() > 2 or point.distance_to(points[1]) > ON_THE_STEP:
 			points.append(point)
-	var facing: Vector3 = Vector3.ZERO
-	var yaw: float = walker.get(&"_end_yaw")
-	if not is_nan(yaw):
-		var around: Node3D = walker.get_parent().get_parent() as Node3D
-		facing = Vector3.FORWARD.rotated(Vector3.UP, yaw)
-		if around != null:
-			facing = around.global_basis * facing
-	walker.walk_via(points, facing)
+	walker.walk_via(points, walker.facing_at_end())
 
 
 func _is_aside(here: Vector3, side: float) -> bool:
