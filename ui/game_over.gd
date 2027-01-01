@@ -32,6 +32,7 @@ const HINTS: Dictionary[StringName, String] = {
 	&"hollow": "Keep locked on and watch the lantern. He flickers before it strikes, and flares when you can cut.",
 	&"crab": "It rears up before it lunges. Sidehop at the top, then strike while it sags.",
 	&"fall": "A long drop costs hearts. Look for a way down.",
+	&"drowned": "Come up before your ring runs out. On top, stop and float to get your breath back.",
 	&"": "Watch for the moment before a blow. That's when to dodge.",
 }
 
