@@ -226,7 +226,8 @@ func _find_parts() -> void:
 		if was is Vector4:
 			var surface: Vector4 = was
 			_gloss[mesh.get_instance_id()] = surface.x
-		if mesh is MeshInstance3D and not _draws_its_own(mesh as MeshInstance3D):
+		if mesh is MeshInstance3D and FootSize.is_flesh(mesh as MeshInstance3D) \
+				and not _draws_its_own(mesh as MeshInstance3D):
 			var coat: ShaderMaterial = ShaderMaterial.new()
 			coat.shader = OVERLAY
 			coat.render_priority = 20

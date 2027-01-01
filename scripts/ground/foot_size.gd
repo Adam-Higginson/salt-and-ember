@@ -171,6 +171,13 @@ static func _foot(body: Node3D, shape: GroundPrints.Shape) -> Rect2:
 	return found
 
 
+## Whether [param part] is some of the creature itself. What only hangs about it (ripples
+## round its legs, mist, a glow) casts no shadow, and has no feet and can't get wet.
+static func is_flesh(part: MeshInstance3D) -> bool:
+	return part.mesh != null \
+			and part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 ## The feet under [param root], standing at rest: where each touches the ground, in
 ## [param frame]'s own metres (x across it, y along it). [param band] is how much of its
 ## height, up from the lowest point, still counts as foot.
@@ -178,12 +185,33 @@ static func under(root: Node3D, frame: Node3D, band: float) -> Array[Rect2]:
 	# Three corners to a triangle.
 	var corners: PackedVector3Array = PackedVector3Array()
 	var to_frame: Transform3D = frame.global_transform.affine_inverse()
-	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
-		var part: MeshInstance3D = node as MeshInstance3D
-		if part.mesh != null and part.is_visible_in_tree():
-			corners.append_array(_triangles_of(part, to_frame))
 	var floor_at: float = INF
 	var top: float = -INF
+	# Parts no bone moves. Most are nowhere near the ground, and needn't be gone through.
+	var stiff: Dictionary[MeshInstance3D, AABB] = {}
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node as MeshInstance3D
+		if not is_flesh(part) or not part.is_visible_in_tree():
+			continue
+		if part.skin != null:
+			corners.append_array(_triangles_of(part, to_frame))
+			continue
+		var box: AABB = (to_frame * part.global_transform) * part.mesh.get_aabb()
+		stiff[part] = box
+		top = maxf(top, box.end.y)
+	var nearest: Array[MeshInstance3D] = stiff.keys()
+	nearest.sort_custom(func(a: MeshInstance3D, b: MeshInstance3D) -> bool:
+		return stiff[a].position.y < stiff[b].position.y)
+	for corner: Vector3 in corners:
+		floor_at = minf(floor_at, corner.y)
+	for part: MeshInstance3D in nearest:
+		# Lowest first, so once one starts above the band, so do all the rest.
+		if stiff[part].position.y > floor_at + maxf((top - floor_at) * band, 0.004):
+			break
+		var found: PackedVector3Array = _triangles_of(part, to_frame)
+		for corner: Vector3 in found:
+			floor_at = minf(floor_at, corner.y)
+		corners.append_array(found)
 	for corner: Vector3 in corners:
 		floor_at = minf(floor_at, corner.y)
 		top = maxf(top, corner.y)
@@ -223,7 +251,9 @@ static func _triangles_of(part: MeshInstance3D, to_frame: Transform3D) -> Packed
 		if moved.is_empty() or arrays[Mesh.ARRAY_BONES] == null:
 			corners = still * corners
 		else:
-			_put(corners, arrays[Mesh.ARRAY_BONES], arrays[Mesh.ARRAY_WEIGHTS], moved)
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			corners = _put(corners, bones, weights, moved)
 		if arrays[Mesh.ARRAY_INDEX] == null:
 			found.append_array(corners)
 			continue
@@ -233,17 +263,19 @@ static func _triangles_of(part: MeshInstance3D, to_frame: Transform3D) -> Packed
 	return found
 
 
-# Moves [param corners] to where their bones have them.
+# [param corners] where their bones have them.
 static func _put(corners: PackedVector3Array, bones: PackedInt32Array,
-		weights: PackedFloat32Array, moved: Array[Transform3D]) -> void:
+		weights: PackedFloat32Array, moved: Array[Transform3D]) -> PackedVector3Array:
 	var each: int = bones.size() / maxi(corners.size(), 1)
 	for i: int in corners.size():
-		var at: Vector3 = Vector3.ZERO
-		for k: int in each:
-			var much: float = weights[i * each + k]
-			if much > 0.0 and bones[i * each + k] < moved.size():
-				at += (moved[bones[i * each + k]] * corners[i]) * much
-		corners[i] = at
+		# The bone that has most of it is near enough at rest, and much quicker.
+		var most: int = i * each
+		for k: int in range(i * each + 1, (i + 1) * each):
+			if weights[k] > weights[most]:
+				most = k
+		if bones[most] < moved.size():
+			corners[i] = moved[bones[most]] * corners[i]
+	return corners
 
 
 # Patches that overlap, or are nearer each other than [param reach], are one foot.

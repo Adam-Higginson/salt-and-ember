@@ -76,6 +76,11 @@ def stump():
                 for a in np.radians((20, 75, 130, 200, 265, 325))], soft=0.07)
 
 
+def boot():
+    """A great blunt boot, near enough round."""
+    return join(oval(0, 0.1, 0.62, 0.56), oval(0, -0.3, 0.5, 0.4), soft=0.08)
+
+
 def scrape():
     """A heel dragged to a stop, the sand pushed up at the far end."""
     return join(oval(0, 0.3, 0.27, 0.4), oval(0, -0.3, 0.2, 0.6), soft=0.08)
@@ -124,3 +129,4 @@ if __name__ == "__main__":
     paint("web", web(), 0.05, 5)
     paint("stump", stump(), 0.16, 6)
     paint("scrape", scrape(), 0.16, 7)
+    paint("boot", boot(), 0.16, 8)

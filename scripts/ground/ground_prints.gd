@@ -7,7 +7,7 @@ extends Node3D
 ## Nobody makes one of these: [Treads] asks [method in_world] for it. They are scenery, so
 ## nothing about them is saved.
 
-enum Shape { SOLE, PAW, BOUNDS, PRICKS, WEB, STUMP, SCRAPE }
+enum Shape { SOLE, PAW, BOUNDS, PRICKS, WEB, STUMP, SCRAPE, BOOT }
 
 ## The surfaces ([StepSurface]'s names) soft enough to take a print. Add one here to have
 ## prints on it everywhere.
@@ -17,6 +17,7 @@ const ART: String = "res://assets/placeholder/footprints/%s_%s.png"
 const NAMES: Dictionary[Shape, String] = {
 	Shape.SOLE: "sole", Shape.PAW: "paw", Shape.BOUNDS: "bounds", Shape.PRICKS: "pricks",
 	Shape.WEB: "web", Shape.STUMP: "stump", Shape.SCRAPE: "scrape",
+	Shape.BOOT: "boot",
 }
 ## How many prints people may leave, and creatures: a crab can't wipe out your trail.
 const PEOPLE: int = 130

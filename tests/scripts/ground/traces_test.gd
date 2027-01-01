@@ -59,6 +59,21 @@ func test_a_print_is_as_big_as_the_foot_that_made_it() -> void:
 		assert_vector(spread.size).is_equal_approx(Vector2(0.6, 0.8) + foot, Vector2(0.005, 0.005))
 
 
+func test_ripples_and_mist_round_it_are_not_its_feet() -> void:
+	var animal: Node3D = _animal(Vector2(0.1, 0.14))
+	var ripples: MeshInstance3D = MeshInstance3D.new()
+	var water: PlaneMesh = PlaneMesh.new()
+	water.size = Vector2(9.0, 9.0)
+	ripples.mesh = water
+	ripples.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	animal.add_child(ripples)
+	auto_free(animal)
+	add_child(animal)
+
+	var one: Rect2 = FootSize.foot_of(animal, GroundPrints.Shape.PAW)
+	assert_vector(one.size).is_equal_approx(Vector2(0.1, 0.14), Vector2(0.005, 0.005))
+
+
 func test_the_picture_is_laid_so_the_print_in_it_fits() -> void:
 	# Half the picture across and a quarter of it along is print.
 	var image: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
