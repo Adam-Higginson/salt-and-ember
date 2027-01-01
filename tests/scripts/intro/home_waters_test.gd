@@ -250,3 +250,25 @@ func _quicken(speaker: Speaker) -> void:
 	speaker.seconds_per_letter = 0.0
 	speaker.pause_seconds = 0.02
 	speaker.bubble.fade_seconds = 0.02
+
+
+func test_the_far_sea_is_drawn_after_the_fog_it_fades_into() -> void:
+	var far_sea: GeometryInstance3D = _beat.sea.get_node(^"Skirt") as GeometryInstance3D
+	var banks: GeometryInstance3D = _beat.get_node(^"HorizonFog") as GeometryInstance3D
+	var camera: Camera3D = auto_free(Camera3D.new())
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_beat.add_child(camera)
+	camera.make_current()
+	# The sea goes with the boat and the fog stays put, so they're far apart out here.
+	_place(FAR_OUT)
+	await physics_ticks(_runner, 2)
+	# The first voyage runs the island itself, with this turned off.
+	_beat.set_process(false)
+	for turn: int in 8:
+		camera.rotation.y = TAU * turn / 8.0
+		# Nothing is drawn in a test, so say that it's about to be.
+		RenderingServer.frame_pre_draw.emit()
+		var way: Vector3 = -camera.global_basis.z
+		# What is farther along the view, less its offset, is drawn first.
+		assert_float(way.dot(far_sea.global_position) - far_sea.sorting_offset) \
+				.is_less(way.dot(banks.global_position) - banks.sorting_offset)
