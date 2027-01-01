@@ -153,6 +153,10 @@ func _floor() -> void:
 		_link(Vector3(ANCHOR.x * side, 0, ANCHOR.z), 3.0)
 		_link(Vector3(COVER.x * side, 0, COVER.z), 3.0)
 	_slab(self, Vector3(0, -3.5, 20), Vector3(4, 7, 26))
+	# Its near end slopes down into the shallows, or its edge stops whoever walks home.
+	var rise: StaticBody3D = _slab(self, Vector3(0, SHELF * 0.5, 6.5), Vector3(4, 0.4, 1.5))
+	rise.rotation.x = atan2(SHELF, 1.0)
+	rise.position += rise.basis.y * -0.2
 	gate = StaticBody3D.new()
 	gate.position.y = -6.0
 	add_child(gate)

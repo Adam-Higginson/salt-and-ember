@@ -93,13 +93,13 @@ func _make_solid() -> void:
 	add_child(_body)
 
 
-# Dark down the middle, and a thin cold line at each side as far out as it hurts.
+# One cold wash as wide as it hurts, brightest at the edges.
 func _soft_edge() -> GradientTexture2D:
 	var fade: Gradient = Gradient.new()
-	var rim: Color = Color(0.42, 0.72, 0.8, 0.4)
-	var dark: Color = Color(0.0, 0.01, 0.02, 1.0)
-	fade.offsets = PackedFloat32Array([0.0, 0.07, 0.15, 0.42, 0.58, 0.85, 0.93, 1.0])
-	fade.colors = PackedColorArray([Color(rim, 0.0), rim, Color(dark, 0.55), dark, dark, Color(dark, 0.55), rim, Color(rim, 0.0)])
+	var rim: Color = Color(0.5, 0.82, 0.9, 0.75)
+	var wash: Color = Color(0.2, 0.44, 0.52, 0.42)
+	fade.offsets = PackedFloat32Array([0.0, 0.07, 0.16, 0.84, 0.93, 1.0])
+	fade.colors = PackedColorArray([Color(rim, 0.0), rim, wash, wash, rim, Color(rim, 0.0)])
 	fade.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
 	var sheet: GradientTexture2D = GradientTexture2D.new()
 	sheet.gradient = fade
@@ -123,8 +123,8 @@ func _build() -> void:
 			# They go with the arm where it thins out close to the lens.
 			var cups: StandardMaterial3D = part.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
 			cups.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-			cups.distance_fade_min_distance = 2.2
-			cups.distance_fade_max_distance = 4.6
+			cups.distance_fade_min_distance = 1.0
+			cups.distance_fade_max_distance = 2.6
 			part.material_override = cups
 	_spray = GulletLook.spume(40, 1.1, Vector3(0.7, 0.1, LONG * 0.3), Vector2(1.5, 5.0), 9.0,
 			Vector2(0.5, 1.5), Color(0.52, 0.66, 0.72, 0.5), 0.8)
@@ -134,8 +134,8 @@ func _build() -> void:
 	_spray.position = Vector3(0, 0.1, -LONG * 0.45)
 	add_child(_spray)
 	# The line of foam it lies in before it goes round, and drags with it.
-	_wake = GulletLook.spume(60, 0.9, Vector3(0.45, 0.05, LONG * 0.42), Vector2(0.4, 1.6), 3.5,
-			Vector2(0.5, 1.3), Color(0.7, 0.86, 0.92, 0.6), 0.3)
+	_wake = GulletLook.spume(90, 0.9, Vector3(0.45, 0.05, LONG * 0.42), Vector2(0.8, 2.6), 5.0,
+			Vector2(0.5, 1.4), Color(0.8, 0.92, 0.96, 0.85), 0.6)
 	_wake.position = Vector3(0, 0.1, -LONG * 0.5)
 	_wake.emitting = false
 	_foam = GulletLook.foam(Vector2(6.0, 6.0), 0.3)
@@ -340,3 +340,5 @@ func _play() -> void:
 			var way: String = "l" if _by > 0.0 else "r"
 			_moves.play("sweep_warns_" + way, 0.0)
 			_moves.queue("sweeps_" + way)
+	# At once, or for a frame it stands as it was left.
+	_moves.advance(0.0)

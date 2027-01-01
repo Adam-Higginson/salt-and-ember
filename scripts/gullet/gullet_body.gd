@@ -19,6 +19,8 @@ const PLATE_SCALE: float = 0.86
 ## What the lantern doesn't light: an arm going by beside somebody hanging there would glare white.
 const HIDE: int = 1 << 13
 const LOOPS: Array[StringName] = [&"asleep", &"idle", &"drink", &"gasp", &"stuck", &"wrench_l", &"wrench_r", &"fight"]
+## How many sheets of white water there are down each side of it.
+const SURF: int = 26
 const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 
 ## Left and right as you face it, and then the iron in its throat.
@@ -49,6 +51,8 @@ var _haze: GPUParticles3D
 var _foams: Array[ShaderMaterial] = []
 var _foaming: float = 0.0
 var _slaps: Array[GPUParticles3D] = []
+## Each great arm and the white water round it, by its side: -1 left, 1 right.
+var _reaches: Dictionary[int, Array] = {-1: [], 0: [], 1: []}
 var _hinges: Array[Node3D] = []
 var _hoops: Array[MeshInstance3D] = []
 var _metals: Array[Material] = []
@@ -61,6 +65,8 @@ var _flow: float = 0.0
 var _flow_to: float = 0.0
 var _rests: StringName = &"asleep"
 var _blinks_in: float = 4.0
+var _rims: Array[MeshInstance3D] = []
+var _surf: ShaderMaterial
 var _is_awake: bool = false
 
 
@@ -102,6 +108,8 @@ func _build_real() -> void:
 		var part: MeshInstance3D = node as MeshInstance3D
 		var what: String = part.name
 		part.extra_cull_margin = 8.0
+		if what.begins_with("Scales_"):
+			_reaches[-1 if what.ends_with("_l") else 1].append(part)
 		if what == "Body" or what.begins_with("Scales_") or what.begins_with("Feel"):
 			part.layers = HIDE
 		if what == "Body":
@@ -126,6 +134,10 @@ func _build_real() -> void:
 			part.material_override = raw
 			part.hide()
 			_wounds.append(part)
+		elif what.begins_with("Rim_"):
+			part.material_override = lid
+			part.hide()
+			_rims.append(part)
 		else:
 			part.material_override = feeler
 	for i: int in 4:
@@ -263,12 +275,45 @@ func _build_lights() -> void:
 		slap.emitting = false
 		add_child(slap)
 		_slaps.append(slap)
+		_reaches[int(signf(slap.position.x))].append(slap)
+	_build_surf()
 	# And foam lying round it and round each of its arms.
 	for lies: Vector4 in [Vector4(0, -6.5, 46, 24), Vector4(-15.0, 2.5, 12, 11), Vector4(15.0, 2.5, 12, 11)]:
 		var foam: MeshInstance3D = GulletLook.foam(Vector2(lies.z, lies.w), 0.6)
 		foam.position = Vector3(lies.x, GulletArena.WATER + 0.06, lies.y)
 		add_child(foam)
 		_foams.append(foam.material_override as ShaderMaterial)
+
+
+# The white water it stands in: a ragged wall of it along its front and round each arm, thinner
+# before the mouth.
+func _build_surf() -> void:
+	var line: Curve3D = Curve3D.new()
+	for spot: Vector2 in [Vector2(6.0, 2.0), Vector2(8.0, 3.2), Vector2(9.5, 6.0), Vector2(12.0, 5.6), Vector2(14.0, 3.8),
+			Vector2(17.0, 2.4), Vector2(20.0, 1.4), Vector2(24.0, 0.4)]:
+		line.add_point(Vector3(spot.x, 0, spot.y))
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1181
+	var card: QuadMesh = QuadMesh.new()
+	card.center_offset = Vector3(0, 0.5, 0)
+	_surf = GulletLook.make(GulletLook.SURF)
+	for side: float in [-1.0, 1.0]:
+		var sheets: MultiMesh = MultiMesh.new()
+		sheets.transform_format = MultiMesh.TRANSFORM_3D
+		sheets.mesh = card
+		sheets.instance_count = SURF
+		for i: int in SURF:
+			var at: Vector3 = line.sample_baked(line.get_baked_length() * (i + rng.randf()) / SURF)
+			at.z += rng.randf_range(-1.1, 0.6)
+			var tall: float = rng.randf_range(1.6, 3.4) * (0.6 if at.x < 8.0 else 1.1)
+			sheets.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(tall * rng.randf_range(1.3, 2.0), tall, 1)),
+					Vector3(at.x * side, GulletArena.WATER - 0.15, at.z)))
+		var wall: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		wall.multimesh = sheets
+		wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wall.material_override = _surf
+		add_child(wall)
+		_reaches[int(side)].append(wall)
 
 
 func _plate(at: Vector3, size: Vector3, times: int, holds: float) -> GulletPlate:
@@ -356,6 +401,14 @@ func show_rings() -> void:
 
 func mouth() -> Vector3:
 	return _holder.to_global(Vector3(0, 3.4, 0.5))
+
+
+## Keeps whichever of its great arms would lie across [param way], in the arena, under the water.
+func keep_off(way: Vector2) -> void:
+	for side: int in [-1, 1] as Array[int]:
+		var at: Vector3 = position + basis * Vector3(12.5 * side, 0, 3.0)
+		for part: Node3D in _reaches[side]:
+			part.visible = Vector2(at.x, at.z).distance_to(way) > 8.0
 
 
 ## Half in the water, shut, and nothing but an old arch.
@@ -539,12 +592,14 @@ func _process(delta: float) -> void:
 		return
 	for i: int in 2:
 		_wounds[i].visible = plates[i].is_torn
+		_rims[i].visible = plates[i].is_torn
 	_hold_strain()
 	_flow = move_toward(_flow, _flow_to, delta * 0.16)
 	# Most of it as it breaks the surface, and a collar that never quite settles while it is up.
 	_foaming = move_toward(_foaming, maxf(_flow, 0.5) if _is_awake and position.y > ASLEEP - 4.0 else 0.0, delta * 0.7)
 	for foam: ShaderMaterial in _foams:
 		foam.set_shader_parameter(&"much", _foaming * 0.85)
+	_surf.set_shader_parameter(&"much", smoothstep(0.0, 0.5, _foaming))
 	for slap: GPUParticles3D in _slaps:
 		slap.emitting = _foaming > 0.3
 	_pouring.set_shader_parameter(&"flow", _flow)

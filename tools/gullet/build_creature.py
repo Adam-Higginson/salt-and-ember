@@ -120,6 +120,8 @@ def cut(body):
         on = (((c[:, 0] - x) / (half * 1.12)) ** 2 + ((c[:, 2] - z) / (half * 0.62)) ** 2 < 1) & (c[:, 1] < -7.5) & white
         fronts.append(float(np.percentile(c[on, 1], 20)))
         gone |= on
+    # It was modelled with stubs of arms. It gets a pair of coils instead (see scales).
+    gone |= (abs(c[:, 0]) > 12.9) & (c[:, 2] < 10.5) & (c[:, 1] < 6.0)
     throat = (np.hypot(c[:, 0], c[:, 2] - 4.9) < 3.4) & (c[:, 1] > -0.4) & (c[:, 1] < 6.0)
     gone |= throat
     bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.nonzero(gone)[0]], context="FACES")
@@ -277,10 +279,15 @@ def rig(fronts):
         bone("arm_" + side, (11.0 * s, 0.5, 7.0), "body")
         bone("fore_" + side, (15.2 * s, 0.5, 7.2), "arm_" + side)
         bone("hand_" + side, (19.2 * s, 0.5, 6.9), "fore_" + side)
+    for s, side in ((-1, "l"), (1, "r")):
+        last = "root"
+        for j, (x, h, z) in enumerate((COIL[0][0], COIL[2][0], COIL[4][0])):
+            bone(f"coil_{side}_{j}", (x * s, -z - 7.55, h + WATER_AT), last)
+            last = f"coil_{side}_{j}"
     for i, (x, z, half, _) in enumerate(EYES):
         at = (x, fronts[i] + half * DEEP, z)
         for part in ("eye", "lid_top", "lid_low"):
-            bone(f"{part}_{i}", at, "brow")
+            bone(f"{part}_{i}", at, "brow" if part == "eye" else f"eye_{i}")
     for k, points in enumerate(FEELERS):
         for s, side in ((-1, "l"), (1, "r")):
             path = curve([(p[0] * s, p[1], p[2]) for p in points], JOINTS + 1)
@@ -321,7 +328,8 @@ def holds(v):
     """How much each bone has of each point of the shell."""
     x, y, z = abs(v[:, 0]), v[:, 1], v[:, 2]
     w = {}
-    arms = smooth(9.9, 12.6, x) * smooth(9.9, 9.0, z) * smooth(5.4, 4.4, abs(y - 0.5))
+    # The stumps of the arms it was modelled with belong to the rest of it.
+    arms = np.zeros(len(v))
     fore, hand = smooth(13.8, 16.4, x), smooth(18.0, 20.2, x)
     front = smooth(4.0, -3.0, y)
     # The arch and brow lift together, like an upper jaw. The chin drops.
@@ -394,57 +402,85 @@ def masonry(arm):
     return temple
 
 
-# Its great arms at rest: how far out, then half as deep and half as tall as they are there.
-LIMB = [(12.0, 4.6, 2.75), (13.0, 3.4, 2.3), (14.0, 3.25, 1.95), (17.0, 3.65, 2.1), (19.5, 3.65, 2.2), (21.0, 3.25, 1.95),
-        (22.0, 2.95, 1.75), (23.0, 2.3, 1.3), (24.0, 1.2, 0.7)]
+# One of its great arms, from behind it, up over and down into the water before it: how far out,
+# how high over the water, and how far in front of the mouth. Then how thick it is there.
+COIL = [((23.0, -3.5, -2.5), 2.2), ((21.0, 2.2, -1.6), 2.45), ((18.0, 5.0, -0.3), 2.6), ((14.8, 4.1, 1.4), 2.35),
+        ((12.3, 1.1, 3.0), 1.95), ((10.6, -2.2, 4.2), 1.6), ((9.6, -5.5, 5.0), 1.2)]
+WATER_AT = 2.65
 
 
 def scales(arm):
-    """Slabs of basalt down both arms, lapped like a lobster's tail. Each is laid flat, then bent
-    round the arm, and stays rigid as it moves."""
+    """Its great arms: bands of basalt lapped like a lobster's tail round a coil that stands out of
+    the water. Each slab is laid flat, then bent round it, and stays rigid as it moves."""
     grey = bpy.data.materials["Masonry"]
+    rings = 121
     for s, side in ((-1, "l"), (1, "r")):
         laid = Stones(21 + s)
-        spots, start, row = [], 12.3, 0
-        while start < 23.0:
-            long = 1.9 - 0.05 * row
-            # A band right over it, of slabs that line up, so that it reads as one plate of a tail.
-            cuts = [math.radians(-56 + 246 * (i + laid.rng.uniform(-0.07, 0.07) * (0 < i < 9) + 0.5 * (row % 2) * (0 < i < 9)) / 9) for i in range(10)]
-            proud = laid.rng.uniform(-0.02, 0.04)
-            for a0, a1 in zip(cuts, cuts[1:]):
+        path = curve([(x * s, -z - 7.55, h + WATER_AT) for (x, h, z), _ in COIL], rings)
+        length = sum((q - p).length for p, q in zip(path, path[1:]))
+        thick = [float(np.interp(i / (rings - 1), np.linspace(0, 1, len(COIL)), [r for _, r in COIL])) for i in range(rings)]
+        # What shows between the bands.
+        core = tube(f"Scales_core_{side}", path, [r * 0.93 for r in thick], 20, grey)
+        mark = core.data.color_attributes.new("Col", "FLOAT_COLOR", "CORNER").data
+        for one in mark:
+            one.color = (0.15, 0.4, 0.3, 1.0)
+        rest_uv(core)
+        bind(core, arm, coil_holds(np.repeat(np.linspace(0, 1, rings), 20), side))
+
+        def on(along, a, high):
+            u = min(max(along / length, 0.0), 1.0) * (rings - 1)
+            i = min(int(u), rings - 2)
+            at, way = path[i].lerp(path[i + 1], u - i), (path[min(i + 3, rings - 1)] - path[max(i - 2, 0)]).normalized()
+            across = way.cross(Vector((0, 0, 1))).normalized()
+            up = across.cross(way).normalized()
+            r = thick[i] + high
+            return at + (across * math.cos(a) + up * math.sin(a)) * r
+
+        start, spots, count = 0.0, [], 8
+        while start < length - 0.6:
+            long = laid.rng.uniform(1.25, 1.5)
+            cuts = [TAU * (i + 0.5 + laid.rng.uniform(-0.06, 0.06)) / count for i in range(count)]
+            proud = laid.rng.uniform(-0.02, 0.05)
+            for a0, a1 in zip(cuts, cuts[1:] + [cuts[0] + TAU]):
                 n = 5
-                edge = [a0 + 0.02 + (a1 - a0 - 0.04) * i / n for i in range(n + 1)]
-                # The free end of each is rounded, like a fingernail.
-                bow = [0.3 * math.sin(math.pi * i / n) + laid.rng.uniform(-0.06, 0.06) for i in range(n + 1)]
-                shape = [(a * 3.0, 0.0) for a in edge] + [(a * 3.0, long + b) for a, b in list(zip(edge, bow))[::-1]]
-                laid.block(shape, 0.28 + proud + laid.rng.uniform(-0.03, 0.03), -0.35, shade=laid.rng.uniform(0.1, 0.42), bevel=0.12, rough=0.07, tilt=0.015)
+                edge = [a0 + 0.01 + (a1 - a0 - 0.02) * i / n for i in range(n + 1)]
+                # The free end of each is rounded a little, like a fingernail.
+                bow = [0.14 * math.sin(math.pi * i / n) + laid.rng.uniform(-0.04, 0.04) for i in range(n + 1)]
+                shape = [(a * 2.2, 0.0) for a in edge] + [(a * 2.2, long + b) for a, b in list(zip(edge, bow))[::-1]]
+                laid.block(shape, 0.2 + proud + laid.rng.uniform(-0.02, 0.02), -0.2, shade=laid.rng.uniform(0.25, 0.55), bevel=0.1, rough=0.05, tilt=0.006)
                 spots.append(start)
-            start += long * 0.66
-            row += 1
+            start += long * 0.72
         each = laid.each
         o = laid.finish("Scales_" + side, grey)
         v = points_of(o)
-        flat, whole = np.array(v), np.array(v)
-        outs, ry, rz = np.array(LIMB).T
-        for (first, past), from_x in zip(each, spots):
-            a, along, high = v[first:past, 0] / 3.0, v[first:past, 1], v[first:past, 2]
-            x = from_x + along
-            high = high + along * 0.24
-            v[first:past] = np.stack([x * s, 0.55 - np.cos(a) * (np.interp(x, outs, ry) + high),
-                                      7.25 + np.sin(a) * (np.interp(x, outs, rz) + high)], 1)
-            whole[first:past] = v[first:past].mean(0)
+        flat, share = np.array(v), np.zeros(len(v))
+        for (first, past), begins in zip(each, spots):
+            for i in range(first, past):
+                a, along, high = v[i, 0] / 2.2, v[i, 1], v[i, 2]
+                # Each band rides up over the next.
+                v[i] = on(begins + along, a, high + along * 0.2)
+            share[first:past] = (begins + 0.7) / length
             # Each has its own piece of the grain, laid as it was before it was bent.
-            flat[first:past] += (from_x * 1.7, from_x * 2.3, 0)
+            flat[first:past] += (begins * 1.7, begins * 2.3, 0)
         o.data.vertices.foreach_set("co", v.ravel())
         o.data.update()
         # Bending can turn them inside out.
-        outward = sum(p.normal.y * (p.center.y - 0.55) + p.normal.z * (p.center.z - 7.25) for p in o.data.polygons)
+        outward = 0.0
+        for p in o.data.polygons:
+            near = min(path[::6], key=lambda q: (q - p.center).length_squared)
+            outward += p.normal.dot(p.center - near)
         if outward < 0:
             o.data.flip_normals()
         rest = o.data.uv_layers.new(name="Rest").data
         for loop in o.data.loops:
             rest[loop.index].uv = flat[loop.vertex_index][:2] + flat[loop.vertex_index][2] * 0.7
-        bind(o, arm, holds(whole))
+        bind(o, arm, coil_holds(share, side))
+
+
+def coil_holds(share, side):
+    """Three bones to a coil: behind, over the top, and where it goes in."""
+    top, foot = smooth(0.25, 0.5, share), smooth(0.55, 0.8, share)
+    return {f"coil_{side}_0": 1 - top, f"coil_{side}_1": top * (1 - foot), f"coil_{side}_2": foot}
 
 
 def falls(shells, arm):
@@ -486,7 +522,16 @@ def falls(shells, arm):
     bind(o, arm, {"body": np.ones(len(verts))})
 
 
-def furnish(arm, fronts):
+def surface_of(shells):
+    from mathutils.bvhtree import BVHTree
+    points, sides = [], []
+    for o in shells:
+        sides += [tuple(i + len(points) for i in p.vertices) for p in o.data.polygons]
+        points += [v.co.copy() for v in o.data.vertices]
+    return BVHTree.FromPolygons(points, sides)
+
+
+def furnish(arm, fronts, shells):
     stone = material("LidStone", (0.07, 0.1, 0.13), 0.75)
     pale = material("Eye", (0.8, 0.87, 0.87), 0.15)
     flesh = material("Feeler", (0.17, 0.2, 0.32), 0.3)
@@ -513,14 +558,25 @@ def furnish(arm, fronts):
     bind(wall, arm, {"body": np.ones(len(verts))})
     # What the armour was hiding: soft, ribbed flesh over each cheek.
     raw = material("Wound", (0.3, 0.12, 0.16), 0.25)
+    tree, grey = surface_of(shells), bpy.data.materials["Masonry"]
     for d, side in ((-1, "l"), (1, "r")):
-        rows, cols, verts, faces = 30, 30, [], []
+        rows, cols, verts, faces = 34, 34, [], []
+        # It lies in the rock where the plate was: along the face of it, evened out.
+        def face(x, z):
+            hit = tree.ray_cast(Vector((x, -40, z)), Vector((0, 1, 0)), 48)[0]
+            return hit.y if hit else -5.0
+        deep = np.array([[face(d * (8.3 + 2.5 * (k / cols * 2 - 1)), 6.9 + 2.7 * (i / rows * 2 - 1)) for k in range(cols + 1)] for i in range(rows + 1)])
+        for _ in range(14):
+            wide = np.pad(deep, 1, mode="edge")
+            deep = (wide[:-2, 1:-1] + wide[2:, 1:-1] + wide[1:-1, :-2] + wide[1:-1, 2:] + 2 * deep) / 6
+        front = float(deep.min())
         for i in range(rows + 1):
             for k in range(cols + 1):
                 u, v = k / cols * 2 - 1, i / rows * 2 - 1
                 out = max(0.0, 1 - u * u - v * v) ** 0.5
-                rib = 0.13 * abs(math.sin(v * 11 + u * u * 1.5)) * out
-                verts.append((d * (8.3 + u * 2.3), -4.6 - 2.9 * out ** 0.6 - rib + 0.35 * u, 6.9 + v * 2.5))
+                rib = 0.16 * abs(math.sin(v * 9 + u * u * 1.5 + 0.6 * math.sin(u * 5))) * out
+                y = 0.45 * deep[i][k] + 0.55 * front - 0.55 * min(1.0, out * 1.6) - rib + 0.9 * (1 - min(1.0, out * 1.6))
+                verts.append((d * (8.3 + u * 2.5), y, 6.9 + v * 2.7))
         for i in range(rows):
             for k in range(cols):
                 f = (i * (cols + 1) + k, i * (cols + 1) + k + 1, (i + 1) * (cols + 1) + k + 1, (i + 1) * (cols + 1) + k)
@@ -528,6 +584,19 @@ def furnish(arm, fronts):
         patch = mesh_object(f"Wound_{side}", verts, faces,
                             lambda f, k: (faces[f][k] % (cols + 1) / cols, faces[f][k] // (cols + 1) / rows), raw)
         bind(patch, arm, {"body": np.ones(len(verts))})
+        # And round it the stumps of what the plate was fixed to, broken off.
+        broken, count = Stones(40 + d), 11
+        for i in range(count):
+            a0, a1 = (math.tau * (i + j + broken.rng.uniform(-0.12, 0.12)) / count for j in (0, 1))
+            inner, outer = broken.rng.uniform(0.74, 0.86), broken.rng.uniform(1.06, 1.22)
+            shape = [(d * 8.3 + math.cos(a) * 2.4 * r, 6.9 + math.sin(a) * 2.6 * r) for r, a in
+                     ((outer, a0 + 0.03), (outer * broken.rng.uniform(0.94, 1.04), (a0 + a1) / 2), (outer, a1 - 0.03),
+                      (inner, a1 - 0.05), (inner * broken.rng.uniform(0.86, 1.04), (a0 + a1) / 2), (inner, a0 + 0.05))]
+            broken.block(shape, -front + 0.75 + broken.rng.uniform(-0.15, 0.3), -front - 1.6, bevel=0.14, rough=0.12, tilt=0.12)
+        rim = broken.finish("Rim_" + side, grey)
+        rim.data.transform(Matrix.Rotation(math.pi / 2, 4, "X"))
+        rest_uv(rim)
+        bind(rim, arm, {"body": np.ones(len(rim.data.vertices))})
     for i, (x, z, half, _) in enumerate(EYES):
         at = Vector((x, fronts[i] + half * DEEP, z))
         bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=16, radius=half * 0.97)
@@ -567,10 +636,10 @@ def furnish(arm, fronts):
 # A clip is a few poses on named channels, with a time for each. Between them a channel eases, and
 # heavy parts arrive late (LAG). The feelers carry a wave that runs from root to tip.
 REST = dict(tip=0.0, roll=0.0, turn=0.0, lift=0.0, fore=0.0, brow=0.0, chin=0.0, reach=0.0, up=0.0, bend=0.0,
-            slap=0.0, sunk=0.0, wave=1.0, curl=0.0, spread=0.0, sway=1.0)
+            slap=0.0, sunk=0.0, wave=1.0, curl=0.0, spread=0.0, sway=1.0, lone=0.0)
 AWAKE = dict(REST, tip=8.0, brow=5.0, chin=5.0, reach=60.0, up=4.0, bend=30.0, slap=10.0, lift=0.9)
 ASLEEP = dict(REST, tip=7.0, sunk=62.0, wave=0.25, curl=-10.0, sway=0.25, reach=10.0, up=-34.0)
-LAG = dict(reach=0.05, up=0.05, bend=0.11, slap=0.17, chin=0.05, curl=0.08, spread=0.1)
+LAG = dict(reach=0.1, up=0.11, bend=0.16, slap=0.2, lone=0.1, chin=0.05, curl=0.08, spread=0.1)
 
 
 def pose(**more):
@@ -581,8 +650,9 @@ def pose(**more):
 CLIPS = {
     # name: (seconds, loops, [(time, pose, how it gets there)])
     "asleep": (6.0, True, [(0, ASLEEP, "io")]),
-    "idle": (6.0, True, [(0, AWAKE, "io"), (1.3, pose(tip=-1.6, chin=8, brow=7, lift=0.22), "io"), (2.0, pose(tip=-1.4, chin=8, brow=7, lift=0.2), "io"),
-                         (3.4, pose(tip=0.8, turn=1.5, roll=1.2, chin=4, lift=-0.1, reach=54, bend=36), "io"), (4.3, pose(turn=2, roll=1.4, reach=56, bend=34), "io"), (6.0, AWAKE, "io")]),
+    "idle": (6.0, True, [(0, AWAKE, "io"), (1.3, pose(tip=-3, chin=13, brow=8, lift=0.4), "io"), (2.0, pose(tip=-2.6, chin=12, brow=8, lift=0.36), "io"),
+                         (3.3, pose(tip=1.5, turn=3, roll=2, chin=3, lift=-0.25, lone=13, slap=2), "io"), (3.75, pose(tip=1.5, turn=3.4, roll=2.6, chin=4, lift=-0.2, lone=-2, slap=16), "in"),
+                         (4.7, pose(tip=-2, turn=2, roll=1, chin=11, brow=7, lift=0.3), "io"), (6.0, AWAKE, "io")]),
     "heave": (4.6, False, [(0, ASLEEP, "io"), (0.5, dict(ASLEEP, tip=3.0, lift=-0.35), "io"),
                            (1.15, pose(tip=-3, brow=2, up=24, reach=30, bend=0, slap=-14, lift=-0.9, wave=1.4), "io"),
                            (1.5, pose(tip=2, brow=2, up=0, reach=62, bend=14, slap=16, lift=-1.1, wave=1.6), "in"),
@@ -598,12 +668,16 @@ CLIPS = {
                           (0.32, pose(tip=4, brow=15, chin=11, fore=-0.9, curl=-12, spread=12), "out"), (1.1, AWAKE, "io")]),
     "drink_in": (1.3, False, [(0, AWAKE, "io"), (0.8, pose(tip=-6, brow=1, chin=0, fore=0.7, curl=10, wave=0.4), "io"),
                               (1.3, pose(tip=4, brow=19, chin=14, fore=-0.6, curl=-20, wave=1.8, spread=-5), "in")]),
-    "drink": (2.0, True, [(0, pose(tip=4, brow=19, chin=14, fore=-0.6, curl=-20, wave=1.8, sway=2.2, spread=-5), "io")]),
+    "drink": (1.4, True, [(0, pose(tip=3, brow=18, chin=12, fore=-0.9, curl=-20, wave=1.8, sway=1.4, spread=-5), "io"),
+                          (0.62, pose(tip=7, brow=21, chin=17, fore=0.2, lift=0.25, up=4, slap=18, curl=-24, wave=1.8, sway=1.4, spread=-7), "io"),
+                          (1.4, pose(tip=3, brow=18, chin=12, fore=-0.9, curl=-20, wave=1.8, sway=1.4, spread=-5), "io")]),
     "drink_out": (1.0, False, [(0, pose(tip=4, brow=19, chin=14, fore=-0.6, curl=-20, wave=1.8, spread=-5), "io"),
                                (0.25, pose(tip=6, brow=2, chin=1, fore=-0.3, curl=4), "in"), (1.0, AWAKE, "io")]),
     "gasp_in": (1.0, False, [(0, AWAKE, "io"), (0.35, pose(tip=7, brow=3, chin=3, lift=-0.5, up=-4), "in"),
                              (1.0, pose(tip=5, brow=10, chin=11, lift=-0.55, up=-5, bend=32, curl=-6, wave=0.5), "io")]),
-    "gasp": (2.4, True, [(0, pose(tip=5, brow=10, chin=11, lift=-0.55, up=-5, bend=32, curl=-6, wave=0.5, sway=3.2), "io")]),
+    "gasp": (2.4, True, [(0, pose(tip=5, brow=10, chin=11, lift=-0.55, up=-5, bend=32, curl=-6, wave=0.5), "io"),
+                         (0.95, pose(tip=1, brow=14, chin=19, lift=0.1, up=-1, bend=32, slap=14, curl=-2, wave=0.5, lone=5), "io"), (1.25, pose(tip=1.4, brow=13.5, chin=18, lift=0.05, up=-1, bend=32, slap=14, curl=-2, wave=0.5, lone=6), "io"),
+                         (2.4, pose(tip=5, brow=10, chin=11, lift=-0.55, up=-5, bend=32, curl=-6, wave=0.5), "io")]),
     "gasp_out": (0.9, False, [(0, pose(tip=5, brow=10, chin=11, lift=-0.55, up=-5, bend=32, curl=-6, wave=0.5), "io"),
                               (0.4, pose(tip=-4, brow=1, chin=-3, lift=0.2), "in"), (0.9, AWAKE, "io")]),
     "dive": (2.4, False, [(0, AWAKE, "io"), (0.42, pose(tip=-9, brow=12, up=26, reach=30, lift=0.9, slap=-12, spread=8), "out"),
@@ -615,20 +689,35 @@ CLIPS = {
                           (1.38, pose(tip=13, brow=4, fore=-0.8, lift=-0.7, up=-4, bend=42, curl=-8), "in"), (2.0, AWAKE, "io")]),
     "stuck": (1.6, True, [(0, pose(tip=2, brow=9, roll=2, wave=1.9), "io"), (0.35, pose(tip=-9, brow=13, roll=5, turn=5, fore=0.9, up=6, bend=20, wave=1.9), "in"),
                           (0.55, pose(tip=-9, brow=13, roll=5, turn=5, fore=0.9, up=6, bend=20, wave=1.9), "io"), (1.6, pose(tip=2, brow=9, roll=2, wave=1.9), "io")]),
-    "wrench_l": (2.0, True, [(0, pose(tip=4, turn=-6, roll=-5, brow=12, chin=10, lift=-0.3, wave=1.9, sway=2.4), "io")]),
-    "wrench_r": (2.0, True, [(0, pose(tip=4, turn=6, roll=5, brow=12, chin=10, lift=-0.3, wave=1.9, sway=2.4), "io")]),
-    "fight": (1.6, True, [(0, pose(tip=7, brow=10, chin=8, fore=-1.0, lift=-0.35, up=-4, reach=8, bend=34, wave=1.0, sway=1.5), "io"),
-                          (0.22, pose(tip=3, turn=-5, roll=4, brow=12, chin=10, fore=-0.5, lift=-0.1, up=2, reach=8, bend=30, wave=1.0, sway=1.5), "io"),
-                          (0.46, pose(tip=6, turn=5, roll=-4, brow=9, chin=7, fore=-0.9, lift=-0.3, reach=8, bend=33, wave=1.0, sway=1.5), "io"),
-                          (0.7, pose(tip=4, turn=-3, roll=2, brow=11, chin=9, fore=-0.7, lift=-0.2, reach=8, bend=32, wave=1.0, sway=1.5), "io"),
-                          (1.6, pose(tip=7, brow=10, chin=8, fore=-1.0, lift=-0.35, up=-4, reach=8, bend=34, wave=1.0, sway=1.5), "io")]),
+    "wrench_l": (1.5, True, [(0, pose(tip=4, turn=-6, roll=-5, brow=12, chin=10, lift=-0.3, wave=1.9), "io"),
+                             (0.6, pose(tip=9, turn=3, roll=4, brow=17, chin=15, fore=1.1, lift=0.1, up=5, slap=20, wave=1.9), "io"),
+                             (0.74, pose(tip=9.5, turn=4, roll=5, brow=17, chin=15, fore=1.2, lift=0.1, up=5, slap=21, wave=1.9), "io"),
+                             (0.86, pose(tip=0, turn=-12, roll=-10, brow=10, chin=8, fore=-0.9, lift=-0.4, up=-3, slap=2, wave=1.9), "in"),
+                             (1.5, pose(tip=4, turn=-6, roll=-5, brow=12, chin=10, lift=-0.3, wave=1.9), "io")]),
+    "wrench_r": (1.5, True, [(0, pose(tip=4, turn=6, roll=5, brow=12, chin=10, lift=-0.3, wave=1.9), "io"),
+                             (0.6, pose(tip=9, turn=-3, roll=-4, brow=17, chin=15, fore=1.1, lift=0.1, up=5, slap=20, wave=1.9), "io"),
+                             (0.74, pose(tip=9.5, turn=-4, roll=-5, brow=17, chin=15, fore=1.2, lift=0.1, up=5, slap=21, wave=1.9), "io"),
+                             (0.86, pose(tip=0, turn=12, roll=10, brow=10, chin=8, fore=-0.9, lift=-0.4, up=-3, slap=2, wave=1.9), "in"),
+                             (1.5, pose(tip=4, turn=6, roll=5, brow=12, chin=10, lift=-0.3, wave=1.9), "io")]),
+    # It sets its arms and heaves back against the chain, and is dragged forward again when they slip.
+    "fight": (2.6, True, [(0, pose(tip=-4, turn=-5, roll=3, brow=11, chin=8, fore=-1.6, lift=-0.2, reach=8, bend=32, slap=0), "io"),
+                          (0.55, pose(tip=11, turn=-11, roll=7, brow=16, chin=15, fore=1.4, lift=-0.5, up=5, reach=4, bend=38, slap=18), "io"),
+                          (0.72, pose(tip=12, turn=-12, roll=8, brow=17, chin=16, fore=1.6, lift=-0.5, up=5, reach=4, bend=38, slap=18), "io"),
+                          (0.82, pose(tip=-6, turn=9, roll=-7, brow=20, chin=12, fore=-1.9, lift=0.3, up=-4, reach=14, bend=26, slap=-8), "in"),
+                          (1.2, pose(tip=0, turn=5, roll=-3, brow=12, chin=9, fore=-1.1, reach=9, bend=30, slap=2), "out"),
+                          (1.85, pose(tip=13, turn=11, roll=-7, brow=16, chin=16, fore=1.6, lift=-0.5, up=5, reach=4, bend=38, slap=19), "io"),
+                          (2.06, pose(tip=14, turn=12, roll=-8, brow=17, chin=17, fore=1.8, lift=-0.55, up=5, reach=4, bend=38, slap=19), "io"),
+                          (2.17, pose(tip=-7, turn=-8, roll=6, brow=20, chin=11, fore=-2.0, lift=0.3, up=-4, reach=14, bend=26, slap=-8), "in"),
+                          (2.6, pose(tip=-4, turn=-5, roll=3, brow=11, chin=8, fore=-1.6, lift=-0.2, reach=8, bend=32, slap=0), "io")]),
     "lurch": (1.1, False, [(0, pose(tip=7, brow=10, chin=8, fore=-1.0, lift=-0.35, up=-4, reach=8, bend=34), "io"),
                            (0.1, pose(tip=-9, brow=20, chin=15, fore=1.0, lift=0.5, roll=-5, up=14, spread=18), "out"),
                            (0.2, pose(tip=-9, brow=20, chin=15, fore=1.0, lift=0.5, roll=-5, up=14, spread=18), "io"),
                            (1.1, pose(tip=7, brow=10, chin=8, fore=-1.0, lift=-0.35, up=-4, reach=8, bend=34), "io")]),
     "crack_l": (1.0, False, [(0, pose(tip=4, turn=-6, roll=-5, brow=12, chin=10, lift=-0.3), "io"),
-                             (0.1, pose(tip=-5, turn=14, roll=10, brow=20, chin=15, fore=0.6, up=10, spread=18), "out"),
-                             (0.2, pose(tip=-5, turn=14, roll=10, brow=20, chin=15, fore=0.6, up=10, spread=18), "io"),
+                             (0.1, pose(tip=-5, turn=14, roll=10, brow=20, chin=15, fore=0.6, up=5, spread=18), "out"),
+                             (0.2, pose(tip=-5, turn=14, roll=10, brow=20, chin=15, fore=0.6, up=5, spread=18), "io"),
+                             (0.27, pose(tip=-2, turn=10, roll=7, brow=18, chin=12, fore=0.4, up=4, spread=14), "io"),
+                             (0.34, pose(tip=-4.5, turn=13, roll=9, brow=19, chin=14, fore=0.5, up=4, spread=14), "io"),
                              (1.0, pose(tip=2, turn=-2, roll=-2, brow=8, chin=7, lift=-0.2), "io")]),
     "torn_l": (1.7, False, [(0, pose(tip=4, turn=-6, roll=-5, brow=12, chin=10, lift=-0.3), "io"),
                             (0.12, pose(tip=-8, turn=20, roll=14, brow=22, chin=16, fore=1.3, lift=0.4, up=24, spread=24, curl=-16), "out"),
@@ -636,8 +725,10 @@ CLIPS = {
                             (0.75, pose(tip=-3, turn=-9, roll=-7, brow=16, chin=13, fore=0.3, up=4, slap=18, spread=10, wave=2.2), "io"),
                             (1.15, pose(tip=3, turn=4, roll=4, brow=11, chin=10, lift=-0.4, up=-4, wave=1.6), "io"), (1.7, AWAKE, "io")]),
     "crack_r": (1.0, False, [(0, pose(tip=4, turn=6, roll=5, brow=12, chin=10, lift=-0.3), "io"),
-                             (0.1, pose(tip=-5, turn=-14, roll=-10, brow=20, chin=15, fore=0.6, up=10, spread=18), "out"),
-                             (0.2, pose(tip=-5, turn=-14, roll=-10, brow=20, chin=15, fore=0.6, up=10, spread=18), "io"),
+                             (0.1, pose(tip=-5, turn=-14, roll=-10, brow=20, chin=15, fore=0.6, up=5, spread=18), "out"),
+                             (0.2, pose(tip=-5, turn=-14, roll=-10, brow=20, chin=15, fore=0.6, up=5, spread=18), "io"),
+                             (0.27, pose(tip=-2, turn=-10, roll=-7, brow=18, chin=12, fore=0.4, up=4, spread=14), "io"),
+                             (0.34, pose(tip=-4.5, turn=-13, roll=-9, brow=19, chin=14, fore=0.5, up=4, spread=14), "io"),
                              (1.0, pose(tip=2, turn=2, roll=2, brow=8, chin=7, lift=-0.2), "io")]),
     "torn_r": (1.7, False, [(0, pose(tip=4, turn=6, roll=5, brow=12, chin=10, lift=-0.3), "io"),
                             (0.12, pose(tip=-8, turn=-20, roll=-14, brow=22, chin=16, fore=1.3, lift=0.4, up=24, spread=24, curl=-16), "out"),
@@ -662,8 +753,10 @@ def eased(t, how):
     return t * t * (3 - 2 * t)
 
 
-def channel(keys, name, t):
+def channel(keys, name, t, loops=False):
     t -= LAG.get(name, 0.0) if len(keys) > 1 else 0.0
+    if loops and len(keys) > 1:
+        t %= keys[-1][0]
     if t <= keys[0][0]:
         return keys[0][1][name]
     for (a, p, _), (b, q, how) in zip(keys, keys[1:]):
@@ -685,7 +778,7 @@ def animate(arm):
         for frame in range(0, last + 1, 2 if last > 40 else 1):
             t = frame / FPS
             done = t / seconds
-            ch = {name: channel(keys, name, t) for name in REST}
+            ch = {name: channel(keys, name, t, loops) for name in REST}
             # Lag leaves the last frame short: land it on the pose the next clip begins with.
             if not loops and done > 0.8:
                 near = eased((done - 0.8) / 0.2, "io")
@@ -697,14 +790,24 @@ def animate(arm):
                            (0, ch["fore"], ch["lift"] + 0.09 * s * math.sin(a + 0.6)))
             # Up at the front is a turn back about X.
             put["brow"] = ((rad(-ch["brow"] - 0.9 * s * math.sin(a + 0.4)), 0, 0), None)
+            # Asleep, its eyes and the lids on them are drawn back into the stone.
+            for i, (_, _, half, _) in enumerate(EYES):
+                put[f"eye_{i}"] = ((0, 0, 0), (0, 0.62 * half * ch["sunk"] / 62.0, 0))
             put["chin"] = ((rad(ch["chin"] + 0.8 * s * math.sin(a - 0.3)), 0, 0), None)
             for d, side in ((-1, "l"), (1, "r")):
                 late = a - 0.5 - 0.35 * d
                 # Up at the shoulder, over, and down into the water.
                 up = 1 - ch["sunk"] / 62.0
-                put["arm_" + side] = ((rad(-0.7 * (ch["tip"] - 8.0) * (1 - ch["sunk"] / 62.0)), rad(-d * (ch["up"] + 9 * up + 1.2 * s * math.sin(late)) - 0.8 * ch["roll"]), rad(-d * ch["reach"])), None)
+                put["arm_" + side] = ((rad(-0.7 * (ch["tip"] - 8.0) * (1 - ch["sunk"] / 62.0)), rad(-d * (ch["up"] + max(0, d) * ch["lone"] + 9 * up + 1.2 * s * math.sin(late)) - 0.8 * ch["roll"]), rad(-d * ch["reach"])), None)
                 put["fore_" + side] = ((0, rad(d * (4 + 24 * up + 1.4 * s * math.sin(late - 0.5))), rad(-d * ch["bend"])), None)
                 put["hand_" + side] = ((0, rad(d * (ch["slap"] + 24 * up + 1.8 * s * math.sin(late - 1.0))), rad(-d * ch["bend"] * 0.5)), None)
+                # The coils stand in the water and not on its head: they rear, set themselves and slip.
+                own = max(0, d) * ch["lone"]
+                low = ch["sunk"] / 62.0
+                put[f"coil_{side}_0"] = ((rad(-0.25 * ch["tip"]), rad(d * (0.42 * (ch["up"] - 4) + 0.5 * own + 0.9 * s * math.sin(late))), rad(0.35 * ch["turn"])),
+                                         (0, 0.5 * ch["fore"], 0.5 * ch["lift"] - 9.5 * low))
+                put[f"coil_{side}_1"] = ((rad(0.35 * (ch["bend"] - 30)), rad(d * (-0.45 * (ch["slap"] - 10) + 0.4 * own + 1.5 * s * math.sin(late - 0.8))), 0), None)
+                put[f"coil_{side}_2"] = ((0, rad(d * (-0.55 * (ch["slap"] - 10) + 1.9 * s * math.sin(late - 1.5))), 0), None)
                 for k in range(4):
                     for j in range(JOINTS):
                         run = a * (2 if k == 2 else 1) - j * 0.52 + k * 1.7 + (0.9 if d > 0 else 0)
@@ -782,7 +885,7 @@ def main():
     mark = body.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT").data
     for i, one in enumerate(inside):
         mark[i].color = (0.5, 0.0 if one else 1.0, 0.5, 1.0)
-    furnish(arm, fronts)
+    furnish(arm, fronts, [body])
     animate(arm)
     bpy.context.scene.render.fps = FPS
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(ART, "source", "gullet.blend")))

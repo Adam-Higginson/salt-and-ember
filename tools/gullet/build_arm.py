@@ -35,8 +35,10 @@ def shape(climb, sink=0.0, side=((0, 0), (1, 0))):
 
 UNDER = shape([(0, 30), (0.3, 5), (1, 0)], -9.0)
 LYING = shape([(0, 9), (0.1, -4), (0.25, 0), (1, 0)])
-REARED = shape([(0, 72), (0.3, 86), (0.62, 128), (0.85, 200), (1, 285)])
-POISED = shape([(0, 80), (0.3, 100), (0.62, 146), (0.85, 190), (1, 236)], 0.6)
+# Hooked over to one side as well as back, or from in front of it there is only a post.
+REARED = shape([(0, 72), (0.3, 86), (0.62, 128), (0.85, 200), (1, 285)], 0.0, [(0, 0), (0.1, 9), (0.26, -13), (0.46, 20), (0.7, 26), (1, -60)])
+POISED = shape([(0, 80), (0.3, 100), (0.62, 146), (0.85, 190), (1, 236)], 0.6, [(0, 0), (0.1, 15), (0.26, -22), (0.46, 27), (0.7, 30), (1, -75)])
+BACK = shape([(0, 84), (0.3, 105), (0.62, 152), (0.85, 196), (1, 244)], 0.7, [(0, 0), (0.1, 18), (0.26, -26), (0.46, 30), (0.7, 32), (1, -80)])
 WHIP_A = shape([(0, 42), (0.35, 74), (0.7, 120), (1, 176)], 0.2)
 WHIP_B = shape([(0, 14), (0.35, 26), (0.7, 62), (1, 112)])
 SPLASH = shape([(0, 14), (0.12, -7), (0.35, 9), (0.55, -9), (0.78, 22), (1, 58)])
@@ -48,21 +50,21 @@ TUG = shape([(0, 30), (0.16, 11), (0.4, -15), (0.6, -2), (0.8, -13), (1, -16)], 
 HURT = shape([(0, 70), (0.3, 120), (0.6, 210), (0.85, 330), (1, 420)], 0.2)
 GONE_CURLED = shape([(0, 74), (0.3, 130), (0.6, 230), (0.85, 350), (1, 440)], -15.0)
 SWUNG = [shape([(0, 12), (0.15, -4), (0.4, 0), (1, 2)], 0.0, [(0, 0), (0.2, -8 * d), (0.6, -26 * d), (1, -52 * d)]) for d in (1, -1)]
-# The outer part of it up off the floor like a raised scythe, leaning back the way it came.
-COILED = [shape([(0, 16), (0.15, -2), (0.38, 2), (0.56, 34), (0.74, 30), (0.88, -20), (1, -95)], 0.1, [(0, 0), (0.25, 12 * d), (0.6, 30 * d), (1, 70 * d)]) for d in (1, -1)]
+# All of it from where it crosses the edge up off the floor like a raised scythe, leaning back the way it came.
+COILED = [shape([(0, 20), (0.15, 9), (0.3, 15), (0.5, 20), (0.66, 30), (0.8, 8), (0.9, -40), (1, -105)], 0.1, [(0, 0), (0.25, 12 * d), (0.6, 30 * d), (1, 70 * d)]) for d in (1, -1)]
 TRAILED = [shape([(0, 12), (0.15, -4), (0.4, 0), (1, 0)], 0.0, [(0, 0), (0.3, 7 * d), (0.7, 20 * d), (1, 34 * d)]) for d in (1, -1)]
 
 # name: (seconds, [(time, pose, ease)], how much it writhes)
 CLIPS = {
-    "slam_warns": (1.35, [(0, UNDER, 1), (0.62, REARED, 0), (1.15, POISED, 2), (1.35, POISED, 2)], 1.0),
-    "slams": (0.9, [(0, POISED, 2), (0.05, WHIP_A, 2), (0.11, WHIP_B, 1), (0.16, LYING, 1), (0.27, SPLASH, 0), (0.42, LYING, 1), (0.62, RESTS, 2), (0.9, RESTS, 2)], 0.12),
+    "slam_warns": (1.35, [(0, UNDER, 1), (0.62, REARED, 0), (1.12, POISED, 2), (1.35, BACK, 2)], 1.5),
+    "slams": (0.9, [(0, BACK, 2), (0.05, WHIP_A, 2), (0.11, WHIP_B, 1), (0.16, LYING, 1), (0.27, SPLASH, 0), (0.42, LYING, 1), (0.62, RESTS, 2), (0.9, RESTS, 2)], 0.12),
     "stuck": (1.3, [(0, HELD, 2), (0.3, TUG, 1), (0.52, HELD, 0), (0.85, TUG, 1), (1.02, HELD, 0), (1.3, HELD, 2)], 0.5),
     "flinch": (0.34, [(0, HELD, 2), (0.07, CUT, 0), (0.14, CUT, 2), (0.34, HELD, 2)], 0.0),
     "hurt": (1.1, [(0, HELD, 2), (0.22, HURT, 0), (0.5, HURT, 2), (1.1, GONE_CURLED, 1)], 1.0),
     "leaves": (1.1, [(0, RESTS, 2), (0.35, shape([(0, 34), (0.3, 8), (0.7, -4), (1, 0)], -0.6), 2), (1.1, UNDER, 1)], 0.6),
 }
 for i, side in enumerate("lr"):
-    CLIPS["sweep_warns_" + side] = (1.25, [(0, UNDER, 1), (0.42, LYING, 0), (0.95, COILED[i], 2), (1.25, COILED[i], 2)], 0.4)
+    CLIPS["sweep_warns_" + side] = (1.25, [(0, UNDER, 1), (0.26, LYING, 0), (0.66, COILED[i], 2), (1.25, COILED[i], 2)], 0.8)
     CLIPS["sweeps_" + side] = (1.55, [(0, COILED[i], 2), (0.14, SWUNG[i], 1), (0.85, SWUNG[i], 2), (1.25, TRAILED[i], 0), (1.55, LYING, 2)], 0.25)
 
 

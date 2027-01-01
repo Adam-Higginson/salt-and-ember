@@ -18,8 +18,9 @@ class Stones:
         self.each = []
         self.colour = self.bm.loops.layers.color.new("Col")
 
-    def block(self, shape, top, bottom, shade=None, bevel=0.07, rough=0.025, tilt=0.012):
-        """A stone with the outline [shape] (x, y, anticlockwise), its edges knocked off."""
+    def block(self, shape, top, bottom, shade=None, bevel=0.07, rough=0.025, tilt=0.012, under=False):
+        """A stone with the outline [shape] (x, y, anticlockwise), its edges knocked off.
+        With [under] it is finished below as well, for one that is over your head."""
         shade = self.rng.uniform(0.25, 0.8) if shade is None else shade
         first = len(self.bm.verts)
         middle = Vector((sum(p[0] for p in shape) / len(shape), sum(p[1] for p in shape) / len(shape)))
@@ -36,6 +37,18 @@ class Stones:
                 ring.append((self.bm.verts.new((q.x, q.y, h + (chip if z > bottom else 0))), blue))
             rings.append(ring)
         n = len(shape)
+        if under:
+            low = []
+            for (v, _), p in zip(rings[0], shape):
+                q = Vector(p)
+                way = middle - q
+                v.co.z = bottom + bevel
+                q = q + way.normalized() * min(bevel * 1.3, way.length * 0.4)
+                low.append((self.bm.verts.new((q.x, q.y, bottom)), 1.0))
+            centre = (self.bm.verts.new((middle.x, middle.y, bottom)), 1.0)
+            for i in range(n):
+                self._face([low[(i + 1) % n], low[i], centre], shade)
+            rings.insert(0, low)
         for a, b in zip(rings, rings[1:]):
             for i in range(n):
                 j = (i + 1) % n

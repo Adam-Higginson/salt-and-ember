@@ -22,6 +22,8 @@ var _state: int = -1
 var _ends: int = -1
 var _downs: int = 0
 var _way: Vector3 = Vector3.ZERO
+## A lens on their hands, with --close.
+var _close: Camera3D
 var _was_yaw: float = 0.0
 
 
@@ -48,6 +50,11 @@ func _ready() -> void:
 	fight.cue.connect(func(title: StringName, _at: Vector3) -> void: say("cue " + title))
 	fight.beaten.connect(func(quality: float) -> void: say("BEATEN %.2f" % quality))
 	fight.tried_again.connect(func() -> void: say("TRIED AGAIN"))
+	if OS.get_cmdline_user_args().has("--close"):
+		_close = Camera3D.new()
+		_close.fov = 42.0
+		trial.add_child(_close)
+		_close.make_current()
 
 
 func _arg(named: String, otherwise: String) -> String:
@@ -157,6 +164,16 @@ func _steer(way: Vector3) -> void:
 	_let("move_down", ahead < -0.38)
 
 
+func _process(_delta: float) -> void:
+	if _close == null or player == null:
+		return
+	var chest: Vector3 = player.global_position + Vector3.UP * 1.0
+	var ahead: Vector3 = player.facing.slide(Vector3.UP).normalized()
+	var side: float = float(_arg("--close", "1"))
+	_close.look_at_from_position(chest + ahead * 1.1 + ahead.cross(Vector3.UP) * 1.9 * side + Vector3.UP * 0.35,
+			chest + ahead * 0.25)
+
+
 # Turns the camera no faster than a thumb would.
 func _look(at: Vector3, delta: float, fast: float = 4.0) -> float:
 	var eye: Camera3D = player.camera_rig.camera
@@ -245,7 +262,9 @@ func _wait_about(delta: float) -> void:
 		pressing = 0.6
 		_tap("jump")
 	_go(arena.to_global(Vector3(0, 0, 2.5)), 1.5)
-	_look(fight.lock_point(), delta, 1.5)
+	# It lets itself be shown things, as anybody does who isn't busy.
+	if not player.camera_rig.is_showing():
+		_look(fight.lock_point(), delta, 1.5)
 
 
 func _pick() -> GulletPlate:
@@ -258,9 +277,14 @@ func _pick() -> GulletPlate:
 
 
 func _aim_and_fire(at: Vector3, delta: float) -> void:
-	_stop()
 	_let("use_tool", false)
 	_let("lock_on", true)
+	# It reads the prompt, and steps nearer when that says to.
+	if hook.aim != null and hook.aim.is_too_far:
+		_look(at, delta)
+		_go(at, 9.0)
+		return
+	_stop()
 	if _look(at, delta) < 0.02 and pressing <= 0.0 and _sees("ring", delta):
 		pressing = 0.7
 		_tap("use_tool")

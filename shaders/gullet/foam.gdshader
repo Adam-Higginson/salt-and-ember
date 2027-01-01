@@ -8,6 +8,7 @@ uniform sampler2D cells : repeat_enable, filter_linear_mipmap;
 uniform float inner : hint_range(0.0, 1.0) = 0.62;
 // 0 still water, 1 churned white.
 uniform float much : hint_range(0.0, 1.0) = 0.0;
+uniform float lights : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 tint : source_color = vec3(0.812, 0.894, 0.918);
 varying vec2 on;
 
@@ -28,7 +29,9 @@ void fragment() {
 	float near = smoothstep(0.34, 0.0, run);
 	float foam = max(max(scallop, web) * mix(0.85, 0.5, run), near * smoothstep(0.02, 0.12, lace + near * 0.16));
 	ALBEDO = tint * mix(0.6, 1.0, foam);
-	EMISSION = tint * 0.05 * foam;
+	EMISSION = tint * 0.05 * foam * lights;
 	ROUGHNESS = 0.9;
-	ALPHA = foam * much * smoothstep(1.0, 0.5, run) * smoothstep(-0.5, -0.1, run);
+	// Thin at its edges and broken by what is under it, not painted on.
+	foam *= mix(0.45, 1.0, texture(grain, on * 0.19 + 0.4).r * 1.5 - 0.2);
+	ALPHA = clamp(foam, 0.0, 0.9) * much * smoothstep(1.0, 0.5, run) * smoothstep(-0.5, -0.1, run);
 }

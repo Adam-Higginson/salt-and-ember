@@ -8,6 +8,7 @@ const FEELER: Shader = preload("res://shaders/gullet/feeler.gdshader")
 const THROAT: Shader = preload("res://shaders/gullet/throat.gdshader")
 const FALLS: Shader = preload("res://shaders/gullet/shell_falls.gdshader")
 const FOAM: Shader = preload("res://shaders/gullet/foam.gdshader")
+const SURF: Shader = preload("res://shaders/gullet/surf.gdshader")
 const SPUME: Shader = preload("res://shaders/gullet/spume.gdshader")
 
 ## How high the water stands, on the map, for the stone that is wet by it. Set before any is made.

@@ -13,31 +13,30 @@ const SAYS: Dictionary[StringName, Array] = {
 	&"pebbles": [&"stone_drags", -15.0, 1.5],
 	&"eye_opens": [&"gullet_eye", 0.0, 0.9],
 	&"heaves_up": [&"gullet_heave", 3.0, 1.0],
-	&"comes_up": [&"gullet_surface", 7.0, 1.0],
+	&"comes_up": [&"gullet_surface", 12.0, 1.0],
 	&"goes_down": [&"gullet_sink", -2.0, 1.1],
 	&"first_roar": [&"gullet_roar", 10.0, 1.0],
 	&"gate_rises": [&"gate_rises", 6.0, 1.0],
 	&"gate_falls": [&"gate_rises", 8.0, 0.85],
-	&"torrent_warns": [&"gullet_jet_warn", 5.0, 1.0],
+	&"torrent_warns": [&"gullet_jet_warn", 9.0, 1.0],
 	&"torrent_hits": [&"maw_bursts", 3.0, 0.86],
 	&"slam_warns": [&"gullet_slam_warn", 0.0, 1.0],
 	&"slams": [&"gullet_slam", 6.0, 1.0],
 	&"sweep_warns": [&"gullet_sweep_warn", 9.0, 1.0],
-	&"sweeps": [&"gullet_sweep", 3.0, 1.0],
+	&"sweeps": [&"gullet_sweep", 12.0, 1.0],
 	&"suction_warns": [&"gullet_drinks_warn", 5.0, 1.0],
 	&"inhales": [&"gullet_drinks_warn", 3.0, 0.84],
 	&"gasps": [&"gullet_gasp", 2.0, 1.0],
 	&"slackens": [&"gullet_gasp", 3.0, 0.88],
 	&"shuts": [&"teeth_rise", -2.0, 0.8],
-	&"chain_takes": [&"gullet_strain", -7.0, 1.2],
+	&"chain_takes": [&"gullet_strain", 2.0, 1.2],
 	&"strains": [&"gullet_strain", 0.0, 1.0],
-	&"struggles": [&"gullet_strain", 4.0, 0.75],
+	&"struggles": [&"gullet_hurt_2", 1.0, 1.3],
 	&"stone_cracks": [&"gullet_crack_1", 10.0, 1.0],
 	&"anchor_gives": [&"gullet_crack_2", 3.0, 0.8],
 	&"plate_tears": [&"gullet_plate_tears", 9.0, 1.0],
 	&"great_wave": [&"gullet_wave", 3.0, 0.9],
 	&"pillar_goes": [&"bridge_falls", 2.0, 0.66],
-	&"silence": [&"gullet_sink", -2.0, 0.9],
 	&"hurt_roar": [&"gullet_hurt", 5.0, 1.0],
 	&"cut": [&"gullet_cut", 2.0, 1.0],
 	&"pulls_free": [&"gullet_sweep_warn", -7.0, 0.8],
@@ -50,6 +49,10 @@ const TRIM_WARNING: float = -6.0
 ## How far the drums drop under a warning, in decibels.
 const DUCKS: float = -6.0
 const LOUD: float = -15.0
+## How much louder the iron comes away than an armour plate.
+const LAST_TEAR: float = 4.0
+## The first roar starts to die down after this long, to be out of the way of the first warning.
+const ROARS: float = 3.0
 const HUSH: float = -60.0
 ## How hard the drums drive in each of its three parts.
 const HEAT: Array[float] = [0.25, 0.6, 1.0]
@@ -97,6 +100,8 @@ func hear(title: StringName, at: Vector3) -> void:
 		if _hurts % 2 == 0:
 			clip = Sounds.clip(&"gullet_hurt_2")
 		pitch *= _rng.randf_range(0.94, 1.05)
+	elif title == &"plate_tears" and gullet.body.iron.is_torn:
+		loud += LAST_TEAR
 	elif title == &"torrent_warns":
 		# It stops just as the water comes, however long the warning is.
 		pitch = clip.get_length() / gullet.jet_tell
@@ -111,6 +116,10 @@ func hear(title: StringName, at: Vector3) -> void:
 		_fade_out(_long, 0.4)
 	if title in [&"heaves_up", &"first_roar"]:
 		_long = voice
+	if title == &"first_roar":
+		get_tree().create_timer(ROARS, false).timeout.connect(func() -> void:
+			if is_instance_valid(voice):
+				_fade_out(voice, 1.0))
 	voice.finished.connect(voice.queue_free)
 
 
@@ -159,6 +168,7 @@ func _lead(title: StringName) -> void:
 				_strike_up()
 		&"silence", &"last_call":
 			_music.leave_off(0.25, true)
+			_breath.volume_db = HUSH
 		&"stone_cracks", &"plate_tears", &"cut":
 			_music.step_back()
 	if title in WARNINGS:

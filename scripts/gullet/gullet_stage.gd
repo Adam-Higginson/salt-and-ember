@@ -9,6 +9,8 @@ const LINE_FONT: Font = preload("res://assets/fonts/IMFellEnglish-Regular.ttf")
 ## When the light goes, and when the lantern catches again, in seconds after it lets go.
 const DARKENS: float = 1.6
 const CATCHES: float = 5.2
+## How strongly the last of the flame lights whoever has it, in the dark.
+const EMBER: float = 1.8
 
 var gullet: Gullet
 var _stones: Array[MeshInstance3D] = []
@@ -18,6 +20,8 @@ var _drawn: float = 0.0
 var _lights: Dictionary[Light3D, float] = {}
 var _ambient: float = -1.0
 var _stone: Array[ShaderMaterial] = []
+var _airs: Array[ShaderMaterial] = []
+var _ember: OmniLight3D
 var _flame: float = -1.0
 var _dark: Tween
 var _card: CanvasLayer
@@ -231,6 +235,11 @@ func _go_dark() -> void:
 		var look: ShaderMaterial = (node as MeshInstance3D).material_override as ShaderMaterial
 		if look != null and GulletLook.is_stone(look) and look not in _stone:
 			_stone.append(look)
+	for node: Node in gullet.find_children("*", "GeometryInstance3D", true, false):
+		var wet: ShaderMaterial = _water_on(node)
+		if wet != null and wet not in _airs:
+			_airs.append(wet)
+	_light_ember(spirit)
 	_ambient = air.ambient_light_energy if air != null else -1.0
 	_flame = spirit.warmth
 	spirit.is_snuffed = true
@@ -246,7 +255,31 @@ func _go_dark() -> void:
 	_dark.tween_callback(_lift_dark)
 
 
+# The spray, surf, foam or falling water [param node] is, which has a little light of its own.
+func _water_on(node: Node) -> ShaderMaterial:
+	var look: ShaderMaterial = (node as GeometryInstance3D).material_override as ShaderMaterial
+	if node is GPUParticles3D and (node as GPUParticles3D).draw_pass_1 != null:
+		look = (node as GPUParticles3D).draw_pass_1.surface_get_material(0) as ShaderMaterial
+	if look != null and look.shader in [GulletLook.SPUME, GulletLook.SURF, GulletLook.FOAM, GulletLook.FALLS]:
+		return look
+	return null
+
+
+# What is left of his flame: enough to see who is holding on to it.
+func _light_ember(spirit: LanternSpirit) -> void:
+	_ember = OmniLight3D.new()
+	_ember.light_color = Color("ff9a4a")
+	_ember.omni_range = 7.5
+	_ember.light_energy = 0.0
+	_ember.light_specular = 0.3
+	spirit.add_child(_ember)
+
+
 func _dim(share: float) -> void:
+	for look: ShaderMaterial in _airs:
+		look.set_shader_parameter(&"lights", share)
+	if is_instance_valid(_ember):
+		_ember.light_energy = EMBER * (1.0 - share)
 	for light: Light3D in _lights:
 		if is_instance_valid(light):
 			light.light_energy = _lights[light] * share
@@ -266,6 +299,9 @@ func _lift_dark() -> void:
 	if _lights.is_empty():
 		return
 	_dim(1.0)
+	_airs.clear()
+	if is_instance_valid(_ember):
+		_ember.queue_free()
 	_lights.clear()
 	_ambient = -1.0
 	if _flame >= 0.0 and is_instance_valid(gullet.player):

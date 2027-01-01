@@ -186,17 +186,47 @@ def well():
     return s.finish("Well", STONE)
 
 
+# The way out at the foot of the well: half its width, how high it is, and where it ends.
+OUT_HALF = 2.43
+OUT_HIGH = 4.6
+OUT_TO = 5.1
+
+
 def well_foot():
-    """Its last five metres, open towards the cistern (+Y here)."""
+    """Its last five metres, open towards the cistern (+Y here), and the short passage out."""
     s = Stones()
+    edge = math.asin(OUT_HALF / 2.7)
     for k in range(6):
         z = -1.0 + k
-        for i in range(13):
-            a0, a1 = (math.tau * (i + 0.5 * (k % 2) + j) / 13 for j in (0, 1))
-            middle = ((a0 + a1) / 2 - math.pi / 2 + math.pi) % math.tau - math.pi
-            if abs(middle) < 0.95 and z < 4.5:
-                continue
-            s.block(sector(rng.uniform(2.66, 2.77), 3.3, a0, a1, gap=0.018), z + 0.97, z + 0.02, bevel=0.06, rough=0.01, tilt=0)
+        # From one side of the opening round to the other, a whole number of stones, and a narrow
+        # one at each end of every other course.
+        count = 9
+        cuts = [i / count for i in range(count + 1)]
+        if k % 2:
+            cuts = [0.0] + [(i + 0.5) / count for i in range(count)] + [1.0]
+        for c0, c1 in zip(cuts, cuts[1:]):
+            a0, a1 = (math.pi / 2 + edge + (math.tau - 2 * edge) * c for c in (c0, c1))
+            r0 = 2.7 if c0 == 0.0 or c1 == 1.0 else rng.uniform(2.66, 2.77)
+            s.block(sector(r0, 3.3, a0, a1, gap=0.018), z + 0.97, z + 0.02, bevel=0.06, rough=0.01, tilt=0)
+        # The sides of the passage, from where the round wall stops.
+        near = math.cos(edge) * 2.7
+        ends = [near, 2.35, 3.75, OUT_TO] if k % 2 else [near, 3.05, 4.3, OUT_TO]
+        for side in (-1, 1):
+            for n, (y0, y1) in enumerate(zip(ends, ends[1:])):
+                x0, x1 = OUT_HALF + (rng.uniform(-0.04, 0.03) if n else 0.0), 3.1
+                back = y0 + 0.018 + (0.3 if n == 0 else 0.0)
+                shape = [(x0, y0 + 0.018), (x1, back), (x1, y1 - 0.018), (x0, y1 - 0.018)]
+                if side < 0:
+                    shape = [(-x, y) for x, y in reversed(shape)]
+                s.block(shape, min(z + 0.97, OUT_HIGH + 0.1), z + 0.02, bevel=0.06, rough=0.01, tilt=0)
+    # Over it, five wedges that lean on each other, and the roof of the passage behind them.
+    for i in range(5):
+        a0, a1 = (math.pi / 2 - edge - 0.06 + (edge + 0.06) * 2 * (i + j) / 5 for j in (0, 1))
+        s.block(sector(2.6 if i == 2 else 2.68, 3.3, a0, a1, gap=0.016), 5.0, OUT_HIGH - (0.1 if i == 2 else 0.0), bevel=0.06, rough=0.01, tilt=0, under=True)
+    for n, (y0, y1) in enumerate(zip((1.9, 3.2, 4.15), (3.2, 4.15, OUT_TO))):
+        for x0, x1 in ((-2.6, -0.7), (-0.7, 1.1), (1.1, 2.6)) if n % 2 else ((-2.6, -1.1), (-1.1, 0.7), (0.7, 2.6)):
+            s.block([(x0 + 0.018, y0 + 0.018), (x1 - 0.018, y0 + 0.018), (x1 - 0.018, y1 - 0.018), (x0 + 0.018, y1 - 0.018)],
+                    5.2, OUT_HIGH + 0.03 + rng.uniform(0, 0.05), bevel=0.06, rough=0.01, tilt=0, under=True)
     return s.finish("WellFoot", STONE)
 
 
@@ -205,7 +235,7 @@ def gate_posts():
     s = Stones()
     for side in (-1, 1):
         z = -1.6
-        for half, tall in ((0.62, 1.9), (0.44, 1.35), (0.42, 1.2), (0.43, 1.25), (0.58, 0.35), (0.36, 0.4)):
+        for half, tall in ((0.62, 1.9), (0.44, 1.35), (0.42, 0.95), (0.58, 0.32), (0.36, 0.28)):
             x, y = side * 2.42, -11.5
             s.block([(x + half * a, y + half * b) for a, b in ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0))],
                     z + tall, z, bevel=0.08, rough=0.03, tilt=0.008)
@@ -226,11 +256,11 @@ def bars():
             v.co = (a + b) / 2 + turn @ v.co
     for i in range(9):
         x = -1.8 + i * 0.45
-        tall = 3.55 + 0.35 * math.cos(x * 0.85)
+        tall = 2.25 + 0.3 * math.cos(x * 0.85)
         rod((x, -11.5, -0.4), (x, -11.5, tall), 0.055)
         rod((x, -11.5, tall - 0.02), (x, -11.5, tall + 0.1), 0.05, 0.1)
         rod((x, -11.5, tall + 0.1), (x, -11.5, tall + 0.45), 0.1, 0.008)
-    for z in (0.55, 2.0, 3.35):
+    for z in (0.45, 2.05):
         for y in (-11.44, -11.56):
             rod((-1.98, y, z), (1.98, y, z), 0.05)
     mesh = bpy.data.meshes.new("Bars")

@@ -229,8 +229,10 @@ func _walls() -> void:
 	# From the foot of it to the causeway.
 	_stonework(Vector3(0, -0.5, 34.05), Vector3(5.2, 1.0, 2.3), Basis.IDENTITY)
 	for way: float in [-1.0, 1.0]:
-		_stonework(Vector3(way * 2.75, 2.2, 34.2), Vector3(0.6, 5.4, 3.6), Basis.IDENTITY)
-	_stonework(Vector3(0, 5.0, 34.2), Vector3(6.1, 0.8, 3.6), Basis.IDENTITY)
+		barrier(Vector3(way * 2.75, 2.2, 34.2), Vector3(0.6, 5.4, 3.6))
+		_stonework(Vector3(way * 2.95, 2.2, 34.2), Vector3(0.6, 5.4, 3.6), Basis.IDENTITY, false)
+	barrier(Vector3(0, 5.0, 34.2), Vector3(6.1, 0.8, 3.6))
+	_stonework(Vector3(0, 5.2, 34.2), Vector3(6.1, 0.8, 3.6), Basis.IDENTITY, false)
 
 
 # Cut blocks, with a ledge every six metres so that you can see how fast you are going, and a cold

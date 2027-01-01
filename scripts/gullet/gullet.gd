@@ -52,13 +52,28 @@ const TEAR_HOLDS: int = 14
 ## Where it comes up the second time, by the pillar it pulled under: degrees round from the north.
 const ELSEWHERE: float = 128.0
 const FURTHER: float = 4.0
+## The way home, which it never lies across.
+const CAUSEWAY: Vector2 = Vector2(0, 14)
 ## How long the view is held after a pull, in seconds.
 const LINGERS: float = 1.1
 ## How far the camera stands off for all of it, so that an arm overhead is in the picture.
-const BACK: float = 2.2
+const BACK: float = 2.4
 ## Further for the last of it, when its whole face is the picture.
-const BACK_AT_LAST: float = 4.6
+const BACK_AT_LAST: float = 4.0
+## And close in at their shoulder while they pull, with the ring over their head and the chain in front.
+const BACK_AT_WORK: float = 1.4
+## How far up the view looks while they pull at the last, and how far round to one side of them it
+## comes, so that the ring they hang from isn't between it and them. In degrees.
+const LEVEL: float = -6.0
+const ROUND: float = 40.0
 const DIES: float = 9.5
+## How long it leaves somebody alone who has just got up to try again, in seconds.
+const BREATHER: float = 1.5
+## How much longer it stays slack for somebody who is pulling the iron through its last stretch:
+## it must come away out of a held breath and not out of a new one.
+const LAST_STRETCH: float = 1.8
+## A sweep straight after water has to wait for the water to be over.
+const AFTER_WATER: float = 1.1
 ## A stuck arm this near is the knife's, and this much further off the hook comes back.
 const KNIFE_NEAR: float = 2.6
 const KNIFE_SLACK: float = 1.4
@@ -173,6 +188,7 @@ func take_up(from: int, gone: Array[bool], rises: float = 0.1) -> void:
 	body.bare_iron(part == 3)
 	body.position = GulletArena.MOUTH
 	body.rotation = Vector3.ZERO
+	body.keep_off(CAUSEWAY)
 	arena.mend()
 	_list.clear()
 	_got_free = 0
@@ -189,10 +205,9 @@ func take_up(from: int, gone: Array[bool], rises: float = 0.1) -> void:
 	_take_fighter()
 	_shut_in()
 	part_begun.emit(part)
-	if part == 2:
-		_enter(Step.RESTING)
-	else:
-		_enter(Step.SLACK)
+	_enter(Step.RESTING if part == 2 else Step.SLACK)
+	# Time to see where they are, with the screen still clearing.
+	clock = -BREATHER
 
 
 ## Beaten long ago: an empty pool, and the way home open.
@@ -327,10 +342,16 @@ func _hold_the_view(delta: float) -> void:
 	var in_it: bool = step not in [Step.ASLEEP, Step.GONE]
 	rig.climbs = not in_it
 	if is_on() and part == 3:
-		rig.stand_back = move_toward(rig.stand_back, BACK_AT_LAST, delta * 2.0)
+		rig.stand_back = move_toward(rig.stand_back, BACK_AT_WORK if _lingers > 0.0 else BACK_AT_LAST, delta * 3.0)
 	_lingers = LINGERS if in_it and launcher.state == Grapple.State.HEAVING else _lingers - delta
 	rig.held_shoulder = move_toward(rig.held_shoulder, 1.0 if _lingers > 0.0 else 0.0,
 			delta * (6.0 if _lingers > 0.0 else 1.4))
+	# From one side, so that they, the chain and its eye are all seen. Their own hand on the view wins.
+	if part == 3 and _lingers > 0.0 and _hangs() and not rig.is_steered():
+		var way: Vector3 = body.mouth() - player.global_position
+		var ease_in: float = 1.0 - exp(-delta * 3.0)
+		rig.yaw = lerp_angle(rig.yaw, atan2(-way.x, -way.z) - deg_to_rad(ROUND), ease_in)
+		rig.pitch = lerp_angle(rig.pitch, deg_to_rad(LEVEL), ease_in)
 	_see_past_the_pillar(delta)
 
 
@@ -342,7 +363,8 @@ func _see_past_the_pillar(delta: float) -> void:
 		_thinned[i] = move_toward(was, 1.0 if i == on else 0.0, delta * 4.0)
 		if _thinned[i] == was:
 			continue
-		arena.thin_out(i, _thinned[i])
+		# Enough of it is left to see what the ring is on.
+		arena.thin_out(i, _thinned[i] * 0.8)
 		if was == 0.0 or _thinned[i] == 0.0:
 			player.camera_rig.see_through(arena.posts[i], was == 0.0)
 
@@ -495,7 +517,7 @@ func _torrent() -> void:
 		clock = -0.35
 		return
 	_enter(Step.RESTING)
-	clock = REST - 0.5
+	clock = REST - (AFTER_WATER if not _list.is_empty() and _list[0] == &"sweep" else 0.5)
 
 
 func _let_fly() -> void:
@@ -579,6 +601,7 @@ func _on_pulled_free() -> void:
 func _on_cut_loose() -> void:
 	_got_free = 0
 	_shake(0.08)
+	player.camera_rig.show_point(tendril.along(0.3) + Vector3.UP * 2.0)
 	body.roar()
 	cue.emit(&"hurt_roar", body.mouth())
 	_list.assign([&"open"])
@@ -651,7 +674,9 @@ func _slacken() -> void:
 		cue.emit(&"slackens", body.mouth())
 		_stray = Stray.NONE if clock < STRAY_AT else Stray.OVER
 	_spit_at_idlers()
-	if clock >= SLACKS:
+	var iron: GulletPlate = body.iron
+	var nearly: bool = iron.is_pulled and iron.times_cracked() >= iron.cracks - 1
+	if clock >= SLACKS + (LAST_STRETCH if nearly else 0.0):
 		_enter(Step.INHALE)
 
 
@@ -830,6 +855,7 @@ func _creep() -> void:
 			_side = -1 if _here().x > 0.0 else 1
 		if elsewhere and arena.stands(0 if _side < 0 else 1):
 			arena.pull_under(0 if _side < 0 else 1)
+			player.camera_rig.show_point(arena.covers[0 if _side < 0 else 1].global_position + Vector3.UP * 2.0)
 			cue.emit(&"pillar_goes", arena.covers[0 if _side < 0 else 1].global_position)
 			_shake(0.06)
 	if clock < quiet:
@@ -837,8 +863,11 @@ func _creep() -> void:
 	var turn: float = deg_to_rad(ELSEWHERE) * -_side if elsewhere else 0.0
 	body.rotation.y = turn
 	body.position = Basis(Vector3.UP, turn) * (GulletArena.MOUTH + Vector3.FORWARD * (FURTHER if elsewhere else 0.0))
+	body.keep_off(CAUSEWAY)
 	body.rise(1.6)
 	cue.emit(&"comes_up", body.mouth())
+	if elsewhere:
+		player.camera_rig.show_point(body.mouth())
 	_enter(Step.RISING)
 
 

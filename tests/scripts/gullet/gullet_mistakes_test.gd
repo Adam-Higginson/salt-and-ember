@@ -35,3 +35,12 @@ func test_mistakes_cost_little_and_can_be_put_right() -> void:
 	assert_bool(_gullet.body.plates[0].is_torn).is_true()
 	assert_bool(_gullet.body.plates[1].is_torn).is_false()
 	assert_bool(_gullet.is_on()).is_true()
+
+
+func test_the_way_home_can_be_walked() -> void:
+	await _open()
+	_gullet.be_gone()
+	_put(Vector3(0, 0.05, 0))
+	_player.camera_rig.look_along(Vector3.BACK)
+	await walk(_runner, "move_up", 300)
+	assert_float(_arena.to_local(_player.global_position).z).is_greater(14.0)
