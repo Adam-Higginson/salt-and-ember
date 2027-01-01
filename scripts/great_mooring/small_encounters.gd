@@ -47,9 +47,10 @@ func step(room: String) -> void:
 		sluices.to_global(Vector3(2.6, 6, 5.35))], 3.8)
 	_offer("spitter", ["mill"], above and flags.has("sluices"), [
 		mill.to_global(Mill.on_walk(-1.35, 14.2))], 6.0)
-	# Out of the culvert with the clawshot just won, before the wheel needs watching.
+	# Out of the culvert with the clawshot just won, before the wheel needs watching, and on the
+	# far side from its timber, so a first shot at that is never a moth.
 	_offer("well_moths", ["crossing", "mill"], outbound and flags.has("culvert")
-			and not flags.has("freed"), [Vector3(6, -1, 89), Vector3(8, -1, 89)], 6.0)
+			and not flags.has("freed"), [Vector3(9.4, -1, 79.4), Vector3(8.2, -1, 78.2)], 6.0)
 	# Back from the loft with the clawshot, off the line of the open stair.
 	_offer("well_spitter", ["mill"], outbound and flags.has("loft")
 			and flags.has("launcher") and not flags.has("stair"), [

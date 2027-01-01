@@ -884,7 +884,7 @@ func _meet() -> void:
 	(clem.get_node(^"Walker") as GroundWalker).stop()
 	clem_got_there(player.global_position)
 	hail(player.global_position)
-	_speak("You rode the [i]wheel?[/i]")
+	_speak("You rode the wheel?!")
 
 
 func _speak(words: String) -> void:
