@@ -9,7 +9,8 @@ const SOUND: AudioStream = preload("res://assets/audio/grave/stroke.ogg")
 const RING_SECONDS: float = 1.1
 ## Something going in fast throws up white water: a low ragged crown, and a narrower plume through
 ## the middle of it. Each row: how wide and how high for a splash a metre across, how worn away it
-## is to begin with, and how many seconds it lasts.
+## is to begin with, and how many seconds it lasts. Water falls no faster for there being more of
+## it, so a bigger one hangs in the air for longer.
 const WHITE: Array[Vector4] = [Vector4(1.0, 0.55, 0.24, 0.7), Vector4(0.45, 1.4, 0.16, 0.95)]
 ## How far the white water is from the sea's own colour to white.
 const WHITENS: float = 0.8
@@ -61,10 +62,12 @@ static func plunge(parent: Node, at: Vector3, size: float, sea: SeaSplashes) -> 
 	splash.add_child(drawn)
 	drawn.rotation.y = randf() * TAU
 	var seeds: Vector2 = Vector2(randf(), randf())
-	var throw_up: Callable = func(seconds: float) -> void: _throw_up(water, size, seeds, seconds)
+	var slow: float = sqrt(maxf(size, 1.0))
+	var throw_up: Callable = func(seconds: float) -> void:
+		_throw_up(water, size, seeds, seconds / slow)
 	throw_up.call(0.0)
 	var tween: Tween = drawn.create_tween()
-	tween.tween_method(throw_up, 0.0, 1.0, 1.0)
+	tween.tween_method(throw_up, 0.0, slow, slow)
 	tween.tween_callback(drawn.queue_free)
 
 
@@ -77,7 +80,9 @@ static func _throw_up(water: MultiMesh, size: float, seeds: Vector2, seconds: fl
 		var wide: float = size * part.x * (0.6 + 0.6 * along)
 		var high: float = maxf(size * part.y * rise, 0.01)
 		water.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(wide, high, wide))))
-		water.set_instance_custom_data(i, Color(lerpf(part.z, 1.0, along), seeds[i], 0.0, 0.0))
+		water.set_instance_custom_data(i, Color(
+				# Solid at its height, and in rags only as it falls.
+				lerpf(part.z, 1.0, along * along), seeds[i], 0.0, 0.0))
 
 
 func _ring(size: float) -> void:

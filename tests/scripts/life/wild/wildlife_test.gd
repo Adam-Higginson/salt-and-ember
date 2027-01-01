@@ -92,6 +92,24 @@ func test_the_wren_gets_the_bell_right_only_after_hearing_it_and_being_listened_
 	assert_int(got_it[0]).is_equal(1)
 
 
+func test_scaring_the_wren_once_it_has_sung_it_right_loses_nothing() -> void:
+	var wren: EchoWren = _animal("echo_wren") as EchoWren
+	wren.show_hour(12.0)
+	var tune: Tune = wren.tunes[0]
+	var got_it: Array[int] = [0]
+	wren.learnt.connect(func(_tune: Tune) -> void: got_it[0] += 1)
+	Game.dialogue.set_flag(&"tune.bell.learnt", Tune.WRONG)
+	Game.dialogue.set_flag(&"tune.bell.ready", Tune.WHOLE)
+	wren.practise(2.0, 9.0)
+	for i: int in 600:
+		wren._think(0.05, wren.global_position + Vector3.BACK * 2.0, 0.0)
+		if wren.mood == EchoWren.Mood.KNOWING:
+			break
+	wren.startle(wren.global_position + Vector3.BACK * 2.0)
+	assert_int(tune.learnt()).is_equal(Tune.WHOLE)
+	assert_int(got_it[0]).is_equal(1)
+
+
 func test_what_the_wren_has_learnt_is_in_the_save() -> void:
 	var tune: Tune = load("res://data/tunes/bell.tres") as Tune
 	tune.study()

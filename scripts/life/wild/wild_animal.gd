@@ -19,6 +19,9 @@ const RUNNING: float = 5.0
 const ASLEEP: float = 62.0
 ## How often its mind gets a turn while its body holds still, in seconds.
 const DOZING: float = 0.1
+## How often an animal with nothing going on gets a turn, in full view, in seconds. Its clip and
+## its head still move every frame: this is only how soon it notices something.
+const IDLING: float = 1.0 / 15.0
 ## The name of its model in the scene.
 const BODY: NodePath = ^"Body"
 
@@ -95,7 +98,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_unlived += delta
-	if _asleep and _unlived < DOZING:
+	if _unlived < (DOZING if _asleep else IDLING if _idles() else 0.0):
 		return
 	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
 	if player != null:
@@ -145,6 +148,11 @@ func is_resting() -> bool:
 ## Whether its body may hold still with the player [param away] metres off.
 func _rests(away: float) -> bool:
 	return away > ASLEEP or InSight.share(self, global_position, maxf(tall, 0.1) * 3.0) <= 0.0
+
+
+## Whether nothing is going on that needs a turn on every step.
+func _idles() -> bool:
+	return false
 
 
 ## What goes on in its head, seen or not. Keep it cheap.

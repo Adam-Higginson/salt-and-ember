@@ -23,6 +23,8 @@ const COMES_FROM: float = 0.4
 const FOLLOWS: float = 30.0
 ## How high somebody's eyes are, in metres: above their hair, so they don't block themselves.
 const EYES_UP: float = 1.8
+## How long after landing it is done turning round and shuffling its feet, in seconds.
+const SETTLES: float = 1.0
 
 ## Which perch it starts on.
 @export var first_perch: int = 0
@@ -58,6 +60,7 @@ var _route: Curve3D
 var _gone: float = 0.0
 var _aloft: float = 0.0
 var _pace: float = 0.0
+var _sat: float = 0.0
 
 
 func _ready() -> void:
@@ -143,7 +146,12 @@ func best_perch(from: Vector3, near: float, far: float) -> int:
 	return tight if tight >= 0 else furthest
 
 
+func _idles() -> bool:
+	return state == State.PERCHED and _sat > SETTLES
+
+
 func _think(delta: float, at: Vector3, _speed: float) -> void:
+	_sat = _sat + delta if state == State.PERCHED else 0.0
 	# With nobody to see it, it is simply there.
 	if state == State.FLYING and is_resting():
 		_settle()

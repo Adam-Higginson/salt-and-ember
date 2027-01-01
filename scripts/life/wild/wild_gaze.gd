@@ -15,6 +15,8 @@ var bone: StringName = &"Head"
 ## It cocks its head this far, in degrees, now one way and now the other, as it looks.
 var cocks: float = 0.0
 
+# The bone's place in the skeleton, once it has been looked for: -1 is none.
+var _head: int = -2
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 var _amount: float = 0.0
@@ -25,7 +27,9 @@ var _rolls_in: float = 1.0
 
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
-	var head: int = skeleton.find_bone(bone) if skeleton != null else -1
+	if _head == -2 and skeleton != null:
+		_head = skeleton.find_bone(bone)
+	var head: int = _head
 	if head < 0:
 		return
 	_amount = move_toward(_amount, wants, delta * 5.0)

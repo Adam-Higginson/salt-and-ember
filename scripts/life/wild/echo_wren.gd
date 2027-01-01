@@ -71,7 +71,11 @@ func hear_tune(tune: Tune) -> void:
 func startle(from: Vector3) -> void:
 	if state != State.PERCHED or not is_up:
 		return
+	# It had sung it, and you had heard it, however the moment ended.
+	var was_over: bool = mood == Mood.KNOWING
 	mood = Mood.IDLE
+	if was_over:
+		_learn(from.distance_to(global_position))
 	_note.cut_off()
 	_tick.call_out()
 	_wait = maxf(_wait, 8.0)
@@ -93,6 +97,11 @@ func practise(near: float, still: float) -> void:
 	_next = 0
 	_time = 0.0
 	mood = Mood.SINGING
+
+
+# A tune has to keep time.
+func _idles() -> bool:
+	return super() and mood == Mood.IDLE
 
 
 func _think(delta: float, at: Vector3, speed: float) -> void:
@@ -169,11 +178,15 @@ func _finish(at: Vector3, away: float) -> void:
 	# Somebody keeping it company hears more of it.
 	if away < TRUSTS and _still > 3.0:
 		_wait *= KEEN
+	_learn(away)
+	if away < TRUSTS and _still > 3.0:
+		_come_nearer(at, away)
+
+
+func _learn(away: float) -> void:
 	sang.emit(_tune, _version)
 	if away <= HEARD and _tune.perform(_version):
 		learnt.emit(_tune)
-	if away < TRUSTS and _still > 3.0:
-		_come_nearer(at, away)
 
 
 func _come_nearer(at: Vector3, away: float) -> void:

@@ -14,6 +14,8 @@ signal dropped_ashore(fish: Smell)
 ## How the chase over a fish ends.
 enum Ending { KEPT, STOLEN, SEA, ASHORE }
 
+## How big a splash a gull makes going in, in metres: to be seen from the end of a jetty.
+const PLUNGE: float = 1.7
 const SHY: Appetite = preload("res://data/appetites/gull.tres")
 const GRAVITY: float = 9.0
 ## A fish nobody has picked up is taken from beside you after this long, in seconds: a full
@@ -160,11 +162,18 @@ func _water_for(you: Vector3) -> Vector3:
 		var at: Vector3 = (node as Node3D).global_position
 		var score: float = _random.randf_range(0.0, 0.6) - absf(at.distance_to(you) - 16.0) / 16.0
 		if eye != null and eye.is_position_in_frustum(at + Vector3.UP * 3.0):
-			score += 1.5
+			score += 1.5 if _is_open(eye.global_position, at) else 0.5
 		if score > most:
 			most = score
 			best = at
 	return best
+
+
+# Whether nothing stands between the camera and where the white water will be.
+func _is_open(eye: Vector3, at: Vector3) -> bool:
+	var ask: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			eye, at + Vector3.UP * PLUNGE * 0.5)
+	return get_world_3d().direct_space_state.intersect_ray(ask).is_empty()
 
 
 func _nearest_idle(at: Vector3) -> FishingGull:
@@ -179,7 +188,7 @@ func _nearest_idle(at: Vector3) -> FishingGull:
 
 func _on_plunged(at: Vector3, _bird: FishingGull) -> void:
 	var sea: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
-	WaterSplash.plunge(self, at, 1.1, sea)
+	WaterSplash.plunge(self, at, PLUNGE, sea)
 	_plunge.global_position = at
 	_plunge.pitch_scale = _random.randf_range(0.94, 1.07)
 	_plunge.play()
@@ -192,7 +201,7 @@ func _on_plunged(at: Vector3, _bird: FishingGull) -> void:
 
 func _on_surfaced(at: Vector3) -> void:
 	var sea: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
-	WaterSplash.plunge(self, at, 0.6, sea)
+	WaterSplash.plunge(self, at, PLUNGE * 0.45, sea)
 
 
 func _on_came_up(bird: FishingGull) -> void:
