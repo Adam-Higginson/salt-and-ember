@@ -2,6 +2,8 @@ extends "res://scripts/first_voyage/bay_joinery.gd"
 ## A [RopeSwing] tied over the spring (#1204): jump to it from either bank, pump and leap.
 ## How a go on the rope came down: [param dry] across on the other side, or wet. Coming back
 ## to the bank they left says nothing.
+## Somebody has fallen into the spring (the frog's own splashes aren't this).
+signal splashed
 signal landed(dry: bool)
 
 const Brook = preload("res://scripts/first_voyage/oak_brook.gd")
@@ -13,6 +15,7 @@ const STEP = preload("res://assets/audio/reef/wood_step_2.wav")
 const BANK := 3.25
 const PIVOT := Vector3(0, 11.78, 0)
 ## How far from the middle of the brook a foot is across it, or still on the side it left.
+const SKIM: float = 0.1
 const ACROSS := 2.35
 const CENTRE := Brook.CENTRE
 const Plants = preload("res://scripts/first_voyage/bay_planting.gd")
@@ -30,6 +33,8 @@ var _grapple: Grapple
 var _knot := Node3D.new()
 # Which side they took the rope from, while it isn't yet known how that go comes down.
 var _was_above: bool = true
+var _splash_at: Vector3 = Vector3.ZERO
+var _splash_in_seconds: float = 0.0
 var _splashed: bool = false
 var _from: float = 0.0
 var _wet: bool = false
@@ -281,6 +286,7 @@ func is_on_log() -> bool:
 func let_go_now() -> void:
 	swing.let_go_now()
 	_from = 0.0
+	_splash_in_seconds = 0.0
 
 
 func _sound(clip: AudioStream, point: Vector3, level: float, speed: float) -> void:
@@ -305,7 +311,7 @@ func _physics_process(delta: float) -> void:
 		_from = 0.0
 		return
 	# Not until the leap is over too: nothing can be saved before then.
-	_splash_in(p)
+	_splash_in(p, delta)
 	var down: bool = _hero.is_on_floor() and not swing.is_busy()
 	var wet: bool = down and p.y < 7.36 and Vector2(p.x, p.z).length() < 3.1
 	if wet and not _wet and not _splashed:
@@ -323,18 +329,28 @@ func _physics_process(delta: float) -> void:
 
 
 # A fall into the spring breaks the water as the feet go through it, not when they find the
-# bottom. Wading in makes no splash.
-func _splash_in(p: Vector3) -> void:
+# bottom. Wading in makes no splash, and nor does a catch whose feet only skim the surface:
+# the splash waits a moment to see that the rope hasn't taken them.
+func _splash_in(p: Vector3, delta: float) -> void:
 	var above: bool = p.y >= SPRING
 	if _was_above and not above and _hero.velocity.y < -2.0 and Vector2(p.x, p.z).length() < 3.1:
-		var at: Vector3 = _hero.global_position
-		at.y = to_global(Vector3(0.0, SPRING, 0.0)).y
-		WaterSplash.make(self, at, 0.9, true, false)
-		_sound(SPLASH, at, -6, 1.14)
+		_splash_at = _hero.global_position
+		_splash_at.y = to_global(Vector3(0.0, SPRING, 0.0)).y
+		_splash_in_seconds = SKIM
+	_was_above = above
+	if _splash_in_seconds <= 0.0:
+		return
+	if swing.is_riding():
+		_splash_in_seconds = 0.0
+		return
+	_splash_in_seconds -= delta
+	if _splash_in_seconds <= 0.0:
+		WaterSplash.make(self, _splash_at, 0.9, true, false)
+		_sound(SPLASH, _splash_at, -6, 1.14)
 		if not GameSettings.steady_hud:
 			HookLauncher.rumble(0.3, 0.2, 0.1)
 		_splashed = true
-	_was_above = above
+		splashed.emit()
 
 
 # The first footing after the rope that says how it went. In the middle of the log says

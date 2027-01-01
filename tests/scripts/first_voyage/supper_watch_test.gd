@@ -425,6 +425,25 @@ func _by_the_rope(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> void
 	# What a landing writes is saved then and there, so saving has to be allowed by now.
 	var refused: Array[String] = []
 	walk.pool.landed.connect(func(_dry: bool) -> void: refused.append(walk.why_not()))
+	# Only a fall into the spring splashes; feet that skim it at a catch don't.
+	var splashes: Array[bool] = []
+	walk.pool.splashed.connect(func() -> void: splashes.append(true))
+	walk._place(walk.pool.to_global(Vector3(walk.pool.BANK + 1.0, 8.5, 0)))
+	walk.player.camera_rig.look_along(walk.pool.global_basis.x * -1.0)
+	walk.player.camera_rig.reframe()
+	await physics_ticks(runner, 30)
+	runner.simulate_action_press("move_up")
+	for tick: int in 120:
+		if walk.pool.to_local(walk.player.global_position).x < 3.2:
+			break
+		await physics_ticks(runner, 1)
+	runner.simulate_action_press("jump")
+	await physics_ticks(runner, 60)
+	runner.simulate_action_release("jump")
+	runner.simulate_action_release("move_up")
+	assert_bool(walk.pool.swing.is_riding()).is_true()
+	assert_array(splashes).is_empty()
+	walk.pool.let_go_now()
 	for side: float in [1.0, -1.0]:
 		answers.clear()
 		walk._bet = 1
@@ -434,8 +453,10 @@ func _by_the_rope(runner: GdUnitSceneRunner, walk: OakOpening.SupperRun) -> void
 	assert_bool(walk.days.pages.written.has(DayPages.ROPE)).is_true()
 	assert_array(refused).is_equal(["", ""])
 	answers.clear()
+	splashes.clear()
 	await _go_by_rope(runner, walk, 1.0, false)
 	assert_array(answers).is_equal([false])
+	assert_int(splashes.size()).is_equal(1)
 	runner.simulate_action_press("move_up")
 	await physics_ticks(runner, 100)
 	runner.simulate_action_release("move_up")
