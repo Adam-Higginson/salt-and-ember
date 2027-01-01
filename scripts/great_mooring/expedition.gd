@@ -10,6 +10,7 @@ const Sluices = preload("res://scripts/great_mooring/spaces/sluices.gd")
 const Crossing = preload("res://scripts/great_mooring/spaces/crossing.gd")
 const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
 const Vault = preload("res://scripts/great_mooring/roots/stone_vault.gd")
+const Swallow = preload("res://scripts/great_mooring/roots/swallow.gd")
 const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
 const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const ClemLamp = preload("res://scripts/great_mooring/clem_lamp.gd")
@@ -32,6 +33,7 @@ const PARTS: Dictionary[String, Array] = {
 	"crossing": ["to_crossing", "crossing", "pier_way", "culvert"],
 	"nest": ["stair", "nest", "root_way"],
 	"vault": ["vault"],
+	"gullet": ["swallow", "shaft", "gullet"],
 	"chamber": ["chamber"],
 }
 ## What can be seen from each.
@@ -40,13 +42,15 @@ const SEEN: Dictionary[String, Array] = {
 	"mill": ["falls", "mill", "sluices", "crossing", "nest"],
 	"sluices": ["mill", "sluices"],
 	"crossing": ["mill", "crossing"],
-	"nest": ["mill", "nest", "vault", "chamber"],
+	"nest": ["mill", "nest", "vault", "gullet", "chamber"],
 	"vault": ["nest", "vault"],
+	"gullet": ["nest", "gullet"],
 	"chamber": ["nest", "chamber"],
 }
 ## Falling below this in each brings you back to where you last stood.
 const DEPTHS: Dictionary[String, float] = {
 	"falls": 3.0, "mill": -4.0, "sluices": 3.0, "crossing": -6.0, "nest": -9.75, "vault": -9.75, "chamber": -10.3,
+	"gullet": -52.6,
 }
 ## Where the stone underfoot is wet.
 const WET: Array[String] = ["Falls", "Sluices", "Crossing"]
@@ -58,7 +62,7 @@ const DAZZLES: float = 1.35
 const SHY: float = 4.0
 ## How far to one side of the player's way Clem steps, in metres: clear of the camera behind too.
 const ROOM: float = 1.0
-const DEEP: Array[String] = ["nest", "vault", "chamber"]
+const DEEP: Array[String] = ["nest", "vault", "gullet", "chamber"]
 ## How far into a space you must be before it takes over from the last one.
 const OVER: float = 0.5
 const WADE: float = 0.75
@@ -74,14 +78,14 @@ const SHADE: Dictionary[String, Color] = {
 	"falls": Color(0.40, 0.52, 0.76, 0.24), "mill": Color(0.38, 0.42, 0.72, 0.17),
 	"sluices": Color(0.30, 0.44, 0.66, 0.18), "crossing": Color(0.26, 0.36, 0.70, 0.16),
 	"nest": Color(0.32, 0.46, 0.72, 0.30), "chamber": Color(0.42, 0.53, 0.70, 0.40),
-	"vault": Color(0.36, 0.42, 0.68, 0.24),
+	"vault": Color(0.36, 0.42, 0.68, 0.24), "gullet": Color(0.32, 0.46, 0.72, 0.30),
 }
 ## The colour of the mist in each, and as its alpha how thick it hangs.
 const MIST: Dictionary[String, Color] = {
 	"falls": Color(0.24, 0.34, 0.46, 0.007), "mill": Color(0.20, 0.21, 0.36, 0.006),
 	"sluices": Color(0.14, 0.26, 0.36, 0.008), "crossing": Color(0.10, 0.17, 0.38, 0.0035),
 	"nest": Color(0.07, 0.14, 0.26, 0.003), "chamber": Color(0.09, 0.15, 0.24, 0.0022),
-	"vault": Color(0.10, 0.13, 0.24, 0.003),
+	"vault": Color(0.10, 0.13, 0.24, 0.003), "gullet": Color(0.07, 0.14, 0.26, 0.003),
 }
 ## The shade once the chain is awake.
 const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
@@ -94,11 +98,13 @@ const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
 var start_again: Callable = func() -> void: get_tree().reload_current_scene()
 ## Start in this space for testing, with what comes before it done. Leaves the
 ## player's checkpoint alone.
-@export_enum("saved", "falls", "mill", "sluices", "crossing", "keeper", "well", "vault", "nest", "chamber", "end",
+@export_enum("saved", "falls", "mill", "sluices", "crossing", "keeper", "well", "vault", "nest", "swallow", "gullet", "chamber", "end",
 		"bristlebacks", "wickwings", "guttergob")
 var preview: String = "saved"
 @export var hall_air: Environment
 @export var deep_air: Environment
+## The air of the cistern under it all, which the trial of the fight uses too.
+@export var gullet_air: Environment
 @export var chest_cues: ChestCues
 
 var current: Space
@@ -111,6 +117,8 @@ var hoist: Hoist
 var _clem_lamp: ClemLamp
 var door: Door
 var _blend: float = 0.0
+# The same again, from the air of the caves to the cistern's.
+var _under: float = 0.0
 var _shade: Color = SHADE["falls"]
 var _mist: Color = MIST["falls"]
 var _action: Label
@@ -135,6 +143,8 @@ var _stores: Stores
 @onready var _launcher: Grapple = $Grapple
 @onready var _return: SafeReturn = $SafeReturn
 @onready var _air: WorldEnvironment = $Air
+@onready var _finish: PaintedLook = $PaintedLook
+@onready var _near_end: Vector2 = Vector2(_finish.far_start, _finish.far_end)
 
 
 func _enter_tree() -> void:
@@ -190,6 +200,7 @@ func _ready() -> void:
 	_save()
 	_launcher.bit.connect((spaces["nest"] as Nest).hooked)
 	(spaces["falls"] as Falls).left_for_home.connect(finish)
+	_gullet_space().gullet.beaten.connect(func(_quality: float) -> void: (spaces["nest"] as Nest).lift_grille())
 
 
 func done(key: String) -> bool:
@@ -205,16 +216,17 @@ func _load() -> void:
 			flags["launcher"] = true
 			return
 		var order: Array[String] = ["falls", "mill", "sluices", "crossing", "keeper", "well", "vault",
-				"nest", "chamber", "end"]
+				"nest", "swallow", "gullet", "chamber", "end"]
 		var steps: Dictionary[String, Array] = {
 			"mill": [Door.DISTURBED], "crossing": ["sluices"], "keeper": ["parted"],
 			"well": [Crossing.BEATEN, "launcher", "culvert"],
-			"vault": ["freed", "met", "loft", "stair"], "nest": ["vault"], "chamber": ["nest", "sluice0", "sluice1"],
+			"vault": ["freed", "met", "loft", "stair"], "nest": ["vault"], "swallow": ["sluice0", "sluice1", "teeth"],
+			"gullet": ["gullet_met"], "chamber": ["nest"],
 			"end": ["clem_back", "chain"]}
 		for i: int in order.find(preview) + 1:
 			for key: String in steps.get(order[i], []):
 				flags[key] = true
-		space = {"keeper": "crossing", "well": "mill", "end": "chamber"}.get(preview, preview)
+		space = {"keeper": "crossing", "well": "mill", "end": "chamber", "swallow": "gullet"}.get(preview, preview)
 		return
 	var starts_afresh: bool = not resume_trial and not goes_on
 	goes_on = false
@@ -228,6 +240,9 @@ func _load() -> void:
 		space = "falls"
 	for key: String in save.get_value("trial", "solved", []):
 		flags[key] = true
+	# Before there was anything under it, the teeth were all there was to the nest.
+	if flags.has("nest"):
+		flags["teeth"] = true
 	var stores: Dictionary = save.get_value("trial", "stores", {})
 	_stores.restore(stores)
 
@@ -241,6 +256,7 @@ func _build() -> void:
 	_add("nest", Nest.new(), Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-4, -9, 110.5)))
 	_add("vault", Vault.new(), Transform3D(Basis.IDENTITY, Vector3(20.7, -9, 102)))
 	(spaces["vault"] as Vault).nest = spaces["nest"] as Nest
+	_add("gullet", Swallow.new(), Transform3D(Basis.IDENTITY, Vector3(-21.5, -50, 77)))
 	_add("chamber", CHAMBER.instantiate() as Space, Transform3D(Basis.IDENTITY, Vector3(-33, -9, 86)))
 	hoist = Hoist.new()
 	_prepare(hoist, "Hoist", Transform3D.IDENTITY)
@@ -303,6 +319,15 @@ func _start() -> void:
 	elif space == "chamber":
 		at = Vector3(-21.6, -9, 101.7)
 		toward = Vector3(-33, -9, 96)
+	elif space == "gullet":
+		var swallow: Swallow = spaces["gullet"] as Swallow
+		if swallow.is_met():
+			swallow.wait_below()
+			at = swallow.to_global(Swallow.FOOT)
+			toward = swallow.to_global(Vector3.ZERO)
+		else:
+			at = Vector3(-15.5, -9, 113.0)
+			toward = Vector3(-21.5, -9, 114.5)
 	elif done("nest"):
 		space = "nest"
 		at = Vector3(-2.6, -9, 110.5)
@@ -467,11 +492,13 @@ func _physics_process(delta: float) -> void:
 			_tones.dip(one.holds_breath)
 			one.holds_breath = 0.0
 	_tones.breathe(delta, clampf(inverse_lerp(5.5, -9.0, _player.global_position.y), 0.0, 1.0),
-			(spaces["chamber"] as Chamber).is_hushed(), space, done("chain"))
+			(spaces["chamber"] as Chamber).is_hushed() or _gullet_space().is_hushed(), space, done("chain"))
 	var shade: Color = _shade_here()
-	if not is_equal_approx(_blend, deep) or not _shade.is_equal_approx(shade) \
+	var under: float = _gullet_space().depth() if space == "gullet" else 0.0
+	if not is_equal_approx(_under, under) or not is_equal_approx(_blend, deep) or not _shade.is_equal_approx(shade) \
 			or not _mist.is_equal_approx(MIST[space]):
 		_blend = move_toward(_blend, deep, delta / 1.6)
+		_under = move_toward(_under, under, delta / 1.6)
 		var share: float = 1.0 - exp(-delta * 2.2)
 		_shade = _shade.lerp(shade, share)
 		_mist = _mist.lerp(MIST[space], share)
@@ -549,7 +576,7 @@ static func _is_in(key: String, at: Vector3, inset: float) -> bool:
 		var local: Vector3 = Space.spot(part).affine_inverse() * at
 		if at.y < low - 1.0 or at.y > top + 0.5:
 			continue
-		if part in ["hall", "well"]:
+		if part in ["hall", "well", "shaft", "gullet"]:
 			if Vector2(local.x, local.z).length() < size.x - inset:
 				return true
 		elif absf(local.x) < size.x - inset and absf(local.z) < size.y - inset:
@@ -572,6 +599,13 @@ func _show_near() -> void:
 			near = _player.global_position.y > -8.0
 		if riding_high or hoist.is_seen_above and hoist.look.is_on():
 			near = key in ["mill", "sluices", "crossing"]
+		if key == "gullet":
+			# It is a lot to have awake for a door they aren't at.
+			near = near and (from == "gullet" or _player.global_position.x < -11.0) \
+					and not (done("nest") and from == "nest" and _player.global_position.z < 108.0)
+			spaces[key].process_mode = Node.PROCESS_MODE_INHERIT if near else Node.PROCESS_MODE_DISABLED
+		elif key == "nest" and from == "gullet":
+			near = _player.global_position.y > -14.0
 		spaces[key].visible = near
 	for shelf: Node in _stores.get_children():
 		(shelf as Node3D).visible = spaces[String(shelf.name).to_lower()].visible
@@ -621,6 +655,17 @@ func _tint() -> void:
 	air.ambient_light_energy = _shade.a
 	air.fog_light_color = Color(_mist, 1.0)
 	air.volumetric_fog_density = _mist.a
+	for key: StringName in BLENDED:
+		var above: Variant = air.get(key)
+		var below: Variant = gullet_air.get(key)
+		air.set(key, lerp(above, below, _under))
+	# Its far side is a long way off, and painted only once it is.
+	_finish.far_start = lerpf(_near_end.x, 10.0, _under)
+	_finish.far_end = lerpf(_near_end.y, 34.0, _under)
+
+
+func _gullet_space() -> Swallow:
+	return spaces["gullet"] as Swallow
 
 
 func _shade_here() -> Color:

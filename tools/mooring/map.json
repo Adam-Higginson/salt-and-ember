@@ -18,6 +18,9 @@
     {"id": "vault", "name": "7 Stone vault", "box": [20.7, 102.0, 7.0, 7.0], "yaw": 0, "floor": -9.0, "top": -2.6},
     {"id": "nest", "name": "8 Nest", "box": [-4.0, 110.5, 13.0, 10.5], "yaw": 0, "floor": -10.0, "walk": -9.0, "top": 2.0},
     {"id": "root_way", "name": "Root passage", "box": [-18.9, 101.7, 2.4, 1.7], "yaw": 0, "floor": -9.0, "top": -5.0},
+    {"id": "swallow", "name": "10 The swallow", "box": [-21.5, 114.5, 4.5, 3.6], "yaw": 0, "floor": -9.0, "top": -3.6},
+    {"id": "shaft", "name": "Down the swallow", "disc": [-21.5, 114.5, 3.4], "floor": -51.0, "walk": -50.0, "top": -9.0},
+    {"id": "gullet", "name": "11 The drowned cistern", "disc": [-21.5, 77.0, 33.0], "floor": -58.0, "walk": -50.0, "top": -16.0},
     {"id": "chamber", "name": "9 Chain chamber", "box": [-33.0, 88.0, 12.4, 17.0], "yaw": 0, "floor": -14.0, "walk": -9.0, "top": 2.0},
     {"id": "hoist", "name": "Hoist", "box": [-23.0, 88.0, 1.6, 1.6], "yaw": 0, "floor": 2.0, "top": 10.5, "open_top": true}
   ],
@@ -29,6 +32,7 @@
     ["crossing", "culvert", [22.1, 84.0], -1.0],
     ["culvert", "well", [12.2, 84.0], -1.0], ["well", "stair", [10.0, 91.5], -1.0],
     ["stair", "nest", [9.3, 106.0], -9.0], ["stair", "vault", [13.25, 105.7], -9.0], ["nest", "root_way", [-16.9, 101.7], -9.0],
+    ["nest", "swallow", [-17.0, 114.5], -9.0], ["shaft", "gullet", [-21.5, 110.6], -50.0],
     ["root_way", "chamber", [-20.8, 101.7], -9.0], ["chamber", "hoist", [-23.0, 88.0], -9.0],
     ["hoist", "hall", [-23.0, 88.0], 6.0]
   ],

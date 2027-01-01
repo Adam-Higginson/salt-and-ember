@@ -132,8 +132,9 @@ func begin() -> void:
 	begun.emit()
 
 
-## Starts from [param from], with what was torn off before already gone.
-func take_up(from: int, gone: Array[bool]) -> void:
+## Starts from [param from], with what was torn off before already gone. It is up in
+## [param rises] seconds.
+func take_up(from: int, gone: Array[bool], rises: float = 0.1) -> void:
 	_clear()
 	part = clampi(from, 1, 3)
 	for side: int in 2:
@@ -157,7 +158,7 @@ func take_up(from: int, gone: Array[bool]) -> void:
 		step = Step.ASLEEP
 		return
 	body.sleep()
-	body.rise(0.1)
+	body.rise(rises)
 	player.camera_rig.stand_back = BACK
 	_take_fighter()
 	arena.shut(true)

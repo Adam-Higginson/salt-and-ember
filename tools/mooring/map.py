@@ -114,7 +114,7 @@ def check(data, grid):
                 faults.append(f"The join {a} to {b} is at {y}, which isn't a floor of {s['name']}")
     # Everything can be reached from the fall.
     seen, todo = {"mouth"}, ["mouth"]
-    links = [j[:2] for j in data["joins"]] + [["hall", "well"]]
+    links = [j[:2] for j in data["joins"]] + [["hall", "well"], ["swallow", "shaft"]]
     while todo:
         here = todo.pop()
         for pair in links:

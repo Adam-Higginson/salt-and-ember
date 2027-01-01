@@ -29,6 +29,10 @@ const LETS_BE: float = 2.2
 ## Where the foot of the stair comes in, and the passage behind the teeth.
 const WAY_IN: Vector3 = Vector3(4.5, 0, 11.6)
 const WAY_OUT: Vector3 = Vector3(8.8, 0, -11.5)
+## At the other end of the same passage, the way to the well (see swallow.gd).
+const WAY_DOWN: Vector3 = Vector3(-4.0, 0, -11.5)
+## How far the grille over the way out goes up.
+const GRILLE_UP: float = 3.9
 const SPOUT: Vector3 = Vector3(0, 4.4, -0.4)
 const RADIUS: float = 1.95
 ## The middle of the broken anchor.
@@ -57,6 +61,7 @@ const BARS_UP: float = 4.4
 var _teeth: StaticBody3D
 ## Across the way in from the stair. They stand open until something has gone by.
 var _bars: StaticBody3D
+var _grille: StaticBody3D
 ## The stone face, hung so that it can draw back before it spits.
 var _face: Node3D
 var _glare: SpotLight3D
@@ -116,11 +121,12 @@ func build() -> void:
 	_throat()
 	vaulted("root_way", Vector3.LEFT, 3, 1)
 	# Beside the way out, where there was only bare rock.
-	courses(Vector3(-6.4, 0, -12.75), Vector3(10.4, 0, -12.75), 3.9, [WAY_OUT], 3.1, 2)
+	courses(Vector3(-6.4, 0, -12.75), Vector3(10.4, 0, -12.75), 3.9, [WAY_OUT, WAY_DOWN], 3.1, 2)
 	_way_out_walls()
 	_stair()
 	_bars = bars(bars_at(), basis.inverse() * Basis(Vector3.UP, PI / 2), 4.4, 4.5)
 	slide_gate(_bars, BARS_UP, 0.0)
+	_grille = bars(inside(Vector3(-17.35, -9, 101.7)), basis.inverse() * Basis(Vector3.UP, PI / 2), 3.4, 4.0)
 	_still_water()
 	landing(Vector3(0, -0.5, 7), Vector3(21, 1, 12), STONE)
 	landing(Vector3(0, -0.5, -5), Vector3(4.3, 1, 12), SLATE)
@@ -298,6 +304,11 @@ func bars_at() -> Vector3:
 	return inside(Vector3(9.35, -9, 105.5))
 
 
+## What held the way out shut has let go of it.
+func lift_grille() -> void:
+	haul_gate(_grille, GRILLE_UP)
+
+
 func lift_bars() -> void:
 	haul_gate(_bars, BARS_UP)
 
@@ -382,14 +393,15 @@ func _den(rock: Cave) -> void:
 
 
 func restore() -> void:
-	if done("nest"):
+	slide_gate(_grille, GRILLE_UP if done("nest") else 0.0, 0.0)
+	if done("teeth"):
 		_teeth.position.y = 4.2
 		for eye: MeshInstance3D in _eyes:
 			eye.hide()
 	elif done("sluice0") or done("sluice1"):
 		_teeth.position.y = LOOSE
-	_ring.set_lit(not done("nest"))
-	if done("nest"):
+	_ring.set_lit(not done("teeth"))
+	if done("teeth"):
 		_set_plugs()
 
 
@@ -500,7 +512,7 @@ func _way_out_walls() -> void:
 	courses(Vector3(10.75, -0.8, -12.4), Vector3(10.75, -0.8, -4.2), 5.0, [], 0.0, 1)
 	fit(MODEL_WALL, Vector3(8.8, 5.35, -12.35), Vector3(4.2, 2.1, 0.6), Basis.IDENTITY)
 	for i: int in 5:
-		if i == 3:
+		if i in [0, 3]:
 			continue
 		var tall: float = 4.1 - 0.5 * (i % 3)
 		fit(MODEL_WALL, Vector3(-5.0 + 2.8 * i, 2.4 + tall * 0.5, -12.52), Vector3(2.86, tall, 0.5),
@@ -837,7 +849,7 @@ func _droplets() -> GPUParticles3D:
 
 
 func arrived() -> void:
-	if done("fed") and not done("nest"):
+	if done("fed") and not done("teeth"):
 		_aim(PAN)
 
 
@@ -855,19 +867,19 @@ func tick(delta: float) -> void:
 	var at: Vector3 = player.global_position
 	_look_down(at, delta)
 	_settle_pours(delta)
-	if not done("nest"):
+	if not done("teeth"):
 		_watch_plugs()
 		face_work(to_global(_next_plug()), delta, 0.06)
-	if not _has_passed and not done("nest") and at.y < -1.5 and at.z > 91.9 and at.z < 95.5:
+	if not _has_passed and not done("teeth") and at.y < -1.5 and at.z > 91.9 and at.z < 95.5:
 		_go_by()
 	var in_nest: bool = here().y < 4.0 and here().z < 12.9
-	if not _has_breathed and not done("nest") and in_nest and at.x < 9.4:
+	if not _has_breathed and not done("teeth") and in_nest and at.x < 9.4:
 		_breathes()
-	if (done("nest") or not in_nest and _warning <= 0.0) and _splash <= 0.0:
+	if (done("teeth") or not in_nest and _warning <= 0.0) and _splash <= 0.0:
 		return
 	# The last of the water still has to fall once the teeth are up.
 	_pulse(delta)
-	if done("nest"):
+	if done("teeth"):
 		return
 	if done("fed") or player.is_stumbling():
 		return
@@ -1022,7 +1034,7 @@ func _pulse(delta: float) -> void:
 			_pool.hide()
 			_jet.hide()
 		return
-	if done("nest"):
+	if done("teeth"):
 		return
 	if _warning > 0:
 		_warning = maxf(0, _warning - delta)
@@ -1099,7 +1111,7 @@ func _clear() -> void:
 				.tween_method(_draw_back, smoothstep(0.0, 0.88, 1.0 - _warning / TELL), 0.0, 0.5)
 		# Or the spillways would stay hushed for it.
 		_warning = 0.0
-	mark("nest")
+	mark("teeth")
 	_tell.hide()
 	_beam.hide()
 	for eye: MeshInstance3D in _eyes:
