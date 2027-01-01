@@ -30,6 +30,11 @@ const STEP_UP: float = 0.6
 const ROUND_FROM: float = 1.7
 const ROUND_BY: float = 0.75
 const IN_THE_WAY: float = 0.6
+## Nearer than this, in metres, two people's shoulders would meet: whoever is walking gives
+## ground, this fast at most in metres a second. Not in their last steps to where they're going.
+const ELBOW_ROOM: float = 0.55
+const GIVES_GROUND: float = 1.0
+const LAST_STEPS: float = 0.6
 ## How many things in the way a look down for something walkable passes
 ## through (a rail, someone else) before giving up.
 const LOOKS: int = 4
@@ -66,6 +71,7 @@ func _physics_process(delta: float) -> void:
 	if steps_round and is_walking and _moving and not is_leading \
 			and not _crewmate.get(&"directed"):
 		_step_round()
+		_give_ground(delta)
 	_level_the_way()
 	super(delta)
 	_put_on_ground()
@@ -129,6 +135,33 @@ func _step_round() -> void:
 				_path.insert(_next, step)
 				break
 		_rounding = other
+		return
+
+
+# Paths that cross at an angle, or a gap with no room to step round: they edge past each other
+# rather than through.
+func _give_ground(delta: float) -> void:
+	var here: Vector3 = _crewmate.global_position
+	if _next == _path.size() - 1 and _flat(_path[_next] - here).length() < LAST_STEPS:
+		return
+	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
+		var other: Crewmate = node.get_parent() as Crewmate
+		if other == null or other == _crewmate or not other.is_present() or other.asleep:
+			continue
+		var apart: Vector3 = _flat(here - other.global_position)
+		var gap: float = apart.length()
+		if gap >= ELBOW_ROOM or absf(other.global_position.y - here.y) > 1.5:
+			continue
+		var ahead: Vector3 = _flat(_path[_next] - here).normalized()
+		var aside: Vector3 = ahead.cross(Vector3.UP)
+		# To the side they're already on, or their right if they're face to face.
+		if apart.dot(aside) < -0.05:
+			aside = -aside
+		if not _is_clear(here, here + aside * ELBOW_ROOM):
+			aside = -aside
+			if not _is_clear(here, here + aside * ELBOW_ROOM):
+				return
+		_crewmate.global_position += aside * minf(GIVES_GROUND * delta, ELBOW_ROOM - gap)
 		return
 
 
