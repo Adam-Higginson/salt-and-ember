@@ -28,7 +28,7 @@ twin: While you bring Tom's pots in, I'll run and see about the spice. See you b
 ~ boat
 twin: My boat! Where was it?
 @pay boat
-twin: Here, two coins. I'd have given three if you'd asked.
+twin: Here, two Tideglass. I'd have given three if you'd asked.
 -> END
 
 # While you're looking for the thyme. A nudge, never where it is.
@@ -60,7 +60,7 @@ twin: You found it! That's Gran's kitchen, that smell. That's *exactly* it.
 
 ~ found_all
 ? not home_supper_money
-twin: Nell gave me two coins for the spice, and you've already got it. You'd better have them anyway.
+twin: Nell gave me two Tideglass for the spice, and you've already got it. You'd better have them anyway.
 ? not home_supper_money
 @earn 2
 set home_supper_money
@@ -69,9 +69,9 @@ twin: That's everything! Come on, let's show Nell!
 
 ~ found_toms
 ? not home_supper_money and not home_supper_spice
-twin: Nell gave me two coins for the spice. You'd better have them, or I'll drop them.
+twin: Nell gave me two Tideglass for the spice. You'd better have them, or I'll drop them.
 ? not home_supper_money and home_supper_spice
-twin: Nell gave me two coins for the spice, and you've already got it. You'd better have them anyway.
+twin: Nell gave me two Tideglass for the spice, and you've already got it. You'd better have them anyway.
 ? not home_supper_money
 @earn 2
 set home_supper_money
@@ -85,7 +85,7 @@ twin: Come on, I'll race you!
 # You went to Tom first, so there's only the spice.
 ~ found_fish
 ? not home_supper_money
-twin: Nell gave me two coins for the spice. You'd better have them, or I'll drop them.
+twin: Nell gave me two Tideglass for the spice. You'd better have them, or I'll drop them.
 ? not home_supper_money
 @earn 2
 set home_supper_money
@@ -114,7 +114,7 @@ twin: It heard me running. If we go quietly, I think we can get round behind it.
 twin: If we go quietly, I think we can get round behind it.
 @shot way_to_jos cut
 @start way_jos_push
-twin: Jo sells it as well, for four coins. But you've got to see this crab.
+twin: Jo sells it as well, for four Tideglass. But you've got to see this crab.
 @shot free cut
 twin: Crabs are mad for fish. There were some in the cove, by Tom's fire. Net one, throw it, and it won't look at us.
 twin: Or get up on the rocks with the launchers and hook the packet off the sand.

@@ -1116,7 +1116,7 @@ A shop is a file, like a quest: it lists what is for sale. A **counter** in a sc
    **A tin with helpings in it (#908):** on the item, set **Helping** (what is thrown from it) and **Helpings** (how many). Strong bait is the example.
    **How it throws (#1142):** an item with **Throwable** ticked needs a **Throw Weight** (Light, Medium, Heavy) and a **Landing** (Limp, Round, Soft, Leafy, Hard); a test fails without both. To change what a weight or a landing does (wind-up, speed, bounce, roll, air drag) or how the camera's tilt shapes the arc, open `data/throwing.tres` in the Inspector and press F6 on the test beach. A tin throws its **Helping**, so it is the helping's two that count.
 7. **Look for a yellow triangle on the counter.** It names anything the shop trades in that has no place, any good the shop doesn't trade in, and any item with no 3D model.
-8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
+8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 Tideglass to spend. In the real game it comes from the side jobs.
 9. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file or no 3D model, a price under 1, a condition it can't read, or a flag that isn't in the registry. The tests check every counter in every scene.
 
 What has been sold is kept in the flags `shop.<shop>.<item>`, which places stand empty in `shop.<shop>.gaps.<item>`, and what the shop has bought in `shop.<shop>.bought.<item>`, so both are saved with the voyage. A shop you can empty needs a **Stock Count** on every row: with -1 a player could spend coins they need for a quest.
@@ -1125,14 +1125,14 @@ What has been sold is kept in the flags `shop.<shop>.<item>`, which places stand
 
 Drag `scenes/props/home/kite_post.tscn` somewhere open and high, and give it a **Number** no other post has: that is how a saved voyage remembers which one the kite is tied to. The home island's three are under `KitePosts` in `home_waters.tscn`.
 
-### Things to pick and coins to find
+### Things to pick and Tideglass to find
 
 Open `scenes/prototype/intro/home_forage.tscn`. **Bushes** and **Coins** hold what is lying about the home island.
 
 - **Move one:** select it and drag. It sits itself on the ground when the game runs.
 - **Add one:** duplicate it (Ctrl+D), move it, and give it a flag of its own: **Picked Flag** `home_berries_5`, or **Found Flag** `home_coins_5`. Two that share a flag vanish together.
-- **How much:** set **Coins** on a coin find. A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
-- Known limit: a find on a rock, a deck or a step sinks to the ground beneath it, because only the terrain counts as ground. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
+- **How much:** set **Coins** on a find: that many pieces of Tideglass appear, worth one each. Walking into a piece picks it up (#1208). A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
+- **On a rock, a deck or a step:** turn off **On Ground** on a Tideglass find, or it drops to the terrain beneath. Known limit: a bush has no such switch. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
 
 ## Startles
 

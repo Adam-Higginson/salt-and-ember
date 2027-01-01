@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1_item")
 id = &"bay_coin"
-display_name = "Brass coin"
-model_path = "res://scenes/prototype/dressing/brass_coin.tscn"
+display_name = "Tideglass"
+model_path = "res://scenes/props/tideglass_prize.tscn"
 model_size = Vector3(0.36, 0.36, 0.36)
-hold_up_path = "res://scenes/prototype/dressing/brass_coin.tscn"
+hold_up_path = "res://scenes/props/tideglass_prize.tscn"
 hold_up_size = Vector3(0.44, 0.44, 0.44)
 hold_up_turn_degrees = 0.0
 throwable = false

@@ -70,7 +70,7 @@ func test_the_refusal_says_how_short_you_are() -> void:
 
 	var words: String = _session.describe(ShopSession.Result.TOO_POOR, &"lamp_oil")
 
-	assert_str(words).is_equal("A coin short for the Lamp Oil.")
+	assert_str(words).is_equal("1 Tideglass short for the Lamp Oil.")
 
 
 func test_one_of_each_is_all_there_is_whatever_the_order() -> void:
