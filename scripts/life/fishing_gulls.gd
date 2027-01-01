@@ -179,10 +179,7 @@ func _nearest_idle(at: Vector3) -> FishingGull:
 
 func _on_plunged(at: Vector3, _bird: FishingGull) -> void:
 	var sea: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
-	# The sea throws up drops of its own, finer than these.
-	WaterSplash.make(self, at, 0.6, sea == null, false)
-	if sea != null:
-		sea.splash(at, SeaSplashes.Shape.CROWN, Vector2.UP, 0.8, 0.8)
+	WaterSplash.plunge(self, at, 1.1, sea)
 	_plunge.global_position = at
 	_plunge.pitch_scale = _random.randf_range(0.94, 1.07)
 	_plunge.play()
@@ -194,10 +191,8 @@ func _on_plunged(at: Vector3, _bird: FishingGull) -> void:
 
 
 func _on_surfaced(at: Vector3) -> void:
-	WaterSplash.make(self, at, 0.4, false)
 	var sea: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
-	if sea != null:
-		sea.splash(at, SeaSplashes.Shape.CROWN, Vector2.UP, 0.4, 0.5)
+	WaterSplash.plunge(self, at, 0.6, sea)
 
 
 func _on_came_up(bird: FishingGull) -> void:

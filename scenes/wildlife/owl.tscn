@@ -22,7 +22,7 @@ leaves = &"takeoff"
 leaves_after = 0.4
 arrives = &"land"
 arrives_before = 0.6
-spells = Vector2(0.88, 1.5)
+spells = Vector2(1.32, 0.55)
 
 [node name="Body" type="Node3D" parent="."]
 transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0)

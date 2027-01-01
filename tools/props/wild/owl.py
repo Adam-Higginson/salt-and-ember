@@ -123,8 +123,11 @@ def sink(d, lean=0.):
 def flap(t):
     o = air(50, 14 + 44 * wave(t, 1, .25), 6 + 24 * wave(t, 1, .03), 6 - 6 * wave(t), twist=12 * wave(t))
     o["Body"]["m"] = (0, 0, -.035 * wave(t, 1, .25)); return o
-def glide(t): 
-    o = air(56, 27 + 2 * wave(t), -10 + 3 * wave(t, 1, -.1), twist=-28); o["Body"]["r"] = 7 * wave(t, 1, .2); return o
+def glide(t):
+    # Resting between its quick beats, with slow soft ones: held out still, the wings are edge-on to
+    # anybody behind it and it looks as if it has none.
+    o = air(54, 20 + 27 * wave(t, 3, .25), -4 + 16 * wave(t, 3, .03), 10, twist=-16 + 8 * wave(t, 3)); o["Body"]["r"] = 5 * wave(t, 1, .2)
+    o["Body"]["m"] = (0, 0, -.022 * wave(t, 3, .25)); return o
 def blend(a, b, k):
     o = {}
     for n in set(a) | set(b):

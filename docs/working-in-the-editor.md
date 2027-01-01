@@ -1140,12 +1140,12 @@ Open `scenes/prototype/intro/home_forage.tscn`. **Bushes** and **Coins** hold wh
 
 Animals you drag in, in `scenes/wildlife/`. The home island's are in `scenes/prototype/intro/home_wildlife.tscn`.
 
-- **Try it:** open `home_wildlife.tscn`, open **Owl**, then **Perches**. Move a marker onto another branch (its blue arrow is the way the owl faces), save, and press F6 on `scenes/prototype/first_voyage/island.tscn`.
+- **Try it:** open `home_wildlife.tscn`, open **Owl**, then **Perches**. Move a marker onto another branch (the owl faces away from its blue arrow), save, and press F6 on `scenes/prototype/first_voyage/island.tscn`.
 - **Add a bird:** drag in `owl.tscn` or `echo_wren.tscn`, right-click it, tick **Editable Children**, and move the markers under **Perches**. Duplicate one for another perch. Stand them on something, with clear air in front.
 - **When it's up:** **Awake From** and **Awake To** are hours, and 19.5 to 6 is a night. **Nerve** is how near you can run at it, in metres.
 - **Gulls that fish:** drag in `fishing_gulls.tscn`. Put the markers under **Waters** over deep water with nothing beside them, and those under **Landings** on sand or boards you can walk to.
 - **A place that goes quiet when you're loud:** drag `hush.tscn` under an `AmbienceZone`, and tick **Living** on each sound there that something alive makes.
-- **A seat for listening:** `listening_seat.tscn`.
+- **A seat for listening:** `listening_seat.tscn`. Drag it in and turn it so its blue arrow points away from what there is to hear. Walk up to it in First Voyage and **Sit and listen** appears.
 
 ### Things to smash (#1209)
 
