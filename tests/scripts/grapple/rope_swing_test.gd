@@ -205,6 +205,34 @@ func test_a_catch_or_anyone_taking_the_controls_ends_the_leap() -> void:
 	_player.give_back_controls(held)
 
 
+func test_braking_in_mid_leap_doesnt_let_you_save_before_you_land() -> void:
+	await _hang(0.0, Vector3(6, 0, 0))
+	await physics_ticks(_runner, 20)
+	_rope.leap()
+	# Back against the way they are flying, and not back onto the rope.
+	_rope.catching = false
+	_runner.simulate_action_press("move_up" if _player.velocity.x > 0.0 else "move_down")
+	await physics_ticks(_runner, 5)
+	assert_bool(_player.is_on_floor()).is_false()
+	assert_bool(_rope.is_busy()).is_true()
+	await _until(func() -> bool: return _player.is_on_floor())
+	await physics_ticks(_runner, 2)
+	assert_bool(_rope.is_busy()).is_false()
+
+
+func test_being_put_back_takes_the_arms_off_the_rope() -> void:
+	# The trial's greybox body has no pose of its own, so it is given one arm to hold with.
+	var pose: RopePose = RopePose.new()
+	var arm: ArmReach = ArmReach.new()
+	auto_free(pose)
+	auto_free(arm)
+	pose._arms.append(arm)
+	_rope._pose = pose
+	arm.amount = 1.0
+	_rope.let_go_now()
+	assert_float(arm.amount).is_equal(0.0)
+
+
 func test_you_can_walk_out_of_the_water_to_either_bank() -> void:
 	for side: float in [1.0, -1.0]:
 		_place(Vector3(0, 7.05, 4.5 * side))

@@ -2,9 +2,9 @@ extends "res://scripts/first_voyage/bay_joinery.gd"
 ## A [RopeSwing] tied over the spring (#1204): jump to it from either bank, pump and leap.
 ## How a go on the rope came down: [param dry] across on the other side, or wet. Coming back
 ## to the bank they left says nothing.
+signal landed(dry: bool)
 ## Somebody has fallen into the spring (the frog's own splashes aren't this).
 signal splashed
-signal landed(dry: bool)
 
 const Brook = preload("res://scripts/first_voyage/oak_brook.gd")
 const Art = preload("res://scripts/first_voyage/bay_carving.gd")
@@ -14,8 +14,9 @@ const STEP = preload("res://assets/audio/reef/wood_step_2.wav")
 ## How far out from under the rope a go is started from, and landed to.
 const BANK := 3.25
 const PIVOT := Vector3(0, 11.78, 0)
-## How far from the middle of the brook a foot is across it, or still on the side it left.
+## How long a splash waits to see whether the rope has the feet.
 const SKIM: float = 0.1
+## How far from the middle of the brook a foot is across it, or still on the side it left.
 const ACROSS := 2.35
 const CENTRE := Brook.CENTRE
 const Plants = preload("res://scripts/first_voyage/bay_planting.gd")
@@ -314,7 +315,8 @@ func _physics_process(delta: float) -> void:
 	_splash_in(p, delta)
 	var down: bool = _hero.is_on_floor() and not swing.is_busy()
 	var wet: bool = down and p.y < 7.36 and Vector2(p.x, p.z).length() < 3.1
-	if wet and not _wet and not _splashed:
+	# Not while the fall's own splash is still to come: the bed is nearer than its wait.
+	if wet and not _wet and not _splashed and _splash_in_seconds <= 0.0:
 		_sound(SPLASH, _hero.global_position, -6, 1.14)
 	if wet:
 		_splashed = false

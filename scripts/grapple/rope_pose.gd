@@ -166,6 +166,18 @@ func blend_from_here() -> void:
 	blend = 0.0
 
 
+## Off the body at once, the arms too: their helpers would otherwise go on reaching for
+## where the rope was.
+func rest() -> void:
+	amount = 0.0
+	active = false
+	leap = []
+	on_feet = 0.0
+	held = [0.0, 0.0]
+	for arm: ArmReach in _arms:
+		arm.amount = 0.0
+
+
 ## Takes the arms' helpers away with it.
 func remove() -> void:
 	for arm: ArmReach in _arms:

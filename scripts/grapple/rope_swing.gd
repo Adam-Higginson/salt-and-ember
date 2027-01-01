@@ -149,7 +149,8 @@ func is_riding() -> bool:
 
 ## You can't save in the middle of a swing or a leap.
 func is_busy() -> bool:
-	return is_riding() or _flying
+	# Braking ends the steered flight, not the leap: busy until their feet are down.
+	return is_riding() or _flying or _to_thud
 
 
 ## How far the rope is from hanging straight, in degrees. The empty rope's sway counts.
@@ -191,10 +192,7 @@ func let_go_now() -> void:
 	_model.transform.basis = Basis(Vector3.UP, _model.transform.basis.get_euler().y)
 	_model.position = Vector3.ZERO
 	if is_instance_valid(_pose):
-		_pose.amount = 0.0
-		_pose.active = false
-		_pose.leap = []
-		_pose.on_feet = 0.0
+		_pose.rest()
 
 
 ## Takes the player onto the rope, with the speed they have.
