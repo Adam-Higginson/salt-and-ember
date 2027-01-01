@@ -132,14 +132,15 @@ func _on_strike_landed(foe: Node3D, killed: bool, cut: KnifeCut) -> void:
 	var from: Vector3 = _model.global_position
 	var major: bool = killed or flipped
 	var size: float = 1.32 if major else (1.1 if critical or cut.hitstop_ticks >= 7 else 0.92)
-	var travel: Vector3 = Duellist.flat_direction(from, foe.global_position)
+	var at: Vector3 = _contact(foe, from)
+	var travel: Vector3 = Duellist.flat_direction(from, at if foe is GulletTendril else foe.global_position)
 	var burst: ImpactBurst = ImpactBurst.new()
 	if crab != null:
 		burst.pull = crab.stroke_pull
 		burst.fleck = crab.stroke_fleck
 		burst.tone = crab.stroke_tone
 		size = minf(size, crab.stroke_limit)
-	_burst(burst, _contact(foe, from), travel, size, major)
+	_burst(burst, at, travel, size, major)
 	# The bigger the blow, the bigger the shake.
 	var shake: float = strike_shake * float(cut.hitstop_ticks) / 4.0
 	_camera_rig.shake(kill_shake if major else shake)
@@ -162,6 +163,8 @@ func _contact(foe: Node3D, from: Vector3) -> Vector3:
 		return (foe as Crab).strike_point(from)
 	if foe is Stumpback:
 		return (foe as Stumpback).strike_point(from)
+	if foe is GulletTendril:
+		return (foe as GulletTendril).nearest(from) + Vector3.UP * 0.45
 	return foe.global_position
 
 

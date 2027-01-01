@@ -530,6 +530,15 @@ func reframe() -> void:
 	_place_camera(true)
 
 
+## Lets the camera back away through [param body], or not any more. Whoever asks for it has to make
+## what it looks like give way.
+func see_through(body: CollisionObject3D, yes: bool) -> void:
+	if yes:
+		_arm.add_excluded_object(body.get_rid())
+	else:
+		_arm.remove_excluded_object(body.get_rid())
+
+
 ## Takes a ride's hold and pull-back off at once, the distance already eased out too, for
 ## somebody put elsewhere mid-swing. The zoom they chose stays.
 func end_ride() -> void:

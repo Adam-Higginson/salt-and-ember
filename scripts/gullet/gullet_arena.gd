@@ -24,13 +24,20 @@ const RING_OUT: float = 1.25
 const RING_WAY: Vector3 = Vector3(-1.0, 0, -0.35)
 const SLIPS: float = 0.35
 const WIDE: float = 65.0
+## How far down the bars lie while the way is open, in metres.
+const SUNK: float = -5.4
+## How much foam there is round the foot of a pillar.
+const LAPS: float = 0.3
 
 ## Left and right as you come in.
 var anchors: Array[Grip] = []
 var covers: Array[StaticBody3D] = []
+## What each of [member anchors] is on.
+var posts: Array[StaticBody3D] = []
 var water: Sea
-var way_out: StaticBody3D
 var gate: StaticBody3D
+var _laps: Array[MeshInstance3D] = []
+var _bars: MeshInstance3D
 var _stone: ShaderMaterial
 var _parts: Node3D
 
@@ -50,8 +57,9 @@ func _ready() -> void:
 	_parts = (load(CISTERN) as PackedScene).instantiate() as Node3D
 	add_child(_parts)
 	var floor_stone: ShaderMaterial = GulletLook.stone()
-	floor_stone.set_shader_parameter(&"pale", Color("77797a"))
+	floor_stone.set_shader_parameter(&"pale", Color("4c5258"))
 	floor_stone.set_shader_parameter(&"wet", 0.45)
+	floor_stone.set_shader_parameter(&"least_rough", 0.45)
 	(_parts.get_node(^"Dais") as MeshInstance3D).material_override = floor_stone
 	(_parts.get_node(^"Column") as Node3D).hide()
 	_floor()
@@ -66,10 +74,19 @@ func _ready() -> void:
 
 ## Where to put somebody who went into the water at [param at], in this arena's own space.
 func safe_spot(at: Vector3) -> Vector3:
-	if gate.position.y < -1.0 and at.z > DAIS:
+	if not is_shut() and at.z > DAIS:
 		return Vector3(0, 0.05, clampf(at.z, DAIS, 31.0))
 	var flat: Vector3 = Vector3(at.x, 0, at.z)
 	return flat.limit_length(DAIS - 2.5) + Vector3.UP * 0.05
+
+
+## Thins the pillar [param which] out, all but gone at 1, to see whoever hangs from it.
+func thin_out(which: int, much: float) -> void:
+	for node: Node in posts[which].find_children("*", "MeshInstance3D", true, false):
+		var look: ShaderMaterial = (node as MeshInstance3D).material_override as ShaderMaterial
+		if look != null:
+			look.set_shader_parameter(&"gone", much)
+	(_laps[which].material_override as ShaderMaterial).set_shader_parameter(&"much", LAPS * (1.0 - much * 0.8))
 
 
 ## The ring gives a little and holds again.
@@ -105,17 +122,24 @@ func mend() -> void:
 		ring.position.y = RING_HIGH
 
 
-func shut(closed: bool) -> void:
+## Bars come up out of the water across the causeway, or go down again. Returns whether they moved.
+func shut(closed: bool) -> bool:
+	if closed == is_shut():
+		return false
 	gate.position.y = 0.0 if closed else -6.0
+	var moves: Tween = create_tween().set_trans(Tween.TRANS_BACK if closed else Tween.TRANS_QUAD) \
+			.set_ease(Tween.EASE_OUT if closed else Tween.EASE_IN)
+	moves.tween_property(_bars, "position:y", 0.0 if closed else SUNK, 1.1 if closed else 2.4)
+	return true
 
 
-## The way on comes up out of the water.
-func open_way(at_once: bool = false) -> void:
-	if at_once:
-		way_out.position.y = 0.0
-		return
-	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE) \
-			.tween_property(way_out, "position:y", 0.0, 4.0)
+func is_shut() -> bool:
+	return gate.position.y > -1.0
+
+
+## The middle of the way in, which is the way home.
+func way_home() -> Vector3:
+	return to_global(Vector3(0, 2.4, 13.0))
 
 
 func _floor() -> void:
@@ -129,17 +153,16 @@ func _floor() -> void:
 		_link(Vector3(ANCHOR.x * side, 0, ANCHOR.z), 3.0)
 		_link(Vector3(COVER.x * side, 0, COVER.z), 3.0)
 	_slab(self, Vector3(0, -3.5, 20), Vector3(4, 7, 26))
-	way_out = StaticBody3D.new()
-	way_out.position.y = -8.0
-	add_child(way_out)
-	_fill(way_out, Vector3(0, -3.5, -20), Vector3(4, 7, 26))
-	var paving: MeshInstance3D = _parts.get_node(^"WayOut") as MeshInstance3D
-	paving.material_override = (_parts.get_node(^"Dais") as MeshInstance3D).material_override
-	paving.reparent(way_out, false)
 	gate = StaticBody3D.new()
 	gate.position.y = -6.0
 	add_child(gate)
 	_fill(gate, Vector3(0, 2.0, 11.5), Vector3(4, 4, 0.5))
+	_bars = _parts.get_node(^"Bars") as MeshInstance3D
+	_bars.material_override = _iron()
+	_bars.position.y = SUNK
+	(_parts.get_node(^"GatePosts") as MeshInstance3D).material_override = _stone
+	for side: float in [-1.0, 1.0]:
+		_slab(self, Vector3(2.42 * side, 1.5, 11.5), Vector3(0.84, 7, 0.84))
 
 
 func _walls() -> void:
@@ -153,6 +176,11 @@ func _walls() -> void:
 	roof.material_override = _stone
 	roof.position.y = 33.0
 	add_child(roof)
+	var lining: MeshInstance3D = _parts.get_node(^"Wall") as MeshInstance3D
+	lining.hide()
+	(_parts.get_node(^"Doorway") as MeshInstance3D).material_override = _stone
+	for spare: NodePath in [^"Well", ^"WellFoot"]:
+		(_parts.get_node(spare) as Node3D).hide()
 	for i: int in 24:
 		var turn: float = TAU * (i + 0.5) / 24
 		if absf(wrapf(turn - PI / 2, -PI, PI)) < 0.14:
@@ -160,6 +188,11 @@ func _walls() -> void:
 		var wall: StaticBody3D = _slab(self, Vector3(cos(turn), 0, sin(turn)) * WIDE * 0.5 + Vector3.UP * 7,
 				Vector3(9, 60, 1.5), true)
 		wall.rotation.y = PI / 2 - turn
+		var blocks: MeshInstance3D = MeshInstance3D.new()
+		blocks.mesh = lining.mesh
+		blocks.material_override = _stone
+		blocks.position = Vector3(0, -7.0, -0.75)
+		wall.add_child(blocks)
 	# The way in: a doorway at the foot of the wall, and dark beyond it.
 	_slab(self, Vector3(0, 21.5, WIDE * 0.5), Vector3(18, 32, 1.5), true)
 	for side: float in [-1.0, 1.0]:
@@ -170,11 +203,13 @@ func _anchor(side: float) -> void:
 	var at: Vector3 = Vector3(ANCHOR.x * side, 0, ANCHOR.z)
 	var post: StaticBody3D = _slab(self, at + Vector3.UP * 4.5, Vector3(1.9, 9, 1.9))
 	_dress_pillar(post, Vector3.DOWN * 4.5, 1.14)
+	_laps.append(_ring_of_foam(at))
 	var out: Vector3 = Vector3(RING_WAY.x * side, 0, RING_WAY.z).normalized()
 	var ring: Grip = GoldRing.make(at + out * RING_OUT + Vector3.UP * RING_HIGH, at + out * 2.2, out, 4.0)
 	ring.hangs = true
 	add_child(ring)
 	anchors.append(ring)
+	posts.append(post)
 
 
 func _cover(side: float) -> void:
@@ -183,6 +218,16 @@ func _cover(side: float) -> void:
 	_fill(cover, Vector3(COVER.x * side, 3.0, COVER.z), Vector3(1.9, 7, 1.9))
 	_dress_pillar(cover, Vector3(COVER.x * side, -0.1, COVER.z), 0.86)
 	covers.append(cover)
+	_ring_of_foam(Vector3(COVER.x * side, 0, COVER.z))
+
+
+# A thin line of it where the water laps the foot of each island.
+func _ring_of_foam(at: Vector3) -> MeshInstance3D:
+	var foam: MeshInstance3D = GulletLook.foam(Vector2(9.6, 9.6), 0.7)
+	(foam.material_override as ShaderMaterial).set_shader_parameter(&"much", LAPS)
+	foam.position = Vector3(at.x, WATER + 0.05, at.z)
+	add_child(foam)
+	return foam
 
 
 func _link(to: Vector3, wide: float) -> void:
@@ -200,7 +245,7 @@ func _dress_pillar(body: Node3D, at: Vector3, big: float) -> void:
 		var box: BoxMesh = BoxMesh.new()
 		box.size = Vector3(1.9, 8, 1.9) * big
 		grey.mesh = box
-		grey.material_override = _stone
+		grey.material_override = GulletLook.thin_stone()
 		grey.position = at + Vector3.UP * 4.0 * big
 		body.add_child(grey)
 		return
@@ -211,7 +256,7 @@ func _dress_pillar(body: Node3D, at: Vector3, big: float) -> void:
 	body.add_child(model)
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
-		part.material_override = GulletLook.stone(part.mesh.surface_get_material(0) as BaseMaterial3D)
+		part.material_override = GulletLook.thin_stone(part.mesh.surface_get_material(0) as BaseMaterial3D)
 
 
 # The piers of the drowned hall, going back into the mist, and the great chain coming down.
@@ -228,21 +273,28 @@ func _columns() -> void:
 		stands.position = spot
 		stands.rotation.y = spot.x * 1.3
 		add_child(stands)
+	var iron: ShaderMaterial = _iron()
+	for i: int in 7:
+		var chain: Node3D = (load(CHAIN) as PackedScene).instantiate() as Node3D
+		chain.position = Vector3(15.5, -0.6 + i * 4.88, -15.0)
+		chain.rotation.y = 0.5
+		chain.scale = Vector3.ONE * 0.4
+		add_child(chain)
+		for node: Node in chain.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).material_override = iron
+			(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if chain is MeshInstance3D:
+			(chain as MeshInstance3D).material_override = iron
+			(chain as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _iron() -> ShaderMaterial:
 	var iron: ShaderMaterial = GulletLook.stone()
 	iron.set_shader_parameter(&"dark", Color("0d0b0b"))
 	iron.set_shader_parameter(&"pale", Color("8a7361"))
 	iron.set_shader_parameter(&"rust", Color("94552a"))
 	iron.set_shader_parameter(&"veins", 0.35)
-	for i: int in 11:
-		var chain: Node3D = (load(CHAIN) as PackedScene).instantiate() as Node3D
-		chain.position = Vector3(15.6, -0.6 + i * 3.05, -13.0)
-		chain.rotation.y = 0.5
-		chain.scale = Vector3.ONE * 0.25
-		add_child(chain)
-		for node: Node in chain.find_children("*", "MeshInstance3D", true, false):
-			(node as MeshInstance3D).material_override = iron
-		if chain is MeshInstance3D:
-			(chain as MeshInstance3D).material_override = iron
+	return iron
 
 
 # Cold light from high behind it, so its back and the arch are drawn against the dark, and a little
@@ -260,16 +312,16 @@ func _light() -> void:
 	_point(back, Vector3(-9, 27, -29), Vector3(1, 0, -4))
 	var front: SpotLight3D = SpotLight3D.new()
 	front.light_color = Color("94b4c8")
-	front.light_energy = 34.0
+	front.light_energy = 44.0
 	front.light_volumetric_fog_energy = 0.1
 	front.spot_range = 48.0
-	front.spot_angle = 42.0
+	front.spot_angle = 37.0
 	front.spot_attenuation = 0.8
 	front.shadow_enabled = true
 	add_child(front)
-	_point(front, Vector3(10, 21, 17), Vector3(-1, 3, -12))
+	_point(front, Vector3(2.5, 23, 18), Vector3(-1, 8, -12))
 	var mist: GPUParticles3D = GulletLook.spume(56, 14.0, Vector3(30, 5.0, 8), Vector2(0.05, 0.2), 0.0,
-			Vector2(10, 19), Color(0.15, 0.31, 0.39, 0.42), 0.25)
+			Vector2(10, 19), Color(0.15, 0.31, 0.39, 0.42), 0.0)
 	mist.position = Vector3(0, 6.0, -26)
 	mist.preprocess = 14.0
 	add_child(mist)

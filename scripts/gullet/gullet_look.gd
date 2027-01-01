@@ -7,10 +7,12 @@ const EYE: Shader = preload("res://shaders/gullet/eye.gdshader")
 const FEELER: Shader = preload("res://shaders/gullet/feeler.gdshader")
 const THROAT: Shader = preload("res://shaders/gullet/throat.gdshader")
 const FALLS: Shader = preload("res://shaders/gullet/shell_falls.gdshader")
+const FOAM: Shader = preload("res://shaders/gullet/foam.gdshader")
 const SPUME: Shader = preload("res://shaders/gullet/spume.gdshader")
 
 ## How high the water stands, on the map, for the stone that is wet by it. Set before any is made.
 static var water: float = GulletArena.WATER
+static var _thin: Shader
 static var _grain: NoiseTexture2D
 static var _cells: NoiseTexture2D
 
@@ -33,6 +35,10 @@ static func stone(sculpt: BaseMaterial3D = null, moves: bool = false) -> ShaderM
 	look.set_shader_parameter(&"moves", 1.0 if moves else 0.0)
 	look.set_shader_parameter(&"water_level", water)
 	return look
+
+
+static func is_stone(look: ShaderMaterial) -> bool:
+	return look.shader == STONE or _thin != null and look.shader == _thin
 
 
 static func grain() -> NoiseTexture2D:
@@ -68,6 +74,28 @@ static func _sheet(noise: FastNoiseLite) -> NoiseTexture2D:
 	return sheet
 
 
+## Foam lying on the water round something [param size] across, its edge at [param inner] of the way out.
+static func foam(size: Vector2, inner: float) -> MeshInstance3D:
+	var sheet: MeshInstance3D = MeshInstance3D.new()
+	var flat: PlaneMesh = PlaneMesh.new()
+	flat.size = size
+	sheet.mesh = flat
+	sheet.material_override = make(FOAM)
+	(sheet.material_override as ShaderMaterial).set_shader_parameter(&"inner", inner)
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return sheet
+
+
+## The pillars' stone, which gives way in front of the lens.
+static func thin_stone(sculpt: BaseMaterial3D = null) -> ShaderMaterial:
+	if _thin == null:
+		_thin = Shader.new()
+		_thin.code = "#define GIVES_WAY\n" + STONE.code
+	var look: ShaderMaterial = stone(sculpt)
+	look.shader = _thin
+	return look
+
+
 ## Spray or mist. [param area] is half the box it comes from, and [param up] how fast it leaves.
 static func spume(count: int, lasts: float, area: Vector3, up: Vector2, falls: float,
 		size: Vector2, tint: Color, torn: float) -> GPUParticles3D:
@@ -96,6 +124,7 @@ static func spume(count: int, lasts: float, area: Vector3, up: Vector2, falls: f
 	var card: QuadMesh = QuadMesh.new()
 	card.material = make(SPUME)
 	(card.material as ShaderMaterial).set_shader_parameter(&"torn", torn)
+	(card.material as ShaderMaterial).set_shader_parameter(&"water_level", water)
 	puffs.draw_pass_1 = card
 	puffs.visibility_aabb = AABB(-area - Vector3(8, 4, 8), (area + Vector3(8, 8, 8)) * 2)
 	return puffs

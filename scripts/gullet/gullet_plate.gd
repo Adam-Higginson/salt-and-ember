@@ -16,7 +16,7 @@ signal anchor_gave
 @export var holds: float = 2.7
 @export var cracks: int = 3
 ## How long the anchor stands being pulled while the creature pulls back, in seconds.
-@export var anchor_holds: float = 2.2
+@export var anchor_holds: float = 3.0
 
 ## Whether the creature has left it open to be hooked.
 var is_exposed: bool = false
@@ -52,7 +52,7 @@ func lets_go() -> bool:
 
 func says() -> String:
 	if is_braced:
-		return "Hold on!"
+		return "Ease off!" if is_pulled else "Wait..."
 	return "" if is_pulled else "Hold to pull"
 
 

@@ -27,6 +27,8 @@ const SWEEP_TIME: float = 1.25
 ## How high your feet must be for a sweep to go under: a tapped jump just does it.
 const OVER: float = 0.3
 const CUTS: int = 3
+## How often a caught arm is heard to heave at it, in seconds.
+const STRUGGLES: float = 2.0
 const MODEL: String = "res://assets/placeholder/gullet/arm.glb"
 
 var act: Act = Act.AWAY
@@ -44,6 +46,10 @@ var _moves: AnimationPlayer
 var _view: Node3D
 var _shadow: MeshInstance3D
 var _spray: GPUParticles3D
+var _wake: GPUParticles3D
+var _foam: MeshInstance3D
+var _body: StaticBody3D
+var _heaved: int = 0
 
 
 func _ready() -> void:
@@ -53,25 +59,47 @@ func _ready() -> void:
 	_build()
 	_shadow = MeshInstance3D.new()
 	var strip: PlaneMesh = PlaneMesh.new()
-	strip.size = Vector2(THICK * 2.6, LONG)
+	strip.size = Vector2(THICK * 3.6, LONG)
 	strip.center_offset = Vector3(0, 0, -LONG / 2)
 	_shadow.mesh = strip
 	var ink: StandardMaterial3D = StandardMaterial3D.new()
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ink.albedo_texture = _soft_edge()
-	ink.albedo_color = Color(0.0, 0.01, 0.02, 0.0)
+	ink.albedo_color = Color(1, 1, 1, 0)
 	_shadow.material_override = ink
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shadow)
+	_make_solid()
 	hide()
 
 
-# Dark down the middle and nothing at the sides.
+# You can stand against it while it lies there, but not in it. The camera goes through.
+func _make_solid() -> void:
+	_body = StaticBody3D.new()
+	_body.collision_layer = IslandPiece.SOLID_LAYER
+	_body.collision_mask = 0
+	_body.disable_mode = CollisionObject3D.DISABLE_MODE_REMOVE
+	_body.process_mode = Node.PROCESS_MODE_DISABLED
+	for i: int in 6:
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var round_it: CapsuleShape3D = CapsuleShape3D.new()
+		round_it.radius = THICK * lerpf(0.85, 0.3, i / 5.0)
+		round_it.height = LONG / 6.0 + round_it.radius * 2.0
+		shape.shape = round_it
+		shape.rotation.x = PI / 2
+		shape.position = Vector3(0, 0.1, -LONG * (i + 0.5) / 6.0)
+		_body.add_child(shape)
+	add_child(_body)
+
+
+# Dark down the middle, and a thin cold line at each side as far out as it hurts.
 func _soft_edge() -> GradientTexture2D:
 	var fade: Gradient = Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0)])
+	var rim: Color = Color(0.42, 0.72, 0.8, 0.4)
+	var dark: Color = Color(0.0, 0.01, 0.02, 1.0)
+	fade.offsets = PackedFloat32Array([0.0, 0.07, 0.15, 0.42, 0.58, 0.85, 0.93, 1.0])
+	fade.colors = PackedColorArray([Color(rim, 0.0), rim, Color(dark, 0.55), dark, dark, Color(dark, 0.55), rim, Color(rim, 0.0)])
 	fade.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
 	var sheet: GradientTexture2D = GradientTexture2D.new()
 	sheet.gradient = fade
@@ -91,6 +119,13 @@ func _build() -> void:
 		part.extra_cull_margin = 20.0
 		if part.name == &"Arm":
 			part.material_override = GulletLook.make(GulletLook.FEELER)
+		elif part.name == &"Cups":
+			# They go with the arm where it thins out close to the lens.
+			var cups: StandardMaterial3D = part.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+			cups.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			cups.distance_fade_min_distance = 2.2
+			cups.distance_fade_max_distance = 4.6
+			part.material_override = cups
 	_spray = GulletLook.spume(40, 1.1, Vector3(0.7, 0.1, LONG * 0.3), Vector2(1.5, 5.0), 9.0,
 			Vector2(0.5, 1.5), Color(0.52, 0.66, 0.72, 0.5), 0.8)
 	_spray.one_shot = true
@@ -98,6 +133,15 @@ func _build() -> void:
 	_spray.explosiveness = 0.94
 	_spray.position = Vector3(0, 0.1, -LONG * 0.45)
 	add_child(_spray)
+	# The line of foam it lies in before it goes round, and drags with it.
+	_wake = GulletLook.spume(60, 0.9, Vector3(0.45, 0.05, LONG * 0.42), Vector2(0.4, 1.6), 3.5,
+			Vector2(0.5, 1.3), Color(0.7, 0.86, 0.92, 0.6), 0.3)
+	_wake.position = Vector3(0, 0.1, -LONG * 0.5)
+	_wake.emitting = false
+	_foam = GulletLook.foam(Vector2(6.0, 6.0), 0.3)
+	_foam.position.y = 0.04
+	add_child(_foam)
+	add_child(_wake)
 
 
 ## Comes down along the line from here through [param at].
@@ -135,14 +179,14 @@ func can_be_cut() -> bool:
 	return act == Act.STUCK
 
 
-## Every one that [param cut] from [param who] reaches. Returns whether it bit.
-static func swept(who: Player3D, cut: KnifeCut) -> bool:
-	var hit: bool = false
+## Every one that [param cut] from [param who] reaches. Returns the one it bit, or null.
+static func swept(who: Player3D, cut: KnifeCut) -> GulletTendril:
+	var hit: GulletTendril = null
 	for node: Node in who.get_tree().get_nodes_in_group(GROUP):
 		var arm: GulletTendril = node as GulletTendril
 		if arm != null and arm.can_be_cut() and arm.is_in_reach(who, cut):
 			arm.take_cut()
-			hit = true
+			hit = arm
 	return hit
 
 
@@ -156,6 +200,8 @@ func take_cut() -> void:
 	cuts_left -= 1
 	cue.emit(&"cut", nearest(player.global_position))
 	if cuts_left > 0:
+		_moves.play(&"flinch", 0.03)
+		_moves.queue(&"stuck")
 		return
 	_enter(Act.BACKING)
 	cut_loose.emit()
@@ -196,8 +242,10 @@ func _enter(next: Act) -> void:
 	_set_target(next == Act.STUCK)
 	if next == Act.STUCK:
 		cuts_left = CUTS
+		_heaved = 0
 		stuck.emit()
 	visible = next != Act.AWAY
+	_body.process_mode = Node.PROCESS_MODE_INHERIT if next in [Act.STUCK, Act.DOWN] else Node.PROCESS_MODE_DISABLED
 	_play()
 	if next == Act.AWAY:
 		finished.emit()
@@ -232,6 +280,9 @@ func _physics_process(delta: float) -> void:
 			if clock >= LIES:
 				_enter(Act.LEAVING)
 		Act.STUCK:
+			if clock >= 0.3 + STRUGGLES * _heaved:
+				_heaved += 1
+				cue.emit(&"struggles", nearest(player.global_position))
 			if clock >= STICKS:
 				cue.emit(&"pulls_free", along(0.5))
 				_enter(Act.LEAVING)
@@ -263,8 +314,10 @@ func _process(_delta: float) -> void:
 	var dark: float = 0.0
 	if act == Act.RAISED:
 		dark = smoothstep(0.1, SLAM_TELL, clock) * 0.75
+	_wake.emitting = act == Act.SWEEPING
 	(_shadow.material_override as StandardMaterial3D).albedo_color.a = dark
 	_shadow.position.y = 0.04
+	(_foam.material_override as ShaderMaterial).set_shader_parameter(&"much", smoothstep(0.0, 0.4, clock) * 0.8 if act == Act.RAISED else 0.8)
 
 
 # The clips are as long as the acts they belong to: tools/gullet/build_arm.py has the same times.

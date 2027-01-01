@@ -799,9 +799,10 @@ func _land(cut: KnifeCut) -> void:
 			if foe.take_strike(shove, roundi(cut.damage * knife_damage()), cut.flips_lunging):
 				hit = true
 				strike_landed.emit(foe, foe.dead, cut)
-		if GulletTendril.swept(_player, cut):
+		var arm: GulletTendril = GulletTendril.swept(_player, cut)
+		if arm != null:
 			hit = true
-			_player.camera_rig.shake(0.05)
+			strike_landed.emit(arm, not arm.can_be_cut(), cut)
 	struck.emit(hit)
 	if turned != null and not hit:
 		glanced.emit(turned)

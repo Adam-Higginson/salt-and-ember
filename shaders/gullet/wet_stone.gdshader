@@ -19,6 +19,10 @@ uniform vec3 glint : source_color = vec3(0.25, 0.78, 0.82);
 uniform float veins : hint_range(0.0, 3.0) = 1.0;
 // Goes to 0 when the light over the pool goes out.
 uniform float lights : hint_range(0.0, 1.0) = 1.0;
+// The floor is never a mirror: the spotlight would burn a white patch in it.
+// How far all of it has given way, where GIVES_WAY is on.
+uniform float gone : hint_range(0.0, 1.0) = 0.0;
+uniform float least_rough : hint_range(0.0, 1.0) = 0.0;
 uniform float water_level = -0.1;
 // Standing wet all over, whatever its height.
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -35,13 +39,31 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef GIVES_WAY
+	// Gone in a fine grid where it would stand between the lens and whoever hangs from it.
+	float close = length(VERTEX);
+	float grid = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+	if (grid > smoothstep(2.2, 4.4, close) * (1.0 - gone * 0.9) + 0.02) {
+		discard;
+	}
+#endif
 	vec3 n = normalize(facing);
-	vec2 on = abs(n.y) > 0.7 ? world.xz : vec2(world.x * (abs(n.z) > abs(n.x) ? 1.0 : 0.0)
-			+ world.z * (abs(n.z) > abs(n.x) ? 0.0 : 1.0), world.y);
+	// Laid on from the side it faces most. Where two sides meet the edge wanders, so that no straight
+	// seam runs over a rounded stone.
+	vec3 faces = abs(n) + (texture(grain, (world.xy + world.zz) * 0.31).r - 0.5) * vec3(0.5, 0.4, -0.5);
+	bool on_top = faces.y > 0.7;
+	bool on_front = faces.z > faces.x;
+	vec2 on = on_top ? world.xz : vec2(on_front ? world.x : world.z, world.y);
 	on = mix(on, UV2 * vec2(1.0, -1.0), moves);
-	vec4 wide = texture(grain, on * 0.055);
-	vec4 fine = texture(grain, on * 0.37 + wide.r * 0.08);
-	vec4 grit = texture(grain, on * 1.9);
+	// How fast each is crossed, taken before choosing between them: across the edge itself it would
+	// come out huge, and leave a line of blur.
+	vec3 over = dFdx(world);
+	vec3 down = dFdy(world);
+	vec2 ox = mix(on_top ? over.xz : vec2(on_front ? over.x : over.z, over.y), dFdx(UV2), moves);
+	vec2 oy = mix(on_top ? down.xz : vec2(on_front ? down.x : down.z, down.y), dFdy(UV2), moves);
+	vec4 wide = textureGrad(grain, on * 0.055, ox * 0.055, oy * 0.055);
+	vec4 fine = textureGrad(grain, on * 0.37 + wide.r * 0.08, ox * 0.37, oy * 0.37);
+	vec4 grit = textureGrad(grain, on * 1.9, ox * 1.9, oy * 1.9);
 
 	vec3 skin = texture(sculpt, UV).rgb;
 	float light = dot(skin, vec3(0.3, 0.5, 0.2));
@@ -70,7 +92,7 @@ void fragment() {
 	float soaked = clamp(0.45 + wet + 0.55 * low + (wide.g - 0.5), 0.0, 1.0);
 	float hidden = asleep * has_sculpt * (1.0 - COLOR.g);
 	ALBEDO = stone * mix(1.0, 0.62, soaked) * mix(1.0, 0.04, hidden);
-	ROUGHNESS = mix(0.78, 0.3 - wet * 0.3, soaked) + (fine.r - 0.5) * 0.2;
+	ROUGHNESS = max(mix(0.78, 0.3 - wet * 0.3, soaked) + (fine.r - 0.5) * 0.2, least_rough);
 	SPECULAR = 0.55 * (1.0 - hidden);
 	NORMAL_MAP = mix(vec3(0.5 + (fine.r - 0.5) * 0.4, 0.5 + (grit.r - 0.5) * 0.35, 1.0), texture(sculpt_normal, UV).rgb, has_sculpt);
 	NORMAL_MAP_DEPTH = mix(0.55, 1.15, has_sculpt);

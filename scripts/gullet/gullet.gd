@@ -19,13 +19,17 @@ signal cue(title: StringName, at: Vector3)
 enum Step { ASLEEP, WAKING, RESTING, TORRENT, SLAM, SWEEP, SUCTION, OPEN, DIVING, UNDER, RISING,
 		INHALE, SLACK, DYING, GONE }
 
+## The one jet of water in the last part: still to be thought about, coming, or over with.
+enum Stray { NONE, COMING, OVER }
+
+const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 const NAME: String = "The Gullet"
 const TITLE: String = "He Who Sleeps Beneath"
 const FIRST_LOOK: float = 23.0
 const TELL_FIRST: float = 1.7
 const TELL: float = 1.25
 ## The mark stops following for this long before the water comes: long enough to run out of it.
-const LOCKS: float = 0.7
+const LOCKS: float = 0.85
 const JET_RADIUS: float = 1.7
 const WINDOW: float = 10.0
 ## How much longer it gapes each time nobody made anything of it, up to three times.
@@ -33,11 +37,18 @@ const MERCY: float = 2.0
 const REST: float = 1.1
 const PULL_TELL: float = 1.3
 const PULL_TIME: float = 4.2
-const MILD: float = 1.5
+const MILD: float = 2.4
 const STRONG: float = 2.5
 const INHALES: float = 4.0
 const SLACKS: float = 4.6
 const QUIET: float = 3.6
+## And how long every time after the first.
+const QUIET_AGAIN: float = 2.0
+## When it spits at somebody who is still on the floor, in the part when only the iron matters.
+const STRAY_AT: float = 0.7
+## How long a crack, and a plate coming off, hold everything still, in physics ticks.
+const CRACK_HOLDS: int = 8
+const TEAR_HOLDS: int = 14
 ## Where it comes up the second time, by the pillar it pulled under: degrees round from the north.
 const ELSEWHERE: float = 128.0
 const FURTHER: float = 4.0
@@ -45,6 +56,8 @@ const FURTHER: float = 4.0
 const LINGERS: float = 1.1
 ## How far the camera stands off for all of it, so that an arm overhead is in the picture.
 const BACK: float = 2.2
+## Further for the last of it, when its whole face is the picture.
+const BACK_AT_LAST: float = 4.6
 const DIES: float = 9.5
 ## A stuck arm this near is the knife's, and this much further off the hook comes back.
 const KNIFE_NEAR: float = 2.6
@@ -68,6 +81,7 @@ var is_first_look: bool = true
 ## How long the water it is about to spit takes to come.
 var jet_tell: float = TELL
 var _lingers: float = 0.0
+var _thinned: Array[float] = [0.0, 0.0]
 var _fighter: Duellist
 var _list: Array[StringName] = []
 var _jets: int = 0
@@ -85,6 +99,14 @@ var _wet: float = 0.0
 var _was_kept: bool = false
 var _put_by: int = -1
 var _got_free: int = 0
+var _dives: int = 0
+var _swept_last: bool = false
+var _explained: int = 0
+var _has_hauled: bool = false
+var _told_ease: int = 0
+var _buzz: float = 0.0
+var _loose: Grip
+var _stray: Stray = Stray.NONE
 
 
 func _ready() -> void:
@@ -106,7 +128,7 @@ func _ready() -> void:
 	for plate: GulletPlate in body.all_plates():
 		plate.cracked.connect(_on_cracked.bind(plate))
 		plate.torn.connect(_on_torn.bind(plate))
-		plate.gripped.connect(func() -> void: cue.emit(&"chain_takes", plate.global_position))
+		plate.gripped.connect(_on_gripped.bind(plate))
 		plate.refused.connect(_on_refused.bind(plate))
 		plate.anchor_gave.connect(_on_anchor_gave)
 	_shade_from_lantern(true)
@@ -130,7 +152,7 @@ func begin() -> void:
 	if step != Step.ASLEEP:
 		return
 	_take_fighter()
-	arena.shut(true)
+	_shut_in()
 	_waking = 0
 	_enter(Step.WAKING)
 	begun.emit()
@@ -165,15 +187,15 @@ func take_up(from: int, gone: Array[bool], rises: float = 0.1) -> void:
 	body.rise(rises)
 	player.camera_rig.stand_back = BACK
 	_take_fighter()
-	arena.shut(true)
+	_shut_in()
 	part_begun.emit(part)
 	if part == 2:
-		_enter(Step.DIVING)
+		_enter(Step.RESTING)
 	else:
 		_enter(Step.SLACK)
 
 
-## Beaten long ago: an empty pool and a way on.
+## Beaten long ago: an empty pool, and the way home open.
 func be_gone() -> void:
 	_clear()
 	step = Step.GONE
@@ -182,11 +204,28 @@ func be_gone() -> void:
 	for plate: GulletPlate in body.all_plates():
 		plate.be_gone()
 	arena.shut(false)
-	arena.open_way(true)
 
 
 func lock_point() -> Vector3:
-	return body.mouth()
+	var at: Vector3 = body.mouth()
+	# While it is under, they watch the water over it and not the floor.
+	at.y = maxf(at.y, arena.to_global(Vector3.UP * 2.0).y)
+	return at
+
+
+## Whether water is about to come down on them.
+func is_spitting() -> bool:
+	return step == Step.TORRENT and clock > 0.0 or _stray == Stray.COMING
+
+
+## How near the ring they hang from is to coming out, from 0 to 1.
+func wear() -> float:
+	return body.iron.wear if body.iron.is_braced and body.iron.is_gripped else 0.0
+
+
+func _shut_in() -> void:
+	if arena.shut(true):
+		cue.emit(&"gate_rises", arena.way_home())
 
 
 ## How strongly everything is being drawn in, in metres a second.
@@ -222,11 +261,15 @@ func _free_fighter() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(launcher):
+		launcher.is_hurried = false
 	if is_instance_valid(_fighter):
 		_free_fighter()
 	if is_instance_valid(player):
 		_shade_from_lantern(false)
 		player.camera_rig.stand_back = 0.0
+		for post: StaticBody3D in arena.posts if is_instance_valid(arena) else ([] as Array[StaticBody3D]):
+			player.camera_rig.see_through(post, false)
 		player.camera_rig.climbs = true
 		player.camera_rig.held_shoulder = 0.0
 
@@ -257,6 +300,7 @@ func _clear() -> void:
 	_hand_over()
 	_mark.hide()
 	_jet.hide()
+	_stray = Stray.NONE
 	_pulls = 0.0
 	_warned = false
 	player.camera_rig.stand_back = 0.0
@@ -282,9 +326,25 @@ func _hold_the_view(delta: float) -> void:
 	var rig: CameraRig = player.camera_rig
 	var in_it: bool = step not in [Step.ASLEEP, Step.GONE]
 	rig.climbs = not in_it
+	if is_on() and part == 3:
+		rig.stand_back = move_toward(rig.stand_back, BACK_AT_LAST, delta * 2.0)
 	_lingers = LINGERS if in_it and launcher.state == Grapple.State.HEAVING else _lingers - delta
 	rig.held_shoulder = move_toward(rig.held_shoulder, 1.0 if _lingers > 0.0 else 0.0,
 			delta * (6.0 if _lingers > 0.0 else 1.4))
+	_see_past_the_pillar(delta)
+
+
+# With your back to the pillar there is no room for the camera, so it goes back through it.
+func _see_past_the_pillar(delta: float) -> void:
+	var on: int = arena.anchors.find(launcher.hangs_from()) if _hangs() and _lingers > 0.0 else -1
+	for i: int in arena.posts.size():
+		var was: float = _thinned[i]
+		_thinned[i] = move_toward(was, 1.0 if i == on else 0.0, delta * 4.0)
+		if _thinned[i] == was:
+			continue
+		arena.thin_out(i, _thinned[i])
+		if was == 0.0 or _thinned[i] == 0.0:
+			player.camera_rig.see_through(arena.posts[i], was == 0.0)
 
 
 func _hangs() -> bool:
@@ -294,6 +354,8 @@ func _hangs() -> bool:
 func _physics_process(delta: float) -> void:
 	_watch_water(delta)
 	_hold_the_view(delta)
+	_feel_the_ring(delta)
+	launcher.is_hurried = is_spitting() or tendril.act in [GulletTendril.Act.RAISED, GulletTendril.Act.SWEEPING]
 	if not is_on():
 		return
 	clock += delta
@@ -317,6 +379,10 @@ func _physics_process(delta: float) -> void:
 		Step.OPEN:
 			_gasp()
 		Step.DIVING:
+			if clock >= 0.0 and not _warned:
+				_warned = true
+				body.dive(2.4)
+				cue.emit(&"goes_down", body.mouth())
 			if clock >= 2.4:
 				_go_under()
 		Step.UNDER:
@@ -340,11 +406,17 @@ func _plan() -> void:
 				0:
 					_list.assign([&"torrent", &"open"])
 				1:
-					_list.assign([&"slam", &"slam", &"torrent", &"open"])
+					_list.assign([&"slam", &"suction", &"slam", &"torrent", &"open"])
 				_:
-					_list.assign([&"suction", &"slam", &"torrent", &"open"])
+					_list.assign([&"torrent", &"suction", &"slam", &"open"])
 		2:
-			_list.assign([&"sweep", &"limb"])
+			match _went_first:
+				0:
+					_list.assign([&"sweep", &"limb"])
+				1:
+					_list.assign([&"sweep", &"sweep", &"limb"])
+				_:
+					_list.assign([&"torrent", &"sweep", &"limb"])
 	_went_first += 1
 
 
@@ -355,6 +427,7 @@ func _next() -> void:
 	if _list.is_empty():
 		_plan()
 	var what: StringName = _list.pop_front()
+	_swept_last = _swept_last and what == &"sweep"
 	match what:
 		&"torrent":
 			_jets = 1 if _went_first == 1 and is_first_look else 3
@@ -414,13 +487,7 @@ func _torrent() -> void:
 		body.draw_breath(smoothstep(0.0, 0.9, clock / jet_tell))
 		_show_mark(clock / jet_tell)
 		return
-	body.spit()
-	_mark.hide()
-	_show_jet()
-	cue.emit(&"torrent_hits", _aim)
-	_shake(0.05)
-	if player.global_position.distance_to(_aim) < JET_RADIUS + 0.25:
-		_hurt(1, body.mouth())
+	_let_fly()
 	_jets -= 1
 	if _jets > 0:
 		_enter(Step.TORRENT)
@@ -429,6 +496,16 @@ func _torrent() -> void:
 		return
 	_enter(Step.RESTING)
 	clock = REST - 0.5
+
+
+func _let_fly() -> void:
+	body.spit()
+	_mark.hide()
+	_show_jet()
+	cue.emit(&"torrent_hits", _aim)
+	_shake(0.05)
+	if player.global_position.distance_to(_aim) < JET_RADIUS + 0.25:
+		_hurt(1, body.mouth())
 
 
 func _take_aim() -> void:
@@ -454,7 +531,9 @@ func _limb_root(side: int) -> Vector3:
 
 func _throw_sweep() -> void:
 	_enter(Step.SWEEP)
-	_side = -1 if _here().x > 0.0 else 1
+	# The second of two comes back the other way.
+	_side = -_side if _swept_last else (-1 if _here().x > 0.0 else 1)
+	_swept_last = true
 	var facing: float = rad_to_deg(body.rotation.y) + 180.0
 	tendril.position = body.position.limit_length(12.5)
 	tendril.sweep(facing - 80.0 * _side, 160.0 * _side)
@@ -505,6 +584,7 @@ func _on_cut_loose() -> void:
 	_list.assign([&"open"])
 	if body.position.z > 0.0:
 		_enter(Step.DIVING)
+		clock = -1.0
 
 
 # Everything loose goes towards the mouth, and so do you. An anchor holds.
@@ -558,6 +638,8 @@ func _gasp() -> void:
 	cue.emit(&"shuts", body.mouth())
 	_missed_windows = mini(_missed_windows + 1, 3)
 	_window = WINDOW + MERCY * _missed_windows
+	if not _has_hauled:
+		_explain()
 	_enter(Step.RESTING)
 
 
@@ -567,8 +649,72 @@ func _slacken() -> void:
 		body.iron.is_exposed = true
 		body.show_rings()
 		cue.emit(&"slackens", body.mouth())
+		_stray = Stray.NONE if clock < STRAY_AT else Stray.OVER
+	_spit_at_idlers()
 	if clock >= SLACKS:
 		_enter(Step.INHALE)
+
+
+# Nobody who is up on a ring is spat at. Anybody still on the floor has to keep moving.
+func _spit_at_idlers() -> void:
+	if clock < STRAY_AT or _stray == Stray.OVER:
+		return
+	if _stray == Stray.NONE:
+		_stray = Stray.OVER if _hangs() else Stray.COMING
+		if _stray == Stray.OVER:
+			return
+		_mark.show()
+		jet_tell = TELL_FIRST
+		cue.emit(&"torrent_warns", body.mouth())
+	var t: float = clock - STRAY_AT
+	if t < TELL_FIRST:
+		if t < TELL_FIRST - LOCKS and not _hangs():
+			_take_aim()
+		_show_mark(t / TELL_FIRST)
+		return
+	_stray = Stray.OVER
+	_let_fly()
+
+
+# How the ring they hang from is bearing up: in their hands, and to be seen.
+func _feel_the_ring(delta: float) -> void:
+	var worn: float = wear()
+	var ring: Grip = launcher.hangs_from() if worn > 0.0 else null
+	if _loose != null and _loose != ring:
+		(_loose as GoldRing).work_loose(0.0)
+	_loose = ring
+	if ring == null:
+		return
+	(ring as GoldRing).work_loose(worn)
+	_buzz -= delta
+	if _buzz <= 0.0 and body.iron.is_pulled:
+		_buzz = 0.1
+		HookLauncher.rumble(0.2 + 0.8 * worn, worn, 0.15)
+	if worn > 0.3 and _told_ease == 0:
+		_tell_to_ease()
+
+
+func _tell_to_ease() -> void:
+	if _told_ease < 2:
+		(player.get_node(^"LanternSpirit") as LanternSpirit).remark(&"gullet_ease", &"gullet")
+	_told_ease += 1
+
+
+# They have seen the green ring and can't think what to do about it.
+func _explain() -> void:
+	player.camera_rig.show_point(arena.anchors[0 if _here().x < 0.0 else 1].ring())
+	if _explained < 2:
+		(player.get_node(^"LanternSpirit") as LanternSpirit).remark(&"gullet_hang", &"gullet")
+	_explained += 1
+
+
+func _on_gripped(plate: GulletPlate) -> void:
+	_has_hauled = true
+	cue.emit(&"chain_takes", plate.global_position)
+
+
+func _hold_still(ticks: int) -> void:
+	(player.get_node(^"HitStop") as HitStop).freeze(ticks)
 
 
 func _on_cracked(times: int, plate: GulletPlate) -> void:
@@ -576,6 +722,7 @@ func _on_cracked(times: int, plate: GulletPlate) -> void:
 	body.flinch(plate)
 	_shake(0.05 + 0.03 * times)
 	HookLauncher.rumble(0.5, 0.9, 0.16)
+	_hold_still(CRACK_HOLDS)
 	if plate != body.iron:
 		_shrug_off(plate)
 
@@ -587,12 +734,14 @@ func _shrug_off(plate: GulletPlate) -> void:
 	cue.emit(&"hurt_roar", body.mouth())
 	_missed_windows = 0
 	_window = WINDOW
-	_enter(Step.RESTING if part == 1 else Step.DIVING)
+	_enter(Step.RESTING)
 	clock = -1.2
 
 
 func _on_refused(plate: GulletPlate) -> void:
 	cue.emit(&"strains", plate.global_position)
+	if not _hangs() and _explained < 2:
+		_explain()
 
 
 func _on_anchor_gave() -> void:
@@ -601,22 +750,27 @@ func _on_anchor_gave() -> void:
 	cue.emit(&"anchor_gives", player.global_position)
 	_shake(0.1)
 	launcher.release(0.0)
+	_tell_to_ease()
 
 
 func _on_torn(plate: GulletPlate) -> void:
 	cue.emit(&"plate_tears", plate.global_position)
 	_shake(0.16)
 	HookLauncher.rumble(1.0, 1.0, 0.4)
+	_hold_still(TEAR_HOLDS)
 	body.flinch(plate)
 	if plate == body.iron:
 		body.iron.be_gone()
 		_pulls = 0.0
+		_mark.hide()
+		_stray = Stray.OVER
 		_enter(Step.DYING)
 		return
 	var side: int = body.plates.find(plate)
 	torn[side] = true
 	_set_open(false)
 	_throw_off(plate)
+	player.camera_rig.show_point(plate.global_position)
 	plate_lost.emit(side)
 	_list.clear()
 	_went_first = 0
@@ -627,7 +781,7 @@ func _on_torn(plate: GulletPlate) -> void:
 		part_begun.emit(2)
 		cue.emit(&"great_wave", body.mouth())
 		_enter(Step.DIVING)
-		clock = -1.4
+		clock = -1.7
 	else:
 		part = 3
 		body.bare_iron(true)
@@ -662,13 +816,15 @@ func _go_under() -> void:
 	_enter(Step.UNDER)
 	body.be_under()
 	cue.emit(&"silence", body.mouth())
+	_dives += 1
 
 
 # Under the water, with nothing to see but a shadow. The first time it takes a pillar with it and
 # comes up there; after that it comes back to where it was.
 func _creep() -> void:
 	var elsewhere: bool = _list.is_empty()
-	if not _warned and clock > QUIET * 0.55:
+	var quiet: float = QUIET if _dives == 1 else QUIET_AGAIN
+	if not _warned and clock > quiet * 0.55:
 		_warned = true
 		if elsewhere:
 			_side = -1 if _here().x > 0.0 else 1
@@ -676,13 +832,13 @@ func _creep() -> void:
 			arena.pull_under(0 if _side < 0 else 1)
 			cue.emit(&"pillar_goes", arena.covers[0 if _side < 0 else 1].global_position)
 			_shake(0.06)
-	if clock < QUIET:
+	if clock < quiet:
 		return
 	var turn: float = deg_to_rad(ELSEWHERE) * -_side if elsewhere else 0.0
 	body.rotation.y = turn
 	body.position = Basis(Vector3.UP, turn) * (GulletArena.MOUTH + Vector3.FORWARD * (FURTHER if elsewhere else 0.0))
 	body.rise(1.6)
-	cue.emit(&"heaves_up", body.mouth())
+	cue.emit(&"comes_up", body.mouth())
 	_enter(Step.RISING)
 
 
@@ -698,8 +854,9 @@ func _die() -> void:
 	body.hide()
 	step = Step.GONE
 	player.camera_rig.stand_back = 0.0
-	arena.shut(false)
-	arena.open_way()
+	if arena.shut(false):
+		cue.emit(&"gate_falls", arena.way_home())
+	player.camera_rig.show_point(arena.way_home())
 	_free_fighter()
 	beaten.emit(clampf(1.0 - 0.1 * blows, 0.0, 1.0))
 
@@ -774,7 +931,10 @@ func _build_marks() -> void:
 
 func _show_mark(share: float) -> void:
 	_mark.global_position = _aim + Vector3.UP * 0.06
-	(_mark.material_override as ShaderMaterial).set_shader_parameter(&"share", share)
+	var look: ShaderMaterial = _mark.material_override as ShaderMaterial
+	look.set_shader_parameter(&"share", share)
+	# It brightens as it stops: that is the moment to go.
+	look.set_shader_parameter(&"fixed", smoothstep(0.0, 0.1, share * jet_tell - (jet_tell - LOCKS)))
 
 
 func _show_jet() -> void:

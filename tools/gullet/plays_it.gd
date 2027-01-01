@@ -57,7 +57,17 @@ func _arg(named: String, otherwise: String) -> String:
 
 
 func say(what: String) -> void:
-	print("PLAY %6.2f %s" % [t, what])
+	print("PLAY %6.2f %s" % [_film_time(), what])
+
+
+# Where it is in the film, if there is one. Every blow that stops the game for a moment goes on being
+# filmed, so the fight's own clock falls behind.
+func _film_time() -> float:
+	var args: PackedStringArray = OS.get_cmdline_args()
+	var at: int = args.find("--fixed-fps")
+	if Engine.get_write_movie_path().is_empty() or at < 0:
+		return t
+	return Engine.get_process_frames() / float(args[at + 1])
 
 
 func _physics_process(delta: float) -> void:
@@ -203,9 +213,9 @@ func _think(delta: float) -> void:
 				_steer(_way)
 			return
 		_way = Vector3.ZERO
-		if fight.step == Gullet.Step.TORRENT:
+		if fight.step == Gullet.Step.TORRENT or fight.is_spitting():
 			_let("lock_on", false)
-			if fight.clock > 0.0 and _sees("mark", delta):
+			if fight.is_spitting() and _sees("mark", delta):
 				# Round the middle, always moving.
 				var out: Vector3 = arena.to_local(me)
 				_steer(arena.global_basis * (Vector3(-out.z, 0, out.x).normalized() - out * 0.18))

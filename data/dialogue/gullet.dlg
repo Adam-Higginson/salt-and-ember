@@ -1,0 +1,16 @@
+# What the lantern says down in the Gullet (#1180). Only when something isn't working: nobody who has
+# already seen how it goes hears any of it. Each section is said once in a fight.
+
+# They fired at the armour with both feet on the floor, or never fired at all.
+~ gullet_hang_1 [on gullet_hang]
+lantern: It won’t budge while you’re stood on the floor. Hang on to a gold ring first!
+
+~ gullet_hang_2 [on gullet_hang]
+lantern: One hook in the gold ring, to hang on by. The other one in the green!
+
+# It is pulling back harder than they are.
+~ gullet_ease_1 [on gullet_ease]
+lantern: Stop pulling! Your ring’s coming loose! [shout]
+
+~ gullet_ease_2 [on gullet_ease]
+lantern: Not while it drinks! Ease off, then pull again!

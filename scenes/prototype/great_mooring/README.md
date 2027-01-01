@@ -13,6 +13,8 @@ the player's path and what a save keeps are in [MAP.md](MAP.md). How to play it 
 | The same numbers for the game | `scripts/great_mooring/map_data.gd` |
 | Falls cave, Mill Hall and well, sluices, crossing | `scripts/great_mooring/spaces/` |
 | Black stair and nest | `scripts/great_mooring/roots/guardians_nest.gd` |
+| The well down from the nest | `scripts/great_mooring/roots/swallow.gd` |
+| The Gullet (the boss) | `scripts/gullet/`, `shaders/gullet/`, models by `tools/gullet/`. By itself: `gullet_trial.tscn` |
 | Chain chamber | `rooms/13_chain_chamber.tscn`, `scripts/great_mooring/roots/chain_chamber.gd` |
 | Cave rock | `scripts/great_mooring/cave.gd`, `shaders/great_mooring/cave_rock.gdshader` |
 | Sounds | `scripts/great_mooring/sounds.gd` |

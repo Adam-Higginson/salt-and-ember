@@ -46,7 +46,7 @@ func _on_cue(title: StringName, at: Vector3) -> void:
 			_lean(true)
 		&"gasps", &"slackens", &"silence":
 			_lean(false)
-		&"heaves_up":
+		&"heaves_up", &"comes_up", &"goes_down":
 			_surge(at, 0.6)
 		&"great_wave":
 			_surge(at, 1.1)
@@ -55,7 +55,8 @@ func _on_cue(title: StringName, at: Vector3) -> void:
 		&"plate_tears", &"stone_cracks":
 			_burst(at, 26 if title == &"plate_tears" else 8)
 		&"torrent_hits":
-			_burst(at, 22, Color(0.5, 0.68, 0.75, 0.34))
+			_crown(at)
+			_burst(at, 14, Color(0.6, 0.76, 0.82, 0.5))
 		&"last_call":
 			_lean(false)
 			_go_dark()
@@ -96,6 +97,35 @@ func _burst(at: Vector3, count: int, tint: Color = Color(0.42, 0.47, 0.5, 0.6)) 
 	dust.global_position = at
 	dust.finished.connect(dust.queue_free)
 	dust.emitting = true
+
+
+# Water thrown up in a ring where the jet comes down, and the foam it leaves running outwards.
+func _crown(at: Vector3) -> void:
+	var foam: MeshInstance3D = GulletLook.foam(Vector2.ONE * Gullet.JET_RADIUS * 3.4, 0.1)
+	add_child(foam)
+	foam.global_position = at + Vector3.UP * 0.06
+	var look: ShaderMaterial = foam.material_override as ShaderMaterial
+	look.set_shader_parameter(&"much", 1.0)
+	var runs: Tween = foam.create_tween().set_parallel()
+	runs.tween_property(foam, "scale", Vector3.ONE * 1.25, 0.9).from(Vector3.ONE * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	runs.tween_method(func(much: float) -> void: look.set_shader_parameter(&"much", much), 1.0, 0.0, 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	runs.chain().tween_callback(foam.queue_free)
+	var ring: GPUParticles3D = GulletLook.spume(26, 0.8, Vector3.ONE, Vector2(3.5, 6.0), 13.0, Vector2(0.5, 1.3), Color(0.6, 0.78, 0.85, 0.5), 0.3)
+	var moves: ParticleProcessMaterial = ring.process_material as ParticleProcessMaterial
+	moves.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	moves.emission_ring_axis = Vector3.UP
+	moves.emission_ring_radius = Gullet.JET_RADIUS * 0.7
+	moves.emission_ring_inner_radius = Gullet.JET_RADIUS * 0.5
+	moves.emission_ring_height = 0.1
+	moves.radial_velocity_min = 1.0
+	moves.radial_velocity_max = 2.0
+	moves.spread = 12.0
+	ring.one_shot = true
+	ring.explosiveness = 1.0
+	add_child(ring)
+	ring.global_position = at
+	ring.finished.connect(ring.queue_free)
+	ring.emitting = true
 
 
 func _build_stones() -> void:
@@ -199,7 +229,7 @@ func _go_dark() -> void:
 		_lights[light] = light.light_energy
 	for node: Node in gullet.arena.find_children("*", "MeshInstance3D", true, false):
 		var look: ShaderMaterial = (node as MeshInstance3D).material_override as ShaderMaterial
-		if look != null and look.shader == GulletLook.STONE and look not in _stone:
+		if look != null and GulletLook.is_stone(look) and look not in _stone:
 			_stone.append(look)
 	_ambient = air.ambient_light_energy if air != null else -1.0
 	_flame = spirit.warmth

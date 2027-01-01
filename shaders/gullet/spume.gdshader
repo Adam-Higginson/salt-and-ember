@@ -4,7 +4,10 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, specul
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 uniform float torn : hint_range(0.0, 1.0) = 0.5;
+// Each card thins out just above the water. Cut off by it, a row of them makes steps.
+uniform float water_level = -1000.0;
 varying float seed;
+varying float high;
 
 void vertex() {
 	seed = fract(INSTANCE_CUSTOM.w * 7.31 + float(INSTANCE_ID) * 0.137);
@@ -13,6 +16,7 @@ void vertex() {
 	face = face * mat4(vec4(cos(turn), -sin(turn), 0, 0), vec4(sin(turn), cos(turn), 0, 0), vec4(0, 0, 1, 0), vec4(0, 0, 0, 1));
 	float big = length(MODEL_MATRIX[0].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * face * mat4(vec4(big, 0, 0, 0), vec4(0, big, 0, 0), vec4(0, 0, big, 0), vec4(0, 0, 0, 1));
+	high = (INV_VIEW_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).y;
 }
 
 void fragment() {
@@ -25,5 +29,5 @@ void fragment() {
 	float near = smoothstep(0.8, 3.0, -VERTEX.z);
 	ALBEDO = COLOR.rgb;
 	EMISSION = COLOR.rgb * 0.3;
-	ALPHA = body * COLOR.a * soft * near * mix(1.0, smoothstep(0.34, 0.74, n + texture(grain, UV * 4.3 + seed * 3.0).r * 0.3 - 0.15), torn);
+	ALPHA = body * COLOR.a * soft * near * smoothstep(0.0, 0.9, high - water_level) * mix(1.0, smoothstep(0.34, 0.74, n + texture(grain, UV * 4.3 + seed * 3.0).r * 0.3 - 0.15), torn);
 }

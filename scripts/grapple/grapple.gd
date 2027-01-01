@@ -140,6 +140,8 @@ var state: State = State.READY
 var aim: HookCatch = null
 ## Keeps the lantern out of the view for something else in hand, like the net.
 var lantern_aside: bool = false
+## Something is about to land on them: the button that dodges does only that.
+var is_hurried: bool = false
 
 var _finder: HookAim = null
 var _caught: HookCatch = null
@@ -282,7 +284,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _aim_button.is_empty() and _may_aim():
 		for button: StringName in [&"interact", &"lock_on"]:
 			# On a pad the left trigger aims, and only that: its X is for what is in front.
-			if button == &"interact" and event is InputEventJoypadButton:
+			# Nor on a keyboard while something is coming: then it has to be a dodge, and at once.
+			if button == &"interact" and (event is InputEventJoypadButton or is_hurried):
 				continue
 			if PadPress.pressed(event, button):
 				get_viewport().set_input_as_handled()
@@ -1420,6 +1423,8 @@ func _prompt() -> String:
 		HookCatch.Kind.LINE:
 			return "Hook the line"
 		HookCatch.Kind.HEAVE, HookCatch.Kind.TUG:
+			if aim.heavy != null and aim.heavy.stands_off and not _hanging:
+				return "Hang on to something first"
 			return "Pull"
 		HookCatch.Kind.FISH:
 			return "Hook %s" % aim.fish.called()

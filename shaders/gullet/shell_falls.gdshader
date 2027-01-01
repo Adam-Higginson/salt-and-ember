@@ -20,7 +20,7 @@ void fragment() {
 	float sheet = smoothstep(0.8 - flow * 0.5, 1.0 - flow * 0.35, rope * 0.62 + fine * 0.5 + side * 0.18);
 	float white = smoothstep(0.5, 0.85, fine * 0.7 + rope * 0.45);
 	ALBEDO = mix(vec3(0.1, 0.27, 0.34), vec3(0.66, 0.83, 0.88), white);
-	EMISSION = vec3(0.1, 0.24, 0.29) * (0.35 + white) * 1.5;
+	EMISSION = vec3(0.1, 0.24, 0.29) * (0.35 + white) * 0.8;
 	ROUGHNESS = 0.3;
-	ALPHA = clamp(sheet * side * (0.45 + 0.5 * white) * smoothstep(0.0, 0.1, flow) * smoothstep(0.0, 0.8, down), 0.0, 0.92);
+	ALPHA = clamp(sheet * side * (0.45 + 0.5 * white) * smoothstep(0.0, 0.1, flow) * smoothstep(0.0, 1.6, down), 0.0, 0.92);
 }

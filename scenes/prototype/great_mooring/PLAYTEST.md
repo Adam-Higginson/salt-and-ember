@@ -16,6 +16,21 @@ In the full expedition the small fights are optional. Walk past one and carry on
 Quit halfway through another and resume. That group starts afresh. Clear the group,
 quit and resume again. It should stay gone and the puzzles should still work.
 
+## Fight the Gullet by itself
+
+1. In the FileSystem dock open `scenes/prototype/great_mooring/gullet_trial.tscn` and press F6.
+2. Walk on to the round dais. Watch the gate ahead of you.
+3. When it opens wide, a ring on its face lights green. Hang from a gold ring on a pillar with one hook,
+   then catch the green ring with the other and pull.
+4. Step out of the two light lines before an arm lands between them. It sticks for a moment: cut it.
+5. Fall in the water once on purpose. You should be put back on the stone for half a heart.
+6. Lose once on purpose. You should start the same part again, with any plate you tore still off.
+
+To start further in, click the top node in the Scene dock and set **From Part** to 2 or 3.
+
+Worth noting down: how long until your first good pull, what hit you and whether you saw it coming,
+and any time you waited with nothing to do.
+
 ## Play it
 
 1. In Godot's FileSystem dock open `scenes/prototype/great_mooring/expedition.tscn`.

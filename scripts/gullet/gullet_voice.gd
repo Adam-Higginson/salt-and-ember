@@ -13,23 +13,28 @@ const SAYS: Dictionary[StringName, Array] = {
 	&"pebbles": [&"stone_drags", -15.0, 1.5],
 	&"eye_opens": [&"gullet_eye", 0.0, 0.9],
 	&"heaves_up": [&"gullet_heave", 3.0, 1.0],
-	&"first_roar": [&"gullet_roar", 6.0, 1.0],
-	&"torrent_warns": [&"gullet_jet_warn", 0.0, 1.0],
+	&"comes_up": [&"gullet_surface", 7.0, 1.0],
+	&"goes_down": [&"gullet_sink", -2.0, 1.1],
+	&"first_roar": [&"gullet_roar", 10.0, 1.0],
+	&"gate_rises": [&"gate_rises", 6.0, 1.0],
+	&"gate_falls": [&"gate_rises", 8.0, 0.85],
+	&"torrent_warns": [&"gullet_jet_warn", 5.0, 1.0],
 	&"torrent_hits": [&"maw_bursts", 3.0, 0.86],
 	&"slam_warns": [&"gullet_slam_warn", 0.0, 1.0],
 	&"slams": [&"gullet_slam", 6.0, 1.0],
-	&"sweep_warns": [&"gullet_sweep_warn", 1.0, 1.0],
+	&"sweep_warns": [&"gullet_sweep_warn", 9.0, 1.0],
 	&"sweeps": [&"gullet_sweep", 3.0, 1.0],
-	&"suction_warns": [&"gullet_drinks_warn", 0.0, 1.0],
+	&"suction_warns": [&"gullet_drinks_warn", 5.0, 1.0],
 	&"inhales": [&"gullet_drinks_warn", 3.0, 0.84],
 	&"gasps": [&"gullet_gasp", 2.0, 1.0],
 	&"slackens": [&"gullet_gasp", 3.0, 0.88],
 	&"shuts": [&"teeth_rise", -2.0, 0.8],
 	&"chain_takes": [&"gullet_strain", -7.0, 1.2],
 	&"strains": [&"gullet_strain", 0.0, 1.0],
-	&"stone_cracks": [&"gullet_crack_1", 4.0, 1.0],
+	&"struggles": [&"gullet_strain", 4.0, 0.75],
+	&"stone_cracks": [&"gullet_crack_1", 10.0, 1.0],
 	&"anchor_gives": [&"gullet_crack_2", 3.0, 0.8],
-	&"plate_tears": [&"gullet_plate_tears", 7.0, 1.0],
+	&"plate_tears": [&"gullet_plate_tears", 9.0, 1.0],
 	&"great_wave": [&"gullet_wave", 3.0, 0.9],
 	&"pillar_goes": [&"bridge_falls", 2.0, 0.66],
 	&"silence": [&"gullet_sink", -2.0, 0.9],
@@ -42,6 +47,9 @@ const SAYS: Dictionary[StringName, Array] = {
 const TRIM: float = -9.0
 ## And off a warning, which has to carry.
 const TRIM_WARNING: float = -6.0
+## How far the drums drop under a warning, in decibels.
+const DUCKS: float = -6.0
+const LOUD: float = -15.0
 const HUSH: float = -60.0
 ## How hard the drums drive in each of its three parts.
 const HEAT: Array[float] = [0.25, 0.6, 1.0]
@@ -49,18 +57,21 @@ const HEAT: Array[float] = [0.25, 0.6, 1.0]
 var gullet: Gullet
 var _music: DuelMusic
 var _breath: AudioStreamPlayer3D
-var _cracks: int = 0
+var _loosens: AudioStreamPlayer3D
+## What is still sounding and has to make way: the heave for the roar, and the roar for the first warning.
+var _long: AudioStreamPlayer3D
+var _hurts: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	_music = DuelMusic.new()
-	# The island's fight tune, slower and lower down here.
-	_music.pitch_scale = 0.86
-	_music.loud = -15.0
+	# At its own pitch: the knife's notes are played over it.
+	_music.loud = LOUD
 	add_child(_music)
 	_breath = _speaker(Sounds.loop(&"gullet_drinks"), HUSH, 1.0)
 	_breath.play()
+	_loosens = _speaker(Sounds.loop(&"gullet_loosens"), HUSH, 1.0)
 	gullet.cue.connect(hear)
 	gullet.part_begun.connect(_on_part)
 	gullet.tried_again.connect(_strike_up)
@@ -80,8 +91,12 @@ func hear(title: StringName, at: Vector3) -> void:
 		return
 	if title == &"stone_cracks":
 		# Each crack is lower than the last, until the whole thing goes.
-		_cracks = (_cracks + 1) % 3
-		pitch = 1.12 - 0.1 * _cracks
+		pitch = 1.14 - 0.1 * _most_cracked()
+	elif title == &"hurt_roar":
+		_hurts += 1
+		if _hurts % 2 == 0:
+			clip = Sounds.clip(&"gullet_hurt_2")
+		pitch *= _rng.randf_range(0.94, 1.05)
 	elif title == &"torrent_warns":
 		# It stops just as the water comes, however long the warning is.
 		pitch = clip.get_length() / gullet.jet_tell
@@ -92,6 +107,10 @@ func hear(title: StringName, at: Vector3) -> void:
 		voice.bus = &"Master"
 	voice.global_position = at
 	voice.play()
+	if title in [&"first_roar", &"torrent_warns"] and is_instance_valid(_long):
+		_fade_out(_long, 0.4)
+	if title in [&"heaves_up", &"first_roar"]:
+		_long = voice
 	voice.finished.connect(voice.queue_free)
 
 
@@ -100,16 +119,42 @@ func _process(delta: float) -> void:
 	var goal: float = linear_to_db(maxf(drawn, 0.001)) - 5.0
 	_breath.volume_db = move_toward(_breath.volume_db, maxf(goal, HUSH), 90.0 * delta)
 	_breath.pitch_scale = 0.8 + 0.25 * drawn
+	if _music.playing:
+		_music.volume_db = move_toward(_music.volume_db, LOUD + (DUCKS if _music.wary else 0.0), 40.0 * delta)
+	# The ring working loose climbs in pitch and loudness, so that you can hear how long is left.
+	var worn: float = gullet.wear()
+	if worn > 0.02 and not _loosens.playing:
+		_loosens.play()
+	elif worn <= 0.0 and _loosens.playing:
+		_loosens.stop()
+	_loosens.volume_db = lerpf(-18.0, 1.0, worn)
+	_loosens.pitch_scale = lerpf(0.9, 1.35, worn)
+	_loosens.global_position = gullet.player.global_position
 	if gullet.body != null:
 		_breath.global_position = gullet.body.mouth()
+
+
+func _most_cracked() -> int:
+	var most: int = 1
+	for plate: GulletPlate in gullet.body.all_plates():
+		if plate.is_gripped:
+			most = plate.times_cracked()
+	return most
+
+
+func _fade_out(voice: AudioStreamPlayer3D, seconds: float) -> void:
+	var fades: Tween = voice.create_tween()
+	fades.tween_property(voice, "volume_db", HUSH, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fades.tween_callback(voice.queue_free)
 
 
 # What the drums do about it.
 func _lead(title: StringName) -> void:
 	match title:
 		&"first_roar":
-			_strike_up()
-		&"heaves_up":
+			# It has the hall to itself before the drums come in.
+			get_tree().create_timer(1.5, false).timeout.connect(_strike_up)
+		&"comes_up":
 			if gullet.part == 2 and not _music.playing:
 				_strike_up()
 		&"silence", &"last_call":

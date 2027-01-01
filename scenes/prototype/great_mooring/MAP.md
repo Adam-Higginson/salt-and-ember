@@ -99,7 +99,8 @@ the well down. From then on the lower levels are kept dry by the wheel.
    gap in the wall, and a small round room with a well in it, full to the brim. Stand on the stone that
    floats there and something drinks the well dry: you ride it 41 m down. At the bottom a causeway leads
    to a round dais in a black cistern, and what looks like a gate with a brass ring each side.
-   It wakes as you reach the dais. It is held off by three things you have learnt: hang from a ring, pull
+   It wakes as you reach the dais, and bars come up across the causeway behind you. They go down when
+   it has gone. It is held off by three things you have learnt: hang from a ring, pull
    with the other hook, and use the knife on whatever is stuck. Each time it opens wide to draw breath a
    ring on its face can be reached. Two plates of stone come off it, then the old iron in its throat. From
    the floor a pull only strains. The water sends you back to the stone for half a heart. When it has gone

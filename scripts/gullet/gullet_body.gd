@@ -7,7 +7,7 @@ extends Node3D
 const CHEEK: Vector3 = Vector3(8.0, 3.45, 0.55)
 const IRON: Vector3 = Vector3(0.0, 2.5, 0.6)
 const ASLEEP: float = -1.9
-const UNDER: float = -19.0
+const UNDER: float = -27.0
 const STONE: Color = Color("3c4a57")
 const PALE: Color = Color("c9d8d8")
 const MODEL: String = "res://assets/third_party/tripo/gullet/gullet.glb"
@@ -18,7 +18,7 @@ const SEATED: Vector3 = Vector3(0, -2.75, -7.55)
 const PLATE_SCALE: float = 0.86
 ## What the lantern doesn't light: an arm going by beside somebody hanging there would glare white.
 const HIDE: int = 1 << 13
-const LOOPS: Array[StringName] = [&"asleep", &"idle", &"drink", &"gasp", &"stuck", &"wrench_l", &"wrench_r"]
+const LOOPS: Array[StringName] = [&"asleep", &"idle", &"drink", &"gasp", &"stuck", &"wrench_l", &"wrench_r", &"fight"]
 const GoldRing = preload("res://scripts/great_mooring/spaces/gold_ring.gd")
 
 ## Left and right as you face it, and then the iron in its throat.
@@ -46,6 +46,9 @@ var _pouring: ShaderMaterial
 var _pearls: Array[ShaderMaterial] = []
 var _spray: Array[GPUParticles3D] = []
 var _haze: GPUParticles3D
+var _foams: Array[ShaderMaterial] = []
+var _foaming: float = 0.0
+var _slaps: Array[GPUParticles3D] = []
 var _hinges: Array[Node3D] = []
 var _hoops: Array[MeshInstance3D] = []
 var _metals: Array[Material] = []
@@ -68,8 +71,8 @@ func _ready() -> void:
 	_build()
 	for side: int in 2:
 		plates.append(_plate(Vector3(CHEEK.x * (-1.0 if side == 0 else 1.0), CHEEK.y, CHEEK.z),
-				Vector3(4.6, 5.2, 0.9), 3, 2.7))
-	iron = _plate(IRON, Vector3(3.0, 3.0, 0.5), 4, 4.6)
+				Vector3(4.6, 5.2, 0.9), 2, 1.9))
+	iron = _plate(IRON, Vector3(3.0, 3.0, 0.5), 4, 6.4)
 	iron.name = "Iron"
 	iron.hide()
 	sleep()
@@ -99,13 +102,17 @@ func _build_real() -> void:
 		var part: MeshInstance3D = node as MeshInstance3D
 		var what: String = part.name
 		part.extra_cull_margin = 8.0
-		if what == "Body" or what.begins_with("Scales_"):
+		if what == "Body" or what.begins_with("Scales_") or what.begins_with("Feel"):
 			part.layers = HIDE
 		if what == "Body":
 			_stone = GulletLook.stone(part.mesh.surface_get_material(0) as BaseMaterial3D, true)
 			part.material_override = _stone
 		elif what == "Throat":
 			part.material_override = _deep
+		elif what == "Backing":
+			var pitch: StandardMaterial3D = _coat(Color("04070a"))
+			pitch.cull_mode = BaseMaterial3D.CULL_DISABLED
+			part.material_override = pitch
 		elif what == "Falls":
 			part.material_override = _pouring
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -235,19 +242,33 @@ func _build_lights() -> void:
 	deep.add_child(throat_light)
 	# What hangs in the air behind it once it has come up.
 	_haze = GulletLook.spume(34, 7.0, Vector3(26, 7, 2), Vector2(0.1, 0.4), 0.0, Vector2(11, 20),
-			Color(0.3, 0.52, 0.62, 0.6), 0.2)
+			Color(0.3, 0.52, 0.62, 0.6), 0.0)
 	_haze.position = Vector3(0, 8, -15)
 	_haze.emitting = false
 	add_child(_haze)
 	# Water thrown up all along its front, wherever it breaks the surface.
 	for spot: Vector4 in [Vector4(-9.5, 0.5, 3.0, 1.0), Vector4(9.5, 0.5, 3.0, 1.0), Vector4(0, 2.6, 6.0, 0.6),
 			Vector4(-15.0, 2.5, 4.0, 1.45), Vector4(15.0, 2.5, 4.0, 1.45)]:
-		var burst: GPUParticles3D = GulletLook.spume(74, 1.6, Vector3(spot.z, 0.2, 1.2),
-				Vector2(1.8, 5.4) * spot.w, 5.5, Vector2(1.3, 3.8), Color(0.66, 0.82, 0.88, 0.78), 0.95)
+		var burst: GPUParticles3D = GulletLook.spume(36, 1.4, Vector3(spot.z, 0.2, 1.2),
+				Vector2(1.8, 5.4) * spot.w, 5.5, Vector2(0.9, 2.5), Color(0.66, 0.82, 0.88, 0.6), 0.6)
 		burst.position = Vector3(spot.x, GulletArena.WATER, spot.y)
 		burst.emitting = false
 		add_child(burst)
 		_spray.append(burst)
+	# It never lies quite still: water slaps up where its arms and its chin go in.
+	for spot: Vector4 in [Vector4(-14.5, 5.5, 3.6, 1.0), Vector4(14.5, 5.5, 3.6, 1.0), Vector4(-8.5, 1.8, 2.0, 0.8), Vector4(8.5, 1.8, 2.0, 0.8)]:
+		var slap: GPUParticles3D = GulletLook.spume(30, 1.3, Vector3(spot.z, 0.1, 1.0),
+				Vector2(1.6, 4.2) * spot.w, 6.0, Vector2(0.5, 1.9), Color(0.72, 0.86, 0.92, 0.5), 0.7)
+		slap.position = Vector3(spot.x, GulletArena.WATER, spot.y)
+		slap.emitting = false
+		add_child(slap)
+		_slaps.append(slap)
+	# And foam lying round it and round each of its arms.
+	for lies: Vector4 in [Vector4(0, -6.5, 46, 24), Vector4(-15.0, 2.5, 12, 11), Vector4(15.0, 2.5, 12, 11)]:
+		var foam: MeshInstance3D = GulletLook.foam(Vector2(lies.z, lies.w), 0.6)
+		foam.position = Vector3(lies.x, GulletArena.WATER + 0.06, lies.y)
+		add_child(foam)
+		_foams.append(foam.material_override as ShaderMaterial)
 
 
 func _plate(at: Vector3, size: Vector3, times: int, holds: float) -> GulletPlate:
@@ -289,6 +310,9 @@ func _dress_plate(plate: GulletPlate, art: String, side: float) -> void:
 		shell.set_surface_override_material(0, GulletLook.stone(shell.mesh.surface_get_material(0) as BaseMaterial3D))
 		shell.set_surface_override_material(1, GulletLook.stone())
 	var ring: MeshInstance3D = model.get_node(^"Ring") as MeshInstance3D
+	# Mirrored with its plate it would be lit from inside out.
+	if side > 0.0 and art == PLATE:
+		ring.scale.x = -1.0
 	_hinges.append(ring)
 	_hoops.append(ring)
 	# Brass that the dark doesn't swallow: you have to be able to find it.
@@ -435,8 +459,15 @@ func spit() -> void:
 ## Its armour stands open while it gets its breath.
 func gape(open: bool) -> void:
 	if _moves != null and open != (_open > 0.5):
-		_act(&"gasp_in" if open else &"gasp_out", 1.0, &"gasp" if open else &"idle")
-		_lids.play(&"lids_narrow" if open else &"lids_open", 0.3)
+		if not open and _is_hurt():
+			# What was done to it is seen through first.
+			_rests = &"idle"
+			_moves.clear_queue()
+			_moves.queue(&"gasp_out")
+			_moves.queue(_rests)
+		else:
+			_act(&"gasp_in" if open else &"gasp_out", 1.0, &"gasp" if open else &"idle")
+			_lids.play(&"lids_narrow" if open else &"lids_open", 0.3)
 	_open = 1.0 if open else 0.0
 	show_rings()
 
@@ -470,7 +501,8 @@ func roar() -> void:
 func flinch(plate: GulletPlate) -> void:
 	var way: float = signf(plate.position.x)
 	if _moves != null:
-		_act(&"crack_r" if way > 0.0 else &"crack_l", 1.0, &"", 0.02)
+		var clip: String = "torn_" if plate.is_torn else "crack_"
+		_act(&"lurch" if plate == iron else StringName(clip + ("r" if way > 0.0 else "l")), 1.0, &"", 0.02)
 		_lids.play(&"lids_wince")
 		_lids.queue(&"lids_open")
 		return
@@ -478,6 +510,11 @@ func flinch(plate: GulletPlate) -> void:
 	jolt.tween_property(_holder, "rotation:z", 0.05 * way, 0.07)
 	jolt.tween_property(_holder, "rotation:z", 0.0, 0.6).set_trans(Tween.TRANS_ELASTIC) \
 			.set_ease(Tween.EASE_OUT)
+
+
+func _is_hurt() -> bool:
+	var now: String = _moves.current_animation
+	return now.begins_with("crack") or now.begins_with("torn") or now == "lurch"
 
 
 func bare_iron(shown: bool) -> void:
@@ -504,6 +541,12 @@ func _process(delta: float) -> void:
 		_wounds[i].visible = plates[i].is_torn
 	_hold_strain()
 	_flow = move_toward(_flow, _flow_to, delta * 0.16)
+	# Most of it as it breaks the surface, and a collar that never quite settles while it is up.
+	_foaming = move_toward(_foaming, maxf(_flow, 0.5) if _is_awake and position.y > ASLEEP - 4.0 else 0.0, delta * 0.7)
+	for foam: ShaderMaterial in _foams:
+		foam.set_shader_parameter(&"much", _foaming * 0.85)
+	for slap: GPUParticles3D in _slaps:
+		slap.emitting = _foaming > 0.3
 	_pouring.set_shader_parameter(&"flow", _flow)
 	_deep.set_shader_parameter(&"lit", throat_light.light_energy / 3.0)
 	_look_about(delta)
@@ -522,10 +565,15 @@ func _hold_strain() -> void:
 	var now: StringName = _moves.current_animation
 	for i: int in 2:
 		var clip: StringName = &"wrench_l" if i == 0 else &"wrench_r"
-		if plates[i].is_pulled and now != clip and not String(now).begins_with("crack"):
+		if plates[i].is_pulled and now != clip and not _is_hurt():
 			_rest_in(clip, 0.35)
 		elif now == clip and not plates[i].is_pulled:
 			_rest_in(&"gasp" if _open > 0.5 else &"idle", 0.4)
+	# With the chain on its iron it is never still, whichever of them is winning.
+	if iron.is_gripped and now in [&"idle", &"drink"]:
+		_rest_in(&"fight", 0.4)
+	elif now == &"fight" and not iron.is_gripped:
+		_rest_in(&"drink" if iron.is_braced else &"idle", 0.4)
 
 
 func _look_about(delta: float) -> void:

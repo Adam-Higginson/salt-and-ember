@@ -2,8 +2,8 @@
 
     blender -b -P tools/gullet/build_cistern.py
 
-Writes assets/placeholder/gullet/cistern.glb. The names match what GulletArena looks for: Dais,
-WayOut and Column. The collision is GulletArena's own plain shapes: nothing here stands more than
+Writes assets/placeholder/gullet/cistern.glb. The names match what GulletArena and the
+well above it (swallow.gd) look for. The collision is GulletArena's own plain shapes: nothing here stands more than
 a few centimetres proud of them. Vertex colour: red is each stone's own shade, green is how
 sheltered it is, blue is how near the edge of its stone.
 """
@@ -93,13 +93,158 @@ def dais():
     return s.finish("Dais", STONE)
 
 
-def way_out():
+# A wall is laid flat, as (across, up) with its face towards +Z, and stood up afterwards.
+def stand(o, back=0.0):
+    for v in o.data.vertices:
+        x, up, out = v.co
+        v.co = (-x, out - back, up)
+    o.data.update()
+    return o
+
+
+def course(s, x0, x1, low, high):
+    """One row of a wall, each stone a little proud of or behind its neighbours."""
+    x = x0
+    while x < x1 - 0.05:
+        long = rng.uniform(1.0, 2.1)
+        if x1 - x - long < 0.7:
+            long = x1 - x
+        g = 0.025
+        n = max(1, round(long / 0.6))
+        line = [(x + g + (long - 2 * g) * i / n, low + g) for i in range(n + 1)]
+        line += [(x + long - g - (long - 2 * g) * i / n, high - g) for i in range(n + 1)]
+        s.block(line, rng.uniform(0.05, 0.17), -0.25, bevel=0.07)
+        x += long
+
+
+def courses(top):
+    low = -0.7
+    while low < top:
+        high = low + rng.uniform(0.75, 1.15)
+        yield low, high
+        low = high
+
+
+def wall():
+    """The foot of one side of the cistern: GulletArena stands it against each of its plain walls."""
     s = Stones()
-    path(s, (0, 1), 4.0, 9.0, 33)
+    for low, high in courses(13):
+        course(s, -4.55, 4.55, low, high)
+    return stand(s.finish("Wall", STONE))
+
+
+SPRINGS = 3.2
+ARCH = 2.3
+
+
+def doorway():
+    """The way in from the well: a small waking mouth's sleeping twin."""
+    s = Stones()
+    outer = ARCH + 1.05
     for side in (-1, 1):
-        for i in range(12):
-            s.boulder((side * (2.2 + rng.uniform(0, 0.4)), 10 + i * 1.9, -0.9), rng.uniform(0.6, 1.0))
-    return s.finish("WayOut", STONE)
+        z = -0.7
+        while z < SPRINGS - 0.1:
+            tall = min(rng.uniform(0.7, 1.0), SPRINGS - z)
+            wide = outer + rng.uniform(-0.12, 0.12)
+            a, b = sorted((side * ARCH, side * wide))
+            s.block([(a, z + 0.02), ((a + b) / 2, z + 0.02), (b, z + 0.02), (b, z + tall - 0.02), ((a + b) / 2, z + tall - 0.02), (a, z + tall - 0.02)],
+                    0.42 + rng.uniform(-0.05, 0.05), -1.5, bevel=0.09)
+            z += tall
+    count = 11
+    for i in range(count):
+        key = i == count // 2
+        s.block(sector(ARCH - 0.12 * key, outer + 0.35 * key + rng.uniform(0, 0.12), math.pi * i / count, math.pi * (i + 1) / count, gap=0.02, at=(0, SPRINGS)),
+                0.42 + 0.2 * key + rng.uniform(-0.04, 0.04), -1.5, bevel=0.09)
+    for low, high in courses(13):
+        for side in (-1, 1):
+            near = outer - 0.15
+            if high > SPRINGS:
+                near = math.sqrt(max(0.0, (outer - 0.1) ** 2 - (max(low, SPRINGS) - SPRINGS) ** 2))
+            if near < 0.3:
+                if side == 1:
+                    course(s, -9, 9, low, high)
+                continue
+            course(s, *sorted((side * near, side * 9)), low, high)
+    return stand(s.finish("Doorway", STONE), 31.75)
+
+
+def well():
+    """Six metres of the well's lining, set one on another: GulletArena's walls are behind it."""
+    s = Stones()
+    z = 0.0
+    for k in range(6):
+        ledge = k == 5
+        count = 13 if k % 2 else 12
+        start = rng.uniform(0, 1)
+        for i in range(count):
+            a0, a1 = (math.tau * (i + start + j) / count for j in (0, 1))
+            r0 = 2.53 if ledge else rng.uniform(2.66, 2.77)
+            s.block(sector(r0, 3.3, a0, a1, gap=0.018), z + (0.97 if not ledge else 0.98), z + 0.02 if not ledge else z + 0.4, bevel=0.06, rough=0.01, tilt=0)
+            if ledge:
+                s.block(sector(rng.uniform(2.68, 2.75), 3.3, a0, a1, gap=0.018), z + 0.42, z, bevel=0.03, rough=0.01, tilt=0)
+        z += 1.0
+    return s.finish("Well", STONE)
+
+
+def well_foot():
+    """Its last five metres, open towards the cistern (+Y here)."""
+    s = Stones()
+    for k in range(6):
+        z = -1.0 + k
+        for i in range(13):
+            a0, a1 = (math.tau * (i + 0.5 * (k % 2) + j) / 13 for j in (0, 1))
+            middle = ((a0 + a1) / 2 - math.pi / 2 + math.pi) % math.tau - math.pi
+            if abs(middle) < 0.95 and z < 4.5:
+                continue
+            s.block(sector(rng.uniform(2.66, 2.77), 3.3, a0, a1, gap=0.018), z + 0.97, z + 0.02, bevel=0.06, rough=0.01, tilt=0)
+    return s.finish("WellFoot", STONE)
+
+
+def gate_posts():
+    """Either side of the causeway where the bars come up: you walk in between them."""
+    s = Stones()
+    for side in (-1, 1):
+        z = -1.6
+        for half, tall in ((0.62, 1.9), (0.44, 1.35), (0.42, 1.2), (0.43, 1.25), (0.58, 0.35), (0.36, 0.4)):
+            x, y = side * 2.42, -11.5
+            s.block([(x + half * a, y + half * b) for a, b in ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0))],
+                    z + tall, z, bevel=0.08, rough=0.03, tilt=0.008)
+            z += tall
+    return s.finish("GatePosts", STONE)
+
+
+def bars():
+    """Old iron, which stands in the water under the causeway until something wakes."""
+    import bmesh
+    bm = bmesh.new()
+
+    def rod(a, b, r, tip=None):
+        a, b = Vector(a), Vector(b)
+        made = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=r, radius2=r if tip is None else tip, depth=(b - a).length)["verts"]
+        turn = (b - a).to_track_quat("Z", "Y").to_matrix()
+        for v in made:
+            v.co = (a + b) / 2 + turn @ v.co
+    for i in range(9):
+        x = -1.8 + i * 0.45
+        tall = 3.55 + 0.35 * math.cos(x * 0.85)
+        rod((x, -11.5, -0.4), (x, -11.5, tall), 0.055)
+        rod((x, -11.5, tall - 0.02), (x, -11.5, tall + 0.1), 0.05, 0.1)
+        rod((x, -11.5, tall + 0.1), (x, -11.5, tall + 0.45), 0.1, 0.008)
+    for z in (0.55, 2.0, 3.35):
+        for y in (-11.44, -11.56):
+            rod((-1.98, y, z), (1.98, y, z), 0.05)
+    mesh = bpy.data.meshes.new("Bars")
+    layer = bm.loops.layers.color.new("Col")
+    for f in bm.faces:
+        f.smooth = True
+        for loop in f.loops:
+            loop[layer] = (0.5, 1, 0.6, 1)
+    bm.to_mesh(mesh)
+    mesh.uv_layers.new(name="UVMap")
+    mesh.materials.append(STONE)
+    o = bpy.data.objects.new("Bars", mesh)
+    bpy.context.scene.collection.objects.link(o)
+    return o
 
 
 def column():
@@ -129,8 +274,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 STONE = bpy.data.materials.new("Stone")
 STONE.use_nodes = True
 STONE.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.1, 0.12, 0.14, 1)
-dais()
-way_out()
-column()
+for make in (dais, column, wall, doorway, well, well_foot, gate_posts, bars):
+    make()
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "cistern.glb"), export_format="GLB", export_vertex_color="ACTIVE",
                           export_all_vertex_colors=True)

@@ -39,26 +39,31 @@ REARED = shape([(0, 72), (0.3, 86), (0.62, 128), (0.85, 200), (1, 285)])
 POISED = shape([(0, 80), (0.3, 100), (0.62, 146), (0.85, 190), (1, 236)], 0.6)
 WHIP_A = shape([(0, 42), (0.35, 74), (0.7, 120), (1, 176)], 0.2)
 WHIP_B = shape([(0, 14), (0.35, 26), (0.7, 62), (1, 112)])
-SPLASH = shape([(0, 14), (0.12, -7), (0.35, 9), (0.55, -9), (0.78, 12), (1, 24)])
+SPLASH = shape([(0, 14), (0.12, -7), (0.35, 9), (0.55, -9), (0.78, 22), (1, 58)])
+# It lies as it fell, not ruled. The middle of it is still on the line.
+RESTS = shape([(0, 9), (0.1, -4), (0.25, 0), (1, 0)], 0.0, [(0, 0), (0.25, 5), (0.5, -5), (0.75, 7), (1, -22)])
+CUT = shape([(0, 20), (0.16, 2), (0.34, 24), (0.5, -28), (0.66, 16), (0.8, 34), (1, 70)], 0.1, [(0, 0), (0.4, 8), (0.7, -14), (1, 20)])
 HELD = shape([(0, 20), (0.16, 4), (0.4, -9), (0.6, 3), (0.8, -10), (1, -16)])
 TUG = shape([(0, 30), (0.16, 11), (0.4, -15), (0.6, -2), (0.8, -13), (1, -16)], 0.25, [(0, 0), (0.4, 9), (0.7, -12), (1, 0)])
 HURT = shape([(0, 70), (0.3, 120), (0.6, 210), (0.85, 330), (1, 420)], 0.2)
 GONE_CURLED = shape([(0, 74), (0.3, 130), (0.6, 230), (0.85, 350), (1, 440)], -15.0)
 SWUNG = [shape([(0, 12), (0.15, -4), (0.4, 0), (1, 2)], 0.0, [(0, 0), (0.2, -8 * d), (0.6, -26 * d), (1, -52 * d)]) for d in (1, -1)]
-COILED = [shape([(0, 16), (0.15, -2), (0.4, -2), (1, 8)], 0.1, [(0, 0), (0.25, 12 * d), (0.6, 30 * d), (1, 70 * d)]) for d in (1, -1)]
+# The outer part of it up off the floor like a raised scythe, leaning back the way it came.
+COILED = [shape([(0, 16), (0.15, -2), (0.38, 2), (0.56, 34), (0.74, 30), (0.88, -20), (1, -95)], 0.1, [(0, 0), (0.25, 12 * d), (0.6, 30 * d), (1, 70 * d)]) for d in (1, -1)]
 TRAILED = [shape([(0, 12), (0.15, -4), (0.4, 0), (1, 0)], 0.0, [(0, 0), (0.3, 7 * d), (0.7, 20 * d), (1, 34 * d)]) for d in (1, -1)]
 
 # name: (seconds, [(time, pose, ease)], how much it writhes)
 CLIPS = {
     "slam_warns": (1.35, [(0, UNDER, 1), (0.62, REARED, 0), (1.15, POISED, 2), (1.35, POISED, 2)], 1.0),
-    "slams": (0.9, [(0, POISED, 2), (0.05, WHIP_A, 2), (0.11, WHIP_B, 1), (0.16, LYING, 1), (0.24, SPLASH, 0), (0.42, LYING, 2), (0.9, LYING, 2)], 0.12),
+    "slams": (0.9, [(0, POISED, 2), (0.05, WHIP_A, 2), (0.11, WHIP_B, 1), (0.16, LYING, 1), (0.27, SPLASH, 0), (0.42, LYING, 1), (0.62, RESTS, 2), (0.9, RESTS, 2)], 0.12),
     "stuck": (1.3, [(0, HELD, 2), (0.3, TUG, 1), (0.52, HELD, 0), (0.85, TUG, 1), (1.02, HELD, 0), (1.3, HELD, 2)], 0.5),
+    "flinch": (0.34, [(0, HELD, 2), (0.07, CUT, 0), (0.14, CUT, 2), (0.34, HELD, 2)], 0.0),
     "hurt": (1.1, [(0, HELD, 2), (0.22, HURT, 0), (0.5, HURT, 2), (1.1, GONE_CURLED, 1)], 1.0),
-    "leaves": (1.1, [(0, LYING, 2), (0.35, shape([(0, 34), (0.3, 8), (0.7, -4), (1, 0)], -0.6), 2), (1.1, UNDER, 1)], 0.6),
+    "leaves": (1.1, [(0, RESTS, 2), (0.35, shape([(0, 34), (0.3, 8), (0.7, -4), (1, 0)], -0.6), 2), (1.1, UNDER, 1)], 0.6),
 }
 for i, side in enumerate("lr"):
-    CLIPS["sweep_warns_" + side] = (1.25, [(0, UNDER, 1), (0.5, LYING, 0), (1.1, COILED[i], 2), (1.25, COILED[i], 2)], 0.4)
-    CLIPS["sweeps_" + side] = (1.55, [(0, COILED[i], 2), (0.3, SWUNG[i], 1), (0.85, SWUNG[i], 2), (1.25, TRAILED[i], 0), (1.55, LYING, 2)], 0.25)
+    CLIPS["sweep_warns_" + side] = (1.25, [(0, UNDER, 1), (0.42, LYING, 0), (0.95, COILED[i], 2), (1.25, COILED[i], 2)], 0.4)
+    CLIPS["sweeps_" + side] = (1.55, [(0, COILED[i], 2), (0.14, SWUNG[i], 1), (0.85, SWUNG[i], 2), (1.25, TRAILED[i], 0), (1.55, LYING, 2)], 0.25)
 
 
 def at(keys, t):
@@ -68,6 +73,11 @@ def at(keys, t):
             u = 1 - (1 - u) ** 2.4 if how == 0 else u ** 1.9 if how == 1 else u * u * (3 - 2 * u)
             return ([x + (y - x) * u for x, y in zip(p[0], q[0])], p[1] + (q[1] - p[1]) * u, [x + (y - x) * u for x, y in zip(p[2], q[2])])
     return keys[-1][1]
+
+
+def thick(s):
+    """Stout where it leaves the water, and no more than knee high where it crosses the dais."""
+    return THICK * (0.06 + 0.94 * (1 - s) ** 1.35)
 
 
 def build():
@@ -81,7 +91,7 @@ def build():
             verts.append((math.cos(a) * THICK, -1.1 * i, math.sin(a) * THICK * 0.8 + 0.72 - 0.035 * i * i))
     for i in range(rings):
         s = i / (rings - 1)
-        r = THICK * ((1 - s) ** 0.8 * 0.9 + 0.1)
+        r = thick(s)
         if i == rings - 1:
             r = 0.02
         for k in range(sides):
@@ -89,7 +99,7 @@ def build():
             # Flat underneath, where the suckers are, with a low keel along its back.
             x, z = math.cos(a) * r, math.sin(a) * r * (0.86 if math.sin(a) > 0 else 0.7)
             z += 0.1 * r * max(0, math.sin(a)) ** 8
-            verts.append((x, s * LONG, z + 0.62 * (1 - s) + 0.1))
+            verts.append((x, s * LONG, z + 0.5 * (1 - s) ** 1.6 + 0.1))
     rings += back
     for i in range(rings - 1):
         for k in range(sides):
@@ -111,9 +121,9 @@ def build():
     bits_v, bits_f = [], []
     for i in range(46):
         s = 0.1 + 0.86 * i / 46
-        r = THICK * ((1 - s) ** 0.8 * 0.9 + 0.1)
+        r = thick(s)
         for d in (-1, 1):
-            c = Vector((d * r * 0.42, s * LONG, 0.62 * (1 - s) + 0.1 - r * 0.66))
+            c = Vector((d * r * 0.42, s * LONG, 0.5 * (1 - s) ** 1.6 + 0.1 - r * 0.66))
             first = len(bits_v)
             for ring, (w, z) in enumerate(((0.3, 0.02), (0.26, -0.09), (0.13, -0.09), (0.1, -0.01))):
                 for k in range(10):
@@ -139,7 +149,7 @@ def build():
     last = None
     for j in range(JOINTS):
         b = rig.data.edit_bones.new(f"link_{j:02d}")
-        b.head = (0, j * LONG / JOINTS, 0.62 * (1 - j / JOINTS) + 0.1)
+        b.head = (0, j * LONG / JOINTS, 0.5 * (1 - j / JOINTS) ** 1.6 + 0.1)
         b.tail = b.head + Vector((0, 0.5, 0))
         b.roll = 0
         b.parent = last

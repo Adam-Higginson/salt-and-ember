@@ -220,17 +220,36 @@ func _walls() -> void:
 		var low: float = 4.6 if faces_in else -1.0
 		var axes: Basis = Basis(Vector3.UP, turn)
 		var out: Vector3 = axes.z * (WIDE + 0.25)
-		_stonework(WELL + out + Vector3.UP * (low + TOP - 0.02) * 0.5, Vector3(side, TOP - 0.02 - low, 0.5), axes)
-		# Courses, so that you can see how fast you are going.
-		for k: int in 12:
-			var high: float = 5.2 + k * 3.1
-			_stonework(WELL + out - axes.z * 0.2 + Vector3.UP * high, Vector3(side, 0.55, 0.5), axes, false)
+		var tall: Vector3 = Vector3(side, TOP - 0.02 - low, 0.5)
+		barrier(WELL + out + Vector3.UP * (low + TOP - 0.02) * 0.5, tall, axes)
+		# What you see through the joints is further back than what you lean on.
+		_stonework(WELL + out + axes.z * 0.3 + Vector3.UP * (low + TOP - 0.02) * 0.5, tall + Vector3.RIGHT * 0.2, axes, false)
+	_line_it()
 	_stonework(WELL + Vector3.DOWN * 1.1, Vector3(7, 1.0, 7), Basis.IDENTITY)
 	# From the foot of it to the causeway.
 	_stonework(Vector3(0, -0.5, 34.05), Vector3(5.2, 1.0, 2.3), Basis.IDENTITY)
 	for way: float in [-1.0, 1.0]:
 		_stonework(Vector3(way * 2.75, 2.2, 34.2), Vector3(0.6, 5.4, 3.6), Basis.IDENTITY)
 	_stonework(Vector3(0, 5.0, 34.2), Vector3(6.1, 0.8, 3.6), Basis.IDENTITY)
+
+
+# Cut blocks, with a ledge every six metres so that you can see how fast you are going, and a cold
+# light at every other one for it to pass through.
+func _line_it() -> void:
+	var kit: Node = (load(GulletArena.CISTERN) as PackedScene).instantiate()
+	var lining: Mesh = (kit.get_node(^"Well") as MeshInstance3D).mesh
+	var foot: Mesh = (kit.get_node(^"WellFoot") as MeshInstance3D).mesh
+	kit.free()
+	for k: int in 7:
+		var ring: MeshInstance3D = MeshInstance3D.new()
+		ring.mesh = foot if k == 0 else lining
+		ring.material_override = _basalt()
+		ring.position = WELL + Vector3.UP * (TOP - 0.03 - 6.0 * (7 - k) if k > 0 else 0.0)
+		ring.rotation.y = k * 1.1 if k > 0 else 0.0
+		add_child(ring)
+		if k in [2, 4, 6]:
+			var way: Vector3 = Vector3(1.9, 0, 0).rotated(Vector3.UP, k * 1.9)
+			lamp(ring.position + way + Vector3.UP * 4.4, Color("5fb7c9"), 7.5, 1.7)
 
 
 func _stonework(at: Vector3, size: Vector3, axes: Basis, is_solid: bool = true) -> void:
