@@ -43,6 +43,12 @@ func test_a_meal_buys_time_but_losing_the_distraction_releases_both_hands() -> v
 	assert_bool(crab._go_to_food(hero)).is_true()
 	assert_bool(crab.is_eating()).is_true()
 	assert_bool(crab.can_salvage()).is_false()
+	# Even while the sample moves off the sand it remains claimed. Only
+	# the player's bait can open a salvage window.
+	crab._eat(crab._meal_seconds * .5)
+	assert_bool(sample.claimed).is_true()
+	assert_bool(crab.can_salvage()).is_false()
+	assert_bool((sample.get_parent() as Node3D).global_transform.is_finite()).is_true()
 	crab._eat(2.0)
 	assert_int(meals.size()).is_zero()
 	await physics_ticks(runner, 40)

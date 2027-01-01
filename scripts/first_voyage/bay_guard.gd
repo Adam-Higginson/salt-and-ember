@@ -1,5 +1,7 @@
 extends "res://scripts/combat/rockclaw.gd"
 ## Out by the ribs of the wreck. The first afternoon is safe even at half a heart.
+const CATCH: Animation = preload("res://assets/placeholder/anims/first_voyage/gull_drop.tres")
+var _on_sand: Transform3D
 signal splintered
 signal fish_taken
 var armed_day: bool = false
@@ -118,11 +120,23 @@ func _animate(delta: float) -> void:
 
 
 func _eat(delta: float) -> void:
-	if eating_sample():
-		var fish := _meal.get_parent() as Node3D
-		var bite := global_position - global_basis.z * .62 + Vector3.UP * .58
-		fish.global_position = fish.global_position.lerp(bite, 1.0 - exp(-delta * 6.0))
+	if not eating_sample():
+		super(delta)
+		return
+	var fish := _meal.get_parent() as Node3D
+	if _eaten == 0.0:
+		_on_sand = fish.global_transform
 	super(delta)
+	if not eating_sample():
+		return
+	# The sand mark varies with the slope. Fit the Blender kick to both
+	# contacts, then follow the head bob as the fish disappears into the jaw.
+	var kick := CATCH.position_track_interpolate(4, _eaten)
+	var spin := Basis(CATCH.rotation_track_interpolate(5, _eaten))
+	var mouth := to_global(Vector3(0, .39, -.47 + .10 * smoothstep(.72, 1.38, _eaten)))
+	var at := _on_sand.origin.lerp(mouth, kick.x) + Vector3.UP * kick.y + global_basis.x * kick.z
+	var size := 1.0 - .93 * smoothstep(.42, 1.38, _eaten)
+	fish.global_transform = Transform3D(_on_sand.basis * spin * size, at)
 
 
 func _approach(delta: float, distance: float, seen: bool) -> void:

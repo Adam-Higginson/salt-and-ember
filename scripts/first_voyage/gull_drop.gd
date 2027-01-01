@@ -63,7 +63,7 @@ func begin(wreck: Wreck, hero: Player3D) -> void:
 	if sky != null:
 		_wash = sky.duplicate() as Environment
 		_wash.ssr_enabled = true
-		_wash.ssr_max_steps = 96
+		_wash.ssr_max_steps = 48
 		_wash.ssr_depth_tolerance = .085
 	_eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_eye.make_current()
@@ -166,7 +166,7 @@ func advance(delta: float) -> void:
 	for boundary: float in [3.0, 6.0, HANDOFF]:
 		if absf(time - boundary) < .000001:
 			time = boundary
-	_rim.light_energy = 9.0 * smoothstep(3.0, 5.8, time) * (1.0 - smoothstep(12.8, 15.2, time))
+	_rim.light_energy = 6.5 * smoothstep(3.0, 5.8, time) * (1.0 - smoothstep(12.8, 15.2, time))
 	_pose(delta)
 	if before < .55 and time >= .55:
 		_cry(CALL, -10)
@@ -199,7 +199,7 @@ func advance(delta: float) -> void:
 			_eye.global_transform = _eye.global_transform.interpolate_with(rig.camera.global_transform, u)
 			_eye.global_position.y += 1.35 * sin(u * PI)
 			_eye.fov = lerpf(_eye.fov, rig.camera.fov, u)
-			_focus.dof_blur_amount *= 1.0 - u
+			_focus.dof_blur_amount *= 1.0 - smoothstep(12.75, 13.28, time)
 	if time >= MOTION.length:
 		queue_free()
 

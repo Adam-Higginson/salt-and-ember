@@ -820,10 +820,11 @@ void fragment() {
 		SPECULAR = mix(SPECULAR, .66, pool);
 		vec2 grain_scale = vec2(1.4, 3.1);
 		float grain = textureGrad(noise_texture, strand * grain_scale, dx.xz * grain_scale, dy.xz * grain_scale).r;
-		float sparks = smoothstep(.56, .76, grain + .39 * wash);
-		EMISSION = pool * reflection * (vec3(.064, .096, .17)
-				+ smoothstep(.39, .62, wash) * vec3(.43, .21, .06)
-				+ vec3(2.8, 1.65, .63) * sparks);
+		float bands = textureGrad(noise_texture, wash_uv * .19, dx.xz * wash_scale * .19, dy.xz * wash_scale * .19).r;
+		float sparks = smoothstep(.76, .92, grain + .39 * wash) * smoothstep(.22, .49, bands);
+		EMISSION = pool * reflection * (vec3(.04, .065, .11)
+				+ smoothstep(.39, .62, wash) * vec3(.215, .105, .03)
+				+ vec3(1.4, .825, .315) * sparks);
 	}
 	if (wall > 0.001) {
 		vec3 face = vec3(0.83, 0.0, 0.56);

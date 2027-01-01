@@ -74,6 +74,21 @@ for key in [
     (8.75, .12, .06, -.13, 90, 0, 90), (12, .12, .06, -.13, 90, 0, 90),
 ]:
     pose(fish, *key)
+# One last tail kick as Rockclaw dips. The little claw of the licensed Eat
+# clip stays outside the midline. The catch jumps into the lowering mouth.
+# X is progress to the jaw, Y is height off the contact line, Z is side slip.
+# The unmodified rig's muzzle is .46 m forward at .39 m, measured at scale .34.
+bite = marker("Last kick")
+for f, progress, rise, slip, tilt, roll in [
+    (0, 0, 0, 0, 0, 0), (3, 0, 0, 0, 0, 0), (4, 0, .041, 0, -16, 8),
+    (5, .12, .135, .012, -38, 26), (6, .30, .208, .022, -44, 44),
+    (7, .49, .236, .027, -27, 65), (8, .68, .212, .024, -8, 81),
+    (9, .85, .141, .012, 11, 93), (10, 1, 0, 0, 8, 90),
+    (12, 1, -.012, 0, 0, 86), (16, 1, .01, 0, -7, 90),
+    (21, 1, .042, 0, 6, 83), (25, 1, .047, 0, -4, 93),
+    (30, 1, .017, 0, 3, 85), (34, 1, 0, 0, 0, 90),
+]:
+    pose(bite, f/FPS, progress, rise, slip, 0, tilt, roll)
 for name, t in [("Overhead", 0), ("Bank", 3), ("Release", 5.25), ("Impact", 6),
                 ("Rack", 9), ("Control", 12), ("Perch", 14), ("Launch", 16.7)]:
     scene.timeline_markers.new(name, frame=round(t*FPS))
@@ -83,10 +98,10 @@ if "--" in sys.argv:
 # Sample Blender's evaluated curves. Godot plays these natively without
 # importing the private art or requiring the glTF scene importer in CI.
 lines = ['[gd_resource type="Animation" format=3]', '', '[resource]', 'length = 20.0']
-for i, node in enumerate((bird, fish)):
+for i, node in enumerate((bird, fish, bite)):
     tracks = [[], []]
     prev = None
-    for f in range((20 if i == 0 else 12)*FPS+1):
+    for f in range((20*FPS, 12*FPS, 34)[i]+1):
         scene.frame_set(f)
         m = node.matrix_world
         v = axis @ m.translation
