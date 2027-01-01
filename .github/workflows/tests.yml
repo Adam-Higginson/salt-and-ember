@@ -105,11 +105,39 @@ jobs:
       - name: Test the sharing out of the suites
         run: python3 tools/ci/test_suite_times.py
 
+      - name: Test which changes skip the game's tests
+        run: python3 tools/ci/test_game_tests_needed.py
+
+  # Whether the game's own tests could come out differently. A pull request that
+  # only changes Python tools or guidance skips the jobs below; the Tools job
+  # still runs. Pushes to main always run everything.
+  scope:
+    name: Game tests needed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      game: ${{ steps.look.outputs.game }}
+    steps:
+      # Two commits: for a pull request this is its merge, and main before it.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - id: look
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        run: |
+          git diff --name-only --no-renames HEAD^1 HEAD \
+            | python3 tools/ci/game_tests_needed.py | tee -a "$GITHUB_OUTPUT"
+
   # How long each suite took last time, so run_tests.sh can share the suites
   # out evenly. Fetched once and handed to every machine, because they must all
   # deal from the same times or a suite could land on none of them (#857).
   times:
     name: Suite times
+    needs: scope
+    # Only a clear no skips them: if that job broke, they run.
+    if: ${{ !cancelled() && needs.scope.outputs.game != 'no' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -147,6 +175,8 @@ jobs:
   shares:
     name: Tests ${{ matrix.part }} of 4
     needs: times
+    # Spelt out, or a broken scope job two steps back would skip this too.
+    if: ${{ !cancelled() && needs.times.result == 'success' }}
     runs-on: ubuntu-latest
     strategy:
       # One machine's failure shouldn't hide what the others would have found.
@@ -278,8 +308,8 @@ jobs:
   # finished on one of them.
   gdunit4:
     name: gdUnit4
-    needs: [times, shares]
-    if: ${{ !cancelled() }}
+    needs: [scope, times, shares]
+    if: ${{ !cancelled() && needs.scope.outputs.game != 'no' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
