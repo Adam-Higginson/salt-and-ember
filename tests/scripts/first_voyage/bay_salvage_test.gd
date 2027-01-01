@@ -20,16 +20,20 @@ func test_a_meal_buys_time_but_losing_the_distraction_releases_both_hands() -> v
 	await physics_ticks(runner, 4)
 	# Neither circling around it nor its one-bite demonstration is a meal.
 	assert_bool(crab.can_salvage()).is_false()
+	var meals: Array[bool] = []
+	crab.fish_taken.connect(func() -> void: meals.append(true))
 	var minnow := Smell.lay(world, crab.global_position, ItemInstance.new(NetFishing.HERRING))
 	crab.washed = minnow
 	assert_bool(crab._go_to_food(hero)).is_true()
 	assert_bool(crab.is_eating()).is_true()
 	assert_bool(crab.can_salvage()).is_false()
 	crab._eat(2.0)
+	assert_int(meals.size()).is_zero()
 	await physics_ticks(runner, 40)
 	var bait := Smell.lay(world, crab.global_position, ItemInstance.new(NetFishing.HERRING))
 	assert_bool(crab._go_to_food(hero)).is_true()
 	assert_bool(bait.claimed).is_true()
+	assert_int(meals.size()).is_equal(1)
 	assert_bool(crab.can_salvage()).is_true()
 	beam.start(crab)
 	await physics_ticks(runner, 10)

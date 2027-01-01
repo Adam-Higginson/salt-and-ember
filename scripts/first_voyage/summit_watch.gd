@@ -7,6 +7,7 @@ const LINES: Dictionary[StringName, String] = {
 	&"fog": "That’s the fog. Nell says you can hear a ship in there long after you lose sight of her.",
 	&"chain": "That chain’s what keeps us here. Imagine waking up somewhere else tomorrow.",
 	&"hills": "Those peaks were farther apart last spring. The islands really do drift.",
+	&"gull": "Gull’s Rest. See the little beach under the tree?",
 	&"flagship": "Look at all that canvas! How many hands d’you reckon it takes to bring it down?",
 }
 
@@ -24,7 +25,7 @@ var _helped: bool = false
 
 
 func can_prompt() -> bool:
-	return elapsed >= LOWER_AFTER and line.is_empty()
+	return elapsed >= (20.0 if quiet_morning else LOWER_AFTER) and line.is_empty()
 
 
 func advance(delta: float, sight: StringName, direction: Vector2) -> void:
@@ -37,15 +38,17 @@ func advance(delta: float, sight: StringName, direction: Vector2) -> void:
 	_held += delta
 	if elapsed < 0.75:
 		return
+	if quiet_morning:
+		if not _spoken.has(&"welcome"):
+			_say(&"welcome", "See the beacon? What else can you see?", 3.4)
+		elif elapsed >= _until + 0.55 and _held >= 0.85 and LINES.has(sight) and not _spoken.has(sight):
+			_say(sight, LINES[sight], 5.2)
+		return
 	if not _spoken.has(&"six"):
 		if at_nest:
 			_say(&"six", "Five… six. I make it six ships. How many can you see?", 4.2)
 		else:
 			_say(&"six", "Six.", 1.65)
-		return
-	if quiet_morning:
-		if elapsed >= _until + 0.55 and _held >= 0.85 and LINES.has(sight) and not _spoken.has(sight):
-			_say(sight, LINES[sight], 5.2)
 		return
 	# Someone who already spotted the cutter never gets asked to find it again.
 	if not found and sight == &"cutter" and _held >= 0.52:

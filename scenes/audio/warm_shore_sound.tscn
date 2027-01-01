@@ -1,11 +1,71 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/sound_bed/shore_sound.gd" id="1_shore"]
+[ext_resource type="Script" path="res://scripts/sound_bed/sound_hours.gd" id="1_hours"]
 [ext_resource type="Script" path="res://scripts/sound_bed/bed_loop.gd" id="2_loop"]
 [ext_resource type="Script" path="res://scripts/sound_bed/shore_wash.gd" id="3_wash"]
 [ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="4_zone"]
 [ext_resource type="Script" path="res://scripts/sound_bed/zone_loop.gd" id="5_zoneloop"]
 [ext_resource type="Script" path="res://scripts/sound_bed/bed_shot.gd" id="6_shot"]
+
+[sub_resource type="Curve" id="Hours_Birdsong"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 1, 1, Vector2(4.7, 0), 0.0, 1.63636, 1, 1, Vector2(5.8, 1.8), 1.63636, -0.227273, 1, 1, Vector2(8, 1.3), -0.227273, -0.266667, 1, 1, Vector2(11, 0.5), -0.266667, -0.025, 1, 1, Vector2(15, 0.4), -0.025, 0.25, 1, 1, Vector2(17, 0.9), 0.25, 0.133333, 1, 1, Vector2(18.5, 1.1), 0.133333, -0.733333, 1, 1, Vector2(20, 0), -0.733333, 0.0, 1, 1, Vector2(24, 0), 0.0, 0.0, 1, 1]
+point_count = 10
+
+[sub_resource type="Curve" id="Hours_DawnChorus"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 1, 1, Vector2(4.6, 0), 0.0, 1.11111, 1, 1, Vector2(5.5, 1), 1.11111, 0.0, 1, 1, Vector2(6.7, 1), 0.0, -0.433333, 1, 1, Vector2(8.2, 0.35), -0.433333, -0.25, 1, 1, Vector2(9.6, 0), -0.25, 0.0, 1, 1, Vector2(24, 0), 0.0, 0.0, 1, 1]
+point_count = 7
+
+[sub_resource type="Curve" id="Hours_Cicadas"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 1, 1, Vector2(8, 0), 0.0, 0.32, 1, 1, Vector2(10.5, 0.8), 0.32, 0.08, 1, 1, Vector2(13, 1), 0.08, 0.0, 1, 1, Vector2(17.5, 1), 0.0, -0.333333, 1, 1, Vector2(18.7, 0.6), -0.333333, -0.461538, 1, 1, Vector2(20, 0), -0.461538, 0.0, 1, 1, Vector2(24, 0), 0.0, 0.0, 1, 1]
+point_count = 8
+
+[sub_resource type="Curve" id="Hours_Blackbird"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 1, 1, Vector2(4.8, 0), 0.0, 1.0, 1, 1, Vector2(5.4, 0.6), 1.0, -0.375, 1, 1, Vector2(7, 0), -0.375, 0.0, 1, 1, Vector2(17.3, 0), 0.0, 0.769231, 1, 1, Vector2(18.6, 1), 0.769231, 0.0, 1, 1, Vector2(20, 1), 0.0, -1.42857, 1, 1, Vector2(20.7, 0), -1.42857, 0.0, 1, 1, Vector2(24, 0), 0.0, 0.0, 1, 1]
+point_count = 9
+
+[sub_resource type="Curve" id="Hours_Swifts"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 1, 1, Vector2(6.5, 0), 0.0, 0.266667, 1, 1, Vector2(8, 0.4), 0.266667, -0.0833333, 1, 1, Vector2(11, 0.15), -0.0833333, 0.0, 1, 1, Vector2(16.3, 0.15), 0.0, 0.5, 1, 1, Vector2(18, 1), 0.5, 0.0, 1, 1, Vector2(19.8, 1), 0.0, -1.66667, 1, 1, Vector2(20.4, 0), -1.66667, 0.0, 1, 1, Vector2(24, 0), 0.0, 0.0, 1, 1]
+point_count = 9
+
+[sub_resource type="Curve" id="Hours_Gulls"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 1, 1, Vector2(4.9, 0), 0.0, 1.38462, 1, 1, Vector2(6.2, 1.8), 1.38462, -0.285714, 1, 1, Vector2(9, 1), -0.285714, -0.08, 1, 1, Vector2(14, 0.6), -0.08, 0.133333, 1, 1, Vector2(18.5, 1.2), 0.133333, -0.666667, 1, 1, Vector2(20.3, 0), -0.666667, 0.0, 1, 1, Vector2(24, 0), 0.0, 0.0, 1, 1]
+point_count = 8
+
+[sub_resource type="Curve" id="Hours_Colony"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 1, 1, Vector2(4.8, 0), 0.0, 1.33333, 1, 1, Vector2(6, 1.6), 1.33333, -0.2, 1, 1, Vector2(9, 1), -0.2, -0.06, 1, 1, Vector2(14, 0.7), -0.06, 0.22, 1, 1, Vector2(19, 1.8), 0.22, -0.9, 1, 1, Vector2(21, 0), -0.9, 0.0, 1, 1, Vector2(24, 0), 0.0, 0.0, 1, 1]
+point_count = 8
+
+[sub_resource type="Curve" id="Hours_Skylark"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 1, 1, Vector2(5.3, 0), 0.0, 1.06667, 1, 1, Vector2(6.8, 1.6), 1.06667, -0.0952381, 1, 1, Vector2(11, 1.2), -0.0952381, -0.125, 1, 1, Vector2(15, 0.7), -0.125, -0.133333, 1, 1, Vector2(18, 0.3), -0.133333, -0.230769, 1, 1, Vector2(19.3, 0), -0.230769, 0.0, 1, 1, Vector2(24, 0), 0.0, 0.0, 1, 1]
+point_count = 8
+
+[sub_resource type="Curve" id="Hours_SeaBreeze"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0.4), 0.0, -0.02, 1, 1, Vector2(5, 0.3), -0.02, 0.0333333, 1, 1, Vector2(8, 0.4), 0.0333333, 0.1125, 1, 1, Vector2(12, 0.85), 0.1125, 0.05, 1, 1, Vector2(15, 1), 0.05, -0.0666667, 1, 1, Vector2(18, 0.8), -0.0666667, -0.14, 1, 1, Vector2(20.5, 0.45), -0.14, -0.0142857, 1, 1, Vector2(24, 0.4), -0.0142857, 0.0, 1, 1]
+point_count = 8
+
+[sub_resource type="Curve" id="Hours_Waves"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0.75), 0.0, -0.03, 1, 1, Vector2(5, 0.6), -0.03, 0.0333333, 1, 1, Vector2(8, 0.7), 0.0333333, 0.06, 1, 1, Vector2(13, 1), 0.06, 0.0, 1, 1, Vector2(18, 1), 0.0, -0.0666667, 1, 1, Vector2(21, 0.8), -0.0666667, -0.0166667, 1, 1, Vector2(24, 0.75), -0.0166667, 0.0, 1, 1]
+point_count = 7
+
+[sub_resource type="Curve" id="Hours_Crickets"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 1), 0.0, -0.0285714, 1, 1, Vector2(3.5, 0.9), -0.0285714, -0.529412, 1, 1, Vector2(5.2, 0), -0.529412, 0.0, 1, 1, Vector2(19.2, 0), 0.0, 0.538462, 1, 1, Vector2(20.5, 0.7), 0.538462, 0.3, 1, 1, Vector2(21.5, 1), 0.3, 0.0, 1, 1, Vector2(24, 1), 0.0, 0.0, 1, 1]
+point_count = 7
+
+[sub_resource type="Curve" id="Hours_ScopsOwl"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 1), 0.0, 0.0, 1, 1, Vector2(3.6, 1), 0.0, -0.909091, 1, 1, Vector2(4.7, 0), -0.909091, 0.0, 1, 1, Vector2(20.7, 0), 0.0, 1.25, 1, 1, Vector2(21.5, 1), 1.25, 0.0, 1, 1, Vector2(24, 1), 0.0, 0.0, 1, 1]
+point_count = 6
 
 [sub_resource type="Curve3D" id="Curve3D_coast"]
 _data = {
@@ -14,11 +74,8 @@ _data = {
 }
 point_count = 54
 
-[node name="WarmShoreSound" type="Node3D" node_paths=PackedStringArray("day_loops", "day_shots")]
-editor_description = "What each part of the home island sounds like in First Voyage. Coast is the water's edge: drag its points if the land moves. Each place is an AmbienceZone to move and resize. The recordings are ElevenLabs generations in assets/third_party/elevenlabs/warm_shore/ (private art repo); any that is missing stays silent. See docs/soundscape.md."
-script = ExtResource("1_shore")
-day_loops = [NodePath("TwinsBay/Cicadas")]
-day_shots = [NodePath("TwinsBay/Songbirds"), NodePath("TwinsBay/SoftGulls"), NodePath("Harbour/HarbourGulls"), NodePath("GullsRest/Colony"), NodePath("Meadow/Skylark"), NodePath("Heights/FarGulls")]
+[node name="WarmShoreSound" type="Node3D"]
+editor_description = "What each part of the home island sounds like in First Voyage. Coast is the water's edge: drag its points if the land moves. Each place is an AmbienceZone to move and resize. The recordings are ElevenLabs generations in assets/third_party/elevenlabs/warm_shore/ (private art repo); any that is missing stays silent. The Hours under a sound is when in the day it is heard: click its curve. See docs/soundscape.md."
 
 [node name="Coast" type="Path3D" parent="."]
 curve = SubResource("Curve3D_coast")
@@ -31,6 +88,10 @@ near = 8.0
 far = 60.0
 max_db = -5.0
 
+[node name="Hours" type="Node" parent="GentleWaves"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Waves")
+
 [node name="PebbleWash" type="AudioStreamPlayer3D" parent="." node_paths=PackedStringArray("along")]
 script = ExtResource("3_wash")
 recording = "res://assets/third_party/elevenlabs/warm_shore/pebbles.ogg"
@@ -38,6 +99,10 @@ along = NodePath("../Coast")
 near = 4.0
 far = 26.0
 loudest_db = -5.0
+
+[node name="Hours" type="Node" parent="PebbleWash"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Waves")
 
 [node name="TwinsBay" type="Node3D" parent="." groups=["ambience_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 8, 88)
@@ -52,6 +117,10 @@ ducks = {"OpenSwell": 0.3, "Wind": 0.45, "Gulls": 0.4, "DistantGulls": 0.5}
 script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/cicadas.ogg"
 max_db = -14.0
+
+[node name="Hours" type="Node" parent="TwinsBay/Cicadas"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Cicadas")
 
 [node name="BeachTree" type="Marker3D" parent="TwinsBay"]
 position = Vector3(10, 0, -14)
@@ -77,6 +146,10 @@ pitch_spread = 0.06
 scatter = 3.0
 lift = 0.0
 zone = NodePath("..")
+
+[node name="Hours" type="Node" parent="TwinsBay/Songbirds"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Birdsong")
 
 [node name="Jetty" type="Marker3D" parent="TwinsBay"]
 position = Vector3(-8, -7.6, -16.5)
@@ -113,6 +186,60 @@ scatter = 10.0
 lift = 0.0
 zone = NodePath("..")
 layer = "gulls"
+
+[node name="Hours" type="Node" parent="TwinsBay/SoftGulls"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Gulls")
+
+[node name="DawnChorus" type="AudioStreamPlayer" parent="TwinsBay"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/chorus.ogg"
+max_db = -4.0
+
+[node name="Hours" type="Node" parent="TwinsBay/DawnChorus"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_DawnChorus")
+
+[node name="NightCrickets" type="AudioStreamPlayer" parent="TwinsBay"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/crickets.ogg"
+max_db = -12.0
+
+[node name="Hours" type="Node" parent="TwinsBay/NightCrickets"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Crickets")
+
+[node name="EveningBlackbird" type="Node" parent="TwinsBay" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/blackbird_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/blackbird_2.ogg"])
+anchors = [NodePath("../BrookTree"), NodePath("../HutTree")]
+audible_range = 50.0
+min_gap = 6.0
+max_gap = 13.0
+volume_db = -4.0
+pitch_spread = 0.05
+scatter = 0.0
+zone = NodePath("..")
+
+[node name="Hours" type="Node" parent="TwinsBay/EveningBlackbird"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Blackbird")
+
+[node name="ScopsOwl" type="Node" parent="TwinsBay" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/scops_1.ogg"])
+anchors = [NodePath("../SouthTree")]
+audible_range = 60.0
+min_gap = 7.0
+max_gap = 16.0
+volume_db = -13.0
+pitch_spread = 0.02
+scatter = 0.0
+zone = NodePath("..")
+
+[node name="Hours" type="Node" parent="TwinsBay/ScopsOwl"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_ScopsOwl")
 
 [node name="Harbour" type="Node3D" parent="." groups=["ambience_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 4, 10)
@@ -166,6 +293,47 @@ lift = 0.0
 zone = NodePath("..")
 layer = "gulls"
 
+[node name="Hours" type="Node" parent="Harbour/HarbourGulls"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Gulls")
+
+[node name="CottageRoof" type="Marker3D" parent="Harbour"]
+position = Vector3(6, 5, 14)
+
+[node name="RoofBlackbird" type="Node" parent="Harbour" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/blackbird_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/blackbird_2.ogg"])
+anchors = [NodePath("../CottageRoof")]
+audible_range = 50.0
+min_gap = 7.0
+max_gap = 16.0
+volume_db = -5.0
+pitch_spread = 0.05
+scatter = 0.0
+zone = NodePath("..")
+layer = "village"
+
+[node name="Hours" type="Node" parent="Harbour/RoofBlackbird"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Blackbird")
+
+[node name="Swifts" type="Node" parent="Harbour" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/swifts.ogg"])
+anchors = [NodePath("../OverTheRoofs")]
+audible_range = 70.0
+min_gap = 8.0
+max_gap = 20.0
+volume_db = -9.0
+pitch_spread = 0.08
+scatter = 12.0
+zone = NodePath("..")
+layer = "gulls"
+
+[node name="Hours" type="Node" parent="Harbour/Swifts"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Swifts")
+
 [node name="GullsRest" type="Node3D" parent="." groups=["ambience_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 4, -50)
 editor_description = "Gull's Rest: a whole colony chattering, and the breeze in the grass."
@@ -180,12 +348,20 @@ script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/lagoon.ogg"
 max_db = -6.0
 
+[node name="Hours" type="Node" parent="GullsRest/Waves"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Waves")
+
 [node name="Breeze" type="AudioStreamPlayer" parent="GullsRest"]
 script = ExtResource("5_zoneloop")
 recording = "res://assets/third_party/elevenlabs/warm_shore/grass.ogg"
 max_db = -10.0
 follows_wind = true
 wind_floor = 0.6
+
+[node name="Hours" type="Node" parent="GullsRest/Breeze"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_SeaBreeze")
 
 [node name="Nests" type="Marker3D" parent="GullsRest"]
 position = Vector3(0, 2, -6)
@@ -210,6 +386,10 @@ lift = 0.0
 zone = NodePath("..")
 layer = "gulls"
 
+[node name="Hours" type="Node" parent="GullsRest/Colony"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Colony")
+
 [node name="Meadow" type="Node3D" parent="." groups=["ambience_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 28, 42)
 editor_description = "The mill and its fields: a skylark climbing overhead and wind in the long grass."
@@ -225,6 +405,10 @@ recording = "res://assets/third_party/elevenlabs/warm_shore/grass.ogg"
 max_db = -14.0
 follows_wind = true
 wind_floor = 0.5
+
+[node name="Hours" type="Node" parent="Meadow/LongGrass"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_SeaBreeze")
 
 [node name="OverTheField" type="Marker3D" parent="Meadow"]
 position = Vector3(-4, 18, 2)
@@ -245,6 +429,47 @@ scatter = 6.0
 lift = 0.0
 zone = NodePath("..")
 
+[node name="Hours" type="Node" parent="Meadow/Skylark"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Skylark")
+
+[node name="DawnChorus" type="AudioStreamPlayer" parent="Meadow"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/chorus.ogg"
+max_db = -8.0
+
+[node name="Hours" type="Node" parent="Meadow/DawnChorus"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_DawnChorus")
+
+[node name="NightCrickets" type="AudioStreamPlayer" parent="Meadow"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/crickets.ogg"
+max_db = -9.0
+
+[node name="Hours" type="Node" parent="Meadow/NightCrickets"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Crickets")
+
+[node name="MillTree" type="Marker3D" parent="Meadow"]
+position = Vector3(-14, 2, -10)
+
+[node name="ScopsOwl" type="Node" parent="Meadow" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/scops_2.ogg"])
+anchors = [NodePath("../MillTree")]
+audible_range = 60.0
+min_gap = 8.0
+max_gap = 18.0
+volume_db = -14.0
+pitch_spread = 0.02
+scatter = 0.0
+zone = NodePath("..")
+
+[node name="Hours" type="Node" parent="Meadow/ScopsOwl"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_ScopsOwl")
+
 [node name="Heights" type="Node3D" parent="." groups=["ambience_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 42, 64)
 editor_description = "The top of the island: mostly breeze, with the sea a long way down."
@@ -260,6 +485,10 @@ recording = "res://assets/third_party/elevenlabs/warm_shore/grass.ogg"
 max_db = -8.0
 follows_wind = true
 wind_floor = 0.5
+
+[node name="Hours" type="Node" parent="Heights/HighBreeze"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_SeaBreeze")
 
 [node name="BelowTheLookout" type="Marker3D" parent="Heights"]
 position = Vector3(-30, -12, -40)
@@ -277,3 +506,35 @@ scatter = 10.0
 lift = 0.0
 zone = NodePath("..")
 layer = "gulls"
+
+[node name="Hours" type="Node" parent="Heights/FarGulls"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Gulls")
+
+[node name="NightCrickets" type="AudioStreamPlayer" parent="Heights"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/crickets.ogg"
+max_db = -16.0
+
+[node name="Hours" type="Node" parent="Heights/NightCrickets"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Crickets")
+
+[node name="RoundTheTop" type="Marker3D" parent="Heights"]
+position = Vector3(8, 10, -8)
+
+[node name="Swifts" type="Node" parent="Heights" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/swifts.ogg"])
+anchors = [NodePath("../RoundTheTop")]
+audible_range = 70.0
+min_gap = 10.0
+max_gap = 24.0
+volume_db = -10.0
+pitch_spread = 0.08
+scatter = 12.0
+zone = NodePath("..")
+
+[node name="Hours" type="Node" parent="Heights/Swifts"]
+script = ExtResource("1_hours")
+through_the_day = SubResource("Hours_Swifts")

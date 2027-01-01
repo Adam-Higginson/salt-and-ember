@@ -1096,6 +1096,8 @@ In First Voyage everybody follows a timetable, and it is all in one scene.
 6. **Doors** are where people come and go. **House** is the building the doorway is cut into while the door is open, **Opening** its size, **Steps** the way down from the sill (how far out, how far up; the last is on the ground), and **Proud** how far in front of the wall the room is drawn, to hide what sticks out of the painted door.
 7. **Links** are ways that aren't painted paths. **Links** on each names the next.
 
+**When a sound is heard** is a curve too: open `scenes/audio/warm_shore_sound.tscn`, click `Hours` under any sound and drag the points of **Through The Day** (`docs/soundscape.md`, "The warm shore").
+
 A walk across the island takes one to two hours of the clock, so leave room. A yellow triangle on a person says their day is out of order. The scene has no island under it: to see where a marker is, add it to a copy of `home.tscn` for a moment, and don't save that.
 
 **In a building you can walk into.** The harbour garrison (`watch_day.tscn`, inside the same scene) are placed by name and not by dragging: **Mark** on a part of the day, or on a stop under it, is a marker under `Marks` in the watch house. Move the marker in the house and they follow. **Lies On** is the mark on a mattress, for a part of the day spent in bed. Leave **Post** on for the three watches: nobody leaves a post until somebody has come to take over.
