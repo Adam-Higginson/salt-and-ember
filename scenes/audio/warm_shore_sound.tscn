@@ -1,0 +1,274 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sound_bed/shore_sound.gd" id="1_shore"]
+[ext_resource type="Script" path="res://scripts/sound_bed/bed_loop.gd" id="2_loop"]
+[ext_resource type="Script" path="res://scripts/sound_bed/shore_wash.gd" id="3_wash"]
+[ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="4_zone"]
+[ext_resource type="Script" path="res://scripts/sound_bed/zone_loop.gd" id="5_zoneloop"]
+[ext_resource type="Script" path="res://scripts/sound_bed/bed_shot.gd" id="6_shot"]
+
+[sub_resource type="Curve3D" id="Curve3D_coast"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 8, 0, 140, 0, 0, 0, 0, 0, 0, -4, 0, 134, 0, 0, 0, 0, 0, 0, -20, 0, 131, 0, 0, 0, 0, 0, 0, -24, 0, 121, 0, 0, 0, 0, 0, 0, -34, 0, 128, 0, 0, 0, 0, 0, 0, -50, 0, 132, 0, 0, 0, 0, 0, 0, -62, 0, 131, 0, 0, 0, 0, 0, 0, -68, 0, 121, 0, 0, 0, 0, 0, 0, -70, 0, 106, 0, 0, 0, 0, 0, 0, -68, 0, 91, 0, 0, 0, 0, 0, 0, -64, 0, 81, 0, 0, 0, 0, 0, 0, -66, 0, 73, 0, 0, 0, 0, 0, 0, -78, 0, 66, 0, 0, 0, 0, 0, 0, -85, 0, 56, 0, 0, 0, 0, 0, 0, -79, 0, 45, 0, 0, 0, 0, 0, 0, -73, 0, 38, 0, 0, 0, 0, 0, 0, -66, 0, 46, 0, 0, 0, 0, 0, 0, -60, 0, 42, 0, 0, 0, 0, 0, 0, -52, 0, 36, 0, 0, 0, 0, 0, 0, -57, 0, 28, 0, 0, 0, 0, 0, 0, -54, 0, 20, 0, 0, 0, 0, 0, 0, -51, 0, 13, 0, 0, 0, 0, 0, 0, -51, 0, 3, 0, 0, 0, 0, 0, 0, -42, 0, 1, 0, 0, 0, 0, 0, 0, -38, 0, 13, 0, 0, 0, 0, 0, 0, -28, 0, 17, 0, 0, 0, 0, 0, 0, -17, 0, 14, 0, 0, 0, 0, 0, 0, -8, 0, 13, 0, 0, 0, 0, 0, 0, 8, 0, 18, 0, 0, 0, 0, 0, 0, 19, 0, 14, 0, 0, 0, 0, 0, 0, 20, 0, 2, 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 37, 0, 2, 0, 0, 0, 0, 0, 0, 38, 0, 16, 0, 0, 0, 0, 0, 0, 44, 0, 27, 0, 0, 0, 0, 0, 0, 56, 0, 27, 0, 0, 0, 0, 0, 0, 64, 0, 31, 0, 0, 0, 0, 0, 0, 72, 0, 26, 0, 0, 0, 0, 0, 0, 84, 0, 26, 0, 0, 0, 0, 0, 0, 96, 0, 33, 0, 0, 0, 0, 0, 0, 104, 0, 42, 0, 0, 0, 0, 0, 0, 106, 0, 55, 0, 0, 0, 0, 0, 0, 116, 0, 66, 0, 0, 0, 0, 0, 0, 114, 0, 72, 0, 0, 0, 0, 0, 0, 124, 0, 80, 0, 0, 0, 0, 0, 0, 132, 0, 82, 0, 0, 0, 0, 0, 0, 126, 0, 91, 0, 0, 0, 0, 0, 0, 116, 0, 98, 0, 0, 0, 0, 0, 0, 120, 0, 108, 0, 0, 0, 0, 0, 0, 132, 0, 112, 0, 0, 0, 0, 0, 0, 134, 0, 117, 0, 0, 0, 0, 0, 0, 124, 0, 126, 0, 0, 0, 0, 0, 0, 124, 0, 140, 0, 0, 0, 0, 0, 0, 120, 0, 150),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 54
+
+[node name="WarmShoreSound" type="Node3D" node_paths=PackedStringArray("day_loops", "day_shots")]
+editor_description = "What each part of the home island sounds like in First Voyage. Coast is the water's edge: drag its points if the land moves. Each place is an AmbienceZone to move and resize. The recordings are ElevenLabs generations in assets/third_party/elevenlabs/warm_shore/ (private art repo); any that is missing stays silent. See docs/soundscape.md."
+script = ExtResource("1_shore")
+day_loops = [NodePath("TwinsBay/Cicadas")]
+day_shots = [NodePath("TwinsBay/Songbirds"), NodePath("TwinsBay/SoftGulls"), NodePath("Harbour/HarbourGulls"), NodePath("GullsRest/Colony"), NodePath("Meadow/Skylark"), NodePath("Heights/FarGulls")]
+
+[node name="Coast" type="Path3D" parent="."]
+curve = SubResource("Curve3D_coast")
+
+[node name="GentleWaves" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("along")]
+script = ExtResource("2_loop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/lagoon.ogg"
+along = NodePath("../Coast")
+near = 8.0
+far = 60.0
+max_db = -5.0
+
+[node name="PebbleWash" type="AudioStreamPlayer3D" parent="." node_paths=PackedStringArray("along")]
+script = ExtResource("3_wash")
+recording = "res://assets/third_party/elevenlabs/warm_shore/pebbles.ogg"
+along = NodePath("../Coast")
+near = 4.0
+far = 26.0
+loudest_db = -5.0
+
+[node name="TwinsBay" type="Node3D" parent="." groups=["ambience_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 8, 88)
+editor_description = "The twins' beach, from the jetty up to their hut. Cicadas in the warm trees, songbirds to either side, the boat on its mooring and gulls out over the water."
+script = ExtResource("4_zone")
+shape = 1
+extents = Vector3(42.0, 28.0, 54.0)
+blend = 16.0
+ducks = {"OpenSwell": 0.3, "Wind": 0.45, "Gulls": 0.4, "DistantGulls": 0.5}
+
+[node name="Cicadas" type="AudioStreamPlayer" parent="TwinsBay"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/cicadas.ogg"
+max_db = -14.0
+
+[node name="BeachTree" type="Marker3D" parent="TwinsBay"]
+position = Vector3(10, 0, -14)
+
+[node name="BrookTree" type="Marker3D" parent="TwinsBay"]
+position = Vector3(8, 1, 4)
+
+[node name="HutTree" type="Marker3D" parent="TwinsBay"]
+position = Vector3(12, 12, 22)
+
+[node name="SouthTree" type="Marker3D" parent="TwinsBay"]
+position = Vector3(16, 1, -26)
+
+[node name="Songbirds" type="Node" parent="TwinsBay" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/songbird_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/songbird_2.ogg", "res://assets/third_party/elevenlabs/warm_shore/songbird_3.ogg"])
+anchors = [NodePath("../BeachTree"), NodePath("../BrookTree"), NodePath("../HutTree"), NodePath("../SouthTree")]
+audible_range = 45.0
+min_gap = 5.0
+max_gap = 14.0
+volume_db = -12.0
+pitch_spread = 0.06
+scatter = 3.0
+lift = 0.0
+zone = NodePath("..")
+
+[node name="Jetty" type="Marker3D" parent="TwinsBay"]
+position = Vector3(-8, -7.6, -16.5)
+
+[node name="BoatAtJetty" type="Node" parent="TwinsBay" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/mooring_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/mooring_2.ogg", "res://assets/third_party/elevenlabs/warm_shore/mooring_3.ogg"])
+anchors = [NodePath("../Jetty")]
+audible_range = 26.0
+min_gap = 7.0
+max_gap = 18.0
+volume_db = -14.0
+pitch_spread = 0.06
+scatter = 0.0
+lift = 0.0
+zone = NodePath("..")
+
+[node name="OverTheBay" type="Marker3D" parent="TwinsBay"]
+position = Vector3(-26, 2, -4)
+
+[node name="OffThePoint" type="Marker3D" parent="TwinsBay"]
+position = Vector3(-36, 4, -26)
+
+[node name="SoftGulls" type="Node" parent="TwinsBay" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/gulls_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/gulls_2.ogg"])
+anchors = [NodePath("../OverTheBay"), NodePath("../OffThePoint")]
+audible_range = 90.0
+min_gap = 14.0
+max_gap = 34.0
+volume_db = -14.0
+pitch_spread = 0.08
+scatter = 10.0
+lift = 0.0
+zone = NodePath("..")
+
+[node name="Harbour" type="Node3D" parent="." groups=["ambience_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 4, 10)
+editor_description = "The village quay: boats shifting on their ropes, and gulls over the roofs."
+script = ExtResource("4_zone")
+shape = 1
+extents = Vector3(30.0, 16.0, 26.0)
+blend = 10.0
+ducks = {"JettyWaves": 0.6}
+
+[node name="JettyHead" type="Marker3D" parent="Harbour"]
+position = Vector3(1.8, -3.6, -7)
+
+[node name="JettySide" type="Marker3D" parent="Harbour"]
+position = Vector3(-1, -3.6, 1)
+
+[node name="QuayWall" type="Marker3D" parent="Harbour"]
+position = Vector3(-12, -3.6, -8)
+
+[node name="BoatsAtQuay" type="Node" parent="Harbour" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/mooring_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/mooring_2.ogg", "res://assets/third_party/elevenlabs/warm_shore/mooring_3.ogg"])
+anchors = [NodePath("../JettyHead"), NodePath("../JettySide"), NodePath("../QuayWall")]
+audible_range = 30.0
+min_gap = 5.0
+max_gap = 13.0
+volume_db = -13.0
+pitch_spread = 0.08
+scatter = 1.0
+lift = 0.0
+zone = NodePath("..")
+
+[node name="OverTheRoofs" type="Marker3D" parent="Harbour"]
+position = Vector3(10, 12, 16)
+
+[node name="OverTheWater" type="Marker3D" parent="Harbour"]
+position = Vector3(-8, 8, -26)
+
+[node name="HarbourGulls" type="Node" parent="Harbour" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/gulls_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/gulls_2.ogg"])
+anchors = [NodePath("../OverTheRoofs"), NodePath("../OverTheWater")]
+audible_range = 70.0
+min_gap = 12.0
+max_gap = 30.0
+volume_db = -14.0
+pitch_spread = 0.08
+scatter = 8.0
+lift = 0.0
+zone = NodePath("..")
+
+[node name="GullsRest" type="Node3D" parent="." groups=["ambience_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 4, -50)
+editor_description = "Gull's Rest: a whole colony chattering, and the breeze in the grass."
+script = ExtResource("4_zone")
+shape = 1
+extents = Vector3(30.0, 20.0, 30.0)
+blend = 12.0
+ducks = {"OpenSwell": 0.7}
+
+[node name="Waves" type="AudioStreamPlayer" parent="GullsRest"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/lagoon.ogg"
+max_db = -6.0
+
+[node name="Breeze" type="AudioStreamPlayer" parent="GullsRest"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/grass.ogg"
+max_db = -10.0
+follows_wind = true
+wind_floor = 0.6
+
+[node name="Nests" type="Marker3D" parent="GullsRest"]
+position = Vector3(0, 2, -6)
+
+[node name="Ledge" type="Marker3D" parent="GullsRest"]
+position = Vector3(-10, 4, 0)
+
+[node name="Landing" type="Marker3D" parent="GullsRest"]
+position = Vector3(8, 3, 6)
+
+[node name="Colony" type="Node" parent="GullsRest" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/colony.ogg", "res://assets/third_party/elevenlabs/warm_shore/gulls_2.ogg"])
+anchors = [NodePath("../Nests"), NodePath("../Ledge"), NodePath("../Landing")]
+audible_range = 50.0
+min_gap = 6.0
+max_gap = 16.0
+volume_db = -14.0
+pitch_spread = 0.1
+scatter = 4.0
+lift = 0.0
+zone = NodePath("..")
+
+[node name="Meadow" type="Node3D" parent="." groups=["ambience_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 28, 42)
+editor_description = "The mill and its fields: a skylark climbing overhead and wind in the long grass."
+script = ExtResource("4_zone")
+shape = 1
+extents = Vector3(28.0, 12.0, 20.0)
+blend = 6.0
+ducks = {"CottageLife": 0.6}
+
+[node name="LongGrass" type="AudioStreamPlayer" parent="Meadow"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/grass.ogg"
+max_db = -14.0
+follows_wind = true
+wind_floor = 0.5
+
+[node name="OverTheField" type="Marker3D" parent="Meadow"]
+position = Vector3(-4, 18, 2)
+
+[node name="OverTheMill" type="Marker3D" parent="Meadow"]
+position = Vector3(10, 14, -8)
+
+[node name="Skylark" type="Node" parent="Meadow" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/skylark_1.ogg", "res://assets/third_party/elevenlabs/warm_shore/skylark_2.ogg"])
+anchors = [NodePath("../OverTheField"), NodePath("../OverTheMill")]
+audible_range = 70.0
+min_gap = 12.0
+max_gap = 30.0
+volume_db = -12.0
+pitch_spread = 0.05
+scatter = 6.0
+lift = 0.0
+zone = NodePath("..")
+
+[node name="Heights" type="Node3D" parent="." groups=["ambience_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 42, 64)
+editor_description = "The top of the island: mostly breeze, with the sea a long way down."
+script = ExtResource("4_zone")
+shape = 1
+extents = Vector3(32.0, 10.0, 26.0)
+blend = 8.0
+ducks = {"CottageLife": 0.3}
+
+[node name="HighBreeze" type="AudioStreamPlayer" parent="Heights"]
+script = ExtResource("5_zoneloop")
+recording = "res://assets/third_party/elevenlabs/warm_shore/grass.ogg"
+max_db = -8.0
+follows_wind = true
+wind_floor = 0.5
+
+[node name="BelowTheLookout" type="Marker3D" parent="Heights"]
+position = Vector3(-30, -12, -40)
+
+[node name="FarGulls" type="Node" parent="Heights" node_paths=PackedStringArray("anchors", "zone")]
+script = ExtResource("6_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/warm_shore/gulls_2.ogg"])
+anchors = [NodePath("../BelowTheLookout")]
+audible_range = 90.0
+min_gap = 20.0
+max_gap = 45.0
+volume_db = -18.0
+pitch_spread = 0.08
+scatter = 10.0
+lift = 0.0
+zone = NodePath("..")
