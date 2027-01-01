@@ -204,6 +204,7 @@ var _since_dodge: float = INF
 var _cut_wanted: bool = false
 # A story fight can use the normal knife targets but retry in place on defeat.
 var _retry_duel: Callable
+var chainkeeper: Chainkeeper
 ## Seconds left of showing the knife for something other than a fight: a cut
 ## at the chopping board (see [method show_knife]).
 var _knife_shown_left: float = 0.0
@@ -391,6 +392,8 @@ func knife_damage() -> float:
 ## too soon after the last time, while the player can't act, or while they carry
 ## something in that hand (a candle).
 func raise_pan() -> bool:
+	if is_instance_valid(chainkeeper) and chainkeeper.holding_player():
+		return false
 	if not _player.controls_enabled or not has_pan() or _player.toolbar.is_carrying():
 		return false
 	_fit_parry_to_pan()
@@ -581,6 +584,8 @@ func foe() -> StringName:
 		return _hurt_by
 	if is_instance_valid(woodland_opponent):
 		return &"stumpback"
+	if is_instance_valid(chainkeeper):
+		return &"chainkeeper"
 	if _retry_duel.is_valid():
 		return &"hollow"
 	for node: Node in get_tree().get_nodes_in_group(Crab.GROUP):
@@ -646,9 +651,16 @@ func stand_up() -> void:
 	defeated.emit()
 
 
-# Whether the player can use the knife now: they're free to act and carry a
-# tool.
+## The hook traps the knife arm without causing a damaging hit.
+func snagged() -> void:
+	combo.reset()
+	_landing = null
+	_cut_wanted = false
+
+
 func _can_cut() -> bool:
+	if is_instance_valid(chainkeeper) and chainkeeper.holding_player():
+		return false
 	return _player.controls_enabled and not _player.is_dodging() and not _flying \
 			and is_knife_out()
 
@@ -723,6 +735,21 @@ func _land(cut: KnifeCut) -> void:
 	var hit: bool = false
 	var reached: bool = false
 	var turned: Crab = null
+	if is_instance_valid(chainkeeper):
+		var keeper: Chainkeeper = chainkeeper
+		reached = _player.controls_enabled and absf(_player.global_position.y
+				- keeper.global_position.y) < 1.25 and in_reach(_player.global_position,
+				_player.facing, keeper.global_position, cut.reach + 0.5, cut.arc_degrees)
+		var exposed: bool = keeper.takes_full_damage()
+		if reached:
+			keeper.cut(cut.damage)
+			hit = exposed or keeper.life == 0
+		if hit:
+			strike_landed.emit(keeper, keeper.life == 0, cut)
+		elif reached:
+			glanced.emit(keeper)
+		struck.emit(hit)
+		return
 	if is_instance_valid(woodland_opponent):
 		reached = _player.controls_enabled and absf(_player.global_position.y
 				- woodland_opponent.global_position.y) < 1.25 and in_reach(_player.global_position,
