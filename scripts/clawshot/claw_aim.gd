@@ -44,6 +44,12 @@ var why: Why = Why.NONE
 
 func find(eye: Transform3D) -> HookCatch:
 	var caught: HookCatch = _best(eye)
+	# A pot is small, and the help would slide you off it to the rock behind.
+	if caught.kind in [HookCatch.Kind.MISS, HookCatch.Kind.HANG, HookCatch.Kind.LAND]:
+		var ahead: Dictionary = _sight(eye, 0.0, 0.0)
+		if not ahead.is_empty() and ahead["collider"] is Breakable:
+			why = Why.NONE
+			return _miss(eye, ahead)
 	why = _why_not(eye, caught) if caught.kind == HookCatch.Kind.MISS else Why.NONE
 	return caught
 

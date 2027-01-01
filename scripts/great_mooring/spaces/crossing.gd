@@ -165,7 +165,9 @@ func build() -> void:
 		keeper = KEEPER.instantiate() as Chainkeeper
 		keeper.position = KEEPS
 		keeper.add_to_group(CameraRig.LOOKED_PAST)
-		keeper.beaten.connect(func(_quality: float) -> void: mark(BEATEN))
+		keeper.beaten.connect(func(_quality: float) -> void:
+			mark(BEATEN)
+			(player.get_node(^"Duellist") as Duellist).hearts.refill())
 		add_child(keeper)
 	_roof_light(Vector3(33, 16.2, 86.5), Vector3(33.6, -2.4, 90.2), 0.36)
 	var sky: ShaderMaterial = ShaderMaterial.new()

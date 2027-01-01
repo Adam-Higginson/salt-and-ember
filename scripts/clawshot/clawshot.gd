@@ -186,6 +186,21 @@ func _fire_second(caught: HookCatch) -> bool:
 	return super._fire_second(caught)
 
 
+# A pot, a barrel or a crate gives way to it, where stone would ring (#1209).
+func _clang() -> void:
+	var from: Vector3 = _hand()
+	var tip: Vector3 = _guns[_firing].tip
+	var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			from, tip + from.direction_to(tip) * 0.2, HookAim.SOLID, [player.get_rid()])
+	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(look)
+	if not hit.is_empty() and hit["collider"] is Breakable:
+		var prop: Breakable = hit["collider"]
+		if prop.smash(from):
+			player.camera_rig.shake(Breakable.JOLT)
+			return
+	super._clang()
+
+
 # What the claw would do there, or why it wouldn't.
 func _prompt() -> String:
 	if aim == null or state == State.FISHING or state == State.HANGING and not is_aiming():

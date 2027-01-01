@@ -1,5 +1,6 @@
 extends Node3D
 ## Optional skirmishes. Spawn on the approach, retire on leaving the area.
+## Each group gives one heart back: there is nowhere to cook down here.
 ## The flags belong only to the expedition, including in a preview.
 
 signal recorded
@@ -169,6 +170,9 @@ func _nearest(group: FoePack) -> float:
 
 func _cleared(key: String) -> void:
 	flags[key] = true
+	var fighter: Duellist = hero.get_node_or_null(^"Duellist") as Duellist
+	if fighter != null:
+		fighter.hearts.heal(Hearts.HALVES_PER_HEART)
 	_roused.erase(key)
 	var pack: FoePack = _packs[key]
 	_packs.erase(key)

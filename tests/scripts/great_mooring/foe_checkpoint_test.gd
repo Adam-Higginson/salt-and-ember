@@ -25,10 +25,14 @@ func test_partial_pack_resets_and_a_full_clear_survives_practice() -> void:
 	partial.free()
 	pack = trial._encounters._packs["shells"]
 	assert_int(pack.remaining).is_equal(count)
+	# There is no kitchen down here, so the whole group is worth one heart.
+	var hearts: Hearts = (player.get_node(^"Duellist") as Duellist).hearts
+	hearts.restore(1)
 	for foe: Node in pack.get_children():
 		if foe is MooringFoe:
 			(foe as MooringFoe).retire()
 	assert_bool(trial.done("shells")).is_true()
+	assert_int(hearts.halves).is_equal(1 + Hearts.HALVES_PER_HEART)
 	var practice: Expedition = Expedition.new()
 	practice.preview = "wickwings"
 	practice.checkpoint_path = path

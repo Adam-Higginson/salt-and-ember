@@ -468,3 +468,25 @@ func test_it_says_why_nothing_would_catch() -> void:
 	assert_int(_why_not_at(here + Vector3(13, 6, 0))).is_equal(ClawAim.Why.TOO_FAR)
 	await _block_of("stone", here + Vector3(0, 3, 9), Vector3(12, 12, 1))
 	assert_int(_why_not_at(here + Vector3(0, 4, 9))).is_equal(ClawAim.Why.SKIDS)
+
+
+# The rock behind a pot would hold the claw, but the pot is what you're looking at.
+func test_a_claw_fired_at_a_pot_breaks_it_and_comes_back() -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	await _wall_at(here + Vector3(0, 10, -9))
+	var pot: Breakable = (load("res://scenes/props/breakables/pot_blue_wave.tscn") as PackedScene)\
+			.instantiate() as Breakable
+	_beach.add_child(pot)
+	pot.global_position = here + Vector3(0, 1.0, -7)
+	await physics_ticks(_runner, 2)
+	var from: Vector3 = here + Vector3(0, 1.3, 0)
+	var eye: Transform3D = Transform3D(Basis(), from).looking_at(pot.global_position + Vector3.UP * 0.2)
+	var aimed: HookCatch = ClawAim.new(_player).find(eye)
+	assert_int(aimed.kind).is_equal(HookCatch.Kind.MISS)
+	assert_bool(_claw.fire_at(aimed)).is_true()
+	await _until(func() -> bool: return pot.is_broken)
+	assert_bool(pot.is_broken).is_true()
+	assert_bool(_claw.is_pulling_something()).is_false()
+	await _until(func() -> bool: return _claw.can_fire())
+	assert_bool(_claw.can_fire()).is_true()

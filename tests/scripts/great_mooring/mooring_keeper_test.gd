@@ -43,9 +43,11 @@ func test_there_is_no_chest_until_he_is_beaten_and_losing_to_him_starts_again() 
 	# He comes again, and this time he falls.
 	if not await until(func() -> bool: return keeper.active, "the Chainkeeper coming again"):
 		return
+	fighter.hearts.restore(1)
 	while keeper.life > 0:
 		keeper.cut(Chainkeeper.HEALTH * 5)
 	assert_bool(trial.done(Crossing.BEATEN)).is_true()
+	assert_bool(fighter.hearts.is_full()).is_true()
 	assert_bool(crossing.chest.visible).is_false()
 	if not await until(func() -> bool: return crossing.chest.visible, "the chest"):
 		return
