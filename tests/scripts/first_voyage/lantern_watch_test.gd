@@ -262,6 +262,30 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	await physics_ticks(runner, 4)
 	assert_bool(run.wood.active()).is_false()
 	assert_bool(run.player.controls_enabled).is_true()
+	# Win on returning. Skipping the recovery must still leave the net for
+	# the player to take, and skipping the goodbye must release both twins.
+	run._place(run.wood.centre + Vector3(2.8, .4, 1.6))
+	await physics_ticks(runner, 24)
+	assert_bool(run.wood.active()).is_true()
+	run.wood.enemy.felled.emit()
+	run._wood_frame(2.0)
+	run._wood_frame(.05)
+	assert_object(run._after).is_not_null()
+	run._input(back)
+	assert_bool(run.lunch.net_available).is_true()
+	assert_bool(run.lunch.net_taken).is_false()
+	run._place(run.lunch.net + Vector3.LEFT * .5 + Vector3.UP * .1)
+	run.lunch.use()
+	await physics_ticks(runner, 20)
+	assert_bool(run.lunch.net_taken).is_true()
+	assert_object(run._after).is_not_null()
+	run._input(back)
+	assert_bool(run.player.controls_enabled).is_true()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.lunch.net_taken).is_true()
+	await physics_ticks(runner, 5)
+	assert_object(run._after).is_null()
+	run._place(run.lunch.pot + Vector3.LEFT)
 	run._downhill = false
 
 	# The outing lends Clem to the twins, even when the village wouldn't

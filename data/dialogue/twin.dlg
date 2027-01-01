@@ -253,6 +253,57 @@ twin: It's quiet.
 twin: What on earth is that?
 -> END
 
+~ wood_hurt
+- Are you alright? -> wood_shoulder
+- That looked like it hurt. -> wood_shoulder
+
+~ wood_shoulder
+twin: I’m all right. I think.
+-> END
+
+~ wood_help
+twin: Where did you learn to do that?
+- I didn’t. -> END
+- I was aiming for its head. -> END
+
+~ wood_bark
+twin: Hang on… Look at this.
+twin: That was fog-touched.
+- Here? -> wood_quiet
+- But the beacon’s still burning. -> wood_quiet
+
+~ wood_quiet
+twin: I know.
+-> END
+
+~ wood_nell
+twin: We should tell Nell.
+-> END
+
+~ wood_herring
+twin: There it is! Still in one piece, too.
+twin: Remember that crab? There were hundreds of little silver fish by the jetty this morning.
+-> END
+
+~ wood_hoop
+twin: There it is! Still in one piece, too.
+twin: We could catch something for lunch with this.
+-> END
+
+~ wood_memory
+twin: I can get those ropes sorted while you’re looking for the other bits.
+- I’ll have a look around. -> END
+- Wait. Isn’t that Gran’s stone? -> END
+- I’ll come with you. -> END
+
+~ wood_back
+twin: I’m heading back to the boat. You know where I’ll be.
+-> END
+
+~ wood_thanks
+twin: And… thanks.
+-> END
+
 ~ standing_up
 twin: Where did you learn to do that?
 - I didn't. -> fog_touched

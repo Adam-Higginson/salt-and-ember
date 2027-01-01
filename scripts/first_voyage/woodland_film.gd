@@ -236,6 +236,12 @@ func _watch_from_edge() -> void:
 	_twin.reset_physics_interpolation()
 
 
+# Share the original impact and dissolve, then cut to the woodland doubles.
+func afterwards(delta: float) -> bool:
+	super(minf(delta, 1.995 - time))
+	return time >= 1.99
+
+
 func clear() -> void:
 	_hero_face.release()
 	_twin_face.release()

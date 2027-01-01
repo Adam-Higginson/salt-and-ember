@@ -1463,6 +1463,8 @@ func _load_checkpoint() -> bool:
 	_awakened = saved.get("awakened", false)
 	wood.set_revealed(_awakened or wood.defeated)
 	_remembered = saved.get("remembered", false)
+	if _trip == Trip.HOME and not _walker.is_walking:
+		_send_home()
 	if _downhill and _trip == Trip.PIER and not hull.is_discovered() and _walker.is_walking:
 		_lead_leg(_leg)
 	stage = saved.get("stage", Stage.CHART)

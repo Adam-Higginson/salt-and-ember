@@ -216,12 +216,12 @@ def gesture(o, body, spec, t, clem, other, solve):
     return pose,err
 
 
-def bake(actor, directory, roles):
+def bake(actor, directory, roles, stage=stage, gesture=gesture, marks=None):
     import bpy
     import opening_clips as o
     def save(name,spec,scene,length,folder):
-        scene.frame_set(680)
-        for frame,mark in [(26,"Tug"),(135,"Rail"),(300,"Bay"),(480,"Squint"),(645,"Reply"),(676,"Nudge"),(795,"Stairs")]:
+        scene.frame_set(680 if marks is None else 105)
+        for frame,mark in marks or [(26,"Tug"),(135,"Rail"),(300,"Bay"),(480,"Squint"),(645,"Reply"),(676,"Nudge"),(795,"Stairs")]:
             scene.timeline_markers.new(mark, frame=frame)
         bpy.context.preferences.filepaths.save_version = 0
         bpy.ops.wm.save_as_mainfile(filepath=str(directory/(name+".blend")),compress=True)
