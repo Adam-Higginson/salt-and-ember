@@ -4,7 +4,9 @@ extends Node3D
 ## docs/imperial-watch/design.md gives them, and nothing to look at. [method install] puts it on the
 ## home island only if the real house isn't there.
 
-const AT: Vector3 = Vector3(4.0, 11.2, 22.0)
+## Where docs/imperial-watch/site.md puts it, and its turn in degrees.
+const AT: Vector3 = Vector3(0.7, 11.35, 24.6)
+const TURN: float = 14.0
 const MATTRESS: float = 0.55
 ## Each mark: where it is in the house, and which way it faces in degrees.
 const MARKS: Dictionary[String, Array] = {
@@ -32,7 +34,8 @@ const WAYS: Dictionary[String, Array] = {
 	"DeckFront": [Vector3(0.4, 0, -2.4), ["Deck"]], "Door": [Vector3(3.2, 0, 2.0), ["Middle"]],
 	"Step": [Vector3(4.4, -0.4, 1.8), ["Door"]], "Terrace": [Vector3(6.0, -1.0, 1.2), ["Step"]],
 	"Spur1": [Vector3(8.6, -1.3, 1.4), ["Terrace"]], "Spur2": [Vector3(11.0, -1.2, 1.4), ["Spur1"]],
-	"Spur3": [Vector3(13.4, -1.4, 1.3), ["Spur2"]],
+	"Spur3": [Vector3(13.6, -1.4, 1.9), ["Spur2"]],
+	"Spur4": [Vector3(16.5, -1.6, 3.5), ["Spur3"]],
 }
 
 
@@ -50,6 +53,7 @@ static func install(tree: SceneTree) -> void:
 		house.name = "WatchHouse"
 		world.get_node(^"Island").add_child(house)
 		house.global_position = AT
+		house.rotation_degrees.y = TURN
 	tree.node_added.connect(stand, CONNECT_REFERENCE_COUNTED)
 	tree.set_meta(&"watch_house_stand_in", stand)
 

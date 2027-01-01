@@ -243,9 +243,10 @@ func is_down() -> bool:
 	return _down_at != &""
 
 
-## Whether they're in a seat, or getting into it.
+## Whether they're in a seat, or getting into it. Without a clip for sitting down they're simply in it.
 func is_seated() -> bool:
-	return _down_at in SEATED
+	return _down_at in SEATED \
+			or (idle_animation in SEATED and not _walking and not _directed)
 
 
 ## Has them down at it already, with no getting down: for somebody put there unseen.
@@ -362,11 +363,12 @@ func _gets_down_or_up() -> bool:
 	if _mood == Mood.WALK:
 		_down_at = &""
 		return false
-	var stays: bool = _mood == Mood.IDLE or (is_seated() and idle_animation in SEATED)
+	var was_seated: bool = _down_at in SEATED
+	var stays: bool = _mood == Mood.IDLE or (was_seated and idle_animation in SEATED)
 	var job: StringName = idle_animation if stays else &""
 	if job == _down_at:
 		return false
-	if is_seated() and job in SEATED:
+	if was_seated and job in SEATED:
 		# From one thing to another in the same seat: nobody stands up to do that.
 		_down_at = job
 		return false

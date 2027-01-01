@@ -100,6 +100,7 @@ func test_a_late_relief_is_waited_for_and_then_takes_over() -> void:
 	_run.days.clock.wait_until(19 * 60 + 50)
 	await physics_ticks_here(30)
 	assert_str(String(relief.holder)).is_equal("Bram")
+	village.put_at(&"Bram", _mark("Post"))
 	village.put_at(&"Wilf", _mark("Handover"))
 	assert_bool(await _until_held_by(&"Wilf")).is_true()
 	village.give_back(&"Sarr", self)
@@ -190,8 +191,7 @@ func test_nobody_asleep_is_woken_to_talk() -> void:
 func _until_held_by(who: StringName) -> bool:
 	var relief: WatchRelief = _run.days.watch.relief
 	return await _until(func() -> bool:
-		if relief.is_handing_over():
-			relief.exchange.stop()
+		relief.exchange.stop()
 		return relief.holder == who, 1200)
 
 

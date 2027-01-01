@@ -118,6 +118,7 @@ func begin_again() -> void:
 	exchange.stop()
 	part = Part.KEEPING
 	_relief = &""
+	_left = 0.0
 	_told = false
 	_said_late = false
 	holder = on_duty()
@@ -170,6 +171,8 @@ func _keep() -> void:
 		_told = false
 		part = Part.CALLED
 		_village.stand_at(holder, _post)
+		# The round of a watch isn't theirs until the watch is.
+		_village.stand_at(next, null)
 	elif not _said_late and minutes_late() >= LATE and _is_free(holder):
 		_said_late = true
 		exchange.begin(FILE, &"late", [_body(holder)], _clock.total)

@@ -80,6 +80,7 @@ func _gesture(who: Crewmate) -> void:
 	var animator: CrewAnimator = who.get_node_or_null(^"Animator") as CrewAnimator
 	var routine: Islander = who.get_node_or_null(^"Routine") as Islander
 	if animator == null or animator.talk_animations.is_empty() or animator.is_down() \
+			or animator.is_seated() \
 			or animator.is_directed() or (routine != null and routine.is_carrying()):
 		return
 	_turns += 1

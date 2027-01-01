@@ -207,6 +207,9 @@ func _is_free(who: StringName) -> bool:
 		return false
 	var body: Crewmate = _body(who)
 	var routine: Islander = body.get_node(^"Routine") as Islander
+	# Somebody who has just come to their stool sits down first.
+	if _village.doing(who).clip in CrewAnimator.SEATED and not routine.animator.is_seated():
+		return false
 	return not body.directed and not body.asleep and not routine.is_busy() and not routine.is_abed() \
 			and not routine.animator.is_directed() and not body.head.is_busy() \
 			and not Onlooker.is_busy_reacting(body) and not _is_talked_to(body)

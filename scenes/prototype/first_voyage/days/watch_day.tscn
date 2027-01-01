@@ -30,14 +30,14 @@ house = "Island/WatchHouse"
 
 [node name="Breakfast" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "06:00"
+from = "05:30"
 what = "has breakfast"
 clip = &"Sitting_Eat"
 mark = "Table1"
 
 [node name="Letters" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "06:30"
+from = "05:50"
 what = "reads the Admiralty letters again"
 clip = &"Read_Letter"
 mark = "Table1"
@@ -45,22 +45,54 @@ mark = "Table1"
 [node name="GreatChain" type="Marker3D" parent="Sarr"]
 transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -6.7, 40.0, 66.0)
 script = ExtResource("7_block")
-from = "07:00"
+from = "06:05"
 what = "goes up to look at the great chain"
 clip = &"Check_Compass"
 
 [node name="Entries" type="Marker3D" parent="Sarr"]
 transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 13.35, 1.62, 14.1)
 script = ExtResource("7_block")
-from = "08:25"
+from = "07:35"
 what = "takes the harbour entries to Nell at the inn"
 work = true
 
-[node name="Doorstep" type="Marker3D" parent="Sarr"]
+[node name="Window" type="Marker3D" parent="Sarr/Entries"]
+transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, 2.800, 0, 0.050)
+script = ExtResource("8_stop")
+seconds = Vector2(14, 22)
+
+[node name="Hearth" type="Marker3D" parent="Sarr/Entries"]
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 5.050, 0, -1.200)
+script = ExtResource("8_stop")
+animation = &"Warm_Hands"
+seconds = Vector2(14, 20)
+
+[node name="Bar" type="Marker3D" parent="Sarr/Entries"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.000, 0, 0.000)
+script = ExtResource("8_stop")
+seconds = Vector2(20, 30)
+
+[node name="Home" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "10:50"
+from = "10:35"
 what = "comes home, and looks the house over"
 mark = "Garden"
+
+[node name="Washing" type="Marker3D" parent="Sarr/Home"]
+script = ExtResource("8_stop")
+mark = "Washing"
+seconds = Vector2(10, 16)
+
+[node name="Garden" type="Marker3D" parent="Sarr/Home"]
+script = ExtResource("8_stop")
+mark = "Garden"
+seconds = Vector2(12, 18)
+
+[node name="Doorstep" type="Marker3D" parent="Sarr/Home"]
+script = ExtResource("8_stop")
+mark = "Doorstep"
+animation = &"Check_Compass"
+seconds = Vector2(8, 12)
 
 [node name="Watch" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
@@ -125,11 +157,12 @@ mark = "Table1"
 script = ExtResource("7_block")
 from = "20:45"
 what = "writes the day up"
-mark = "DeskStand"
+clip = &"Write"
+mark = "Desk"
 
 [node name="Bed" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "22:00"
+from = "21:40"
 what = "goes to bed"
 clip = &"Sleep"
 mark = "BunkSarr"
@@ -211,8 +244,20 @@ clip = &"Mend_Net_Seated"
 [node name="Stores" type="Marker3D" parent="Bram"]
 script = ExtResource("7_block")
 from = "15:10"
-what = "brings the stores home"
+what = "brings the stores home and starts the supper"
 mark = "Shelf"
+
+[node name="Shelf" type="Marker3D" parent="Bram/Stores"]
+script = ExtResource("8_stop")
+mark = "Shelf"
+animation = &"Carry_Crate"
+seconds = Vector2(8, 12)
+
+[node name="Pot" type="Marker3D" parent="Bram/Stores"]
+script = ExtResource("8_stop")
+mark = "Stove"
+animation = &"Stir_Pot"
+seconds = Vector2(12, 18)
 
 [node name="Lesson" type="Marker3D" parent="Bram"]
 script = ExtResource("7_block")
@@ -282,7 +327,7 @@ mark = "Table3"
 [node name="Bread" type="Marker3D" parent="Wilf"]
 transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -23.6, 25.18, 54.0)
 script = ExtResource("7_block")
-from = "13:25"
+from = "13:20"
 what = "goes up to the field, where Tess has kept some bread back"
 
 [node name="Bells" type="Marker3D" parent="Wilf"]
@@ -366,6 +411,7 @@ script = ExtResource("8_stop")
 mark = "Desk"
 animation = &"Write"
 seconds = Vector2(20, 30)
+when = &"watch_hour < 5"
 
 [node name="NetStool" parent="." instance=ExtResource("9_stool")]
 transform = Transform3D(0.6306, 0, -0.7761, 0, 1, 0, 0.7761, 0, 0.6306, 38.0, 1.6, 16.3)
@@ -379,7 +425,7 @@ script = ExtResource("5_meeting")
 one = &"Sarr"
 other = &"Nell"
 from = "09:00"
-until = "10:50"
+until = "10:35"
 near = 3.2
 moments = Array[StringName]([&"entries", &"entries_mended"])
 seconds = 9.0
