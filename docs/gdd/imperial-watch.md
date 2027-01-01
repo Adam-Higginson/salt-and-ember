@@ -59,12 +59,15 @@ Each of them has something they share with somebody, which happens whether or no
 Tom over the nets, Wilf with Tess and with Ivo, and Bram teaching Wilf his signals on the terrace. Come close and you overhear it. What
 they say changes with the hour, with who has the watch, with what has happened, and with how often you have spoken.
 
+**One private thing a day.** Each of them will tell you something of their own (`TOLD` in `watch_facts.gd`), but only one a day, so who they
+are comes out over a voyage and not from one long talk. On the last evening, with no clock, it is one each. Nobody is talked to through a wall.
+
 ## When the Returners come
 
 The Watch sees the white arch when the twins do. Whoever has the post stays at it and somebody who is free goes to the signal lamp; if Wilf
 has the watch he sends it himself. His book's page for that pennant reads: *White arch on blue. Report at once. Do not answer.*
 It changes them for good: Sarr writes the ships down and is more careful with Nell, Wilf is thrilled and then unsure why he mustn't wave
-back, and Bram goes quiet. Vale, Orrin and the twins' discovery are untouched.
+back, and Bram goes quiet. The arch is chalked on the slate that hangs on their deck door, and stays there. Vale, Orrin and the twins' discovery are untouched.
 
 On the **last evening** (older voyages and rehearsals, which have no clock) the story's flags say what the three of them are doing instead. It
 comes out the same whether the announcement was watched, skipped or had already happened when the voyage was loaded.
@@ -78,5 +81,5 @@ twins are sent to bed) and goes up again at 05:30. Two people who meet at a door
 
 ## Saving
 
-The clock says where everybody is, so only three things are kept: who holds the post, and the two flags for having seen and reported the
-arch (`home_watch_seen`, `home_watch_sent`). If a voyage is put away between the two, somebody goes to the lamp again when it is loaded.
+The clock says where everybody is, so little is kept: who holds the post, the day each of them last told you something private, and the
+two flags for having seen and reported the arch (`home_watch_seen`, `home_watch_sent`). If a voyage is put away between the two, somebody goes to the lamp again when it is loaded.

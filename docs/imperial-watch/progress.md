@@ -21,7 +21,10 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 | GDD page | done |
 | Editor guide, merging `main` in | done |
 | Art backup | to do |
-| Whole days in play, five reviews, PR | to do |
+| Whole days in play | done once; again after the last changes |
+| Reviews, round 1 (design, feel, art, animation) | all four NOT YET. Talk, hours, slate, light, walls, blankets, bed turn: fixed. Clips: being fixed |
+| Separate bedrooms | Adam asked for a blueprint on 1 January 2027 (Sarr's cabin added on, Bram and Wilf's bunk room walled off); drawn and sent, his answer awaited |
+| Reviews, round 2, then code; PR | to do, once the rooms are settled |
 
 ## Decisions
 - First Voyage is what New game starts, and has the clock. The Returners' speech is only in the campaign (older saves and rehearsals);
