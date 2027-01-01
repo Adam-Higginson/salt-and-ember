@@ -10,6 +10,8 @@ On a new First Voyage, lowering the glass leads to the twins at the rail. The la
 
 ## Time
 
+On the first lantern outing the twins start at 9:15 am. The same clock that drives the village, water and lamps advances during play. Finding repair parts gradually brings on the afternoon, in any order. There is no deadline. The light holds in late afternoon if the player lingers. Once the twins have the lantern, the approach to the village carries them into sunset. Turning back never rewinds the clock. Tying up at the village jetty holds the light at 6:40 pm for the original evening scene. The normal cycle resumes the next morning.
+
 In the Woodland Bay opening rehearsal, the twins start before lunch.
 Clem has begun a sea-glass window. The falls, woods, shoal, wreck and
 reef can be explored in any order. A net serves both the cook and the

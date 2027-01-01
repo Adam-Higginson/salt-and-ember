@@ -44,7 +44,6 @@ var _pulled: bool = false
 var _dock: Landing
 var _dock_time := 0.
 var _homeward: bool = false
-var _return_sky: Environment
 var _at_chart: bool = false
 var _turn_back := Vector3.INF
 var _last_landing := Vector3.INF
@@ -196,8 +195,37 @@ func _gate() -> void:
 	hinge.collision_layer = 0 if _bell else IslandPiece.SOLID_LAYER
 
 
+# Keep a long search in daylight. A fast crew catches up gradually as the
+# boat makes progress. Turning round or loading never rewinds the sun.
+func _opening_step(delta: float) -> float:
+	if morning or _bell or stage < Stage.BEACH:
+		return delta
+	var clock := days.clock
+	var now := clock.now()
+	var limit := 16.25 * 60.0
+	var target := float(_opening_time())
+	if hull.is_discovered():
+		target = 10.0 * 60.0 + 90.0 * (int(_has_part(1)) + int(_has_part(2)) + int(_has_part(4)))
+	if rowing.village_enabled:
+		limit = 17.25 * 60.0
+		target = 17.0 * 60.0
+		if _aboard():
+			var distance := rowing.boat.global_position.distance_to(DayRowing.VILLAGE)
+			var progress := 1.0 - smoothstep(10.0, DayRowing.ISLAND_BERTH.distance_to(DayRowing.VILLAGE), distance)
+			limit = lerpf(limit, float(BELL), progress)
+			target = lerpf(target, float(BELL), progress)
+	elif _aboard() or rowing.at_island():
+		var north := inverse_lerp(DayRowing.WEST.z, DayRowing.ISLAND_BERTH.z, rowing.boat.global_position.z)
+		target = lerpf(14.5 * 60.0, limit, smoothstep(0.0, 1.0, north))
+	var normal := VoyageClock.DAY / (clock.real_minutes_per_day * 60.0)
+	var returning := rowing.village_enabled and _aboard()
+	var pace := clampf((target - now) / (2.0 if returning else 12.0), normal, 6.0)
+	return minf(delta * pace, maxf(0.0, limit - now)) / normal
+
+
 func _afternoon() -> void:
 	super()
+	days.opening_step = _opening_step
 	if stage < Stage.BEACH:
 		days.clock.pause(self)
 
@@ -246,7 +274,7 @@ func _lead_down(delta: float) -> void:
 		_line_work.tend(clem, delta)
 		if not _welcomed_plank and hull.repairs.loose & 1 and here.distance_to(clem.global_position) < 4.0:
 			_welcomed_plank = true
-			notes.tell("Clem: You got it! Still got all your toes?")
+			clem.head.say_now("You got it! Still got all your toes?")
 		return
 	if _stop == 0:
 		_stop = 1
@@ -376,10 +404,14 @@ func _call_back(here: Vector3) -> void:
 	elif not _called_back and gap > 3.5 and here.distance_to(_hill[-1]) < gap:
 		_called_back = true
 		var call_out := "Oi! This way! Follow the stream down to the boat."
-		if player.camera_rig.camera.is_position_in_frustum(clem.global_position + Vector3.UP):
-			clem.head.say_now(call_out)
+		if player.camera_rig.camera.is_position_in_frustum(clem.head.global_position) and clem.head.is_seen():
+			clem.head.say_now(call_out, SpeechBubble.Style.EXCLAIM)
 		else:
-			notes.tell("Clem: " + call_out)
+			# An overhead bubble can't guide someone facing away into the wood.
+			talk.say_aside(&"twin", call_out)
+			await get_tree().create_timer(clem.head.read_seconds(call_out)).timeout
+			if talk.is_aside_up():
+				talk.end_aside()
 
 
 func _physics_process(delta: float) -> void:
@@ -907,15 +939,9 @@ func _look_in() -> void:
 func _crew(aboard: bool) -> void:
 	_hud.rowing = aboard
 	var chase := rowing.get_node(^"Camera") as FollowCamera
-	if aboard and _recovered() and not _bell:
-		if not _return_sky:
-			_return_sky = Landing.sunset(world.get_world_3d())
-		chase.environment = _return_sky
-		world.sea.set_instance_shader_parameter(&"homeward_light", 1.0)
-	elif _return_sky:
+	if not aboard or not _recovered() or _bell:
 		chase.environment = null
 		world.sea.set_instance_shader_parameter(&"homeward_light", 0.0)
-		_return_sky = null
 	if aboard:
 		days.mate.along = true
 		_walker.stop()
@@ -930,10 +956,10 @@ func _first_pull() -> void:
 
 func _at_sea(delta: float) -> void:
 	if rowing.village_enabled and not _bell:
-		var fraction := smoothstep(-48.,35.,rowing.boat.global_position.x)
-		var dusk := roundi(lerpf(17*60.,float(BELL),fraction))
-		if dusk > days.clock.minutes():
-			days.clock.restore({"total": float((days.clock.day()-1)*VoyageClock.DAY + dusk)})
+		# Keep the real sky on the crossing. The close-up grade belongs to
+		# the landing camera, once the sun has reached the village.
+		var warmth := smoothstep(17.0 * 60.0, float(BELL), days.clock.now())
+		world.sea.set_instance_shader_parameter(&"homeward_light", warmth)
 	# Leave the golden lights and their journal entry to the lens outing.
 	_check_recovery(delta)
 
@@ -1123,12 +1149,8 @@ func _inspect() -> void:
 		if kit.ready() and _downhill:
 			_downhill = false
 			_line_work.finish()
-		if index == 0:
-			# The player faces the hull here and Clem can be behind the camera.
-			notes.tell("Clem: She floats!" if kit.ready() else "Clem: That’s a snug fit!")
-		else:
-			clem.head.say_now("I’ll hold her steady. There!" if not kit.ready() else "She floats!")
-			notes.tell("Fitted the %s." % Repairs.LABELS[index])
+		var answer := "That’s a snug fit!" if index == 0 else "I’ll hold her steady. There!"
+		clem.head.say_now("She floats!" if kit.ready() else answer)
 	else:
 		kit.inspect(index)
 		_interest = index
@@ -1245,6 +1267,7 @@ func _start_landing() -> void:
 	_busy = true
 	days.clock.pause(self)
 	days.go_to(BELL)
+	world.sea.set_instance_shader_parameter(&"homeward_light", 1.0)
 	notes.hide()
 	_walker.stop()
 	_detector.clear_busy()
@@ -1253,7 +1276,7 @@ func _start_landing() -> void:
 	rowing.process_mode = Node.PROCESS_MODE_DISABLED
 	_dock = Landing.new()
 	world.add_child(_dock)
-	_dock.setup(rowing.boat, Game.look == PlayerLook.Body.GIRL, _return_sky)
+	_dock.setup(rowing.boat, Game.look == PlayerLook.Body.GIRL)
 	_dock_time = 0.
 
 

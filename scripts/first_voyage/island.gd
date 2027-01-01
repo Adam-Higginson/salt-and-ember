@@ -263,7 +263,7 @@ func _fish_line() -> void:
 	if not hull.is_discovered() or hull.is_repaired() or _aboard() or notes.page.visible:
 		return
 	if _by_boat() and days.mate.is_here():
-		notes.tell("Clem   •   There were two this morning.")
+		clem.head.say_now("There were two this morning.")
 	else:
 		notes.tell("A split in the hull!   %s   Read the journal" % InputGlyphs.name_of(&"journal"))
 
@@ -518,7 +518,12 @@ func _use() -> void:
 
 # What Clem says, or what you think yourself if you've come without them.
 func _clem_says(words: String) -> void:
-	notes.tell(("Clem   •   " if days.mate.is_here() else "") + words, 6.0)
+	if days.mate.along and _aboard():
+		days.mate.bow_speaker.say_now(words)
+	elif days.mate.is_here():
+		clem.head.say_now(words)
+	else:
+		notes.tell(words, 6.0)
 
 
 func _at_lens() -> bool:
@@ -772,8 +777,10 @@ func _use_boat() -> void:
 		if not book.rowed:
 			book.take_oars()
 			notes.badge.flash()
-			notes.tell("Clem   •   I’ll watch the bow. You take us out!" if days.mate.along
-					else "Just me this time. She pulls easily with one aboard.")
+			if days.mate.along:
+				days.mate.bow_speaker.say_now("I’ll watch the bow. You take us out!")
+			else:
+				notes.tell("Just me this time. She pulls easily with one aboard.")
 	elif book.stores.is_empty():
 		var hints: Array[String] = [
 			"Remember that sticky pine above the mill?",
@@ -801,8 +808,8 @@ func _arrive() -> void:
 			_clem_says("Something caught the light up there.")
 	else:
 		player.camera_rig.look_along(Vector3(1,0,-0.12) if rowing.at_west() else Vector3.BACK)
-		if not book.lens_found:
-			notes.tell("Clem   •   Home again.")
+		if not book.lens_found and days.mate.is_here():
+			clem.head.say_now("Home again.")
 		if book.lens_found and not book.homecoming:
 			book.homecoming = true
 			_clem_says("Up past the mill, through the wood gate.%s" % (
