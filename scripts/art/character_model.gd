@@ -678,6 +678,15 @@ func _ready() -> void:
 	dress()
 
 
+## Moves the clip under way on by [param seconds] at once, for a body that has been at rest where
+## nobody could see it ([UnseenPeople]).
+func make_up(seconds: float) -> void:
+	if soaking != null:
+		soaking.catch_up(seconds)
+	if _animator != null and seconds > 0.0 and _animator.is_playing():
+		_animator.advance(seconds)
+
+
 func _process(delta: float) -> void:
 	if not chopping and board_lift > 0.0:
 		board_lift = move_toward(board_lift, 0.0, delta * 0.85)

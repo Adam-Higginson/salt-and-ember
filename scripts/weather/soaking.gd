@@ -99,6 +99,11 @@ func _process(delta: float) -> void:
 	_dip(delta)
 
 
+## Wets or dries them for [param seconds] they were stopped, when nobody could see them.
+func catch_up(seconds: float) -> void:
+	_process(seconds)
+
+
 ## How soaked someone [param now] soaked is [param delta] seconds later, out
 ## in rain [param rain] hard (0 to 1), or [param under_roof], or
 ## [param by_fire]. Rain soaks them only out in it; out of the rain they dry,
