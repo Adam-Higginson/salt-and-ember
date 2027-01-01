@@ -9,6 +9,10 @@ const CLIPS: Array[StringName] = [
 ]
 const TOUCHDOWN: float = 0.15
 const FLARE_RANGE: float = 1.1
+const HEAD: StringName = &"DEF-Head"
+## Something held across its beak, from its head bone.
+const BEAK: Transform3D = Transform3D(Vector3(-0.539, 0.837, 0.1), Vector3(0.773, 0.538, -0.336),
+		Vector3(-0.335, -0.103, -0.937), Vector3(-0.093, 0.094, 0.0))
 
 var _player: AnimationPlayer
 var _feet: Feet
@@ -17,6 +21,7 @@ var _landed: bool = false
 var _was_flying: bool = false
 var _shift: Vector3 = Vector3.ZERO
 var _level: float = 0.0
+var _beak: BoneAttachment3D
 
 
 ## A checkout without the complete rig keeps the procedural gull.
@@ -50,6 +55,16 @@ func dress() -> bool:
 ## Get ready to sit on [param spot], so the first landing doesn't stall a frame.
 func prepare(spot: GullPerch) -> void:
 	_feet.prepare(spot)
+
+
+## Puts [param thing] in its beak, where it goes with the head.
+func carry(thing: Node3D) -> void:
+	if _beak == null:
+		_beak = BoneAttachment3D.new()
+		_beak.bone_name = HEAD
+		(find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(_beak)
+	thing.transform = Transform3D(BEAK.basis.orthonormalized().scaled_local(thing.scale), BEAK.origin)
+	_beak.add_child(thing)
 
 
 ## Learns the clips in the file at [param path], made for this same rig, as well as its own.

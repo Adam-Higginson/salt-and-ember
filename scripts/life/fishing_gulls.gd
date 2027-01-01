@@ -150,7 +150,7 @@ func _nearest_idle(at: Vector3) -> FishingGull:
 
 
 func _on_plunged(at: Vector3, _bird: FishingGull) -> void:
-	WaterSplash.make(self, at, 1.3, true, _plunge.stream == null)
+	WaterSplash.make(self, at, 0.6, true, _plunge.stream == null)
 	var sea: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
 	if sea != null:
 		sea.splash(at, SeaSplashes.Shape.CROWN, Vector2.UP, 0.8, 1.7)

@@ -5,6 +5,7 @@ extends Gull
 
 ## How long one with no [member appetite] of its own takes over what it is given, in seconds.
 const EATS: float = 9.0
+## Where that is on a gull with no head of its own, without the art.
 const IN_BEAK: Vector3 = Vector3(0.0, 0.335, -0.37)
 ## How big the food is drawn there. It grows to [constant Smell.SHOWN] where it lies.
 const CARRIED: float = 1.1
@@ -63,10 +64,12 @@ func hold(food: ItemInstance) -> void:
 	prize = food
 	_carried = 0.0
 	_model = Smell.show_food(prize)
-	# Across its beak.
+	_model.scale = Vector3.ONE * CARRIED
+	if _art != null:
+		_art.carry(_model)
+		return
 	_model.position = IN_BEAK
 	_model.rotation.y = PI * 0.5
-	_model.scale = Vector3.ONE * CARRIED
 	add_child(_model)
 
 
