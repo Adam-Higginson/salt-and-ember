@@ -111,14 +111,16 @@ func _contacts() -> void:
 	fade.fill_from = Vector2(.5, .5)
 	fade.fill_to = Vector2(1, .5)
 	fade.gradient = Gradient.new()
-	fade.gradient.colors = PackedColorArray([Color(.083,.036,.018,.79), Color(.083,.036,.018,0)])
+	fade.gradient.offsets = PackedFloat32Array([0, .42, 1])
+	fade.gradient.colors = PackedColorArray([Color(.06,.025,.01,.92),
+			Color(.075,.035,.018,.58), Color(.083,.036,.018,0)])
 	var paint := StandardMaterial3D.new()
 	paint.albedo_texture = fade
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var patch := PlaneMesh.new()
 	patch.material = paint
-	patch.size = Vector2(.5,.39)
+	patch.size = Vector2(.57,.58)
 	for i: int in 5:
 		var spot := MeshInstance3D.new()
 		spot.mesh = patch
@@ -134,13 +136,17 @@ func _feet(t: float) -> void:
 		var spot := _shade[i]
 		var at := _joint(foot, body) - body.basis.z * .037
 		if i == 4:
-			at = body.position + Vector3.RIGHT * .1
+			at = body.position + Vector3(.056,0,.06)
 			spot.scale = Vector3.ONE * 1.54
 			spot.transparency = smoothstep(2.8,3.38,t)
 		else:
 			spot.transparency = smoothstep(.16,.33,at.y - body.position.y)
 		var here := to_global(at)
-		at.y = GroundSnap.height_or_sea(_ground, here.x, here.z) - global_position.y + .026
+		var surface := GroundSnap.height_or_sea(_ground, here.x, here.z)
+		at.y = surface - global_position.y + (.055 if i == 4 else .032)
+		# Conform to the bank so the front edge cannot sink under the turf.
+		var edge := GroundSnap.height_or_sea(_ground, here.x, here.z + .18)
+		spot.rotation.x = atan2(surface - edge, .18)
 		spot.position = at
 
 
@@ -244,12 +250,12 @@ func _roots(t: float) -> void:
 	_place(ROOTS)
 	_hero.position = Vector3(-.471, -.078, -.019)
 	_hero.rotation.y = -PI / 2
-	_clem.position = Vector3(.536, -.070, .019)
+	_clem.position = Vector3(.536, -.070 - .022 * (1.0 - smoothstep(1.88,2.52,t)), .019)
 	_clem.rotation.y = PI / 2
 	_feet(t)
 	if t < 3.38:
 		var lift := smoothstep(2.76, 4.1, t)
-		_shot(Vector3(-.2,.42,2.14-.08*smoothstep(0,3.5,t)), Vector3(.03,.494+.38*lift,0), 36)
+		_shot(Vector3(-.2,.51,2.14-.08*smoothstep(0,3.5,t)), Vector3(.03,.494+.38*lift,0), 36)
 	elif t < 7.86:
 		var up := smoothstep(3.32,4.16,t)
 		_shot(Vector3(-.11,.93,1.62-.09*up), Vector3(0,.672+.364*up,0), 28)
@@ -276,8 +282,8 @@ func _hoop(t: float) -> void:
 	_net.rotation = Vector3(1.24,.31,-.04)
 	_net.scale = Vector3.ONE * .72
 	var grip := (_joint("RightMiddleProximal") + _joint("LeftMiddleProximal"))*.5
-	var lifted := smoothstep(13.32,13.76,t) - smoothstep(15.1,15.75,t)
-	var rest := Vector3(-.07,.914,.538)
+	var lifted := smoothstep(13.1,13.38,t) - smoothstep(15.14,15.42,t)
+	var rest := Vector3(-.095,.959,.506)
 	_net.position = rest.lerp(grip,lifted) - _net.basis * Vector3(0,0,-1.465)
 	_shot(Vector3(.19,1.37,2.36),Vector3(.08,.847,.27),32-.67*(t-12))
 

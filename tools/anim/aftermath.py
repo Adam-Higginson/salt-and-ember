@@ -22,7 +22,7 @@ MARKS = [(0,"Shoulder"), (75,"Clasp"), (130,"Stand"), (258,"Bark"),
 
 def stage(clem, girl):
     high = .765 if girl else .757
-    y = .145 if clem else .434
+    y = .204 if clem else .434
     say = dict(
         y=[(0,y),(.62,y+.008),(1.8,y),(2.6,y+.018),(2.98,y+.001),
            (3.47,.446 if clem else .599),(4.23,high),(4.53,high-.012),
@@ -59,7 +59,10 @@ def stage(clem, girl):
         if not clem:
             spec[s+'Foot'] = [(0,.132*i,.125,z,i*16,0)]
             continue
-        spec[s+"Foot"] = [(0,.132*i,.125,.35 if i==1 else .235, i*19,0),
+        # At sitting height the ankle and hip are nearly level. Keep the
+        # knee above that line until the weight comes forward over the boot.
+        spec[s+"Knee"] = (.17*i, [(0,.84),(2.64,.72),(3.64,0)], 1)
+        spec[s+"Foot"] = [(0,.132*i,.125,.415 if i==1 else .248, i*19,0),
                           (1.92+.12*i,.062),
                           (2.85,.13*i,.125, .072*i+.047,i*13,0)]
     return spec
@@ -67,26 +70,29 @@ def stage(clem, girl):
 
 def gesture(o, body, spec, t, clem, other, solve):
     pose,err = solve(body,spec,t)
-    def ease_bend(side, chain, limit):
+    def ease_bend(side, chain, limit, minimum=0):
         # Soften the last ten degrees of travel as the weight changes hands.
         a,b,c = [side + n for n in chain]
         upper = pose.at[b][0] - pose.at[a][0]
         lower = pose.at[c][0] - pose.at[b][0]
         bend = math.degrees(upper.angle(lower))
+        if minimum and bend < minimum + 10:
+            u = (minimum + 10 - bend) / 10
+            pose.turn(b, o.turned(upper.cross(lower).normalized(), 10 * (u - math.tanh(u))))
         if bend > limit - 10:
             u = (bend - limit + 10) / 10
             amount = 10 * (u - math.tanh(u))
             pose.turn(b, o.turned(lower.cross(upper).normalized(), amount))
     for side in ("Left","Right"):
-        ease_bend(side, ("LowerLeg","Foot","Toes"), 105)
+        ease_bend(side, ("LowerLeg","Foot","Toes"), 105, 35)
         # During the weight transfer lift the heel, keeping the toe planted.
         toes = pose.at[side+"Toes"][0]
-        if toes.y < .028 and clem and t < 4:
+        if toes.y < .049 and clem and 2.68 < t < 4:
             foot = side+"Foot"
             rot = pose.at[foot][1].copy()
-            target = pose.at[foot][0] + o.Vector((0,.028-toes.y,0))
+            target = pose.at[foot][0] + o.Vector((0,.049-toes.y,0))
             pose.limb(side+"UpperLeg",side+"LowerLeg",foot,target,
-                      o.Vector((.16 if side=="Left" else -.16,0,1)))
+                      o.Vector((.17 if side=="Left" else -.17,o.curve(spec[side+'Knee'][1],t),1)))
             pose.set_turn(foot,rot)
     def k(*points):
         return o.curve(points,t)
@@ -98,12 +104,24 @@ def gesture(o, body, spec, t, clem, other, solve):
                               o.Vector(point),o.Vector(pole),amount)
         goal = o.hand_turn(body,side,o.Vector(fingers),o.Vector(palm))
         pose.set_turn(hand,pose.at[hand][1].slerp(goal,amount))
-        ease_bend(side, ("LowerArm","Hand","MiddleProximal"), 49 if t < 6.4 and side == 'Right' else 73)
+        ease_bend(side, ("LowerArm","Hand","MiddleProximal"), 36 if t < 6.4 and side == 'Right' else 73)
         o.close(body,pose,side,grip,amount,point=.13 if side=="Left" else .08)
+        # Fold the thumb over the index as the fingers take the load.
+        wrap = max(0, grip - .2) * amount
+        if wrap:
+            aim = pose.at[side+"IndexDistal"][0]
+            for joint, child, share in (("Metacarpal","Proximal",.29),("Proximal","Distal",1.15)):
+                bone = side+"Thumb"+joint
+                root = pose.at[bone][0]
+                direction = pose.at[side+"Thumb"+child][0] - root
+                bend = direction.rotation_difference(aim-root)
+                pose.turn(bone, o.turned(bend.axis, math.degrees(bend.angle)*share*wrap))
     if t < 6.4:
         u = k((0,0),(1.12,.08),(2.5,1))
         y = k((0,.47),(1.8,.456),(2.61,.51),(3.23,.557),(3.79,.884),(4.3,1.013),(4.93,.977),(6,.91))
-        z = k((0,.34),(2.66,.365),(3.23,.311 if clem else .363),(3.72,.326 if clem else .382),(4.47,.367),(6,.31))
+        z = k((0,.34),(2.66,.365),(3.23,.35 if clem else .393),(3.72,.342 if clem else .39),(4.47,.367),(5.14,.379),(6,.31))
+        # Match the opposed palms as the forearms steepen below them.
+        y += (-1 if clem else 1)*k((2.46,0),(3.21,.018),(3.64,.012),(4.23,0))
         w = k((0,0 if clem else .57),(.86,0 if clem else 1),(2.42,1),(5.22,1),(6.27,0))
         reach("Right",w,(-.14+.11*u,y,z),(0,k((0,.32),(3.2,.4),(4.26,.59)),1),(1,.18,0),
               k((0,.04),(2.41,.05),(2.61,.84),(5.07,.79),(5.51,.08)),(-.63,-1.35,-.42))
