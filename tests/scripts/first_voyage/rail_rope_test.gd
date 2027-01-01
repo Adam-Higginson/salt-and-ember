@@ -52,3 +52,24 @@ func test_sloping_span_keeps_both_ends_pinned_when_brushed_then_revisited() -> v
 	assert_vector(rope._points[-1]).is_equal_approx(end, Vector3.ONE * 0.001)
 	rope.free()
 	child.free()
+
+
+func test_a_rope_out_of_sight_rests_until_the_player_is_near() -> void:
+	var person := Node3D.new()
+	add_child(person)
+	var rope := RailRope.new()
+	add_child(rope)
+	rope.set_physics_process(false)
+	rope.hang(Vector3.UP, Vector3(1.6, 1, 0), person)
+	var hung: PackedVector3Array = rope._points.duplicate()
+	# Nothing is looking at it here: there's no camera.
+	person.position = Vector3(0, 0, RailRope.NEAR + 2.0)
+	for tick: int in 20:
+		rope._physics_process(1.0 / 60.0)
+	assert_bool(rope._points == hung).is_true()
+	person.position.z = RailRope.NEAR - 1.5
+	for tick: int in 20:
+		rope._physics_process(1.0 / 60.0)
+	assert_bool(rope._points == hung).is_false()
+	rope.free()
+	person.free()
