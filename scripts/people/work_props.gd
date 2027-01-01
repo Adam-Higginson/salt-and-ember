@@ -40,6 +40,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var clip: StringName = _character.current_clip()
+	# Between one clip and the next there is a frame with neither: the body holds still, and so does
+	# what's in its hands.
+	if clip == &"":
+		return
 	var seconds: float = _character.clip_time()
 	for i: int in props.things.size():
 		var prop: WorkProp = props.things[i]
