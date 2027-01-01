@@ -1,0 +1,1410 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/watch_pane.gdshader" id="r0"]
+[ext_resource type="Shader" path="res://shaders/watch_flag.gdshader" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/watch_house/watch_flag.png" id="r2"]
+[ext_resource type="Script" path="res://scripts/terrain/grass_clearing.gd" id="r3"]
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/walls.glb" id="r5"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/roof.glb" id="r6"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/deck.glb" id="r7"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/room.glb" id="r8"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/fittings.glb" id="r9"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/coats.glb" id="r10"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/glass.glb" id="r11"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/garden.glb" id="r12"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/garden_wall.glb" id="r13"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/slabs.glb" id="r14"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/washing.glb" id="r15"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/flag.glb" id="r16"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/butt.glb" id="r17"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/door.glb" id="r18"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/table.glb" id="r19"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/table_things.glb" id="r20"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/stool.glb" id="r21"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/desk.glb" id="r22"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/desk_things.glb" id="r23"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/chair.glb" id="r24"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/chart_bucket.glb" id="r25"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/stove.glb" id="r26"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/kettle.glb" id="r27"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/log_box.glb" id="r28"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/door_rug.glb" id="r29"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/boots.glb" id="r30"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/bunk.glb" id="r31"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/blanket.glb" id="r32"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/blanket_over.glb" id="r33"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/rug.glb" id="r34"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/side_table.glb" id="r35"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/lantern.glb" id="r36"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/red_book.glb" id="r37"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/mug_and_letter.glb" id="r38"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/compass.glb" id="r39"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/bracket.glb" id="r40"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/pinned_map.tscn" id="r41"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/lifebuoy.tscn" id="r42"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_hank.tscn" id="r43"]
+[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="r44"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="r45"]
+[ext_resource type="Shader" path="res://shaders/watch_beam.gdshader" id="r46"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/chimney_smoke.tscn" id="r47"]
+[ext_resource type="Script" path="res://scripts/props/watch_door.gd" id="r48"]
+[ext_resource type="Script" path="res://scripts/people/room_floor.gd" id="r49"]
+[ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="r50"]
+[ext_resource type="AudioStream" path="res://assets/audio/ship/stove_fire.ogg" id="r51"]
+[ext_resource type="Script" path="res://scripts/audio/optional_sound_3d.gd" id="r52"]
+[ext_resource type="Script" path="res://scripts/people/walkways.gd" id="r53"]
+[ext_resource type="Script" path="res://scripts/people/waypoint.gd" id="r54"]
+[ext_resource type="Script" path="res://scripts/props/watch_house.gd" id="r55"]
+
+[sub_resource type="ShaderMaterial" id="pane"]
+resource_local_to_scene = true
+shader = ExtResource("r0")
+
+[sub_resource type="StandardMaterial3D" id="lamp_glass"]
+resource_local_to_scene = true
+albedo_color = Color(1, 0.82, 0.52, 1)
+roughness = 0.35
+emission_enabled = true
+emission = Color(1, 0.62, 0.24, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="ShaderMaterial" id="banner"]
+shader = ExtResource("r1")
+shader_parameter/cloth = ExtResource("r2")
+
+[sub_resource type="StandardMaterial3D" id="grey_brass"]
+albedo_color = Color(0.62, 0.45, 0.22, 1)
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="grey_wood"]
+albedo_color = Color(0.5, 0.35, 0.24, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="drum"]
+top_radius = 0.2
+bottom_radius = 0.2
+height = 0.34
+material = SubResource("grey_brass")
+
+[sub_resource type="CylinderMesh" id="column"]
+top_radius = 0.07
+bottom_radius = 0.16
+height = 1.1
+material = SubResource("grey_brass")
+
+[sub_resource type="CylinderMesh" id="barrel"]
+top_radius = 0.06
+bottom_radius = 0.045
+height = 1.1
+material = SubResource("grey_brass")
+
+[sub_resource type="CylinderMesh" id="leg"]
+top_radius = 0.02
+bottom_radius = 0.03
+height = 1.35
+material = SubResource("grey_wood")
+
+[sub_resource type="BoxMesh" id="seat"]
+size = Vector3(1.5, 0.42, 0.4)
+material = SubResource("grey_wood")
+
+[sub_resource type="CylinderMesh" id="lens"]
+top_radius = 0.15
+bottom_radius = 0.15
+height = 0.01
+
+[sub_resource type="StandardMaterial3D" id="lens_glow"]
+resource_local_to_scene = true
+transparency = 1
+albedo_color = Color(1, 0.9, 0.68, 0.25)
+emission_enabled = true
+emission = Color(1, 0.8, 0.45, 1)
+emission_energy_multiplier = 0.3
+
+[sub_resource type="ShaderMaterial" id="glare_paint"]
+shader = ExtResource("r46")
+shader_parameter/on = 1.0
+
+[sub_resource type="QuadMesh" id="glare"]
+size = Vector2(1.5, 1.5)
+material = SubResource("glare_paint")
+
+[sub_resource type="BoxShape3D" id="box_1_2p12_0p09"]
+size = Vector3(1, 2.12, 0.09)
+
+[sub_resource type="BoxShape3D" id="box_4p7_4p8_0p35"]
+size = Vector3(4.7, 4.8, 0.35)
+
+[sub_resource type="BoxShape3D" id="box_2p5_4p8_0p35"]
+size = Vector3(2.5, 4.8, 0.35)
+
+[sub_resource type="BoxShape3D" id="box_1_0p7_0p35"]
+size = Vector3(1, 0.7, 0.35)
+
+[sub_resource type="BoxShape3D" id="box_8p2_4p8_0p35"]
+size = Vector3(8.2, 4.8, 0.35)
+
+[sub_resource type="BoxShape3D" id="box_0p35_4p8_5p1"]
+size = Vector3(0.35, 4.8, 5.1)
+
+[sub_resource type="BoxShape3D" id="box_0p35_4p8_1p55"]
+size = Vector3(0.35, 4.8, 1.55)
+
+[sub_resource type="BoxShape3D" id="box_0p35_4p8_2p55"]
+size = Vector3(0.35, 4.8, 2.55)
+
+[sub_resource type="BoxShape3D" id="box_0p35_0p65_1"]
+size = Vector3(0.35, 0.65, 1)
+
+[sub_resource type="ConcavePolygonShape3D" id="roof"]
+data = PackedVector3Array(-4.52, 2.5, 0.42, 4.52, 2.5, 0.42, 2, 4.5, -2.9, -4.52, 2.5, 0.42, 2, 4.5, -2.9, -1.5, 4.5, -2.9, 4.52, 2.5, -6.22, -4.52, 2.5, -6.22, -1.5, 4.5, -2.9, 4.52, 2.5, -6.22, -1.5, 4.5, -2.9, 2, 4.5, -2.9, 4.52, 2.5, 0.42, 4.52, 2.5, -6.22, 2, 4.5, -2.9, -4.52, 2.5, -6.22, -4.52, 2.5, 0.42, -1.5, 4.5, -2.9, 4.1, 2.62, -1.2, 7.68, 2.62, -1.2, 7.68, 3.5, -3.75, 4.1, 2.62, -1.2, 7.68, 3.5, -3.75, 3.2, 3.5, -3.75, 7.68, 2.62, -6.3, 4.1, 2.62, -6.3, 3.2, 3.5, -3.75, 7.68, 2.62, -6.3, 3.2, 3.5, -3.75, 7.68, 3.5, -3.75)
+backface_collision = true
+
+[sub_resource type="BoxShape3D" id="box_0p9_1p8_0p85"]
+size = Vector3(0.9, 1.8, 0.85)
+
+[sub_resource type="BoxShape3D" id="box_1p24_0p76_0p8"]
+size = Vector3(1.24, 0.76, 0.8)
+
+[sub_resource type="BoxShape3D" id="box_2p24_0p78_0p7"]
+size = Vector3(2.24, 0.78, 0.7)
+
+[sub_resource type="BoxShape3D" id="box_0p64_0p85_0p63"]
+size = Vector3(0.64, 0.85, 0.63)
+
+[sub_resource type="BoxShape3D" id="box_0p5_0p45_0p47"]
+size = Vector3(0.5, 0.45, 0.47)
+
+[sub_resource type="BoxShape3D" id="box_0p44_0p5_0p4"]
+size = Vector3(0.44, 0.5, 0.4)
+
+[sub_resource type="BoxShape3D" id="box_0p32_0p7_0p32"]
+size = Vector3(0.32, 0.7, 0.32)
+
+[sub_resource type="BoxShape3D" id="box_2p02_0p55_0p94"]
+size = Vector3(2.02, 0.55, 0.94)
+
+[sub_resource type="CylinderShape3D" id="stool"]
+radius = 0.17
+height = 0.46
+
+[sub_resource type="BoxShape3D" id="box_0p1_1p35_4p36"]
+size = Vector3(0.1, 1.35, 4.36)
+
+[sub_resource type="BoxShape3D" id="box_3p13_1p35_0p1"]
+size = Vector3(3.13, 1.35, 0.1)
+
+[sub_resource type="BoxShape3D" id="box_1p6_1p35_0p1"]
+size = Vector3(1.6, 1.35, 0.1)
+
+[sub_resource type="BoxShape3D" id="box_0p37_1p35_0p1"]
+size = Vector3(0.37, 1.35, 0.1)
+
+[sub_resource type="BoxShape3D" id="box_0p1_1_1p7"]
+size = Vector3(0.1, 1, 1.7)
+
+[sub_resource type="BoxShape3D" id="box_0p06_1_1p7"]
+size = Vector3(0.06, 1, 1.7)
+
+[sub_resource type="BoxShape3D" id="box_0p2_6p1_0p2"]
+size = Vector3(0.2, 6.1, 0.2)
+
+[sub_resource type="BoxShape3D" id="box_0p2_5p2_0p2"]
+size = Vector3(0.2, 5.2, 0.2)
+
+[sub_resource type="CylinderShape3D" id="pole"]
+radius = 0.06
+height = 5.5
+
+[sub_resource type="BoxShape3D" id="box_0p34_1p5_0p34"]
+size = Vector3(0.34, 1.5, 0.34)
+
+[sub_resource type="BoxShape3D" id="box_0p4_1p3_0p4"]
+size = Vector3(0.4, 1.3, 0.4)
+
+[sub_resource type="BoxShape3D" id="box_1p5_0p55_0p4"]
+size = Vector3(1.5, 0.55, 0.4)
+
+[sub_resource type="BoxShape3D" id="box_0p54_0p88_0p54"]
+size = Vector3(0.54, 0.88, 0.54)
+
+[sub_resource type="BoxShape3D" id="box_0p8517_0p8_0p34"]
+size = Vector3(0.8517, 0.8, 0.34)
+
+[sub_resource type="BoxShape3D" id="box_0p812_0p8_0p34"]
+size = Vector3(0.812, 0.8, 0.34)
+
+[sub_resource type="BoxShape3D" id="box_0p9688_0p8_0p34"]
+size = Vector3(0.9688, 0.8, 0.34)
+
+[sub_resource type="BoxShape3D" id="box_1_0p8_0p34"]
+size = Vector3(1, 0.8, 0.34)
+
+[sub_resource type="BoxShape3D" id="box_1p001_0p8_0p34"]
+size = Vector3(1.001, 0.8, 0.34)
+
+[sub_resource type="BoxShape3D" id="box_0p34_0p9_1p3"]
+size = Vector3(0.34, 0.9, 1.3)
+
+[sub_resource type="BoxShape3D" id="box_0p12_2p3_0p12"]
+size = Vector3(0.12, 2.3, 0.12)
+
+[sub_resource type="BoxShape3D" id="box_8p2_0p3_5p8"]
+size = Vector3(8.2, 0.3, 5.8)
+
+[sub_resource type="BoxShape3D" id="box_3p24_0p25_4p58"]
+size = Vector3(3.24, 0.25, 4.58)
+
+[sub_resource type="ConcavePolygonShape3D" id="doorsteps"]
+data = PackedVector3Array(0.2, 0, -0.05, 2.05, 0, -0.05, 2.05, 0, 0.28, 0.2, 0, -0.05, 2.05, 0, 0.28, 0.2, 0, 0.28, 0.2, 0, 0.28, 2.05, 0, 0.28, 2.05, -0.15, 0.72, 0.2, 0, 0.28, 2.05, -0.15, 0.72, 0.2, -0.15, 0.72, 0.2, -0.15, 0.72, 2.05, -0.15, 0.72, 2.05, -0.34, 1.15, 0.2, -0.15, 0.72, 2.05, -0.34, 1.15, 0.2, -0.34, 1.15, 0.2, -0.34, 1.15, 2.05, -0.34, 1.15, 2.05, -0.265, 1.75, 0.2, -0.34, 1.15, 2.05, -0.265, 1.75, 0.2, -0.265, 1.75)
+backface_collision = true
+
+[sub_resource type="ConcavePolygonShape3D" id="deckstair"]
+data = PackedVector3Array(4.47, 0, -1.5, 5.64, 0, -1.5, 5.64, -0.91, 0.02, 4.47, 0, -1.5, 5.64, -0.91, 0.02, 4.47, -0.91, 0.02, 4.47, -0.91, 0.02, 5.64, -0.91, 0.02, 5.64, -0.91, 0.52, 4.47, -0.91, 0.02, 5.64, -0.91, 0.52, 4.47, -0.91, 0.52, 4.47, -0.91, 0.52, 5.64, -0.91, 0.52, 5.64, -0.9361, 0.95, 4.47, -0.91, 0.52, 5.64, -0.9361, 0.95, 4.47, -0.9361, 0.95)
+backface_collision = true
+
+[node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("lamps", "stove", "room_light", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound")]
+editor_description = "The Imperial Watch's house. +Z is out of the front door, +X the lookout deck, -Z the sea. The models come from tools/props/watch_house.py; move anything by hand here."
+script = ExtResource("r55")
+lamps = [NodePath("Look/DeskGlow"), NodePath("Look/BedGlow"), NodePath("Look/BeamGlow"), NodePath("Look/PorchGlow"), NodePath("Look/DeckGlow")]
+stove = NodePath("Look/StoveGlow")
+room_light = NodePath("Look/RoomLight")
+pane_glass = SubResource("pane")
+lamp_glass = SubResource("lamp_glass")
+signal_beam = NodePath("Signal/Beam")
+signal_lens = NodePath("Signal/Lens")
+signal_glare = NodePath("Signal/Glare")
+shutters = [NodePath("Signal/Shutter1"), NodePath("Signal/Shutter2"), NodePath("Signal/Shutter3")]
+flag_sound = NodePath("FlagSound")
+
+[node name="NoGrass" type="Node3D" parent="."]
+script = ExtResource("r3")
+outline = PackedVector2Array(-4.5, -6.2, 4.5, -6.2, 7.5, -6.3, 7.5, -1.2, 5.9, 0.6, 2.4, 1.2, -0.1, 1.5, -1, 1.8, -4.1, 1.7)
+margin = 0.35
+
+[node name="Look" type="Node3D" parent="."]
+
+[node name="Walls" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r5")
+
+[node name="Roof" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r6")
+
+[node name="Deck" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r7")
+
+[node name="Room" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r8")
+seen_from = 45
+casts_shadow = false
+
+[node name="Fittings" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r9")
+seen_from = 40
+casts_shadow = false
+
+[node name="Coats" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r10")
+seen_from = 30
+casts_shadow = false
+
+[node name="Panes" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r11")
+casts_shadow = false
+instead = Dictionary[String, Material]({"Glass": SubResource("pane")})
+
+[node name="Garden" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r12")
+wind = 0.5
+seen_from = 70
+
+[node name="GardenWall" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r13")
+seen_from = 90
+
+[node name="Slabs" type="Node3D" parent="Look"]
+script = ExtResource("r4")
+model = ExtResource("r14")
+seen_from = 90
+casts_shadow = false
+
+[node name="Washing" type="Node3D" parent="Look"]
+position = Vector3(-5.9, -0.2, 0.14)
+script = ExtResource("r4")
+model = ExtResource("r15")
+wind = 0.9
+seen_from = 60
+
+[node name="Flag" type="Node3D" parent="Look"]
+position = Vector3(4.35, 5.4, -6.36)
+script = ExtResource("r4")
+model = ExtResource("r16")
+instead = Dictionary[String, Material]({"Banner": SubResource("banner")})
+
+[node name="WaterButt" type="Node3D" parent="Look"]
+position = Vector3(0.12, -0.42, 0.42)
+script = ExtResource("r4")
+model = ExtResource("r17")
+seen_from = 70
+
+[node name="DeckDoor" type="Node3D" parent="Look"]
+position = Vector3(4.16, 0, -2.83)
+rotation = Vector3(0, -1.571, 0)
+script = ExtResource("r4")
+model = ExtResource("r18")
+seen_from = 70
+
+[node name="Table" type="Node3D" parent="Look"]
+position = Vector3(0.35, 0, -2.7)
+script = ExtResource("r4")
+model = ExtResource("r19")
+seen_from = 30
+
+[node name="TableThings" type="Node3D" parent="Look"]
+position = Vector3(0.35, 0.752, -2.7)
+script = ExtResource("r4")
+model = ExtResource("r20")
+seen_from = 22
+casts_shadow = false
+
+[node name="Stool1" type="Node3D" parent="Look"]
+position = Vector3(-0.5, 0, -2.7)
+rotation = Vector3(0, 0.2, 0)
+script = ExtResource("r4")
+model = ExtResource("r21")
+seen_from = 28
+
+[node name="Stool2" type="Node3D" parent="Look"]
+position = Vector3(1.2, 0, -2.7)
+rotation = Vector3(0, 1.1, 0)
+script = ExtResource("r4")
+model = ExtResource("r21")
+seen_from = 28
+
+[node name="Stool3" type="Node3D" parent="Look"]
+position = Vector3(0.35, 0, -1.95)
+rotation = Vector3(0, 2.3, 0)
+script = ExtResource("r4")
+model = ExtResource("r21")
+seen_from = 28
+
+[node name="Desk" type="Node3D" parent="Look"]
+position = Vector3(2.45, 0, -5.08)
+script = ExtResource("r4")
+model = ExtResource("r22")
+seen_from = 30
+
+[node name="DeskThings" type="Node3D" parent="Look"]
+position = Vector3(2.45, 0.762, -5.08)
+script = ExtResource("r4")
+model = ExtResource("r23")
+seen_from = 25
+casts_shadow = false
+
+[node name="Chair" type="Node3D" parent="Look"]
+position = Vector3(2.35, 0, -4.4)
+script = ExtResource("r4")
+model = ExtResource("r24")
+seen_from = 30
+
+[node name="ChartBucket" type="Node3D" parent="Look"]
+position = Vector3(3.5, 0, -4.78)
+script = ExtResource("r4")
+model = ExtResource("r25")
+seen_from = 25
+casts_shadow = false
+
+[node name="Stove" type="Node3D" parent="Look"]
+position = Vector3(-0.5, 0, -4.92)
+script = ExtResource("r4")
+model = ExtResource("r26")
+seen_from = 35
+
+[node name="Kettle" type="Node3D" parent="Look"]
+position = Vector3(-0.5, 0.8, -4.9)
+script = ExtResource("r4")
+model = ExtResource("r27")
+seen_from = 25
+casts_shadow = false
+
+[node name="LogBox" type="Node3D" parent="Look"]
+position = Vector3(-1.25, 0, -5.1)
+script = ExtResource("r4")
+model = ExtResource("r28")
+seen_from = 28
+casts_shadow = false
+
+[node name="DoorRug" type="Node3D" parent="Look"]
+position = Vector3(1.1, 0, -1.1)
+script = ExtResource("r4")
+model = ExtResource("r29")
+seen_from = 25
+casts_shadow = false
+
+[node name="Boots1" type="Node3D" parent="Look"]
+position = Vector3(3.5, 0.12, -2.3)
+script = ExtResource("r4")
+model = ExtResource("r30")
+seen_from = 22
+casts_shadow = false
+
+[node name="Boots2" type="Node3D" parent="Look"]
+position = Vector3(3.5, 0.12, -1.75)
+script = ExtResource("r4")
+model = ExtResource("r30")
+seen_from = 22
+casts_shadow = false
+
+[node name="Boots3" type="Node3D" parent="Look"]
+position = Vector3(3.5, 0.12, -1.2)
+script = ExtResource("r4")
+model = ExtResource("r30")
+seen_from = 22
+casts_shadow = false
+
+[node name="Bunks" type="Node3D" parent="."]
+editor_description = "Each bunk has its blanket twice: laid flat, and over somebody. set_bunk_taken shows one or the other."
+
+[node name="Wilf" type="Node3D" parent="Bunks"]
+position = Vector3(-2.7, 0, -4.9)
+
+[node name="Bed" type="Node3D" parent="Bunks/Wilf"]
+script = ExtResource("r4")
+model = ExtResource("r31")
+seen_from = 30
+
+[node name="Made" type="Node3D" parent="Bunks/Wilf"]
+script = ExtResource("r4")
+model = ExtResource("r32")
+seen_from = 30
+casts_shadow = false
+
+[node name="Over" type="Node3D" parent="Bunks/Wilf"]
+script = ExtResource("r4")
+model = ExtResource("r33")
+seen_from = 30
+visible = false
+casts_shadow = false
+
+[node name="Rug" type="Node3D" parent="Bunks/Wilf"]
+position = Vector3(1.42, 0, 0)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("r4")
+model = ExtResource("r34")
+seen_from = 22
+casts_shadow = false
+
+[node name="SideTable" type="Node3D" parent="Bunks/Wilf"]
+position = Vector3(-0.8, 0, 0.77)
+script = ExtResource("r4")
+model = ExtResource("r35")
+seen_from = 26
+casts_shadow = false
+
+[node name="Lantern" type="Node3D" parent="Bunks/Wilf"]
+position = Vector3(-0.9, 0.46, 0.69)
+rotation = Vector3(0, 0.4, 0)
+script = ExtResource("r4")
+model = ExtResource("r36")
+seen_from = 26
+casts_shadow = false
+instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
+
+[node name="Own" type="Node3D" parent="Bunks/Wilf"]
+position = Vector3(-0.72, 0.46, 0.84)
+rotation = Vector3(0, -0.3, 0)
+script = ExtResource("r4")
+model = ExtResource("r37")
+seen_from = 18
+casts_shadow = false
+
+[node name="Bram" type="Node3D" parent="Bunks"]
+position = Vector3(-2.7, 0, -3.37)
+
+[node name="Bed" type="Node3D" parent="Bunks/Bram"]
+script = ExtResource("r4")
+model = ExtResource("r31")
+seen_from = 30
+
+[node name="Made" type="Node3D" parent="Bunks/Bram"]
+script = ExtResource("r4")
+model = ExtResource("r32")
+seen_from = 30
+casts_shadow = false
+
+[node name="Over" type="Node3D" parent="Bunks/Bram"]
+script = ExtResource("r4")
+model = ExtResource("r33")
+seen_from = 30
+visible = false
+casts_shadow = false
+
+[node name="Rug" type="Node3D" parent="Bunks/Bram"]
+position = Vector3(1.42, 0, 0)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("r4")
+model = ExtResource("r34")
+seen_from = 22
+casts_shadow = false
+
+[node name="SideTable" type="Node3D" parent="Bunks/Bram"]
+position = Vector3(-0.8, 0, 0.77)
+script = ExtResource("r4")
+model = ExtResource("r35")
+seen_from = 26
+casts_shadow = false
+
+[node name="Lantern" type="Node3D" parent="Bunks/Bram"]
+position = Vector3(-0.9, 0.46, 0.69)
+rotation = Vector3(0, 0.4, 0)
+script = ExtResource("r4")
+model = ExtResource("r36")
+seen_from = 26
+casts_shadow = false
+instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
+
+[node name="Own" type="Node3D" parent="Bunks/Bram"]
+position = Vector3(-0.72, 0.46, 0.84)
+rotation = Vector3(0, -0.3, 0)
+script = ExtResource("r4")
+model = ExtResource("r38")
+seen_from = 18
+casts_shadow = false
+
+[node name="Sarr" type="Node3D" parent="Bunks"]
+position = Vector3(-2.7, 0, -1.82)
+
+[node name="Bed" type="Node3D" parent="Bunks/Sarr"]
+script = ExtResource("r4")
+model = ExtResource("r31")
+seen_from = 30
+
+[node name="Made" type="Node3D" parent="Bunks/Sarr"]
+script = ExtResource("r4")
+model = ExtResource("r32")
+seen_from = 30
+casts_shadow = false
+
+[node name="Over" type="Node3D" parent="Bunks/Sarr"]
+script = ExtResource("r4")
+model = ExtResource("r33")
+seen_from = 30
+visible = false
+casts_shadow = false
+
+[node name="Rug" type="Node3D" parent="Bunks/Sarr"]
+position = Vector3(1.42, 0, 0)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("r4")
+model = ExtResource("r34")
+seen_from = 22
+casts_shadow = false
+
+[node name="SideTable" type="Node3D" parent="Bunks/Sarr"]
+position = Vector3(-0.8, 0, 0.77)
+script = ExtResource("r4")
+model = ExtResource("r35")
+seen_from = 26
+casts_shadow = false
+
+[node name="Lantern" type="Node3D" parent="Bunks/Sarr"]
+position = Vector3(-0.9, 0.46, 0.69)
+rotation = Vector3(0, 0.4, 0)
+script = ExtResource("r4")
+model = ExtResource("r36")
+seen_from = 26
+casts_shadow = false
+instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
+
+[node name="Own" type="Node3D" parent="Bunks/Sarr"]
+position = Vector3(-0.72, 0.46, 0.84)
+rotation = Vector3(0, -0.3, 0)
+script = ExtResource("r4")
+model = ExtResource("r39")
+seen_from = 18
+casts_shadow = false
+
+[node name="PorchBracket" type="Node3D" parent="Look"]
+position = Vector3(0.22, 1.95, 0.2)
+rotation = Vector3(0, 0, 0)
+script = ExtResource("r4")
+model = ExtResource("r40")
+seen_from = 60
+
+[node name="PorchLantern" type="Node3D" parent="Look"]
+position = Vector3(0.22, 1.555, 0.2)
+script = ExtResource("r4")
+model = ExtResource("r36")
+seen_from = 70
+instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
+
+[node name="DeckLantern" type="Node3D" parent="Look"]
+position = Vector3(7.48, 2.08, -1.62)
+script = ExtResource("r4")
+model = ExtResource("r36")
+seen_from = 70
+instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
+
+[node name="DeskLantern" type="Node3D" parent="Look"]
+position = Vector3(3.3, 0.762, -5.16)
+script = ExtResource("r4")
+model = ExtResource("r36")
+seen_from = 30
+casts_shadow = false
+instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
+
+[node name="IslandMap" parent="Look" instance=ExtResource("r41")]
+position = Vector3(-3.72, 1.72, -3.37)
+rotation = Vector3(0, 1.571, 0)
+scale = Vector3(1.9, 1.9, 1.9)
+
+[node name="Lifebuoy" parent="Look" instance=ExtResource("r42")]
+position = Vector3(-3.71, 1.72, -1.75)
+rotation = Vector3(0, 1.571, 0)
+scale = Vector3(0.85, 0.85, 0.85)
+
+[node name="RopeHank" parent="Look" instance=ExtResource("r43")]
+position = Vector3(-3.7, 1.75, -4.9)
+rotation = Vector3(0, 1.571, 0)
+
+[node name="RoomLight" type="ReflectionProbe" parent="Look"]
+position = Vector3(0, 2, -2.9)
+size = Vector3(7.55, 4.6, 5.2)
+interior = true
+ambient_mode = 2
+intensity = 0.0
+blend_distance = 0.05
+
+[node name="StoveGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-0.5, 0.75, -4.25)
+light_color = Color(1, 0.63, 0.34, 1)
+omni_range = 6.0
+omni_attenuation = 1.1
+shadow_enabled = true
+shadow_bias = 0.04
+light_specular = 0.35
+distance_fade_enabled = true
+distance_fade_begin = 34
+distance_fade_shadow = 14.0
+distance_fade_length = 8.0
+script = ExtResource("r44")
+base_energy = 1.15
+amount = 0.22
+speed = 5
+
+[node name="DeskGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(3, 1.35, -4.75)
+light_color = Color(1, 0.72, 0.42, 1)
+omni_range = 4.2
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.35
+distance_fade_enabled = true
+distance_fade_begin = 34
+distance_fade_shadow = 14.0
+distance_fade_length = 8.0
+script = ExtResource("r44")
+base_energy = 1.1
+amount = 0.07
+speed = 2
+
+[node name="BedGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(-3.1, 1.05, -2.5)
+light_color = Color(1, 0.72, 0.42, 1)
+omni_range = 3.4
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.35
+distance_fade_enabled = true
+distance_fade_begin = 34
+distance_fade_shadow = 14.0
+distance_fade_length = 8.0
+script = ExtResource("r44")
+base_energy = 0.8
+amount = 0.07
+speed = 2
+
+[node name="BeamGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(0.9, 2.1, -1.9)
+light_color = Color(1, 0.72, 0.42, 1)
+omni_range = 4.2
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.35
+distance_fade_enabled = true
+distance_fade_begin = 34
+distance_fade_shadow = 14.0
+distance_fade_length = 8.0
+script = ExtResource("r44")
+base_energy = 0.55
+amount = 0.07
+speed = 2
+
+[node name="PorchGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(0.3, 1.85, 0.55)
+light_color = Color(1, 0.72, 0.42, 1)
+omni_range = 4.6
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.35
+distance_fade_enabled = true
+distance_fade_begin = 55
+distance_fade_shadow = 14.0
+distance_fade_length = 8.0
+script = ExtResource("r44")
+base_energy = 1.5
+amount = 0.07
+speed = 2
+
+[node name="DeckGlow" type="OmniLight3D" parent="Look"]
+position = Vector3(7, 2.05, -1.95)
+light_color = Color(1, 0.72, 0.42, 1)
+omni_range = 5.5
+omni_attenuation = 1.1
+shadow_enabled = false
+shadow_bias = 0.04
+light_specular = 0.35
+distance_fade_enabled = true
+distance_fade_begin = 55
+distance_fade_shadow = 14.0
+distance_fade_length = 8.0
+script = ExtResource("r44")
+base_energy = 1.5
+amount = 0.07
+speed = 2
+
+[node name="Signal" type="Node3D" parent="."]
+position = Vector3(6.78, 0, -5.42)
+rotation = Vector3(0, -1.563, 0)
+editor_description = "The signal lamp. Its lens looks down its -Z, at the jetty."
+
+[node name="Model" type="Node3D" parent="Signal" node_paths=PackedStringArray("stand_ins")]
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("r45")
+path = "res://assets/third_party/tripo/watch_signal_lamp/watch_signal_lamp.glb"
+keep_placement = true
+stand_ins = [NodePath("../Column"), NodePath("../Drum")]
+
+[node name="Column" type="MeshInstance3D" parent="Signal"]
+position = Vector3(0, 0.55, 0)
+mesh = SubResource("column")
+
+[node name="Drum" type="MeshInstance3D" parent="Signal"]
+position = Vector3(0, 1.3, 0)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("drum")
+
+[node name="Lens" type="MeshInstance3D" parent="Signal"]
+position = Vector3(0, 1.31, -0.215)
+rotation = Vector3(1.571, 0, 0)
+cast_shadow = 0
+material_override = SubResource("lens_glow")
+mesh = SubResource("lens")
+
+[node name="Glare" type="MeshInstance3D" parent="Signal"]
+position = Vector3(0, 1.31, -0.3)
+cast_shadow = 0
+mesh = SubResource("glare")
+extra_cull_margin = 6.0
+visible = false
+
+[node name="Beam" type="SpotLight3D" parent="Signal"]
+position = Vector3(0, 1.31, -0.25)
+rotation = Vector3(-0.327, 0, 0)
+visible = false
+light_color = Color(1, 0.84, 0.55, 1)
+light_energy = 14.0
+light_volumetric_fog_energy = 3.0
+spot_range = 60.0
+spot_attenuation = 0.5
+spot_angle = 6.0
+
+[node name="Telescope" type="Node3D" parent="."]
+position = Vector3(6.62, 0, -3.3)
+rotation = Vector3(0, -1.499, 0)
+
+[node name="Model" type="Node3D" parent="Telescope" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("r45")
+path = "res://assets/third_party/tripo/summit_spyglass/model.glb"
+fit_size = Vector3(1, 1.62, 1.6)
+stand_ins = [NodePath("../Barrel"), NodePath("../Leg0"), NodePath("../Leg1"), NodePath("../Leg2")]
+
+[node name="Barrel" type="MeshInstance3D" parent="Telescope"]
+position = Vector3(0, 1.36, 0)
+rotation = Vector3(-1.57, 0, 0)
+mesh = SubResource("barrel")
+
+[node name="Leg0" type="MeshInstance3D" parent="Telescope"]
+position = Vector3(0, 0.66, 0.2)
+rotation = Vector3(-0.3, 0, 0)
+mesh = SubResource("leg")
+
+[node name="Leg1" type="MeshInstance3D" parent="Telescope"]
+position = Vector3(0.1732, 0.66, -0.1)
+rotation = Vector3(0.15, 0, 0.2598)
+mesh = SubResource("leg")
+
+[node name="Leg2" type="MeshInstance3D" parent="Telescope"]
+position = Vector3(-0.1732, 0.66, -0.1)
+rotation = Vector3(0.15, 0, -0.2598)
+mesh = SubResource("leg")
+
+[node name="Seat" type="Node3D" parent="."]
+position = Vector3(2.62, -0.5226, 0.42)
+
+[node name="Model" type="Node3D" parent="Seat" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("r45")
+path = "res://assets/third_party/meshy/bench/model/model.glb"
+fit_size = Vector3(1.5, 0.45, 0.42)
+stretch = true
+stand_ins = [NodePath("../Plank")]
+
+[node name="Plank" type="MeshInstance3D" parent="Seat"]
+position = Vector3(0, 0.22, 0)
+mesh = SubResource("seat")
+
+[node name="Smoke" parent="." instance=ExtResource("r47")]
+position = Vector3(-0.45, 6.15, -3.95)
+
+[node name="Door" type="Node3D" parent="."]
+position = Vector3(1.1, 0, 0)
+script = ExtResource("r48")
+
+[node name="Hinge" type="Node3D" parent="Door"]
+position = Vector3(-0.485, 0, -0.09)
+
+[node name="Leaf" type="Node3D" parent="Door/Hinge"]
+script = ExtResource("r4")
+model = ExtResource("r18")
+
+[node name="Solid" type="StaticBody3D" parent="Door"]
+
+[node name="Shape" type="CollisionShape3D" parent="Door/Solid"]
+position = Vector3(0, 1.06, -0.09)
+shape = SubResource("box_1_2p12_0p09")
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="Door"]
+position = Vector3(0, 1, 0)
+volume_db = -14.0
+unit_size = 3.0
+max_distance = 18.0
+
+[node name="Solid" type="StaticBody3D" parent="."]
+editor_description = "Walls, roof and what stands about. The floors are under Underfoot."
+
+[node name="FrontWest" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-1.75, 0.4, -0.175)
+shape = SubResource("box_4p7_4p8_0p35")
+
+[node name="FrontEast" type="CollisionShape3D" parent="Solid"]
+position = Vector3(2.85, 0.4, -0.175)
+shape = SubResource("box_2p5_4p8_0p35")
+
+[node name="FrontHead" type="CollisionShape3D" parent="Solid"]
+position = Vector3(1.1, 2.45, -0.175)
+shape = SubResource("box_1_0p7_0p35")
+
+[node name="Back" type="CollisionShape3D" parent="Solid"]
+position = Vector3(0, 0.4, -5.625)
+shape = SubResource("box_8p2_4p8_0p35")
+
+[node name="West" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.925, 0.4, -2.9)
+shape = SubResource("box_0p35_4p8_5p1")
+
+[node name="EastBack" type="CollisionShape3D" parent="Solid"]
+position = Vector3(3.925, 0.4, -4.675)
+shape = SubResource("box_0p35_4p8_1p55")
+
+[node name="EastFront" type="CollisionShape3D" parent="Solid"]
+position = Vector3(3.925, 0.4, -1.625)
+shape = SubResource("box_0p35_4p8_2p55")
+
+[node name="EastHead" type="CollisionShape3D" parent="Solid"]
+position = Vector3(3.925, 2.475, -3.4)
+shape = SubResource("box_0p35_0p65_1")
+
+[node name="Roof" type="CollisionShape3D" parent="Solid"]
+shape = SubResource("roof")
+
+[node name="Chimney" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.5, 5.2, -3.925)
+shape = SubResource("box_0p9_1p8_0p85")
+
+[node name="Table" type="CollisionShape3D" parent="Solid"]
+position = Vector3(0.35, 0.38, -2.7)
+shape = SubResource("box_1p24_0p76_0p8")
+
+[node name="Desk" type="CollisionShape3D" parent="Solid"]
+position = Vector3(2.45, 0.39, -5.1)
+shape = SubResource("box_2p24_0p78_0p7")
+
+[node name="Stove" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.5, 0.425, -4.935)
+shape = SubResource("box_0p64_0p85_0p63")
+
+[node name="LogBox" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-1.25, 0.225, -5.115)
+shape = SubResource("box_0p5_0p45_0p47")
+
+[node name="Chair" type="CollisionShape3D" parent="Solid"]
+position = Vector3(2.35, 0.25, -4.4)
+shape = SubResource("box_0p44_0p5_0p4")
+
+[node name="ChartBucket" type="CollisionShape3D" parent="Solid"]
+position = Vector3(3.5, 0.35, -4.78)
+shape = SubResource("box_0p32_0p7_0p32")
+
+[node name="BunkWilf" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-2.71, 0.275, -4.9)
+shape = SubResource("box_2p02_0p55_0p94")
+
+[node name="SideWilf" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.5, 0.25, -4.13)
+shape = SubResource("box_0p44_0p5_0p4")
+
+[node name="BunkBram" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-2.71, 0.275, -3.37)
+shape = SubResource("box_2p02_0p55_0p94")
+
+[node name="SideBram" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.5, 0.25, -2.6)
+shape = SubResource("box_0p44_0p5_0p4")
+
+[node name="BunkSarr" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-2.71, 0.275, -1.82)
+shape = SubResource("box_2p02_0p55_0p94")
+
+[node name="SideSarr" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.5, 0.25, -1.05)
+shape = SubResource("box_0p44_0p5_0p4")
+
+[node name="Stool1" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.5, 0.23, -2.7)
+shape = SubResource("stool")
+
+[node name="Stool2" type="CollisionShape3D" parent="Solid"]
+position = Vector3(1.2, 0.23, -2.7)
+shape = SubResource("stool")
+
+[node name="Stool3" type="CollisionShape3D" parent="Solid"]
+position = Vector3(0.35, 0.23, -1.95)
+shape = SubResource("stool")
+
+[node name="RailEast" type="CollisionShape3D" parent="Solid"]
+position = Vector3(7.18, 0.375, -3.75)
+shape = SubResource("box_0p1_1p35_4p36")
+
+[node name="RailNorth" type="CollisionShape3D" parent="Solid"]
+position = Vector3(5.665, 0.375, -5.88)
+shape = SubResource("box_3p13_1p35_0p1")
+
+[node name="RailSouth" type="CollisionShape3D" parent="Solid"]
+position = Vector3(6.43, 0.375, -1.62)
+shape = SubResource("box_1p6_1p35_0p1")
+
+[node name="RailWest" type="CollisionShape3D" parent="Solid"]
+position = Vector3(4.285, 0.375, -1.62)
+shape = SubResource("box_0p37_1p35_0p1")
+
+[node name="RailStair" type="CollisionShape3D" parent="Solid"]
+position = Vector3(5.68, 0.1, -0.85)
+rotation = Vector3(0.5404, 0, 0)
+shape = SubResource("box_0p1_1_1p7")
+
+[node name="StairWall" type="CollisionShape3D" parent="Solid"]
+position = Vector3(4.42, 0.1, -0.85)
+rotation = Vector3(0.5404, 0, 0)
+shape = SubResource("box_0p06_1_1p7")
+
+[node name="Post1" type="CollisionShape3D" parent="Solid"]
+position = Vector3(7.18, -0.45, -1.62)
+shape = SubResource("box_0p2_6p1_0p2")
+
+[node name="Post2" type="CollisionShape3D" parent="Solid"]
+position = Vector3(7.18, -0.45, -5.88)
+shape = SubResource("box_0p2_6p1_0p2")
+
+[node name="Post3" type="CollisionShape3D" parent="Solid"]
+position = Vector3(4.28, 0, -5.88)
+shape = SubResource("box_0p2_5p2_0p2")
+
+[node name="Post4" type="CollisionShape3D" parent="Solid"]
+position = Vector3(4.28, 0, -1.62)
+shape = SubResource("box_0p2_5p2_0p2")
+
+[node name="Flagpole" type="CollisionShape3D" parent="Solid"]
+position = Vector3(4.32, 2.7, -6.36)
+shape = SubResource("pole")
+
+[node name="Signal" type="CollisionShape3D" parent="Solid"]
+position = Vector3(6.78, 0.75, -5.42)
+shape = SubResource("box_0p34_1p5_0p34")
+
+[node name="Telescope" type="CollisionShape3D" parent="Solid"]
+position = Vector3(6.62, 0.65, -3.3)
+shape = SubResource("box_0p4_1p3_0p4")
+
+[node name="Bench" type="CollisionShape3D" parent="Solid"]
+position = Vector3(2.62, -0.3476, 0.42)
+shape = SubResource("box_1p5_0p55_0p4")
+
+[node name="WaterButt" type="CollisionShape3D" parent="Solid"]
+position = Vector3(0.12, -0.16, 0.42)
+shape = SubResource("box_0p54_0p88_0p54")
+
+[node name="GardenWall1" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-4.075, 0.04459, 0.725)
+rotation = Vector3(0, -1.637, 0)
+shape = SubResource("box_0p8517_0p8_0p34")
+
+[node name="GardenWall2" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.925, 0.1967, 1.41)
+rotation = Vector3(0, -1.057, 0)
+shape = SubResource("box_0p812_0p8_0p34")
+
+[node name="GardenWall3" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-3.325, 0.2712, 1.81)
+rotation = Vector3(0, -0.2087, 0)
+shape = SubResource("box_0p9688_0p8_0p34")
+
+[node name="GardenWall4" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-2.45, 0.2546, 1.91)
+rotation = Vector3(0, -0.02222, 0)
+shape = SubResource("box_1_0p8_0p34")
+
+[node name="GardenWall5" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-1.55, 0.209, 1.9)
+rotation = Vector3(0, 0.04442, 0)
+shape = SubResource("box_1p001_0p8_0p34")
+
+[node name="GardenEnd" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.02, -0.35, 1)
+shape = SubResource("box_0p34_0p9_1p3")
+
+[node name="WashingPost" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-5.9, 0.55, 0.14)
+shape = SubResource("box_0p12_2p3_0p12")
+
+[node name="Underfoot" type="StaticBody3D" parent="." groups=["walkable"]]
+editor_description = "Floors, and a slope under every step so nothing catches a toe."
+
+[node name="RoomFloor" type="CollisionShape3D" parent="Underfoot"]
+position = Vector3(0, -0.15, -2.9)
+shape = SubResource("box_8p2_0p3_5p8")
+
+[node name="DeckFloor" type="CollisionShape3D" parent="Underfoot"]
+position = Vector3(5.72, -0.125, -3.75)
+shape = SubResource("box_3p24_0p25_4p58")
+
+[node name="DoorSteps" type="CollisionShape3D" parent="Underfoot"]
+shape = SubResource("doorsteps")
+
+[node name="DeckStair" type="CollisionShape3D" parent="Underfoot"]
+shape = SubResource("deckstair")
+
+[node name="Floors" type="Node3D" parent="."]
+
+[node name="Room" type="Node3D" parent="Floors"]
+position = Vector3(0, 0, -2.85)
+script = ExtResource("r49")
+size = Vector3(8.2, 2.9, 5.9)
+
+[node name="Deck" type="Node3D" parent="Floors"]
+position = Vector3(5.72, 0, -3.75)
+script = ExtResource("r49")
+size = Vector3(3.24, 2.6, 4.56)
+
+[node name="OutsideHushed" type="Node3D" parent="."]
+position = Vector3(0, 1.9, -2.9)
+script = ExtResource("r50")
+extents = Vector3(3.8, 2.2, 2.6)
+blend = 1.3
+ducks = {"sea": 0.5, "wind": 0.35, "gulls": 0.45, "village": 0.4}
+muffles = {"sea": 1000.0, "wind": 750.0, "gulls": 1500.0, "village": 1200.0}
+
+[node name="StoveSound" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(-0.5, 0.6, -4.8)
+stream = ExtResource("r51")
+volume_db = -16.0
+unit_size = 2.5
+max_distance = 9.0
+autoplay = true
+parameters/looping = true
+
+[node name="FlagSound" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(4.9, 4.9, -6.36)
+script = ExtResource("r52")
+recording = "res://assets/third_party/elevenlabs/watch/flag.ogg"
+loop = true
+volume_db = -9.0
+unit_size = 3.0
+max_distance = 12.0
+bus = &"Ambience"
+
+[node name="Shutter1" type="AudioStreamPlayer3D" parent="Signal"]
+position = Vector3(0, 1.31, 0)
+script = ExtResource("r52")
+recording = "res://assets/third_party/elevenlabs/watch/shutter_1.ogg"
+volume_db = -4.0
+unit_size = 4.0
+max_distance = 24.0
+
+[node name="Shutter2" type="AudioStreamPlayer3D" parent="Signal"]
+position = Vector3(0, 1.31, 0)
+script = ExtResource("r52")
+recording = "res://assets/third_party/elevenlabs/watch/shutter_2.ogg"
+volume_db = -4.0
+unit_size = 4.0
+max_distance = 24.0
+
+[node name="Shutter3" type="AudioStreamPlayer3D" parent="Signal"]
+position = Vector3(0, 1.31, 0)
+script = ExtResource("r52")
+recording = "res://assets/third_party/elevenlabs/watch/shutter_3.ogg"
+volume_db = -4.0
+unit_size = 4.0
+max_distance = 24.0
+
+[node name="Marks" type="Node3D" parent="."]
+
+[node name="Telescope" type="Marker3D" parent="Marks"]
+position = Vector3(5.902, 0, -3.248)
+rotation = Vector3(0, -1.499, 0)
+
+[node name="SignalLamp" type="Marker3D" parent="Marks"]
+position = Vector3(6.18, 0, -5.415)
+rotation = Vector3(0, -1.563, 0)
+
+[node name="CapPeg" type="Marker3D" parent="Marks"]
+position = Vector3(1.96, 1.382, -0.475)
+rotation = Vector3(0.611, 3.142, 0)
+editor_description = "Where the officer's cap hangs: the cap model goes here as it is, its badge down this marker's +Z."
+
+[node name="Rail" type="Marker3D" parent="Marks"]
+position = Vector3(6.78, 0, -2.35)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="RailNorth" type="Marker3D" parent="Marks"]
+position = Vector3(5.45, 0, -5.45)
+rotation = Vector3(0, 0, 0)
+
+[node name="Post" type="Marker3D" parent="Marks"]
+position = Vector3(5.5, 0, -3.95)
+rotation = Vector3(0, 2.565, 0)
+
+[node name="Handover" type="Marker3D" parent="Marks"]
+position = Vector3(4.85, 0, -2.95)
+rotation = Vector3(0, -0.5764, 0)
+
+[node name="Desk" type="Marker3D" parent="Marks"]
+position = Vector3(2.35, 0, -4.4)
+rotation = Vector3(0, 0, 0)
+
+[node name="DeskStand" type="Marker3D" parent="Marks"]
+position = Vector3(2.95, 0, -4.4)
+rotation = Vector3(0, 0, 0)
+
+[node name="Shelf" type="Marker3D" parent="Marks"]
+position = Vector3(0.85, 0, -4.75)
+rotation = Vector3(0, 0, 0)
+
+[node name="Hooks" type="Marker3D" parent="Marks"]
+position = Vector3(3.05, 0, -1.6)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="Stove" type="Marker3D" parent="Marks"]
+position = Vector3(-0.5, 0, -4.12)
+rotation = Vector3(0, 0, 0)
+
+[node name="Table1" type="Marker3D" parent="Marks"]
+position = Vector3(-0.5, 0, -2.7)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="Table2" type="Marker3D" parent="Marks"]
+position = Vector3(1.2, 0, -2.7)
+rotation = Vector3(0, 1.571, 0)
+
+[node name="Table3" type="Marker3D" parent="Marks"]
+position = Vector3(0.35, 0, -1.95)
+rotation = Vector3(0, 0, 0)
+
+[node name="BunkWilf" type="Marker3D" parent="Marks"]
+position = Vector3(-1.3, 0, -4.9)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="LieWilf" type="Marker3D" parent="Marks"]
+position = Vector3(-2.7, 0.46, -4.9)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="BunkBram" type="Marker3D" parent="Marks"]
+position = Vector3(-1.3, 0, -3.37)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="LieBram" type="Marker3D" parent="Marks"]
+position = Vector3(-2.7, 0.46, -3.37)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="BunkSarr" type="Marker3D" parent="Marks"]
+position = Vector3(-1.3, 0, -1.82)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="LieSarr" type="Marker3D" parent="Marks"]
+position = Vector3(-2.7, 0.46, -1.82)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="Bench" type="Marker3D" parent="Marks"]
+position = Vector3(2.62, -0.5226, 0.42)
+rotation = Vector3(0, 3.142, 0)
+
+[node name="Garden" type="Marker3D" parent="Marks"]
+position = Vector3(-1.72, 0.1902, 2.35)
+rotation = Vector3(0, 0, 0)
+
+[node name="Washing" type="Marker3D" parent="Marks"]
+position = Vector3(-5.1, -0.0833, 0.85)
+rotation = Vector3(0, 0, 0)
+
+[node name="Terrace1" type="Marker3D" parent="Marks"]
+position = Vector3(2.5, -0.2685, 1.9)
+rotation = Vector3(0, -1.571, 0)
+
+[node name="Terrace2" type="Marker3D" parent="Marks"]
+position = Vector3(3.95, -0.462, 1.9)
+rotation = Vector3(0, 1.571, 0)
+
+[node name="Doorstep" type="Marker3D" parent="Marks"]
+position = Vector3(1.1, -0.145, 1.75)
+rotation = Vector3(0, 0, 0)
+
+[node name="Inside" type="Marker3D" parent="Marks"]
+position = Vector3(1.1, 0, -1)
+rotation = Vector3(0, 0, 0)
+
+[node name="Ways" type="Node3D" parent="."]
+script = ExtResource("r53")
+group = &"footpaths"
+
+[node name="Path" type="Marker3D" parent="Ways"]
+position = Vector3(6.4, -0.8644, 1.7)
+script = ExtResource("r54")
+links = Array[StringName]([&"Terrace"])
+
+[node name="Terrace" type="Marker3D" parent="Ways"]
+position = Vector3(3.25, -0.4305, 1.55)
+script = ExtResource("r54")
+links = Array[StringName]([&"StairFoot", &"Step"])
+
+[node name="StairFoot" type="Marker3D" parent="Ways"]
+position = Vector3(5.05, -0.8503, 0.75)
+script = ExtResource("r54")
+links = Array[StringName]([&"StairTop", &"Path"])
+
+[node name="StairTop" type="Marker3D" parent="Ways"]
+position = Vector3(5.05, 0, -1.9)
+script = ExtResource("r54")
+links = Array[StringName]([&"DeckWest"])
+
+[node name="DeckWest" type="Marker3D" parent="Ways"]
+position = Vector3(4.95, 0, -3.4)
+script = ExtResource("r54")
+links = Array[StringName]([&"DeckEast", &"Arch", &"DeckNorth"])
+
+[node name="DeckEast" type="Marker3D" parent="Ways"]
+position = Vector3(6.05, 0, -2.6)
+script = ExtResource("r54")
+links = Array[StringName]([&"StairTop"])
+
+[node name="DeckNorth" type="Marker3D" parent="Ways"]
+position = Vector3(5.5, 0, -4.9)
+script = ExtResource("r54")
+links = Array[StringName]([])
+
+[node name="Arch" type="Marker3D" parent="Ways"]
+position = Vector3(3.3, 0, -3.4)
+script = ExtResource("r54")
+links = Array[StringName]([&"East", &"ByDesk"])
+
+[node name="ByDesk" type="Marker3D" parent="Ways"]
+position = Vector3(1.9, 0, -3.95)
+script = ExtResource("r54")
+links = Array[StringName]([&"East", &"ByStove"])
+
+[node name="East" type="Marker3D" parent="Ways"]
+position = Vector3(2.3, 0, -2.6)
+script = ExtResource("r54")
+links = Array[StringName]([&"ByDoor"])
+
+[node name="ByHooks" type="Marker3D" parent="Ways"]
+position = Vector3(2.7, 0, -1.3)
+script = ExtResource("r54")
+links = Array[StringName]([&"East", &"ByDoor"])
+
+[node name="ByDoor" type="Marker3D" parent="Ways"]
+position = Vector3(1.1, 0, -1.05)
+script = ExtResource("r54")
+links = Array[StringName]([&"Sill", &"South"])
+
+[node name="South" type="Marker3D" parent="Ways"]
+position = Vector3(-0.75, 0, -1.1)
+script = ExtResource("r54")
+links = Array[StringName]([&"AisleSouth"])
+
+[node name="AisleSouth" type="Marker3D" parent="Ways"]
+position = Vector3(-1.2, 0, -1.75)
+script = ExtResource("r54")
+links = Array[StringName]([&"AisleMid"])
+
+[node name="AisleMid" type="Marker3D" parent="Ways"]
+position = Vector3(-1.2, 0, -3.3)
+script = ExtResource("r54")
+links = Array[StringName]([&"AisleNorth"])
+
+[node name="AisleNorth" type="Marker3D" parent="Ways"]
+position = Vector3(-1.2, 0, -4.1)
+script = ExtResource("r54")
+links = Array[StringName]([&"ByStove"])
+
+[node name="ByStove" type="Marker3D" parent="Ways"]
+position = Vector3(-0.3, 0, -3.85)
+script = ExtResource("r54")
+links = Array[StringName]([])
+
+[node name="Sill" type="Marker3D" parent="Ways"]
+position = Vector3(1.1, 0, 0.05)
+script = ExtResource("r54")
+links = Array[StringName]([&"Step"])
+
+[node name="Step" type="Marker3D" parent="Ways"]
+position = Vector3(1.1, -0.145, 1.75)
+script = ExtResource("r54")
+links = Array[StringName]([&"Gate"])
+
+[node name="Gate" type="Marker3D" parent="Ways"]
+position = Vector3(-0.5, 0.112, 2.4)
+script = ExtResource("r54")
+links = Array[StringName]([&"Hill"])
+
+[node name="Hill" type="Marker3D" parent="Ways"]
+position = Vector3(-3.3, 0.9642, 2.7)
+script = ExtResource("r54")
+links = Array[StringName]([&"Drying"])
+
+[node name="Drying" type="Marker3D" parent="Ways"]
+position = Vector3(-5, 0.061, 1.3)
+script = ExtResource("r54")
+links = Array[StringName]([])

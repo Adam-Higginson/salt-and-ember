@@ -71,6 +71,14 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="PegWood"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/tarred_rope.tres" id="PegTie"]
 [ext_resource type="Script" path="res://scripts/terrain/ground_detail.gd" id="GroundDetail"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/watch_house.tscn" id="WatchHouse"]
+
+[sub_resource type="Curve3D" id="Curve3D_WatchWalk"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 16.124, 11.6, 26.113, 0, 0, 0, 0, 0, 0, 14.185, 10.97, 24.948, 0, 0, 0, 0, 0, 0, 12.3, 10.53, 24.75, 0, 0, 0, 0, 0, 0, 9.916, 10.19, 24.55, 0, 0, 0, 0, 0, 0, 7.6, 10.38, 24.75, 0, 0, 0, 0, 0, 0, 5.89, 10.61, 24.95, 0, 0, 0, 0, 0, 0, 4.2, 10.86, 25.4, 0, 0, 0, 0, 0, 0, 2.9, 11.03, 25.75),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
 
 [sub_resource type="Curve3D" id="Curve3D_ShopWalk"]
 _data = {
@@ -296,13 +304,13 @@ transform = Transform3D(0.26529106, -0.0133951865, 0.48197994, 0.004564652, 0.30
 transform = Transform3D(-0.37571213, -0.03889057, 0.41746095, -0.06660421, 0.25807396, 0.053857915, -0.42070976, -0.006125729, -0.38133729, -8.560465, 9.864994, 23.12182)
 
 [node name="TwistedTree3_01" parent="Objects/Trees" unique_id=139217695 instance=ExtResource("10_4pimo")]
-transform = Transform3D(0.29082993, 0.00948709, 0.5107848, -0.05112422, 0.27817476, 0.0061917594, -0.5086125, -0.022536486, 0.2914497, -4.8227406, 10.26155, 22.832197)
+transform = Transform3D(0.29082993, 0.00948709, 0.5107848, -0.05112422, 0.27817476, 0.0061917594, -0.5086125, -0.022536486, 0.2914497, -16.2, 10.445, 22.6)
 
 [node name="TwistedTree4_01" parent="Objects/Trees" unique_id=2036482391 instance=ExtResource("11_15r05")]
-transform = Transform3D(0.12171931, 0.010914014, -0.56597626, 0.014956382, 0.29654118, 0.024984714, 0.5661792, -0.010179868, 0.12101567, -0.44616842, 10.578269, 22.39996)
+transform = Transform3D(0.12171931, 0.010914014, -0.56597626, 0.014956382, 0.29654118, 0.024984714, 0.5661792, -0.010179868, 0.12101567, -13.4, 7.937, 20)
 
 [node name="TwistedTree1_03" parent="Objects/Trees" unique_id=1005622546 instance=ExtResource("9_vjmqe")]
-transform = Transform3D(-0.42386326, 0.018965526, 0.43491477, 0.024177471, 0.27522644, -0.0348643, -0.43625376, -0.0031736346, -0.42449453, 3.554028, 10.481696, 23.731575)
+transform = Transform3D(-0.42386326, 0.018965526, 0.43491477, 0.024177471, 0.27522644, -0.0348643, -0.43625376, -0.0031736346, -0.42449453, -9, 8.186, 19.3)
 
 [node name="TwistedTree5_01" parent="Objects/Trees" unique_id=1834306125 instance=ExtResource("12_33u2n")]
 transform = Transform3D(0.14620702, 0.00901765, -0.6664209, -0.06567419, 0.35863438, 0.0030028834, 0.6633969, 0.03351626, 0.14717075, -42.07991, 6.413289, 110.06639)
@@ -359,7 +367,7 @@ transform = Transform3D(-0.5005824, -0.017648872, -0.16738349, -0.042576045, 0.2
 transform = Transform3D(0.000623599, 0.021867717, -0.21832007, 0.02260976, 0.21715233, 0.021815334, 0.21824448, -0.022559099, -0.0016362169, -18.953306, 21.806284, 105.61346)
 
 [node name="CommonTree3_01" parent="Objects/Trees" unique_id=1288867745 instance=ExtResource("13_ggg4d")]
-transform = Transform3D(0.24786958, -0.024912292, 0.1301936, 0.029968549, 0.27946267, -0.0035810962, -0.12912351, 0.017038658, 0.2490926, -1.6605848, 10.099332, 19.51661)
+transform = Transform3D(0.24786958, -0.024912292, 0.1301936, 0.029968549, 0.27946267, -0.0035810962, -0.12912351, 0.017038658, 0.2490926, -5.6, 9.368, 18.6)
 
 [node name="CommonTree3_02" parent="Objects/Trees" unique_id=1969798840 instance=ExtResource("13_ggg4d")]
 transform = Transform3D(-0.048081223, -0.01437687, 0.3412831, 0.02974024, 0.34316254, 0.018645955, -0.3402887, 0.032022793, -0.04659213, -26.672115, 22.778948, 81.04898)
@@ -380,7 +388,7 @@ transform = Transform3D(0.1534527, 0.0004776, 0.1306966, -0.0194839, 0.1993977, 
 transform = Transform3D(0.33741394, -0.0053127455, -0.29508543, 0.035267077, 0.44571814, 0.032301214, 0.29301852, -0.047527988, 0.3359063, -36.292065, 5.7030916, 115.5422)
 
 [node name="CommonTree5_04" parent="Objects/Trees" unique_id=1150632252 instance=ExtResource("14_wyk1f")]
-transform = Transform3D(0.07512665, 0.026624126, 0.37955076, -0.024148745, 0.38643238, -0.02232695, -0.37971628, -0.019308299, 0.07651381, 7.785515, 10.162051, 24.030415)
+transform = Transform3D(0.07512665, 0.026624126, 0.37955076, -0.024148745, 0.38643238, -0.02232695, -0.37971628, -0.019308299, 0.07651381, -7, 9.693, 21.3)
 
 [node name="CommonTree1_02" parent="Objects/Trees" unique_id=1846590310 instance=ExtResource("15_1s0k7")]
 transform = Transform3D(-0.36510703, 0.023857916, 0.03865336, 0.026273293, 0.3663184, 0.022067185, -0.03705396, 0.0246586, -0.36521965, -34.970947, 24.163, 57.91705)
@@ -1084,6 +1092,9 @@ radius = 70.0
 [node name="Mooring" parent="." unique_id=167533782 instance=ExtResource("30_isadb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.907104, 70)
 
+[node name="WatchHouse" parent="." instance=ExtResource("WatchHouse")]
+transform = Transform3D(0.970296, 0, 0.241922, 0, 1, 0, -0.241922, 0, 0.970296, 0.7, 11.35, 24.6)
+
 [node name="JettyCottage" parent="." unique_id=2142073088 groups=["cottage"] instance=ExtResource("31_t8d8g")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 42.77311, 1.6102082, 22.993776)
 
@@ -1255,6 +1266,15 @@ width = 1.05
 bank_width = 1.5
 edge_density = 0.0
 seed_value = 424
+
+[node name="WatchWalk" type="Path3D" parent="Lines/Paths"]
+editor_description = "The spur to the Imperial Watch's house, off the way up to the summit."
+curve = SubResource("Curve3D_WatchWalk")
+script = ExtResource("MeadowTrail")
+width = 1.05
+bank_width = 1.5
+edge_density = 0.0
+seed_value = 1174
 
 [node name="HiveWalk" type="Path3D" parent="Lines/Paths"]
 curve = SubResource("Curve3D_HiveWalk")

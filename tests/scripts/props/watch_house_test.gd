@@ -1,0 +1,157 @@
+extends GameTestSuite
+## The rules of the Imperial Watch's house: that everywhere somebody is sent can be got to and
+## stood on, that its door never holds anybody up, and what its lamp does.
+
+const HOUSE: PackedScene = preload("res://scenes/props/home/watch_house.tscn")
+const MARKS: Array[StringName] = [&"Telescope", &"Rail", &"RailNorth", &"SignalLamp", &"Handover",
+	&"Post", &"Desk", &"DeskStand", &"Shelf", &"Hooks", &"Stove", &"Table1", &"Table2", &"Table3",
+	&"BunkSarr", &"BunkBram", &"BunkWilf", &"LieSarr", &"LieBram", &"LieWilf", &"Bench",
+	&"Garden", &"Washing", &"Terrace1", &"Terrace2", &"Doorstep", &"Inside", &"CapPeg"]
+## Where somebody sits or lies: the last step is down onto it.
+const SEATS: Array[StringName] = [&"Desk", &"Table1", &"Table2", &"Table3", &"Bench",
+	&"LieSarr", &"LieBram", &"LieWilf"]
+## On the hill, whose ground isn't in this scene.
+const OUT_OF_DOORS: Array[StringName] = [&"Bench", &"Garden", &"Washing", &"Terrace1",
+	&"Terrace2", &"Doorstep"]
+## Half as wide as somebody walking, and about hip height.
+const ELBOWS: float = 0.24
+const HIPS: float = 0.75
+
+var _world: Node3D
+var _house: WatchHouse
+var _player: Player3D
+
+
+func before_test() -> void:
+	_player = new_player_3d_on_floor()
+	_world = _player.get_parent() as Node3D
+	for child: Node in _world.get_children():
+		if child is StaticBody3D:
+			child.free()
+	_player.position = Vector3(1.1, 0.1, 4.5)
+	_house = HOUSE.instantiate() as WatchHouse
+	_world.add_child(_house)
+	_world.add_child(static_box(Vector3(3.6, 1.0, 8.0), Vector3(1.1, -0.8, 5.1)))
+
+
+func test_every_mark_can_be_reached_and_stood_on() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	_player.position = Vector3(1.1, 0.1, 8.0)
+	await physics_ticks(runner, 3)
+	var space: PhysicsDirectSpaceState3D = _house.get_world_3d().direct_space_state
+	var ways: Walkways = _house.get_node(^"Ways") as Walkways
+	var start: Vector3 = (ways.get_node(^"Path") as Node3D).global_position
+	for title: StringName in MARKS:
+		var mark: Marker3D = _house.mark(title)
+		assert_object(mark).override_failure_message("There is no mark %s" % title).is_not_null()
+		if mark == null or title.begins_with("Lie") or title == &"CapPeg":
+			continue
+		var at: Vector3 = mark.global_position
+		if title not in OUT_OF_DOORS:
+			var under: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+					at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.3)
+			var floor_at: Vector3 = space.intersect_ray(under).get("position", Vector3.INF)
+			if title not in SEATS:
+				assert_float(floor_at.y).override_failure_message(
+						"Nothing to stand on at %s" % title).is_equal_approx(at.y, 0.03)
+			assert_float(RoomFloor.height_at(get_tree(), at)).is_equal_approx(at.y, 0.03)
+		var way: PackedVector3Array = ways.route_in_world(start, at)
+		assert_int(way.size()).override_failure_message("No way to %s" % title).is_greater(1)
+		if way.size() < 2:
+			continue
+		var from: Vector3 = way[-2]
+		var short: float = 0.62 if title in SEATS else 0.0
+		assert_str(_in_the_way(space, from, at, short)).override_failure_message(
+				"%s is blocked by %s" % [title, _in_the_way(space, from, at, short)]).is_empty()
+
+
+func test_the_ways_are_clear() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	_player.position = Vector3(1.1, 0.1, 8.0)
+	await physics_ticks(runner, 3)
+	(_house.get_node(^"Door/Solid/Shape") as CollisionShape3D).disabled = true
+	await physics_ticks(runner, 2)
+	var ways: Walkways = _house.get_node(^"Ways") as Walkways
+	var ends: PackedVector3Array = ways.link_ends()
+	var space: PhysicsDirectSpaceState3D = _house.get_world_3d().direct_space_state
+	for i: int in range(0, ends.size(), 2):
+		var hit: String = _in_the_way(space, ways.to_global(ends[i]), ways.to_global(ends[i + 1]))
+		assert_str(hit).override_failure_message(
+				"%s stands between %s and %s" % [hit, ends[i], ends[i + 1]]).is_empty()
+
+
+func test_the_player_walks_in_at_the_door_and_out_by_the_deck() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	await physics_ticks(runner, 5)
+	assert_bool(_house.door.is_solid()).is_true()
+	for stop: Vector3 in [Vector3(1.1, 0.0, -1.1), Vector3(2.4, 0.0, -2.4),
+			Vector3(3.3, 0.0, -3.4), Vector3(5.1, 0.0, -3.2)] as Array[Vector3]:
+		var got_there: bool = await walk_to_3d(runner, _player, stop, 300, 0.35)
+		assert_bool(got_there).override_failure_message("Stuck at %s on the way to %s"
+				% [_player.position, stop]).is_true()
+	assert_bool(_house.door.is_solid()).is_true()
+	assert_bool(await walk_to_3d(runner, _player, Vector3(5.05, 0.0, 0.4), 300, 0.35)).is_true()
+
+
+func test_the_door_is_never_solid_with_somebody_in_it() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	await physics_ticks(runner, 3)
+	_player.set_physics_process(false)
+	for z: float in [1.9, 0.9, 0.0, -0.8]:
+		_player.position = Vector3(1.1, 0.0, z)
+		await physics_ticks(runner, 1)
+		for i: int in 40:
+			await physics_ticks(runner, 1)
+			assert_bool(_house.door.is_solid()).is_false()
+	_player.position = Vector3(1.1, 0.0, 8.0)
+	await physics_ticks(runner, 60)
+	assert_bool(_house.door.is_solid()).is_true()
+
+
+func test_the_lamp_sends_what_it_is_given() -> void:
+	var beats: Array[Vector2] = WatchHouse.beats_of(".- -")
+	var lit: Array[float] = []
+	for beat: Vector2 in beats:
+		if beat.x > 0.5:
+			lit.append(snappedf(beat.y / WatchHouse.DOT, 0.01))
+	assert_array(lit).is_equal([1.0, 3.0, 3.0])
+	assert_float(beats[3].y).is_greater(beats[1].y)
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	await physics_ticks(runner, 1)
+	_house.flash(".")
+	assert_bool(_house.is_lamp_on()).is_true()
+	assert_bool(await signal_within_ticks(runner, _house.flashed, 120)).is_true()
+	assert_bool(_house.is_lamp_on()).is_false()
+
+
+func test_a_bunk_shows_whether_it_is_slept_in() -> void:
+	scene_runner(_world)
+	_house.set_bunk_taken(&"Sarr", true)
+	assert_bool((_house.get_node(^"Bunks/Sarr/Over") as Node3D).visible).is_true()
+	assert_bool((_house.get_node(^"Bunks/Bram/Over") as Node3D).visible).is_false()
+	_house.set_bunk_taken(&"Sarr", false)
+	assert_bool((_house.get_node(^"Bunks/Sarr/Made") as Node3D).visible).is_true()
+
+
+# What somebody going from one point to the other would walk into, or "". They stop [param short]
+# metres before the end.
+func _in_the_way(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3,
+		short: float = 0.0) -> String:
+	var along: Vector3 = to - from
+	if along.length() <= short + 0.01:
+		return ""
+	along = along.normalized() * (along.length() - short)
+	var body: SphereShape3D = SphereShape3D.new()
+	body.radius = ELBOWS
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	for i: int in ceili(along.length() / 0.1) + 1:
+		var t: float = minf(float(i) * 0.1 / along.length(), 1.0)
+		query.transform = Transform3D(Basis.IDENTITY, from + along * t + Vector3.UP * HIPS)
+		for hit: Dictionary in space.intersect_shape(query):
+			var solid: CollisionObject3D = hit["collider"]
+			if solid == _player:
+				continue
+			var shape: int = hit["shape"]
+			return (solid.shape_owner_get_owner(solid.shape_find_owner(shape)) as Node).name
+	return ""
