@@ -1460,6 +1460,10 @@ func _load_checkpoint() -> bool:
 	_ashore = saved.get("ashore", false)
 	_welcomed_plank = false
 	_gull_seen = saved.get("gull_seen", false)
+	# The sample is transient. Resume the pending clue even if the save
+	# fell between the lens handoff and the end of the bite.
+	if _gull_seen and not days.pages.written.has(DayPages.LEADS[0]):
+		wreck.saw_bite = true
 	if is_instance_valid(_drop):
 		_drop.queue_free()
 		_drop = null

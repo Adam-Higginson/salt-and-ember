@@ -16,15 +16,20 @@ var _bird := Gull.new()
 var _fish := Node3D.new()
 var _eye := Camera3D.new()
 var _focus := CameraAttributesPractical.new()
+var _wash: Environment
 var _hero: Player3D
 var _control: int
 var _pulling_back := false
 var _return_yaw: float
+var _feet: Vector3
+var _rest: Vector3
+var _rim := OmniLight3D.new()
 var _rock: Vector3
 var _call := AudioStreamPlayer.new()
 
 
 func begin(wreck: Wreck, hero: Player3D) -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_wreck = wreck
 	var sand := wreck._strand
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
@@ -37,6 +42,14 @@ func begin(wreck: Wreck, hero: Player3D) -> void:
 	hero.face_towards(wreck._strand)
 	global_transform = Transform3D(Basis(Vector3.UP, BayFrame.FACING + PI), wreck._strand)
 	_rock = to_local(BayFrame.point(PERCH.x, PERCH.y, PERCH.z))
+	_feet = to_local(hero.global_position)
+	_rest = to_local(wreck.guard._post).slide(Vector3.UP)
+	# Warm reflected sunlight from the water side. Only light the near strip.
+	add_child(_rim)
+	_rim.position = Vector3(-2.5, 1.9, -2.4)
+	_rim.light_color = Color("ffcc87")
+	_rim.omni_range = 6.8
+	_rim.light_energy = 0.0
 	add_child(_bird)
 	add_child(_fish)
 	var herring := Smell.show_food(ItemInstance.new(NetFishing.HERRING))
@@ -46,6 +59,12 @@ func begin(wreck: Wreck, hero: Player3D) -> void:
 	add_child(_eye)
 	_eye.near = .035
 	_eye.attributes = _focus
+	var sky := get_world_3d().environment
+	if sky != null:
+		_wash = sky.duplicate() as Environment
+		_wash.ssr_enabled = true
+		_wash.ssr_max_steps = 96
+		_wash.ssr_depth_tolerance = .085
 	_eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_eye.make_current()
 	_wreck.guard.drop_time = 0.0
@@ -62,8 +81,7 @@ func _cry(sound: AudioStream, volume: float) -> void:
 func _pose(delta: float) -> void:
 	var at := MOTION.position_track_interpolate(0, time)
 	var approach := 1.0 - smoothstep(0.0, 2.95, time)
-	var feet := to_local(_hero.global_position)
-	var offset := Vector3(feet.x - 2.4, 0, maxf(feet.z - 10.75, -1.5)) * approach
+	var offset := Vector3(_feet.x - 2.4, 0, maxf(_feet.z - 10.75, -1.5)) * approach
 	at += offset
 	var landing := smoothstep(12.0, 14.0, time) * (1.0 - smoothstep(16.7, 18.5, time))
 	at += (_rock - Vector3(-1.67, 1, 5.3)) * landing
@@ -87,21 +105,22 @@ func _pose(delta: float) -> void:
 	if filming:
 		_fish.transform = Transform3D(Basis(MOTION.rotation_track_interpolate(3, time)),
 				MOTION.position_track_interpolate(2, time) + offset)
-		_fish.position.y -= .047 * smoothstep(5.3, 6.0, time)
+		_fish.position.y -= .029 * smoothstep(5.3, 6.0, time)
 
 
 func _shot() -> void:
 	var bird := _bird.position + Vector3.UP * .25
-	var fish := _fish.position if filming else Vector3.ZERO
-	var crab := to_local(_wreck.guard.global_position) + Vector3.UP * .64
-	var feet := to_local(_hero.global_position)
+	# Frame the mark, independent of physics ticks and the individual claw steps.
+	var lunge := smoothstep(11.2, 12.09, time)
+	var crab := _rest.lerp(_rest.normalized() * .79, lunge) + Vector3.UP * (.78 - .10 * lunge)
+	var feet := _feet
 	var aim: Vector3
 	var eye: Vector3
 	var focus: Vector3
 	if time < 3.0:
 		var pan := smoothstep(.0, 2.6, time)
 		eye = feet + Vector3(-1.25, 2.0 + .05 * pan, 1.6 + 1.7 * pan)
-		eye.z = maxf(eye.z, bird.z + 2.7)
+		eye.z += .78 * (1.0 - pan)
 		eye.x = lerpf(bird.x - 1.6, eye.x, pan)
 		aim = bird - Vector3.UP * (1.0 - pan) * 1.08
 		focus = bird
@@ -109,21 +128,25 @@ func _shot() -> void:
 	elif time < 6.0:
 		var follow := smoothstep(5.22, 6.0, time)
 		eye = bird + Vector3(1.57, .32, -.98)
-		aim = bird.lerp(fish, .21 + follow * .79)
-		eye.y -= follow * 1.42
+		# Follow a smooth arc through release, not the herring's twitching tail.
+		var fall := clampf((time - 5.25) / .75, 0.0, 1.0)
+		aim = bird + Vector3(.085, -.035, -.12)
+		aim = aim.lerp(Vector3(0, .07, 0), fall * fall)
+		eye.y -= 1.98 * fall * fall
 		focus = aim
 		_eye.fov = 31.0 + 6.0 * follow
 	else:
 		var pull := smoothstep(8.65, 9.9, time)
-		var sight := to_local(_wreck.guard._post).slide(Vector3.UP).normalized()
+		var sight := _rest.normalized()
 		var side := sight.cross(Vector3.UP)
 		eye = -sight * (1.36 + .55 * pull) + side * (.44 + .08 * pull) + Vector3.UP * .29
 		aim = Vector3(.05, .19, -.08).lerp(crab - Vector3.UP * .08, pull * .86)
-		focus = fish.lerp(crab, pull)
+		focus = Vector3.ZERO.lerp(crab, pull)
 		_eye.fov = 30.0 + pull * 6.0
 		var rise := smoothstep(10.7, 12.7, time)
 		eye = eye.lerp(Vector3(-1.24, 1.92, 2.25), rise)
 		aim = aim.lerp(crab, rise)
+	_eye.environment = _wash if time >= 6.0 and time < 13.8 else null
 	_eye.position = eye
 	_eye.look_at(to_global(aim))
 	var depth := maxf(.3, (focus - eye).dot((aim - eye).normalized()))
@@ -139,6 +162,11 @@ func _shot() -> void:
 func advance(delta: float) -> void:
 	var before := time
 	time = minf(time + delta, MOTION.length)
+	# Align cuts on exact frame boundaries despite cumulative rounding.
+	for boundary: float in [3.0, 6.0, HANDOFF]:
+		if absf(time - boundary) < .000001:
+			time = boundary
+	_rim.light_energy = 9.0 * smoothstep(3.0, 5.8, time) * (1.0 - smoothstep(12.8, 15.2, time))
 	_pose(delta)
 	if before < .55 and time >= .55:
 		_cry(CALL, -10)
@@ -180,7 +208,9 @@ func release() -> void:
 	if not filming:
 		return
 	_pulling_back = time >= HANDOFF
-	time = HANDOFF
+	if not _pulling_back:
+		_rim.visible = false
+	time = maxf(time, HANDOFF)
 	_pose(0.0)
 	filming = false
 	_wreck.guard.drop_time = -1.0

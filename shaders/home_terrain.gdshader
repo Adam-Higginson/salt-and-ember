@@ -99,6 +99,8 @@ uniform vec3 macro_variation2 : source_color = vec3(1.);
 uniform float macro_variation_slope : hint_range(0., 1.)  = 0.333;
 uniform highp sampler2D noise_texture : source_color, FILTER_METHOD, repeat_enable;
 uniform float noise1_scale : hint_range(0.001, 1.) = 0.04; // Used for macro variation 1. Scaled up 10x
+// World XZ and extent of the thin wash by the wreck. Disabled on other islands.
+uniform vec3 strand_pool = vec3(0.0);
 uniform float noise1_angle : hint_range(0, 6.283) = 0.;
 uniform vec2 noise1_offset = vec2(0.5);
 uniform float noise2_scale : hint_range(0.001, 1.) = 0.076;	// Used for macro variation 2. Scaled up 10x
@@ -801,6 +803,28 @@ void fragment() {
 	wet_weight *= 1.0 - smoothstep(2.0, 3.6, p.y);
 	float steep = 1.0 - smoothstep(0.62, 0.81, rise);
 	float wall = clamp(dry_weight * steep + wet_weight, 0.0, 1.0);
+	vec2 strand = p.xz - strand_pool.xy;
+	if (dot(strand, strand) < strand_pool.z * strand_pool.z && p.y < .62 && up > .8) {
+		// Broken bands of sky in the shallow film. Filter the flecks in world
+		// space so the lens can pull back without crawling over the grains.
+		vec2 wash_scale = vec2(.24, .68);
+		vec2 wash_uv = strand * wash_scale;
+		float wash = textureGrad(noise_texture, wash_uv, dx.xz * wash_scale, dy.xz * wash_scale).r;
+		float rim = 1.0 - smoothstep(.45, 1.0, length(strand) / strand_pool.z + .18 * wash);
+		float pool = rim * (1.0 - smoothstep(.37, .59, p.y + .08 * wash));
+		float glancing = pow(1.0 - clamp(abs(normalize(CAMERA_POSITION_WORLD - p).y), 0.0, 1.0), 3.0);
+		float reflection = glancing * (.6 + .4 * smoothstep(.12, .45, wash));
+		ALBEDO *= mix(vec3(1.), vec3(.52, .48, .52), pool);
+		NORMAL_MAP_DEPTH *= 1.0 - .86 * pool;
+		ROUGHNESS = mix(ROUGHNESS, .075 + .24 * wash, pool);
+		SPECULAR = mix(SPECULAR, .66, pool);
+		vec2 grain_scale = vec2(1.4, 3.1);
+		float grain = textureGrad(noise_texture, strand * grain_scale, dx.xz * grain_scale, dy.xz * grain_scale).r;
+		float sparks = smoothstep(.56, .76, grain + .39 * wash);
+		EMISSION = pool * reflection * (vec3(.064, .096, .17)
+				+ smoothstep(.39, .62, wash) * vec3(.43, .21, .06)
+				+ vec3(2.8, 1.65, .63) * sparks);
+	}
 	if (wall > 0.001) {
 		vec3 face = vec3(0.83, 0.0, 0.56);
 		vec3 side = vec3(-0.47, 0.0, 0.88);

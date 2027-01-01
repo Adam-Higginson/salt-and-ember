@@ -174,6 +174,15 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	assert_int(run.hull.repairs.loose).is_zero()
 	assert_bool(run.parts.caulk.visible).is_true()
 	assert_bool(run.hull.is_repaired()).is_false()
+	# Resume in the gap between the lens handing back control and the bite.
+	run._gull_seen = true
+	run._save()
+	run._gull_seen = false
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run._gull_seen).is_true()
+	await physics_ticks(runner, 3)
+	assert_bool(run.days.pages.written.has(DayPages.LEADS[0])).is_true()
+	assert_bool(run.wreck.fed).is_false()
 	# Exercise the other branch after the horn. Missing the glass must
 	# still put a visible object in the world, without a save/reload.
 	run.stage = run.Stage.HORN

@@ -115,6 +115,7 @@ func enable_salvage() -> void:
 	shallows.terrain = get_parent().get_node(^"Island/Terrain") as Terrain3D
 	_strand = BayFrame.point(-3.05, 5.1, 0)
 	_strand.y = maxf(0.0, GroundSnap.height_at(shallows.terrain, _strand.x, _strand.z))
+	shallows.terrain.material.set_shader_param(&"strand_pool", Vector3(_strand.x, _strand.z, 3.9))
 	shallows.position = to_local(BayFrame.point(-3, 3.25, 0))
 	shallows.rotation.y = PI * 0.5
 	shallows.half_width = 5.6
