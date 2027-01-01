@@ -278,7 +278,8 @@ shader is told of, so `ThirdPartyModel` draws a copy of it with the covered tria
 ## Nell, modelled from code
 
 Nell (`data/characters/cast/nell.tres`) is built by `tools/character/nell/`, not by a recipe: her body, face,
-hair and each piece of clothing are Python scripts run in Blender 4.4. Nothing is paid for. She has finger
+hair and each piece of clothing are Python scripts run in Blender 4.4. Her head and hair in the game are newer
+(next section). She has finger
 and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nell_cardigan` (every day),
 `nell_kitchen` and `nell_raincoat`.
 
@@ -286,11 +287,34 @@ and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nel
   <part> <folder>`, for `head`, `hair`, `body`, `cardigan`, `kitchen`, `raincoat`, `trousers` and `boots`.
 - Put her together: `blender -b --factory-startup -P tools/character/nell/assemble.py -- <folder>
   assets/third_party/characters/nell_rebuilt`, then let Godot import. This writes over her models.
-- `whole_style` in her cast file is her own painted style (`data/art/styles/nell.tres`). Her face picture is
+- `whole_style` in `nell_before.tres` is her own painted style (`data/art/styles/nell.tres`). Her face picture is
   laid out differently, so the shared brush size drew bristles on her jaw. Empty uses the shared style.
 
 Known faults: specks of skin show between her silver curls close to, and the apron and raincoat hems bend
 sharply on a long stride.
+
+## Nell's grandmother face (#1185)
+
+Nell in the game (`data/characters/cast/nell.tres`) wears this head, hair, hoops and reading glasses since 1 January
+2027. Her body, clothes, bones and clips are still the ones above. The Nell before her is
+`data/characters/cast/nell_before.tres`: in the console, `look nell nell_before`, then load the scene again, shows her
+(`look nell` puts today's back).
+
+- **Her head** began as a painting, which Tripo made into one solid head. `tools/character/nell_soft/mould.py` lines our
+  own moving face up with it, presses ours onto its surface, and takes its paint, its hair and its ears. So she has
+  Tripo's likeness with our lids, mouth and looks.
+- **What she is made from** is in the private art, `assets/third_party/tripo/nell_grandma_head/source/`: the painting,
+  Tripo's head, our face before moulding (`face.blend`), the body and the glasses. `sculpt/` holds the scripts that made
+  our face from `tools/character/nell_soft/head.py`.
+- **Build her:** `blender -b --factory-startup -P tools/character/nell_soft/mould.py -- <source> <folder>`, then
+  `blender -b --factory-startup -P tools/character/nell_soft/together.py -- <folder> assets/third_party/characters/nell_soft <source>`,
+  with whole paths, and let Godot import.
+- **Skin:** `gentle_skin` in a `CharacterStyle` names the materials whose light and shade follow the face's real shape,
+  with a wide soft edge. Hers is `data/art/styles/nell_soft.tres`. Nobody else's style names any.
+- **Talking:** `speaks_in_vowels` in a cast file rounds the mouth for "oh" and widens it for "ee"
+  (`Fcl_MTH_O`, `Fcl_MTH_E`). The twins, the gardener and the bell ringer have shapes by those names that nobody
+  has checked: photograph them before switching it on.
+- **The game doesn't draw the backs of faces.** The lining of a mouth has to face into it, or the world shows through.
 
 ## Nell the otter, a candidate (#1146)
 

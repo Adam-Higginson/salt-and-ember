@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="CharacterParts" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="outfit"]
+[ext_resource type="Resource" path="res://data/art/outfits/nell_cardigan.tres" id="cardigan"]
+[ext_resource type="Resource" path="res://data/art/outfits/nell_kitchen.tres" id="kitchen"]
+[ext_resource type="Resource" path="res://data/art/outfits/nell_raincoat.tres" id="raincoat"]
+[ext_resource type="Resource" path="res://data/art/styles/nell.tres" id="style"]
+
+[resource]
+script = ExtResource("1")
+quiet_idle = true
+surface_gloss = 0.2
+whole_style = ExtResource("style")
+sleeve_clearance = 30.0
+idle_left_arm = Vector3(37, 1, 20)
+idle_right_arm = Vector3(37, 9, 26)
+idle_turn = Vector2(-8, -2)
+left_arm_room = Dictionary[StringName, Vector3]({
+&"React_Flinch": Vector3(5, 0, 0),
+&"React_Duck": Vector3(5, 0, -3)
+})
+whole = "res://assets/third_party/characters/nell_rebuilt/nell.glb"
+whole_outfit = ExtResource("cardigan")
+whole_wardrobe = Dictionary[StringName, ExtResource("outfit")]({
+&"kitchen": ExtResource("kitchen"),
+&"raincoat": ExtResource("raincoat")
+})
+whole_clips = Dictionary[StringName, String]({
+&"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
+&"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
+&"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
+&"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
+&"Call_Out": "res://assets/third_party/characters/nell/clips/approved/Call_Out.glb",
+&"Hello": "res://assets/third_party/characters/islanders/clips/mended/Hello.glb",
+&"Bench_Bowl": "res://assets/third_party/characters/nell/clips/approved/Bench_Bowl.glb",
+&"Bench_Light": "res://assets/third_party/characters/nell/clips/approved/Bench_Light.glb",
+&"Bench_Light_Down": "res://assets/third_party/characters/nell/clips/approved/Bench_Light_Down.glb",
+&"Knife_Offer": "res://assets/third_party/characters/nell/clips/approved/Knife_Offer.glb",
+&"Knife_Let_Go": "res://assets/third_party/characters/nell/clips/approved/Knife_Let_Go.glb",
+&"Reach": "res://assets/third_party/characters/islanders/clips/Reach.glb",
+&"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
+&"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Flinch.glb",
+&"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Duck.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Hit_near.glb",
+&"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Wow.glb"
+})
+whole_clip_names = Dictionary[StringName, String]({
+&"Idle": "Long_Breathe_and_Look_Around",
+&"Call_Out": "Animation",
+&"Hello": "Animation",
+&"Bench_Bowl": "Animation",
+&"Bench_Light": "Animation",
+&"Bench_Light_Down": "Animation",
+&"Knife_Offer": "Animation",
+&"Knife_Let_Go": "Animation"
+})
