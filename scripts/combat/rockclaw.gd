@@ -4,6 +4,8 @@ extends HungryCrab
 
 const RockclawSounds = preload("res://scripts/combat/rockclaw_sounds.gd")
 const ART: String = "res://assets/third_party/rockclaw/rockclaw.glb"
+## The threat and the fall onto its back, made again with its weight in them (#1180).
+const FALLS: String = "res://assets/third_party/rockclaw/falls.glb"
 const CIRCLE_SECONDS: float = 0.68
 const CIRCLE_SPEED: float = 0.92
 const MODEL_SIZE: float = 0.34
@@ -33,6 +35,7 @@ func _ready() -> void:
 	_body.rotation.y = PI
 	_model.hide()
 	_player = _body.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	ClipUpdate.over(_player, FALLS)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for clip: StringName in [&"Idle", &"Scuttle", &"Left", &"Right", &"Investigate", &"Eat"]:
 		_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
