@@ -192,13 +192,14 @@ class Body:
 
     # ------------------------------------------------------------ the skin
     def _skin(self):
-        points, bones, weights = [], [], []
+        points, bones, weights, self.faces = [], [], [], []
         col = {n: i for i, n in enumerate(self.order)}
         for ob in bpy.context.scene.objects:
             if ob.type != "MESH" or not ob.vertex_groups:
                 continue
             names = {g.index: col.get(g.name, 0) for g in ob.vertex_groups}
             m = self.rig.matrix_world.inverted() @ ob.matrix_world
+            self.faces += [[len(points) + i for i in f.vertices] for f in ob.data.polygons]
             for v in ob.data.vertices:
                 top = sorted(((g.weight, names[g.group]) for g in v.groups), reverse=True)[:4]
                 top += [(0, 0)] * (4 - len(top))
@@ -379,8 +380,13 @@ class Body:
             pole = pole.lerp(q["Hips"] @ self.turn0["Hips"].inverted() @ pole, f["own"])
         joint, end = bent(at[thigh], ankle, (self.head[shin] - self.head[thigh]).length, (self.head[foot] - self.head[shin]).length, pole)
         hinge = pole.cross(end - at[thigh])
+        full = (self.head[shin] - self.head[thigh]).length + (self.head[foot] - self.head[shin]).length
         for n, a, b, tail in ((thigh, at[thigh], joint, shin), (shin, joint, end, foot)):
             q[n] = (axes(hinge, b - a) @ axes(X, self.head[tail] - self.head[n]).inverted()).to_quaternion() @ self.leg_own.get(n, Quaternion())
+            # Their own idle has the leg a little straighter than can be solved. Once it is bent each bone points
+            # where it was worked out to, or the boots go through the floor and the game lifts all of them up again.
+            off = (q[n] @ (self.head[tail] - self.head[n])).rotation_difference(b - a)
+            q[n] = Quaternion().slerp(off, smooth(.003, .02, 1 - (end - at[thigh]).length / full)) @ q[n]
         at[shin], at[foot] = joint, end
         q[foot] = facing
         at[ball] = end + facing @ (self.head[ball] - self.head[foot])

@@ -4,8 +4,10 @@ their faces and laps are, sitting down and getting up, and getting to a job and 
 import math
 import os
 
+import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 
 import people
 import watch_rig as rig
@@ -143,6 +145,18 @@ def _grip(b, s, name):
         return g.place(x, y, p + thick / 2, (0, 1 if name == "book" else -1, 0), (0, 0, 1))
     if name == "hem":
         return hem(g)
+    if name == "under_crate":
+        return under_crate(g)
+    if name == "letter":
+        return letter(g)
+    if name == "barrel":
+        return barrel(g)
+    if name == "off_barrel":
+        # Open, on its way to the brass and off it again.
+        g.loosely(Index=(6, 15, 8, -3), Middle=(8, 15, 9), Ring=(9, 15, 10, 3), Little=(8, 15, 10, 8))
+        g.turns["Thumb"] = grip(b, s, "barrel").turns["Thumb"]
+        g.holds = grip(b, s, "barrel").holds
+        return g
     if name == "curled":
         # Warming stiff fingers: half shut.
         return g.loosely(Index=(30, 44, 24), Middle=(34, 48, 26), Ring=(36, 50, 27), Little=(38, 50, 26))
@@ -195,6 +209,186 @@ def hem(g):
     g.thumb(tuple(spot), cloth, tuple(into))
     g.told["fingers"] = round(worst)
     return g.place(.030, edge, front_, tuple(down), tuple(into))
+
+
+# The telescope's brass, measured on the model as it stands in the watch house: where its middle runs, and how
+# thick it is from one place ahead to another. The eyepiece has a collar round it 26 mm proud of the tube.
+SCOPE = dict(left=-.004, up=1.388, tube=.0885, rings=((.303, .368, .114), (.368, .393, .092), (.393, .417, .095), (.533, .556, .098), (.556, .70, .123)))
+# How far ahead the middle of the palm is, clear of the collar, and how the hand slants across the tube.
+ON_SCOPE = dict(ahead=.462, along=dict(bram=1.25, sarr=1.15, wilf=1.15), gives=.004, slant=dict(bram=0, sarr=0, wilf=0))
+
+
+def brass(away, ahead):
+    """How far a place is from the telescope: [away] from its middle line, and so far ahead."""
+    out = away - SCOPE["tube"]
+    for near, far, r in SCOPE["rings"]:
+        da, dr = max(near - ahead, ahead - far), away - r
+        out = min(out, math.hypot(max(da, 0), max(dr, 0)) + min(max(da, dr), 0))
+    return out
+
+
+def thumb_lies(g, shape, press=5):
+    """Lays the thumb on [shape], on its own side of the hand and none of it through, and says how far off the
+    thumb's flesh is all along its two outer joints, in millimetres. Those from [press] on are to touch."""
+    b = g.body
+    names = g.names("Thumb")
+    line = (b.tail[names[0]] - b.head[names[0]]).normalized()
+    flex = line.cross(g.way(-.62, 0, .78)).normalized()
+    swing, lift = g.frame.col[0].cross(g.palm), g.frame.col[0].cross(g.frame.col[1])
+    wide = g.local(b.head[g.side + "IndexProximal"])[0]
+    others = [(a, e, b.flesh[n]) for f in g.turns for (a, e, _), n in zip(g.chain(f, g.turns[f]), g.names(f))]
+
+    def turns(v):
+        return [Quaternion(lift, math.radians(v[2])) @ Quaternion(swing, math.radians(v[0])) @ Quaternion(flex, math.radians(v[1])),
+                Quaternion(flex, math.radians(v[3])), Quaternion(flex, math.radians(v[4]))]
+
+    def clear(t):
+        """How far the thumb's flesh is from it, all along its two outer joints."""
+        return [shape(*g.local(a.lerp(e, u))) - b.flesh[n] * .92 for (a, e, _), n in list(zip(g.chain("Thumb", t), names))[1:] for u in (.25, .5, .75, 1)]
+
+    def cost(v):
+        t = turns(v)
+        gaps = clear(t)
+        total = sum((max(0, -q) * 1000) ** 2 * 3 for q in gaps) + sum((q * 1000) ** 2 for q in gaps[press:])
+        # Out on its own side of the hand, not folded under the palm.
+        total += (max(0, wide + .014 - g.local(g.chain("Thumb", t)[2][1])[0]) * 1000) ** 2 * 3
+        for (a, e, _), n in zip(g.chain("Thumb", t), names):
+            for u in (.35, .7, 1.0):
+                for oa, oe, r in others:
+                    at, ab = a.lerp(e, u), oe - oa
+                    w = min(1, max(0, (at - oa).dot(ab) / ab.dot(ab)))
+                    total += (max(0, (b.flesh[n] + r) * .86 - (at - oa - ab * w).length) * 1000) ** 2
+        total += sum(max(0, lo - x, x - hi) ** 2 * 3 for x, lo, hi in zip(v, (-15, -25, -28, -5, -5), (58, 34, 28, 30, 28)))
+        return total + .006 * sum(x * x for x in v)
+    now, v = min(g.descend(cost, q, 12.0, .4) for q in ((25, 5, 0, 15, 15), (45, 0, 0, 25, 30), (0, 0, 10, 10, 10), (50, 15, -10, 5, 5), (10, -15, 20, 20, 20)))
+    g.turns["Thumb"] = turns(v)
+    g.told = dict(thumb=[round(x) for x in v], cost=round(now, 1))
+    return [round(q * 1000, 1) for q in clear(g.turns["Thumb"])]
+
+
+def resting(g, shape, p, gives):
+    """How far out of the palm a thing of this shape lies, as near as the flesh of the palm lets it come.
+    [shape] is made for a distance."""
+    b = g.body
+    palm = [g.local(Vector(v)) for v in b.points[b.main == b.col[g.side + "Hand"]]]
+    while min(shape(p)(*v) for v in palm) < -gives:
+        p += .0005
+    return p
+
+
+# The crate's underside, measured on the model from its middle: a flat floor between a runner and the board at its
+# end, which leaves 89 mm for a hand.
+CRATE = dict(under=-.130, end=.209, runner=(.089, .120, -.185), deep=.151, plank=.221, batten=(.185, .215, .162))
+UNDER_CRATE = dict(out=.170, ahead=-.030, lean=4, along=1.0, gives=dict(bram=.014, sarr=.005, wilf=.004))
+
+
+def boxed(at, *sides):
+    """How far a place is from a box: each of [sides] is its two ends one way."""
+    d = [max(a - v, v - b) for v, (a, b) in zip(at, sides)]
+    return math.sqrt(sum(max(0, x) ** 2 for x in d)) + min(max(d), 0)
+
+
+def crate(out, ahead, up, runner=True):
+    """How far a place is from the crate, [out] to the side its hand is on, with or without its runner."""
+    near, far, low = CRATE["runner"]
+    a, z, deep = CRATE["batten"]
+    at, top = (out, ahead, up), .13
+    return min(boxed(at, (-.2, CRATE["end"]), (-CRATE["deep"], CRATE["deep"]), (CRATE["under"], top)),
+               boxed(at, (near, far), (-.14, .14), (low, top)) if runner else 1,
+               *(boxed(at, (-.2, CRATE["plank"]), sorted((k * .135, k * .151)), (-.127, top)) for k in (-1, 1)),
+               *(boxed(at, (a, z), sorted((k * .149, k * deep)), (-.130, top)) for k in (-1, 1)))
+
+
+def under_crate(g):
+    """A hand flat under one end of a crate, its fingers ahead beside the runner and its thumb up the end."""
+    lean = math.radians(UNDER_CRATE["lean"])
+    c, s, y = math.cos(lean), math.sin(lean), g.long * UNDER_CRATE["along"]
+
+    def shape(p):
+        # The side of the hand lies along the runner, so only what is over it holds it down.
+        return lambda px, py, pp: crate(UNDER_CRATE["out"] + px * c - (py - y) * s, UNDER_CRATE["ahead"] + (py - y) * c + px * s, CRATE["under"] + pp - p, False)
+    p = resting(g, shape, g.thick * .8, UNDER_CRATE["gives"][g.body.who])
+    g.wrap(shape(p), start=(-4, 1, 0), most=(38, 25, 15), spread=dict(Index=-3, Ring=5, Little=12))
+    gaps = thumb_lies(g, shape(p))
+    g.told.update(gaps=gaps, fingers=g.said, off=round(p * 1000, 1), thick=round(g.thick * 1000, 1))
+    print("SAY", g.body.who, g.side, "under the crate", g.told, flush=True)
+    g.point = (0, y, p)
+    return g
+
+
+# Where a hand has a letter, from its middle: in towards each side, and down it. And the way the fingers go.
+LETTER = dict(side=.046, down=.054, fingers=(.66, .75))
+
+
+def letter(g):
+    """One side of a sheet of paper: the fingers flat behind it, the thumb on its face. Its mark is the middle of the
+    letter, said up it and out of its face."""
+    b, s, sgn = g.body, g.side, 1 if g.side == R else -1
+    across, up = LETTER["fingers"]
+    turned = facing(s, (across * sgn, 0, up), (0, -1, 0))
+    y, p = g.long * 1.35, .025
+    wrist = P(-sgn * LETTER["side"], 0, -LETTER["down"]) - turned @ Vector((0, y, p * sgn))
+    hold = Matrix.Translation(wrist) @ turned.to_4x4()
+    sheet = hold.inverted() @ Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0))).to_4x4()
+    # The paper as it is made, curling, in the hand's own space.
+    had = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=HELD + "letter.glb")
+    new, spots, faces = [o for o in bpy.data.objects if o not in had], [], []
+    for o in new:
+        if o.type == "MESH":
+            first = len(spots)
+            for v in o.data.vertices:
+                q = o.matrix_world @ v.co
+                w = sheet @ Vector((q.x, q.z, -q.y))
+                spots.append(Vector((w.x, w.y, w.z * sgn)))
+            faces += [[first + i for i in f.vertices] for f in o.data.polygons]
+    for o in new:
+        bpy.data.objects.remove(o)
+    tree = BVHTree.FromPolygons(spots, faces)
+
+    def off(side_, x, y, p):
+        """How far a place is from the paper, less than nothing if it is over it and on the wrong side: behind it is
+        -1, its face is 1."""
+        much = tree.find_nearest(Vector((x, y, p)))[3]
+        over = tree.ray_cast(Vector((x, y, .3)), Vector((0, 0, -1)))[0]
+        return -much if over and (p - over.z) * side_ < 0 else much
+    for f, aside in zip(rig.FINGERS, (0, 3, 8, 14)):
+        names = g.names(f)
+
+        def cost(v, f=f, aside=aside, names=names):
+            line, total = g.chain(f, g.bends(f, v, aside)), 0
+            for (at, end, _), n in zip(line, names):
+                for u in (.3, .6, 1):
+                    total += (max(0, b.flesh[n] * .95 - off(-1, *g.local(at.lerp(end, u)))) * 1000) ** 2 * 3
+            total += ((off(-1, *g.local(line[2][0].lerp(line[2][1], .6))) - b.flesh[names[2]]) * 1000) ** 2
+            total += sum(max(0, lo - x, x - hi) ** 2 for x, lo, hi in zip(v, (-12, 2, 1), (60, 60, 35)))
+            return total + .01 * (v[2] - v[1] * .6) ** 2 + .004 * v[0] ** 2
+        now, v = min(g.descend(cost, q, 10.0, .5) for q in ((0, 8, 4), (-8, 20, 10), (15, 10, 5)))
+        g.turns[f], g.said[f] = g.bends(f, v, aside), [round(q) for q in v] + [round(now)]
+    x, on = .012, y - .025
+    face = tree.ray_cast(Vector((x, on, .3)), Vector((0, 0, -1)))[0]
+    g.thumb((x, on, face.z), lambda *v: off(1, *v), (0, 0, -1))
+    print("SAY", b.who, s, "has the letter", g.told, g.said, flush=True)
+    g.holds, g.at = sheet, hold
+    return g
+
+
+def barrel(g):
+    """A hand laid round the telescope behind its eyepiece: the palm and the fingers round the tube, the thumb
+    along it towards the collar. Its mark is on the middle line, and is said ahead and in from the palm."""
+    b, slant = g.body, math.radians(ON_SCOPE["slant"][g.body.who])
+    c, s = math.cos(slant), math.sin(slant)
+    y = g.long * ON_SCOPE["along"][b.who]
+
+    def at(p):
+        return lambda px, py, pp: brass(math.hypot(-px * s + (py - y) * c, pp - p), ON_SCOPE["ahead"] - px * c - (py - y) * s)
+    p = resting(g, at, g.thick * .5 + SCOPE["tube"], ON_SCOPE["gives"])
+    shape = at(p)
+    g.wrap(shape, start=(-6, 2, 1), most=(60, 60, 45), spread=dict(Index=-3, Ring=3, Little=8))
+    gaps = thumb_lies(g, shape)
+    g.told.update(gaps=gaps, fingers=g.said, off=round((p - SCOPE["tube"]) * 1000, 1), thick=round(g.thick * 1000, 1))
+    print("SAY", b.who, "on the telescope", g.told, flush=True)
+    return g.place(0, y, p, (-c, -s, 0), (0, 0, 1))
 
 
 def closed_on(b, s, hold, far, start=(8, 12, 6), most=(50, 60, 40), thumb=None, gap=0.0):
@@ -312,6 +506,50 @@ def on_thigh(a, s, t, hand="draped", back=.10, out=0.0, inward=.25):
     up = a.highest(now, left, -at.y, .025, .3) or at.z + .07
     slope = (knee - hip).normalized().z
     return a.palm(s, (left, -at.y, up), (-sgn * inward, 1, slope), (0, slope * .9, -1), side(s, .8, -.7, -.1), grip(b, s, hand), along=.9, off=-.004, free=60)
+
+
+def themselves(a, t):
+    """How far a place (left, ahead, up) is from their own clothes at a moment, their arms left out of it."""
+    b = a.b
+    spots, arm = b.skin_at(a.pose(t)), bones(b, "Arm", "Hand", "Thumb", *rig.FINGERS)
+    tree = BVHTree.FromPolygons([Vector(v) for v in spots], [f for f in b.faces if not arm[f].any()])
+
+    def far(left, ahead, up):
+        at = P(left, ahead, up)
+        near, out, _, much = tree.find_nearest(at)
+        return much if (at - near).dot(out) > 0 else -much
+    return far
+
+
+def laid(a, s, hold, t, gives=.004, wraps=True, off=None):
+    """A hand near their own body, brought in along [off] (left, ahead, up; or else out of the back of the hand) till
+    it touches, and its fingers closed on what is under them if it [wraps]. Cloth and a palm each give a little."""
+    b, far = a.b, themselves(a, t)
+    sgn, turned = 1 if s == R else -1, hold.at.to_3x3()
+    out = P(*off).normalized() if off else turned.col[2] * -sgn
+    g = Grip(b, s)
+    which = b.main == b.col[s + "Hand"] if wraps else bones(b, *(s + n for n in ("Hand", "Thumb", *rig.FINGERS)))
+    g.turns = {}
+    spots = [g.local(Vector(v)) for v in b.points[which]]
+    spots = [turned @ Vector((x, y, p * sgn)) for x, y, p in spots]
+    from_ = hold.at.translation.copy()
+    much = .09
+    while much > -.15:
+        at = from_ + out * much
+        if min(far(w.x, -w.y, w.z) for w in (at + v for v in spots)) < -gives:
+            break
+        much -= .002
+    hold.at.translation = from_ + out * (much + .002)
+    if wraps:
+        g = closed_on(b, s, hold, far, start=(-4, 4, 2), most=(56, 60, 40), gap=-.002)
+        # A little finger off the side of a leg stays beside the next one, not folded away under it.
+        first, far_, last = g.said["Ring"]
+        if g.said["Little"][0] > first + 10:
+            g.said["Little"] = [first + 8, far_ + 8, last + 6]
+            g.turns["Little"] = g.bends("Little", g.said["Little"], 4)
+            hold.fingers = g.fingers()
+    print("SAY", b.who, a.name, s, "laid", round(much * 1000), "mm off where it was said", g.said, flush=True)
+    return hold
 
 
 def lap(a, s, t):

@@ -12,13 +12,14 @@ from mathutils import Matrix, Vector
 import watch_rig as rig
 from watch_rig import P
 from watch_act import UPRIGHT, Act, mark
-from watch_hands import (ART, HELD, L, R, clip, closed_on, face, front, grip, is_, on_body, pick, pinching, rear, rides, side, with_ends, with_the)
+from watch_hands import (ART, CRATE, HELD, ON_SCOPE, SCOPE, UNDER_CRATE, L, R, clip, closed_on, face, front, grip, is_, laid, on_body, pick, pinching, rear, rides, side, with_ends, with_the)
 
 RAIL, RAIL_TOP = .40, 1.04
 LAMP, LAMP_UP = .60, 1.31
 STOVE, STOVE_TOP = .80, .79
 EYEPIECE = (.30, 1.385)
 LAMP_MODEL = ART + "tripo/watch_signal_lamp/watch_signal_lamp.glb"
+SPYGLASS = ART + "tripo/summit_spyglass/model.glb"
 LADLE = ART + "tripo/fireside_ladle/fireside_ladle.glb"
 
 
@@ -174,22 +175,32 @@ def Telescope(b):
     miss = rides(a, 0, "Head", face(b)["eye"]).x
     body, back = dict(a.keys["body"][0][1], left=-miss), dict(a.keys["back"][0][1])
     a.keys["body"], a.keys["back"] = [(0, body)], [(0, back)]
-    # The fingers of the right hand turn the focus; the eye stays where it is.
-    focus = a.wrist(R, (-.095, EYEPIECE[0] + .015, EYEPIECE[1] - .075), (.50, .62, .62), (.80, -.1, -.55), (-.8, -.5, -.8), grip(b, R, "loose"))
-    turned = a.wrist(R, (-.088, EYEPIECE[0] + .013, EYEPIECE[1] - .090), (.42, .62, .70), (.86, -.1, -.45), (-.8, -.5, -.8), grip(b, R, "loose"))
+    # The right hand, round the tube behind the collar, turns the focus; the eye stays where it is.
+    brass = grip(b, R, "barrel")
+    sits = pick(188, 190, 190)
+
+    def round_it(turned=0.0, off=0.0, name="barrel"):
+        """The palm on the tube so far round it (0 their left, 90 the top), or held so far off it."""
+        way = math.radians(sits + turned)
+        out = (math.cos(way), 0, math.sin(way))
+        at = (SCOPE["left"] + out[0] * off, ON_SCOPE["ahead"], SCOPE["up"] + out[2] * off)
+        return a.grasp(R, mark(at, (0, 1, 0), (-out[0], 0, -out[2])), (-.9, -.5, -.8), grip(b, R, name) if name != "barrel" else brass)
+    focus, turned, off = round_it(), round_it(pick(9, 7, 11)), round_it(off=.07, name="off_barrel")
     a.hand(R, 0, focus)
     for t in pick((2.4, 5.8), (3.0, 6.0), (1.4, 2.6, 5.0)):
         a.hand(R, t, focus).hand(R, t + .5, turned).hand(R, t + 1.1, focus)
     if is_("sarr"):
-        a.hand(L, 0, small_of_back(a, L))
+        back = small_of_back(a, L)
+        back = back.but(at=a.frame_of(back.goes, a.pose(0)) @ back.at, pole=a.frame_of(back.goes, a.pose(0)).to_3x3() @ back.pole, goes="world")
+        a.hand(L, 0, a.stick(laid(a, L, back, 0, wraps=False, off=tuple(back.at.to_3x3().col[2] * Vector((-1, 1, -1)))), "chest"))
     else:
         now = a.pose(0)
         knee = now["LeftLeg"] @ b.head["LeftLeg"]
         hip = now["LeftUpLeg"] @ b.head["LeftUpLeg"]
         at = hip.lerp(knee, .55)
-        a.hand(L, 0, a.palm(L, (at.x + .01, -at.y + pick(.088, 0, .070), at.z), (-.35, .25, -1), (0, -1, -.1), (1, -.5, .2), grip(b, L, "draped")))
-    drum(a, (0, EYEPIECE[0] + .30, EYEPIECE[1]), (.05, .56, .05), (.7, .55, .25, 1))
-    return with_ends(b, a, pick(1.5, 1.2, 1.0), pick(1.4, 1.1, .9), via={R: [(.45, rising(a))]}, away={R: [(.5, rising(a))]})
+        a.hand(L, 0, laid(a, L, a.palm(L, (at.x + .01, -at.y + pick(.088, 0, .070), at.z), (-.35, .25, -1), (0, -1, -.1), (1, -.5, .2), grip(b, L, "draped")), 0))
+    a.stage.append((SPYGLASS, Matrix.Translation(P(0, 1.04, .81)) @ Matrix.Rotation(math.pi, 4, "Z") @ UPRIGHT @ Matrix.Scale(1.62, 4)))
+    return with_ends(b, a, pick(1.5, 1.2, 1.0), pick(1.4, 1.1, .9), via={R: [(.45, rising(a)), (.78, off)]}, away={R: [(.2, off), (.55, rising(a))]})
 
 
 @clip()
@@ -406,7 +417,9 @@ def Carry_Crate(b):
 
     def under(s, at):
         k = 1 if s == L else -1
-        return a.palm(s, at + Vector((k * .185, -.030, -size[2] / 2)), (-.72 * k, .70, .0), (0, 0, 1), side(s, .9, -.8, -.5), grip(b, s, "flat"), along=1.0)
+        g, lean = grip(b, s, "under_crate"), math.radians(UNDER_CRATE["lean"])
+        spot = at + Vector((k * UNDER_CRATE["out"], UNDER_CRATE["ahead"], CRATE["under"]))
+        return a.palm(s, spot, (-math.sin(lean) * k, math.cos(lean), 0), (0, 0, 1), side(s, .9, -.8, -.5), g, along=g.point[1] / g.long, off=g.point[2] - g.thick)
     a.body(0, ahead=-.018, pitch=-4, up=-.012).back(0, bend=pick(-3, -2, -6)).head(0, nod=pick(5, 3, 6), yaw=0)
     hitch = n * .58
     a.body(hitch, up=-.012, pitch=-4).body(hitch + .18, up=-.030, pitch=-3).body(hitch + .38, up=.0, pitch=-5).body(hitch + .7, up=-.012, pitch=-4)
@@ -420,7 +433,8 @@ def Carry_Crate(b):
     def ends(name, much, up):
         """Down to it, hold of it, and up by the legs; or the other way about."""
         e = Act(b, name, much)
-        floor = Vector((0, pick(.45, .42, .44), size[2] / 2 + .055))
+        # A hair off the boards, for the thickness of the hand under it.
+        floor = Vector((0, pick(.45, .42, .44), size[2] / 2 + .055 + pick(.008, .004, 0)))
         knee = Vector((0, pick(.41, .40, .42), pick(.66, .70, .72)))
         q = (lambda share: much * share) if up else (lambda share: much * (1 - share))
         keys = [(0, {}, {}, {}), (.18, dict(up=-.12, ahead=-.08, pitch=18), dict(bend=14), dict(nod=18)),

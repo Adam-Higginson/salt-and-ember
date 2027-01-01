@@ -6,7 +6,7 @@ import math
 from mathutils import Matrix, Vector
 
 import watch_rig as rig
-from watch_act import Act, facing, mark
+from watch_act import Act, mark
 from watch_hands import (EDGE, HELD, L, R, ROOT, chair, clip, closed_on, face, grip, is_, lap, on_thigh, pick, pinching, rides, rise, seated, side, sit, sit_still, with_ends)
 from watch_rig import Hold, P
 
@@ -334,19 +334,29 @@ def Read_Letter(b):
         return mark(at, (0, math.sin(t), math.cos(t)), (0, -math.cos(t), math.sin(t)))
 
     def held(s, at, tip):
-        t = math.radians(tip)
-        up, to_her = Vector((0, math.sin(t), math.cos(t))), Vector((0, -math.cos(t), math.sin(t)))
-        edge = Vector(at) + Vector((.066 if s == L else -.066, 0, 0)) - up * .055
-        inward = Vector((-1 if s == L else 1, 0, 0))
         # The fingers behind the sheet and the thumb on its face.
-        return pinching(b, s, edge, inward * .75 + up * .62 - to_her * .25, to_her + inward * .2, side(s, .55, -.5, -1))
+        return a.grasp(s, sheet(at, tip), side(s, .55, -.5, -1), grip(b, s, "letter"))
     high, sunk = ((0, EDGE + .10, 1.045), 38), ((0, EDGE + .08, .955), 62)
     for s in (L, R):
         up, low = held(s, *high), held(s, *sunk)
         a.hand(s, 0, up).hand(s, 5.0, up).hand(s, 5.9, low).hand(s, 7.4, low).hand(s, 8.4, up)
-    grip(b, R, "pinch").holds = held(R, *high).at.inverted() @ sheet(*high)
     chair(a)
-    return with_ends(b, a, 1.3, 1.1, seat=True, held=[(HELD + "letter.glb", R, "pinch", .45, .5)])
+    # It lies with its near half out over the table's edge, and is taken there from both sides at once: the one
+    # hand can't come to it later, or it comes through the paper.
+    down, up = 2.0, 2.0
+    lying, rising = ((0, EDGE - .030, TABLE + .034), 82), ((0, EDGE + .045, .93), 62)
+
+    def beside(s):
+        (_, ahead, high_), tip = lying
+        return held(s, (.085 if s == L else -.085, ahead, high_), tip)
+    way, off = {R: [], L: []}, {R: [], L: []}
+    for s, late in ((R, 0), (L, .06)):
+        for t, hold in ((.95, beside(s)), (1.12, held(s, *lying)), (1.50, held(s, *rising))):
+            way[s].append(((t - late) / (down - late - .04), hold))
+        late = .05 if s == L else 0
+        for t, hold in ((.34, held(s, *rising)), (.58, held(s, *lying)), (.70, beside(s))):
+            off[s].append(((t - late) / up, hold))
+    return with_ends(b, a, down, up, seat=True, via=way, away=off, held=[(HELD + "letter.glb", R, "letter", 1.12 / down, .58 / up)])
 
 
 @clip("bram")
