@@ -12,14 +12,15 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 |---|---|
 | Repo, lore, story and art survey | done |
 | Sarr, Bram, Wilf: Tripo models, rigs, fingers, faces | done; `tools/character/watch/`, sources in each private `watch_*/src/` |
-| Sarr's cap, Wilf's satchel | done (`carried.py`); the cap still needs its carry clip and its peg |
+| Sarr's cap, Wilf's satchel | done (`carried.py`); the cap hangs on its peg at home and is carried out (`OfficersCap`) |
 | Sounds: shutter, flag, quill, net, snore | made (`tools/audio/watch_sounds.py`); `WorkSounds` plays the last three |
 | Site trials | done, [site.md](site.md) |
 | Watch house | done: `scenes/props/home/watch_house.tscn`, private art listed in [art.md](art.md) |
 | Timetable, relief, meetings, talk, signal, save section | done: `scripts/watch/`, `watch_day.tscn`; campaign talk and signal not yet played by hand |
-| Clips | an agent is making them (`tools/anim/watch_*.py`) |
+| Clips | done, 148 (`tools/anim/watch_*.py`); things in hand `WorkProps`, blankets `BunkBlanket` |
 | GDD page | done |
-| Editor guide, art backup, merging `main` in | to do |
+| Editor guide, merging `main` in | done |
+| Art backup | to do |
 | Whole days in play, five reviews, PR | to do |
 
 ## Decisions
