@@ -25,11 +25,15 @@ const SETTLING: float = 0.18
 ## How quickly the catch's bow in the rope shakes, and dies.
 const WAVE_RATE: float = 24.0
 const WAVE_FADE: float = 5.0
+## How high the hips are, which a leap turns the model upright about.
+const HIPS: float = 0.75
 
 @export var player: Player3D
 @export var feel: RopeSwingFeel = preload("res://data/grapple/rope_swing_feel.tres")
 ## Where a leap may be helped to land: a point a step in from each edge.
 @export var landings: Array[Marker3D] = []
+## The height of the water under the rope, if there is any: coming down in it is no landing.
+@export var water_height: float = -10000.0
 
 var _weight: ChainSwing = null
 var _sim: SwingFeel = SwingFeel.new()
@@ -61,6 +65,13 @@ var _was_aside: bool = false
 var _cord: RopeCord = RopeCord.new()
 # The bow the catch puts in the rope, at its widest.
 var _wave: Vector3 = Vector3.ZERO
+var _leap: RopeLeap = RopeLeap.new()
+# From each hand's place on the rope to the player, as they left it.
+var _let_go_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _left_at: Vector3 = Vector3.ZERO
+# How much longer the model is turned upright after a leap or drop.
+var _righting: float = 0.0
+var _amount_at_catch: float = 0.0
 
 @onready var _model: Node3D = player.get_node(^"Model") as Node3D
 @onready var _character: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
@@ -122,6 +133,11 @@ func handhold() -> Vector3:
 	return global_position + _rope_way() * feel.handhold
 
 
+## What the body is doing since it left the rope.
+func leap_phase() -> RopeLeap.Phase:
+	return _leap.phase
+
+
 ## Takes the player onto the rope, with the speed they have.
 func take() -> void:
 	if is_riding():
@@ -157,6 +173,8 @@ func take() -> void:
 	_early = 0.0
 	if _level != null:
 		_level.kill()
+	_righting = 0.0
+	_leap.clear()
 	_grip()
 	caught.emit()
 
@@ -185,8 +203,16 @@ func _grip() -> void:
 		_pose = RopePose.fit(_character, _model, Game.look)
 		if _pose == null:
 			return
+	# Caught again mid-leap, it goes from the pose it is in.
+	_amount_at_catch = _pose.amount if _pose.active else 0.0
+	if _pose.active:
+		_pose.blend_from_here()
+	else:
+		_pose.blend = 1.0
+	_pose.leap = []
+	_pose.on_feet = 0.0
 	_pose.active = true
-	_pose.amount = 0.0
+	_pose.amount = _amount_at_catch
 	_pose.held = [0.0, 0.0]
 
 
@@ -200,7 +226,7 @@ func _tune() -> void:
 
 
 func _watch(delta: float) -> void:
-	_let_go_of_pose(delta)
+	_after_leaving(delta)
 	_early = maxf(0.0, _early - delta)
 	# Only a press already in the air: the one that left the ground is just a jump.
 	if _was_airborne and Input.is_action_just_pressed(&"jump"):
@@ -343,7 +369,8 @@ func _move_body(push: Vector3, stick: Vector3, steadying: bool, delta: float) ->
 	_model.transform = _from.interpolate_with(local,
 			smoothstep(0.0, 1.0, _ride_time / SETTLING))
 	if is_instance_valid(_pose):
-		_pose.amount = minf(1.0, _ride_time / CLOSING)
+		_pose.amount = maxf(_amount_at_catch, minf(1.0, _ride_time / CLOSING))
+		_pose.blend = minf(1.0, _ride_time / CLOSING)
 		_pose.held = [clampf(_ride_time / CLOSING, 0.0, 1.0),
 				clampf((_ride_time - SECOND_HAND) / CLOSING, 0.0, 1.0)]
 		_pose.legs = _body.legs
@@ -392,14 +419,33 @@ func _nudged(from: Vector3, speed: Vector3) -> Vector3:
 
 
 func _release(speed: Vector3, leapt: bool) -> void:
+	var free: bool = player.controls_enabled or player.holds_controls(_controls)
+	if free and is_instance_valid(_pose):
+		for side: int in 2:
+			_let_go_at[side] = _pose.points[side] - player.global_position
 	_free_player()
 	if player.controls_enabled:
 		player.launch(speed)
 		_flight = speed.slide(Vector3.UP)
 		_flying = true
+		_start_leap(speed, leapt)
 	else:
 		player.reset_motion()
 	released.emit(leapt)
+
+
+# The body's own part in leaving: nothing here moves the player.
+func _start_leap(speed: Vector3, leapt: bool) -> void:
+	var back: bool = _flight.length() > 0.5 and _flight.normalized().dot(_ahead) < -0.3
+	_leap.start(speed, back, leapt)
+	_left_at = player.global_position
+	# Turned upright in the air about the hips, not snapped about the feet.
+	if _level != null:
+		_level.kill()
+	_righting = 0.45
+	if is_instance_valid(_pose) and _pose.active:
+		_pose.blend_from_here()
+		_pose.leap = _leap.layers()
 
 
 func _free_player() -> void:
@@ -411,8 +457,83 @@ func _free_player() -> void:
 	if stack != null:
 		stack.put_aside = _was_aside
 	_level = ChainSwing.stand_up(_model)
+	_leap.clear()
 	player.set_physics_process(true)
 	player.give_back_controls(_controls)
+
+
+# After a leap or a drop: times the body's poses from the flight, and hands it back.
+func _after_leaving(delta: float) -> void:
+	_right_the_model(delta)
+	if _leap.phase == RopeLeap.Phase.NONE:
+		_let_go_of_pose(delta)
+		return
+	var moved: float = player.global_position.distance_to(_left_at)
+	_left_at = player.global_position
+	var wet: bool = player.global_position.y < water_height
+	var hit: bool = player.is_on_wall() and not player.is_on_floor()
+	if wet or hit or moved > 3.0 or not player.controls_enabled or player.is_dodging() \
+			or player.is_stumbling():
+		_leap.leave()
+	var to_land: float = _seconds_to_land() if _leap.phase == RopeLeap.Phase.FLIGHT else INF
+	_leap.step(delta, to_land, player.is_on_floor(), not player.stick_direction().is_zero_approx())
+	if not is_instance_valid(_pose) or not _pose.active:
+		return
+	if _leap.phase == RopeLeap.Phase.NONE:
+		_pose.amount = 0.0
+		_pose.active = false
+		_pose.leap = []
+		_pose.on_feet = 0.0
+		_pose.blend = 1.0
+		return
+	if _leap.phase != RopeLeap.Phase.LEAVING:
+		_pose.leap = _leap.layers()
+	_pose.amount = _leap.amount
+	_pose.held = _leap.held()
+	_pose.on_feet = _leap.on_feet()
+	_pose.blend = minf(1.0, _pose.blend + delta / (0.16 if _leap.leapt else 0.28))
+	for side: int in 2:
+		_pose.points[side] = player.global_position + _let_go_at[side]
+
+
+# How long until the feet meet dry ground along the flight, or a long time.
+func _seconds_to_land() -> float:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var at: Vector3 = player.global_position
+	var speed: Vector3 = player.velocity
+	var fall: Vector3 = player.get_gravity()
+	var step: float = 0.05
+	for i: int in 12:
+		var next: Vector3 = at + speed * step + fall * step * step * 0.5
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+				at + Vector3.UP * 0.05, next, player.collision_mask, [player.get_rid()])
+		var met: Dictionary = space.intersect_ray(ray)
+		if not met.is_empty():
+			var ground: Vector3 = met.position
+			return INF if ground.y < water_height else step * i
+		if next.y < water_height:
+			break
+		at = next
+		speed += fall * step
+	return INF
+
+
+# Eases the model upright about the hips, keeping whichever way it has been turned.
+func _right_the_model(delta: float) -> void:
+	if _righting <= 0.0:
+		return
+	_righting -= delta
+	var now: Transform3D = _model.transform
+	var ahead: Vector3 = (-now.basis.z).slide(Vector3.UP)
+	if ahead.length() < 0.01:
+		ahead = now.basis.y.slide(Vector3.UP)
+	var upright: Basis = Basis(Vector3.UP, atan2(-ahead.x, -ahead.z))
+	var weight: float = 1.0 - exp(-13.0 * delta) if _righting > 0.0 else 1.0
+	var turned: Basis = Basis(now.basis.get_rotation_quaternion().slerp(
+			upright.get_rotation_quaternion(), weight))
+	var hips: Vector3 = Vector3(0.0, HIPS, 0.0)
+	var held_at: Vector3 = (now * hips).lerp(hips, weight)
+	_model.transform = Transform3D(turned, held_at - turned * hips)
 
 
 # Which way the rope runs from where it's tied.

@@ -22,6 +22,7 @@ var _was_above: bool = true
 
 
 func _ready() -> void:
+	swing.water_height = WATER
 	add_to_group(InputGlyphs.USERS)
 	refresh_glyphs()
 	player.face_towards(Vector3(0.0, player.global_position.y, 0.0))

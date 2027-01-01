@@ -3,9 +3,13 @@ extends SkeletonModifier3D
 ## A body on a rope (#1204): goes between the hang, tuck and arch that
 ## tools/anim/rope_clips.py makes, closes the fingers as rope_grip.py has them and pins
 ## both hands to the rope, one above the other, wherever the rest of the body has got to.
+## Off the rope it plays the poses of tools/anim/rope_leap.py as a [RopeLeap] asks.
 
 const CLIP: StringName = &"Rope_Swing"
 const CLIP_PATH: String = "res://assets/placeholder/anims/rope/Rope_Swing.glb"
+## The leap's files, in the order of [enum RopeLeap.Clip].
+const LEAPS: Array[StringName] = [&"Rope_Leap", &"Rope_Leap_Else"]
+const LEAP_FOLDER: String = "res://assets/placeholder/anims/rope/"
 const GRIPS: Dictionary[PlayerLook.Body, String] = {
 	PlayerLook.Body.BOY: "res://assets/placeholder/anims/rope/Rope_Grip_boy.glb",
 	PlayerLook.Body.GIRL: "res://assets/placeholder/anims/rope/Rope_Grip_girl.glb",
@@ -20,6 +24,11 @@ const HELD_ALONG: float = 0.002
 ## When the clip holds the hang, the tuck and the arch, in seconds.
 const TUCK_AT: float = 10.0 / 30.0
 const ARCH_AT: float = 20.0 / 30.0
+## How far behind the rest each part is through a leap, in seconds, so nothing arrives at
+## once: the right arm leads the left, and hands and head come last.
+const LATE: Dictionary[String, float] = {"upperarm_r": 0.0, "lowerarm_r": 0.03,
+		"hand_r": 0.07, "upperarm_l": 0.04, "lowerarm_l": 0.08, "hand_l": 0.12,
+		"neck_01": 0.05, "head": 0.08}
 ## How far each hand is above or below the middle of the grip, in metres.
 const APART: float = 0.055
 const SIDES: Array[String] = ["_r", "_l"]
@@ -34,6 +43,14 @@ var amount: float = 0.0
 var held: Array[float] = [0.0, 0.0]
 ## From 1, tucked with the legs forward, to -1, arched with them behind.
 var legs: float = 0.0
+## The poses of a leap to mix, as [method RopeLeap.layers] gives them; none while on the
+## rope.
+var leap: Array[Vector3] = []
+## How much the feet are kept at the height they stand at.
+var on_feet: float = 0.0
+## How far the body has got from the pose [method blend_from_here] caught to the one asked
+## for now.
+var blend: float = 1.0
 ## Where each hand goes, right then left, in the world; the way up the rope; and the way
 ## the body faces. Said each physics tick, with the body where that tick has it.
 var points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -55,6 +72,17 @@ var _shoulders: PackedInt32Array = []
 # The middle of the shoulders as the hang has them, in the skeleton's space.
 var _hung_shoulders: Vector3 = Vector3.ZERO
 var _hands: PackedInt32Array = []
+var _leaps: Array[Animation] = []
+# Each leap clip's tracks: a turning one for each bone, and the hips' moving one.
+var _leap_turns: Array[Dictionary] = []
+var _leap_hips: PackedInt32Array = []
+var _late: Dictionary[int, float] = {}
+var _feet: PackedInt32Array = []
+# The bones as this last had them, and as they were when a new pose was asked for.
+var _last: Dictionary[int, Quaternion] = {}
+var _last_hips: Vector3 = Vector3.ZERO
+var _from: Dictionary[int, Quaternion] = {}
+var _from_hips: Vector3 = Vector3.ZERO
 # In each hand bone's own space: where the rope runs, which way, and which way the
 # knuckles are from the wrist.
 var _seats: Array[Vector3] = []
@@ -83,10 +111,27 @@ static func fit(character: CharacterModel, model: Node3D, body: PlayerLook.Body)
 			pose._turns[bone] = track
 		elif pose._clip.track_get_type(track) == Animation.TYPE_POSITION_3D and bone == pose._hips:
 			pose._hips_track = track
+	for name_of: StringName in LEAPS:
+		if not character.learn(name_of, LEAP_FOLDER + name_of + ".glb"):
+			pose.free()
+			return null
+		pose._learn_leap(rig, character.clip_of(name_of))
+	for part: String in LATE:
+		pose._late[rig.find_bone(character.bone_name(part))] = LATE[part]
+	for ends: String in SIDES:
+		pose._feet.append(rig.find_bone(character.bone_name("foot" + ends)))
 	rig.add_child(pose)
 	pose._learn_hands(character, body)
 	pose._measure(rig, model)
 	return pose
+
+
+## Whatever is asked for next is reached from the pose the body is in now, as
+## [member blend] goes from 0 to 1.
+func blend_from_here() -> void:
+	_from = _last.duplicate()
+	_from_hips = _last_hips
+	blend = 0.0
 
 
 ## Takes the arms' helpers away with it.
@@ -100,20 +145,86 @@ func _process_modification() -> void:
 	var rig: Skeleton3D = get_skeleton()
 	if rig == null or _clip == null:
 		return
-	var other: float = TUCK_AT if legs > 0.0 else ARCH_AT
-	for bone: int in _turns:
-		var want: Quaternion = _clip.rotation_track_interpolate(_turns[bone], 0.0).slerp(
-				_clip.rotation_track_interpolate(_turns[bone], other), absf(legs))
+	var wanted: Dictionary[int, Quaternion] = {}
+	var hips: Vector3 = _wanted(wanted)
+	for bone: int in wanted:
+		var want: Quaternion = wanted[bone]
+		if blend < 1.0 and _from.has(bone):
+			want = _from[bone].slerp(want, blend)
+		_last[bone] = want
 		rig.set_bone_pose_rotation(bone, rig.get_bone_pose_rotation(bone).slerp(want, amount))
 	if _hips_track >= 0:
-		rig.set_bone_pose_position(_hips, rig.get_bone_pose_position(_hips).lerp(
-				_clip.position_track_interpolate(_hips_track, 0.0), amount))
+		rig.set_bone_pose_position(_hips, rig.get_bone_pose_position(_hips).lerp(hips, amount))
 	for bone: int in _fingers:
 		var closed: Quaternion = _grip.rotation_track_interpolate(_fingers[bone], 0.0)
 		rig.set_bone_pose_rotation(bone, rig.get_bone_pose_rotation(bone).slerp(closed,
 				held[_finger_side[bone]]))
-	_keep_shoulders(rig)
+	if leap.is_empty():
+		_keep_shoulders(rig)
+	if blend < 1.0:
+		var at: Vector3 = _from_hips.lerp(rig.get_bone_pose_position(_hips), blend)
+		rig.set_bone_pose_position(_hips, at)
+	_last_hips = rig.get_bone_pose_position(_hips)
+	if on_feet > 0.0:
+		_stand(rig)
 	_reach(rig)
+
+
+# The turn of each bone and the place of the hips that are asked for now.
+func _wanted(turns: Dictionary[int, Quaternion]) -> Vector3:
+	if leap.is_empty():
+		var other: float = TUCK_AT if legs > 0.0 else ARCH_AT
+		for bone: int in _turns:
+			turns[bone] = _clip.rotation_track_interpolate(_turns[bone], 0.0).slerp(
+					_clip.rotation_track_interpolate(_turns[bone], other), absf(legs))
+		return _clip.position_track_interpolate(_hips_track, 0.0) \
+				if _hips_track >= 0 else Vector3.ZERO
+	var hips: Vector3 = Vector3.ZERO
+	for layer: Vector3 in leap:
+		if layer.z <= 0.0:
+			continue
+		var which: int = int(layer.x)
+		for bone: int in _leap_turns[which]:
+			var track: int = _leap_turns[which][bone]
+			# The other file is still poses, side by side: there is nothing earlier in it.
+			var late: float = _late.get(bone, 0.0) if which == RopeLeap.Clip.LEAP else 0.0
+			var want: Quaternion = _leaps[which].rotation_track_interpolate(
+					track, maxf(layer.y - late, 0.0))
+			turns[bone] = turns[bone].slerp(want, layer.z) if turns.has(bone) else want
+		if _leap_hips[which] >= 0:
+			hips = hips.lerp(_leaps[which].position_track_interpolate(
+					_leap_hips[which], layer.y), layer.z)
+	return hips
+
+
+# Lets the hips down, or up, until the lower foot is where a standing one is.
+func _stand(rig: Skeleton3D) -> void:
+	var low: float = INF
+	var standing: float = INF
+	for foot: int in _feet:
+		low = minf(low, rig.get_bone_global_pose(foot).origin.y)
+		standing = minf(standing, rig.get_bone_global_rest(foot).origin.y)
+	var shift: Vector3 = Vector3.UP * (standing - low) * on_feet
+	var above: int = rig.get_bone_parent(_hips)
+	if above >= 0:
+		shift = rig.get_bone_global_pose(above).basis.inverse() * shift
+	rig.set_bone_pose_position(_hips, rig.get_bone_pose_position(_hips) + shift)
+
+
+func _learn_leap(rig: Skeleton3D, clip: Animation) -> void:
+	var turns: Dictionary[int, int] = {}
+	var hips: int = -1
+	for track: int in clip.get_track_count():
+		var bone: int = rig.find_bone(clip.track_get_path(track).get_concatenated_subnames())
+		if bone < 0:
+			continue
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			turns[bone] = track
+		elif clip.track_get_type(track) == Animation.TYPE_POSITION_3D and bone == _hips:
+			hips = track
+	_leaps.append(clip)
+	_leap_turns.append(turns)
+	_leap_hips.append(hips)
 
 
 # Says where each wrist must be, and how it lies, for the rope to run through the palm.

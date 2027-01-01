@@ -157,6 +157,37 @@ func test_a_looser_body_changes_neither_the_swing_nor_the_leap() -> void:
 		assert_vector(paths[1][i]).is_equal_approx(paths[0][i], Vector3.ONE * 0.001)
 
 
+func test_the_body_is_handed_back_after_a_dry_landing_and_a_wet_one_is_none() -> void:
+	# Out at speed to the far bank, then a dead hang straight down into the brook.
+	for speed: float in [5.6, 0.0]:
+		await _hang(0.0, Vector3(-speed, 0, 0))
+		if speed > 0.0:
+			await _until(func() -> bool: return _rope.angle() > 20.0 \
+					and _player.global_position.x < 0.0)
+		_rope.leap()
+		var seen: Array[RopeLeap.Phase] = []
+		await _until(func() -> bool:
+			seen.append(_rope.leap_phase())
+			return _rope.leap_phase() == RopeLeap.Phase.NONE)
+		assert_bool(seen.has(RopeLeap.Phase.LANDING)).is_equal(speed > 0.0)
+		assert_bool(_player.controls_enabled).is_true()
+
+
+func test_a_catch_or_anyone_taking_the_controls_ends_the_leap() -> void:
+	await _hang(0.0)
+	_rope.leap()
+	await physics_ticks(_runner, 3)
+	assert_int(_rope.leap_phase()).is_equal(RopeLeap.Phase.FLIGHT)
+	_rope.take()
+	assert_int(_rope.leap_phase()).is_equal(RopeLeap.Phase.NONE)
+	_rope.leap()
+	await physics_ticks(_runner, 3)
+	var held: int = _player.take_controls()
+	await physics_ticks(_runner, 20)
+	assert_int(_rope.leap_phase()).is_equal(RopeLeap.Phase.NONE)
+	_player.give_back_controls(held)
+
+
 func test_you_can_walk_out_of_the_water_to_either_bank() -> void:
 	for side: float in [1.0, -1.0]:
 		_place(Vector3(0, 7.05, 4.5 * side))
