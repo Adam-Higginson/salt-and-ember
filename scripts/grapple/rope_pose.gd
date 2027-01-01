@@ -16,6 +16,11 @@ const HANG_PATH: String = "res://assets/placeholder/anims/rope/Rope_Hang.glb"
 ## How far each finger stays curled in the air, as a share of the grip: a soft, open hand.
 const AIR_CURL: Dictionary[String, float] = {"thumb": 0.12, "index": 0.18, "middle": 0.28,
 		"ring": 0.38, "pinky": 0.48}
+## How long after leaving each finger starts to open, and how long it takes: the thumb first,
+## then one after another.
+const OPENS_AFTER: Dictionary[String, float] = {"thumb": 0.0, "index": 0.025, "middle": 0.05,
+		"ring": 0.075, "pinky": 0.1}
+const OPENING: float = 0.11
 ## How much further than the grip's own the upper thumb closes, over the first finger.
 const THUMB_OVER: float = 1.3
 const GRIPS: Dictionary[PlayerLook.Body, String] = {
@@ -41,7 +46,7 @@ const LATE: Dictionary[String, float] = {"upperarm_r": 0.0, "lowerarm_r": 0.03,
 const APART: float = 0.055
 const SIDES: Array[String] = ["_r", "_l"]
 ## How far in front of the middle of the body the rope is held, in metres.
-const FORWARD: float = 0.22
+const FORWARD: float = 0.12
 ## How straight the arms are as they take the rope, as a share of their length: the rest is
 ## there to give.
 const BENT: float = 0.84
@@ -49,6 +54,10 @@ const BENT: float = 0.84
 ## How much of the body this has, and of each hand, right then left.
 var amount: float = 0.0
 var held: Array[float] = [0.0, 0.0]
+## How much of [member held] the arms still have, while the fingers keep it all.
+var arms: float = 1.0
+## Seconds since leaving the rope in a leap or a drop, or less than none.
+var let_go: float = -1.0
 ## From 1, tucked with the legs forward, to -1, arched with them behind.
 var legs: float = 0.0
 ## How still the rope is, 0 to 1, and how long it has been breathing there.
@@ -76,6 +85,7 @@ var _hang: Animation = null
 var _hang_turns: Dictionary[int, int] = {}
 var _finger_curl: Dictionary[int, float] = {}
 var _top_thumb: Dictionary[int, bool] = {}
+var _finger_late: Dictionary[int, float] = {}
 # Each bone's turning track, and the hips' moving one.
 var _turns: Dictionary[int, int] = {}
 var _hips: int = -1
@@ -185,7 +195,10 @@ func _process_modification() -> void:
 		var now: Quaternion = rig.get_bone_pose_rotation(bone)
 		if not leap.is_empty():
 			now = now.slerp(open.slerp(closed, _finger_curl[bone]), amount)
-		rig.set_bone_pose_rotation(bone, now.slerp(closed, held[_finger_side[bone]]))
+		var shut: float = held[_finger_side[bone]]
+		if let_go >= 0.0:
+			shut = 1.0 - clampf((let_go - _finger_late[bone]) / OPENING, 0.0, 1.0)
+		rig.set_bone_pose_rotation(bone, now.slerp(closed, shut * amount))
 	if leap.is_empty():
 		_keep_shoulders(rig)
 	if blend < 1.0:
@@ -267,8 +280,8 @@ func _reach(rig: Skeleton3D) -> void:
 	var right: Vector3 = ahead.cross(rope_up).normalized()
 	for side: int in 2:
 		var arm: ArmReach = _arms[side]
-		arm.amount = held[side]
-		if held[side] <= 0.0:
+		arm.amount = held[side] * arms
+		if arm.amount <= 0.0:
 			continue
 		# Thumb up the rope, knuckles forward and in towards the other hand.
 		var wrist: Basis = _wrist(side, ahead, -right if side == 0 else right, rope_up)
@@ -353,6 +366,7 @@ func _learn_hands(character: CharacterModel, body: PlayerLook.Body) -> void:
 					_fingers[bone] = track
 					_finger_side[bone] = side
 					_finger_curl[bone] = AIR_CURL[pack_name.get_slice("_", 0)]
+					_finger_late[bone] = OPENS_AFTER[pack_name.get_slice("_", 0)]
 					if side == 0 and pack_name.begins_with("thumb") \
 							and not pack_name.begins_with("thumb_01"):
 						_top_thumb[bone] = true

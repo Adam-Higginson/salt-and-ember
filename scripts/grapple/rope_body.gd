@@ -52,7 +52,7 @@ func jolt(change: Vector2, feel: RopeSwingFeel) -> void:
 func step(push: Vector2, stick: float, load: float, feel: RopeSwingFeel, delta: float) -> void:
 	var rest: Vector2 = push * PUSH_LEAN * feel.body_looseness
 	_lean_speed += ((rest - lean) * TRUNK * TRUNK - _lean_speed * 2.0 * TRUNK_LOSS * TRUNK) * delta
-	lean = (lean + _lean_speed * delta).limit_length(0.5)
+	lean = (lean + _lean_speed * delta).limit_length(0.35)
 	# The feet are thrown where the stick says, and whip behind the trunk.
 	var goal: float = clampf(stick * feel.leg_throw - _lean_speed.x * 0.12 * feel.body_looseness,
 			-1.0, 1.0)

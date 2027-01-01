@@ -29,6 +29,8 @@ var _hero: Player3D
 var _grapple: Grapple
 var _knot := Node3D.new()
 # Which side they took the rope from, while it isn't yet known how that go comes down.
+var _was_above: bool = true
+var _splashed: bool = false
 var _from: float = 0.0
 var _wet: bool = false
 var _pitch: float = 0.79
@@ -303,10 +305,13 @@ func _physics_process(delta: float) -> void:
 		_from = 0.0
 		return
 	# Not until the leap is over too: nothing can be saved before then.
+	_splash_in(p)
 	var down: bool = _hero.is_on_floor() and not swing.is_busy()
 	var wet: bool = down and p.y < 7.36 and Vector2(p.x, p.z).length() < 3.1
-	if wet and not _wet:
+	if wet and not _wet and not _splashed:
 		_sound(SPLASH, _hero.global_position, -6, 1.14)
+	if wet:
+		_splashed = false
 	_wet = wet
 	var log_top: bool = down and _on_log(p)
 	if log_top and not _log:
@@ -315,6 +320,21 @@ func _physics_process(delta: float) -> void:
 	_log = log_top
 	if down:
 		_answer_the_go(p)
+
+
+# A fall into the spring breaks the water as the feet go through it, not when they find the
+# bottom. Wading in makes no splash.
+func _splash_in(p: Vector3) -> void:
+	var above: bool = p.y >= SPRING
+	if _was_above and not above and _hero.velocity.y < -2.0 and Vector2(p.x, p.z).length() < 3.1:
+		var at: Vector3 = _hero.global_position
+		at.y = to_global(Vector3(0.0, SPRING, 0.0)).y
+		WaterSplash.make(self, at, 0.9, true, false)
+		_sound(SPLASH, at, -6, 1.14)
+		if not GameSettings.steady_hud:
+			HookLauncher.rumble(0.3, 0.2, 0.1)
+		_splashed = true
+	_was_above = above
 
 
 # The first footing after the rope that says how it went. In the middle of the log says

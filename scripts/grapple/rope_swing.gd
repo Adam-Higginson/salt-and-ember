@@ -15,6 +15,12 @@ signal released(leapt: bool)
 
 ## Below this flat speed there is no "way you are swinging", so any push pumps.
 const STILL: float = 0.35
+## How far below the feet ground still counts as about to be landed on, in metres.
+const FOOTING: float = 0.5
+## How long the drawn rope takes to come to the hands at a catch, and how long the arms
+## take to leave it, in seconds.
+const TAKE_UP: float = 0.1
+const ARMS_LEAVE: float = 0.06
 ## How much of the rope below the handhold can be caught, in metres.
 const TAIL: float = 0.35
 ## How long the second hand is behind the first, and how long each takes to close.
@@ -58,6 +64,8 @@ var _was_at: Vector3 = Vector3.ZERO
 var _ahead: Vector3 = Vector3.FORWARD
 var _time: float = 0.0
 var _ride_time: float = 0.0
+# Which way the empty rope ran as it was caught.
+var _free_way: Vector3 = Vector3.DOWN
 var _cooldown: float = 0.0
 # From where the swing has you to where you caught it, easing away.
 var _offset: Vector3 = Vector3.ZERO
@@ -205,6 +213,7 @@ func take() -> void:
 	# The swing starts on the full rope at once, so how high you caught it costs no speed.
 	# Only the body takes a moment to get there.
 	var on_the_arc: Vector3 = global_position + out * _length()
+	_free_way = _rope_way()
 	_offset = at - on_the_arc
 	_weight = ChainSwing.new(_sim, on_the_arc, along, global_position)
 	_hold_to_the_angle()
@@ -273,6 +282,8 @@ func _grip() -> void:
 	_pose.active = true
 	_pose.amount = _amount_at_catch
 	_pose.held = [0.0, 0.0]
+	_pose.arms = 1.0
+	_pose.let_go = -1.0
 	_pose.still = 0.0
 	_pose.breath = 0.0
 
@@ -603,7 +614,7 @@ func _after_leaving(delta: float) -> void:
 	var moved: float = player.global_position.distance_to(_left_at)
 	_left_at = player.global_position
 	var wet: bool = player.global_position.y < water_height
-	var hit: bool = player.is_on_wall() and not player.is_on_floor()
+	var hit: bool = player.is_on_wall() and not player.is_on_floor() and not _is_footing_close()
 	if wet or hit or moved > 3.0 or not player.controls_enabled or player.is_dodging() \
 			or player.is_stumbling():
 		_leap.leave()
@@ -622,10 +633,28 @@ func _after_leaving(delta: float) -> void:
 		_pose.leap = _leap.layers()
 	_pose.amount = _leap.amount
 	_pose.held = _leap.held()
+	# The arms leave at once; the fingers open after them.
+	var off: bool = _leap.phase == RopeLeap.Phase.FLIGHT
+	_pose.let_go = _leap.time if off else -1.0
+	_pose.arms = 1.0 - clampf(_leap.time / ARMS_LEAVE, 0.0, 1.0) if off else 1.0
 	_pose.on_feet = _leap.on_feet()
 	_pose.blend = minf(1.0, _pose.blend + delta / (0.16 if _leap.leapt else 0.28))
 	for side: int in 2:
 		_pose.points[side] = player.global_position + _let_go_at[side]
+
+
+# Whether dry ground is just under the feet, so that what they brushed is on the way down
+# to it.
+func _is_footing_close() -> bool:
+	var at: Vector3 = player.global_position
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			at + Vector3.UP * 0.1, at + Vector3.DOWN * FOOTING, player.collision_mask,
+			[player.get_rid()])
+	var met: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	if met.is_empty():
+		return false
+	var ground: Vector3 = met.position
+	return ground.y >= water_height
 
 
 # How long until the feet meet dry ground along the flight, or a long time.
@@ -690,6 +719,9 @@ func _let_go_of_pose(delta: float) -> void:
 # Where the upper and lower hand hold the rope with the feet at [param feet].
 func _grips(feet: Vector3) -> Array[Vector3]:
 	var way: Vector3 = global_position.direction_to(feet)
+	var taken: float = smoothstep(0.0, TAKE_UP, _ride_time)
+	if taken < 1.0:
+		way = _free_way.slerp(way, taken).normalized()
 	var high: float = _pose.grip_at.y if is_instance_valid(_pose) else 1.4
 	var grip: Vector3 = global_position + way * (global_position.distance_to(feet) - high)
 	return [grip - way * RopePose.APART, grip + way * RopePose.APART]

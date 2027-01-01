@@ -38,6 +38,7 @@ var _sleeping: bool = false
 var _upstairs: bool = false
 var pool: Pool
 var reef: Reef
+var _rope_hint: String = ""
 var _bet: int = 0
 var _bank: float = 0.0
 var _via_log: bool = false
@@ -420,11 +421,15 @@ func _on_rope_caught() -> void:
 		clem.head.hush(true)
 	# Until they have crossed by it once, say what the buttons do up there.
 	if not days.pages.written.has(DayPages.ROPE):
-		notes.tell("Push with the swing   •   %s Leap   •   %s Drop, or hold to steady" % [
-				InputGlyphs.name_of(&"jump"), InputGlyphs.name_of(&"sneak")], 5.0)
+		_rope_hint = "%s%s Push with the swing   •   %s Leap   •   %s Drop, or hold to steady" % [
+				InputGlyphs.name_of(&"move_up"), InputGlyphs.name_of(&"move_down"),
+				InputGlyphs.name_of(&"jump"), InputGlyphs.name_of(&"sneak")]
+		notes.tell(_rope_hint, 5.0)
 
 
 func _landing(dry: bool) -> void:
+	if notes.note.text == _rope_hint:
+		notes.tell("", 0.0)
 	if dry and not morning and not days.pages.written.has(DayPages.ROPE):
 		_write(DayPages.ROPE)
 		_save()
