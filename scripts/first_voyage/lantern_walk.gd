@@ -1,4 +1,4 @@
-extends "res://scripts/first_voyage/supper_walk.gd"
+extends "res://scripts/first_voyage/woodland_trip.gd"
 ## One question at a time, with the same clock, inventory and interactions as supper.
 const Room = preload("res://scripts/first_voyage/chart_room.gd")
 const Shoal = preload("res://scripts/first_voyage/lantern_shoal.gd")
@@ -36,7 +36,6 @@ var _gate_hint: bool = false
 const GullDrop := preload("res://scripts/first_voyage/gull_drop.gd")
 var _drop: GullDrop
 var _gull_seen := false
-var _busy: bool = false
 const Inspection := preload("res://scripts/first_voyage/repair/inspection.gd")
 var _inspection: Inspection
 var _movie: Recovery
@@ -53,11 +52,8 @@ var _last_landing := Vector3.INF
 var _close := Camera3D.new()
 var _previous: Camera3D
 var _on_wall: bool = false
-var _hill := PackedVector3Array()
-var _fork: int
 var _called_back: bool = false
 var _downhill: bool = false
-var _line_work := preload("res://scripts/first_voyage/pier_work.gd").new()
 var strand := preload("res://scripts/first_voyage/strand.gd").new()
 var glass_trail := preload("res://scripts/first_voyage/shore_glass.gd").new()
 
@@ -131,6 +127,7 @@ func _offer_resume() -> void:
 	if book.campaign:
 		notes.use_hud(_hud)
 	wood.guard_net(lunch, home.finds)
+	_wood_setup()
 	wreck.enable_salvage()
 	wreck.timber.freed.connect(_gather.bind(&"timber"))
 	apiary.setup(world, player, lunch.fire)
@@ -265,7 +262,7 @@ func _play_by_the_water() -> void:
 
 
 func _can_pass() -> bool:
-	return _downhill and _stop == 2 and player.global_position.distance_to(clem.global_position) < 2.3
+	return _downhill and not hull.is_discovered() and _stop == 2 and player.global_position.distance_to(clem.global_position) < 2.3
 
 
 func _lead_down(delta: float) -> void:
@@ -312,7 +309,12 @@ func _lead_down(delta: float) -> void:
 
 
 func _ramble(delta: float) -> void:
+	if wood.active() or wood.filming:
+		return
 	if _downhill and not hull.is_repaired():
+		var detour := _trip != Trip.PIER or player.global_position.distance_to(wood.centre) < 16.0
+		if (hull.is_discovered() or detour) and _wood_walk(delta):
+			return
 		_lead_down(delta)
 		return
 	if stage < Stage.BEACH:
@@ -432,9 +434,14 @@ func _physics_process(delta: float) -> void:
 	var here: Vector3 = player.global_position
 	if _downhill and not hull.is_discovered() and player.is_on_floor() and not world.swimmer.is_swimming() \
 			and here.distance_to(DayRowing.WEST_PIER) < 2.65 and not grapple.is_busy():
+		_trip = Trip.PIER
 		_inspect()
 		return
-	if _downhill and _leg == Leg.WOOD:
+	if stage == Stage.BEACH and not morning and not inside:
+		_wood_arrival()
+		if _busy or wood.active():
+			return
+	if _downhill and _leg == Leg.WOOD and _trip == Trip.PIER:
 		_call_back(here)
 	if _downhill and _leg == Leg.STAIRS and _walker.is_leading and here.y < clem.global_position.y - 3.0:
 		var rest := _walker.remaining()
@@ -588,6 +595,8 @@ func _release_drop() -> void:
 
 
 func _process(delta: float) -> void:
+	if _ready_to_play and _wood_frame(delta):
+		return
 	if is_instance_valid(_drop):
 		_drop.advance(delta)
 		if _drop.filming:
@@ -601,6 +610,8 @@ func _process(delta: float) -> void:
 		return
 	if not viewing:
 		super(delta)
+		if _ready_to_play and wood.active():
+			notes.talking = true
 		if _ready_to_play and _aboard() and not notes.page.visible:
 			# Keep one direction at a time, clear of the toolbar and Clem.
 			notes.prompt.text = ""
@@ -625,6 +636,8 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _ready_to_play and _wood_skip(event):
+		return
 	if is_instance_valid(_drop) and _drop.filming:
 		get_viewport().set_input_as_handled()
 		if event.is_action_pressed(&"skip_cutscene") or event.is_action_pressed(&"menu_back") \
@@ -717,9 +730,11 @@ func _local_action() -> String:
 		var wreck_action: String = wreck.action()
 		if not wreck_action.is_empty():
 			return wreck_action
+		if wood.by_stick():
+			return "Pick up a fallen stick"
 		if wood.nearby():
-			if not wood.given and (_beside_clem() or wood.by_stick()):
-				return "Ask Clem for a stick" if _beside_clem() else "Pick up a fallen stick"
+			if not wood.given and not wood.defeated and _beside_clem():
+				return "Ask Clem for a stick"
 			if home.finds.prompt() == "Pick the blackberries":
 				return home.finds.prompt()
 	if _downhill and hull.is_discovered() and not hull.is_repaired() and _beside_clem():
@@ -799,6 +814,10 @@ func _use() -> void:
 		if action == lunch.action():
 			_use_lunch()
 			return
+	if action == "Talk to Clem" and _trip in [Trip.CLIMB, Trip.GLADE] \
+			and player.global_position.distance_to(WORK.FEET) > 5.0:
+		_say(&"wood_stone" if wood.defeated else (&"wood_stump" if wood.nearby() else &"wood_path"))
+		return
 	match action:
 		"Look for the glint in the water", "Look at Gull’s Rest":
 			_watch()
@@ -838,7 +857,7 @@ func _use() -> void:
 			else:
 				_say(&"home")
 		"Ask Clem for a stick", "Pick up a fallen stick":
-			if _beside_clem() and await _say(&"branch") != 0:
+			if action == "Ask Clem for a stick" and await _say(&"branch") != 0:
 				return
 			if wood.give():
 				_write(DayPages.STICK)
@@ -1207,6 +1226,8 @@ func _inspect() -> void:
 		elif index == 0 and lunch.net_taken:
 			topic = &"fish"
 		await _say(topic)
+		if topic == &"timber" and _downhill and not lunch.net_taken:
+			_invite()
 		_busy = false
 		_write(DayPages.LEADS[index])
 	_next_fault(index)
@@ -1224,9 +1245,9 @@ func _next_fault(index: int) -> void:
 
 
 func _lead() -> String:
-	if _downhill and _stop == 2:
+	if _downhill and not hull.is_discovered() and _stop == 2:
 		return "Try the log or ask Clem to move"
-	if _downhill and _stop < 2:
+	if _downhill and not hull.is_discovered() and _stop < 2:
 		return "Follow Clem down to the stream"
 	if not hull.is_discovered():
 		return "Follow the stream to our red boat"
@@ -1258,18 +1279,11 @@ func _evening_goal() -> String:
 		return _course()
 	if rowing.at_island() and player.global_position.distance_to(DayRowing.ISLAND) < 18.0:
 		return "Row home to the village jetty when you’re ready" if _recovered() else "Look for the brass lantern by the driftwood"
+	var objective := _wood_objective()
+	if not objective.is_empty():
+		return objective
 	if _downhill and not hull.is_discovered():
 		return "" if rowing.can_board() else _lead()
-	if wood.active():
-		return wood.hint()
-	if wood.nearby() and not lunch.net_taken:
-		if wood.defeated:
-			return "Our net’s against the stump"
-		if not wood.given:
-			return "There’s a fallen stick on the path by the shrine"
-		if not (player.get_node(^"Duellist") as Duellist).stick_selected():
-			return "Select the stick to face the Stumpback"
-		return "Step towards the Stumpback when you’re ready"
 	if not _has_part(1) and not wreck.defeated and player.global_position.distance_to(wreck.guard.global_position) < 11:
 		if wreck.timber.active:
 			return "Hold steady…"
@@ -1424,11 +1438,12 @@ func _village_course() -> String:
 
 
 func why_not() -> String:
-	return HomeKeeper.NOT_NOW if _busy else super()
+	return HomeKeeper.NOT_NOW if _busy or wood.active() else super()
 
 
 func capture() -> Dictionary:
 	book.sections["stranded"] = {"stage": stage, "downhill": _downhill, "hung": hung, "tin": tinderbox,
+			"wood_trip": _trip, "awakened": _awakened, "remembered": _remembered,
 			"shore_stop": strand.next_stop, "gull_seen": _gull_seen,
 			"pulled": _pulled, "homeward": _homeward,
 			"fire": apiary.record(), "slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
@@ -1436,13 +1451,18 @@ func capture() -> Dictionary:
 
 
 func _load_checkpoint() -> bool:
+	if wood.active() or wood.filming or _memory != null:
+		return false
 	_line_work.finish()
 	_downhill = false
 	if not super():
 		return false
 	var saved: Dictionary = book.section("stranded")
 	_downhill = saved.get("downhill", false) and not hull.is_repaired()
-	if _downhill and _walker.is_walking:
+	_trip = saved.get("wood_trip", Trip.PIER)
+	_awakened = saved.get("awakened", false)
+	_remembered = saved.get("remembered", false)
+	if _downhill and _trip == Trip.PIER and not hull.is_discovered() and _walker.is_walking:
 		_lead_leg(_leg)
 	stage = saved.get("stage", Stage.CHART)
 	_last_landing = Vector3.INF

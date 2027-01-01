@@ -31,8 +31,42 @@ func test_guarded_net_can_be_claimed_after_loading_and_lost_stick_replaced() -> 
 	assert_bool(wood.by_stick()).is_true()
 	assert_bool(wood.give()).is_true()
 	assert_bool(wood.by_stick()).is_false()
+	# Walking in with the stick must not race the film. A retry begins in the
+	# same clearing, without reopening the approach or giving out the net.
+	var start := wood.centre + Vector3.LEFT * 2.0
+	run._place(start)
+	wood.filming = true
+	await physics_ticks(runner, 3)
+	assert_bool(wood.active()).is_false()
+	wood.filming = false
+	var fighter := duellist_of(run.player)
+	var kept := fighter.keeps_place
+	wood.begin_duel()
+	assert_bool(wood.active()).is_true()
+	assert_bool(wood.enemy.sapling).is_false()
+	assert_bool(fighter.stick_selected()).is_true()
+	assert_bool(fighter.keeps_place).is_true()
+	var warning := wood.enemy.mercy
+	run._place(wood.centre + Vector3.RIGHT * 2.0)
+	fighter.stand_up()
+	assert_bool(wood.active()).is_true()
+	assert_float(run.player.global_position.distance_to(start)).is_less(.25)
+	assert_int(wood.enemy.mercy).is_greater(warning)
+	assert_bool(lunch.net_available).is_false()
+	# Retiring from the fight must release combat controls and restore the
+	# ordinary retry policy. Returning with the stick lets us finish.
+	run._place(wood.centre + Vector3.LEFT * (wood.ARENA + 2))
+	await physics_ticks(runner, 3)
+	assert_bool(wood.active()).is_false()
+	assert_bool(fighter.keeps_place).is_equal(kept)
+	assert_bool(lunch.net_available).is_false()
+	run._place(start)
+	wood.begin_duel()
+	assert_bool(wood.active()).is_true()
 	run._place(lunch.net + Vector3.UP * 0.15)
 	wood.enemy.felled.emit()
+	assert_bool(wood.active()).is_false()
+	assert_bool(fighter.keeps_place).is_equal(kept)
 	assert_str(lunch.action()).is_not_empty()
 	wood.restore(true, false)
 	assert_str(lunch.action()).is_empty()

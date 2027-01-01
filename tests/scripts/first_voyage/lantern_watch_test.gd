@@ -226,6 +226,28 @@ func test_missed_splash_returning_and_fitting_early_salvage() -> void:
 	if run.lunch.attending():
 		run.lunch.station.stand_up()
 
+	# Walk in without asking. Coming back from behind the guardian must not
+	# rewind the twins to the film marks or restart their conversation.
+	run._downhill = true
+	run._place(run.wood.stick_at() + Vector3.LEFT * .8)
+	await physics_ticks(runner, 10)
+	assert_int(run._trip).is_equal(run.Trip.GLADE)
+	assert_bool(run.wood.give()).is_true()
+	run._awakened = true
+	var companion := run.wood.centre + Vector3(4.5, 0, 1.2)
+	run._rejoin(companion)
+	run._place(run.wood.centre + Vector3(2.8, .4, 1.6))
+	await physics_ticks(runner, 24)
+	assert_bool(run.wood.active()).is_true()
+	assert_bool(run.talk.is_active()).is_false()
+	assert_float(run.player.global_position.x).is_greater(run.wood.centre.x)
+	assert_float(run.clem.global_position.distance_to(companion)).is_less(2.5)
+	run._place(run.lunch.pot + Vector3.LEFT)
+	await physics_ticks(runner, 4)
+	assert_bool(run.wood.active()).is_false()
+	assert_bool(run.player.controls_enabled).is_true()
+	run._downhill = false
+
 	# The outing lends Clem to the twins, even when the village wouldn't
 	# send them. Board by the normal interaction, including after a reload.
 	await physics_ticks(runner, 3)
