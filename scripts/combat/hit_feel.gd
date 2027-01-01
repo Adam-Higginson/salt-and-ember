@@ -192,6 +192,11 @@ func _on_slipped() -> void:
 
 
 func _on_hurt(_halves: int) -> void:
+	if _duellist.hurt_by_water:
+		_camera_rig.shake(hurt_shake * 0.4, Vector3.ZERO)
+		_muffle = 1.0
+		_apply_muffle()
+		return
 	_hit_stop.freeze(HitStop.HURT_TICKS)
 	var away: Vector3 = _duellist.hurt_direction
 	_camera_rig.shake(hurt_shake, away)
