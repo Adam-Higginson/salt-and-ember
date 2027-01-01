@@ -108,7 +108,7 @@ func test_a_crab_after_you_shows_the_hearts_even_after_a_fatal_fall() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
 	await physics_ticks(runner, 2)
 	var duellist: Duellist = duellist_of(player)
-	duellist._fell = true
+	duellist._hurt_by = &"fall"
 	assert_bool(duellist.is_threatened()).is_false()
 	crab.cycle.tire()
 	assert_bool(duellist.is_threatened()).is_true()

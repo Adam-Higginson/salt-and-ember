@@ -212,7 +212,8 @@ func _make_way(next: AudioStreamPlayer) -> void:
 
 
 func _on_hurt(_halves: int) -> void:
-	play(HURT)
+	if not _duellist.hurt_by_water:
+		play(HURT)
 
 
 func _stop_charge() -> void:
