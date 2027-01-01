@@ -1,11 +1,12 @@
 extends "res://scripts/combat/rockclaw.gd"
-## Out by the ribs of the wreck. The first afternoon is safe even at half a heart.
+## Out by the ribs of the wreck. A landed blow sends you back to the approach.
 const CATCH: Animation = preload("res://assets/placeholder/anims/first_voyage/gull_drop.tres")
 var _on_sand: Transform3D
 signal splintered
 signal fish_taken
 var armed_day: bool = false
 var boards: Vector3
+var retry_sand: Vector3
 var investigate: float = 0.0
 var guarding_timber: bool = false
 var washed: Smell
@@ -97,7 +98,13 @@ func _fight(delta: float) -> void:
 			return
 	if guarding_timber and is_eating():
 		_heard = false
-		_eat(delta)
+		# A watcher gets several chews. Approach the wreck and it gulps the
+		# sample down before a sprint can reach the boards. Never rush real bait.
+		var pace := 1.0
+		if eating_sample():
+			var gap := (feet - boards).slide(Vector3.UP).length()
+			pace += 4.0 * (1.0 - smoothstep(6.0, 13.0, gap))
+		_eat(delta * pace)
 		return
 	if (distance > leash or feet.y < -0.55) and (guarding_timber or not _heard):
 		if not is_eating() and not _is_mid_blow():
@@ -169,8 +176,8 @@ func _go_to_food(who: Player3D) -> bool:
 	var tempted: bool = super(who)
 	if is_eating() and _meal.item.item == NetFishing.HERRING:
 		if guarding_timber:
-			# Leave one last chew with the meal dial showing after the fish is gone.
-			_meal_seconds = 2.1 if eating_sample() else 9.0
+			# Keep the eating loop readable after the camera settles behind the player.
+			_meal_seconds = 5.0 if eating_sample() else 9.0
 		if not eating_sample():
 			fish_taken.emit()
 	return tempted
@@ -185,10 +192,39 @@ func _walk_to(goal: Vector3, close: float, pace: float = walk_speed) -> bool:
 func _on_attacked() -> void:
 	if not guarding_timber and lunge_reaches(boards):
 		splintered.emit()
-	if armed_day:
+	if guarding_timber:
+		if _can_hit():
+			_strike_runner(_find_duellist())
+	elif armed_day:
 		super()
 	elif _can_hit():
 		var who: Player3D = _find_duellist().get_parent() as Player3D
 		var body := who.get_node(^"Model/Character") as CharacterModel
 		body.act(&"React_Hit", 0.0, 0.0, 1.73, CharacterModel.Pose.HURT, 0.26)
-		who.knock_back(_flat(who.global_position).normalized() * 5.8 if guarding_timber else Vector3.ZERO, 0.31)
+		who.knock_back(Vector3.ZERO, 0.31)
+
+
+func _strike_runner(foe: Duellist) -> void:
+	match foe.receive_hit(1, global_position):
+		Duellist.Hit.PARRIED:
+			cycle.parry()
+		Duellist.Hit.PARRIED_PERFECTLY:
+			cycle.parry(true)
+		Duellist.Hit.LANDED:
+			if not foe.is_down:
+				var recovery := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+				recovery.tween_interval(foe.stumble_seconds)
+				recovery.tween_callback(_return_to_sand.bind(foe))
+
+
+func _return_to_sand(foe: Duellist) -> void:
+	if not is_instance_valid(foe) or foe.is_down:
+		return
+	var who := foe.get_parent() as Player3D
+	who.global_position = retry_sand
+	who.reset_motion()
+	who.reset_physics_interpolation()
+	who.face_towards(boards)
+	who.camera_rig.look_along((boards - retry_sand).slide(Vector3.UP))
+	who.camera_rig.reframe()
+	leave_be()

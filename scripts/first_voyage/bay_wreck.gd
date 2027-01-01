@@ -214,6 +214,9 @@ func _spawn() -> void:
 	guard.position = BayFrame.point(-4.68, 3.25, 0.48)
 	guard.rotation.y = BayFrame.FACING
 	guard.boards = bow.global_position
+	guard.retry_sand = BayFrame.point(-4.85, 14.4, 0)
+	var terrain := get_parent().get_node(^"Island/Terrain") as Terrain3D
+	guard.retry_sand.y = GroundSnap.height_at(terrain, guard.retry_sand.x, guard.retry_sand.z) + .05
 	guard.health_override = 40
 	guard.windup_seconds = 1.6
 	guard.commit_seconds = 0.43
