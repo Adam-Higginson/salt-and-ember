@@ -46,7 +46,7 @@ the well down. From then on the lower levels are kept dry by the wheel.
 
 1. **Falls cave.** Walk in behind the fall with Clem, down wet steps. Heave the shutter up together.
 2. **Mill Hall, dead.** A still wheel standing in black water. The great chain slants across and into
-   the west wall. A gold ring hangs over a loft nobody can reach. The hoist grille is shut and rattles.
+   the west wall. An iron ring hangs cold over the walkway, out of use. The hoist grille is shut and rattles.
    The east gate's chains run to the wheel. Roaring and mist come from the one open door.
 3. **Sluice room.** One of two spillways pours away. The handwheels are locked and rattle. Clem steps on the
    brass plate and they come free; Clem steps off, they lock. The left spillway starts shut and the right
@@ -58,20 +58,24 @@ the well down. From then on the lower levels are kept dry by the wheel.
 5. **Crossing and pool.** Clem goes first over the bridge. It falls with the player on it, into deep
    water. Clem is safe on the far pier, calls, waves and points down at them, a
    lantern lit on their belt. On the bank, under the one shaft of
-   light, is a chest with the clawshot. A low ring over ankle-deep water glints: the first shot is safe,
-   and it reaches the ledge by the culvert. Landing there is what makes Clem stamp on the plate above, so
+   light, is a chest with the clawshot. One of the bridge's timbers has come down across the only ring,
+   with the bridge's rope still round its end. That is the one thing in sight to aim at, so the first
+   shot teaches pulling: the hook bites, the prompt says Pull, and the timber comes away into the pool.
+   The ring under it catches the light. The second shot is a ride, over ankle-deep water, and it reaches
+   the ledge by the culvert. Landing there is what makes Clem stamp on the plate above, so
    it can't fire early or be missed. The culvert gate lifts. Clem goes through the lit door on
    the far pier, and its passage leads back to the hall's walkway. Its grating shuts behind them.
-6. **Wheel well.** Look up at the wheel turning overhead, and at Clem's lantern coming out on the walkway.
-   The barred stair's chain runs up the wall to the loft. The cradle stops at the bottom for a few
-   seconds each time and a miss costs only that. It rests at the loft too, for a rider or for anybody
-   waiting up there. Hook it, ride up past the walkway where Clem runs
-   alongside, and hook the gold ring from step 2. Pull the loft lever: the bars lift far below, and Clem
-   calls over the rail and points down at them. The cradle now waits at the loft, its ring
-   lit, until you board, and lowers you beside the open stair. The walkway rail has one gate, which the
-   same lever opens, over the deep pool that stays under the wheel: from the walkway you can always drop
-   in unhurt. You surface and wade out up a step beside the black stair.
-   This drop never counts as a fall. Clem goes to the hoist only once you are on the stair.
+6. **Wheel well.** The wheel groans and doesn't turn: another of the bridge's timbers has washed in and
+   has it fast, with the same pale wood and the same rope. Pull it out the same way. Nothing on it is
+   marked with a ring. The cradle then stops at the bottom for a few seconds each time, and a miss costs
+   only that. Hook it and ride up while Clem runs alongside on the walkway. At the top it rests, the iron
+   ring from step 2 lights up, and hooking it sets you down beside Clem.
+   Clem leads the way round to a brass sun plate, like the one in the sluice room, with a chain running
+   from it over the rail to the barred stair far below. Stand on it and the bars lift; step off and they
+   drop. Call Clem, who takes your place and opens the one gate in the walkway's rail. Through it is the
+   deep pool that stays under the wheel: from the walkway you can always drop in unhurt. You surface and
+   wade out up a step beside the black stair. This drop never counts as a fall. Once you are on the stair
+   Clem steps off, the bars close behind you, and Clem goes to the hoist.
 7. **Black stair and stone vault.** The stair goes down in the dark. Something passes below, into the
    nest, and bars drop behind it. The only open way is the vault across from them. A block of stone too
    heavy to shift stands in grooves cut in its floor, and the grooves lead round a stub of wall to a
@@ -95,27 +99,29 @@ the well down. From then on the lower levels are kept dry by the wheel.
    The jaws shut, there is a hush, and the summit answers.
 10. **Up.** The hoist rises into the hall, now lit and running. Out by the shutter to the fall.
 
-New ideas, one to a room: the shutter, the held brake, the clawshot, the moving cradle, the heavy stone, the jets. The
+New ideas, one to a room: the shutter, the held brake, the clawshot and what it pulls, the moving cradle, the heavy stone, the jets. The
 chamber puts the clawshot, the heavy pull and working with Clem together and adds nothing new.
 
 ## If you stop or slip
 
 Falls, except the drop into the pool under the wheel, put the player back on
 the last safe floor in the same room, with solved things still solved.
-A flag each for: sluices, parted, launcher, culvert, loft, vault, nest, Clem back, chain. The save also keeps
+A flag each for: sluices, parted, launcher, culvert, freed (the wheel's timber), met (up beside Clem),
+loft (Clem has the plate; the name is older than the plate), stair, vault, nest, Clem back, chain. The save also keeps
 which space the player is in. The stone goes back to its
-first place if you stop before it is home. Loading stands them at that space's entrance, except where the way in has
+first place if you stop before it is home, and so does the timber over the pool's ring until the
+culvert is open. Loading stands them at that space's entrance, except where the way in has
 gone:
 
 | After | Loading stands you |
 |---|---|
 | parted | on the pool's bank, never at the broken bridge |
 | culvert | at the culvert's door into the well |
+| met | on the walkway with Clem, by the brass plate |
 | loft | at the foot of the wheel, beside the open black stair |
 | nest | at the nest's open teeth |
 | Clem back, or chain | at the foot of the hoist |
 
-Nothing in the well is a trap. Once the cradle has lowered you from the loft it goes back to
-turning, so it always comes round again. There is no ladder to learn.
+Nothing in the well is a trap. Drop off the walkway early and the cradle always comes round again. There is no ladder to learn.
 
 The clawshot comes from the game's own treasure chest and is kept.

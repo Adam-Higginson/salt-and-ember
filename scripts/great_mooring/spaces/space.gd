@@ -828,17 +828,18 @@ func pull_lever(whose: Node3D, handle: Node3D, moves: Callable,
 
 
 ## A brass plate that sinks under whoever stands on it.
-func plate(at: Vector3) -> MeshInstance3D:
-	block(at + Vector3.UP * 0.01, Vector3(1.9, 0.05, 1.9), IRON)
+func plate(at: Vector3, axes: Basis = Basis.IDENTITY) -> MeshInstance3D:
+	block(at + Vector3.UP * 0.01, Vector3(1.9, 0.05, 1.9), IRON, axes)
 	# Set in a worn stone kerb, too low to trip on.
 	for side: float in [-1.0, 1.0]:
-		block(at + Vector3(side * 1.07, 0.02, 0), Vector3(0.26, 0.09, 2.4), SLATE, Basis(Vector3.UP, 0.012 * side))
-		block(at + Vector3(0, 0.02, side * 1.07), Vector3(1.88, 0.09, 0.26), SLATE, Basis(Vector3.UP, 0.01 * side))
+		block(at + axes * Vector3(side * 1.07, 0.02, 0), Vector3(0.26, 0.09, 2.4), SLATE, axes * Basis(Vector3.UP, 0.012 * side))
+		block(at + axes * Vector3(0, 0.02, side * 1.07), Vector3(1.88, 0.09, 0.26), SLATE, axes * Basis(Vector3.UP, 0.01 * side))
 	var slab: MeshInstance3D = chunk(self, at + Vector3.UP * 0.09, Vector3(1.6, 0.12, 1.6), OLD_BRASS)
 	# A sun cut into it, like the one on the mill's door.
 	var sun: Node3D = Node3D.new()
 	slab.add_child(sun)
 	sun.scale = Vector3.ONE / slab.scale
+	slab.basis = axes * slab.basis
 	hoop(Vector3.UP * 0.061, 0.42, 0.07, GOLD, Vector3.UP, sun).scale.y *= 0.2
 	drum(Vector3.UP * 0.06, 0.2, 0.012, GOLD, Vector3.UP, sun)
 	for i: int in 8:

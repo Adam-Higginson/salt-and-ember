@@ -184,7 +184,7 @@ func _load() -> void:
 				"nest", "chamber", "end"]
 		var steps: Dictionary[String, Array] = {
 			"mill": [Door.DISTURBED], "crossing": ["sluices"], "well": ["parted", "launcher", "culvert"],
-			"vault": ["freed", "loft", "stair"], "nest": ["vault"], "chamber": ["nest", "sluice0", "sluice1"],
+			"vault": ["freed", "met", "loft", "stair"], "nest": ["vault"], "chamber": ["nest", "sluice0", "sluice1"],
 			"end": ["clem_back", "chain"]}
 		for i: int in order.find(preview) + 1:
 			for key: String in steps.get(order[i], []):
@@ -267,6 +267,8 @@ func _all() -> Array[Space]:
 func _start() -> void:
 	var at: Vector3 = Vector3(-12, 10.4, 34.5)
 	var toward: Vector3 = Vector3(-12, 10.4, 41)
+	if done("stair") and space == "mill":
+		space = "nest"
 	if done("clem_back") or done("chain"):
 		space = "chamber"
 		at = Vector3(-26.4, -9, 91.5)
@@ -290,6 +292,11 @@ func _start() -> void:
 	elif space == "nest":
 		at = Vector3(8.3, -9, 106)
 		toward = Vector3(-4, -9, 110.5)
+	elif done("met") and not done("loft"):
+		# Up on the walkway, with Clem by the plate.
+		space = "mill"
+		at = spaces["mill"].to_global(Mill.on_walk(Mill.BESIDE + 0.25))
+		toward = spaces["mill"].to_global(Mill.on_walk(Mill.PLATE_WAY))
 	elif done("loft"):
 		space = "mill"
 		at = spaces["mill"].to_global(Mill.on_walk(Mill.STAIR_WAY, 14.6) + Vector3.UP * Mill.LOW)

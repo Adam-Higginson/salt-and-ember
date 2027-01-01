@@ -109,6 +109,10 @@ func _over_the_bridge() -> bool:
 	trial._draw_launcher()
 	if not await go_to([Vector3(31, 0, 84)], "the first shot"):
 		return false
+	# It lies over the ring, which can't be hooked until it is out.
+	crossing = trial.spaces["crossing"] as Crossing
+	if not await pull_timber(crossing._timber.loose):
+		return false
 	if not await hook_ring(func() -> Vector3: return Vector3(23.5, 1.6, 84), "the culvert's ring"):
 		return false
 	if not await until(func() -> bool: return trial.done("culvert"), "the plate stamped"):
@@ -124,7 +128,7 @@ func _over_the_bridge() -> bool:
 func _up_to_the_loft() -> bool:
 	assert_str(trial.space).is_equal("mill")
 	var hall: Mill = mill()
-	if not await pull_timber():
+	if not await pull_timber(hall._jam.loose):
 		return false
 	if not await go_to([in_space("mill", Mill.on_wheel(Vector3(-9, 0, 9.5))),
 			in_space("mill", Mill.on_wheel(Vector3(-2.2, 0, 8.6)))], "the cradle's stop"):
@@ -135,25 +139,31 @@ func _up_to_the_loft() -> bool:
 	if not await hook_ring(ring, "the cradle"):
 		return false
 	assert_bool(hall.is_aboard()).is_true()
-	if not await until(func() -> bool: return is_equal_approx(hall._turned, Mill.LOFT_STOP), "the ride up", 1200):
+	if not await until(func() -> bool: return is_equal_approx(hall._turned, Mill.HIGH_STOP), "the ride up", 1200):
 		return false
-	if not await hook_ring(func() -> Vector3: return hall._loft_ring.ring(), "the loft"):
+	if not await hook_ring(func() -> Vector3: return hall._walk_ring.ring(), "Clem's ring"):
 		return false
-	if not await go_to([in_space("mill", Mill.on_wheel(Mill.LOFT_LEVER + Vector3.LEFT * 0.9))], "the lever", 0.4):
+	if not await until(func() -> bool: return trial.done("met"), "the twins together"):
 		return false
-	if not await use("Pull"):
+	await _stop_here()
+	hall = mill()
+	# Loading stands them most of the way round.
+	if not quits and not await go_to(round_walk(Mill.RING_WAY, Mill.BESIDE + 0.25), "round with Clem"):
 		return false
-	assert_bool(trial.done("loft")).is_true()
-	if not await until(func() -> bool: return is_equal_approx(hall._turned, Mill.LOFT_STOP),
-			"the cradle at the loft", 1500):
+	if not await go_to([in_space("mill", Mill.on_walk(Mill.PLATE_WAY, Mill.PLATE_OUT))], "the plate", 0.4):
 		return false
-	if not await hook_ring(ring, "the cradle again"):
+	if not await until(func() -> bool: return hall._raised == Mill.STAIR_RISE and player.controls_enabled, "the bars up"):
 		return false
-	if not await until(func() -> bool: return is_equal_approx(hall._turned, Mill.LOW_STOP),
-			"the ride down", 1200):
+	if not await use("Call Clem"):
 		return false
-	# Into the shallows, and out by the steps.
-	await press(runner, "use_tool")
+	if not await until(func() -> bool: return trial.done("loft"), "Clem on the plate"):
+		return false
+	await physics_ticks(runner, 80)
+	# Through the gap in the rail into the deep water, and out by the steps.
+	var gap: float = TAU * (Mill.Deck.GATE + 0.5) / Mill.Deck.COUNT
+	if not await go_to([in_space("mill", Mill.on_walk(gap))], "the gap"):
+		return false
+	await walk_to_3d(runner, player, in_space("mill", Mill.on_walk(gap, 9.5)), 90, 0.4)
 	if not await until(func() -> bool: return player.is_on_floor() and player.controls_enabled, "the drop"):
 		return false
 	if quits:

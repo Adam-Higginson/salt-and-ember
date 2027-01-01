@@ -3,12 +3,13 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 ## turned, so the entrance is at local +Z. Heights are above the walkway.
 ##
 ## Positions on the machinery are given on the wheel: along its face (towards the
-## loft), up, and along its axle.
+## sluices), up, and along its axle.
 
 const HALL: PackedScene = preload("res://scenes/prototype/great_mooring/rooms/02_mill_hall.tscn")
 const Wheel = preload("res://scripts/great_mooring/wheel.gd")
 const Hoist = preload("res://scripts/great_mooring/spaces/hoist.gd")
 const Deck = preload("res://scripts/great_mooring/walkway.gd")
+const Timber = preload("res://scripts/great_mooring/spaces/bridge_timber.gd")
 const WHEEL_YAW: float = -0.57
 const WHEEL: Vector3 = Vector3(-0.82, 3.66, 0.67)
 const LOW: float = -7.0
@@ -29,18 +30,31 @@ const ARM: float = 8.0
 const HANG: float = 0.85
 const LANE: float = 4.1
 const PACE: float = 0.55
-## The loft is met for the first time on the move, so it is given longer to be seen.
-const LOFT_PAUSE: float = 5.0
+## Clem's ring is met for the first time on the move, so there is longer to see it.
+const HIGH_PAUSE: float = 5.0
 const LOW_STOP: float = 0.26
-const LOFT_STOP: float = 4.0
+## How far the stair's bars go up.
+const STAIR_RISE: float = 2.9
+const HIGH_STOP: float = 4.0
 const PAUSE: float = 4.5
 ## How long the wheel is looked at before the gate it hauls begins to move.
 const GATE_WAITS: float = 3.0
-## On the wheel: the loft's middle, its ring, where you land and its lever.
-const LOFT: Vector3 = Vector3(15, 5.5, 3.2)
-const LOFT_RING: Vector3 = Vector3(13.2, 7.9, 3.2)
-const LOFT_LANDING: Vector3 = Vector3(14.5, 5.5, 3.2)
-const LOFT_LEVER: Vector3 = Vector3(16.3, 5.5, 3.2)
+## Where the ring that ends the ride hangs, over the walkway, and where it sets you down.
+const RING_WAY: float = 0.62
+const RING_HIGH: float = 3.0
+## Where Clem waits beside it: on the side you go on from.
+const WAITS: float = 0.33
+## The brass plate that holds the stair's bars up, by the gap in the rail, and how far short of
+## it Clem stops to show you.
+const PLATE_WAY: float = STAIR_WAY
+const PLATE_OUT: float = 14.05
+const BESIDE: float = PLATE_WAY + 0.27
+## How far ahead of you Clem runs, in radians, and how long the two of you have first, if you
+## stay for it.
+const LEADS: float = 0.5
+const REUNION: float = 2.2
+## How fast the bars come down when nobody stands there.
+const DROPS: float = 5.5
 ## The well has been under water for longer than anybody remembers.
 const PAVING: Color = Color("333c4a")
 ## Where the wheel is looked at from when it starts, on the wheel.
@@ -78,13 +92,21 @@ var _stream: Node3D
 var _cradle: Node3D
 var _cradle_ring: GoldRing
 var _arm: Node3D
-var _loft_ring: GoldRing
-var _loft_lever: Node3D
+var _walk_ring: GoldRing
+var _sunk: MeshInstance3D
+# How far the stair's bars are up, in metres, and whether anybody has them.
+var _raised: float = 0.0
+var _is_held: bool = false
+var _has_shown: bool = false
+# Clem has been called to the plate.
+var _called: bool = false
+var _reunion: float = 0.0
+var _met_at: Vector3 = Vector3.ZERO
+var _voice: Speaker
 var _turned: float = 0.0
 var _rest: float = 0.0
 # Whoever is on the cradle rode it here, and has yet to step off.
 var _has_ridden: bool = false
-var _lowering: bool = false
 var _clem_way: float = 0.0
 # What Clem last called down about.
 var _signalled: String = ""
@@ -98,8 +120,7 @@ var _is_lit: bool = false
 ## Each light that wakes with the wheel: how bright before, and after.
 var _sleepers: Dictionary[Node, Vector2] = {}
 var _shaft: ShaderMaterial
-var _jam: Node3D
-var _loose: LooseEnd
+var _jam: Timber
 var _jam_light: OmniLight3D
 var _is_jammed: bool = false
 var _heave: float = 0.0
@@ -157,7 +178,7 @@ func build() -> void:
 	_gallery_pools()
 	_doors()
 	_cradle_works()
-	_loft()
+	_clems_ring()
 	_chain_tail()
 	block(Vector3(0, -0.25, 25.25), Vector3(9.4, 0.46, 4.5), STONE, Basis.IDENTITY, true)
 
@@ -362,18 +383,15 @@ func _doors() -> void:
 	_gate_light = lamp(on_walk(EAST_WAY, 19.6) + Vector3.UP * 3.4, Color("ffbf78"), 7, 0.0)
 	_grating = _door_bars(PIER_WAY, 22.0, 0, 3.2, 3.9)
 	_stair_bars = _door_bars(STAIR_WAY, 16.8, LOW, 2.7, 3.0)
-	# Chains that say which gate the wheel hauls, and which the loft does.
+	# Chains that say which gate the wheel hauls, and which the plate does.
 	var above: Vector3 = on_walk(EAST_WAY, 21.0) + Vector3.UP * 5.4
 	links(on_walk(EAST_WAY, 21.0) + Vector3.UP * 4.4, above)
 	links(above, WHEEL + Vector3.UP * 1.2, 0.5)
 	var hatch: Vector3 = on_walk(STAIR_WAY, 16.3) + Vector3.UP * -4.0
-	var high: Vector3 = Vector3(hatch.x, 9.4, hatch.z)
-	links(hatch, high)
-	# It comes down behind the lever, clear of whoever leans over it.
-	var behind: Vector3 = on_wheel(LOFT_LEVER + Vector3.FORWARD * 0.6)
-	links(high, behind + Vector3.UP * 3.9, 0.5)
-	links(behind + Vector3.UP * 3.9, behind + Vector3.UP * 0.18)
-	links(behind + Vector3.UP * 0.22, on_wheel(LOFT_LEVER) + Vector3.UP * 0.22)
+	var over: Vector3 = on_walk(STAIR_WAY, 16.3) + Vector3.UP * 0.5
+	links(hatch, over)
+	links(over, on_walk(PLATE_WAY, PLATE_OUT + 0.9) + Vector3.UP * 0.07)
+	_sunk = plate(on_walk(PLATE_WAY, PLATE_OUT), Basis(Vector3.UP, PLATE_WAY))
 	# The one gate in the walkway's inner rail.
 	var a: Vector3 = on_walk(TAU * Deck.GATE / Deck.COUNT, Deck.RADIUS - Deck.HALF)
 	var b: Vector3 = on_walk(TAU * (Deck.GATE + 1) / Deck.COUNT, Deck.RADIUS - Deck.HALF)
@@ -438,24 +456,16 @@ func _fade(view: GeometryInstance3D, nearest: float) -> void:
 	view.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
-func _loft() -> void:
-	var axes: Basis = Basis(Vector3.UP, WHEEL_YAW)
-	block(on_wheel(LOFT + Vector3.DOWN * 0.21), Vector3(4.6, 0.42, 5), BOARD, axes, true)
-	for side: float in [-1.0, 1.0]:
-		var edge: Vector3 = on_wheel(LOFT + Vector3(0, 1.0, side * 2.45))
-		barrier(edge, Vector3(4.6, 2, 0.14), axes)
-		for h: float in [-0.05, -0.5]:
-			block(edge + Vector3.UP * h, Vector3(4.6, 0.12, 0.12), OAK, axes)
-		for x: float in [-2.2, 2.2]:
-			block(on_wheel(LOFT + Vector3(x, 4.7, side * 2.45)), Vector3(0.2, 9.6, 0.2), IRON, axes)
-	barrier(on_wheel(LOFT + Vector3(2.3, 1, 0)), Vector3(0.14, 2, 5), axes)
-	block(on_wheel(LOFT + Vector3(2.3, 0.95, 0)), Vector3(0.12, 0.12, 5), OAK, axes)
-	_loft_ring = GoldRing.make(on_wheel(LOFT_RING), on_wheel(LOFT_LANDING), -axes.x, 4.0) as GoldRing
-	add_child(_loft_ring)
-	span(on_wheel(LOFT_RING) + Vector3.UP * 0.6, on_wheel(LOFT_RING) + Vector3.UP * 7.4,
-			0.12, 0.12, IRON)
-	_loft_lever = lever(on_wheel(LOFT_LEVER), axes)
-	_lamp(on_wheel(LOFT + Vector3(1.6, 2.4, -2.0)), 9)
+# It hangs cold until somebody is on their way up to it, or a long shot from the well's floor
+# would do instead of the wheel.
+func _clems_ring() -> void:
+	var at: Vector3 = on_walk(RING_WAY, 13.7) + Vector3.UP * RING_HIGH
+	var toward: Vector3 = (on_wheel(Vector3(ARM * 0.75, 0, LANE)) - at).slide(Vector3.UP).normalized()
+	_walk_ring = GoldRing.make(at, on_walk(RING_WAY, 14.2), toward, 5.0) as GoldRing
+	add_child(_walk_ring)
+	span(at + Vector3.UP * 0.6, at + Vector3.UP * 11.0, 0.1, 0.1, IRON)
+	drum(at + Vector3.UP * 0.66, 0.16, 0.34, IRON, toward)
+	_lamp(on_walk(RING_WAY - 0.15, 15.0) + Vector3.UP * 2.3, 7, 1.0)
 
 
 func _chain_tail() -> void:
@@ -478,7 +488,7 @@ func _chain_tail() -> void:
 func restore() -> void:
 	_wheel.restored_preview = done("sluices")
 	_wake_lights(1.0 if done("sluices") else 0.0)
-	_loft_ring.set_lit(true)
+	_walk_ring.set_lit(false)
 	_was_culvert = done("culvert")
 	if done("sluices"):
 		slide_gate(_east, 4.2, 0.0)
@@ -495,12 +505,14 @@ func restore() -> void:
 	if done("chain"):
 		_light_up(0.0)
 	if done("loft"):
-		_open_below(0.0)
-		_loft_lever.rotation.x = HandsOn.SWING
+		_open_rail(0.0)
+		_raised = 0.0 if done("stair") else STAIR_RISE
+		_is_held = _raised > 0.0
+		_stair_bars.position.y = LOW + _raised
 	if not is_together() and done("culvert"):
-		_clem_way = _station()
+		_clem_way = BESIDE if done("met") and not done("loft") else _station()
 		_clem_goal = _clem_way
-		stand_clem(to_global(on_walk(_clem_way)), to_global(on_wheel(Vector3(0, LOW, 0))))
+		stand_clem(to_global(_stand(_clem_way)), to_global(on_wheel(Vector3(0, LOW, 0))))
 
 
 # The chain holds, and the hall is awake for good: its lanterns catch one after another,
@@ -530,7 +542,7 @@ func _gallery_pools() -> void:
 		span(at + Vector3.UP * 0.83, at + Vector3.UP * 0.5, 0.03, 0.03, IRON)
 		_lamp(at, 5.2, 0.95)
 	# On the well floor, under the ring that comes round.
-	lamp(inside(Vector3(2.4, 0.4, 78.6)), Color("ffb868"), 7.5, 4.0)
+	lamp(inside(Vector3(2.4, 0.4, 78.6)), Color("ffb868"), 7.5, 4.0).light_specular = 0.0
 
 
 func _hang_lantern(way: float, seconds: float) -> void:
@@ -672,11 +684,6 @@ func is_aboard() -> bool:
 	return launcher != null and launcher.hangs_from() == _cradle_ring
 
 
-func _is_in_loft() -> bool:
-	var at: Vector3 = off_wheel(here()) - LOFT
-	return absf(at.x) < 2.4 and absf(at.z) < 2.6 and at.y > -0.5 and at.y < 3.0
-
-
 func run(delta: float) -> void:
 	if _groans and done("chain"):
 		# Water over timber on the way home, where it was timber over water.
@@ -698,16 +705,23 @@ func run(delta: float) -> void:
 		_strain(delta)
 	elif done("sluices"):
 		_turn_cradle(delta * _wheel.pace)
+	_walk_ring.set_lit(is_aboard() and _turned > 1.2)
+	_work_bars(delta)
 	if is_together() or not done("culvert"):
 		return
 	if not _was_culvert:
 		_was_culvert = true
 		_come_from_pier()
-	if not (hoist as Hoist).has_clem:
+	if not done("met") and _is_on_walkway():
+		_meet()
+	_reunion = maxf(0.0, _reunion - delta)
+	if _reunion > 0.0 and here().distance_to(_met_at) > 0.8:
+		_reunion = 0.0
+	if not (hoist as Hoist).has_clem and _reunion <= 0.0 and (not _called or done("loft")):
 		_keep_pace()
 
 
-## Whether the bridge's timber has the wheel fast. Anybody who has been up to the loft got it
+## Whether the bridge's timber has the wheel fast. Anybody who has been up to Clem got it
 ## out, or did it before there was any.
 func is_stuck() -> bool:
 	return done("sluices") and done("parted") and not done("freed") and not done("loft")
@@ -722,41 +736,20 @@ func _set_jammed(stuck: bool) -> void:
 	_turned = HELD_AT
 	_place_cradle()
 	_wreck()
-	_loose = LooseEnd.new()
-	_loose.help = 3.0
-	_loose.position = _jam.basis.inverse() * (on_wheel(JAM_OUT) - _jam.position) + Vector3(0, 0, 0.45)
-	_jam.add_child(_loose)
-	_loose.set_ready(true)
-	_loose.pulled.connect(_come_free)
-	_loose.tugged.connect(func() -> void:
+	_jam.wedge(JAM_IN.distance_to(JAM_OUT) * 0.5 + 0.1, 3.0)
+	_jam.loose.pulled.connect(_come_free)
+	_jam.loose.tugged.connect(func() -> void:
 		knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), on_wheel(JAM_OUT), 4.0, 1.2))
 	# Warm on the timber and the buckets it has caught, so that it is plain what is wrong.
 	_jam_light = lamp(on_wheel(Vector3(-7.6, -3.0, 4.6)), Color("ffbf78"), 9.0, 3.2)
-	var band: GoldRing = GoldRing.make(_loose.position, Vector3.ZERO, Vector3.BACK) as GoldRing
-	_jam.add_child(band)
-	band.call(&"be_loose")
-	# It looks like the others, and it is not one that carries anybody.
-	band.remove_from_group(Grip.GROUP)
+	_jam_light.light_specular = 0.0
 
 
-# The longest of the bridge's timbers, with two of its boards still pegged to it. Along +Z it
-# points out of the wheel.
+# The longest of the bridge's timbers, pointing out of the wheel.
 func _wreck() -> void:
-	_jam = Node3D.new()
-	var a: Vector3 = on_wheel(JAM_IN)
-	var b: Vector3 = on_wheel(JAM_OUT)
-	_jam.transform = Transform3D(Basis.looking_at(a - b), (a + b) * 0.5)
-	add_child(_jam)
-	var long: float = a.distance_to(b)
-	var pale: Color = BOARD.lightened(0.28)
-	for i: int in 3:
-		chunk(_jam, Vector3(0.16 * (i - 1), 0.03 * (i % 2), 0.16 * (i - 1)),
-				Vector3(0.17, 0.46 - 0.04 * i, long - 0.5 * absi(i - 1)), pale)
-	for i: int in 2:
-		var at: Vector3 = Vector3(0.1 - 0.3 * i, 0.29, 0.9 + i * 1.25)
-		var turn: Basis = Basis(Vector3.UP, PI / 2 + 0.22 - 0.5 * i) * Basis(Vector3.RIGHT, 0.1 * i)
-		if fit(MODEL_CROSS_PLANK, at, Vector3(0.36, 0.09, 1.7 - 0.5 * i), turn, _jam) == null:
-			chunk(_jam, at, Vector3(1.7 - 0.5 * i, 0.09, 0.36), pale)
+	_jam = Timber.new()
+	_jam.lay(self, on_wheel(JAM_IN), on_wheel(JAM_OUT))
+	_jam.lash(JAM_IN.distance_to(JAM_OUT) * 0.5 - 0.35)
 	# The stone it is braced on.
 	block(on_wheel(Vector3(-11.75, LOW + 0.42, 2.8)), Vector3(0.85, 0.95, 1.5), STONE,
 			Basis(Vector3.UP, WHEEL_YAW + 0.12), true)
@@ -781,19 +774,10 @@ func _strain(delta: float) -> void:
 func _come_free(_towards: Vector3) -> void:
 	mark("freed")
 	_is_jammed = false
-	for part: Node in _jam.get_children():
-		if part is GoldRing:
-			part.queue_free()
 	say(&"beam_cracks", on_wheel(JAM_IN), 5.0, 1.1)
 	create_tween().tween_property(_jam_light, "light_energy", 1.2, 3.0)
-	var home: Transform3D = _jam.transform
 	var goal: Transform3D = _afloat()
-	var out: Vector3 = home.basis.z.normalized()
-	var fly: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	fly.tween_property(_jam, "position", home.origin + out * 1.7 + Vector3.UP * 0.9, 0.24) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	fly.tween_method(_tumble.bind(home.origin + out * 1.7 + Vector3.UP * 0.9, home.basis, goal),
-			0.0, 1.0, 0.75)
+	var fly: Tween = _jam.come_out(_jam.basis.z.normalized() * 1.7 + Vector3.UP * 0.9, goal)
 	fly.tween_callback(splash.bind(goal.origin, 1.5))
 	_wheel.restored_preview = true
 	_wheel.let_go()
@@ -801,11 +785,6 @@ func _come_free(_towards: Vector3) -> void:
 	say(&"maw_bursts", on_wheel(Vector3(-5, POOL_TOP, 0)), 1.0, 0.75)
 	if _groans:
 		create_tween().tween_property(_groans, "volume_db", 7.0, 3.0)
-
-
-func _tumble(share: float, from: Vector3, was: Basis, goal: Transform3D) -> void:
-	_jam.position = from.lerp(goal.origin, share) + Vector3.UP * 4.0 * share * (1.0 - share) * 0.8
-	_jam.basis = was.slerp(goal.basis, share) * Basis(Vector3.BACK, TAU * share)
 
 
 func _afloat() -> Transform3D:
@@ -822,8 +801,7 @@ func _is_in_hall() -> bool:
 
 
 func _turn_cradle(delta: float) -> void:
-	# It rests at the bottom and at the loft, for a hook on its way, and it stays at
-	# the loft for as long as somebody up there needs it to come down again.
+	# It rests at the bottom, for a hook on its way, and above Clem for whoever rode it there.
 	# From the first moment of aiming until they land, so a late shot is a good one.
 	var hauling: bool = launcher != null and (launcher.is_aiming() or launcher.state in [
 			Grapple.State.OUT, Grapple.State.TAUT, Grapple.State.PULLING])
@@ -836,23 +814,18 @@ func _turn_cradle(delta: float) -> void:
 				_has_ridden = false
 			elif not _has_ridden and _turned < 3.0:
 				_rest = minf(_rest, 1.0)
-		if (_lowering or _is_in_loft()) and _turned > 3.0:
-			_rest = maxf(_rest, 0.1)
-			if is_aboard() and not hauling:
-				_rest = 0.0
-				_lowering = false
 		return
 	_cradle_ring.set_lit(false)
 	var before: float = _turned
 	# With nobody to carry it is lighter, and comes round again sooner.
-	_turned += delta * PACE * (1.0 if is_aboard() or _is_in_loft() else 1.45)
+	_turned += delta * PACE * (1.0 if is_aboard() else 1.45)
 	if before < LOW_STOP and _turned >= LOW_STOP:
 		_turned = LOW_STOP
 		_rest = PAUSE
 		_has_ridden = is_aboard()
-	elif (is_aboard() or _is_in_loft()) and before < LOFT_STOP and _turned >= LOFT_STOP:
-		_turned = LOFT_STOP
-		_rest = LOFT_PAUSE
+	elif is_aboard() and before < HIGH_STOP and _turned >= HIGH_STOP:
+		_turned = HIGH_STOP
+		_rest = HIGH_PAUSE
 	if _turned >= TAU:
 		_turned -= TAU
 	_place_cradle()
@@ -875,12 +848,51 @@ func _station() -> float:
 	if done("stair"):
 		return HOIST_WAY
 	if done("loft"):
-		return STAIR_WAY
+		return PLATE_WAY
+	if done("met"):
+		return _lead()
 	if is_instance_valid(_cradle) and is_aboard():
-		return lerpf(CULVERT_WAY - 0.3, 1.0, clampf((_turned - 0.6) / 3.4, 0.0, 1.0))
+		return lerpf(CULVERT_WAY - 0.3, WAITS, clampf((_turned - 0.6) / 3.4, 0.0, 1.0))
 	if here().y > 3.0:
-		return 1.0
+		return WAITS
 	return CULVERT_WAY - 0.3
+
+
+# Ahead of you round the walkway and never back, as far as the plate.
+func _lead() -> float:
+	if not _is_on_walkway():
+		return BESIDE
+	return minf(_clem_way, clampf(atan2(here().x, here().z) - LEADS, BESIDE, WAITS))
+
+
+# Where on the walkway's width Clem stands: in the middle, or over on the plate.
+func _stand(way: float) -> Vector3:
+	return on_walk(way, PLATE_OUT if way == PLATE_WAY else Deck.RADIUS)
+
+
+func _is_on_walkway() -> bool:
+	var at: Vector3 = here()
+	return at.y > -0.5 and at.y < 1.0 and absf(Vector2(at.x, at.z).length() - Deck.RADIUS) < 2.6 \
+			and player.is_on_floor()
+
+
+# The end of the ride, and of being on your own. For now.
+func _meet() -> void:
+	mark("met")
+	_reunion = REUNION
+	_met_at = here()
+	(clem.get_node(^"Walker") as GroundWalker).stop()
+	clem_got_there(player.global_position)
+	hail(player.global_position)
+	_speak("You rode the [i]wheel?[/i]")
+
+
+func _speak(words: String) -> void:
+	if _voice == null:
+		_voice = Speaker.new()
+		_voice.position = Vector3.UP * 1.5
+		clem.add_child(_voice)
+	_voice.say_now(words)
 
 
 # Shares the walkway with nobody, so the way round is always the open side: past
@@ -908,12 +920,13 @@ func _keep_pace() -> void:
 		return
 	_clem_way = goal
 	_clem_goal = INF
-	send_clem(_round_walk(at, goal), 5.0)
+	# Quicker than you when they are showing you the way, so that they stay in front.
+	send_clem(_round_walk(at, goal), 6.2 if done("met") and not done("loft") else 5.0)
 
 
 # Once for each thing they have to show you, from up there: that they are here, and the gate.
 func _signal() -> void:
-	var about: String = "stair" if done("loft") else "well"
+	var about: String = "stair" if done("loft") else "plate" if done("met") and _clem_way == BESIDE else "well"
 	var at: Vector3 = here()
 	# Not while they are still on the way in, or it is called to nobody.
 	if _signalled != about and at.y < 3.0 and Vector2(at.x, at.z).length() < 16.0:
@@ -926,31 +939,74 @@ func _signal() -> void:
 func _clem_view() -> Vector3:
 	if done("loft") and not done("stair"):
 		return to_global(on_walk(STAIR_WAY, 17.0) + Vector3.UP * LOW)
+	if done("met") and not done("stair") and _clem_way == BESIDE:
+		return to_global(on_walk(PLATE_WAY, PLATE_OUT))
 	return player.global_position
 
 
 func tick(_delta: float) -> void:
 	follow = is_together()
-	if done("loft") or here().y < 4.5:
+	if not done("met") or done("loft"):
 		return
-	if use(on_wheel(LOFT_LEVER) + Vector3(0, 0, 0), "Pull", 2.0):
+	var at: Vector3 = on_walk(PLATE_WAY, PLATE_OUT)
+	if _called and _clem_has_it():
 		mark("loft")
-		pull_lever(player, _loft_lever,
-				say.bind(&"lever", on_wheel(LOFT_LEVER), -6.0, 0.9), _loft_pulled)
+		_clem_way = PLATE_WAY
+		_clem_goal = PLATE_WAY
+		_speak("Go on, I've got it. I'll come round and find you!")
+		_open_rail(1.1)
+	elif _is_on_plate() and not _called and use(at, "Call Clem"):
+		_called = true
+		send_clem([to_global(_room_for_two(at))], 3.0)
 
 
-# Once the lever is right over, so the look at the gate doesn't cut the pull short.
-func _loft_pulled() -> void:
-	_open_below(GATE_TIME)
-	_lowering = true
-	look.at_work(player, to_global(on_walk(STAIR_WAY + 0.1, 10.5) + Vector3.UP * -4.0),
-			to_global(on_walk(STAIR_WAY, 17.0) + Vector3.UP * (LOW + 2.2)), 3.4)
+# On the plate beside you: across its middle from wherever you stand, or the side Clem comes
+# from if you have the middle.
+func _room_for_two(plate_at: Vector3) -> Vector3:
+	var away: Vector3 = (plate_at - here()).slide(Vector3.UP)
+	if away.length() < 0.35:
+		away = (to_local(clem.global_position) - plate_at).slide(Vector3.UP)
+	var room: Vector3 = here() + away.normalized() * 0.72
+	return Vector3(room.x, plate_at.y, room.z)
 
 
-func _open_below(seconds: float) -> void:
-	if seconds > 0.0:
-		haul_gate(_stair_bars, 2.9)
-	else:
-		slide_gate(_stair_bars, 2.9, 0.0)
+# Clem stops short of anybody in the way, and near enough is on the plate.
+func _clem_has_it() -> bool:
+	var walker: GroundWalker = clem.get_node(^"Walker") as GroundWalker
+	if walker.is_waiting and clem.global_position.distance_to(
+			to_global(on_walk(PLATE_WAY, PLATE_OUT))) < 1.3:
+		walker.stop()
+	return clem_got_there(to_global(on_walk(STAIR_WAY, 17.0) + Vector3.UP * LOW))
+
+
+func _is_on_plate() -> bool:
+	return _is_on_walkway() and here().distance_to(on_walk(PLATE_WAY, PLATE_OUT)) < 1.05
+
+
+# Up while there is weight on the plate, and down again when there isn't. Once you are well
+# down the stair Clem steps off, and comes to find you another way.
+func _work_bars(delta: float) -> void:
+	var held: bool = not done("stair") if done("loft") else done("met") and _is_on_plate()
+	weigh(_sunk, on_walk(PLATE_WAY, PLATE_OUT), held)
+	if held != _is_held:
+		_is_held = held
+		say(&"stone_plate", on_walk(PLATE_WAY, PLATE_OUT), -1.0, 1.0 if held else 0.85)
+		if held and not done("loft"):
+			say(&"gate_rises", _stair_bars.position, 5.0, 0.95, 0.4)
+			if not _has_shown:
+				_has_shown = look.at_work(player, to_global(on_walk(STAIR_WAY + 0.1, 10.5) + Vector3.UP * -4.0),
+						to_global(on_walk(STAIR_WAY, 17.0) + Vector3.UP * (LOW + 2.2)), 3.0)
+	var goal: float = STAIR_RISE if held else 0.0
+	if _raised == goal:
+		return
+	_raised = move_toward(_raised, goal, delta * (STAIR_RISE / GATE_TIME if held else DROPS))
+	_stair_bars.position.y = LOW + _raised
+	if _raised == goal:
+		knock(preload("res://assets/audio/ship/door_knock_2.ogg"), _stair_bars.position,
+				-4.0 if done("stair") else 4.0, 0.5)
+
+
+# The one gate in the walkway's inner rail, over the deep water.
+func _open_rail(seconds: float) -> void:
 	slide_gate(_rail, -1.15, seconds)
 	(_rail.get_child(0) as CollisionShape3D).set_deferred(&"disabled", true)

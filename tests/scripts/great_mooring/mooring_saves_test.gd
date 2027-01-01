@@ -7,7 +7,7 @@ const STEPS: Dictionary[String, Array] = {
 	"sluices": ["mill_shutter_disturbed"],
 	"crossing": ["mill_shutter_disturbed", "sluices"],
 	"nest": ["mill_shutter_disturbed", "sluices", "parted", "launcher", "culvert", "freed",
-			"loft", "stair", "vault"],
+			"met", "loft", "stair", "vault"],
 }
 const DEEPER: Array[String] = ["nest", "clem_back", "chain"]
 
@@ -41,9 +41,11 @@ func test_every_place_you_can_stop_is_somewhere_you_can_go_on_from() -> void:
 	stops.append(["crossing", solved.slice(0, 4)])
 	stops.append(["mill", solved.slice(0, 5)])
 	stops.append(["mill", solved.slice(0, 6)])
+	stops.append(["mill", solved.slice(0, 7)])
+	stops.append(["mill", solved.slice(0, 8)])
 	# With the stone still to be moved, this side of the bars or in with it.
 	for space: String in ["nest", "vault"]:
-		stops.append([space, solved.slice(0, 8)])
+		stops.append([space, solved.slice(0, 9)])
 	stops.append(["vault", solved.duplicate()])
 	for key: String in DEEPER:
 		solved.append(key)
@@ -117,7 +119,7 @@ func test_the_wheel_is_stuck_until_the_timber_is_pulled_and_stays_free() -> void
 	var turned: float = hall._turned
 	await physics_ticks(runner, 60)
 	assert_float(hall._turned).is_equal(turned)
-	if not await pull_timber():
+	if not await pull_timber(hall._jam.loose):
 		return
 	await until(func() -> bool: return not is_equal_approx(hall._turned, turned), "the wheel turning")
 	var kept: Array = trial.flags.keys()

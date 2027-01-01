@@ -14,6 +14,11 @@ const FALL_CLIP: String = "res://assets/placeholder/anims/fall/Bridge_Fall.glb"
 const STAMP: Vector3 = Vector3(27.4, 6, 73.6)
 const LIT_DOOR: Vector3 = Vector3(22.6, 6, 72)
 const LEDGE: Vector3 = Vector3(23.4, -1, 84)
+## What came down across the ring: from the ledge to the wall it leans on, and where it floats.
+const Timber = preload("res://scripts/great_mooring/spaces/bridge_timber.gd")
+const LEANS_FROM: Vector3 = Vector3(24.75, -1.0, 85.6)
+const LEANS_TO: Vector3 = Vector3(23.5, 4.3, 82.5)
+const AFLOAT: Vector3 = Vector3(27.4, SURFACE + 0.02, 79.6)
 const SURFACE: float = -3.05
 ## How long the bridge takes to reach the water, ahead of whoever was on it.
 const FALLS_IN: float = 1.0
@@ -50,6 +55,9 @@ var _walls: MeshInstance3D
 var _pool_light: OmniLight3D
 var _plate: MeshInstance3D
 var _ring: Grip
+## What lies across the gold ring, until it is pulled away.
+var _timber: Timber
+var _timber_light: OmniLight3D
 var _stage: int = 0
 # How long they have been on their feet since the fall, and whether Clem has called down.
 var _ashore: float = 0.0
@@ -579,6 +587,8 @@ func restore() -> void:
 	if done("culvert"):
 		_stage = 6
 		slide_gate(_gate, 2.9, 0.0)
+	if done("parted"):
+		_lay_timber(done("culvert"))
 
 
 func arrived() -> void:
@@ -586,6 +596,39 @@ func arrived() -> void:
 		follow = false
 	if done("parted") and not done("culvert"):
 		stand_clem(PIER, player.global_position)
+
+
+# The first thing to pull, over the first thing to ride. Until it is out the ring behind it can't
+# be hooked, so that whoever aims there has hold of the timber instead.
+func _lay_timber(is_out: bool) -> void:
+	_timber = Timber.new()
+	_timber.lay(self, LEANS_FROM, LEANS_TO)
+	_timber.lash(0.0)
+	if is_out:
+		_timber.transform = _afloat()
+		return
+	(_ring as GoldRing).set_lit(false)
+	_timber.wedge(0.0, 5.0)
+	# Warm on the rope, which is where to look.
+	_timber_light = lamp(_timber.position + Vector3(1.9, 0.5, 0.5), Color("ffbf78"), 5.0, 2.6)
+	_timber_light.light_specular = 0.0
+	_timber.loose.tugged.connect(func() -> void:
+		knock(preload("res://assets/audio/ship/hull_creak_3.ogg"), _timber.position, 3.0, 1.25))
+	_timber.loose.pulled.connect(_clear_ring)
+
+
+func _clear_ring(towards: Vector3) -> void:
+	say(&"beam_cracks", _timber.position, 3.0, 1.15)
+	_splinters(_timber.position, 8)
+	create_tween().tween_property(_timber_light, "light_energy", 0.0, 1.0)
+	var fly: Tween = _timber.come_out(
+			(towards - _timber.position).slide(Vector3.UP).normalized() * 1.5 + Vector3.UP * 0.5, _afloat())
+	fly.tween_callback(splash.bind(AFLOAT, 1.4))
+	fly.tween_callback((_ring as GoldRing).set_lit.bind(true))
+
+
+func _afloat() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, 0.7), AFLOAT)
 
 
 ## Whether Clem has gone ahead over the bridge, which hasn't fallen yet.
@@ -800,4 +843,9 @@ func _drop_bridge() -> void:
 				.set_delay(late + FALLS_IN * 0.92)
 		fall.chain().tween_callback(plank.queue_free)
 	_planks.clear()
+	_lay_timber(false)
+	var lands: float = _timber.position.y
+	_timber.position.y += 6.5
+	create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN) \
+			.tween_property(_timber, "position:y", lands, FALLS_IN)
 	_drop_ropes(0.75)
