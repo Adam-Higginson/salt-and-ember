@@ -77,6 +77,23 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return []
 
 
+## Shows it thrown up from [param from] in [param wait] seconds, to come down where it
+## already is. Touching it takes it once it's down, so it's always seen first.
+func toss(from: Vector3, wait: float) -> void:
+	by_touch = false
+	var look: Node3D = Node3D.new()
+	add_child(look)
+	for piece: Node3D in _pieces:
+		piece.reparent(look)
+		(piece as Tideglass).lift_shadow(true)
+	Toss.throw(self, look, from, wait).landed.connect(
+			func() -> void:
+				by_touch = true
+				for piece: Node3D in _pieces:
+					(piece as Tideglass).lift_shadow(false)
+				set_physics_process(true))
+
+
 ## Whether all of it has been pocketed.
 func is_found() -> bool:
 	return found_flag != &"" and Game.dialogue.is_set(found_flag)

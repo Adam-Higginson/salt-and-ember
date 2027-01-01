@@ -51,6 +51,7 @@ Between Nell's step and cooking supper: several ways to get the fish, the spice 
 OoT-style duels: lock-on, enemy reading, dodges, the creatures, preparation (dinner as briefing) and defeat (game over, and back to your last save).
 
 - Combat
+  - Things to smash (#1209)
   - Getting hearts back
   - Preparation
   - Defeat
@@ -177,3 +178,4 @@ How builds are published to the Releases page (#143).
 How each built feature is put together in code: conversations, the first quest, the clear day and leaping fish, the voyage to the cove, islanders, crew walking, books, model loading, builds.
 
 - Architecture notes
+  - Things to smash, in code (#1209)
