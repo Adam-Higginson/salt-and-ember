@@ -11,7 +11,7 @@
    Return one with the pan. The death bubbles should float up harmlessly. Restart the preview.
    Interrupt the next shot with the clawshot and switch to the knife.
 
-The three fight previews give you the clawshot and leave the trial checkpoint alone.
+The three fight previews give you the pan and clawshot and leave the trial checkpoint alone.
 In the full expedition the small fights are optional. Walk past one and carry on.
 Quit halfway through another and resume. That group starts afresh. Clear the group,
 quit and resume again. It should stay gone and the puzzles should still work.
