@@ -100,7 +100,7 @@ seconds = Vector2(8, 12)
 
 [node name="HangsCap" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "11:27"
+from = "11:16"
 what = "hangs the cap up"
 clip = &"Cap_Hang"
 mark = "CapHook"
@@ -349,7 +349,7 @@ mark = "Terrace2"
 
 [node name="Supper" type="Marker3D" parent="Wilf"]
 script = ExtResource("7_block")
-from = "17:45"
+from = "17:49"
 what = "has supper with Bram"
 company = true
 clip = &"Sitting_Eat"

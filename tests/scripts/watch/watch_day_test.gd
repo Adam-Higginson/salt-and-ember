@@ -63,12 +63,12 @@ func test_everybody_can_walk_to_the_next_thing_in_time() -> void:
 		for i: int in blocks.size():
 			var block: DayBlock = blocks[i]
 			var before_it: DayBlock = blocks[i - 1]
-			var length: float = 0.0
-			var at: Vector3 = before_it.global_position
-			for point: Vector3 in village.paths.route_in_world(at, block.global_position):
-				length += at.distance_to(point)
-				at = point
-			length += at.distance_to(block.global_position)
+			# From wherever in their last round they have furthest to come.
+			var length: float = _walk_length(village, before_it.global_position, block.global_position)
+			for stop: Node in before_it.get_children():
+				if stop is IslanderStop:
+					length = maxf(length, _walk_length(village, (stop as IslanderStop).global_position,
+							block.global_position))
 			var minutes: float = length / METRES_A_MINUTE
 			var spare: int = posmod(blocks[(i + 1) % blocks.size()].minute() - block.minute(),
 					VoyageClock.DAY)
@@ -301,3 +301,12 @@ func test_nobody_is_talked_to_through_a_wall() -> void:
 	assert_float(_run.player.global_position.distance_to(sarr.global_position)) \
 			.is_less(ResidentTalk.REACH)
 	assert_str(talk.prompt()).is_empty()
+
+
+func _walk_length(village: VillageDay, from: Vector3, to: Vector3) -> float:
+	var length: float = 0.0
+	var at: Vector3 = from
+	for point: Vector3 in village.paths.route_in_world(from, to):
+		length += at.distance_to(point)
+		at = point
+	return length + at.distance_to(to)
