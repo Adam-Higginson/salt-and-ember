@@ -5,6 +5,7 @@ uniform vec4 stain : source_color;
 uniform mat4 to_boat;
 uniform bool split = true;
 uniform bool leak = true;
+uniform bool broken_fork = true;
 uniform float seep = 0.0;
 varying vec3 p;
 void vertex() {
@@ -12,6 +13,12 @@ void vertex() {
 }
 void fragment() {
 	vec3 col = texture(timber,UV).rgb * stain.rgb;
+	// Break the existing rowlock at its stem. The other half and its
+	// mounting block remain part of the hull in both states.
+	if (p.x > .53 && p.x < .62 && p.y > .166 && abs(p.z + .041) < .10) {
+		if (broken_fork && p.z > -.024 && p.y > .216 + .12*(p.x-.57)) {discard;}
+		col = mix(col, vec3(.53,.26,.064),.64);
+	}
 	if (p.x > 0.38) {
 		float tooth = fract(sin(floor(p.y*73.0)*9.73)*1345.7);
 		float extent = 0.39 - abs(p.y-0.076)*3.35 + 0.133*(tooth-0.5);

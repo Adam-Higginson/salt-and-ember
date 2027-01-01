@@ -188,12 +188,21 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 	for tick: int in 6:
 		await get_tree().physics_frame
 	assert_bool(run._within_den(run.player.global_position)).is_false()
-	run._use()
-	assert_bool(run.talk.is_active()).is_true()
+	await _until(func() -> bool: return run._inspection != null)
+	assert_bool(run._inspection.words.is_cutscene()).is_true()
+	assert_bool(run.hull.is_discovered()).is_false()
+	assert_bool(run.player.controls_enabled).is_false()
 	await _until(func() -> bool:
-		if run.talk.is_active():
-			run.talk.press()
+		if run._inspection != null:
+			var film_words := run._inspection.words
+			if film_words.choices_waiting() > 0:
+				film_words.press()
+			else:
+				film_words.skip()
 		return run.hull.is_discovered())
+	assert_bool(run.player.controls_enabled).is_true()
+	assert_bool(run.player.camera_rig.camera.current).is_true()
+	assert_bool(run.clem.visible and run.player.visible).is_true()
 	assert_bool(run.days.pages.written.has(DayPages.REPAIRS)).is_true()
 	var pier := run.clem.global_position
 	assert_float(pier.distance_to(run.player.global_position)).is_less(3.0)

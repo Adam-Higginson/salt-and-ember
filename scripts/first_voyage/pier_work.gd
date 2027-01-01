@@ -12,7 +12,7 @@ var _body: CharacterModel
 var _lowering := 0.0
 
 
-func tend(clem: Crewmate, delta: float) -> void:
+func tend(clem: Crewmate, delta: float, kneeling: bool = false) -> void:
 	var hands := FEET + Vector3(-0.48, 0.0, -0.08)
 	clem.face_towards(hands)
 	if not is_instance_valid(_coil):
@@ -25,6 +25,10 @@ func tend(clem: Crewmate, delta: float) -> void:
 		if _body == null or not ResourceLoader.exists(DOWN) or not ResourceLoader.exists(WORK):
 			return
 		if _body.learn(&"Tend_Bed_Down", DOWN) and _body.learn(&"Tend_Bed", WORK):
+			if kneeling:
+				clem.snap_turn()
+				_body.direct(&"Tend_Bed", &"loop", 0.0, 0.0)
+				return
 			_body.direct(&"Tend_Bed_Down", &"hold", 0.0, 0.18)
 			_lowering = _body.clip_length(&"Tend_Bed_Down")
 	elif _lowering > 0.0:

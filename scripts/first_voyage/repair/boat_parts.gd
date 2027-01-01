@@ -59,7 +59,9 @@ func build(dry_start: bool = false) -> void:
 	var seam := Vector3(0.661, 0.052, 0.72)
 	rod(seam - Vector3(0.0, 0, 0.26), seam + Vector3(-0.08, 0, 0.32),
 			0.027, colour("ffc968")).reparent(caulk, false)
-	var pin := Vector3(0.685, 0.31, -0.06)
+	if skin.model != null:
+		return
+	var pin := Vector3(0.577, 0.29, -0.041)
 	rod(pin - Vector3.UP * 0.16, pin, 0.028, brass)
 	for side: int in [-1, 1]:
 		var tooth: Node3D = rod(pin, pin + Vector3(0, 0.115, 0.082 * side), 0.024, brass)
@@ -75,4 +77,5 @@ func refresh(fitted: int) -> void:
 	board.visible = (fitted & 1) != 0
 	caulk.visible = (fitted & 2) != 0
 	fork.visible = (fitted & 4) != 0
+	hull_finish.set_shader_parameter("broken_fork", not fork.visible)
 	set_seep(-1.0)

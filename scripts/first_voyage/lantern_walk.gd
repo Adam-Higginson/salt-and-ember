@@ -34,6 +34,8 @@ var _interest: int = -1
 var _missed_at := Vector3.INF
 var _gate_hint: bool = false
 var _busy: bool = false
+const Inspection := preload("res://scripts/first_voyage/repair/inspection.gd")
+var _inspection: Inspection
 var _movie: Recovery
 var _hud_mode: ProcessMode
 var _ashore: bool = false
@@ -88,7 +90,7 @@ func _build_boat() -> void:
 	rowing.add_wake(days.sky)
 	hull.repairs = Repairs.new()
 	hull.add_child(parts)
-	parts.build()
+	parts.build(book.campaign)
 	parts.refresh(0)
 	rowing.west_berth_heading = 2.65
 	rowing.west_launch_heading = atan2(DayRowing.WEST.x - POINT.x, DayRowing.WEST.z - POINT.z)
@@ -384,6 +386,10 @@ func _physics_process(delta: float) -> void:
 			or _presenting or _aboard() or pool.active or wood.active():
 		return
 	var here: Vector3 = player.global_position
+	if _downhill and not hull.is_discovered() and player.is_on_floor() and not world.swimmer.is_swimming() \
+			and here.distance_to(DayRowing.WEST_PIER) < 2.65 and not grapple.is_busy():
+		_inspect()
+		return
 	if _downhill and _leg == Leg.WOOD:
 		_call_back(here)
 	if _downhill and _leg == Leg.STAIRS and _walker.is_leading and here.y < clem.global_position.y - 3.0:
@@ -510,6 +516,8 @@ func _suggest() -> void:
 
 
 func _process(delta: float) -> void:
+	if _inspection != null:
+		return
 	if _dock != null:
 		_play_landing(delta)
 		return
@@ -1002,6 +1010,42 @@ func _arrive() -> void:
 	_rejoin(player.global_position + Vector3.RIGHT * 0.85)
 
 
+func _first_push() -> void:
+	_return_camera = get_viewport().get_camera_3d()
+	player.camera_rig.set_process_unhandled_input(false)
+	player.hide()
+	clem.head.hush(true)
+	clem.hide()
+	_detector.clear_busy()
+	_detector.focused = null
+	_hud_mode = _hud.process_mode
+	_hud.process_mode = Node.PROCESS_MODE_DISABLED
+	_hud.hide()
+	notes.hide()
+	_inspection = Inspection.new()
+	world.add_child(_inspection)
+	days.clock.pause(_inspection)
+	_inspection.start(rowing.boat, parts, player)
+	await _inspection.words.ended
+	days.clock.resume(_inspection)
+	hull.discover()
+	_inspection.finish()
+	_inspection = null
+	safe = Vector3(-68.13, 1.3, 69.85)
+	_place(safe)
+	player.face_towards(safe + Vector3.RIGHT)
+	player.show()
+	clem.show()
+	_line_work.tend(clem, 0.0, true)
+	player.camera_rig.look_along(Vector3(1, 0, -0.25))
+	player.camera_rig.reframe()
+	_return_camera.make_current()
+	player.camera_rig.set_process_unhandled_input(true)
+	_hud.process_mode = _hud_mode
+	_hud.show()
+	notes.show()
+
+
 func _inspect() -> void:
 	if hull.is_repaired():
 		_homeward = rowing.at_island()
@@ -1025,10 +1069,13 @@ func _inspect() -> void:
 			_walker.stop()
 			_rejoin(DayRowing.WEST_PIER + Vector3(0.68, 0, 0.49))
 		clem.face_towards(rowing.boat.global_position)
-		_look_in()
-		discovery.use(false)
-		await _say(&"leak")
-		hull.discover()
+		if _downhill:
+			await _first_push()
+		else:
+			_look_in()
+			discovery.use(false)
+			await _say(&"leak")
+			hull.discover()
 		_busy = false
 		_write(DayPages.REPAIRS)
 		return

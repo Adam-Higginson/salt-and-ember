@@ -137,6 +137,26 @@ twin: We need a plank from the wreck. Think that crab would follow a herring?
 twin: Try fitting it where the damage is. I’ll hold her steady.
 -> END
 
+~ first_push
+@wait 2.0
+twin: Ready? Give her a push.
+@wait 11.4
+twin: Oh, my socks!
+@wait 14.0
+- Where’s it coming from? -> point
+
+~ point
+@wait 17.0
+twin: There. Right between the boards.
+@wait 19.6
+twin: That plank’s split, too. And the rowlock’s broken.
+@wait 23.3
+twin: Pick a bit to fix. I’ll sort the ropes.
+@wait 26.0
+twin: Give me a shout if you get stuck.
+@wait 28.0
+-> END
+
 ~ balcony
 @wait 1.25
 twin: Hang on. Come here.
