@@ -363,8 +363,8 @@ func _see_past_the_pillar(delta: float) -> void:
 		_thinned[i] = move_toward(was, 1.0 if i == on else 0.0, delta * 4.0)
 		if _thinned[i] == was:
 			continue
-		# Enough of it is left to see what the ring is on.
-		arena.thin_out(i, _thinned[i] * 0.8)
+		# All of it: what was left was a grid of dots over the water.
+		arena.thin_out(i, _thinned[i])
 		if was == 0.0 or _thinned[i] == 0.0:
 			player.camera_rig.see_through(arena.posts[i], was == 0.0)
 

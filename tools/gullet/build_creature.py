@@ -636,10 +636,13 @@ def furnish(arm, fronts, shells):
 # A clip is a few poses on named channels, with a time for each. Between them a channel eases, and
 # heavy parts arrive late (LAG). The feelers carry a wave that runs from root to tip.
 REST = dict(tip=0.0, roll=0.0, turn=0.0, lift=0.0, fore=0.0, brow=0.0, chin=0.0, reach=0.0, up=0.0, bend=0.0,
-            slap=0.0, sunk=0.0, wave=1.0, curl=0.0, spread=0.0, sway=1.0, lone=0.0)
+            slap=0.0, sunk=0.0, wave=1.0, curl=0.0, spread=0.0, sway=1.0, lone=0.0, haul=0.0)
 AWAKE = dict(REST, tip=8.0, brow=5.0, chin=5.0, reach=60.0, up=4.0, bend=30.0, slap=10.0, lift=0.9)
 ASLEEP = dict(REST, tip=7.0, sunk=62.0, wave=0.25, curl=-10.0, sway=0.25, reach=10.0, up=-34.0)
 LAG = dict(reach=0.1, up=0.11, bend=0.16, slap=0.2, lone=0.1, chin=0.05, curl=0.08, spread=0.1)
+# Where it pulls, its arms take the strain first and the head follows. Where it breathes, the chin trails.
+HAULS = dict(up=-0.15, slap=-0.1, bend=-0.1, haul=-0.17)
+LAGS = dict(wrench_l=HAULS, wrench_r=HAULS, stuck=HAULS, drink=dict(chin=0.17), gasp=dict(chin=0.17))
 
 
 def pose(**more):
@@ -661,44 +664,56 @@ CLIPS = {
                            (3.8, pose(tip=-6, brow=16, chin=9, wave=2.2, spread=10), "io"), (4.6, AWAKE, "io")]),
     "surface": (2.2, False, [(0, dict(ASLEEP, tip=-12, up=-20), "io"), (0.9, pose(tip=-8, up=30, reach=20, slap=-14, lift=0.5, wave=1.6), "out"),
                              (1.3, pose(tip=3, up=0, slap=20, lift=-0.3, wave=1.6), "in"), (2.2, AWAKE, "io")]),
-    "aim": (1.3, False, [(0, AWAKE, "io"), (0.7, pose(tip=-12, brow=12, chin=-2, fore=1.5, lift=0.7, curl=14, wave=0.5), "io"),
-                         (1.3, pose(tip=-14.5, brow=14, chin=-4, fore=1.9, lift=0.8, curl=18, wave=0.3), "io")]),
-    "spit": (1.1, False, [(0, pose(tip=-14.5, brow=14, chin=-4, fore=1.9, lift=0.8, curl=18, wave=0.3), "io"),
+    "aim": (1.3, False, [(0, AWAKE, "io"), (0.7, pose(tip=-14, brow=9, chin=-3, fore=2.0, lift=0.8, up=10, curl=14, wave=0.5), "io"),
+                         (1.3, pose(tip=-17.5, brow=14, chin=-5, fore=2.5, lift=0.95, up=12, curl=18, wave=0.3), "io")]),
+    "spit": (1.1, False, [(0, pose(tip=-17.5, brow=14, chin=-5, fore=2.5, lift=0.95, up=12, curl=18, wave=0.3), "io"),
                           (0.14, pose(tip=6, brow=19, chin=13, fore=-1.3, lift=-0.1, curl=-16, spread=14), "in"),
                           (0.32, pose(tip=4, brow=15, chin=11, fore=-0.9, curl=-12, spread=12), "out"), (1.1, AWAKE, "io")]),
-    "drink_in": (1.3, False, [(0, AWAKE, "io"), (0.8, pose(tip=-6, brow=1, chin=0, fore=0.7, curl=10, wave=0.4), "io"),
-                              (1.3, pose(tip=4, brow=19, chin=14, fore=-0.6, curl=-20, wave=1.8, spread=-5), "in")]),
-    "drink": (1.4, True, [(0, pose(tip=3, brow=18, chin=12, fore=-0.9, curl=-20, wave=1.8, sway=1.4, spread=-5), "io"),
-                          (0.62, pose(tip=7, brow=21, chin=17, fore=0.2, lift=0.25, up=4, slap=18, curl=-24, wave=1.8, sway=1.4, spread=-7), "io"),
-                          (1.4, pose(tip=3, brow=18, chin=12, fore=-0.9, curl=-20, wave=1.8, sway=1.4, spread=-5), "io")]),
-    "drink_out": (1.0, False, [(0, pose(tip=4, brow=19, chin=14, fore=-0.6, curl=-20, wave=1.8, spread=-5), "io"),
-                               (0.25, pose(tip=6, brow=2, chin=1, fore=-0.3, curl=4), "in"), (1.0, AWAKE, "io")]),
-    "gasp_in": (1.0, False, [(0, AWAKE, "io"), (0.35, pose(tip=7, brow=3, chin=3, lift=-0.5, up=-4), "in"),
-                             (1.0, pose(tip=5, brow=10, chin=11, lift=-0.55, up=-5, bend=32, curl=-6, wave=0.5), "io")]),
-    "gasp": (2.4, True, [(0, pose(tip=5, brow=10, chin=11, lift=-0.55, up=-5, bend=32, curl=-6, wave=0.5), "io"),
-                         (0.95, pose(tip=1, brow=14, chin=19, lift=0.1, up=-1, bend=32, slap=14, curl=-2, wave=0.5, lone=5), "io"), (1.25, pose(tip=1.4, brow=13.5, chin=18, lift=0.05, up=-1, bend=32, slap=14, curl=-2, wave=0.5, lone=6), "io"),
-                         (2.4, pose(tip=5, brow=10, chin=11, lift=-0.55, up=-5, bend=32, curl=-6, wave=0.5), "io")]),
-    "gasp_out": (0.9, False, [(0, pose(tip=5, brow=10, chin=11, lift=-0.55, up=-5, bend=32, curl=-6, wave=0.5), "io"),
-                              (0.4, pose(tip=-4, brow=1, chin=-3, lift=0.2), "in"), (0.9, AWAKE, "io")]),
+    "drink_in": (1.3, False, [(0, AWAKE, "io"), (0.7, pose(tip=-9, brow=1, chin=-1, fore=1.2, lift=0.3, up=9, slap=2, curl=10, wave=0.4), "io"),
+                              (0.82, pose(tip=-9.5, brow=1, chin=-1, fore=1.25, lift=0.3, up=9, slap=2, curl=10, wave=0.4), "io"),
+                              (1.1, pose(tip=6, brow=21, chin=17, fore=-1.2, lift=-0.25, slap=20, curl=-22, wave=1.8, spread=-6), "in"),
+                              (1.3, pose(tip=2, brow=18, chin=10, fore=-0.9, lift=-0.15, curl=-20, wave=1.8, spread=-5), "io")]),
+    "drink": (2.1, True, [(0, pose(tip=2, brow=18, chin=10, fore=-0.9, lift=-0.15, curl=-20, wave=1.8, sway=1.4, spread=-5), "io"),
+                          (1.05, pose(tip=9, brow=22, chin=19, fore=0.6, lift=0.4, up=8, slap=20, lone=9, curl=-25, wave=1.8, sway=1.4, spread=-8), "io"),
+                          (1.25, pose(tip=9, brow=22, chin=19, fore=0.6, lift=0.4, up=8, slap=21, lone=11, curl=-25, wave=1.8, sway=1.4, spread=-8), "io"),
+                          (1.5, pose(tip=5, brow=19, chin=14, fore=-0.4, lift=0.1, up=1, slap=6, lone=-3, curl=-22, wave=1.8, sway=1.4, spread=-6), "in"),
+                          (2.1, pose(tip=2, brow=18, chin=10, fore=-0.9, lift=-0.15, curl=-20, wave=1.8, sway=1.4, spread=-5), "io")]),
+    "drink_out": (1.0, False, [(0, pose(tip=2, brow=18, chin=10, fore=-0.9, lift=-0.15, curl=-20, wave=1.8, spread=-5), "io"),
+                               (0.16, pose(tip=-1.5, brow=20, chin=16, fore=-0.4, up=7, curl=-16), "io"), (0.36, pose(tip=9, brow=1, chin=-2, fore=-0.6, lift=-0.4, up=-2, slap=20, curl=8), "in"),
+                               (0.62, pose(tip=-2, brow=6, chin=7, lift=0.1, slap=6), "io"), (1.0, AWAKE, "io")]),
+    "gasp_in": (1.0, False, [(0, AWAKE, "io"), (0.16, pose(tip=-3, brow=8, chin=7, lift=0.25, up=7), "io"), (0.42, pose(tip=10, brow=2, chin=1, fore=-0.9, lift=-0.8, up=-7, slap=19), "in"),
+                             (0.72, pose(tip=3, brow=9, chin=9, fore=-0.3, lift=-0.4, up=-4, bend=32, curl=-4, wave=0.5), "io"), (1.0, pose(tip=6, brow=10, chin=8, fore=-0.5, lift=-0.6, up=-6, bend=32, slap=4, curl=-6, wave=0.5), "io")]),
+    "gasp": (2.4, True, [(0, pose(tip=6, brow=10, chin=8, fore=-0.5, lift=-0.6, up=-6, bend=32, slap=4, curl=-6, wave=0.5), "io"),
+                         (0.95, pose(tip=-1, brow=15, chin=20, fore=0.6, lift=0.35, up=5, bend=32, slap=16, curl=-2, wave=0.5, lone=12), "io"), (1.2, pose(tip=-1, brow=14.5, chin=19, fore=0.6, lift=0.3, up=5, bend=32, slap=16, curl=-2, wave=0.5, lone=13), "io"),
+                         (1.42, pose(tip=3, brow=12, chin=13, fore=0.0, lift=-0.2, up=-2, bend=32, slap=8, curl=-4, wave=0.5, lone=-3), "in"),
+                         (2.4, pose(tip=6, brow=10, chin=8, fore=-0.5, lift=-0.6, up=-6, bend=32, slap=4, curl=-6, wave=0.5), "io")]),
+    "gasp_out": (0.9, False, [(0, pose(tip=6, brow=10, chin=8, fore=-0.5, lift=-0.6, up=-6, bend=32, slap=4, curl=-6, wave=0.5), "io"), (0.16, pose(tip=9, brow=12, chin=14, fore=-0.8, lift=-0.8, up=-8), "io"),
+                              (0.42, pose(tip=-7, brow=1, chin=-4, fore=0.7, lift=0.5, up=9, slap=2), "in"), (0.9, AWAKE, "io")]),
     "dive": (2.4, False, [(0, AWAKE, "io"), (0.42, pose(tip=-9, brow=12, up=26, reach=30, lift=0.9, slap=-12, spread=8), "out"),
                           (0.55, pose(tip=-9.5, brow=12, up=28, reach=30, lift=1.0, slap=-14, spread=8), "io"),
                           (1.25, dict(ASLEEP, tip=16, up=6, reach=30, curl=-20, wave=1.2), "io"), (2.4, dict(ASLEEP, tip=22, up=-10, curl=-30, wave=0.6), "io")]),
-    "sweep": (2.6, False, [(0, AWAKE, "io"), (1.1, pose(turn=-15, roll=8, brow=11, lift=0.4, reach=52, bend=40, curl=10), "io"),
-                           (1.5, pose(turn=16, roll=-8, brow=13, reach=54, bend=20, curl=-10, spread=8), "in"), (2.6, AWAKE, "io")]),
+    "sweep": (2.6, False, [(0, AWAKE, "io"), (0.2, pose(tip=3, turn=4, roll=-2, brow=8, lift=-0.3, slap=16), "io"),
+                           (0.95, pose(tip=-4, turn=-19, roll=10, brow=13, fore=1.0, lift=0.5, up=8, reach=52, bend=40, curl=10, haul=-10), "io"),
+                           (1.12, pose(tip=-4, turn=-20, roll=10.5, brow=13, fore=1.1, lift=0.5, up=8, reach=52, bend=40, curl=10, haul=-11), "io"),
+                           (1.42, pose(tip=5, turn=20, roll=-10, brow=15, fore=-0.8, lift=-0.3, slap=22, reach=54, bend=20, curl=-10, spread=8, haul=10), "in"),
+                           (1.85, pose(tip=-1, turn=-4, roll=2, brow=8, lift=0.1, slap=6), "io"), (2.6, AWAKE, "io")]),
     "slam": (2.0, False, [(0, AWAKE, "io"), (1.1, pose(tip=-13, brow=13, fore=0.9, lift=0.7, up=12, curl=8), "io"),
                           (1.38, pose(tip=13, brow=4, fore=-0.8, lift=-0.7, up=-4, bend=42, curl=-8), "in"), (2.0, AWAKE, "io")]),
-    "stuck": (1.6, True, [(0, pose(tip=2, brow=9, roll=2, wave=1.9), "io"), (0.35, pose(tip=-9, brow=13, roll=5, turn=5, fore=0.9, up=6, bend=20, wave=1.9), "in"),
-                          (0.55, pose(tip=-9, brow=13, roll=5, turn=5, fore=0.9, up=6, bend=20, wave=1.9), "io"), (1.6, pose(tip=2, brow=9, roll=2, wave=1.9), "io")]),
-    "wrench_l": (1.5, True, [(0, pose(tip=4, turn=-6, roll=-5, brow=12, chin=10, lift=-0.3, wave=1.9), "io"),
-                             (0.6, pose(tip=9, turn=3, roll=4, brow=17, chin=15, fore=1.1, lift=0.1, up=5, slap=20, wave=1.9), "io"),
-                             (0.74, pose(tip=9.5, turn=4, roll=5, brow=17, chin=15, fore=1.2, lift=0.1, up=5, slap=21, wave=1.9), "io"),
-                             (0.86, pose(tip=0, turn=-12, roll=-10, brow=10, chin=8, fore=-0.9, lift=-0.4, up=-3, slap=2, wave=1.9), "in"),
-                             (1.5, pose(tip=4, turn=-6, roll=-5, brow=12, chin=10, lift=-0.3, wave=1.9), "io")]),
-    "wrench_r": (1.5, True, [(0, pose(tip=4, turn=6, roll=5, brow=12, chin=10, lift=-0.3, wave=1.9), "io"),
-                             (0.6, pose(tip=9, turn=-3, roll=-4, brow=17, chin=15, fore=1.1, lift=0.1, up=5, slap=20, wave=1.9), "io"),
-                             (0.74, pose(tip=9.5, turn=-4, roll=-5, brow=17, chin=15, fore=1.2, lift=0.1, up=5, slap=21, wave=1.9), "io"),
-                             (0.86, pose(tip=0, turn=12, roll=10, brow=10, chin=8, fore=-0.9, lift=-0.4, up=-3, slap=2, wave=1.9), "in"),
-                             (1.5, pose(tip=4, turn=6, roll=5, brow=12, chin=10, lift=-0.3, wave=1.9), "io")]),
+    "stuck": (1.6, True, [(0, pose(tip=3, brow=9, roll=-1, haul=2, wave=1.9), "io"),
+                          (0.95, pose(tip=-10, brow=14, roll=6, turn=7, fore=1.7, up=8, slap=20, bend=20, haul=12, wave=1.9), "io"),
+                          (1.12, pose(tip=-10.6, brow=14, roll=6.5, turn=7.5, fore=1.8, up=8, slap=21, bend=20, haul=13, wave=1.9), "io"),
+                          (1.28, pose(tip=6, brow=10, chin=10, roll=-4, turn=-2, fore=-0.8, lift=-0.3, slap=0, haul=0, wave=1.9), "in"),
+                          (1.6, pose(tip=3, brow=9, roll=-1, haul=2, wave=1.9), "io")]),
+    "wrench_l": (1.5, True, [(0, pose(tip=-1, turn=-8, roll=-6, brow=11, chin=8, fore=-0.6, lift=-0.3, haul=-2, wave=1.9), "io"),
+                             (0.9, pose(tip=11, turn=4, roll=5, brow=17, chin=16, fore=1.7, lift=-0.1, up=7, slap=22, haul=-12, wave=1.9), "io"),
+                             (1.06, pose(tip=11.6, turn=5, roll=6, brow=18, chin=16.5, fore=1.85, lift=-0.1, up=7, slap=23, haul=-13, wave=1.9), "io"),
+                             (1.22, pose(tip=-3, turn=-14, roll=-11, brow=10, chin=6, fore=-1.3, lift=-0.4, up=-3, slap=0, haul=0, wave=1.9), "in"),
+                             (1.5, pose(tip=-1, turn=-8, roll=-6, brow=11, chin=8, fore=-0.6, lift=-0.3, haul=-2, wave=1.9), "io")]),
+    "wrench_r": (1.5, True, [(0, pose(tip=-1, turn=8, roll=6, brow=11, chin=8, fore=-0.6, lift=-0.3, haul=2, wave=1.9), "io"),
+                             (0.9, pose(tip=11, turn=-4, roll=-5, brow=17, chin=16, fore=1.7, lift=-0.1, up=7, slap=22, haul=12, wave=1.9), "io"),
+                             (1.06, pose(tip=11.6, turn=-5, roll=-6, brow=18, chin=16.5, fore=1.85, lift=-0.1, up=7, slap=23, haul=13, wave=1.9), "io"),
+                             (1.22, pose(tip=-3, turn=14, roll=11, brow=10, chin=6, fore=-1.3, lift=-0.4, up=-3, slap=0, haul=0, wave=1.9), "in"),
+                             (1.5, pose(tip=-1, turn=8, roll=6, brow=11, chin=8, fore=-0.6, lift=-0.3, haul=2, wave=1.9), "io")]),
     # It sets its arms and heaves back against the chain, and is dragged forward again when they slip.
     "fight": (2.6, True, [(0, pose(tip=-4, turn=-5, roll=3, brow=11, chin=8, fore=-1.6, lift=-0.2, reach=8, bend=32, slap=0), "io"),
                           (0.55, pose(tip=11, turn=-11, roll=7, brow=16, chin=15, fore=1.4, lift=-0.5, up=5, reach=4, bend=38, slap=18), "io"),
@@ -753,8 +768,8 @@ def eased(t, how):
     return t * t * (3 - 2 * t)
 
 
-def channel(keys, name, t, loops=False):
-    t -= LAG.get(name, 0.0) if len(keys) > 1 else 0.0
+def channel(keys, name, t, loops=False, lag=LAG):
+    t -= lag.get(name, 0.0) if len(keys) > 1 else 0.0
     if loops and len(keys) > 1:
         t %= keys[-1][0]
     if t <= keys[0][0]:
@@ -775,10 +790,11 @@ def animate(arm):
         last = round(seconds * FPS)
         # Every clip ends at the phase it began on, so one runs into the next.
         beats = max(1, round(seconds / 3.0)) if loops else max(1, round(seconds / 2.0))
-        for frame in range(0, last + 1, 2 if last > 40 else 1):
+        # The last one always, or a loop comes round short.
+        for frame in sorted({*range(0, last + 1, 2 if last > 40 else 1), last}):
             t = frame / FPS
             done = t / seconds
-            ch = {name: channel(keys, name, t, loops) for name in REST}
+            ch = {name: channel(keys, name, t, loops, dict(LAG, **LAGS.get(clip, {}))) for name in REST}
             # Lag leaves the last frame short: land it on the pose the next clip begins with.
             if not loops and done > 0.8:
                 near = eased((done - 0.8) / 0.2, "io")
@@ -802,7 +818,7 @@ def animate(arm):
                 put["fore_" + side] = ((0, rad(d * (4 + 24 * up + 1.4 * s * math.sin(late - 0.5))), rad(-d * ch["bend"])), None)
                 put["hand_" + side] = ((0, rad(d * (ch["slap"] + 24 * up + 1.8 * s * math.sin(late - 1.0))), rad(-d * ch["bend"] * 0.5)), None)
                 # The coils stand in the water and not on its head: they rear, set themselves and slip.
-                own = max(0, d) * ch["lone"]
+                own = max(0, d) * ch["lone"] + 1.3 * max(0, d * ch["haul"])
                 low = ch["sunk"] / 62.0
                 put[f"coil_{side}_0"] = ((rad(-0.25 * ch["tip"]), rad(d * (0.42 * (ch["up"] - 4) + 0.5 * own + 0.9 * s * math.sin(late))), rad(0.35 * ch["turn"])),
                                          (0, 0.5 * ch["fore"], 0.5 * ch["lift"] - 9.5 * low))

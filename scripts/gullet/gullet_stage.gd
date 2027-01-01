@@ -124,6 +124,7 @@ func _crown(at: Vector3) -> void:
 	foam.global_position = at + Vector3.UP * 0.06
 	var look: ShaderMaterial = foam.material_override as ShaderMaterial
 	look.set_shader_parameter(&"much", 1.0)
+	look.set_shader_parameter(&"bare", 1.0)
 	var runs: Tween = foam.create_tween().set_parallel()
 	runs.tween_property(foam, "scale", Vector3.ONE * 1.25, 0.9).from(Vector3.ONE * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	runs.tween_method(func(much: float) -> void: look.set_shader_parameter(&"much", much), 1.0, 0.0, 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)

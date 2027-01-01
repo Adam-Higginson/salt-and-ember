@@ -147,6 +147,8 @@ func _build() -> void:
 ## Comes down along the line from here through [param at].
 func slam(at: Vector3, sticks: bool) -> void:
 	_face(at)
+	# Or for a frame it is drawn sliding over from where it last stood.
+	reset_physics_interpolation()
 	may_stick = sticks
 	_enter(Act.RAISED)
 	cue.emit(&"slam_warns", along(0.5))
@@ -157,6 +159,7 @@ func sweep(from_degrees: float, degrees: float) -> void:
 	_from_yaw = deg_to_rad(from_degrees)
 	_by = deg_to_rad(degrees)
 	rotation.y = _from_yaw
+	reset_physics_interpolation()
 	_enter(Act.SWEEPING)
 	cue.emit(&"sweep_warns", along(0.6))
 
@@ -314,6 +317,8 @@ func _process(_delta: float) -> void:
 	var dark: float = 0.0
 	if act == Act.RAISED:
 		dark = smoothstep(0.1, SLAM_TELL, clock) * 0.75
+	elif act == Act.FALLING:
+		dark = 0.75
 	_wake.emitting = act == Act.SWEEPING
 	(_shadow.material_override as StandardMaterial3D).albedo_color.a = dark
 	_shadow.position.y = 0.04

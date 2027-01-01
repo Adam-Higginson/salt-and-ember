@@ -30,7 +30,7 @@ void fragment() {
 	float lean = UV.x + across * high * -0.25;
 	float tongues = texture(grain, vec2(lean * 0.55 + seed * 3.1, seed + beat * 0.12)).r * 0.7
 			+ texture(grain, vec2(lean * 1.7 + seed, high * 0.35 - beat * 0.6)).r * 0.5;
-	float top = (0.16 + 0.95 * leap) * (1.0 - across * across * 0.85) * smoothstep(0.25, 0.85, tongues);
+	float top = (0.16 + 0.95 * leap) * (1.0 - across * across) * smoothstep(0.25, 0.85, tongues);
 	float body = smoothstep(0.0, 0.16, top - high);
 	// Holes in it, more the higher it gets, and flecks thrown clear.
 	float lace = texture(cells, vec2(lean * 0.8 + seed, high * 0.6 - beat * 0.9)).r;
@@ -41,11 +41,14 @@ void fragment() {
 	float foam = clamp(body * torn + fleck * 0.8, 0.0, 1.0);
 	float depth = textureLod(depth_texture, SCREEN_UV, 0.0).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
-	float soft = clamp((VERTEX.z - behind.z / behind.w) * 2.0, 0.0, 1.0);
+	float soft = clamp((VERTEX.z - behind.z / behind.w) * 1.1, 0.0, 1.0);
 	// White only where it is thickest and newest. The rest is water with the cold light in it.
 	float shade = smoothstep(0.38, 0.66, fine * 0.75 + lace * 0.4 + high * 0.1);
 	ALBEDO = mix(vec3(0.13, 0.27, 0.33), vec3(0.62, 0.75, 0.8), shade);
 	EMISSION = ALBEDO * vec3(0.5, 0.68, 0.74) * 0.14 * lights;
 	ROUGHNESS = 0.9;
-	ALPHA = foam * much * soft * mix(0.6, 0.95, shade) * smoothstep(1.0, 3.0, -VERTEX.z) * smoothstep(0.0, 0.06, high);
+	ALPHA = foam * much * soft * mix(0.6, 0.95, shade) * smoothstep(1.0, 3.0, -VERTEX.z) 
+			// Ragged at the sides and the foot, so that a card's own straight edges never show.
+			* smoothstep(1.0, 0.62, abs(across) + (fine - 0.5) * 0.5)
+			* smoothstep(0.02, 0.2, high - (tongues - 0.5) * 0.22);
 }

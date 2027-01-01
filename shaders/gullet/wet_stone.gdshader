@@ -43,7 +43,7 @@ void fragment() {
 	// Gone in a fine grid where it would stand between the lens and whoever hangs from it.
 	float close = length(VERTEX);
 	float grid = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
-	if (grid > smoothstep(2.2, 4.4, close) * (1.0 - gone * 0.9) + 0.02) {
+	if (grid > smoothstep(1.2, 2.4, close) * (1.0 - gone) + 0.0001) {
 		discard;
 	}
 #endif

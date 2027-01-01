@@ -31,7 +31,7 @@ const SAYS: Dictionary[StringName, Array] = {
 	&"shuts": [&"teeth_rise", -2.0, 0.8],
 	&"chain_takes": [&"gullet_strain", 2.0, 1.2],
 	&"strains": [&"gullet_strain", 0.0, 1.0],
-	&"struggles": [&"gullet_hurt_2", 1.0, 1.3],
+	&"struggles": [&"gullet_hurt_2", -8.0, 1.3],
 	&"stone_cracks": [&"gullet_crack_1", 10.0, 1.0],
 	&"anchor_gives": [&"gullet_crack_2", 3.0, 0.8],
 	&"plate_tears": [&"gullet_plate_tears", 9.0, 1.0],
@@ -63,6 +63,8 @@ var _breath: AudioStreamPlayer3D
 var _loosens: AudioStreamPlayer3D
 ## What is still sounding and has to make way: the heave for the roar, and the roar for the first warning.
 var _long: AudioStreamPlayer3D
+## The groan of the arm that is stuck, which makes way for the knife.
+var _groan: AudioStreamPlayer3D
 var _hurts: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -114,6 +116,11 @@ func hear(title: StringName, at: Vector3) -> void:
 	voice.play()
 	if title in [&"first_roar", &"torrent_warns"] and is_instance_valid(_long):
 		_fade_out(_long, 0.4)
+	if title == &"cut" and is_instance_valid(_groan):
+		_fade_out(_groan, 0.15)
+		_groan = null
+	if title == &"struggles":
+		_groan = voice
 	if title in [&"heaves_up", &"first_roar"]:
 		_long = voice
 	if title == &"first_roar":

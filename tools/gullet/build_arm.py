@@ -34,6 +34,8 @@ def shape(climb, sink=0.0, side=((0, 0), (1, 0))):
 
 
 UNDER = shape([(0, 30), (0.3, 5), (1, 0)], -9.0)
+# Rolled up as it comes, so that what breaks the water is a coil and not a pole.
+COMING = shape([(0, 66), (0.3, 116), (0.6, 205), (0.85, 315), (1, 405)], -9.0, [(0, 0), (0.1, 9), (0.26, -13), (0.46, 20), (0.7, 26), (1, -30)])
 LYING = shape([(0, 9), (0.1, -4), (0.25, 0), (1, 0)])
 # Hooked over to one side as well as back, or from in front of it there is only a post.
 REARED = shape([(0, 72), (0.3, 86), (0.62, 128), (0.85, 200), (1, 285)], 0.0, [(0, 0), (0.1, 9), (0.26, -13), (0.46, 20), (0.7, 26), (1, -60)])
@@ -46,25 +48,31 @@ SPLASH = shape([(0, 14), (0.12, -7), (0.35, 9), (0.55, -9), (0.78, 22), (1, 58)]
 RESTS = shape([(0, 9), (0.1, -4), (0.25, 0), (1, 0)], 0.0, [(0, 0), (0.25, 5), (0.5, -5), (0.75, 7), (1, -22)])
 CUT = shape([(0, 20), (0.16, 2), (0.34, 24), (0.5, -28), (0.66, 16), (0.8, 34), (1, 70)], 0.1, [(0, 0), (0.4, 8), (0.7, -14), (1, 20)])
 HELD = shape([(0, 20), (0.16, 4), (0.4, -9), (0.6, 3), (0.8, -10), (1, -16)])
-TUG = shape([(0, 30), (0.16, 11), (0.4, -15), (0.6, -2), (0.8, -13), (1, -16)], 0.25, [(0, 0), (0.4, 9), (0.7, -12), (1, 0)])
+TUG = shape([(0, 40), (0.16, 17), (0.4, -21), (0.6, -4), (0.8, -14), (1, -16)], 0.3, [(0, 0), (0.25, 10), (0.5, -13), (0.75, 9), (1, 0)])
+TUG_B = shape([(0, 31), (0.16, 12), (0.4, -16), (0.6, -2), (0.8, -12), (1, -16)], 0.2, [(0, 0), (0.25, -8), (0.5, 10), (0.75, -7), (1, 0)])
+SLIPS = shape([(0, 13), (0.16, -2), (0.4, 3), (0.6, -5), (0.8, -6), (1, -16)], 0.0, [(0, 0), (0.25, -4), (0.5, 6), (0.75, -4), (1, 0)])
 HURT = shape([(0, 70), (0.3, 120), (0.6, 210), (0.85, 330), (1, 420)], 0.2)
 GONE_CURLED = shape([(0, 74), (0.3, 130), (0.6, 230), (0.85, 350), (1, 440)], -15.0)
 SWUNG = [shape([(0, 12), (0.15, -4), (0.4, 0), (1, 2)], 0.0, [(0, 0), (0.2, -8 * d), (0.6, -26 * d), (1, -52 * d)]) for d in (1, -1)]
-# All of it from where it crosses the edge up off the floor like a raised scythe, leaning back the way it came.
-COILED = [shape([(0, 20), (0.15, 9), (0.3, 15), (0.5, 20), (0.66, 30), (0.8, 8), (0.9, -40), (1, -105)], 0.1, [(0, 0), (0.25, 12 * d), (0.6, 30 * d), (1, 70 * d)]) for d in (1, -1)]
+# All of it from where it crosses the edge up off the floor like a raised scythe, hooked at the top, near enough to the middle to be seen.
+COILED = [shape([(0, 20), (0.14, 10), (0.24, 26), (0.36, 62), (0.5, 92), (0.64, 138), (0.8, 205), (1, 300)], 0.1, [(0, 0), (0.25, 10 * d), (0.6, 24 * d), (1, 30 * d)]) for d in (1, -1)]
 TRAILED = [shape([(0, 12), (0.15, -4), (0.4, 0), (1, 0)], 0.0, [(0, 0), (0.3, 7 * d), (0.7, 20 * d), (1, 34 * d)]) for d in (1, -1)]
+
+# The root comes up first, with the end of it still lying on the stone. Then it rolls up from the tip and goes under.
+DRAGS = shape([(0, 24), (0.25, 9), (0.5, -9), (0.72, -11), (1, -3)], 0.0, [(0, 0), (0.25, 8), (0.5, -8), (0.75, 11), (1, -30)])
+ROLLS = shape([(0, 30), (0.22, 16), (0.45, 40), (0.7, 150), (1, 330)], -0.6, [(0, 0), (0.25, 10), (0.5, -6), (0.75, 12), (1, -20)])
 
 # name: (seconds, [(time, pose, ease)], how much it writhes)
 CLIPS = {
-    "slam_warns": (1.35, [(0, UNDER, 1), (0.62, REARED, 0), (1.12, POISED, 2), (1.35, BACK, 2)], 1.5),
+    "slam_warns": (1.35, [(0, COMING, 1), (0.62, REARED, 0), (1.12, POISED, 2), (1.35, BACK, 2)], 1.5),
     "slams": (0.9, [(0, BACK, 2), (0.05, WHIP_A, 2), (0.11, WHIP_B, 1), (0.16, LYING, 1), (0.27, SPLASH, 0), (0.42, LYING, 1), (0.62, RESTS, 2), (0.9, RESTS, 2)], 0.12),
-    "stuck": (1.3, [(0, HELD, 2), (0.3, TUG, 1), (0.52, HELD, 0), (0.85, TUG, 1), (1.02, HELD, 0), (1.3, HELD, 2)], 0.5),
+    "stuck": (1.3, [(0, HELD, 2), (0.56, TUG, 2), (0.64, TUG, 2), (0.76, SLIPS, 1), (1.06, TUG_B, 2), (1.16, SLIPS, 1), (1.3, HELD, 2)], 0.5),
     "flinch": (0.34, [(0, HELD, 2), (0.07, CUT, 0), (0.14, CUT, 2), (0.34, HELD, 2)], 0.0),
     "hurt": (1.1, [(0, HELD, 2), (0.22, HURT, 0), (0.5, HURT, 2), (1.1, GONE_CURLED, 1)], 1.0),
-    "leaves": (1.1, [(0, RESTS, 2), (0.35, shape([(0, 34), (0.3, 8), (0.7, -4), (1, 0)], -0.6), 2), (1.1, UNDER, 1)], 0.6),
+    "leaves": (1.1, [(0, RESTS, 2), (0.3, DRAGS, 2), (0.68, ROLLS, 2), (1.1, GONE_CURLED, 1)], 0.5),
 }
 for i, side in enumerate("lr"):
-    CLIPS["sweep_warns_" + side] = (1.25, [(0, UNDER, 1), (0.26, LYING, 0), (0.66, COILED[i], 2), (1.25, COILED[i], 2)], 0.8)
+    CLIPS["sweep_warns_" + side] = (1.25, [(0, UNDER, 1), (0.48, COILED[i], 0), (1.25, COILED[i], 2)], 0.8)
     CLIPS["sweeps_" + side] = (1.55, [(0, COILED[i], 2), (0.14, SWUNG[i], 1), (0.85, SWUNG[i], 2), (1.25, TRAILED[i], 0), (1.55, LYING, 2)], 0.25)
 
 
