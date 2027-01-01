@@ -55,7 +55,7 @@ def _grip(b, s, name):
     if name == "flat":
         return g.loosely(Index=(6, 9, 5, 2), Middle=(5, 9, 5), Ring=(6, 10, 6), Little=(8, 11, 7, -4))
     if name == "straight":
-        g.loosely(Index=(1, 3, 1, -1), Middle=(0, 3, 1), Ring=(0, 3, 1), Little=(1, 3, 1, 2))
+        g.loosely(Index=(1, 3, 1, -6), Middle=(0, 3, 1, -2), Ring=(0, 3, 1, 3), Little=(1, 3, 1, 8))
         return g.thumb((wide - .004, g.long * .98, g.thick * .9))
     if name == "draped":
         return g.loosely(Index=(16, 20, 12, 2), Middle=(19, 23, 13), Ring=(22, 25, 14), Little=(25, 26, 14, -3))
@@ -96,19 +96,12 @@ def _grip(b, s, name):
         p = g.thick * .92 + .046
         y = g.holds.translation.y
         # The thumb goes round the near side of it, not up over the rim.
-        return g.thumb((.022, y - .040, p + .023), bar(y, p, .046, 6), (0, .87, -.5))
+        return g.thumb((.014, y - .048, p + .030), bar(y, p, .046, 6), (0, .85, -.53))
     if name in ("ladle", "rope", "handle"):
         return fist(b, s, {"ladle": .014, "rope": .012, "handle": .020}[name], oblique=16 if name == "ladle" else 9)
     if name == "staff":
-        # A flag's staff goes on along the arm: across the palm from its heel, the first finger laid along it.
-        oblique, r, y = 48, .0105, g.long * .84
-        p = g.thick * .92 + r
-        shape = bar(y, p, r, oblique)
-        g.wrap(shape, fingers=("Middle", "Ring", "Little"), start=(14, 8, 4), gap=-.002)
-        g.wrap(shape, fingers=("Index",), start=(8, 2, 2), most=(44, 48, 30), gap=-.001)
-        way = along(oblique)
-        g.thumb((.052 * way[0], y + .052 * way[1] - .010, p + r * .4), shape)
-        return g.place(0, y, p, way, (0, 0, 1))
+        # A flag's staff goes on along the arm as near as a closed hand lets it: every finger round it, the thumb over them.
+        return fist(b, s, .0115, oblique=36)
     if name == "rail":
         # Over a square handrail, 11 cm across.
         g.wrap(lambda x, y, p: max(abs(y - .060) - .055, abs(p - g.thick - .037) - .037), start=(4, 4, 2), gap=.001, most=(70, 60, 40))
@@ -128,6 +121,19 @@ def _grip(b, s, name):
     if name == "peak":
         g.wrap(lambda x, y, p: abs(p - g.thick - .010) - .008 if y > .07 else 1, start=(16, 14, 8), most=(50, 60, 34))
         return g.thumb((.030, g.long * 1.15, g.thick + .034))
+    if name in ("book", "taken"):
+        # The log by the corner of one end, on the fingers, the thumb round its side and over the cover. Neither
+        # hand reaches halfway along it, so there is room for both at once.
+        wide, tall, thick = .130, .200, .024
+        x, near, p = -.040, g.long * 1.0, g.thick + .001
+        y = near + tall / 2
+
+        def board(px, py, pp):
+            dx, dy, dp = abs(px - x) - wide / 2, abs(py - y) - tall / 2, abs(pp - p - thick / 2) - thick / 2
+            return math.hypot(max(dx, 0), max(dy, 0), max(dp, 0)) + min(max(dx, dy, dp), 0)
+        g.loosely(Index=(5, 7, 4, 3), Middle=(4, 7, 4), Ring=(5, 8, 5), Little=(7, 9, 6, -4))
+        g.thumb((.030, near + .010, p + thick + .002), board, (0, .1, -1))
+        return g.place(x, y, p + thick / 2, (0, 1 if name == "book" else -1, 0), (0, 0, 1))
     if name == "hem":
         g.loosely(Index=(52, 78, 34), Middle=(56, 80, 36), Ring=(60, 82, 38), Little=(64, 82, 38))
         return g.thumb((.024, g.long + .020, g.thick + .034))

@@ -3,6 +3,9 @@
 They are made where the bed really is, with the sleeper sitting on its edge, and then the game's own
 carrying of the body from the floor to the mattress (BedRest) is taken back out of every frame, so the two
 together put the body exactly where it was made.
+
+Bram gets in with the pillow on his right. Sarr and Wilf have their bunks the other way about, with the
+pillow on their left: what is said here is said for Bram's side, and [Bed] and [over] turn it round for them.
 """
 
 import math
@@ -21,10 +24,47 @@ SWING = (.35, .8)
 SINK = .012
 
 
+def way():
+    """One for a pillow on their right, minus one for a pillow on their left."""
+    return 1 if is_("bram") else -1
+
+
+def sides():
+    """The hands and feet that do what is said here of the left and of the right."""
+    return (L, R) if way() > 0 else (R, L)
+
+
+def over(v):
+    """A place or a direction, on the side they get in from."""
+    return (v[0] * way(), *v[1:])
+
+
+def turned(said):
+    """The same for a part of the body or a foot."""
+    return {k: v * way() if k in ("left", "yaw", "roll", "spin", "turn", "side", "tilt", "kl") else v for k, v in said.items()}
+
+
+class Bed(Act):
+    """An act written for a pillow on their right, done the way round their own bunk is."""
+
+    def body(self, t, **said):
+        return super().body(t, **turned(said))
+
+    def back(self, t, **said):
+        return super().back(t, **turned(said))
+
+    def head(self, t, **said):
+        return super().head(t, **turned(said))
+
+    def feet(self, t, left=None, right=None):
+        said = [None if f is None else turned(f) for f in (left, right)]
+        return super().feet(t, *(said if way() > 0 else said[::-1]))
+
+
 def carried(share):
     """What the game does to the whole body by a share of getting in."""
-    over = smooth(*SWING, share)
-    return Matrix.Translation(P(0, -BED, SEAT) * over) @ Quaternion((0, 0, 1), math.radians(90) * over).to_matrix().to_4x4()
+    much = smooth(*SWING, share)
+    return Matrix.Translation(P(0, -BED, SEAT) * much) @ Quaternion((0, 0, 1), math.radians(90 * way()) * much).to_matrix().to_4x4()
 
 
 def asleep(a, t=0.0):
@@ -42,7 +82,9 @@ def asleep(a, t=0.0):
         feet = {L: dict(own=1, left=.02, ahead=.07, lift=.05, yaw=14, pitch=30, kl=.5), R: dict(own=1, left=-.02, ahead=.01, lift=.02, yaw=-16, pitch=30)}
     key = b.who + " lies"
     if key not in LIES:
-        c = dict(body=dict(rig.BODY, **body), back=dict(rig.BACK, **back), head=dict(rig.HEAD, **head), feet={s: dict(FOOT, **f) for s, f in feet.items()}, first=(L, R),
+        l, r = sides()
+        c = dict(body=dict(rig.BODY, **turned(body)), back=dict(rig.BACK, **turned(back)), head=dict(rig.HEAD, **turned(head)),
+                 feet={l: dict(FOOT, **turned(feet[L])), r: dict(FOOT, **turned(feet[R]))}, first=(l, r),
                  hands={s: (rig.Track([(0, dict(hold=b.hangs[s]))], {}, 1, False), 0) for s in (L, R)})
         # Sarr's skirts spread under her, so it's her back and her seat that are laid on the bed.
         under = bones(b, "Hips", "Spine", "Spine01", "Spine02", "Shoulder") & (b.points[:, 2] > b.head["LeftUpLeg"].z - .02)
@@ -58,25 +100,29 @@ LIES = {}
 def sleeping_hands(a):
     b = a.b
     waist = b.stands["Hips"].z
+    l, r = sides()
+
+    def lies(s, left, up, fingers, hand, pole, off=0.0):
+        return on_body(a, s, left * way(), up, over(fingers), hand=hand, pole=pole, off=off)
     if is_("bram"):
         # Folded on the top of his belly.
-        return {L: on_body(a, L, .055, waist + .275, (-1, 0, -.12), hand="draped", pole=(1, -.6, -.4)),
-                R: on_body(a, R, -.045, waist + .215, (1, 0, .05), hand="draped", pole=(1, -.6, -.4), off=.004)}
+        return {l: lies(l, .055, waist + .275, (-1, 0, -.12), "draped", (1, -.6, -.4)),
+                r: lies(r, -.045, waist + .215, (1, 0, .05), "draped", (1, -.6, -.4), .004)}
     if is_("sarr"):
-        return {L: on_body(a, L, .035, waist + .195, (-1, 0, -.02), hand="flat", pole=(1, -.5, -.3)),
-                R: on_body(a, R, -.035, waist + .205, (1, 0, -.02), hand="flat", pole=(1, -.5, -.3), off=.024)}
-    # Both hands up by his chin, in the crook of himself.
+        return {l: lies(l, .035, waist + .195, (-1, 0, -.02), "flat", (1, -.5, -.3)),
+                r: lies(r, -.035, waist + .205, (1, 0, -.02), "flat", (1, -.5, -.3), .024)}
+    # The under hand up by his chin, the upper one fallen before his chest.
     up = b.stands["Spine"].z
-    low = a.wrist(R, (-.035, .205, up + .07), (.25, .28, 1), (1, -.15, .1), (-.5, .55, -1), grip(b, R, "draped"))
-    top = a.wrist(L, (.055, .215, up + .03), (-.35, .25, 1), (-1, -.2, .1), (.35, .7, -1), grip(b, L, "draped"))
+    low = a.wrist(r, over((-.050, .215, up + .13)), over((.20, .10, 1)), over((.85, -.45, .1)), over((-.5, .55, -1)), grip(b, r, "draped"))
+    top = a.wrist(l, over((.050, .270, up - .05)), over((-.55, .55, .55)), over((-.9, -.35, -.2)), over((.35, .7, -1)), grip(b, l, "draped"))
     m = b.idle["Spine"].inverted()
-    return {s: h.but(at=m @ h.at, pole=m.to_3x3() @ h.pole, goes="chest") for s, h in ((L, top), (R, low))}
+    return {s: h.but(at=m @ h.at, pole=m.to_3x3() @ h.pole, goes="chest") for s, h in ((l, top), (r, low))}
 
 
 @clip()
 def Sleep(b):
     n = pick(12.9, 13.2, 11.4)
-    a = Act(b, "Sleep", n, True, breaths=3, deep=pick(3.2, 1.6, 2.0))
+    a = Bed(b, "Sleep", n, True, breaths=3, deep=pick(4.2, 2.8, 3.2))
     body, back, head, feet = asleep(a)
     a.body(0, **body).back(0, **back).head(0, **head).feet(0, feet[L], feet[R])
     for s, hold in sleeping_hands(a).items():
@@ -100,21 +146,21 @@ ROOM_VIEWS = [((0, -.35, .8), 1.05, 15, 15), ((0, -.35, .8), 1.05, -75, 15)]
 def room(a):
     a.stage.append(("box", (2.0, .85, .1), (0, -BED, SEAT - .05), (.7, .65, .55, 1)))
     a.stage.append(("box", (2.0, .035, .44), (0, -BED + .48, .26), (.5, .3, .2, 1)))
-    a.stage.append(("box", (.06, .99, .70), (1.0, -BED, .37), (.5, .3, .2, 1)))
-    a.stage.append(("box", (.36, .52, .06), (-.74, -BED, SEAT + .03), (.85, .82, .75, 1)))
+    a.stage.append(("box", (.06, .99, .70), (1.0 * way(), -BED, .37), (.5, .3, .2, 1)))
+    a.stage.append(("box", (.36, .52, .06), (-.74 * way(), -BED, SEAT + .03), (.85, .82, .75, 1)))
     a.views = ROOM_VIEWS
     return a
 
 
 def getting_in(b, n):
     """In the room's own space, [n] seconds long: sat on the edge, legs up and round, and down."""
-    a = Act(b, "Sleep_Down", n)
+    a = Bed(b, "Sleep_Down", n)
     down = seated(b)[0]["up"]
     body, back, head, feet = asleep(a)
     rest = sleeping_hands(a)
     hips = b.stands["Hips"]
     lies = carried(1.0) @ Vector((hips.x, hips.y, hips.z + body["up"]))
-    at = dict(left=lies.x - hips.x, ahead=-(lies.y - hips.y), up=lies.z - hips.z)
+    at = dict(left=(lies.x - hips.x) * way(), ahead=-(lies.y - hips.y), up=lies.z - hips.z)
     spin, askew = body.get("spin", 0), 90 + body.get("yaw", 0)
     edge = dict(up=down + .004, ahead=-.36)
 
@@ -132,20 +178,24 @@ def getting_in(b, n):
         for share, f in ((.39, dict(own=1, left=0, ahead=.40, lift=.38, pitch=8)), (.49, dict(own=1, left=0, ahead=.42, lift=.60, pitch=14)),
                          (.61, dict(own=1, ahead=.40, lift=.56, pitch=18)), (.77, dict(own=1, ahead=.20, lift=.16, pitch=26)), (.90, dict(FOOT, **side_))):
             a.feet(k(share + late), **{"left" if s == L else "right": f})
-    for s in (L, R):
-        stay = .27 if s == L else .22
+    l, r = sides()
+    for s in (l, r):
+        stay = .27 if s == l else .22
         a.hand(s, 0, a.start(s)).hand(s, k(.05), a.start(s)).hand(s, k(.17), on_thigh(a, s, k(.17), back=.14)).hand(s, k(stay), on_thigh(a, s, k(stay), back=.14))
     # The right hand goes down on the mattress behind, and lets them down by it.
-    a.hand(R, k(.41), a.palm(R, (-.28, -.35, SEAT), (-.85, .3, -.05), (0, 0, -1), (-.3, -1, .25), grip(b, R, "flat")))
-    a.hand(R, k(.51), a.palm(R, (-.32, -.43, SEAT), (-1, .2, -.05), (0, 0, -1), (-.2, -1, .2), grip(b, R, "flat")))
-    a.hand(L, k(.36), on_thigh(a, L, k(.36), back=.14))
+    off = a.wrist(r, over((-.40, -.12, SEAT + .24)), over((-.45, .7, -.5)), over((-.3, 0, -1)), over((-.5, -1, .1)), grip(b, r, "draped"))
+    a.hand(r, k(.275), off).hand(r, k(.335), a.palm(r, over((-.34, -.30, SEAT + .042)), over((-.85, .5, -.42)), over((-.42, 0, -.9)), over((-.4, -1, .2)), grip(b, r, "flat")))
+    a.hand(r, k(.41), a.palm(r, over((-.30, -.35, SEAT + .042)), over((-.85, .3, -.42)), over((-.42, 0, -.9)), over((-.3, -1, .25)), grip(b, r, "flat")))
+    a.hand(r, k(.51), a.palm(r, over((-.34, -.43, SEAT + .042)), over((-1, .2, -.42)), over((-.42, 0, -.9)), over((-.2, -1, .2)), grip(b, r, "flat")))
+    for share in (.36, .42, .48):
+        a.hand(l, k(share), on_thigh(a, l, k(share), back=.14))
     # Off the mattress and over their own front, not straight through themselves.
-    over = a.wrist(R, (-.19, front(b, -.1, b.stands["Spine01"].z) + .13, b.stands["Spine01"].z - .04), (.75, .55, .1), (.35, -.9, -.1), (-1, -.3, -.5), grip(b, R, "draped"))
+    across = a.wrist(r, over((-.19, front(b, -.1, b.stands["Spine01"].z) + .13, b.stands["Spine01"].z - .04)), over((.75, .55, .1)), over((.35, -.9, -.1)), over((-1, -.3, -.5)), grip(b, r, "draped"))
     m = b.idle["Spine"].inverted()
-    beside = a.wrist(R, (-.33, .02, b.stands["Spine01"].z - .10), (-.10, .90, -.10), (.80, -.1, -.6), (-.8, -1, -.2), grip(b, R, "draped"))
-    a.hand(R, k(.65), beside.but(at=m @ beside.at, pole=m.to_3x3() @ beside.pole, goes="chest"))
-    a.hand(R, k(.77), over.but(at=m @ over.at, pole=m.to_3x3() @ over.pole, goes="chest"))
-    a.hand(L, k(.90), rest[L]).hand(R, k(.89), rest[R])
+    beside = a.wrist(r, over((-.33, .02, b.stands["Spine01"].z - .10)), over((-.10, .90, -.10)), over((.80, -.1, -.6)), over((-.8, -1, -.2)), grip(b, r, "draped"))
+    a.hand(r, k(.65), beside.but(at=m @ beside.at, pole=m.to_3x3() @ beside.pole, goes="chest"))
+    a.hand(r, k(.77), across.but(at=m @ across.at, pole=m.to_3x3() @ across.pole, goes="chest"))
+    a.hand(l, k(.90), rest[l]).hand(r, k(.89), rest[r])
     return room(a)
 
 
@@ -160,7 +210,7 @@ def Sleep_Down(b):
 def Sleep_Up(b):
     """The way they got in, the other way about, with a while spent sat on the edge before standing."""
     whole = getting_in(b, pick(4.6, 4.0, 3.1))
-    a = Act(b, "Sleep_Up", pick(4.9, 3.8, 3.0))
+    a = Bed(b, "Sleep_Up", pick(4.9, 3.8, 3.0))
 
     def back_to(t):
         # A slow start, and a stop sitting on the edge of the bed.

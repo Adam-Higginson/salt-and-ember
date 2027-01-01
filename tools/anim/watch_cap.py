@@ -20,6 +20,8 @@ from watch_rig import FINGERS, FPS, Grip, P
 CAP = ART + "tripo/watch_cap/model.glb"
 # The peg in the house, from where she stands to it, and how the cap lies on it.
 PEG, LEANS = (0, .45, 1.382), .611
+# How much bigger it is than it was modelled, here and on the peg (OfficersCap.SIZE).
+SIZE = 1.12
 # How much further out she carries each hand when she walks.
 WIDER = .058
 KEPT = {}
@@ -57,7 +59,7 @@ def cap_points():
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=CAP)
         new = [o for o in bpy.data.objects if o not in before]
-        spots = [o.matrix_world @ v.co for o in new if o.type == "MESH" for v in o.data.vertices]
+        spots = [o.matrix_world @ v.co * SIZE for o in new if o.type == "MESH" for v in o.data.vertices]
         tree = KDTree(len(spots))
         for i, p in enumerate(spots):
             tree.insert((p.x, p.z, -p.y), i)
@@ -72,19 +74,19 @@ def under_arm(a):
     """Her right hand, and the cap in it, as she stands: (hold, cap's mark)."""
     b = a.b
     if "arm" not in KEPT:
-        # Its crown is turned a little up, so it sits on her hip and not out like a wing.
-        out = math.radians(24)
-        cap = mark((-.150, .085, 1.085), (-math.cos(out), 0, math.sin(out)), (0, 1, -.10))
+        # Upright at her hip, dipped forward so that its badge, its cord and its peak are what is seen of it,
+        # her forearm round behind it and her hand under the peak.
+        cap = mark((-.232, .158, 1.056), (-.10, .30, .95), (.16, 1, -.30))
         g = Grip(b, R)
-        hold = a.wrist(R, (-.335, .125, 1.060), (.34, .92, .02), (.93, -.34, -.10), (-.55, -1, -.15))
+        hold = a.wrist(R, (-.300, .166, .994), (.66, .74, .12), (-.10, -.12, 1), (-.95, -1, -.25))
         into = cap.inverted() @ hold.at
         tree = cap_points()
 
         def cloth(x, y, p):
             return tree.find(into @ Vector((x, y, p)))[2]
-        g.wrap(cloth, start=(8, 10, 6), most=(64, 74, 46), gap=.000)
-        at = (cap.inverted() @ hold.at).inverted() @ Vector((-.02, .100, .118))
-        g.thumb((at.x, at.y, at.z), cloth)
+        # The peak lies along the fingers, which come up a little round its edge; the thumb is beside it.
+        g.loosely(Index=(1, 5, 4, 2), Middle=(2, 10, 8), Ring=(5, 17, 12), Little=(10, 22, 14, -3))
+        g.thumb((.058, g.long * .80, g.thick - .002), cloth)
         g.holds = hold.at.inverted() @ cap
         hold.fingers = g.fingers()
         KEPT["arm"] = (with_the(b, hold, "chest"), cap, g)
@@ -104,7 +106,7 @@ def wider(b, s, more=0.0):
 def capped(a):
     hold, _, g = under_arm(a)
     a.arms[R] = lambda now, t: hold
-    a.holds(CAP, R, g)
+    a.holds(CAP, R, g, size=SIZE)
     return a
 
 
@@ -129,51 +131,88 @@ def _hanging(b, name):
     arm, cap, g = under_arm(a)
     up, ahead = math.cos(LEANS), math.sin(LEANS)
     hung = mark(PEG, (0, -ahead, up), (0, -up, -ahead))
-    # Her left hand has the peak from below and across, the thumb on its top.
+    # Her left hand has it by the side, as you would hang a cap: the fingers along the band, under the crown,
+    # and the thumb over the crown's edge, its peak towards her.
     h = Grip(b, L)
-    thin = .020
-    x, y, p = .030, h.long + .030, h.thick + .020
-    h.loosely(Index=(22, 30, 14), Middle=(26, 32, 16), Ring=(32, 36, 18), Little=(38, 38, 18))
-    h.thumb((x, y - .010, p + thin))
-    # The peak's middle, its top's way and the way across it, in the cap's own space.
-    peak, top, across = Vector((.035, .036, .128)), Vector((0, .68, .73)).normalized(), Vector((1, 0, 0))
-    spot = Vector((x, y, -(p + thin * .4)))
-    # The right arm brings it round in front of her, where the left can have it.
     held = b.idle["Spine"] @ arm.at
-    # Tipped on the way, so the left takes hold of it as it will hang it, with no wrist wrung.
-    round_ = Matrix.Rotation(math.radians(20), 3, "Z") @ Matrix.Rotation(math.radians(-25), 3, "Y") @ Matrix.Rotation(math.radians(50), 3, "X") @ held.to_3x3()
-    offer = rig.Hold(Matrix.Translation(P(-.10, .40, 1.22)) @ round_.to_4x4(), P(-.9, -.6, -.5), arm.fingers)
+    lies = (held @ g.holds).translation
+
+    def left_on(skew, back):
+        """Where the left hand is on the cap, its fingers [skew] up from straight back, [back] along its side."""
+        out = Vector((-1, 0, 0))
+        fingers = Matrix.Rotation(math.radians(skew), 3, out) @ Vector((0, 0, -1))
+        x_ = fingers.cross(out).normalized()
+        turned = Matrix((x_, fingers, x_.cross(fingers))).transposed()
+        on = Vector((-.110, .066, back)) * SIZE
+        return Matrix.Translation(on - turned @ Vector((.005, h.long * .9, -(h.thick + .008)))) @ turned.to_4x4()
+
+    def offered(yaw, tip, place):
+        """The cap brought round in front of her in her right hand."""
+        m = Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(tip), 4, "X")
+        return Matrix.Translation(P(*place)) @ m @ Matrix.Translation(-lies) @ held
+
+    if "best" not in KEPT:
+        # Of all the ways there are, the one that suits both her wrists, as she takes it and as she hangs it.
+        trial, best = Act(b, "trial", 1), None
+
+        def strains(right_, left_):
+            trial.keys[L], trial.keys[R] = [(0, dict(hold=left_))], [(0, dict(hold=right_))]
+            trial.made = None
+            warn = []
+            trial.pose(0, warn)
+            return {w[0]: w[1] + .3 * max(0, w[2] - 70) + w[3] * 2500 for w in warn}
+        poles = ((.5, -.5, -1), (.8, -.4, -1), (.9, -.2, -.6), (1, 0, -.3))
+        for skew in (0, 10, 20, 30, 40):
+            for across in (-.02, .02, .05):
+                on = left_on(skew, across)
+                hangs = min((strains(arm, rig.Hold(hung @ on, P(*q), {}))[L] + 14 * (q[2] + 1), q) for q in poles)
+                if best is not None and hangs[0] > best[0]:
+                    continue
+                for yaw in (35, 60, 85, 110):
+                    for tip in (-25, 0, 25):
+                        for place in ((l, d, u) for l in (-.08, .0) for d in (.27, .35) for u in (1.12, 1.20)):
+                            at = offered(yaw, tip, place)
+                            for q in poles:
+                                s = strains(rig.Hold(at, P(-.9, -.7, -.4), {}), rig.Hold(at @ g.holds @ on, P(*q), {}))
+                                worst = max(s[L], s[R], hangs[0]) + .15 * (s[L] + s[R]) + 14 * (q[2] + hangs[1][2] + 2)
+                                if best is None or worst < best[0]:
+                                    best = (worst, skew, across, yaw, tip, place, q, hangs[1], s, hangs[0])
+        KEPT["best"] = best
+        print("SAY cap passed", best, flush=True)
+    _, skew, across, yaw, tip, place, q_take, q_hang = KEPT["best"][:8]
+    hand_on_cap = left_on(skew, across)
+    h.holds = hand_on_cap.inverted()
+    tree = cap_points()
+
+    def side_of(x, y, p):
+        return tree.find(hand_on_cap @ Vector((x, y, -p)))[2]
+    h.loosely(Index=(4, 12, 10), Middle=(6, 15, 12), Ring=(10, 18, 12), Little=(14, 22, 12))
+    h.thumb((.058, h.long * .95, h.thick - .004), side_of)
+    offer = rig.Hold(offered(yaw, tip, place), P(-.9, -.7, -.4), arm.fingers)
     cap = offer.at @ g.holds
     half = cap.to_quaternion().slerp(hung.to_quaternion(), .5).to_matrix().to_4x4()
-    most = cap.to_quaternion().slerp(hung.to_quaternion(), .88).to_matrix().to_4x4()
-    ready, lifted = Matrix.Translation(P(-.02, .42, 1.27)) @ half, Matrix.Translation(P(.0, .42, 1.43)) @ most
-
-    # Across the peak a little askew, the thumb on its top: of all the ways there are, the one that suits
-    # her wrist both as she takes it and as she hangs it.
-    fingers = Matrix.Rotation(math.radians(40), 3, top) @ across
-    x_ = fingers.cross(-top).normalized()
-    turned = Matrix((x_, fingers, x_.cross(fingers))).transposed()
-    hand_on_cap = Matrix.Translation(peak - turned @ spot) @ turned.to_4x4()
-    h.holds = hand_on_cap.inverted()
+    most = cap.to_quaternion().slerp(hung.to_quaternion(), .9).to_matrix().to_4x4()
+    ready, lifted = Matrix.Translation(P(.0, .38, 1.25)) @ half, Matrix.Translation(P(.0, .40, 1.42)) @ most
+    mean = tuple((m + n) / 2 for m, n in zip(q_take, q_hang))
 
     def left(where, pole):
         return rig.Hold(where @ hand_on_cap, P(*pole), h.fingers())
     a.took, a.hangs = .84, 1.82
     a.hand(R, 0, arm).hand(R, .08, arm).hand(R, a.took - .1, offer)
     a.hand(L, 0, a.start(L)).hand(L, .04, a.start(L))
-    a.hand(L, .58, left(Matrix.Translation(P(.10, -.01, -.06)) @ cap, (.8, -.5, -.8))).hand(L, a.took, left(cap, (.7, -.4, -1)))
-    a.hand(L, 1.20, left(ready, (.8, -.3, -1))).hand(L, 1.58, left(lifted, (.9, -.2, -.9))).hand(L, a.hangs, left(hung, (.9, -.1, -.9)))
-    off = left(Matrix.Translation(P(.07, -.05, -.06)) @ hung, (.9, -.2, -.9))
+    a.hand(L, .58, left(Matrix.Translation(P(.07, .0, .05)) @ cap, q_take)).hand(L, a.took, left(cap, q_take))
+    a.hand(L, 1.20, left(ready, mean)).hand(L, 1.58, left(lifted, q_hang)).hand(L, a.hangs, left(hung, q_hang))
+    off = left(Matrix.Translation(P(.03, -.07, -.05)) @ hung, q_hang)
     off.fingers = grip(b, L, "draped").fingers()
-    a.hand(L, a.hangs + .1, left(hung, (.9, -.1, -.9))).hand(L, a.hangs + .38, off).hand(L, 2.85, a.start(L))
+    a.hand(L, a.hangs + .1, left(hung, q_hang)).hand(L, a.hangs + .38, off).hand(L, 2.85, a.start(L))
     a.hand(R, a.took + .05, offer).hand(R, a.took + .50, a.wrist(R, (-.30, .10, .95), (.15, .45, -.85), (.9, -.2, .1), (-.7, -1, 0), grip(b, R, "draped"))).hand(R, 1.75, a.start(R))
     a.head(.1).head(.55, nod=17, yaw=-6).head(.95, nod=8, yaw=-8).head(1.35, nod=0, yaw=0).head(1.75, nod=-3, yaw=0).head(2.2, nod=-3).head(2.9, nod=0)
     a.back(.1).back(.65, turn=-2, bend=5).back(1.2, turn=-2, bend=2).back(1.75, turn=-4, bend=2).back(2.2, turn=-3, bend=1).back(3.0, turn=0, bend=0)
     a.body(.6).body(1.75, ahead=.03, pitch=2).body(2.2, ahead=.025, pitch=2).body(3.0, ahead=0, pitch=0)
     a.hung = hung
-    a.holds(CAP, R, g, until=a.took).holds(CAP, L, h, since=a.took + .001, until=a.hangs)
+    a.holds(CAP, R, g, until=a.took, size=SIZE).holds(CAP, L, h, since=a.took + .001, until=a.hangs, size=SIZE)
     a.stage.append((CAP, hung)) if name == "peg" else None
-    a.stage.append(("box", (.6, .04, .1), (0, PEG[1] + .13, 1.45), (.6, .5, .4, 1)))
+    a.stage.append(("box", (.6, .04, .1), (0, PEG[1] + .18, 1.45), (.6, .5, .4, 1)))
     return a
 
 

@@ -236,7 +236,35 @@ def writing():
     return obs
 
 
-PARTS = {f.__name__: f for f in (writing, spyglass, quill, letter, spoon, flag, rag, mug, stew, lap_net, crate)}
+def log_book():
+    """The watch's log, handed over at every relief: navy cloth, a gold lighthouse under an arch, and a red
+    marker. Nought is its middle, its head up Y and its cover to +Z; the hands hold it by either end."""
+    wide, tall, thick = .130, .200, .024
+    obs = [kit.block("Cover", (wide, .0035, tall), M["Cloth"], (0, k * (thick / 2 - .0018), 0), .0016, .0008, 2, 3 + k) for k in (-1, 1)]
+    obs.append(kit.block("Spine", (.006, thick, tall), M["Cloth"], (-wide / 2 + .001, 0, 0), .0025, .0005, 2, 7))
+    for ob in obs:
+        tint(ob, "27416b", .10)
+    obs.append(kit.block("Pages", (wide - .009, thick - .006, tall - .010), M["Cloth"], (.001, 0, 0), .0012, .0005, 1, 9))
+    tint(obs[-1], "efe2c2", .10)
+    gold, face = "e0ae3c", thick / 2 + .0006
+    arch = [(-.030, -.034, face), *[(.030 * math.cos(math.pi - math.pi * i / 10), .012 + .030 * math.sin(math.pi * i / 10), face) for i in range(11)], (.030, -.034, face)]
+    obs.append(cord([*arch, (-.030, -.034, face)], .0017, "Brass", gold, 6, 0))
+
+    def flat(points):
+        ob = kit.thing("Gold", [g(x, y, z) for z in (face - .001, face + .0012) for x, y in points],
+                       [tuple(range(len(points)))[::-1], tuple(range(len(points), 2 * len(points)))]
+                       + [(i, (i + 1) % len(points), (i + 1) % len(points) + len(points), i + len(points)) for i in range(len(points))], M["Brass"])
+        return tint(ob, gold, .05)
+    obs += [flat([(-.0125, -.031), (.0125, -.031), (.0075, .008), (-.0075, .008)]), flat([(-.0105, .0095), (.0105, .0095), (.0105, .0125), (-.0105, .0125)]),
+            flat([(-.006, .014), (.006, .014), (.006, .022), (-.006, .022)]), flat([(-.0085, .0235), (.0085, .0235), (0, .032)])]
+    for x in (-1, 1):
+        for y in (-1, 1):
+            obs.append(flat([(x * .064, y * .099), (x * .046, y * .099), (x * .064, y * .081)][::x * y]))
+    obs.append(leaf_of([[(u, -.095 - .032 * v, .002 + .004 * v * v) for u in (.016, .024)] for v in (0, .4, .7, 1)], "Cloth", "b23a2c", .001))
+    return obs
+
+
+PARTS = {f.__name__: f for f in (log_book, writing, spyglass, quill, letter, spoon, flag, rag, mug, stew, lap_net, crate)}
 
 
 def main():

@@ -19,11 +19,13 @@ const TAKES: Vector2 = Vector2(1.25, 2.14)
 const HANGS: Vector2 = Vector2(0.84, 1.82)
 ## Missed at its peg (somebody kept them talking), it's under their arm once they're this far off.
 const OUT_OF_SIGHT: float = 4.0
+## How much bigger it's worn than it was modelled, in the hand and on the peg alike.
+const SIZE: float = 1.12
 ## Where it is in each hand, as its clips have it, in metres.
-const IN_RIGHT: Transform3D = Transform3D(Vector3(0.954, 0.133, 0.268), Vector3(0.296, -0.297, -0.908),
-		Vector3(-0.041, 0.946, -0.322), Vector3(0.045, 0.013, 0.185))
-const IN_LEFT: Transform3D = Transform3D(Vector3(0.561, 0.827, 0.04), Vector3(-0.601, 0.374, 0.706),
-		Vector3(0.569, -0.42, 0.707), Vector3(-0.114, 0.142, -0.064))
+const IN_RIGHT: Transform3D = Transform3D(Vector3(-0.746, 0.658, 0.103), Vector3(0.3, 0.194, 0.934),
+		Vector3(0.595, 0.727, -0.343), Vector3(-0.051, 0.049, 0.059))
+const IN_LEFT: Transform3D = Transform3D(Vector3(0.006, -0.053, 0.999), Vector3(-0.995, -0.102, 0.001),
+		Vector3(0.102, -0.993, -0.053), Vector3(0.062, 0.073, 0.153))
 
 enum At { PEG, LEFT, RIGHT }
 
@@ -55,6 +57,8 @@ func _ready() -> void:
 func setup(village: VillageDay, peg: Node3D) -> void:
 	_village = village
 	_peg = peg
+	if _peg != null:
+		_peg.scale = Vector3.ONE * SIZE
 	if _character == null or _animator == null:
 		return
 	_talks = _animator.talk_animations
@@ -153,5 +157,5 @@ func _make(hand: At, bone: StringName, seat: Transform3D) -> void:
 	var cap: Node3D = (load(MODEL) as PackedScene).instantiate() as Node3D
 	holder.add_child(cap)
 	var size: float = bones.global_basis.get_scale().x
-	cap.transform = Transform3D(seat.basis.scaled(Vector3.ONE / size), seat.origin / size)
+	cap.transform = Transform3D(seat.basis.scaled(Vector3.ONE * SIZE / size), seat.origin / size)
 	_hands[hand] = cap

@@ -9,7 +9,7 @@ extends Node3D
 const WHO: Array[String] = ["bram", "sarr", "wilf"]
 const LATER: float = 1.0e6
 ## Taken from a pocket or the belt, so never seen lying anywhere.
-const FROM_A_POCKET: PackedStringArray = ["spyglass", "rag", "flag", "compass", "ladle", "watch_cap"]
+const FROM_A_POCKET: PackedStringArray = ["spyglass", "rag", "flag", "compass", "ladle", "watch_cap", "log_book"]
 const OUT: String = "res://data/characters/props/watch_%s.tres"
 const SLEEPERS: String = "res://tools/props/watch_sleepers.json"
 const HELD: String = "res://assets/placeholder/watch_props/"

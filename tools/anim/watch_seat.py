@@ -173,7 +173,9 @@ def Sitting_Drink(b):
     def mug(mid, tip):
         # Its upright tipped back towards the face, its middle at [mid].
         t = math.radians(tip)
-        return a.grasp(R, mark(mid, (0, -math.sin(t), math.cos(t)), (.55, .5, 0)), (-.65, -.6, -.85), right)
+        # As it tips, the hand comes round it and the elbow under it, which spares the wrist.
+        up = tip / 46
+        return a.grasp(R, mark(mid, (0, -math.sin(t), math.cos(t)), (.55 + .45 * up, .5 - .5 * up, 0)), (-.65 + .55 * up, -.6 + .3 * up, -.85 - .15 * up), right)
 
     def drinking(t, tip):
         q = math.radians(tip)
@@ -181,7 +183,7 @@ def Sitting_Drink(b):
         up, near = Vector((0, -math.sin(q), math.cos(q))), Vector((0, -math.cos(q), -math.sin(q)))
         return mug(lips - up * .048 - near * .043, tip)
     rest = mug((-.085, EDGE + pick(.072, .115, .125), TABLE + .052), 0)
-    a.hand(R, 0, rest).hand(R, sip - 1.1, rest).hand(R, sip - .55, mug((-.06, EDGE + .10, TABLE + .19), 4)).hand(R, sip, drinking(sip, 20)).hand(R, sip + .9, drinking(sip + .9, pick(46, 38, 44)))
+    a.hand(R, 0, rest).hand(R, sip - 1.1, rest).hand(R, sip - .55, mug((-.06, EDGE + .10, TABLE + .19), 4)).hand(R, sip, drinking(sip, 20)).hand(R, sip + .9, drinking(sip + .9, pick(38, 34, 36)))
     a.hand(R, sip + 1.35, drinking(sip + 1.35, 24)).hand(R, sip + 2.0, mug((-.06, EDGE + .09, TABLE + .17), 4)).hand(R, sip + 2.9, rest)
     if is_("wilf"):
         # Both hands round it, for the warmth.
@@ -209,7 +211,7 @@ def Write(b):
         way = Vector(way).normalized()
         return a.grasp(R, mark(Vector(at) + way * .042, way, (0, 1, 0)), (-.8, -.55, -.5), pen)
     lines = [(0, pick(3.4, 3.0, 2.7), .118), (pick(3.8, 3.4, 3.0), pick(6.8, 6.2, 5.4), .100)]
-    left, right = .095, -.055
+    left, right = .110, -.085
     for i, (t0, t1, ahead) in enumerate(lines):
         for k in range(4):
             # A word, and a lift to the next.
@@ -230,7 +232,7 @@ def Write(b):
             k = (now - t0) / (t1 - t0) * 4
             if 0 < k < 4 and k % 1 < .78:
                 on = math.sin(math.pi * (k % 1) / .78) ** .5
-                return (.0012 * on * math.sin(now * 23), .0034 * on * math.sin(now * 29 + math.sin(now * 7)), 0)
+                return (.0018 * on * math.sin(now * 23), .0060 * on * math.sin(now * 29 + math.sin(now * 7)), 0)
         return (0, 0, 0)
     a.suit(R, pen)
     a.extra[R] = strokes
@@ -256,7 +258,7 @@ def Read_Letter(b):
     a.body(0, **seated(b)[0]).back(0, bend=7).head(0, nod=19, yaw=4)
     # Down the lines, then up from the page, with the letter let sink, and back to one of them.
     for k in range(3):
-        a.head(.9 + k * 1.3, nod=20 + k * 1.2, yaw=-4).head(1.25 + k * 1.3, nod=20.6 + k * 1.2, yaw=4)
+        a.head(.9 + k * 1.3, nod=20 + k * 1.8, yaw=-8).head(1.25 + k * 1.3, nod=20.8 + k * 1.8, yaw=7)
     a.head(4.9, nod=23, yaw=-3).head(5.7, nod=2, yaw=-9).head(7.3, nod=1, yaw=-10).head(8.3, nod=20, yaw=3).head(n, nod=19, yaw=4)
     a.back(4.9, bend=8).back(5.9, bend=3).back(7.3, bend=3).back(8.5, bend=7)
 
