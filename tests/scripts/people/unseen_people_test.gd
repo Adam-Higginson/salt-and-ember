@@ -2,7 +2,7 @@ extends GameTestSuite
 ## People out of sight rest their bodies and nothing else (#1215), and are up again by the
 ## time they can be seen.
 
-const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.tscn")
+const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander_cast.tscn")
 const FAR: float = UnseenPeople.NEAR + 20.0
 const STEP: float = 0.1
 
@@ -74,6 +74,56 @@ func test_a_resting_body_stirs_to_keep_up() -> void:
 			still += 1
 	assert_int(stirred).is_greater(0)
 	assert_int(still).is_greater(stirred)
+
+
+func test_somebody_resting_dries_as_fast_as_anybody() -> void:
+	var soaking: Soaking = (_person.get_node(^"Animator") as CrewAnimator).character.soaking
+	_pass(UnseenPeople.SETTLED + 0.2)
+	soaking.soaked = 1.0
+	for i: int in ceili(24.0 / STEP):
+		_rests._process(STEP)
+		# Up, it goes on by itself, as the engine would have it.
+		if soaking.can_process():
+			soaking._process(STEP)
+	_person.directed = true
+	_rests._process(STEP)
+	assert_float(soaking.soaked).is_equal_approx(1.0 - 24.0 / soaking.dry_seconds, 0.01)
+
+
+func test_somebody_near_enough_for_their_prints_to_be_found_walks_in_full() -> void:
+	_person.position.z = Treads.NEAR - 8.0
+	_pass(UnseenPeople.SETTLED + 0.2)
+	assert_bool(_rests.is_resting(_person)).is_true()
+	_person.position.x += 0.1
+	_rests._process(STEP)
+	assert_bool(_rests.is_resting(_person)).is_false()
+
+
+func test_going_into_a_house_and_out_again_leaves_nobody_frozen() -> void:
+	var room: Node3D = auto_free(Node3D.new())
+	room.position = Vector3(0.0, 0.0, -100.0)
+	add_child(room)
+	var house: IndoorRest = auto_free(IndoorRest.new())
+	house.room = room
+	add_child(house)
+	house.set_process(false)
+	var both: Callable = func(seconds: float) -> void:
+		for i: int in ceili(seconds / STEP):
+			_rests._process(STEP)
+			house._process(STEP)
+	# In, whether they were resting yet or not.
+	for before: float in [0.3, UnseenPeople.SETTLED + 0.2]:
+		both.call(before)
+		_camera.position.z = -100.0
+		both.call(2.0)
+		assert_bool(_rests.is_resting(_person)).is_false()
+		assert_bool(_body_moves()).is_false()
+		_camera.position.z = 0.0
+		both.call(UnseenPeople.SETTLED + 1.0)
+		_camera.rotation.y = PI
+		both.call(STEP)
+		assert_bool(_body_moves()).is_true()
+		_camera.rotation.y = 0.0
 
 
 func test_their_walk_goes_on_while_the_body_rests() -> void:

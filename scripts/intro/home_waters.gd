@@ -248,7 +248,30 @@ func _add_horizon() -> void:
 	_horizon_banks = horizon_banks()
 	_horizon = _horizon_banks.material_override as ShaderMaterial
 	add_child(_horizon_banks)
+	# As it's drawn, not in _process: the first voyage turns that off here.
+	RenderingServer.frame_pre_draw.connect(_settle_horizon)
 	set_horizon(_horizon_asked.x, _horizon_asked.y, _horizon_asked.z)
+
+
+# Has the far sea drawn just after the fog banks, whichever way the player looks. It's the far
+# sea that fades away into them: drawn first, it ends in a hard line.
+func _settle_horizon() -> void:
+	if not is_inside_tree():
+		return
+	var far_sea: GeometryInstance3D = sea.get_node_or_null(^"Skirt") as GeometryInstance3D \
+			if sea != null else null
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if far_sea == null or camera == null or _horizon_banks == null:
+		return
+	far_sea.sorting_offset = sort_after(-camera.global_basis.z, far_sea.global_position,
+			_horizon_banks.global_position)
+
+
+## The [member VisualInstance3D.sorting_offset] that has something see-through centred on
+## [param this] drawn just after something centred on [param that], looking along [param way].
+## Only just, as whatever is drawn before it and stands in front of it (smoke) is painted over.
+static func sort_after(way: Vector3, this: Vector3, that: Vector3) -> float:
+	return way.dot(this - that) + 1.0
 
 
 ## The fog banks along the horizon, all the way round.
@@ -282,9 +305,6 @@ func _ready() -> void:
 			sea.ignore_occlusion_culling = true
 			for part: Node in sea.find_children("*", "GeometryInstance3D", true, false):
 				(part as GeometryInstance3D).ignore_occlusion_culling = true
-				# The fog banks fade over the far water. Both are centred on one spot, so which was
-				# drawn last was anybody's guess, and the horizon came and went with a hard edge.
-				(part as GeometryInstance3D).sorting_offset = -1000.0
 	add_child(UnseenPeople.new())
 	_staff_store()
 	BuildWatch.breathe()

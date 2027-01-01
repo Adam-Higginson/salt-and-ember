@@ -22,6 +22,8 @@ extends Node
 ## It also stops things that swing or sparkle in the room from casting shadows,
 ## since each one would make every lamp near it redraw its shadow every frame.
 
+const GROUP: StringName = &"indoor_rest"
+
 ## The fewest things to look at each frame, so checking stays cheap; with more of them,
 ## enough that each is looked at again within [constant FRAMES_PER_ROUND].
 const LOOKS_PER_FRAME: int = 4
@@ -57,6 +59,7 @@ var _drawn: Dictionary[int, Array] = {}
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# After the windows, so they know whether they're being looked through.
 	process_priority = 1001
 	if room != null:
@@ -99,6 +102,14 @@ func _process(delta: float) -> void:
 			_rest(unit)
 		else:
 			_wake(unit)
+
+
+## Whether the camera is in any house with one of these, which sees to people while it is.
+static func is_anyone_indoors(tree: SceneTree) -> bool:
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		if (node as IndoorRest).indoors():
+			return true
+	return false
 
 
 ## Whether the camera is in the house.

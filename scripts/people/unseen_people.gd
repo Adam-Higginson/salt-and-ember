@@ -9,7 +9,8 @@ extends Node
 ## and then to keep up with what they're doing, and catches up as they come into sight.
 ##
 ## Somebody near, talking, startled, in a cutscene, leading the way, or picking something up or
-## putting it down never rests.
+## putting it down never rests, nor does somebody walking near enough to leave prints you could
+## come upon ([Treads]). In a house, [IndoorRest] sees to people instead.
 
 ## Nobody this near the player or a camera rests, in metres: their shadow may be in sight, or the
 ## camera swing round to them.
@@ -44,6 +45,7 @@ class Body extends RefCounted:
 	var resting: bool = false
 	var missed: float = 0.0
 	var mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
+	var was_at: Vector3 = Vector3.INF
 
 
 var _people: Dictionary[int, Body] = {}
@@ -65,6 +67,13 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_meet()
+	# One keeper at a time, or each would take the other's stopping for how the body was.
+	if IndoorRest.is_anyone_indoors(get_tree()):
+		for body: Body in _people.values():
+			body.unseen_for = 0.0
+			if is_instance_valid(body.who):
+				_wake(body)
+		return
 	var cameras: Array[Camera3D] = SmallShadows.cameras_of(self)
 	var cut: bool = _has_cut(cameras)
 	var frustums: Array[Array] = []
@@ -85,7 +94,8 @@ func _process(delta: float) -> void:
 		if cut or (_turn + id) % ROUND == 0:
 			body.hidden = _is_hidden(body, land)
 		var unseen: bool = not cameras.is_empty() and not _is_near(body, player) \
-				and (body.hidden or not _is_in_view(body, frustums)) and not _is_busy(body)
+				and (body.hidden or not _is_in_view(body, frustums)) and not _is_busy(body) \
+				and not _is_leaving_prints(body, delta)
 		if not unseen:
 			body.unseen_for = 0.0
 			_wake(body)
@@ -162,6 +172,18 @@ func _is_near(body: Body, player: Node3D) -> bool:
 	return false
 
 
+func _is_leaving_prints(body: Body, delta: float) -> bool:
+	var at: Vector3 = body.who.global_position
+	var walking: bool = body.was_at.is_finite() \
+			and at.distance_to(body.was_at) > Treads.SLOWEST * delta
+	body.was_at = at
+	if walking:
+		for eye: Vector3 in _eyes:
+			if eye.distance_to(at) < Treads.NEAR:
+				return true
+	return false
+
+
 func _is_in_view(body: Body, frustums: Array[Array]) -> bool:
 	var middle: Vector3 = body.who.global_position + Vector3.UP
 	for frustum: Array in frustums:
@@ -188,13 +210,16 @@ func _is_busy(body: Body) -> bool:
 
 func _rest(body: Body, delta: float) -> void:
 	if not body.resting:
+		# Stopped by somebody else: theirs to set going again.
+		if body.model.process_mode == Node.PROCESS_MODE_DISABLED:
+			return
 		body.resting = true
-		body.missed = 0.0
+		body.missed = delta
 		body.mode = body.model.process_mode
 		body.model.process_mode = Node.PROCESS_MODE_DISABLED
 		return
-	body.missed += delta
 	if body.missed < STIRS:
+		body.missed += delta
 		body.model.process_mode = Node.PROCESS_MODE_DISABLED
 		return
 	# Up for one frame, to take in whatever they've started doing since.
@@ -212,5 +237,5 @@ func _wake(body: Body) -> void:
 func _catch_up(body: Body) -> void:
 	body.model.process_mode = body.mode
 	if body.animator != null and is_instance_valid(body.animator.character):
-		body.animator.character.catch_up(body.missed)
+		body.animator.character.make_up(body.missed)
 	body.missed = 0.0
