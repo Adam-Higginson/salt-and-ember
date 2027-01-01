@@ -22,10 +22,10 @@ const OUT_OF_SIGHT: float = 4.0
 ## How much bigger it's worn than it was modelled, in the hand and on the peg alike.
 const SIZE: float = 1.12
 ## Where it is in each hand, as its clips have it, in metres.
-const IN_RIGHT: Transform3D = Transform3D(Vector3(-0.746, 0.658, 0.103), Vector3(0.3, 0.194, 0.934),
-		Vector3(0.595, 0.727, -0.343), Vector3(-0.051, 0.049, 0.059))
-const IN_LEFT: Transform3D = Transform3D(Vector3(0.966, -0.202, 0.165), Vector3(-0.049, 0.481, 0.875),
-		Vector3(-0.256, -0.853, 0.455), Vector3(0.085, 0.194, -0.037))
+const IN_RIGHT: Transform3D = Transform3D(Vector3(-0.796, 0.594, 0.118), Vector3(0.274, 0.18, 0.945),
+		Vector3(0.54, 0.784, -0.306), Vector3(-0.062, 0.093, 0.008))
+const IN_LEFT: Transform3D = Transform3D(Vector3(0.907, 0.411, -0.096), Vector3(-0.182, 0.585, 0.79),
+		Vector3(0.38, -0.699, 0.605), Vector3(-0.022, 0.193, -0.08))
 
 enum At { PEG, LEFT, RIGHT }
 

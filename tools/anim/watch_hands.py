@@ -142,16 +142,59 @@ def _grip(b, s, name):
         g.thumb((0, near + .012, p + thick + .002), board, (0, .1, -1))
         return g.place(x, y, p + thick / 2, (0, 1 if name == "book" else -1, 0), (0, 0, 1))
     if name == "hem":
-        # The edge of a jacket, in the crook of the fingers; the thumb flat on the front of it.
-        g = fist(b, s, .007, oblique=4, thumb=None, gap=.001)
-        g.thumb((.036, g.long * 1.12, g.thick + .010))
-        return g
+        return hem(g)
     if name == "curled":
         # Warming stiff fingers: half shut.
         return g.loosely(Index=(30, 44, 24), Middle=(34, 48, 26), Ring=(36, 50, 27), Little=(38, 50, 26))
     if name == "knob":
         return fist(b, s, .030, oblique=6)
     raise KeyError(name)
+
+
+HEM = dict(tilt=32, edge=.022, front=.016)
+
+
+def hem(g):
+    """The edge of a jacket, between the fingers and the thumb: the fingers under it and up behind, the thumb on its
+    front. The hand leans, its wrist standing off the cloth, because of a pocket that is 12 mm proud of it from
+    47 mm up. Its mark is on the front of the cloth, at the edge, and is said down the cloth and into it."""
+    b, lean, thick = g.body, math.radians(HEM["tilt"]), .013
+    edge, front_ = g.long + HEM["edge"], HEM["front"]
+    down, into = Vector((0, math.cos(lean), -math.sin(lean))), Vector((0, math.sin(lean), math.cos(lean)))
+
+    def on(x, y, p):
+        """That place as the cloth has it: (how far up from the edge, how far in from its front)."""
+        v = Vector((0, y - edge, p - front_))
+        return -v.dot(down), v.dot(into)
+
+    def cloth(x, y, p):
+        up, deep = on(x, y, p)
+
+        def slab(above, front__):
+            dy, dp = above - up, max(front__ - deep, deep - thick)
+            return math.hypot(max(dy, 0), max(dp, 0)) + min(max(dy, dp), 0)
+        return min(slab(0, 0), slab(.047, -.012))
+    worst = 0
+    for f, aside in zip(rig.FINGERS, (1, 0, 0, -2)):
+        names = g.names(f)
+
+        def cost(v, f=f, aside=aside, names=names):
+            line, total = g.chain(f, g.bends(f, v, aside)), 0
+            for (at, end, _), n in zip(line, names):
+                for u in (.25, .5, .75, 1):
+                    total += (max(0, b.flesh[n] * .92 - cloth(*g.local(at.lerp(end, u)))) * 1000) ** 2 * 3
+            # Its end up behind the cloth, the pad of it on the back.
+            up, deep = on(*g.local(line[2][1]))
+            total += ((up - .012) * 1000) ** 2 * .3 + ((deep - thick - b.flesh[names[2]]) * 1000) ** 2
+            total += sum(max(0, lo - x, x - hi) ** 2 for x, lo, hi in zip(v, (-5, 20, 5), (75, 105, 72)))
+            return total + .01 * (v[2] - v[1] * .6) ** 2
+        now, v = min(g.descend(cost, s, 12.0, .5) for s in ((14, 90, 55), (40, 60, 40), (25, 100, 60)))
+        g.turns[f], g.said[f] = g.bends(f, v, aside), [round(x) for x in v] + [round(now)]
+        worst += now
+    spot = Vector((.052, edge, front_)) - down * .030
+    g.thumb(tuple(spot), cloth, tuple(into))
+    g.told["fingers"] = round(worst)
+    return g.place(.030, edge, front_, tuple(down), tuple(into))
 
 
 def closed_on(b, s, hold, far, start=(8, 12, 6), most=(50, 60, 40), thumb=None, gap=0.0):

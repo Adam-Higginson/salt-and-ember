@@ -618,24 +618,27 @@ def Receive(b):
 @clip("wilf")
 def Tug_Jacket(b):
     a = Act(b, "Tug_Jacket", 1.9)
-    # The hem is .815 up and stands out from his trousers by a hand's thickness: the fingers go round under it and
-    # up behind, the thumb lies on its front.
+    # Measured on him: the hem's edge is .822 up, and 14 cm out from his middle its front is 104 mm ahead, facing out
+    # and ahead, 13 mm thick, with 33 mm between it and his trousers for his fingers.
     for s, late in ((L, .03), (R, 0)):
         k = 1 if s == L else -1
         g = grip(b, s, "hem")
 
-        def hem(down, tight=True):
-            at = (k * .122, .122 + .010 * (not tight), .826 - down)
-            hold = a.grasp(s, mark(at, (-k, .30, .10), (-.30 * k, -1, .05)), side(s, 1, -.9, .1), g)
-            return hold if tight else hold.but(fingers=grip(b, s, "draped").fingers())
-        loose = a.wrist(s, (k * .205, .10, .965), (-.25 * k, .25, -1), (-.9 * k, -.7, 0), side(s, 1, -.9, .1), grip(b, s, "draped"))
-        a.hand(s, 0, a.start(s)).hand(s, .05 + late, a.start(s)).hand(s, .30 + late, loose).hand(s, .44 + late, hem(.002, False)).hand(s, .61 + late, hem(0))
-        # Down to its edge, a little given back, and down again.
-        a.hand(s, .78 + late, hem(.014)).hand(s, .93 + late, hem(.004)).hand(s, 1.08 + late, hem(.018)).hand(s, 1.24 + late, hem(.018))
-        a.hand(s, 1.43 + late, hem(.024, False)).hand(s, 1.84 + late, a.start(s))
+        def hem(down, off=0.0, open_=False):
+            at = (k * (.140 + .6 * off), .104 + .8 * off, .822 - down)
+            # Open, the hand is upright in front of the cloth, or its fingers would go through it.
+            c, n = (.72, .69) if open_ else (1, 0)
+            along, out = (-k * .22 * c + k * .6 * n, .05 * c + .8 * n, -c), (-.6 * k * c - k * .22 * n, -.8 * c, -n)
+            hold = a.grasp(s, mark(at, along, out), side(s, 1, -.9, .1), g)
+            return hold.but(fingers=grip(b, s, "draped").fingers()) if open_ else hold
+        # Open and ahead of it, closed on it, a sharp pull down, held, a little given back, and again.
+        a.hand(s, 0, a.start(s)).hand(s, .05 + late, a.start(s)).hand(s, .36 + late, hem(.020, .032, True)).hand(s, .52 + late, hem(.002, .003)).hand(s, .64 + late, hem(.002, .003))
+        a.hand(s, .76 + late, hem(.034, .003)).hand(s, .84 + late, hem(.034, .003)).hand(s, .98 + late, hem(.006, .003)).hand(s, 1.06 + late, hem(.006, .003)).hand(s, 1.18 + late, hem(.036, .003)).hand(s, 1.27 + late, hem(.036, .003))
+        a.hand(s, 1.45 + late, hem(.040, .030, True)).hand(s, 1.84 + late, a.start(s))
     a.head(.05).head(.35, nod=15).head(.55, nod=13).head(.95, nod=-7).head(1.2, nod=-7, yaw=0).head(1.35, yaw=7).head(1.55, yaw=0, nod=-3).head(1.9, nod=0)
-    a.back(.1).back(.42, bend=7).back(.78, bend=4, shrug=-4).back(.93, bend=5, shrug=-1).back(1.08, bend=2, shrug=-5).back(1.26, bend=2, shrug=-4).back(1.55, bend=-3, shrug=0).back(1.9, bend=0)
-    a.body(.1).body(.5, up=-.008).body(1.05, up=.002).body(1.6, up=0)
+    # His shoulders go down with each pull, since the cloth can't.
+    a.back(.1).back(.42, bend=7).back(.64, bend=7, shrug=1).back(.77, bend=9, shrug=-8).back(.86, bend=9, shrug=-8).back(1.0, bend=7, shrug=-1).back(1.07, bend=7, shrug=-1).back(1.19, bend=9, shrug=-9).back(1.34, bend=8, shrug=-9).back(1.62, bend=-3, shrug=0).back(1.9, bend=0)
+    a.body(.1).body(.5, up=-.003).body(.64, up=-.003).body(.76, up=-.015).body(.86, up=-.015).body(1.0, up=-.004).body(1.07, up=-.004).body(1.19, up=-.017).body(1.30, up=-.017).body(1.65, up=0)
     return a
 
 
