@@ -9,8 +9,12 @@ const ART: String = "res://assets/placeholder/bay_life/%s.glb"
 const ROUND: Array[StringName] = [
 	&"sit", &"nibble", &"graze", &"alert", &"run", &"hop", &"perch", &"fly", &"walk", &"idle",
 	&"rest"]
-## Beyond this many metres from the player it holds still, to save work.
+## Beyond this many metres from the player, or out of sight, it holds still, to save work.
 const ASLEEP: float = 62.0
+## The frogs' croak carries this far, so nobody nearer rests, seen or not.
+const HEARD: float = 26.0
+## How much room one takes up, in metres, for asking whether it can be seen.
+const ROOM: float = 1.0
 ## Takes the glare off them in the low sun.
 const SHADED: Color = Color(0.8, 0.76, 0.72)
 const RUNNING: float = 5.0
@@ -89,7 +93,9 @@ func speak_with(recording: String, reach: float, loud: float = 0.0) -> OptionalS
 
 ## Moves on by [param delta] seconds with the player at [param at], going [param speed].
 func step(delta: float, at: Vector3, speed: float) -> void:
-	var far: bool = at.distance_to(global_position) > ASLEEP
+	var away: float = at.distance_to(global_position)
+	var far: bool = away > ASLEEP \
+			or (away > HEARD and InSight.share(self, global_position, ROOM) <= 0.0)
 	if far != _asleep:
 		_asleep = far
 		_clips.active = not far
