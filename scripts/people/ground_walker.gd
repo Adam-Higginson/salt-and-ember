@@ -41,6 +41,9 @@ const STONE_REACH: float = 0.25
 ## enough for a flight taken at a run, slow enough not to pop.
 const STONE_RISE: float = 2.0
 const STONE_FALL: float = 1.2
+## How often somebody standing still makes sure of the ground under them, in seconds: it can be
+## reshaped, or a deck laid over it.
+const FOOTING: float = 0.25
 
 ## Whether to keep their feet on the island's ground.
 @export var follow_ground: bool = true
@@ -53,6 +56,9 @@ var _terrain: Terrain3D = null
 var _rounding: Node3D = null
 ## How far a path's stones hold them above the ground just now.
 var _lift: float = 0.0
+## Where they were last stood on the ground, for good, and how long until they look again.
+var _stood: Vector3 = Vector3.INF
+var _look_in: float = 0.0
 
 
 func _ready() -> void:
@@ -68,7 +74,9 @@ func _physics_process(delta: float) -> void:
 		_step_round()
 	_level_the_way()
 	super(delta)
-	_put_on_ground()
+	_look_in -= delta
+	if is_walking or _look_in <= 0.0 or _crewmate == null or _crewmate.global_position != _stood:
+		_put_on_ground()
 
 
 ## Sets off for [param target] (a mark), to stand on it facing the way its -Z
@@ -233,6 +241,9 @@ func _put_on_ground(at_once: bool = false) -> void:
 	_lift = wanted if at_once \
 			else move_toward(_lift, wanted, rate * get_physics_process_delta_time())
 	_crewmate.global_position.y = here.y + _lift
+	_stood = _crewmate.global_position if is_equal_approx(_lift, wanted) else Vector3.INF
+	# Not all of them in the same step.
+	_look_in = FOOTING * (0.8 + 0.004 * (get_instance_id() % 100))
 
 
 # How far above [param ground] (a place on it, in the world) a path's stones

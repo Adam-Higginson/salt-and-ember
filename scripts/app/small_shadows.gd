@@ -10,6 +10,8 @@ extends Node
 ## outside seen through a [PortalWindow]) keeps the shadows it needs too. Only the renderer is told: a node's own
 ## [member GeometryInstance3D.cast_shadow] is never touched, so whatever else sets it still has its way.
 
+## The group it's in, for whoever else needs to know what can be seen ([method cameras_of]).
+const GROUP: StringName = &"small_shadows"
 ## How high a thing is on the screen when its shadow goes, as a share of the screen's height, for
 ## each of [constant GameSettings.SHADOW_LEVELS].
 const SHARES: PackedFloat32Array = [0.013, 0.018, 0.026, 0.026]
@@ -48,6 +50,7 @@ var _reaches: PackedFloat32Array = []
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# A paused game is still drawn, and can still cut to another camera.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# After whatever moves the cameras, so a view just opened is never a frame behind.
@@ -84,6 +87,40 @@ func leaves_out(shape: GeometryInstance3D) -> bool:
 	return at >= 0 and _dropped[at] == 1
 
 
+## Every camera drawing the world that [param node] is in now, the player's first.
+static func cameras_of(node: Node) -> Array[Camera3D]:
+	var keeper: SmallShadows = node.get_tree().get_first_node_in_group(GROUP) as SmallShadows
+	if keeper != null and keeper.get_viewport() == node.get_viewport():
+		return keeper.cameras()
+	var main: Camera3D = node.get_viewport().get_camera_3d()
+	var only: Array[Camera3D] = []
+	if main != null:
+		only.append(main)
+	return only
+
+
+## Every camera drawing the world now, the player's first.
+func cameras() -> Array[Camera3D]:
+	var found: Array[Camera3D] = []
+	var main: Camera3D = get_viewport().get_camera_3d()
+	if main != null:
+		found.append(main)
+	for i: int in range(_views.size() - 1, -1, -1):
+		var view: SubViewport = instance_from_id(_views[i]) as SubViewport
+		if view == null:
+			_views.remove_at(i)
+			continue
+		# One taken once is a measurement (the terrain's, [ReefRoof]'s), never shown to the player.
+		if not view.is_inside_tree() or view.render_target_update_mode in \
+				[SubViewport.UPDATE_DISABLED, SubViewport.UPDATE_ONCE] \
+				or view.find_world_3d() != get_viewport().find_world_3d():
+			continue
+		var camera: Camera3D = view.get_camera_3d()
+		if camera != null:
+			found.append(camera)
+	return found
+
+
 ## How far off something keeps its shadow through [param camera], in metres for each metre of its
 ## size. INF if distance makes nothing smaller.
 static func reach_of(camera: Camera3D) -> float:
@@ -96,37 +133,21 @@ static func reach_of(camera: Camera3D) -> float:
 
 # Whether the world is suddenly seen from somewhere else, or through another lens.
 func _find_eyes() -> bool:
-	var cameras: PackedInt64Array = []
+	var ids: PackedInt64Array = []
 	var eyes: PackedVector3Array = []
 	var reaches: PackedFloat32Array = []
 	var main: Camera3D = get_viewport().get_camera_3d()
-	if main != null:
-		cameras.append(main.get_instance_id())
-		eyes.append(main.global_position)
-		reaches.append(reach_of(main))
-	for i: int in range(_views.size() - 1, -1, -1):
-		var view: SubViewport = instance_from_id(_views[i]) as SubViewport
-		if view == null:
-			_views.remove_at(i)
-			continue
-		# One taken once is a measurement (the terrain's, [ReefRoof]'s), never shown to the player.
-		if not view.is_inside_tree() or view.render_target_update_mode in \
-				[SubViewport.UPDATE_DISABLED, SubViewport.UPDATE_ONCE] \
-				or view.find_world_3d() != get_viewport().find_world_3d():
-			continue
-		var camera: Camera3D = view.get_camera_3d()
-		if camera == null:
-			continue
-		cameras.append(camera.get_instance_id())
+	for camera: Camera3D in cameras():
+		ids.append(camera.get_instance_id())
 		eyes.append(camera.global_position)
 		# An off-centre view is a piece cut from the main one ([PortalWindow]), at its scale.
-		reaches.append(reaches[0] if main != null
+		reaches.append(reaches[0] if main != null and camera != main
 				and camera.projection == Camera3D.PROJECTION_FRUSTUM else reach_of(camera))
-	var cut: bool = cameras != _cameras or _reaches.size() != eyes.size()
+	var cut: bool = ids != _cameras or _reaches.size() != eyes.size()
 	for i: int in eyes.size():
 		cut = cut or eyes[i].distance_to(_eyes[i]) > LEAP \
 				or not (reaches[i] == _reaches[i] or absf(reaches[i] - _reaches[i]) < _reaches[i] * 0.1)
-	_cameras = cameras
+	_cameras = ids
 	_eyes = eyes
 	# Kept until it has really changed, or a slow zoom would never add up to one.
 	if cut:

@@ -13,6 +13,8 @@ extends Resource
 
 const SHADER: Shader = preload("res://shaders/stylised_character.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://shaders/outline.gdshader")
+## Where a material keeps the name of the model's own that it was made from.
+const SURFACE: StringName = &"surface_name"
 
 @export_group("Colour")
 ## Multiplies every character's own colours.
@@ -73,6 +75,15 @@ const OUTLINE_SHADER: Shader = preload("res://shaders/outline.gdshader")
 @export_range(1.0, 8.0) var brush_stretch: float = 4.0:
 	set(value):
 		brush_stretch = value
+		emit_changed()
+
+@export_group("Skin")
+## The materials, by the names the model gives them, whose skin is lit gently: by the
+## face's real shape, with a wide soft edge between light and shade (#1185). Empty lights
+## skin like everything else.
+@export var gentle_skin: Array[StringName] = []:
+	set(value):
+		gentle_skin = value
 		emit_changed()
 
 @export_group("Highlight")
@@ -136,6 +147,7 @@ func make_material(source: BaseMaterial3D) -> ShaderMaterial:
 	material.shader = SHADER
 	if source != null:
 		material.set_shader_parameter(&"albedo_color", source.albedo_color)
+		material.set_meta(SURFACE, StringName(source.resource_name))
 		if source.albedo_texture != null:
 			material.set_shader_parameter(&"albedo_texture", source.albedo_texture)
 	if source != null and source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
@@ -164,6 +176,7 @@ func apply(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"rim_strength", rim_strength)
 	material.set_shader_parameter(&"rim_width", rim_width)
 	material.set_shader_parameter(&"rim_color", rim_color)
+	material.set_shader_parameter(&"gentle_skin", material.get_meta(SURFACE, &"") in gentle_skin)
 	var holes: bool = material.get_shader_parameter(&"cutout") == true
 	material.next_pass = outline_material() if outline and not holes else null
 
