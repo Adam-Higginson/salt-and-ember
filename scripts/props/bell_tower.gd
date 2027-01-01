@@ -23,6 +23,8 @@ const GROUP: StringName = &"bell_tower"
 const STILL: float = 0.002
 ## Metres the rope is drawn up or let down for each radian the bell swings.
 const ROPE_TRAVEL: float = 0.4
+## How far a strike carries to the animals, in metres: everywhere on the island.
+const CARRIES: float = 200.0
 
 ## Emitted as each bell is struck: [param index] counts from 0 within the ring.
 signal struck(index: int)
@@ -176,4 +178,5 @@ func _sound(which: int) -> void:
 	_voices[which].volume_db = _out_db \
 			+ (Indoors.WALLS_DB if Indoors.shut_out(_voices[which]) else 0.0)
 	_voices[which].play()
+	Commotion.tolled(get_tree(), _bell(which).global_position, CARRIES)
 	sounded.emit(which)

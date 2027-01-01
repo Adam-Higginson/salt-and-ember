@@ -42,6 +42,9 @@ const BODY: NodePath = ^"Body"
 ## Takes the glare off painted ones in the low sun.
 @export var shade: Color = Color.WHITE
 
+## Whether these are its hours. Until somebody says what time it is, they are.
+var is_up: bool = true
+
 var _clips: AnimationPlayer
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _asleep: bool = false
@@ -60,6 +63,8 @@ static func arc(from: Vector3, to: Vector3, high: float, along: float) -> Vector
 
 func _ready() -> void:
 	Seeding.apply(_random, self, &"wild_animal")
+	add_to_group(Hours.GROUP)
+	add_to_group(Commotion.WILD)
 	var body: ThirdPartyModel = get_node_or_null(BODY) as ThirdPartyModel
 	set_physics_process(body != null)
 	if body == null:
@@ -86,6 +91,23 @@ func step(delta: float, at: Vector3, speed: float) -> void:
 	_think(delta, at, speed)
 	if not still:
 		_live(delta, at, speed)
+
+
+## Says it is [param hour], 0 to 24 (see [Hours]).
+func show_hour(hour: float) -> void:
+	is_up = Hours.is_between(hour, awake_from, awake_to)
+
+
+## Whether it is here to be met, so that its voice has a body to come from.
+func is_present() -> bool:
+	return is_inside_tree() and is_visible_in_tree()
+
+
+## Something sudden at [param at] that carries [param metres]: see [constant Commotion.WILD]. It
+## bolts from everything but the bell, which it hears three times a day.
+func alarmed(kind: Commotion.Kind, at: Vector3, metres: float) -> void:
+	if kind != Commotion.Kind.TOLLED and at.distance_to(global_position) <= metres:
+		startle(at)
 
 
 ## Something at [param _from] has frightened it.

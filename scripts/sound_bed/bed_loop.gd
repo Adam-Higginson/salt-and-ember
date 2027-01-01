@@ -43,6 +43,9 @@ enum Falloff { NEAR, OFFSHORE }
 ## as its node's name and the groups in [BedLayers] ("sea", "wind", ...).
 @export var layer: String = ""
 
+## Whether something alive makes it, so that it goes quiet with the place it is in ([Hush]).
+@export var living: bool = false
+
 ## Turned down from outside, 0 to 1, for the time of day (see [SoundHours]).
 var gain: float = 1.0
 ## Its level now, 0 to 1 (before the volume's maximum), for inspection.
@@ -148,6 +151,8 @@ func _apply() -> void:
 	var names: PackedStringArray = layer_names()
 	var tree: SceneTree = get_tree()
 	level *= AmbienceZone.gain_for(tree, names) * AmbienceZone.quiet_factor(tree) * gain
+	if living:
+		level *= 1.0 - Hush.at(tree, _bed.listener_position())
 	volume_db = BedMix.to_db(level, max_db)
 	var cutoff: float = AmbienceZone.cutoff_for(tree, names)
 	# A layer only gets a bus of its own once something muffles it.
