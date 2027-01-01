@@ -18,6 +18,9 @@ extends Node
 ##   --hour <minutes>       the time of day, in minutes since midnight, and the clock stopped there
 ##   --compare              only times the wildlife at rest against all of it awake, by turns in
 ##                          one run, which a busy machine can't skew as it does two runs
+##   --without <nodes>      only times what each of these costs, by taking it out and putting it back
+##                          turn about: paths from the world with commas between, such as
+##                          Wildlife,Wildlife/Owl
 ##   --steps <n>            the most physics steps a frame may take (the project's by default).
 ##                          1 stops a slow frame from making the next one slower
 ##   --deep <n>             how many levels down to look (3 by default)
@@ -29,6 +32,9 @@ const Watch = preload("res://scripts/first_voyage/lantern_watch.gd")
 const Walk = preload("res://scripts/first_voyage/lantern_walk.gd")
 const WestBay = preload("res://scripts/first_voyage/west_bay.gd")
 const FRAMES: int = 70
+## For --without: how many turns there are in all, and the frames in each half of one.
+const TURNS: int = 90
+const EACH: int = 12
 ## How many of the dearest parts are looked into at each level.
 const OPENED: int = 7
 const LISTED: int = 20
@@ -152,6 +158,11 @@ func _run() -> void:
 	var picture: String = _option("--picture", "")
 	if not picture.is_empty():
 		get_viewport().get_texture().get_image().save_png(picture)
+	var parts: String = _option("--without", "")
+	if not parts.is_empty():
+		await _time_without(parts.split(","))
+		get_tree().quit(0)
+		return
 	if OS.get_cmdline_user_args().has("--compare"):
 		await _compare()
 		get_tree().quit(0)
@@ -191,6 +202,51 @@ func _compare() -> void:
 		print("FRAMES %s %s: middle frame %.2f ms, scripts and skeletons %.2f ms" % [
 				_option("--at", "beach"), "resting" if rests else "awake",
 				frames[rests][frames[rests].size() / 2], scripts[rests][scripts[rests].size() / 2]])
+
+
+# The same view whole and with each of [param parts] gone, turn about. Each turn is set against
+# the one beside it, so what drifts over the run falls out. Half the turns came between the two
+# numbers in brackets: if they are far apart, don't believe the one before them.
+func _time_without(parts: PackedStringArray) -> void:
+	_watch_the_frame()
+	for part: String in parts:
+		var frames: PackedFloat64Array = []
+		var scripts: PackedFloat64Array = []
+		var turns: int = TURNS / parts.size()
+		for turn: int in turns:
+			var spent: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+			# Which goes first takes turns too.
+			for half: int in 2:
+				var gone: int = (turn + half) % 2
+				_take_out(part, gone == 1)
+				await _pass(3)
+				var before: int = _script_time()
+				var began: int = Time.get_ticks_usec()
+				await _pass(EACH)
+				spent[gone] = Vector2(Time.get_ticks_usec() - began, _script_time() - before) \
+						/ 1000.0 / EACH
+			_take_out(part, false)
+			frames.append(spent[0].x - spent[1].x)
+			scripts.append(spent[0].y - spent[1].y)
+		print("FRAMES %s %s costs %s of the frame, %s in scripts and skeletons" % [
+				_option("--at", "beach"), part, _middle(frames), _middle(scripts)])
+	_unwatch_the_frame()
+
+
+func _take_out(part: String, out: bool) -> void:
+	var node: Node3D = _world.get_node(part) as Node3D
+	node.visible = not out
+	node.process_mode = Node.PROCESS_MODE_DISABLED if out else Node.PROCESS_MODE_INHERIT
+
+
+func _middle(of: PackedFloat64Array) -> String:
+	of.sort()
+	return "%.2f ms (%.2f to %.2f)" % [of[of.size() / 2], of[of.size() / 4], of[of.size() * 3 / 4]]
+
+
+func _script_time() -> int:
+	return _steps.get("physics scripts", 0) + _steps.get("frame scripts", 0) \
+			+ _steps.get("put off", 0)
 
 
 func _option(called: String, otherwise: String) -> String:
