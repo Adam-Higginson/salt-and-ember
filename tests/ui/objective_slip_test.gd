@@ -146,6 +146,16 @@ func test_the_same_note_again_does_not_restart_the_slide() -> void:
 	assert_float(_slip._in).is_equal(part_way)
 
 
+func test_a_changing_bearing_does_not_restart_the_slide() -> void:
+	const Notes := preload("res://scripts/first_voyage/field_notes.gd")
+	_slip.show_note(Notes.Course.new(&"trip", &"rowing", "Trip", [QuestNote.Step.new("Pier 15 m")]))
+	_slip.step(true, ObjectiveSlip.SLIDE_SECONDS * 0.5)
+	var part_way := _slip._in
+	_slip.show_note(Notes.Course.new(&"trip", &"rowing", "Trip", [QuestNote.Step.new("Pier 14 m")]))
+	assert_float(_slip._in).is_equal(part_way)
+	assert_str(_slip.note.steps[0].words).is_equal("Pier 14 m")
+
+
 func test_the_steady_hud_does_not_slide_but_still_shows_what_was_done() -> void:
 	GameSettings.steady_hud = true
 	_slip.show_note(_note(&"one", ["Find Clem."]))

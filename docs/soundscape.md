@@ -58,7 +58,7 @@ priority = 1
 
 ## The warm shore: what each part of the island sounds like
 
-`scenes/audio/warm_shore_sound.tscn` (script `ShoreSound`) is added to the home island in First Voyage by `island.gd`. Open it in the editor to tune it. Its positions are the island's own.
+`scenes/audio/warm_shore_sound.tscn` is added to the home island in First Voyage by `island.gd`. Open it in the editor to tune it. Its positions are the island's own.
 
 | node | what it is |
 |---|---|
@@ -69,5 +69,8 @@ priority = 1
 
 - **Louder or softer:** `Max Db` on a loop, `Volume Db` on a call. How often a call comes: `Min Gap` and `Max Gap`.
 - **Where a call comes from:** the markers beside it.
-- **Night:** whatever is in `day_loops` and `day_shots` on the root fades out at dusk (`DayLife`). A new bird or insect belongs in one of them.
+- **Time of day:** the `Hours` node under a sound (`SoundHours`) is when it is heard. Click it and its curve, **Through The Day**: along is the hour (0 to 24), up is how much. For a loop that is how loud, up to 1. For a call it is how often: 2 is twice as often, 0 is never. Start and end the curve at the same height, or it jumps at midnight.
+- **The day as it is now:** a dawn chorus and busy gulls; cicadas once it warms up; blackbirds, swifts and gulls going home in the evening; crickets, small owls and quieter waves at night. Boats creak at every hour.
+- **A new bird or insect** needs an `Hours` of its own, or it sings all night. Two sounds can share a curve: right-click it and *Make Unique* to change only one.
+- `DayLife` passes on the time, so `SoundHours` works anywhere on the home island (the shrine wood's birds have it too). In a scene with no clock nothing changes.
 - The recordings are in the private art repo (`elevenlabs/warm_shore/`, with a README of where each came from). Without them it is silent.

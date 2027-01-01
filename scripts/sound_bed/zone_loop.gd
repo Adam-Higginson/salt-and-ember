@@ -20,7 +20,7 @@ extends AudioStreamPlayer
 ## Playback pitch.
 @export_range(0.25, 2.0) var pitch: float = 1.0
 
-## Turned down from outside, 0 to 1: the cicadas stop at night.
+## Turned down from outside, 0 to 1, for the time of day (see [SoundHours]).
 var gain: float = 1.0
 ## Its level now, 0 to 1, for inspection.
 var level: float = 0.0
