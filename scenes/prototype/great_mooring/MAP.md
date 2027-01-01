@@ -108,15 +108,16 @@ All can be walked past: no door waits for them (#1212). Each is met alone first.
 
 | Where | When | Who |
 |---|---|---|
-| Mill Hall's walkway | the first time round | three Bristlebacks |
+| Mill Hall's walkway | the first time round | two Bristlebacks |
 | Sluice room | until the water is right | a Wickwing |
 | Mill Hall, by the east gate | once the wheel turns | a Guttergob |
 | Wheel well, out of the culvert | until the wheel's timber is out | two Wickwings, to try the new clawshot on |
 | Wheel well, by the black stair | Clem on the plate | a Guttergob, in reach of the hook |
-| Stone vault, inside the door | until the stone is home | two Bristlebacks and a Guttergob together. They hold off while anybody hangs from a ring |
+| Stone vault, in the far corners | until the stone is home | two Bristlebacks and a Guttergob, asleep until the stone has first moved or somebody walks right up to one. They hold off while anybody hangs from a ring |
 
 None on the black stair, in the nest (past the maw is only a narrow walkway over water), in the root passage, in the chain chamber or on the way home: those are quiet
-on purpose. A group left behind or quit from halfway is whole again next time. A group beaten stays gone.
+on purpose. A group left behind or quit from halfway is whole again next time. A group beaten stays gone. Lose to one and
+you are back where you came into the room, with all of them whole.
 When a puzzle a group was guarding is solved in front of it, it settles down and lets you be.
 
 New ideas, one to a room: the shutter, the held brake, the clawshot and what it pulls, the moving cradle, the heavy stone, the jets. The
