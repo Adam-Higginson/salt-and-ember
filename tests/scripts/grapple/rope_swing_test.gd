@@ -129,6 +129,34 @@ func test_a_tap_of_sneak_drops_and_holding_it_steadies() -> void:
 	assert_bool(_player.controls_enabled).is_true()
 
 
+func test_a_looser_body_changes_neither_the_swing_nor_the_leap() -> void:
+	var paths: Array[PackedVector3Array] = []
+	var tips: Array[float] = []
+	var model: Node3D = _player.get_node(^"Model") as Node3D
+	for loose: float in [0.0, 2.0]:
+		_rope.feel.body_looseness = loose
+		_rope.feel.leg_throw = loose * 0.5
+		_rope.feel.arm_give = loose * 0.05
+		await _hang(30.0, Vector3(-3, 0, 0))
+		var path: PackedVector3Array = []
+		var tip: float = 0.0
+		for i: int in 40:
+			await physics_ticks(_runner, 1)
+			path.append(_player.global_position)
+			tip += model.global_basis.y.angle_to(
+					_player.global_position.direction_to(_rope.global_position))
+		_rope.leap()
+		for i: int in 20:
+			await physics_ticks(_runner, 1)
+			path.append(_player.global_position)
+		paths.append(path)
+		tips.append(tip)
+	# The body did hang differently, and the player went exactly the same way.
+	assert_float(absf(tips[1] - tips[0])).is_greater(0.2)
+	for i: int in paths[0].size():
+		assert_vector(paths[1][i]).is_equal_approx(paths[0][i], Vector3.ONE * 0.001)
+
+
 func test_you_can_walk_out_of_the_water_to_either_bank() -> void:
 	for side: float in [1.0, -1.0]:
 		_place(Vector3(0, 7.05, 4.5 * side))

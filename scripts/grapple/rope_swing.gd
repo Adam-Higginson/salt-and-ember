@@ -13,11 +13,18 @@ signal caught
 ## [param leapt] is false for a drop.
 signal released(leapt: bool)
 
-const CLIP: StringName = &"Hook_Hang"
 ## Below this flat speed there is no "way you are swinging", so any push pumps.
 const STILL: float = 0.35
-## How much rope hangs below your hands, in metres.
+## How much of the rope below the handhold can be caught, in metres.
 const TAIL: float = 0.35
+## How long the second hand is behind the first, and how long each takes to close.
+const SECOND_HAND: float = 0.16
+const CLOSING: float = 0.16
+## How long the body takes to go into its hang, and out of it again.
+const SETTLING: float = 0.18
+## How quickly the catch's bow in the rope shakes, and dies.
+const WAVE_RATE: float = 24.0
+const WAVE_FADE: float = 5.0
 
 @export var player: Player3D
 @export var feel: RopeSwingFeel = preload("res://data/grapple/rope_swing_feel.tres")
@@ -44,13 +51,16 @@ var _was_airborne: bool = false
 var _flight: Vector3 = Vector3.ZERO
 var _flying: bool = false
 var _level: Tween = null
-var _fist: Fist = null
-# Where the palm is drawn, and where on the hand that is.
-var _palm: Vector3 = Vector3.ZERO
-var _seat: Vector3 = Vector3.ZERO
+var _body: RopeBody = RopeBody.new()
+var _pose: RopePose = null
+# Which way up and round the body would be with no swing of its own.
+var _frame: Basis = Basis.IDENTITY
+# How the model stood as it caught.
+var _from: Transform3D = Transform3D.IDENTITY
 var _was_aside: bool = false
-var _rope: RopeLine = RopeLine.new()
-var _tail: RopeLine = RopeLine.new()
+var _cord: RopeCord = RopeCord.new()
+# The bow the catch puts in the rope, at its widest.
+var _wave: Vector3 = Vector3.ZERO
 
 @onready var _model: Node3D = player.get_node(^"Model") as Node3D
 @onready var _character: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
@@ -58,11 +68,8 @@ var _tail: RopeLine = RopeLine.new()
 
 func _ready() -> void:
 	add_to_group(HomeKeeper.BUSY)
-	_rope.radius = 0.028
-	_tail.radius = 0.034
-	add_child(_rope)
-	add_child(_tail)
-	_character.learn(CLIP, Grapple.CLIPS[CLIP])
+	add_child(_cord)
+	_character.hands_placed.connect(_draw_rope)
 
 
 func _exit_tree() -> void:
@@ -79,6 +86,9 @@ func _physics_process(delta: float) -> void:
 		_ride(delta)
 	else:
 		_watch(delta)
+	_place_hands()
+	_lay_rope(player.global_position)
+	_cord.step(delta)
 	_was_airborne = not player.is_on_floor()
 
 
@@ -137,12 +147,16 @@ func take() -> void:
 	_was_at = at
 	_flying = false
 	_ride_time = 0.0
+	var flat_speed: float = along.length()
+	_body.catch(flat_speed, feel)
+	_wave = -_ahead * feel.rope_whip * clampf(flat_speed / 5.0, 0.2, 1.0)
+	_frame = _model.global_basis.orthonormalized()
+	_from = _model.transform
 	_sneak_held = -1.0
 	_jump_waiting = _early > 0.0
 	_early = 0.0
 	if _level != null:
 		_level.kill()
-	_character.direct(CLIP, &"loop", 0.0, 0.2)
 	_grip()
 	caught.emit()
 
@@ -161,39 +175,19 @@ func drop() -> void:
 		_release(_weight.velocity, false)
 
 
-# Closes the right hand round the rope, and puts away whatever it was holding.
+# Takes up the rope with both hands, and puts away whatever they were holding.
 func _grip() -> void:
 	var stack: CarriedStack3D = player.get_node_or_null(^"CarriedStack") as CarriedStack3D
 	if stack != null:
 		_was_aside = stack.put_aside
 		stack.put_aside = true
-	if _character.skeleton == null or not is_instance_valid(_character.right_hand):
-		return
-	if _fist == null:
-		_fist = Fist.new()
-		_character.skeleton.add_child(_fist)
-		_fist.fit(_character)
-	_fist.active = true
-	_seat = _character.knife_contact()
-	_palm = player.global_position + Vector3.UP * feel.hang_height
-	if not _character.hands_placed.is_connected(_on_hands_placed):
-		_character.hands_placed.connect(_on_hands_placed)
-
-
-func _open_hand() -> void:
-	var stack: CarriedStack3D = player.get_node_or_null(^"CarriedStack") as CarriedStack3D
-	if stack != null:
-		stack.put_aside = _was_aside
-	if _fist != null:
-		_fist.active = false
-	if _character.hands_placed.is_connected(_on_hands_placed):
-		_character.hands_placed.disconnect(_on_hands_placed)
-
-
-# Drawn from the hands as they are this frame, so the rope never trails them.
-func _on_hands_placed() -> void:
-	_palm = _character.right_hand.global_transform * _seat
-	_draw_rope()
+	if not is_instance_valid(_pose):
+		_pose = RopePose.fit(_character, _model, Game.look)
+		if _pose == null:
+			return
+	_pose.active = true
+	_pose.amount = 0.0
+	_pose.held = [0.0, 0.0]
 
 
 func _length() -> float:
@@ -206,6 +200,7 @@ func _tune() -> void:
 
 
 func _watch(delta: float) -> void:
+	_let_go_of_pose(delta)
 	_early = maxf(0.0, _early - delta)
 	# Only a press already in the air: the one that left the ground is just a jump.
 	if _was_airborne and Input.is_action_just_pressed(&"jump"):
@@ -307,13 +302,14 @@ func _swing(delta: float) -> void:
 	player.move_and_slide()
 	if player.get_slide_collision_count() > 0:
 		_offset = Vector3.ZERO
+		var lost: Vector3 = player.velocity - _weight.velocity
+		_body.jolt(_seen(lost), feel)
 		_weight.bumped(player.global_position, player.velocity)
 	else:
 		player.velocity = _weight.velocity
 	_was_at = player.global_position
 	Commotion.flying(get_tree(), player.global_position, _weight.velocity)
-	ChainSwing.lean(_model, _weight.up(), _ahead, 14.0, delta)
-	_hang_by_hand(_weight.up(), delta)
+	_move_body(push, stick, steadying, delta)
 
 
 func _push_of(stick: Vector3) -> Vector3:
@@ -324,6 +320,38 @@ func _push_of(stick: Vector3) -> Vector3:
 	var along: float = stick.dot(way)
 	return way * along * (feel.pump if along > 0.0 else feel.brake) \
 			+ (stick - way * along) * feel.steer
+
+
+# The body's own swing about the hands. Nothing here goes back into the swing.
+func _move_body(push: Vector3, stick: Vector3, steadying: bool, delta: float) -> void:
+	var up: Vector3 = _weight.up()
+	var radius: float = _length()
+	var load: float = maxf(0.0, -up.dot(Vector3.DOWN)) \
+			+ _weight.velocity.length_squared() / (radius * feel.gravity)
+	var forward: float = 0.0 if steadying else stick.dot(_ahead)
+	_body.step(_seen(push), forward, load, feel, delta)
+	var yaw: Basis = Basis(Vector3.UP, atan2(-_ahead.x, -_ahead.z))
+	var upright: Basis = Basis(Quaternion(Vector3.UP, up)) * yaw
+	_frame = Basis(_frame.get_rotation_quaternion().slerp(upright.get_rotation_quaternion(),
+			1.0 - exp(-14.0 * delta)))
+	# Hinged at the hands: tipped about the grip, and let down by what the arms give.
+	var tipped: Basis = Basis(_frame.z, _body.lean.y) * Basis(_frame.x, _body.lean.x) * _frame
+	var grip: Vector3 = _pose.grip_at if is_instance_valid(_pose) else Vector3(0.0, 1.4, -0.12)
+	var hands: Vector3 = player.global_position + up * grip.y
+	var goal: Transform3D = Transform3D(tipped, hands - tipped * grip - up * _body.give)
+	var local: Transform3D = player.global_transform.affine_inverse() * goal
+	_model.transform = _from.interpolate_with(local,
+			smoothstep(0.0, 1.0, _ride_time / SETTLING))
+	if is_instance_valid(_pose):
+		_pose.amount = minf(1.0, _ride_time / CLOSING)
+		_pose.held = [clampf(_ride_time / CLOSING, 0.0, 1.0),
+				clampf((_ride_time - SECOND_HAND) / CLOSING, 0.0, 1.0)]
+		_pose.legs = _body.legs
+
+
+# A push or a change of speed as the body feels it: x the way it faces, y to its right.
+func _seen(world: Vector3) -> Vector2:
+	return Vector2(world.dot(_ahead), world.dot(_ahead.cross(Vector3.UP)))
 
 
 # Takes away any speed that would carry the rope past its greatest angle.
@@ -379,8 +407,9 @@ func _free_player() -> void:
 	_cooldown = feel.regrab_seconds
 	_jump_waiting = false
 	_sneak_held = -1.0
-	_character.release_pose(0.2)
-	_open_hand()
+	var stack: CarriedStack3D = player.get_node_or_null(^"CarriedStack") as CarriedStack3D
+	if stack != null:
+		stack.put_aside = _was_aside
 	_level = ChainSwing.stand_up(_model)
 	player.set_physics_process(true)
 	player.give_back_controls(_controls)
@@ -394,55 +423,44 @@ func _rope_way() -> Vector3:
 	return (global_basis * Vector3(sin(sway), -cos(sway), 0.0)).normalized()
 
 
-func _hand_bone() -> int:
-	var rig: Skeleton3D = _character.skeleton
-	return -1 if rig == null else rig.find_bone(_character.bone_name("hand_r"))
-
-
-# Hangs the body under the hand that has the rope, as the launchers do.
-func _hang_by_hand(way: Vector3, delta: float) -> void:
-	var bone: int = _hand_bone()
-	if bone < 0:
+# Eases the body and hands back to whatever the character is doing now.
+func _let_go_of_pose(delta: float) -> void:
+	if not is_instance_valid(_pose) or not _pose.active:
 		return
-	var rig: Skeleton3D = _character.skeleton
-	var hand: Vector3 = _model.global_transform.affine_inverse() * rig.global_transform \
-			* rig.get_bone_global_pose(bone).origin
-	ChainSwing.hang_by(_model, hand, way, delta)
+	var step: float = delta / SETTLING
+	_pose.amount = move_toward(_pose.amount, 0.0, step)
+	_pose.held = [move_toward(_pose.held[0], 0.0, step * 2.0),
+			move_toward(_pose.held[1], 0.0, step * 2.0)]
+	_pose.active = _pose.amount > 0.0
+
+
+# Where the upper and lower hand hold the rope with the feet at [param feet].
+func _grips(feet: Vector3) -> Array[Vector3]:
+	var way: Vector3 = global_position.direction_to(feet)
+	var high: float = _pose.grip_at.y if is_instance_valid(_pose) else 1.4
+	var grip: Vector3 = global_position + way * (global_position.distance_to(feet) - high)
+	return [grip - way * RopePose.APART, grip + way * RopePose.APART]
+
+
+func _place_hands() -> void:
+	if not is_riding() or not is_instance_valid(_pose):
+		return
+	_pose.points = _grips(player.global_position)
+	_pose.rope_up = player.global_position.direction_to(global_position)
+	_pose.ahead = _ahead
+
+
+# Where the rope runs with the feet at [param feet]: through the hands, or down to where it
+# sways.
+func _lay_rope(feet: Vector3) -> void:
+	if not is_riding():
+		_cord.free_to(global_position, handhold())
+		return
+	var grips: Array[Vector3] = _grips(feet)
+	var ringing: float = exp(-WAVE_FADE * _ride_time) * cos(WAVE_RATE * _ride_time)
+	_cord.hold(global_position, grips[0], grips[1], _wave * ringing)
 
 
 func _draw_rope() -> void:
-	var way: Vector3 = _rope_way()
-	var grip: Vector3 = handhold()
-	if is_riding():
-		way = global_position.direction_to(player.get_global_transform_interpolated().origin
-				+ Vector3.UP * feel.hang_height)
-		grip = _palm if _character.hands_placed.is_connected(_on_hands_placed) \
-				else global_position + way * feel.handhold
-	_rope.lay(global_position, grip, 0.0, 0.0)
-	_tail.lay(grip, grip + way * TAIL, 0.0, 0.0)
-	# Now, not on their next frame: the hands are only placed after everything has run.
-	_rope.draw()
-	_tail.draw()
-
-
-# The fingers of the right hand closed as they are round a knife's grip.
-class Fist extends SkeletonModifier3D:
-	var _curl: Dictionary[int, Quaternion] = {}
-
-	func fit(kid: CharacterModel) -> void:
-		var parts: CharacterParts = kid._whole_parts
-		if parts == null or not ArmReach.LAYERS.has_animation(parts.knife_hand):
-			return
-		var shape: Animation = ArmReach.LAYERS.get_animation(parts.knife_hand)
-		var rig: Skeleton3D = kid.skeleton
-		for track: int in shape.get_track_count():
-			var joint: String = shape.track_get_path(track).get_concatenated_subnames()
-			var bone: int = rig.find_bone(joint)
-			if bone >= 0 and joint.begins_with("Right"):
-				_curl[bone] = rig.get_bone_rest(bone).basis.get_rotation_quaternion() \
-						* shape.rotation_track_interpolate(track, 0.0)
-
-	func _process_modification() -> void:
-		var rig: Skeleton3D = get_skeleton()
-		for bone: int in _curl:
-			rig.set_bone_pose_rotation(bone, _curl[bone])
+	_lay_rope(player.get_global_transform_interpolated().origin)
+	_cord.draw()

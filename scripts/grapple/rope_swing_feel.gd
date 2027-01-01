@@ -55,6 +55,17 @@ extends Resource
 ## How fast you turn on the rope while steadying, in degrees per second.
 @export_range(30.0, 540.0, 10.0) var turn_speed: float = 220.0
 
+@export_group("The body")
+## How freely the body swings from the hands on its own: 0 is stiff along the rope.
+## Only for show: it never changes the swing or the leap.
+@export_range(0.0, 2.0, 0.05) var body_looseness: float = 1.0
+## How far the legs are thrown the way the stick is held: 0 leaves them hanging.
+@export_range(0.0, 1.5, 0.05) var leg_throw: float = 0.8
+## How far the arms stretch as the rope takes your weight, in metres.
+@export_range(0.0, 0.2, 0.01) var arm_give: float = 0.06
+## How far the rope bows as you catch it, in metres.
+@export_range(0.0, 0.5, 0.01) var rope_whip: float = 0.14
+
 @export_group("Hanging empty")
 ## How far the rope sways by itself, in degrees.
 @export_range(0.0, 15.0, 0.5) var sway_angle: float = 3.0
