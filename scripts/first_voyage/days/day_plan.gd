@@ -8,6 +8,9 @@ extends Node3D
 @export var person: String = ""
 ## The door they live behind.
 @export var door: DayDoor
+## Or the house whose room they really live in, from the world: "Island/WatchHouse". Blocks then
+## name one of its marks ([member DayBlock.mark]) and there's no door to vanish behind.
+@export var house: String = ""
 
 
 func blocks() -> Array[DayBlock]:

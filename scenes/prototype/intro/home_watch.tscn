@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/islander_cast.tscn" id="1_cast"]
+[ext_resource type="Script" path="res://scripts/watch/watch_evening.gd" id="2_evening"]
+[ext_resource type="Resource" path="res://data/people/sarr.tres" id="sarr"]
+[ext_resource type="Resource" path="res://data/characters/cast/watch_sarr.tres" id="cast_sarr"]
+[ext_resource type="Resource" path="res://data/people/tully.tres" id="tully"]
+[ext_resource type="Resource" path="res://data/characters/cast/watch_bram.tres" id="cast_bram"]
+[ext_resource type="Resource" path="res://data/people/wilf.tres" id="wilf"]
+[ext_resource type="Resource" path="res://data/characters/cast/watch_wilf.tres" id="cast_wilf"]
+
+[node name="Watch" type="Node3D"]
+editor_description = "The harbour garrison: three people who live in the watch house. In First Voyage the clock moves them (scenes/prototype/first_voyage/days/watch_day.tscn); in the campaign Evening does, by the story. Each one's cast is the cast_ line at the top of this file."
+
+[node name="Sarr" parent="." instance=ExtResource("1_cast")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 11.2, 21.0)
+person = ExtResource("sarr")
+talk = &"sarr"
+
+[node name="Head" parent="Sarr" index="3"]
+who = &"sarr"
+
+[node name="Character" parent="Sarr/Model" index="4"]
+parts_override = ExtResource("cast_sarr")
+
+[node name="Animator" parent="Sarr" index="5"]
+idle_animation = &"Idle"
+talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
+listen_animation = &"Idle"
+
+[node name="Routine" parent="Sarr" index="6"]
+home_animation = &"Idle"
+home_seconds = Vector2(5, 9)
+coat_colour = Color(0.16, 0.22, 0.38, 1)
+
+[node name="Bram" parent="." instance=ExtResource("1_cast")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 11.2, 21.0)
+person = ExtResource("tully")
+talk = &"tully"
+
+[node name="Head" parent="Bram" index="3"]
+who = &"tully"
+
+[node name="Character" parent="Bram/Model" index="4"]
+parts_override = ExtResource("cast_bram")
+
+[node name="Animator" parent="Bram" index="5"]
+idle_animation = &"Idle"
+talk_animations = Array[StringName]([&"Talk_with_Hands_Open"])
+listen_animation = &"Idle"
+
+[node name="Routine" parent="Bram" index="6"]
+home_animation = &"Idle"
+home_seconds = Vector2(5, 9)
+coat_colour = Color(0.3, 0.32, 0.4, 1)
+
+[node name="Wilf" parent="." instance=ExtResource("1_cast")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.0, 11.2, 21.0)
+person = ExtResource("wilf")
+talk = &"wilf"
+
+[node name="Head" parent="Wilf" index="3"]
+who = &"wilf"
+
+[node name="Character" parent="Wilf/Model" index="4"]
+parts_override = ExtResource("cast_wilf")
+
+[node name="Animator" parent="Wilf" index="5"]
+idle_animation = &"Idle"
+talk_animations = Array[StringName]([&"Talk_with_Hands_Open", &"Talk_with_Left_Hand_on_Hip"])
+listen_animation = &"Idle"
+
+[node name="Routine" parent="Wilf" index="6"]
+home_animation = &"Idle"
+home_seconds = Vector2(5, 9)
+coat_colour = Color(0.22, 0.32, 0.5, 1)
+
+[node name="Evening" type="Node" parent="."]
+script = ExtResource("2_evening")
+
+[editable path="Sarr"]
+[editable path="Bram"]
+[editable path="Wilf"]

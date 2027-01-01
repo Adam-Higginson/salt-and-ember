@@ -145,7 +145,7 @@ const THUMB_CURL: float = 0.6
 ## and filed under the names the game asks for: hanging limp (the castaway
 ## underwater) and lying flat on its back (asleep in the bunk).
 const LIMP_NAMES: PackedStringArray = ["Zombie_Idle", "Swim_Idle"]
-const LYING_NAMES: PackedStringArray = ["LayToIdle"]
+const LYING_NAMES: PackedStringArray = ["LayToIdle", "Sleep"]
 ## Falling off something high, round and round until there is ground, and coming down from at least
 ## [constant LONG_DROP] metres (tools/anim/fall_clips.py).
 const FALLING: StringName = &"Drop_Down"
@@ -201,7 +201,10 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Get_Up", "Death", "Hit_", "Drink_", "React_",
-		"Tend_Bed_Down", "Tend_Bed_Up", "Hammer_Low_Down", "Hammer_Low_Up"]
+		"Tend_Bed_Down", "Tend_Bed_Up", "Hammer_Low_Down", "Hammer_Low_Up",
+		"Sleep_Down", "Sleep_Up", "Write_Down", "Write_Up", "Spyglass_Down", "Spyglass_Up",
+		"Rail_Lean_Down", "Rail_Lean_Up", "Salute", "Report", "Receive", "Tug_Jacket",
+		"Check_Compass"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
 ## are left out, so sitting down, standing up and getting up off the floor keep
 ## loose hands.

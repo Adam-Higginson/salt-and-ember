@@ -1098,6 +1098,16 @@ In First Voyage everybody follows a timetable, and it is all in one scene.
 
 A walk across the island takes one to two hours of the clock, so leave room. A yellow triangle on a person says their day is out of order. The scene has no island under it: to see where a marker is, add it to a copy of `home.tscn` for a moment, and don't save that.
 
+**In a building you can walk into.** The harbour garrison (`watch_day.tscn`, inside the same scene) are placed by name and not by dragging: **Mark** on a part of the day, or on a stop under it, is a marker under `Marks` in the watch house. Move the marker in the house and they follow. **Lies On** is the mark on a mattress, for a part of the day spent in bed. Leave **Post** on for the three watches: nobody leaves a post until somebody has come to take over.
+
+**Something two people share.** Under `WatchDay/Meetings`, each `DayMeeting` is two names, a stretch of the day and what they talk about.
+
+1. Duplicate one (Ctrl+D) and give it a name.
+2. Set **One** and **Other** to two people's names in the timetable, and **From** and **Until** to a time when the day already has them in the same place. It doesn't walk anybody anywhere.
+3. In `data/dialogue/watch_meetings.dlg` write at least three remarks for it, with a new word after `on`: `~ hats_1 [on hats] [cooldown 4320]`. The cooldown is in minutes by the clock, so that is three days. Both people have to speak in each.
+4. Put that word in **Moments**. Two words are two parts, with **Seconds** of doing something together in between.
+5. Run First Voyage and press Page Down until it is time.
+
 ## Shops
 
 A shop is a file, like a quest: it lists what is for sale. A **counter** in a scene is where the player buys it. **Every shop shows its real goods in 3D (#843):** the view moves to the counter, and the player picks a thing up, reads about it, and buys it or puts it back. There is no list window. Nothing here needs code.

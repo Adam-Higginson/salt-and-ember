@@ -31,7 +31,8 @@ const DOWN_TO_IT: String = "_Down"
 const UP_AGAIN: String = "_Up"
 ## What people do sitting down. They stay in their seat to talk, where a job on the
 ## knees is got up from, and every one is sat down to and stood up from the same way (#1154).
-const SEATED: Array[StringName] = [&"Sitting_Idle", &"Sitting_Talking"]
+const SEATED: Array[StringName] = [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Eat",
+		&"Sitting_Drink", &"Write", &"Read_Letter", &"Mend_Net_Seated"]
 const SIT_DOWN: StringName = &"Sitting_Enter"
 const STAND_UP: StringName = &"Sitting_Exit"
 ## How many of their own lines go by before a quiet speaker moves again.
@@ -361,12 +362,16 @@ func _gets_down_or_up() -> bool:
 	if _mood == Mood.WALK:
 		_down_at = &""
 		return false
-	var stays: bool = _mood == Mood.IDLE or (is_seated() and idle_animation == _down_at)
+	var stays: bool = _mood == Mood.IDLE or (is_seated() and idle_animation in SEATED)
 	var job: StringName = idle_animation if stays else &""
 	if job == _down_at:
 		return false
-	var up: StringName = STAND_UP if is_seated() else StringName(String(_down_at) + UP_AGAIN)
-	var down: StringName = SIT_DOWN if job in SEATED else StringName(String(job) + DOWN_TO_IT)
+	if is_seated() and job in SEATED:
+		# From one thing to another in the same seat: nobody stands up to do that.
+		_down_at = job
+		return false
+	var up: StringName = _own_or(_down_at, UP_AGAIN, STAND_UP)
+	var down: StringName = _own_or(job, DOWN_TO_IT, SIT_DOWN)
 	if character != null:
 		character.walks = false
 	if _down_at != &"":
@@ -379,6 +384,12 @@ func _gets_down_or_up() -> bool:
 		_own_move = _pose_token
 		return true
 	return false
+
+
+# The move a job has of its own for getting down to it or up, or the one everybody sits with.
+func _own_or(job: StringName, ending: String, seat: StringName) -> StringName:
+	var own: StringName = StringName(String(job) + ending)
+	return seat if job in SEATED and not _has(own) else own
 
 
 func _has(clip: StringName) -> bool:

@@ -2,6 +2,8 @@ extends Node3D
 ## The twins’ chart table on the hideout rail. The view is temporary, the fitting stays.
 
 signal changed
+## The arch on the pennant has come clear in the glass.
+signal recognised
 
 const Den = preload("res://scripts/first_voyage/twins_den.gd")
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
@@ -183,6 +185,7 @@ func _process(delta: float) -> void:
 	_notes.lens.focus = 1.0 - smoothstep(0.07, 0.3, _offset.length())
 	if not _recognised and _offset.length() < 0.09:
 		_recognised = true
+		recognised.emit()
 		_notes.tell("The arch on blue! The Returners are sailing in beyond Gull’s Rest.", 7.0)
 
 

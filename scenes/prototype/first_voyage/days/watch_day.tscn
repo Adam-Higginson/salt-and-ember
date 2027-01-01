@@ -1,0 +1,453 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/watch/watch_day.gd" id="1_day"]
+[ext_resource type="Script" path="res://scripts/watch/watch_relief.gd" id="2_relief"]
+[ext_resource type="Script" path="res://scripts/watch/watch_signal.gd" id="3_signal"]
+[ext_resource type="Script" path="res://scripts/people/meetings/day_meetings.gd" id="4_meetings"]
+[ext_resource type="Script" path="res://scripts/people/meetings/day_meeting.gd" id="5_meeting"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/day_plan.gd" id="6_plan"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/day_block.gd" id="7_block"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/house_stop.gd" id="8_stop"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/stool.tscn" id="9_stool"]
+
+[node name="WatchDay" type="Node3D" node_paths=PackedStringArray("relief", "meetings", "signals")]
+editor_description = "The harbour garrison's day in First Voyage. Sarr, Bram and Wilf each have a part of the day under them for each thing they do. A part with a Mark is at that mark in the watch house, wherever the house stands; the others are where you drag them."
+script = ExtResource("1_day")
+relief = NodePath("Relief")
+meetings = NodePath("Meetings")
+signals = NodePath("Signal")
+
+[node name="Relief" type="Node" parent="."]
+script = ExtResource("2_relief")
+
+[node name="Signal" type="Node" parent="."]
+script = ExtResource("3_signal")
+
+[node name="Sarr" type="Node3D" parent="."]
+script = ExtResource("6_plan")
+person = "Islanders/Watch/Sarr"
+house = "Island/WatchHouse"
+
+[node name="Breakfast" type="Marker3D" parent="Sarr"]
+script = ExtResource("7_block")
+from = "06:00"
+what = "has breakfast"
+clip = &"Sitting_Eat"
+mark = "Table1"
+
+[node name="Letters" type="Marker3D" parent="Sarr"]
+script = ExtResource("7_block")
+from = "06:30"
+what = "reads the Admiralty letters again"
+clip = &"Read_Letter"
+mark = "Table1"
+
+[node name="GreatChain" type="Marker3D" parent="Sarr"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -6.7, 40.0, 66.0)
+script = ExtResource("7_block")
+from = "07:00"
+what = "goes up to look at the great chain"
+clip = &"Check_Compass"
+
+[node name="Entries" type="Marker3D" parent="Sarr"]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 13.35, 1.62, 14.1)
+script = ExtResource("7_block")
+from = "08:25"
+what = "takes the harbour entries to Nell at the inn"
+work = true
+
+[node name="Doorstep" type="Marker3D" parent="Sarr"]
+script = ExtResource("7_block")
+from = "10:50"
+what = "comes home, and looks the house over"
+mark = "Garden"
+
+[node name="Watch" type="Marker3D" parent="Sarr"]
+script = ExtResource("7_block")
+from = "11:50"
+what = "has the watch"
+work = true
+mark = "Handover"
+post = true
+
+[node name="Telescope" type="Marker3D" parent="Sarr/Watch"]
+script = ExtResource("8_stop")
+mark = "Telescope"
+animation = &"Spyglass"
+seconds = Vector2(14, 20)
+
+[node name="Ledger" type="Marker3D" parent="Sarr/Watch"]
+script = ExtResource("8_stop")
+mark = "Desk"
+animation = &"Write"
+seconds = Vector2(26, 38)
+
+[node name="Beacon" type="Marker3D" parent="Sarr/Watch"]
+script = ExtResource("8_stop")
+mark = "RailNorth"
+animation = &"Spyglass"
+seconds = Vector2(12, 18)
+
+[node name="Lamp" type="Marker3D" parent="Sarr/Watch"]
+script = ExtResource("8_stop")
+mark = "SignalLamp"
+animation = &"Lamp_Oil"
+seconds = Vector2(12, 18)
+
+[node name="Rail" type="Marker3D" parent="Sarr/Watch"]
+script = ExtResource("8_stop")
+mark = "Rail"
+animation = &"Check_Compass"
+seconds = Vector2(10, 14)
+
+[node name="BeaconAgain" type="Marker3D" parent="Sarr/Watch"]
+script = ExtResource("8_stop")
+mark = "RailNorth"
+animation = &"Spyglass"
+seconds = Vector2(12, 18)
+when = &"watch_days >= 1"
+
+[node name="ShipsWritten" type="Marker3D" parent="Sarr/Watch"]
+script = ExtResource("8_stop")
+mark = "Desk"
+animation = &"Write"
+seconds = Vector2(18, 28)
+when = &"home_watch_seen"
+
+[node name="Supper" type="Marker3D" parent="Sarr"]
+script = ExtResource("7_block")
+from = "20:00"
+what = "has a late supper"
+clip = &"Sitting_Eat"
+mark = "Table1"
+
+[node name="Report" type="Marker3D" parent="Sarr"]
+script = ExtResource("7_block")
+from = "20:45"
+what = "writes the day up"
+mark = "DeskStand"
+
+[node name="Bed" type="Marker3D" parent="Sarr"]
+script = ExtResource("7_block")
+from = "22:00"
+what = "goes to bed"
+clip = &"Sleep"
+mark = "BunkSarr"
+lies_on = "LieSarr"
+
+[node name="Bram" type="Node3D" parent="."]
+script = ExtResource("6_plan")
+person = "Islanders/Watch/Bram"
+house = "Island/WatchHouse"
+
+[node name="FirstMug" type="Marker3D" parent="Bram"]
+script = ExtResource("7_block")
+from = "03:20"
+what = "has a mug of tea before the watch"
+clip = &"Sitting_Drink"
+mark = "Table2"
+
+[node name="Watch" type="Marker3D" parent="Bram"]
+script = ExtResource("7_block")
+from = "03:48"
+what = "has the watch"
+work = true
+mark = "Handover"
+post = true
+
+[node name="Telescope" type="Marker3D" parent="Bram/Watch"]
+script = ExtResource("8_stop")
+mark = "Telescope"
+animation = &"Spyglass"
+seconds = Vector2(18, 26)
+
+[node name="Rail" type="Marker3D" parent="Bram/Watch"]
+script = ExtResource("8_stop")
+mark = "Rail"
+animation = &"Rail_Lean"
+seconds = Vector2(16, 26)
+
+[node name="Lamp" type="Marker3D" parent="Bram/Watch"]
+script = ExtResource("8_stop")
+mark = "SignalLamp"
+animation = &"Lamp_Oil"
+seconds = Vector2(14, 20)
+
+[node name="ColdHour" type="Marker3D" parent="Bram/Watch"]
+script = ExtResource("8_stop")
+mark = "Stove"
+animation = &"Warm_Hands"
+seconds = Vector2(10, 16)
+when = &"watch_hour < 7"
+
+[node name="Beacon" type="Marker3D" parent="Bram/Watch"]
+script = ExtResource("8_stop")
+mark = "RailNorth"
+animation = &"Spyglass"
+seconds = Vector2(10, 16)
+when = &"watch_days >= 1"
+
+[node name="Ledger" type="Marker3D" parent="Bram/Watch"]
+script = ExtResource("8_stop")
+mark = "Desk"
+animation = &"Write"
+seconds = Vector2(22, 32)
+
+[node name="Dinner" type="Marker3D" parent="Bram"]
+transform = Transform3D(0.8437, 0, -0.5369, 0, 1, 0, 0.5369, 0, 0.8437, 36.0, 1.6, 19.3)
+script = ExtResource("7_block")
+from = "12:00"
+what = "eats on the quay with Tom, Kit and Otis"
+company = true
+
+[node name="Nets" type="Marker3D" parent="Bram"]
+transform = Transform3D(0.6306, 0, -0.7761, 0, 1, 0, 0.7761, 0, 0.6306, 38.0, 1.6, 16.3)
+script = ExtResource("7_block")
+from = "13:30"
+what = "mends nets beside Tom"
+work = true
+clip = &"Mend_Net_Seated"
+
+[node name="Stores" type="Marker3D" parent="Bram"]
+script = ExtResource("7_block")
+from = "15:10"
+what = "brings the stores home"
+mark = "Shelf"
+
+[node name="Lesson" type="Marker3D" parent="Bram"]
+script = ExtResource("7_block")
+from = "16:25"
+what = "teaches Wilf signals"
+company = true
+clip = &"Flag_Signal"
+mark = "Terrace1"
+
+[node name="Supper" type="Marker3D" parent="Bram"]
+script = ExtResource("7_block")
+from = "17:45"
+what = "has supper with Wilf"
+company = true
+clip = &"Sitting_Eat"
+mark = "Table2"
+
+[node name="Mug" type="Marker3D" parent="Bram"]
+script = ExtResource("7_block")
+from = "18:35"
+what = "sits out with a last mug"
+clip = &"Sitting_Drink"
+mark = "Bench"
+
+[node name="Bed" type="Marker3D" parent="Bram"]
+script = ExtResource("7_block")
+from = "19:10"
+what = "goes to bed"
+clip = &"Sleep"
+mark = "BunkBram"
+lies_on = "LieBram"
+
+[node name="Wilf" type="Node3D" parent="."]
+script = ExtResource("6_plan")
+person = "Islanders/Watch/Wilf"
+house = "Island/WatchHouse"
+
+[node name="Warm" type="Marker3D" parent="Wilf"]
+script = ExtResource("7_block")
+from = "04:00"
+what = "gets warm after the watch"
+clip = &"Warm_Hands"
+mark = "Stove"
+
+[node name="Bite" type="Marker3D" parent="Wilf"]
+script = ExtResource("7_block")
+from = "04:20"
+what = "has something to eat"
+clip = &"Sitting_Eat"
+mark = "Table3"
+
+[node name="Bed" type="Marker3D" parent="Wilf"]
+script = ExtResource("7_block")
+from = "05:00"
+what = "goes to bed"
+clip = &"Sleep"
+mark = "BunkWilf"
+lies_on = "LieWilf"
+
+[node name="Breakfast" type="Marker3D" parent="Wilf"]
+script = ExtResource("7_block")
+from = "13:00"
+what = "has breakfast in the afternoon"
+clip = &"Sitting_Eat"
+mark = "Table3"
+
+[node name="Bread" type="Marker3D" parent="Wilf"]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -23.6, 25.18, 54.0)
+script = ExtResource("7_block")
+from = "13:25"
+what = "goes up to the field, where Tess has kept some bread back"
+
+[node name="Bells" type="Marker3D" parent="Wilf"]
+transform = Transform3D(-0.8944, 0, 0.4472, 0, 1, 0, -0.4472, 0, -0.8944, 5.0, 26.6, 44.6)
+script = ExtResource("7_block")
+from = "14:45"
+what = "learns one bell from another from Ivo"
+
+[node name="Lesson" type="Marker3D" parent="Wilf"]
+script = ExtResource("7_block")
+from = "15:45"
+what = "practises signals with Bram"
+company = true
+clip = &"Flag_Signal"
+mark = "Terrace2"
+
+[node name="Supper" type="Marker3D" parent="Wilf"]
+script = ExtResource("7_block")
+from = "17:45"
+what = "has supper with Bram"
+company = true
+clip = &"Sitting_Eat"
+mark = "Table3"
+
+[node name="WritesHome" type="Marker3D" parent="Wilf"]
+script = ExtResource("7_block")
+from = "18:35"
+what = "writes home"
+clip = &"Write"
+mark = "Table3"
+
+[node name="Jacket" type="Marker3D" parent="Wilf"]
+script = ExtResource("7_block")
+from = "19:25"
+what = "gets his jacket straight"
+clip = &"Tug_Jacket"
+mark = "Hooks"
+
+[node name="Watch" type="Marker3D" parent="Wilf"]
+script = ExtResource("7_block")
+from = "19:48"
+what = "has the watch"
+work = true
+mark = "Handover"
+post = true
+
+[node name="Rail" type="Marker3D" parent="Wilf/Watch"]
+script = ExtResource("8_stop")
+mark = "Rail"
+animation = &"Rail_Lean"
+seconds = Vector2(16, 24)
+
+[node name="Telescope" type="Marker3D" parent="Wilf/Watch"]
+script = ExtResource("8_stop")
+mark = "Telescope"
+animation = &"Spyglass"
+seconds = Vector2(16, 24)
+
+[node name="Warm" type="Marker3D" parent="Wilf/Watch"]
+script = ExtResource("8_stop")
+mark = "Stove"
+animation = &"Warm_Hands"
+seconds = Vector2(12, 18)
+when = &"watch_hour != 20"
+
+[node name="Lamp" type="Marker3D" parent="Wilf/Watch"]
+script = ExtResource("8_stop")
+mark = "SignalLamp"
+animation = &"Lamp_Oil"
+seconds = Vector2(12, 18)
+
+[node name="Beacon" type="Marker3D" parent="Wilf/Watch"]
+script = ExtResource("8_stop")
+mark = "RailNorth"
+animation = &"Spyglass"
+seconds = Vector2(12, 18)
+when = &"watch_days >= 1"
+
+[node name="Ledger" type="Marker3D" parent="Wilf/Watch"]
+script = ExtResource("8_stop")
+mark = "Desk"
+animation = &"Write"
+seconds = Vector2(20, 30)
+
+[node name="NetStool" parent="." instance=ExtResource("9_stool")]
+transform = Transform3D(0.6306, 0, -0.7761, 0, 1, 0, 0.7761, 0, 0.6306, 38.0, 1.6, 16.3)
+
+[node name="Meetings" type="Node3D" parent="."]
+editor_description = "What the garrison shares with each other and with the island. Each one happens when the clock has its two people near each other."
+script = ExtResource("4_meetings")
+
+[node name="HarbourEntries" type="Node3D" parent="Meetings"]
+script = ExtResource("5_meeting")
+one = &"Sarr"
+other = &"Nell"
+from = "09:00"
+until = "10:50"
+near = 3.2
+moments = Array[StringName]([&"entries", &"entries_mended"])
+seconds = 9.0
+
+[node name="TheNet" type="Node3D" parent="Meetings"]
+script = ExtResource("5_meeting")
+one = &"Bram"
+other = &"Tom"
+from = "13:40"
+until = "15:10"
+near = 3.0
+moments = Array[StringName]([&"net"])
+seconds = 8.0
+turn_to_each_other = false
+
+[node name="Lesson" type="Node3D" parent="Meetings"]
+script = ExtResource("5_meeting")
+one = &"Bram"
+other = &"Wilf"
+from = "16:25"
+until = "17:45"
+near = 4.0
+moments = Array[StringName]([&"lesson", &"lesson_done"])
+does_one = &"Flag_Signal"
+does_other = &"Flag_Signal"
+seconds = 8.0
+
+[node name="BramAndWilfsSupper" type="Node3D" parent="Meetings"]
+script = ExtResource("5_meeting")
+one = &"Bram"
+other = &"Wilf"
+from = "17:50"
+until = "18:30"
+near = 3.0
+moments = Array[StringName]([&"supper"])
+does_one = &"Sitting_Eat"
+does_other = &"Sitting_Eat"
+seconds = 8.0
+turn_to_each_other = false
+
+[node name="HeelOfBread" type="Node3D" parent="Meetings"]
+script = ExtResource("5_meeting")
+one = &"Wilf"
+other = &"Tess"
+from = "14:00"
+until = "14:45"
+near = 5.0
+moments = Array[StringName]([&"bread"])
+seconds = 3.0
+
+[node name="WhichBell" type="Node3D" parent="Meetings"]
+script = ExtResource("5_meeting")
+one = &"Wilf"
+other = &"Ivo"
+from = "15:00"
+until = "15:45"
+near = 5.0
+moments = Array[StringName]([&"bells"])
+seconds = 5.0
+
+[node name="BlindEye" type="Node3D" parent="Meetings"]
+script = ExtResource("5_meeting")
+one = &"Bram"
+other = &"Otis"
+from = "13:50"
+until = "15:10"
+near = 5.0
+moments = Array[StringName]([&"otis"])
+seconds = 2.0
+turn_to_each_other = false
+every_days = 2

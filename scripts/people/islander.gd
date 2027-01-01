@@ -68,6 +68,14 @@ const ARMS_REACH: float = 1.2
 ## How far from where they stand a thing's handle may lie, over the ground, for the hand
 ## to really get to it, in metres.
 const TOUCHES: float = 0.72
+## What to do instead by somebody whose cast has no clip for a job yet. Anything else is
+## done as they'd stand at home.
+const INSTEAD: Dictionary[StringName, StringName] = {
+	&"Sitting_Eat": &"Sitting_Idle", &"Sitting_Drink": &"Sitting_Idle", &"Write": &"Sitting_Idle",
+	&"Read_Letter": &"Sitting_Idle", &"Mend_Net_Seated": &"Sitting_Idle",
+	&"Spyglass": &"", &"Rail_Lean": &"", &"Lamp_Signal": &"", &"Lamp_Oil": &"", &"Stir_Pot": &"",
+	&"Warm_Hands": &"", &"Flag_Signal": &"", &"Carry_Crate": &"", &"Check_Compass": &"",
+}
 
 ## The person this is the routine of: the parent, found if unset.
 @export var crewmate: Crewmate
@@ -97,6 +105,9 @@ const TOUCHES: float = 0.72
 @export var coat_meshes: Array[MeshInstance3D] = []
 ## How long to wait before trying again after a walk was stopped, in seconds.
 @export var retry_seconds: float = 3.0
+## Somebody has them for a moment where they are (two people talking): the round waits, but they
+## start at things, and are talked to, like anybody else.
+var held: bool = false
 ## Shuffles the waits. Made when they're ready, unless a test has given one.
 var rng: RandomNumberGenerator = null
 
@@ -128,6 +139,11 @@ var _steady: HandClasp = null
 ## Whether a cutscene has them, and whether they're keeping off their round.
 var _stood_down: bool = false
 var _resting: bool = false
+## They're wanted at home, as soon as they're up from what they're sitting or kneeling at.
+var _wanted_home: bool = false
+## The bed they're in, or getting in or out of.
+var _abed: BedRest = null
+var _unseen: bool = false
 ## Their walking pace, once a run has changed it.
 var _stroll: float = NAN
 
@@ -149,6 +165,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	# Hidden, or gone indoors: what they held mustn't hang where they were.
 	if what == NOTIFICATION_DISABLED and is_node_ready():
+		_leave_bed()
 		if animator != null:
 			animator.start_standing(home_animation)
 		_let_go()
@@ -159,16 +176,20 @@ func _physics_process(delta: float) -> void:
 	if crewmate.directed:
 		if not _stood_down:
 			_stood_down = true
+			_leave_bed()
 			_let_go()
 		return
 	_stood_down = false
 	_mind_the_hand()
+	if _wanted_home and not _is_talking():
+		_get_up_and_go_home()
+		return
 	if _place == Place.TO_ERRAND or _place == Place.TO_HOME:
 		return
 	if _next_move.is_valid():
 		_turn_to_it()
 		return
-	if _busy or _resting:
+	if _busy or _resting or held or is_abed():
 		return
 	if (errand == null and stops == null) or walker == null or _is_talking():
 		return
@@ -206,9 +227,11 @@ func send_home() -> void:
 		walker.stop()
 	elif _place == Place.TO_HOME:
 		return
+	_leave_bed()
 	_let_go()
 	_hurry(false)
 	_arrived = false
+	_wanted_home = false
 	_to = null
 	_set_place(Place.TO_HOME)
 	if not _walk(_home_spot.origin, -_home_spot.basis.z):
@@ -221,10 +244,12 @@ func send_home() -> void:
 func start_over(on_round: bool = true) -> void:
 	if walker != null:
 		walker.stop()
+	_leave_bed()
 	if animator != null:
 		animator.start_standing(home_animation)
 	_let_go()
 	_resting = not on_round
+	_wanted_home = false
 	_to = null
 	if stops != null:
 		for child: Node in stops.get_children():
@@ -234,21 +259,62 @@ func start_over(on_round: bool = true) -> void:
 	_settle(Place.HOME)
 
 
+## Goes on from what they're doing at one stop to [param stop], which is the same place.
+func go_straight_on(stop: IslanderStop) -> void:
+	_to = stop
+	_settle(Place.ERRAND)
+
+
 ## Starts the round at [param stop], already doing what's done there: somebody has just put
 ## them on it, unseen.
 func start_at(stop: IslanderStop) -> void:
 	start_over(true)
 	_to = stop
+	_unseen = true
 	_settle(Place.ERRAND)
+	_unseen = false
 	if animator != null:
 		animator.skip_getting_down()
 
 
-## Has them walk home now, and stay there until [method start_over].
+## Has them walk home now, and stay there until [method start_over] or [method go_round_again].
+## Somebody sitting or kneeling gets up first.
 func stay_home() -> void:
 	_resting = true
-	if _place != Place.HOME:
+	if _place == Place.ERRAND and animator != null and (animator.is_down() or is_abed()):
+		_wanted_home = true
+	elif _place != Place.HOME:
 		send_home()
+
+
+## Gives them another round, [param to], and [param post] to belong at. They walk there and begin it
+## from there. Somebody sitting or kneeling gets up first.
+func change_round(to: Node3D, post: Transform3D) -> void:
+	if _place == Place.TO_HOME or _place == Place.TO_ERRAND:
+		walker.stop()
+	stops = to
+	_home_spot = post
+	stay_home()
+	_resting = false
+	if _place == Place.HOME and _home_spot.origin.distance_to(crewmate.global_position) > 0.2:
+		send_home()
+
+
+## Lets them go round again from where they are, after [method stay_home].
+func go_round_again() -> void:
+	_resting = false
+	_wanted_home = false
+
+
+## Whether they're in bed, or getting in or out of it.
+func is_abed() -> bool:
+	return is_instance_valid(_abed) and not _abed.is_queued_for_deletion()
+
+
+## Has them get up, if they're in bed. They stand beside it when they have.
+func get_up() -> void:
+	if is_abed():
+		_abed.get_up(home_animation)
 
 
 ## Moves where they belong to [param post], for somebody the story has given
@@ -283,6 +349,15 @@ func is_carrying() -> bool:
 ## Whether their hands are busy picking something up or putting it back.
 func is_busy() -> bool:
 	return _busy
+
+
+func _get_up_and_go_home() -> void:
+	if is_abed():
+		get_up()
+	elif animator.is_down():
+		_show(home_animation)
+	elif not animator.is_directed():
+		send_home()
 
 
 # Off to the next stop that's open, or home after the last. What this stop has
@@ -435,6 +510,10 @@ func _take_hand_away(seconds: float) -> void:
 # Picks up what this stop has for them, then gets to work.
 func _start_work() -> void:
 	var clip: StringName = _at.animation if _at.animation != &"" else home_animation
+	if _at.bed != null and animator != null:
+		_abed = BedRest.lie_down(crewmate, walker, animator, _at.global_transform, _at.bed,
+				_unseen)
+		return
 	if _prop != null and _at.animation != &"":
 		_prop.carry(false)
 	if _at.needs != null and _at.needs != _prop:
@@ -554,6 +633,12 @@ func _let_go() -> void:
 		_show(home_animation)
 
 
+func _leave_bed() -> void:
+	if is_abed():
+		_abed.leave_at_once()
+	_abed = null
+
+
 func _is_player_close() -> bool:
 	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
 	return player != null and player.visible \
@@ -567,8 +652,12 @@ func _show(clip: StringName) -> void:
 	# Without this they'd go on with the last stop's work here.
 	if body != null and clip != home_animation and body.clip_length(&"Idle") > 0.0 \
 			and body.clip_length(clip) <= 0.0:
-		push_warning("Islander: %s has no animation '%s' in their cast file" % [crewmate.name, clip])
-		clip = home_animation
+		if not INSTEAD.has(clip):
+			push_warning("Islander: %s has no animation '%s' in their cast file"
+					% [crewmate.name, clip])
+		clip = INSTEAD.get(clip, &"")
+		if clip == &"":
+			clip = home_animation
 	animator.set_idle(clip)
 
 
