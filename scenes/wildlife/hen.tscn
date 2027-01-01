@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/life/wild/hen.gd" id="1_animal"]
+[ext_resource type="Script" path="res://scripts/life/wild/wild_voice.gd" id="2_voice"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="3_model"]
+
+[node name="Hen" type="Node3D"]
+editor_description = "An ember hen (#1239). Give her a Yard: a node with markers under it, where she scratches about by day. Markers named Dust are where she bathes. Going in at night is done for her by whoever keeps her (HomeHens on the home island)."
+script = ExtResource("1_animal")
+nerve = 3.0
+round_clips = Array[StringName]([&"stand", &"walk", &"hurry", &"scatter", &"sit", &"sleep", &"dust"])
+turns_head = true
+foot = 4
+stride = 0.1
+tall = 0.38
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("3_model")
+path = "res://assets/third_party/tripo/ember_hen/hen.glb"
+keep_placement = true
+
+[node name="Cluck" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.3, 0.1)
+volume_db = -9.0
+script = ExtResource("2_voice")
+recordings = Array[String]([])
+carries = 14
+gaps = Vector2(6, 16)
+pitch_spread = 0.06
+
+[node name="Croon" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.25, 0.1)
+volume_db = -14.0
+script = ExtResource("2_voice")
+recordings = Array[String]([])
+carries = 7
+gaps = Vector2(7, 15)
+pitch_spread = 0.05
+
+[node name="Alarm" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.3, 0.1)
+volume_db = -5.0
+script = ExtResource("2_voice")
+recordings = Array[String]([])
+carries = 24
+gaps = Vector2(2, 4)
+pitch_spread = 0.06
+minds_hush = false
+
+[node name="Scratching" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.02, 0.1)
+volume_db = -12.0
+script = ExtResource("2_voice")
+recordings = Array[String]([])
+carries = 9
+gaps = Vector2(1, 2)
+pitch_spread = 0.1

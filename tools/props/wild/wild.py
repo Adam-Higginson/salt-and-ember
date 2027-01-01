@@ -85,6 +85,21 @@ class Painted(Creature):
         self._hang(ob, self.rig)
         return ob
 
+    def embers(self, strength=1.0, size=512):
+        """Her orange feathers can glow: a picture of only those, lit from within. The game says how much."""
+        for m in self.skin.data.materials:
+            tree = m.node_tree; face = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+            if not face.inputs["Base Color"].links: continue
+            image = face.inputs["Base Color"].links[0].from_node.image
+            small = image.copy(); small.scale(size, size)
+            px = np.array(small.pixels[:]).reshape(-1, 4); r, g, b = px[:, 0], px[:, 1], px[:, 2]
+            # Orange, and neither her comb (redder) nor her beak (yellower).
+            warm = soft(r, .42, .75) * soft(r - g, .22, .36) * soft(g - b, .03, .12)
+            px[:, :3] *= warm[:, None]; px[:, 3] = 1
+            glow = bpy.data.images.new("Embers", size, size); glow.pixels.foreach_set(px.ravel().astype(np.float32)); glow.pack()
+            node = tree.nodes.new("ShaderNodeTexImage"); node.image = glow
+            tree.links.new(node.outputs["Color"], face.inputs["Emission Color"]); face.inputs["Emission Strength"].default_value = strength
+
     def finish(self):
         self._animate(self.rig)
 
@@ -120,3 +135,91 @@ class Plume:
         o = Plume(); o.p = [np.array([1, -1, 1]) * p for p in self.p]; o.f = [tuple(reversed(q)) for q in self.f]
         o.c, o.w = self.c, self.w
         return o
+
+
+TAU = math.tau
+def wave(t, n=1, o=0.): return math.sin(TAU * (t * n + o))
+def ease(t, a, b):
+    t = min(1, max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t)
+def bump(t, a, b): return math.sin(math.pi * min(1, max(0, (t - a) / (b - a)))) ** 2
+def hold(t, a, b, c, d): return ease(t, a, b) - ease(t, c, d)
+
+
+def pieces(skin):
+    """Which loose part of a model each point belongs to, biggest first."""
+    me = skin.data; n = len(me.vertices)
+    co = np.empty(n * 3); me.vertices.foreach_get("co", co)
+    _, same = np.unique(np.round(co.reshape(-1, 3), 6), axis=0, return_inverse=True)
+    own = same.ravel().copy(); top = np.arange(own.max() + 1)
+    def find(a):
+        while top[a] != a: top[a] = top[top[a]]; a = top[a]
+        return a
+    for e in me.edges:
+        a, b = (find(own[v]) for v in e.vertices)
+        if a != b: top[a] = b
+    root = np.array([find(a) for a in own])
+    names, count = np.unique(root, return_counts=True)
+    rank = {r: i for i, r in enumerate(names[np.argsort(-count)])}
+    return np.array([rank[r] for r in root])
+
+
+def mix(a, b, k):
+    """One pose to another, by parts."""
+    o = {}
+    for n in set(a) | set(b):
+        o[n] = {}
+        for q in set(a.get(n, {})) | set(b.get(n, {})):
+            base = 1.0 if q == "z" else (0, 0, 0) if q == "m" else 0.0
+            x, y = (v.get(n, {}).get(q, base) for v in (a, b))
+            o[n][q] = tuple(np.broadcast_to(x, 3) * (1. - k) + np.broadcast_to(y, 3) * float(k)) if q in "zm" else x * (1 - k) + y * k
+    return o
+
+
+class Stance:
+    """Keeps feet where they are put while the body moves over them. A body that tips or turns
+    takes its hips with it, and each leg is turned and stretched to reach its own foot."""
+    def __init__(self, creature):
+        self.at = {n: (world(h), world(t), up) for n, h, t, up in creature.bones}
+
+    def _local(self, want):
+        turn = (Matrix.Rotation(math.radians(want.get("y", 0)), 3, "Z") @ Matrix.Rotation(-math.radians(want.get("p", 0)), 3, "X")
+                @ Matrix.Rotation(math.radians(want.get("r", 0)), 3, "Y"))
+        return turn, world(want.get("m", (0, 0, 0)))
+
+    def frame(self, pose, bone):
+        """(turn, place of a resting point) of a bone in this pose, sizes left out."""
+        if bone is None: return Matrix.Identity(3), lambda p: p
+        up, place = self.frame(pose, self.at[bone][2])
+        turn, move = self._local(pose.get(bone, {})); head = self.at[bone][0]
+        return up @ turn, lambda p: place(head + move + turn @ (p - head))
+
+    @staticmethod
+    def asked(turn):
+        e = turn.to_euler("YXZ")
+        return {"y": math.degrees(e.z), "p": -math.degrees(e.x), "r": math.degrees(e.y)}
+
+    def straight(self, pose, leg, foot, move=(0, 0, 0), pitch=0., yaw=0., roll=0.):
+        """A leg of one bone down to a foot that hangs from the root. move: the foot's, from rest."""
+        hip, _, up = self.at[leg]; ankle = self.at[foot][0]; goal = ankle + world(move)
+        turned, place = self.frame(pose, up)
+        was, now = ankle - hip, goal - place(hip)
+        pose[leg] = {**self.asked(turned.inverted() @ was.rotation_difference(now).to_matrix()), "z": (1, now.length / was.length, 1)}
+        pose[foot] = {"m": tuple(move), "p": pitch, "y": yaw, "r": roll}
+        return pose
+
+    def jointed(self, pose, upper, lower, foot, move=(0, 0, 0), pitch=0., yaw=0., fold=1):
+        """A leg of two bones down to a foot that hangs from the root. fold: 1 if its joint
+        points forward, -1 if back."""
+        hip, knee, up = self.at[upper]; ankle = self.at[foot][0]; goal = ankle + world(move)
+        turned, place = self.frame(pose, up)
+        a, b = knee - hip, ankle - knee; now = goal - place(hip)
+        far = min(now.length, (a.length + b.length) * .9995); way = now.normalized()
+        ahead = world((fold, 0, 0)); ahead = (ahead - way * ahead.dot(way)).normalized()
+        k = max(-1, min(1, (a.length ** 2 + far ** 2 - b.length ** 2) / (2 * a.length * far)))
+        bent = way * a.length * k + ahead * a.length * math.sqrt(1 - k * k)
+        first = a.rotation_difference(bent).to_matrix()
+        second = (first @ b).rotation_difference(now - bent).to_matrix() @ first
+        pose[upper] = self.asked(turned.inverted() @ first)
+        pose[lower] = {**self.asked(first.inverted() @ second), "z": (1, (now - bent).length / b.length, 1)}
+        pose[foot] = {"m": tuple(move), "p": pitch, "y": yaw}
+        return pose
