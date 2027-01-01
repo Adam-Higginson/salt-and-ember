@@ -37,6 +37,7 @@ var _for: float = 0.0
 var _hang: float = 1.0
 var _loop: Vector3 = Vector3.ZERO
 var _high: float = 0.0
+var _minds_its_feet: bool = true
 
 
 func _init() -> void:
@@ -118,6 +119,7 @@ func _remember_loop() -> void:
 
 
 func _move(delta: float, boat: Vector3, wind: WindModel) -> void:
+	_rest_its_feet()
 	if errand == Errand.NONE:
 		var was_after: bool = _target != null
 		super(delta, boat, wind)
@@ -158,6 +160,18 @@ func _move(delta: float, boat: Vector3, wind: WindModel) -> void:
 				_make_for(_after.position - _after.velocity.normalized() * BEHIND
 						+ Vector3.UP * 0.35, CHASES, 3.6, delta)
 	_pose(delta, wind)
+
+
+# On the wing and dry, there is no ground to mark and no water to look for.
+func _rest_its_feet() -> void:
+	var soaking: Soaking = get_node_or_null(^"Soaking") as Soaking
+	var needs: bool = state != State.CIRCLING or is_busy() or (soaking != null
+			and (soaking.soaked > 0.0 or soaking.dipped > 0.0 or soaking.streaming > 0.0))
+	if needs == _minds_its_feet or soaking == null:
+		return
+	_minds_its_feet = needs
+	soaking.set_process(needs)
+	_treads.set_physics_process(needs)
 
 
 func _make_for(goal: Vector3, speed: float, grip: float, delta: float) -> void:

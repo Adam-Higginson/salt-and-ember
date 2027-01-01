@@ -17,6 +17,8 @@ extends Node3D
 const RUNNING: float = 5.0
 ## Beyond this many metres from you its body holds still, to save work.
 const ASLEEP: float = 62.0
+## How often its mind gets a turn while its body holds still, in seconds.
+const DOZING: float = 0.1
 ## The name of its model in the scene.
 const BODY: NodePath = ^"Body"
 
@@ -52,6 +54,7 @@ var is_up: bool = true
 var _clips: AnimationPlayer
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _asleep: bool = false
+var _unlived: float = 0.0
 var _gaze: WildGaze = null
 
 
@@ -90,9 +93,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_unlived += delta
+	if _asleep and _unlived < DOZING:
+		return
 	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
 	if player != null:
-		step(delta, player.global_position, player.get_real_velocity().length())
+		step(_unlived, player.global_position, player.get_real_velocity().length())
+	_unlived = 0.0
 
 
 ## Moves on by [param delta] seconds with the player at [param at], going [param speed].

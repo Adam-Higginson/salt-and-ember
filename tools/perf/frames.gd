@@ -21,6 +21,9 @@ extends Node
 ##   --without <nodes>      only times what each of these costs, by taking it out and putting it back
 ##                          turn about: paths from the world with commas between, such as
 ##                          Wildlife,Wildlife/Owl
+##   --times <n>            with --without, puts in this many of each, and says what one costs: a
+##                          busy machine hides half a millisecond, but not ten halves. Only for
+##                          a part that is a scene of its own
 ##   --steps <n>            the most physics steps a frame may take (the project's by default).
 ##                          1 stops a slow frame from making the next one slower
 ##   --deep <n>             how many levels down to look (3 by default)
@@ -208,6 +211,10 @@ func _compare() -> void:
 # the one beside it, so what drifts over the run falls out. Half the turns came between the two
 # numbers in brackets: if they are far apart, don't believe the one before them.
 func _time_without(parts: PackedStringArray) -> void:
+	var times: int = _option("--times", "1").to_int()
+	for part: String in parts:
+		_put_in_more(part, times - 1)
+	await _pass(FRAMES)
 	_watch_the_frame()
 	for part: String in parts:
 		var frames: PackedFloat64Array = []
@@ -220,23 +227,48 @@ func _time_without(parts: PackedStringArray) -> void:
 				var gone: int = (turn + half) % 2
 				_take_out(part, gone == 1)
 				await _pass(3)
-				var before: int = _script_time()
-				var began: int = Time.get_ticks_usec()
-				await _pass(EACH)
-				spent[gone] = Vector2(Time.get_ticks_usec() - began, _script_time() - before) \
-						/ 1000.0 / EACH
+				var whole: PackedFloat64Array = []
+				var ours: PackedFloat64Array = []
+				for i: int in EACH:
+					var before: int = _script_time()
+					var began: int = Time.get_ticks_usec()
+					await get_tree().process_frame
+					whole.append((Time.get_ticks_usec() - began) / 1000.0)
+					ours.append((_script_time() - before) / 1000.0)
+				# The middle one, so a single slow frame doesn't speak for the rest.
+				whole.sort()
+				ours.sort()
+				spent[gone] = Vector2(whole[EACH / 2], ours[EACH / 2])
 			_take_out(part, false)
-			frames.append(spent[0].x - spent[1].x)
-			scripts.append(spent[0].y - spent[1].y)
+			frames.append((spent[0].x - spent[1].x) / times)
+			scripts.append((spent[0].y - spent[1].y) / times)
 		print("FRAMES %s %s costs %s of the frame, %s in scripts and skeletons" % [
 				_option("--at", "beach"), part, _middle(frames), _middle(scripts)])
 	_unwatch_the_frame()
 
 
 func _take_out(part: String, out: bool) -> void:
-	var node: Node3D = _world.get_node(part) as Node3D
-	node.visible = not out
-	node.process_mode = Node.PROCESS_MODE_DISABLED if out else Node.PROCESS_MODE_INHERIT
+	var nodes: Array[Node] = get_tree().get_nodes_in_group(_copies_of(part))
+	nodes.append(_world.get_node(part))
+	for node: Node in nodes:
+		(node as Node3D).visible = not out
+		node.process_mode = Node.PROCESS_MODE_DISABLED if out else Node.PROCESS_MODE_INHERIT
+
+
+# Lays [param count] more of [param part] over it, at the same hour of the day.
+func _put_in_more(part: String, count: int) -> void:
+	var first: Node3D = _world.get_node(part) as Node3D
+	for i: int in count:
+		var another: Node3D = (load(first.scene_file_path) as PackedScene).instantiate() as Node3D
+		another.add_to_group(_copies_of(part))
+		first.get_parent().add_child(another)
+		another.global_transform = first.global_transform
+	if count > 0 and not _option("--hour", "").is_empty():
+		get_tree().call_group(Hours.GROUP, &"show_hour", _option("--hour", "").to_int() / 60.0)
+
+
+func _copies_of(part: String) -> StringName:
+	return StringName("timed " + part)
 
 
 func _middle(of: PackedFloat64Array) -> String:

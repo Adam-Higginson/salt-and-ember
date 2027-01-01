@@ -7,12 +7,20 @@ extends Node3D
 const REASON: StringName = &"storm"
 ## A storm no stronger than this is only weather on its way.
 const STARTS: float = 0.05
+## How often it looks at the sky, in seconds.
+const LOOKS: float = 0.2
 
 ## Whether they are in out of it.
 var is_sheltering: bool = false
 
+var _looks_in: float = 0.0
 
-func _process(_delta: float) -> void:
+
+func _process(delta: float) -> void:
+	_looks_in -= delta
+	if _looks_in > 0.0:
+		return
+	_looks_in = LOOKS
 	var storm: IslandStorm = get_tree().get_first_node_in_group(IslandStorm.GROUP) as IslandStorm
 	shelter(storm != null and maxf(storm.rain, maxf(storm.fog, storm.night)) > STARTS)
 

@@ -50,8 +50,10 @@ func _ready() -> void:
 	unit_size = maxf(carries * 0.25, 1.0)
 	max_distance = carries * 1.5
 	_wait = _random.randf_range(0.0, gaps.y)
+	set_physics_process(false)
 
 
+# Only from being asked to sound until it has finished.
 func _physics_process(delta: float) -> void:
 	if _opens_in >= 0.0:
 		_opens_in -= delta
@@ -59,6 +61,8 @@ func _physics_process(delta: float) -> void:
 			_sound()
 	if playing:
 		_mix()
+	elif _opens_in < 0.0:
+		set_physics_process(false)
 
 
 ## Whether its wait is over, [param delta] seconds on. [param often] is how much oftener than
@@ -81,6 +85,7 @@ func call_out(after: float = 0.0, pitch: float = 1.0) -> bool:
 		return false
 	_pitch = pitch
 	_opens_in = after
+	set_physics_process(true)
 	return true
 
 

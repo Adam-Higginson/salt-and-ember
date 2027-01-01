@@ -19,6 +19,10 @@ const GRAVITY: float = 9.0
 ## A fish nobody has picked up is taken from beside you after this long, in seconds: a full
 ## toolbar, or just watching.
 const PATIENCE: float = 14.0
+## With nobody to see any of them, they all move on together this often, in seconds.
+const RESTING: float = 0.1
+## How much room the flock takes up, in metres, to know whether it can be seen.
+const SPREAD: float = 44.0
 
 ## What they catch.
 @export var fish: Item = preload("res://data/items/herring.tres")
@@ -38,6 +42,7 @@ var may_drop: bool = false
 var is_about: bool = true
 
 var _dive_in: float = -1.0
+var _unlived: float = 0.0
 var _holder: FishingGull = null
 var _chaser: FishingGull = null
 var _ending: Ending = Ending.KEPT
@@ -72,7 +77,13 @@ func _hatch() -> Gull:
 	return FishingGull.new()
 
 
-func _process(delta: float) -> void:
+func _process(since: float) -> void:
+	_unlived += since
+	if _unlived < RESTING and not is_one_up() \
+			and InSight.share(self, global_position + Vector3.UP * height, SPREAD) <= 0.0:
+		return
+	var delta: float = _unlived
+	_unlived = 0.0
 	super(delta)
 	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
 	if player != null and is_visible_in_tree():
