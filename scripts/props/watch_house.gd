@@ -19,9 +19,9 @@ const LAMPS_FROM: float = 0.6
 const LAMPS_TO: float = 2.6
 ## The room's own light, that comes from nowhere in particular, by day and by night.
 const DAY: Color = Color(0.93, 0.89, 0.82)
-const NIGHT: Color = Color(0.67, 0.65, 0.62)
-const DAY_FILL: float = 0.8
-const NIGHT_FILL: float = 0.72
+const NIGHT: Color = Color(0.46, 0.44, 0.5)
+const DAY_FILL: float = 0.62
+const NIGHT_FILL: float = 0.34
 ## The stove by day, when the sun does most of the work, against the evening's.
 const STOVE_BY_DAY: float = 0.55
 ## Lamplight in the lantern glass, lit and not.
@@ -50,6 +50,8 @@ const READS_EVERY: float = 0.25
 @export var flag_sound: OptionalSound3D
 @export var flag: Node3D
 @export var banner: ShaderMaterial
+## What's chalked on the deck's slate once the Watch has reported the white arch, for good.
+@export var slate_arch: Node3D
 
 ## How dark the sky is, 0 to 1, and how far the lamps are lit.
 var dark: float = 0.6
@@ -90,6 +92,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_keep_signalling(delta)
 	_mind_the_flag(delta)
+	slate_arch.visible = Game.dialogue.is_set(WatchSignal.SENT)
 	_wait -= delta
 	if _told or _wait > 0.0:
 		return

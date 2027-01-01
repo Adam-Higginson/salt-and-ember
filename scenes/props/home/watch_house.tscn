@@ -2,6 +2,8 @@
 
 [ext_resource type="Shader" path="res://shaders/watch_pane.gdshader" id="r0"]
 [ext_resource type="Shader" path="res://shaders/watch_flag.gdshader" id="r1"]
+[ext_resource type="Shader" path="res://shaders/painted_prop.gdshader" id="paint"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/inn/paint/limewash.webp" id="limewash"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/watch_house/watch_flag.png" id="r2"]
 [ext_resource type="Script" path="res://scripts/terrain/grass_clearing.gd" id="r3"]
 [ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="r4"]
@@ -18,6 +20,8 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/washing.glb" id="r15"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/flag.glb" id="r16"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/butt.glb" id="r17"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/slate.glb" id="slate"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/slate_arch.glb" id="slate_arch"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/door.glb" id="r18"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/table.glb" id="r19"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/watch_house/table_things.glb" id="r20"]
@@ -59,6 +63,22 @@
 [ext_resource type="Script" path="res://scripts/people/walkways.gd" id="r54"]
 [ext_resource type="Script" path="res://scripts/people/waypoint.gd" id="r55"]
 [ext_resource type="Script" path="res://scripts/props/watch_house.gd" id="r56"]
+
+[sub_resource type="ShaderMaterial" id="limewash_in"]
+shader = ExtResource("paint")
+shader_parameter/strokes = ExtResource("limewash")
+shader_parameter/repeats = 0.45
+shader_parameter/roughness = 0.97
+shader_parameter/strength = 0.5
+shader_parameter/metal = 0.0
+
+[sub_resource type="ShaderMaterial" id="limewash_out"]
+shader = ExtResource("paint")
+shader_parameter/strokes = ExtResource("limewash")
+shader_parameter/repeats = 0.55
+shader_parameter/roughness = 0.97
+shader_parameter/strength = 0.75
+shader_parameter/metal = 0.0
 
 [sub_resource type="ShaderMaterial" id="pane"]
 resource_local_to_scene = true
@@ -277,9 +297,10 @@ bottom_radius = 0.11
 height = 0.12
 material = SubResource("grey_navy")
 
-[node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("lamps", "stove", "room_light", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound", "flag")]
+[node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("slate_arch", "lamps", "stove", "room_light", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound", "flag")]
 editor_description = "The Imperial Watch's house. +Z is out of the front door, +X the lookout deck, -Z the sea. The models come from tools/props/watch_house.py; move anything by hand here."
 script = ExtResource("r56")
+slate_arch = NodePath("Look/Slate/Arch")
 lamps = [NodePath("Look/DeskGlow"), NodePath("Look/BedGlow"), NodePath("Look/BeamGlow"), NodePath("Look/PorchGlow"), NodePath("Look/DeckGlow")]
 stove = NodePath("Look/StoveGlow")
 room_light = NodePath("Look/RoomLight")
@@ -303,6 +324,9 @@ margin = 0.35
 [node name="Walls" type="Node3D" parent="Look"]
 script = ExtResource("r4")
 model = ExtResource("r5")
+instead = Dictionary[String, Material]({
+"Plaster": SubResource("limewash_out")
+})
 
 [node name="Roof" type="Node3D" parent="Look"]
 script = ExtResource("r4")
@@ -315,6 +339,9 @@ model = ExtResource("r7")
 [node name="Room" type="Node3D" parent="Look"]
 script = ExtResource("r4")
 model = ExtResource("r8")
+instead = Dictionary[String, Material]({
+"Plaster": SubResource("limewash_in")
+})
 seen_from = 45
 casts_shadow = false
 
@@ -668,6 +695,19 @@ seen_from = 30
 casts_shadow = false
 instead = Dictionary[String, Material]({"LampGlass": SubResource("lamp_glass")})
 
+[node name="Slate" type="Node3D" parent="Look"]
+position = Vector3(4.19, 1.5, -2.3)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("r4")
+model = ExtResource("slate")
+seen_from = 45
+editor_description = "The harbour's slate on the deck. Arch is chalked on it once the Watch has reported the Returners (home_watch_sent), and stays."
+
+[node name="Arch" type="Node3D" parent="Look/Slate"]
+script = ExtResource("r4")
+model = ExtResource("slate_arch")
+seen_from = 45
+
 [node name="IslandMap" parent="Look" instance=ExtResource("r41")]
 position = Vector3(-3.72, 1.72, -3.37)
 rotation = Vector3(0, 1.571, 0)
@@ -703,7 +743,7 @@ distance_fade_begin = 34
 distance_fade_shadow = 14.0
 distance_fade_length = 8.0
 script = ExtResource("r44")
-base_energy = 1.15
+base_energy = 2.0
 amount = 0.22
 speed = 5
 
@@ -737,7 +777,7 @@ distance_fade_begin = 34
 distance_fade_shadow = 14.0
 distance_fade_length = 8.0
 script = ExtResource("r44")
-base_energy = 0.8
+base_energy = 0.45
 amount = 0.07
 speed = 2
 
@@ -754,7 +794,7 @@ distance_fade_begin = 34
 distance_fade_shadow = 14.0
 distance_fade_length = 8.0
 script = ExtResource("r44")
-base_energy = 0.55
+base_energy = 0.15
 amount = 0.07
 speed = 2
 
@@ -1215,6 +1255,10 @@ max_distance = 24.0
 [node name="Telescope" type="Marker3D" parent="Marks"]
 position = Vector3(5.583, 0, -3.225)
 rotation = Vector3(0, -1.499, 0)
+
+[node name="Slate" type="Marker3D" parent="Marks"]
+position = Vector3(5.0, 0, -2.35)
+rotation = Vector3(0, 1.571, 0)
 
 [node name="SignalLamp" type="Marker3D" parent="Marks"]
 position = Vector3(6.18, 0, -5.415)

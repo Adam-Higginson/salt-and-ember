@@ -32,7 +32,7 @@ parts_override = ExtResource("cast_sarr")
 
 [node name="Animator" parent="Sarr" index="5"]
 idle_animation = &"Idle"
-talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
+talk_animations = Array[StringName]([&"Talk_with_Hands_Open", &"Talk_with_Left_Hand_on_Hip"])
 listen_animation = &"Idle"
 
 [node name="Routine" parent="Sarr" index="6"]

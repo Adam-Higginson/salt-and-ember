@@ -138,7 +138,8 @@ func _step_round() -> void:
 		var right: Vector3 = ahead.cross(Vector3.UP)
 		for side: Vector3 in [right, -right]:
 			var step: Vector3 = here + ahead * along + side * ROUND_BY
-			if _is_clear(here, step):
+			# And on from there, or a step beside a doorway is a step into its post.
+			if _is_clear(here, step) and _is_clear(step, _path[_next]):
 				step.y = _ground_at(step)
 				_path.insert(_next, step)
 				break

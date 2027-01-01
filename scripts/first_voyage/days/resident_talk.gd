@@ -9,6 +9,9 @@ const BOX: PackedScene = preload("res://ui/dialogue_box.tscn")
 const REACH: float = 2.4
 ## How high the camera looks when they talk, in metres above the floor.
 const EYES: float = 1.35
+## From your eyes to theirs there has to be nothing solid: nobody is talked to through a wall. High
+## enough to go over a counter.
+const YOUR_EYES: float = 1.2
 
 
 ## One person there is something to say to.
@@ -85,10 +88,23 @@ func _nearest() -> Offer:
 	var least: float = REACH
 	for one: Offer in _offers:
 		var gap: float = _player.global_position.distance_to(one.body.global_position)
-		if gap < least and _would_talk(one):
+		if gap < least and _would_talk(one) and _can_see(one.body):
 			best = one
 			least = gap
 	return best
+
+
+func _can_see(body: Crewmate) -> bool:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			_player.global_position + Vector3.UP * YOUR_EYES,
+			body.global_position + Vector3.UP * EYES)
+	var passed: Array[RID] = [_player.get_rid()]
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+		var somebody: CollisionObject3D = node as CollisionObject3D
+		if somebody != null:
+			passed.append(somebody.get_rid())
+	query.exclude = passed
+	return body.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _would_talk(one: Offer) -> bool:

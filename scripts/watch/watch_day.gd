@@ -17,7 +17,7 @@ const SECTION: String = "watch"
 const HOUSE: NodePath = ^"Island/WatchHouse"
 ## How near you have to be to somebody asleep to hear them, in metres, and how often.
 const BESIDE: float = 1.6
-const MURMUR_EVERY: float = 40.0
+const MURMUR_EVERY: float = 300.0
 
 @export var relief: WatchRelief
 @export var meetings: DayMeetings
@@ -31,6 +31,10 @@ var _murmur: Exchange = Exchange.new()
 var _until_murmur: float = 0.0
 ## The day the arch was seen, for what comes of it slowly.
 var _seen_on: int = 0
+## The day each last let out some of what's on their mind, by their dialogue's id.
+var _told_on: Dictionary[StringName, int] = {}
+## Whose bunk you're beside: they murmur as you come, and not again while you stay.
+var _beside: StringName = &""
 
 
 func setup(world: Node3D, village: VillageDay, clock: VoyageClock) -> void:
@@ -48,6 +52,7 @@ func setup(world: Node3D, village: VillageDay, clock: VoyageClock) -> void:
 	(village.residents[&"Sarr"].body.get_node(^"Cap") as OfficersCap).setup(village,
 			house.get_node_or_null(^"Marks/CapPeg/Cap") as Node3D)
 	signals.sighted.connect(func() -> void: _seen_on = _clock.day())
+	Game.dialogue.flag_changed.connect(_on_flag_changed)
 	_answer_for_the_watch()
 
 
@@ -65,12 +70,19 @@ func talk_through(talk: ResidentTalk) -> void:
 
 
 func pack() -> Dictionary:
-	return {"seen_on": _seen_on, "meetings": meetings.to_dict()}
+	var told: Dictionary = {}
+	for id: StringName in _told_on:
+		told[String(id)] = _told_on[id]
+	return {"seen_on": _seen_on, "told_on": told, "meetings": meetings.to_dict()}
 
 
 ## Has it back. The flags must be back already, and the village is settled after.
 func unpack(kept: Dictionary) -> void:
 	_seen_on = int(str(kept.get("seen_on", 0)).to_float())
+	_told_on.clear()
+	var told: Dictionary = kept.get("told_on", {})
+	for id: Variant in told:
+		_told_on[StringName(str(id))] = int(str(told[id]).to_float())
 	var shared: Dictionary = kept.get("meetings", {})
 	meetings.restore(shared)
 
@@ -79,15 +91,27 @@ func _physics_process(delta: float) -> void:
 	if house == null:
 		return
 	_until_murmur -= delta
-	if _murmur.go_on() or _until_murmur > 0.0:
+	if _murmur.go_on():
 		return
 	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	var near: StringName = &""
 	for who: StringName in WHO:
 		var body: Crewmate = _village.residents[who].body
 		if player != null and body.asleep \
 				and player.global_position.distance_to(body.global_position) < BESIDE:
-			_until_murmur = MURMUR_EVERY
-			_murmur.begin(WatchRelief.FILE, &"asleep", [body], _clock.total)
+			near = who
+	if near == _beside:
+		return
+	_beside = near
+	if near != &"" and _until_murmur <= 0.0:
+		_until_murmur = MURMUR_EVERY
+		_murmur.begin(WatchRelief.FILE, &"asleep", [_village.residents[near].body], _clock.total)
+
+
+func _on_flag_changed(flag: StringName, _value: int) -> void:
+	var id: StringName = WatchFacts.who_told(flag)
+	if id != &"":
+		_told_on[id] = _clock.day()
 
 
 func _answer_for_the_watch() -> void:
@@ -95,8 +119,13 @@ func _answer_for_the_watch() -> void:
 		&"watch_hour": func() -> int: return floori(_clock.now() / 60.0),
 		&"watch_late": func() -> int: return roundi(relief.minutes_late()),
 		&"watch_days": func() -> int: return _days_since(),
+		&"watch_odd": func() -> int: return _clock.day() % 2,
 	}
 	for who: StringName in WHO:
+		var id: StringName = WHO[who]
+		answers[StringName("%s_has_more" % id)] = func() -> int:
+			var told_on: int = _told_on.get(id, 0)
+			return int(told_on != _clock.day())
 		answers[StringName("%s_on_watch" % WHO[who])] = func() -> int:
 			return int(relief.holder == who)
 	WatchFacts.answer(answers)

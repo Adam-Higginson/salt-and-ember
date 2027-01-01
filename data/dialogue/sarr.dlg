@@ -11,18 +11,20 @@
 -> speech
 ? home_watch_sent and not talked.sarr.signal_seen
 -> signal_seen
-? talked.sarr >= 1 and not talked.sarr.letters_1
+? talked.sarr >= 1 and sarr_has_more and not talked.sarr.letters_1
 -> letters_1
-? talked.sarr >= 3 and not talked.sarr.letters_2
+? talked.sarr >= 3 and sarr_has_more and not talked.sarr.letters_2
 -> letters_2
-? talked.sarr >= 5 and not talked.sarr.letters_3
+? talked.sarr >= 5 and sarr_has_more and not talked.sarr.letters_3
 -> letters_3
 ? watch_evening
 -> evening
 ? sarr_on_watch and watch_hour >= 18
 -> watch_dusk
-? sarr_on_watch and home_watch_sent
+? sarr_on_watch and home_watch_sent and not watch_odd
 -> watch_ships
+? sarr_on_watch and not watch_odd
+-> watch_day_2
 ? sarr_on_watch
 -> watch_day
 ? watch_hour >= 20
@@ -35,6 +37,19 @@
 sarr: Good afternoon. I have the watch until eight, so I shall keep my eyes on the water while we talk.
 - (What are you looking for?) -> looking
 - (I'll let you get on.) -> get_on
+
+~ watch_day_2
+sarr: Good afternoon. You have come at a good moment. Would you count the boats at the jetty for me?
+- (Why, don't you know?) -> count_why
+- (I make it four.) -> count_four
+
+~ count_why
+sarr: I do. But it is a poor sort of count that only one person has made.
+-> END
+
+~ count_four
+sarr: Did you count the one behind the wall? Most people miss it. I did, for a week.
+-> END
 
 ~ looking
 sarr: Sails, weather, and anybody in a small boat who has gone further out than they meant to.

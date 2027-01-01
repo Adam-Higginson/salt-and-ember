@@ -114,6 +114,8 @@ var _down_at: StringName = &"":
 		if crewmate != null:
 			crewmate.keeps_seat = job in SEATED
 var _own_move: int = -1
+## Which pose was [method play_once]'s.
+var _gesture: int = -1
 
 
 func _ready() -> void:
@@ -260,7 +262,8 @@ func skip_getting_down() -> void:
 func start_standing(clip: StringName) -> void:
 	idle_animation = clip
 	_down_at = &""
-	if _directed and _pose_token == _own_move:
+	# A gesture goes too, or whatever they do next would only begin when it was over.
+	if _directed and (_pose_token == _own_move or _pose_token == _gesture):
 		release_pose()
 
 
@@ -268,7 +271,10 @@ func start_standing(clip: StringName) -> void:
 ## Returns how long it takes, in seconds, or 0 if the model hasn't got it.
 func play_once(clip: StringName) -> float:
 	if character != null:
-		return character.clip_length(clip) if direct(clip) else 0.0
+		if not direct(clip):
+			return 0.0
+		_gesture = _pose_token
+		return character.clip_length(clip)
 	if _animator == null or clip == &"" or not _animator.has_animation(clip):
 		return 0.0
 	_animator.play(clip, blend_seconds)

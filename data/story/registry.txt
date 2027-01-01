@@ -281,6 +281,10 @@ flag home_watch_sent The Watch has reported it with the signal lamp.
 fact sarr_on_watch Sarr holds the watch house's post.
 fact tully_on_watch Bram holds the watch house's post.
 fact wilf_on_watch Wilf holds the watch house's post.
+fact sarr_has_more Sarr has let nothing more out yet today.
+fact tully_has_more Bram has let nothing more out yet today.
+fact wilf_has_more Wilf has let nothing more out yet today.
+fact watch_odd 1 on every other day, so an ordinary day's talk isn't always the same.
 fact watch_hour The hour by the garrison's clock, 0 to 23.
 fact watch_late How many minutes late the relief is, or 0.
 fact watch_days Days since the Watch saw the arch.

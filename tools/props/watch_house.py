@@ -36,12 +36,12 @@ DECK = (4.1, 7.3, -6.0, -1.5)
 STEPS = (4.5, 5.6)
 
 LIME = ["f6e9d0", "efe0c3", "faf0db", "e9d9ba"]
-GREY = ["a39b95", "958e8c", "b0a89f", "8b8589", "a89e92"]
+GREY = ["b3a694", "a5998a", "bfb19c", "998f86", "b8a892"]
 DARK = ["6f6c72", "7c777a", "64626a", "868082", "75706f"]
 SLATE = ["444956", "4d515d", "3c404d", "565862", "494b55", "5f5f67"]
 OAK = ["7c5436", "87603d", "704b31", "90673f"]
 BROWN = ["624a36", "6d533c", "57412f"]
-BOARD = ["866549", "7a5b41", "927154", "70533b"]
+BOARD = ["644a36", "5b4331", "6c523d", "543d2c"]
 BLUE = ["3f7396", "386a8c", "477da1"]
 NAVY = "24405f"
 OCHRE = ["dc9a2c", "e5a535", "d18f27"]
@@ -458,10 +458,10 @@ def walls():
     front = lambda u, v: not (arched(u, v, DOOR, .08) or within(u, v, BIG) or within(u, v, SMALL))  # noqa: E731
     back = lambda u, v: not (within(u, v, HARBOUR) or within(u, v, CABIN))  # noqa: E731
     east = lambda u, v: not arched(u, v, WAY, .08)  # noqa: E731
-    obs.append(skin("Front", lambda u, v, o: (u, v, .012 + o), -W, W, -.12, top, front, .042, "Plaster", .05, 11, .46, LIME))
-    obs.append(skin("Back", lambda u, v, o: (u, v, -DEEP - .012 - o), -W, W, -.12, top, back, .06, "Plaster", .05, 17, .42, LIME))
-    obs.append(skin("East", lambda u, v, o: (W + .012 + o, v, u), -DEEP, 0, -.12, top, east, .05, "Plaster", .045, 23, .42, LIME))
-    obs.append(skin("West", lambda u, v, o: (-W - .012 - o, v, u), -DEEP, 0, -.12, top, solid, .05, "Plaster", .05, 37, .42, LIME))
+    obs.append(skin("Front", lambda u, v, o: (u, v, .012 + o), -W, W, -.12, top, front, .042, "Plaster", .032, 11, .3, LIME))
+    obs.append(skin("Back", lambda u, v, o: (u, v, -DEEP - .012 - o), -W, W, -.12, top, back, .06, "Plaster", .032, 17, .28, LIME))
+    obs.append(skin("East", lambda u, v, o: (W + .012 + o, v, u), -DEEP, 0, -.12, top, east, .05, "Plaster", .032, 23, .28, LIME))
+    obs.append(skin("West", lambda u, v, o: (-W - .012 - o, v, u), -DEEP, 0, -.12, top, solid, .05, "Plaster", .032, 37, .28, LIME))
     obs += bare_stones() + rafter_ends()
     for x in (-W, W):
         for z in (0, -DEEP):
@@ -562,11 +562,11 @@ def room():
     warm = ["f1e4cc", "ebdcc0", "f5ead5"]
     top = lambda u: EAVE + .26  # noqa: E731
     obs.append(skin("Room", lambda u, v, o: (u, v, near - .008 - o), -inner, inner, 0, top,
-            lambda u, v: not (arched(u, v, DOOR, .08) or within(u, v, BIG) or within(u, v, SMALL)), .055, "Plaster", .022, 61, .27, warm))
+            lambda u, v: not (arched(u, v, DOOR, .08) or within(u, v, BIG) or within(u, v, SMALL)), .055, "Plaster", .009, 61, .1, warm))
     obs.append(skin("Room", lambda u, v, o: (u, v, far + .008 + o), -inner, inner, 0, top,
-            lambda u, v: not (within(u, v, HARBOUR) or within(u, v, CABIN)), .055, "Plaster", .022, 63, .3, warm))
-    obs.append(skin("Room", lambda u, v, o: (inner - .008 - o, v, u), far, near, 0, top, lambda u, v: not arched(u, v, WAY, .08), .055, "Plaster", .022, 67, .27, warm))
-    obs.append(skin("Room", lambda u, v, o: (-inner + .008 + o, v, u), far, near, 0, top, lambda u, v: True, .055, "Plaster", .022, 71, .3, warm))
+            lambda u, v: not (within(u, v, HARBOUR) or within(u, v, CABIN)), .055, "Plaster", .009, 63, .12, warm))
+    obs.append(skin("Room", lambda u, v, o: (inner - .008 - o, v, u), far, near, 0, top, lambda u, v: not arched(u, v, WAY, .08), .055, "Plaster", .009, 67, .1, warm))
+    obs.append(skin("Room", lambda u, v, o: (-inner + .008 + o, v, u), far, near, 0, top, lambda u, v: True, .055, "Plaster", .009, 71, .12, warm))
     # Posts against the walls, a plate along their heads, ties across and the roof's bones.
     for x in (-3.66, -1.78, .22, 1.2, 3.66):
         obs.append(box(x - .07, x + .07, 0, EAVE - .02, far, far + .11, "Wood", BROWN, .014, .006, 3))
@@ -941,21 +941,22 @@ def bunk():
 SLEEPERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "watch_sleepers.json")
 LAID = .468
 # How far up the bed each has it: to the chin, and no further.
-CHIN = {"bram": -.36, "sarr": -.54, "wilf": -.36}
+CHIN = {"bram": -.28, "sarr": -.45, "wilf": -.27}
 # Sarr is tall, and lies this much nearer the head (the LieSarr mark).
 UP = {"bram": 0, "sarr": .13, "wilf": 0}
 
 
 def asleep(who):
     """How high the cloth lies over somebody in bed, at x along the bed and z across it: over what
-    tools/anim/watch_things.gd measured of them, hanging from the high places as wool does."""
+    tools/anim/watch_things.gd measured of them. It falls away steeply at first and then lies out flat,
+    as wool does, so there's a shoulder, a hip and feet in it."""
     with open(SLEEPERS) as file:
         cells = [(x * .05 - UP[who], z * .05, y + .03) for x, z, y in json.load(file)[who] if x * .05 - UP[who] > CHIN[who] - .03]
     grid, size = {}, .05
     for i in range(-14, 23):
         for j in range(-11, 12):
             x, z = i * size, j * size
-            grid[i, j] = max([LAID] + [y - 1.0 * max(0, math.hypot(x - q, z - w) - .03) for q, w, y in cells if abs(x - q) < .5 and abs(z - w) < .5])
+            grid[i, j] = max([LAID] + [y - (y - LAID) * (1 - math.exp(-max(0, math.hypot(x - q, z - w) - .03) / .15)) for q, w, y in cells if abs(x - q) < .5 and abs(z - w) < .5])
     for _ in range(2):
         # Softened, but never down into them.
         soft = {(i, j): sum(grid.get((i + p, j + q), v) for p in (-1, 0, 1) for q in (-1, 0, 1)) / 9 for (i, j), v in grid.items()}
@@ -1710,13 +1711,49 @@ def butt():
     return cask(0, 0, 0, .27, .68) + [turned([(0, 0), (.21, 0), (.21, .004), (0, .004)], (0, .655, 0), "Glass", "34566a", 24)]
 
 
+CHALK = "f3efe2"
+
+
+def slate():
+    """The harbour's slate, for the wall by the arch: its back at nought, facing +Z. Boats out and in, in
+    fives, and a stick of chalk on the ledge."""
+    obs = [box(-.27, .27, -.38, .38, .012, .03, "Stone", "3b4450", .004, .002, 5)]
+    for x in (-.29, .29):
+        obs.append(box(x - .03, x + .03, -.43, .43, 0, .045, "Wood", OAK, .008, .003, 5))
+    for y in (-.4, .4):
+        obs.append(box(-.26, .26, y - .03, y + .03, 0, .045, "Wood", OAK, .008, .003, 4))
+    obs.append(box(-.25, .25, -.44, -.42, .03, .09, "Wood", OAK, .006, .002, 3))
+    obs.append(cord([(.06, -.41, .065), (.13, -.41, .07)], .008, "Cloth", CHALK, 7, 0))
+    for y, groups in ((-.17, (5, 4)), (-.3, (5, 3))):
+        for g_, many in enumerate(groups):
+            for k in range(min(many, 4)):
+                x = -.19 + g_ * .2 + k * .034
+                obs.append(cord([(x, y - .038, .031), (x + .006, y + .038, .031)], .0045, "Cloth", CHALK, 5, 0))
+            if many == 5:
+                x = -.205 + g_ * .2
+                obs.append(cord([(x, y - .028, .0315), (x + .13, y + .028, .0315)], .0045, "Cloth", CHALK, 5, 0))
+    return obs
+
+
+def slate_arch():
+    """What the Watch has chalked on it since: the white arch, with the sea under it."""
+    foot, spring = -.03, .1
+    obs = []
+    for wide, thick in ((.15, .012), (.105, .0065)):
+        bow = [(wide * math.cos(t), spring + wide * math.sin(t), .032) for t in [math.pi * k / 16 for k in range(17)]]
+        obs.append(cord([(wide, foot, .032)] + bow + [(-wide, foot, .032)], thick, "Cloth", CHALK, 6, 0))
+    for y, reach in ((-.055, .2), (-.085, .13)):
+        obs.append(cord([(-reach + reach * k / 8, y + .009 * math.sin(k * 1.6), .032) for k in range(17)], .0055, "Cloth", CHALK, 5, 0))
+    return obs
+
+
 PARTS = {"walls": (walls, .5), "roof": (roof, .3), "room": (room, .5), "deck": (deck, .4), "glass": (glass, 0), "door": (door, 0),
         "fittings": (fittings, .2), "coats": (coats, .15), "boots": (boots, .1), "bunk": (bunk, .25), 
         **{"blanket_" + who: (sleeping(who), 0) for who in ("sarr", "bram", "wilf")}, "side_table": (side_table, .2), "lantern": (lantern, 0), "bracket": (bracket, 0), "compass": (compass, 0),
         "mug_and_letter": (mug_and_letter, .05), "red_book": (red_book, .05), "table": (table, .3), "table_things": (table_things, .08),
         "stool": (inn.stool, .2), "desk": (desk, .3), "chair": (chair, .2), "desk_things": (desk_things, .08), "chart_bucket": (chart_bucket, .1),
         "stove": (stove, .2), "kettle": (kettle, 0), "log_box": (log_box, .12), "rug": (lambda: rug(.95, .62), 0), "door_rug": (lambda: rug(1.5, .8, seed=8), 0),
-        "washing": (washing, 0), "flag": (flag, 0), "garden": (garden, .25), "garden_wall": (garden_wall, .25), "slabs": (slabs, .2), "butt": (butt, .15)}
+        "washing": (washing, 0), "flag": (flag, 0), "garden": (garden, .25), "garden_wall": (garden_wall, .25), "slabs": (slabs, .2), "slate": (slate, 0), "slate_arch": (slate_arch, 0), "butt": (butt, .15)}
 
 
 def main():

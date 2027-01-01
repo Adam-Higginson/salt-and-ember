@@ -43,6 +43,8 @@ const PLAINLY: float = 1.4
 ## interrupted.
 const LINGER: float = 2.5
 const BREATH: float = 2.0
+## Interrupted after this many seconds of it, they've said enough to hand over.
+const ENOUGH_SAID: float = 5.0
 
 var holder: StringName = &""
 var part: Part = Part.KEEPING
@@ -55,6 +57,9 @@ var _relief: StringName = &""
 var _left: float = 0.0
 ## They've said it already, and were interrupted before the log went across.
 var _told: bool = false
+## They've saluted: nobody does it twice.
+var _greeted: bool = false
+var _talked_for: float = 0.0
 ## Whether the guard has mentioned this relief being late.
 var _said_late: bool = false
 
@@ -120,6 +125,7 @@ func begin_again() -> void:
 	_relief = &""
 	_left = 0.0
 	_told = false
+	_greeted = false
 	_said_late = false
 	holder = on_duty()
 	for who: StringName in WATCHES:
@@ -144,6 +150,7 @@ func _physics_process(delta: float) -> void:
 		Part.CALLED:
 			_meet()
 		Part.TALKING:
+			_talked_for += delta
 			if _is_interrupted():
 				_break_off()
 			elif not exchange.go_on():
@@ -167,8 +174,9 @@ func _keep() -> void:
 			_take_the_empty_post(next)
 		return
 	if next != &"":
+		_told = _told and next == _relief
+		_greeted = _greeted and next == _relief
 		_relief = next
-		_told = false
 		part = Part.CALLED
 		_village.stand_at(holder, _post)
 		# The round of a watch isn't theirs until the watch is.
@@ -200,7 +208,10 @@ func _meet() -> void:
 	if _told:
 		_hand_over()
 		return
-	_animator(_relief).play_once(&"Salute")
+	if not _greeted:
+		_animator(_relief).play_once(&"Salute")
+	_greeted = true
+	_talked_for = 0.0
 	part = Part.TALKING
 	exchange.begin(FILE, &"relief", [_body(holder), _body(_relief)], _clock.total)
 
@@ -235,6 +246,9 @@ func _part_company() -> void:
 	if _body(_relief) != null and not _village.is_lent(_relief):
 		_body(_relief).rest()
 	_relief = &""
+	_told = false
+	_greeted = false
+	_talked_for = 0.0
 
 
 func _take_the_empty_post(who: StringName) -> void:
@@ -248,6 +262,7 @@ func _take_the_empty_post(who: StringName) -> void:
 # Startled, or you've spoken to one of them. They go back to waiting for each other.
 func _break_off() -> void:
 	exchange.stop()
+	_told = _told or _talked_for > ENOUGH_SAID
 	part = Part.CALLED
 	_left = BREATH
 	_village.release(holder, self)

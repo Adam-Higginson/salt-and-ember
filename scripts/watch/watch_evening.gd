@@ -199,7 +199,11 @@ func _give_a_round(who: StringName, duty: Array, at_once: bool) -> void:
 
 # No clock here: it's the same evening all the way through.
 func _answer_for_the_watch() -> void:
+	# One evening, so one thing each.
 	WatchFacts.answer({
+		&"sarr_has_more": func() -> int: return int(WatchFacts.how_much(&"sarr") == 0),
+		&"tully_has_more": func() -> int: return int(WatchFacts.how_much(&"tully") == 0),
+		&"wilf_has_more": func() -> int: return int(WatchFacts.how_much(&"wilf") == 0),
 		&"watch_evening": func() -> int: return 1,
 		&"sarr_on_watch": func() -> int: return int(beat < Beat.AFTER),
 		&"wilf_on_watch": func() -> int: return int(beat >= Beat.AFTER),

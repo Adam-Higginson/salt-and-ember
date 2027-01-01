@@ -21,12 +21,15 @@ const PLAINLY: float = 1.8
 ## The share of [constant GET_IN] in which the body goes from the floor to the mattress: they sit
 ## on the edge before it, and settle after it. Getting up is the same backwards.
 const SWING: Vector2 = Vector2(0.35, 0.8)
+## Seconds to turn from how they came up to the bed to how they sit down on it.
+const TURNS: float = 0.45
 
 var part: Part = Part.GETTING_IN
 
 var _who: Crewmate
 var _walker: GroundWalker
 var _animator: CrewAnimator
+var _came: Transform3D
 var _beside: Transform3D
 var _bed: Transform3D
 var _wakes_to: StringName
@@ -45,6 +48,7 @@ static func lie_down(who: Crewmate, walker: GroundWalker, animator: CrewAnimator
 	rest._who = who
 	rest._walker = walker
 	rest._animator = animator
+	rest._came = who.global_transform
 	rest._beside = _level(beside)
 	rest._bed = _level(mattress.global_transform)
 	rest._blanket = BunkBlanket.on(mattress)
@@ -74,10 +78,10 @@ func _physics_process(delta: float) -> void:
 	if part == Part.GETTING_UP:
 		share = 1.0 - share
 	var over: float = smoothstep(SWING.x, SWING.y, share)
-	_who.global_transform = Transform3D(
-			Basis(_beside.basis.get_rotation_quaternion().slerp(
-					_bed.basis.get_rotation_quaternion(), over)),
-			_beside.origin.lerp(_bed.origin, over))
+	var from: Transform3D = _beside
+	if part == Part.GETTING_IN and _gone < TURNS:
+		from = _between(_came, _beside, smoothstep(0.0, TURNS, _gone))
+	_who.global_transform = _between(from, _bed, over)
 	if _gone < _seconds:
 		return
 	if part == Part.GETTING_IN:
@@ -145,6 +149,11 @@ func _shut_eyes(shut: bool) -> void:
 func _cover(how: BunkBlanket.Lies, at_once: bool = false) -> void:
 	if is_instance_valid(_blanket):
 		_blanket.lay(how, at_once)
+
+
+static func _between(from: Transform3D, to: Transform3D, share: float) -> Transform3D:
+	return Transform3D(Basis(from.basis.get_rotation_quaternion().slerp(
+			to.basis.get_rotation_quaternion(), share)), from.origin.lerp(to.origin, share))
 
 
 static func _level(at: Transform3D) -> Transform3D:

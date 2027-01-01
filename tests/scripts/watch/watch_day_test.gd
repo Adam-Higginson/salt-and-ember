@@ -240,3 +240,58 @@ func _until(done: Callable, ticks: int) -> bool:
 func physics_ticks_here(count: int) -> void:
 	for i: int in count:
 		await get_tree().physics_frame
+
+
+func test_each_lets_out_one_thing_a_day_however_often_you_ask() -> void:
+	_run.days.go_to(14 * 60)
+	assert_int(Game.dialogue.value(&"sarr_has_more")).is_equal(1)
+	Game.dialogue.add(&"talked.sarr.watch_day")
+	assert_int(Game.dialogue.value(&"sarr_has_more")).is_equal(1)
+	Game.dialogue.add(&"talked.sarr.letters_1")
+	assert_int(Game.dialogue.value(&"sarr_has_more")).is_equal(0)
+	assert_int(Game.dialogue.value(&"wilf_has_more")).is_equal(1)
+	_run._save()
+	assert_bool(_run._load_checkpoint()).is_true()
+	await physics_ticks_here(3)
+	assert_int(Game.dialogue.value(&"sarr_has_more")).is_equal(0)
+	_run.days.clock.wait_until(9 * 60)
+	assert_int(Game.dialogue.value(&"sarr_has_more")).is_equal(1)
+	Game.dialogue.clear(&"talked.sarr.letters_1")
+	Game.dialogue.clear(&"talked.sarr.watch_day")
+
+
+func test_the_arch_stays_chalked_on_the_slate() -> void:
+	var house: WatchHouse = _run.days.watch.house as WatchHouse
+	await physics_ticks_here(3)
+	assert_bool(house.slate_arch.visible).is_false()
+	Game.dialogue.set_flag(WatchSignal.SENT)
+	_run._save()
+	assert_bool(_run._load_checkpoint()).is_true()
+	await physics_ticks_here(3)
+	assert_bool(house.slate_arch.visible).is_true()
+
+
+func test_they_have_every_gesture_they_talk_with() -> void:
+	for who: StringName in WHO:
+		var body: Crewmate = _run.days.village.residents[who].body
+		var model: CharacterModel = body.get_node(^"Model/Character") as CharacterModel
+		var animator: CrewAnimator = body.get_node(^"Animator") as CrewAnimator
+		for clip: StringName in animator.talk_animations:
+			assert_bool(model.parts_override.whole_clips.has(clip)).override_failure_message(
+					"%s has no %s." % [who, clip]).is_true()
+
+
+func test_nobody_is_talked_to_through_a_wall() -> void:
+	_run.days.go_to(21 * 60)
+	await physics_ticks_here(3)
+	var sarr: Crewmate = _run.days.village.residents[&"Sarr"].body
+	var talk: ResidentTalk = _run.find_children("*", "ResidentTalk", true, false)[0] as ResidentTalk
+	var house: Node3D = _run.days.watch.house
+	var at: Vector3 = house.to_local(sarr.global_position)
+	_run.player.global_position = house.to_global(Vector3(at.x - 0.9, at.y, at.z + 0.6))
+	await physics_ticks_here(2)
+	assert_str(talk.prompt()).contains("Sarr")
+	_run.player.global_position = house.to_global(Vector3(at.x, at.y, -6.7))
+	assert_float(_run.player.global_position.distance_to(sarr.global_position)) \
+			.is_less(ResidentTalk.REACH)
+	assert_str(talk.prompt()).is_empty()

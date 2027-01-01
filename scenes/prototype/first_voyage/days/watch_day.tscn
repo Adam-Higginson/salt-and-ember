@@ -143,19 +143,11 @@ mark = "Rail"
 animation = &"Check_Compass"
 seconds = Vector2(10, 14)
 
-[node name="BeaconAgain" type="Marker3D" parent="Sarr/Watch"]
+[node name="Slate" type="Marker3D" parent="Sarr/Watch"]
 script = ExtResource("8_stop")
-mark = "RailNorth"
-animation = &"Spyglass"
-seconds = Vector2(12, 18)
-when = &"watch_days >= 1"
-
-[node name="ShipsWritten" type="Marker3D" parent="Sarr/Watch"]
-script = ExtResource("8_stop")
-mark = "Desk"
-animation = &"Write"
-seconds = Vector2(18, 28)
-when = &"home_watch_seen"
+mark = "Slate"
+seconds = Vector2(9, 14)
+when = &"home_watch_sent"
 
 [node name="Supper" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
@@ -436,7 +428,7 @@ script = ExtResource("4_meetings")
 script = ExtResource("5_meeting")
 one = &"Sarr"
 other = &"Nell"
-from = "09:00"
+from = "07:55"
 until = "10:30"
 near = 3.2
 moments = Array[StringName]([&"entries", &"entries_mended"])

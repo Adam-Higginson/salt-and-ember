@@ -12,18 +12,22 @@
 -> signal_seen
 ? home_watch_sent and talked.wilf.signal_seen and not talked.wilf.wave_back
 -> wave_back
-? talked.wilf >= 1 and not talked.wilf.home_1
+? talked.wilf >= 1 and wilf_has_more and not talked.wilf.home_1
 -> home_1
-? talked.wilf >= 3 and not talked.wilf.home_2
+? talked.wilf >= 3 and wilf_has_more and not talked.wilf.home_2
 -> home_2
-? talked.wilf >= 5 and not talked.wilf.home_3
+? talked.wilf >= 5 and wilf_has_more and not talked.wilf.home_3
 -> home_3
 ? watch_evening
 -> evening
 ? wilf_on_watch and watch_hour < 5
 -> watch_small_hours
+? wilf_on_watch and not watch_odd
+-> watch_night_2
 ? wilf_on_watch
 -> watch_night
+? watch_hour < 12
+-> just_off
 ? watch_hour >= 18
 -> evening
 ? watch_hour >= 15
@@ -34,6 +38,32 @@
 wilf: Nothing to report! I mean, good evening. There's a cloud to the left, and I've logged it.
 - (Do you have to log clouds?) -> clouds
 - (Aren't you cold?) -> cold
+
+~ watch_night_2
+wilf: Shh. Sorry. I mean, you can talk. I was listening for the bell on the far buoy.
+- (Can you hear it?) -> hear_buoy
+- (What's it for?) -> buoy_for
+
+~ hear_buoy
+wilf: Just then! No. That was my buckle.
+-> END
+
+~ buoy_for
+wilf: So boats know where the rocks are in the dark. And so I know it's still there. That's two people it's for.
+-> END
+
+~ just_off
+wilf: I'm just off. Bram's got it now. I've told him about the clouds.
+- (Was he pleased?) -> off_pleased
+- (Sleep well.) -> off_sleep
+
+~ off_pleased
+wilf: He said, "All of them?" So I think so.
+-> END
+
+~ off_sleep
+wilf: I will. You get used to doing it in the daytime. You have to pretend the gulls are owls.
+-> END
 
 ~ clouds
 wilf: I don't know. Nobody's said not to. I've done eleven since supper.
