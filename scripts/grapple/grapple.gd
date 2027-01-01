@@ -591,6 +591,12 @@ func _fly_out(delta: float) -> void:
 			_wind_back()
 			return
 		_caught.point = _caught.fish.mouth()
+	elif _caught.kind == HookCatch.Kind.TUG:
+		# A moving creature may have flown on or left the room with its pack.
+		if not _can_tug():
+			_wind_back()
+			return
+		_caught.point = _caught.loose.global_position
 	var gun: HookLauncher = _guns[_firing]
 	if not gun.carry(_caught.bite(), delta):
 		return
@@ -757,9 +763,14 @@ func _heave(_delta: float) -> void:
 		_wind_back()
 
 
+func _can_tug() -> bool:
+	return is_instance_valid(_caught.loose) and _caught.loose.is_loose()
+
+
 # Feet planted if they're on the ground, and by the other arm if they're hanging.
 func _take_loose() -> void:
-	if not _caught.loose.is_loose() or not (_hanging or player.is_on_floor()):
+	# A listener to bit may have removed the target at impact.
+	if not _can_tug() or not (_hanging or player.is_on_floor()):
 		_wind_back()
 		return
 	if not _hanging:
@@ -1029,7 +1040,7 @@ func _is_handing_over() -> bool:
 
 func _fire_second(caught: HookCatch) -> bool:
 	# Pulling something to you takes two feet on the ground.
-	if caught.kind in [HookCatch.Kind.FETCH, HookCatch.Kind.FISH]:
+	if caught.kind in [HookCatch.Kind.FETCH, HookCatch.Kind.FISH, HookCatch.Kind.TUG]:
 		return false
 	_second_gun = _next_gun()
 	_second = caught

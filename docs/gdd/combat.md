@@ -3,6 +3,16 @@
 Part of the GDD. Index: [README.md](README.md).
 
 ## Combat
+
+**Small fights in the Great Mooring (#1212, trial).** A quick scrap between puzzles.
+Walk past or fight. No shutter waits for these creatures. Cut a rolling Bristleback
+back into its neighbours. A Wickwing brightens before diving to knife height.
+A Guttergob fills its cheeks and commits to a direction. Three translucent bubbles fan out one after another.
+Sidestep the volley, return any bubble with the pan or close in while it catches its breath.
+The clawshot scatters a Wickwing and pulls a Guttergob within reach. The expedition remembers a cleared
+group. Quit midway and it starts again. As with the other trial fights, nothing
+carries over to the voyage. No Combat XP or journal entry in this standalone trial.
+The player discovers the counters by trying their existing tools.
 OoT-style duels: lock on, read the enemy, strike at the opening.
 - **Chainkeeper (#1196).** A standalone enemy with a practice scene at `scenes/prototype/chainkeeper_trial.tscn`. Dodge or parry his hook before the reel guarantees an uppercut. Gold signals an opening in his armour. His back always takes full damage, but a second quick hit interrupts his attack with a backswing. Clear the marked ground before the smash or spin. The trial resets on restart and awards no XP, loot or story progress.
 - **Woodland Bay practice (#1154).** Clem offers a stick in the woods. Draw it near the young Stumpback to practise facing the creature, dodging its punch and swinging while its fist is stuck. Put the stick away or leave the clearing to stop. It cannot take the last half-heart. A clean win earns more Combat XP. The stick bounces off crab shells, cannot charge a fillet and has no use at a chopping board.

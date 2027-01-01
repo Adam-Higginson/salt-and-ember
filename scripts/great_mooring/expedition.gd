@@ -18,6 +18,7 @@ const GroundContact = preload("res://scripts/player/ground_contact.gd")
 const Tones = preload("res://scripts/great_mooring/tones.gd")
 const Map = preload("res://scripts/great_mooring/map_data.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
+const Encounters = preload("res://scripts/great_mooring/small_encounters.gd")
 const CHAMBER: PackedScene = preload(
 		"res://scenes/prototype/great_mooring/rooms/13_chain_chamber.tscn")
 const CHECKPOINT: String = "user://mooring_trial_v2.cfg"
@@ -92,7 +93,8 @@ const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
 var start_again: Callable = func() -> void: get_tree().reload_current_scene()
 ## Start in this space for testing, with what comes before it done. Leaves the
 ## player's checkpoint alone.
-@export_enum("saved", "falls", "mill", "sluices", "crossing", "keeper", "well", "vault", "nest", "chamber", "end")
+@export_enum("saved", "falls", "mill", "sluices", "crossing", "keeper", "well", "vault", "nest", "chamber", "end",
+		"bristlebacks", "wickwings", "guttergob")
 var preview: String = "saved"
 @export var hall_air: Environment
 @export var deep_air: Environment
@@ -122,6 +124,7 @@ static var goes_on: bool = false
 # The campaign's own answers to what this trial sets, put back on leaving.
 var _before: Dictionary[StringName, bool] = {}
 var _spirit_hidden: bool = false
+var _encounters: Encounters
 
 @onready var _player: Player3D = $Player
 @onready var _clem: Crewmate = $Clem
@@ -161,9 +164,6 @@ func _ready() -> void:
 	_ground_shadow(_player)
 	_ground_shadow(_clem)
 	_load()
-	# Found on the cove's beach before any of this, and what turns a blow aside.
-	if not _player.toolbar.has_item(&"frying_pan"):
-		_player.toolbar.add(ItemInstance.new(preload("res://data/items/frying_pan.tres")))
 	for flag: StringName in _before:
 		_tell_story(flag, done("launcher"))
 	if done("launcher"):
@@ -171,6 +171,15 @@ func _ready() -> void:
 		_draw_launcher()
 	_build()
 	_start()
+	_encounters = Encounters.new()
+	_encounters.hero = _player
+	_encounters.grounded.connect(_ground_shadow)
+	_encounters.mill = spaces["mill"]
+	_encounters.sluices = spaces["sluices"]
+	_encounters.flags = flags
+	_encounters.practice = preview
+	_encounters.recorded.connect(_save)
+	add_child(_encounters)
 	_save()
 	_launcher.bit.connect((spaces["nest"] as Nest).hooked)
 	(spaces["falls"] as Falls).left_for_home.connect(finish)
@@ -183,6 +192,11 @@ func done(key: String) -> bool:
 func _load() -> void:
 	if preview != "saved":
 		checkpoint_path = ""
+		if preview in Encounters.PRACTICE:
+			space = "mill"
+			flags[Door.DISTURBED] = true
+			flags["launcher"] = true
+			return
 		var order: Array[String] = ["falls", "mill", "sluices", "crossing", "keeper", "well", "vault",
 				"nest", "chamber", "end"]
 		var steps: Dictionary[String, Array] = {
@@ -322,10 +336,16 @@ func _start() -> void:
 	elif space == "mill":
 		at = Vector3(-4, 6, 57.6)
 		toward = Vector3(-4, 6, 83)
+	if preview in Encounters.PRACTICE:
+		at = spaces["mill"].to_global(Mill.on_walk(0.18))
+		toward = spaces["mill"].to_global(Mill.on_walk(0.5))
+		_player.toolbar.select_knife()
 	_player.global_position = at + Vector3.UP * 0.05
 	_player.reset_motion()
 	_player.face_towards(toward)
 	_player.camera_rig.look_along(Falls.FIRST_LOOK if space == "falls" else toward - at)
+	if preview in Encounters.PRACTICE:
+		_player.camera_rig.pitch = deg_to_rad(-31.0)
 	_player.reset_physics_interpolation()
 	# It noted where the scene stands the player, which is the waterfall. A rescue mustn't
 	# go all the way back there.
@@ -406,6 +426,7 @@ func _physics_process(delta: float) -> void:
 	if finished or _reloading:
 		return
 	_find_space()
+	_encounters.step(space)
 	for one: Space in _all():
 		one.run(delta)
 	current.advance(delta)

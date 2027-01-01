@@ -219,3 +219,8 @@ ElevenLabs sound effects (elevenlabs.io, eleven_text_to_sound_v2) and earlier
 private chain recordings. The original takes and mixes stay in the private
 library under the ElevenLabs terms. Public fallback effects were synthesised
 for Salt and Ember, including the chain sounds made with tools/audio/chainkeeper.py.
+
+The Great Mooring's Bristleback, Wickwing and Guttergob were generated from
+original concepts with Tripo Studio, then rigged and animated in Blender.
+Their twelve creature effects were generated with ElevenLabs Sound Effects v2.
+Models and sounds are kept in the private art library.
