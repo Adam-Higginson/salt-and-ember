@@ -303,6 +303,22 @@ func test_nobody_is_talked_to_through_a_wall() -> void:
 	assert_str(talk.prompt()).is_empty()
 
 
+func test_nobody_behind_you_is_offered() -> void:
+	_run.days.go_to(21 * 60)
+	await physics_ticks_here(3)
+	var sarr: Crewmate = _run.days.village.residents[&"Sarr"].body
+	var talk: ResidentTalk = _run.find_children("*", "ResidentTalk", true, false)[0] as ResidentTalk
+	var house: Node3D = _run.days.watch.house
+	var at: Vector3 = house.to_local(sarr.global_position)
+	_run.player.global_position = house.to_global(Vector3(at.x - 0.9, at.y, at.z + 0.6))
+	await physics_ticks_here(2)
+	var to_them: Vector3 = (sarr.global_position - _run.player.global_position).slide(Vector3.UP)
+	_run.player.face_towards(sarr.global_position)
+	assert_str(talk.prompt()).contains("Sarr")
+	_run.player.face_towards(_run.player.global_position - to_them)
+	assert_str(talk.prompt()).is_empty()
+
+
 func _walk_length(village: VillageDay, from: Vector3, to: Vector3) -> float:
 	var length: float = 0.0
 	var at: Vector3 = from

@@ -24,8 +24,8 @@ const SIZE: float = 1.12
 ## Where it is in each hand, as its clips have it, in metres.
 const IN_RIGHT: Transform3D = Transform3D(Vector3(-0.746, 0.658, 0.103), Vector3(0.3, 0.194, 0.934),
 		Vector3(0.595, 0.727, -0.343), Vector3(-0.051, 0.049, 0.059))
-const IN_LEFT: Transform3D = Transform3D(Vector3(0.006, -0.053, 0.999), Vector3(-0.995, -0.102, 0.001),
-		Vector3(0.102, -0.993, -0.053), Vector3(0.062, 0.073, 0.153))
+const IN_LEFT: Transform3D = Transform3D(Vector3(0.966, -0.202, 0.165), Vector3(-0.049, 0.481, 0.875),
+		Vector3(-0.256, -0.853, 0.455), Vector3(0.085, 0.194, -0.037))
 
 enum At { PEG, LEFT, RIGHT }
 

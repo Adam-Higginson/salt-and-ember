@@ -12,6 +12,9 @@ const EYES: float = 1.35
 ## From your eyes to theirs there has to be nothing solid: nobody is talked to through a wall. High
 ## enough to go over a counter.
 const YOUR_EYES: float = 1.2
+## Nobody further round than this from the way you face is offered, in degrees: a talk with somebody
+## behind you reads as a talk with nobody.
+const ROUND: float = 100.0
 
 
 ## One person there is something to say to.
@@ -88,10 +91,16 @@ func _nearest() -> Offer:
 	var least: float = REACH
 	for one: Offer in _offers:
 		var gap: float = _player.global_position.distance_to(one.body.global_position)
-		if gap < least and _would_talk(one) and _can_see(one.body):
+		if gap < least and _would_talk(one) \
+				and _is_before_you(one.body) and _can_see(one.body):
 			best = one
 			least = gap
 	return best
+
+
+func _is_before_you(body: Crewmate) -> bool:
+	var way: Vector3 = (body.global_position - _player.global_position).slide(Vector3.UP)
+	return way.is_zero_approx() or _player.facing.angle_to(way) < deg_to_rad(ROUND)
 
 
 func _can_see(body: Crewmate) -> bool:
