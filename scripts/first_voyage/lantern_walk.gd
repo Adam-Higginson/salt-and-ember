@@ -652,7 +652,7 @@ func _local_action() -> String:
 		var bit: int = 1 << _slot
 		if hull.repairs.seen & hull.repairs.loose & bit:
 			return "Fit the %s" % Repairs.LABELS[_slot]
-		return "Ask Clem about repairs" if _downhill else "Inspect the boat with Clem"
+		return "Talk" if _downhill else "Inspect the boat with Clem"
 	if hull.is_repaired() and rowing.can_recall():
 		return "Call the boat over"
 	if rowing.at_island() and _beside_clem():
@@ -667,10 +667,13 @@ func _local_action() -> String:
 func _action() -> String:
 	if _aboard():
 		return _boat_action()
-	var local: String = _local_action()
-	if not local.is_empty() or stage < Stage.BEACH or _busy:
-		return local
-	return super()
+	var action := _local_action()
+	if action.is_empty() and stage >= Stage.BEACH and not _busy:
+		action = super()
+	# Keep the topic in _use. The corner only names the interaction.
+	if action.begins_with("Ask Clem ") or action.begins_with("Talk to Clem"):
+		return "Talk"
+	return action
 
 
 func _use() -> void:
@@ -768,6 +771,8 @@ func _use() -> void:
 			notes.tell("Tess opens the wood gate at supper. Back to the stream for now.")
 		"Check our repair supplies":
 			notes.tell(_lead())
+		"Talk", "Talk to Clem" when _downhill and hull.is_discovered() and not hull.repairs.loose:
+			_inspect()
 		"Talk to Clem", "":
 			if _beside_clem():
 				if not hull.is_discovered():
@@ -1040,9 +1045,9 @@ func _first_push() -> void:
 	_start_repairs()
 	_inspection.finish()
 	_inspection = null
-	safe = Vector3(-68.13, 1.3, 69.85)
+	safe = Inspection.Cast.RETURN_MARK
 	_place(safe)
-	player.face_towards(safe + Vector3.RIGHT)
+	player.face_towards(clem.global_position)
 	player.show()
 	clem.show()
 	_line_work.tend(clem, 0.0, true)

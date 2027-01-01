@@ -211,6 +211,10 @@ func test_title_starts_first_voyage_and_continues_in_the_same_slot() -> void:
 		assert_bool((run.hull.repairs.seen & (1 << fault)) != 0).is_true()
 	var pier := run.clem.global_position
 	assert_float(pier.distance_to(run.player.global_position)).is_less(3.0)
+	# The first interaction belongs to the twin the player is facing.
+	var to_clem := (pier - run.player.global_position).slide(Vector3.UP).normalized()
+	assert_float(run.player.facing.dot(to_clem)).is_greater(.95)
+	assert_bool(run._beside_clem()).is_true()
 	run._place(run._outbound[0])
 	for tick: int in 24:
 		await get_tree().physics_frame

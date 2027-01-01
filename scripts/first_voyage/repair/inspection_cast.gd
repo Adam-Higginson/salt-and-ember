@@ -1,6 +1,8 @@
 extends Node3D
 ## The two actors share one 28-second Blender timeline. The cuts at 4 and
 ## 22 seconds change their footing between the fixed pier and the rocking boat.
+const Work := preload("res://scripts/first_voyage/pier_work.gd")
+const RETURN_MARK := Vector3(-68.13, 1.3, 69.85)
 const BOY := preload("res://data/characters/cast/twin_boy.tres")
 const GIRL := preload("res://data/characters/cast/twin_girl.tres")
 var hero: CharacterModel
@@ -63,8 +65,13 @@ func frame(t: float) -> void:
 		twin.global_transform = boat.global_transform * Transform3D(
 				Basis.IDENTITY, Vector3(0.03, -0.19, 1.02))
 	else:
-		hero.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(-68.13, 1.3, 69.85))
-		twin.global_transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(-67.54, 1.3, 70.49))
+		hero.global_transform = Transform3D(Basis.looking_at(Work.FEET - RETURN_MARK), RETURN_MARK)
+		twin.global_transform = Transform3D(Basis.looking_at(Vector3.LEFT), Work.FEET)
 	var at := t + (1.0 if t < 22.0 else 2.0)
 	hero.hold(&"Inspection", at)
 	twin.hold(&"Inspection", at)
+	# Held clips suspend normal tracking. Follow Clem down to the rope
+	# after sampling both poses, including while the last line stays up.
+	if t >= 22.0 and hero.skeleton and twin.skeleton:
+		var target := hero.skeleton.to_local(FacePerformer.look_point(twin))
+		HeadLook.look(hero.skeleton, &"Head", target, .94, Vector3.BACK, 1.2, true)
