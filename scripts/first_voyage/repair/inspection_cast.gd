@@ -36,8 +36,10 @@ func frame(t: float) -> void:
 		hero.walks = hero.walking_speed > .2
 		var facing := Vector3.LEFT.rotated(Vector3.UP, .62 * smoothstep(1.56, 2.27, t))
 		hero.global_transform = Transform3D(Basis.looking_at(facing), Vector3(-65.6 - distance, 1.3, 69.68))
-		twin.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(-68.6, 1.3, 70.29))
-	elif t < 22.0:
+		# Clem just led the way here. Keep the normal idle through the first line.
+		twin.global_transform = Transform3D(Basis.looking_at(Vector3(1, 0, -.52)), Vector3(-68.6, 1.3, 70.29))
+		return
+	if t < 22.0:
 		hero.global_transform = boat.global_transform * Transform3D(
 				Basis.looking_at(Vector3.RIGHT), Vector3(-0.06, -0.19, 0.18))
 		twin.global_transform = boat.global_transform * Transform3D(
@@ -45,7 +47,6 @@ func frame(t: float) -> void:
 	else:
 		hero.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(-68.13, 1.3, 69.85))
 		twin.global_transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(-67.54, 1.3, 70.49))
-	var at := t + (0.0 if t < 4.0 else 1.0 if t < 22.0 else 2.0)
-	if t >= 4.0:
-		hero.hold(&"Inspection", at)
+	var at := t + (1.0 if t < 22.0 else 2.0)
+	hero.hold(&"Inspection", at)
 	twin.hold(&"Inspection", at)

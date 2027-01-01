@@ -11,7 +11,7 @@ Blender +X left, +Z ahead, metres. A one-second handle between setups keeps
 the retargeter clear of camera cuts. 0–4 on deck, 5–23 in the boat, 24–30
 ashore. On the rear thwart Clem lowers the right boot onto the sole at 7.1,
 braces with the left hand and points the right index at the starboard leak.
-The other twin braces against the rail and tries to swallow a laugh.
+The other twin braces against the rail and looks from Clem back to the water.
 Back on the jetty Clem kneels beside the 48cm rope mark.
 """
 import json
@@ -151,16 +151,11 @@ def bracing():
         (7.9,-.019,.339,.148,38,17,-4,-14,28,-23,4),
         (9.63,.015,.345,.157,40,16,-5,-12,45,-21,2),
         (10.99,-.021,.351,.149,39,16,-6,-13,37,-28,0),
-        # Short held breath, a pair of unequal contractions and one last
-        # smaller catch. The still palms let the audience see the weight.
+        # Listen to Clem, then check the water while keeping both hands planted.
         (11.51,-.04,.36,.145,32,12,-4,-18,12,-40,4),
         (12.16,-.029,.37,.145,29,11,-3,-19,7,-42,5),
-        (12.43,-.021,.375,.145,27,10,-2,-18,5,-42,6),
-        (12.71,-.02,.346,.15,37,17,-5,-16,28,-32,8),
-        (13.01,-.036,.37,.143,29,10,-7,-19,7,-41,3),
-        (13.36,-.01,.35,.153,35,16,-3,-14,23,-33,-5),
-        (13.67,-.023,.362,.147,30,11,-5,-19,10,-38,-3),
-        (13.91,-.017,.356,.151,32,14,-4,-16,18,-35,-2),
+        (12.82,-.026,.368,.146,29,11,-4,-19,9,-42,4),
+        (13.67,-.021,.359,.15,32,13,-5,-16,24,-31,0),
         (14.34,-.027,.367,.145,29,12,-6,-19,8,-40,-5),
         (15.39,-.039,.36,.144,31,14,-6,-20,6,-41,-3),
         (16.17,-.059,.346,.125,38,16,-8,-21,31,-29,4),
@@ -171,9 +166,7 @@ def bracing():
         (21.28,-.041,.372,.11,24,12,-7,-24,7,-44,3),
         (22,-.022,.381,.092,21,8,-6,-27,11,-38,-1))
     a["say"]["z"] = [(t,z+.038) for t,z in a["say"]["z"]]
-    a["say"]["shrug_R"]=[(4,0),(6.1,4),(9,2),(12.12,1),(12.46,6),(12.76,-2),
-                         (13.03,5),(13.42,-1),(13.72,4),(13.97,0),(14.42,3),(15,2),(17.4,-3),(22,1)]
-    a["say"]["shrug_L"]=[(11.86,0),(12.51,4),(12.8,-1),(13.1,3),(13.51,-1),(13.8,2),(14.52,0)]
+    a["say"]["shrug_R"]=[(4,0),(6.1,4),(9,2),(12.12,1),(13.67,0),(15,2),(17.4,-3),(22,1)]
     a["LeftFoot"]=[(4,.152,.121,.2,13,0)]
     a["RightFoot"]=[(4,-.15,.179,-.046,-28,34)]
     a["LeftKnee"]=(.84,.2,1)
@@ -236,7 +229,7 @@ def bake(actor, directory, roles):
     def save(name,spec,scene,length,folder):
         scene.frame_set(556)
         for frame,mark in [(0,"Welcome"),(150,"Brace"),(270,"Leak"),(360,"Shock"),
-                           (420,"Laugh"),(510,"Bend"),(556,"Seam"),(720,"Rope")]:
+                           (420,"Listen"),(510,"Bend"),(556,"Seam"),(720,"Rope")]:
             scene.timeline_markers.new(mark, frame=frame)
         bpy.context.preferences.filepaths.save_version = 0
         bpy.ops.wm.save_as_mainfile(filepath=str(directory/(name+".blend")),compress=True)

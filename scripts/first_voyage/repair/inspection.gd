@@ -84,10 +84,6 @@ func _process(delta: float) -> void:
 		_sound(preload("res://assets/audio/reef/wood_step_1.wav"), -13.0, .87)
 	if last < 8.7 and seconds >= 8.7:
 		_sound(preload("res://assets/audio/reef/splash_2.wav"), -20.0, 1.48)
-	if last < 12.42 and seconds >= 12.42:
-		var laugh := "res://assets/third_party/elevenlabs/balcony/reply.ogg"
-		if ResourceLoader.exists(laugh):
-			_sound(load(laugh) as AudioStream, 2.0, 1.0)
 	if seconds >= _limit:
 		if _gate < 0:
 			_held += delta
@@ -182,7 +178,7 @@ func _faces(t: float) -> void:
 	var grin := 1.0 - smoothstep(6, 9, t) + smoothstep(22, 24, t)
 	var shock := Faces._beat(t, 9.8, 11, 12.2, 13.7)
 	var study := Faces._beat(t, 13, 15, 21.9, 23)
-	var laugh := Faces._beat(t, 12.15, 12.64, 13.53, 14.05)
+	var glance := Faces._beat(t, 12.6, 13.38, 13.72, 14.3)
 	var first := Faces._blink(t, [1.5, 5.2, 11.98, 15.8, 19.6, 23.9, 27.1])
 	var other := Faces._blink(t, [.75, 4.3, 10.45, 14.9, 18.8, 22.4, 26.6])
 	_clem.look(.12 * sin(now*2), .53 * (study + shock))
@@ -191,7 +187,7 @@ func _faces(t: float) -> void:
 	_clem.mouth(now, words.is_typing(), .88 * grin, .43 * study, 0)
 	if not words.is_typing():
 		_clem.shape(&"Fcl_MTH_O", .65 * shock)
-	_hero.look(-.4 * laugh, .65 * study)
-	_hero.eyes(maxf(other, Faces._blink(fmod(_held, 4.13), [2.3])), .49 * study, .1, laugh)
-	_hero.brows(.3 * shock, .48 * study * (1.0 - laugh), .75 * laugh)
-	_hero.mouth(now, false, .6 * grin + laugh, .35 * study, .65 * laugh)
+	_hero.look(-.25 * glance, maxf(.6 * glance, .65 * study))
+	_hero.eyes(maxf(other, Faces._blink(fmod(_held, 4.13), [2.3])), .49 * study, .1, 0)
+	_hero.brows(.3 * shock, .48 * study, 0)
+	_hero.mouth(now, false, .6 * grin, .35 * study, 0)
