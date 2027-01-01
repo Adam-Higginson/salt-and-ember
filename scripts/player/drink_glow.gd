@@ -261,8 +261,8 @@ func _light_up() -> void:
 	for node: Node in wearer.find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
 		# What they carry keeps its own look: only what moves with the bones is them.
-		if part.material_overlay == null and (part.skin != null or wearer == _model):
-			part.material_overlay = _body
+		if Soaking.laid_over(part) == null and (part.skin != null or wearer == _model):
+			Soaking.lay_over(part, _body)
 			_lit.append(part)
 
 
@@ -271,8 +271,8 @@ func _light_flask() -> void:
 		return
 	for node: Node in _carried.shown().find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
-		if part.material_overlay == null:
-			part.material_overlay = _flask
+		if Soaking.laid_over(part) == null:
+			Soaking.lay_over(part, _flask)
 			_lit_flask.append(part)
 
 
@@ -284,8 +284,8 @@ func _let_go() -> void:
 # The flask's model is made again when it's emptied, so some may have gone.
 func _clear(parts: Array[MeshInstance3D], paint: ShaderMaterial) -> void:
 	for index: int in parts.size():
-		if is_instance_valid(parts[index]) and parts[index].material_overlay == paint:
-			parts[index].material_overlay = null
+		if is_instance_valid(parts[index]):
+			Soaking.take_off(parts[index], paint)
 	parts.clear()
 
 
