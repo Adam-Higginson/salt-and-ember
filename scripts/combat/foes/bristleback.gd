@@ -189,8 +189,8 @@ func _physics_process(delta: float) -> void:
 	if motion not in [Motion.ROLL, Motion.BOWL] and offset.length() < 0.72:
 		var away: Vector3 = -offset.normalized() if not offset.is_zero_approx() else hero.facing
 		_move(away * minf(7.0, (0.72 - offset.length()) / delta), delta, false)
-	if motion in [Motion.WAIT, Motion.SCUTTLE, Motion.TUCK]:
-		_move(elbow_room(0.8) * 2.0, delta, false)
+	if motion not in [Motion.ROLL, Motion.BOWL]:
+		_move(elbow_room(1.1) * 4.5, delta, false)
 	match motion:
 		Motion.WAIT, Motion.SCUTTLE:
 			if offset.length() > 7.0 or global_position.distance_to(home) > 8.0:

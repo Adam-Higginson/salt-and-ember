@@ -415,7 +415,7 @@ func _enter(next: StringName) -> void:
 # All contacts after the killing blow are scenery. Never run the cast hit test.
 func _collapse(delta: float) -> void:
 	var previous: float = elapsed - delta
-	_frame_fall(smoothstep(0.0, 0.7, elapsed) * (1.0 - smoothstep(4.3, LAST_STAND, elapsed)), delta)
+	_frame_fall(smoothstep(0.0, 0.35, elapsed) * (1.0 - smoothstep(4.3, LAST_STAND, elapsed)), delta)
 	if _retract:
 		rig.stretch(_end, 1.0 - smoothstep(0.0, 0.4, elapsed))
 		if elapsed >= 0.4:
