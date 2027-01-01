@@ -9,6 +9,10 @@ extends WildAnimal
 enum State { PERCHED, FLYING }
 
 const PERCHES: NodePath = ^"Perches"
+## However far it is going, it drops no more than this from the perch, and keeps this far off
+## the ground between, in metres.
+const DROPS: float = 1.1
+const CLEARS: float = 1.8
 
 ## Which perch it starts on.
 @export var first_perch: int = 0
@@ -61,9 +65,19 @@ func fly_to(to: int) -> void:
 	var from: Vector3 = global_position
 	var goal: Vector3 = perches[to].origin
 	var far: float = from.distance_to(goal)
-	var drop: Vector3 = Vector3.DOWN * far * dip
-	var through: Array[Vector3] = [from, from.lerp(goal, 0.35) + drop,
-			from.lerp(goal, 0.75) + drop * 0.6, goal]
+	var drop: float = minf(far * dip, DROPS)
+	var ground: Terrain3D = GroundSnap.terrain_in(get_tree())
+	var through: Array[Vector3] = [from]
+	# A point every few metres, each held clear of the hill.
+	var steps: int = maxi(3, ceili(far / 4.0))
+	for i: int in range(1, steps):
+		var along: float = float(i) / steps
+		var point: Vector3 = from.lerp(goal, along) + Vector3.DOWN * drop * sin(PI * along)
+		if ground != null:
+			point.y = maxf(point.y, GroundSnap.height_or_sea(ground, point.x, point.z) + CLEARS
+					* minf(1.0, minf(along, 1.0 - along) * 4.0))
+		through.append(point)
+	through.append(goal)
 	_route = smooth(through)
 	on = to
 	_gone = 0.0

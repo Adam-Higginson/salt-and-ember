@@ -179,6 +179,10 @@ func _take(model: Node3D) -> void:
 					drawn.mesh.surface_get_material(surface) as StandardMaterial3D
 			if paint != null and (is_cut_out or paint.albedo_texture == null):
 				_paint(paint, shade)
+			# In the painted style the wings keep the colours on their points too.
+			var styled: ShaderMaterial = drawn.get_active_material(surface) as ShaderMaterial
+			if styled != null and paint != null and paint.albedo_texture == null:
+				styled.set_shader_parameter(&"point_painted", true)
 
 
 func _play(clip: StringName, blend: float = 0.16, pace: float = 1.0) -> void:

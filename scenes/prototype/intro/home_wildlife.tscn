@@ -22,18 +22,28 @@ position = Vector3(-12.96, 26.62, 96.42)
 rotation = Vector3(0, 1.172, 0)
 
 [node name="Perch4" type="Marker3D" parent="Owl/Perches"]
-position = Vector3(-9.39, 28.13, 91.68)
-rotation = Vector3(0, 1.601, 0)
+position = Vector3(-9.6, 29.01, 90.2)
+rotation = Vector3(0, 1.742, 0)
 gizmo_extents = 0.3
 
 [node name="Perch5" type="Marker3D" parent="Owl/Perches"]
-position = Vector3(-18.48, 25.02, 88.88)
-rotation = Vector3(0, 1.719, 0)
+position = Vector3(-18.2, 25.03, 89.4)
+rotation = Vector3(0, 1.648, 0)
 gizmo_extents = 0.3
 
 [node name="Perch6" type="Marker3D" parent="Owl/Perches"]
 position = Vector3(-24.5, 27.02, 58.59)
 rotation = Vector3(0, -0.773, 0)
+gizmo_extents = 0.3
+
+[node name="Perch7" type="Marker3D" parent="Owl/Perches"]
+position = Vector3(-27.7, 27.24, 54.51)
+rotation = Vector3(0, -1.495, 0)
+gizmo_extents = 0.3
+
+[node name="Perch8" type="Marker3D" parent="Owl/Perches"]
+position = Vector3(-29.15, 25.7, 52.38)
+rotation = Vector3(0, -1.767, 0)
 gizmo_extents = 0.3
 
 [node name="FarOwl" parent="." instance=ExtResource("1_owl")]
@@ -57,8 +67,18 @@ position = Vector3(-23.03, 27.09, 51.4)
 rotation = Vector3(0, -0.976, 0)
 
 [node name="Perch4" type="Marker3D" parent="FarOwl/Perches"]
-position = Vector3(-44.39, 16.4, 62.71)
-rotation = Vector3(0, 2.455, 0)
+position = Vector3(-49.95, 15.48, 75.5)
+rotation = Vector3(0, 2.081, 0)
+gizmo_extents = 0.3
+
+[node name="Perch5" type="Marker3D" parent="FarOwl/Perches"]
+position = Vector3(-48.24, 8.94, 83.6)
+rotation = Vector3(0, 1.408, 0)
+gizmo_extents = 0.3
+
+[node name="Perch6" type="Marker3D" parent="FarOwl/Perches"]
+position = Vector3(-57.97, 3.89, 86.83)
+rotation = Vector3(0, 1.132, 0)
 gizmo_extents = 0.3
 
 [node name="EchoWren" parent="." instance=ExtResource("2_wren")]
@@ -76,8 +96,8 @@ position = Vector3(9.81, 29.86, 49.92)
 rotation = Vector3(0, 0.771, 0)
 
 [node name="Perch4" type="Marker3D" parent="EchoWren/Perches"]
-position = Vector3(11.17, 27.52, 48.8)
-rotation = Vector3(0, 0.847, 0)
+position = Vector3(11.17, 27.9, 49.16)
+rotation = Vector3(0, 0.787, 0)
 gizmo_extents = 0.3
 
 [node name="Perch5" type="Marker3D" parent="EchoWren/Perches"]
@@ -96,12 +116,12 @@ rotation = Vector3(0, -1.595, 0)
 gizmo_extents = 0.3
 
 [node name="Perch8" type="Marker3D" parent="EchoWren/Perches"]
-position = Vector3(-8.35, 28.83, 39.61)
-rotation = Vector3(0, -1.991, 0)
+position = Vector3(-8.5, 29.15, 39.68)
+rotation = Vector3(0, -1.97, 0)
 gizmo_extents = 0.3
 
 [node name="ListeningSeat" parent="." instance=ExtResource("3_seat")]
-position = Vector3(-22.3, 24.2, 77.45)
+position = Vector3(-23.12, 24.03, 77.63)
 rotation = Vector3(0, 3.05, 0)
 
 [editable path="Owl"]

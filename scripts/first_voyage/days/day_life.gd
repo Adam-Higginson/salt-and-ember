@@ -67,6 +67,8 @@ const GULLS: Array[String] = ["res://assets/audio/sea/gull_2.wav",
 ## How much of the painted wind is left in the dark, where white lines shout.
 const NIGHT_WIND: float = 0.07
 const CRICKET: String = "res://assets/audio/water/bank_cricket.ogg"
+## How near you are for Clem to look round at the night's first owl, in metres.
+const HEARS_WITH_YOU: float = 24.0
 const JETTY_WORDS: String = "See that? There’s a light under the water."
 
 var is_risen: bool = false
@@ -97,6 +99,7 @@ var _looked: float = 0.0
 var _was_seen: bool = false
 var _was_followed: bool = false
 var _has_pointed: bool = false
+var _owl_was_heard: bool = false
 
 
 ## Before the reef stocks itself: a shoal only knows the water between the places it was made for,
@@ -144,6 +147,8 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 	_hums = (world.get_node(^"AskTheBees") as AskTheBees).hums
 	_place_gulls(world)
 	_place_crickets(world)
+	for owl: Node in get_tree().get_nodes_in_group(Owl.GROUP):
+		(owl as Owl).called.connect(_let_clem_listen.bind(owl))
 	_was_dark = sky.dark
 	show_now()
 
@@ -172,6 +177,8 @@ func show_now() -> void:
 	for flock: Node3D in _flocks:
 		flock.visible = night < 0.5
 	bees_are_home = night > 0.3
+	if night < 0.3:
+		_owl_was_heard = false
 	for bees: Node3D in _bees:
 		_send_home(bees, bees_are_home)
 	for hum: AudioStreamPlayer3D in _hums:
@@ -361,3 +368,15 @@ func _place_crickets(world: Node3D) -> void:
 		cricket.shy_metres = 4.0
 		world.add_child(cricket)
 		_crickets.append(cricket)
+
+
+# Once a night, if they are out with you when it starts. No words: it's there to be followed.
+func _let_clem_listen(owl: Owl) -> void:
+	if _owl_was_heard or not _village.is_about(RowingMate.WHO):
+		return
+	_owl_was_heard = true
+	var clem: Crewmate = _village.residents[RowingMate.WHO].body
+	var ears: Onlooker = clem.get_node_or_null(^"Onlooker") as Onlooker
+	if ears != null and not clem.head.is_busy() \
+			and clem.global_position.distance_to(_world.walk.player.global_position) < HEARS_WITH_YOU:
+		ears.react(Commotion.Kind.HEARD, owl, false)

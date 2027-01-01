@@ -24,6 +24,13 @@ const BOBS: float = 1.5
 const COMES_AFTER: float = 50.0
 const COMES_WITHIN: float = 17.0
 
+## Its eyes catch the light when it looks at you from nearer than this, in metres.
+const SHINES: float = 16.0
+## Where the eyes are, from the middle of its head's bone, in metres. Just behind the lids, so
+## that a blink covers them.
+const EYES: Array[Vector3] = [Vector3(0.04, 0.0545, 0.0755), Vector3(-0.04, 0.0545, 0.0755)]
+const SHINE: Color = Color(1.0, 0.72, 0.3)
+
 @onready var _toot: WildVoice = $Toot
 @onready var _chirr: WildVoice = $Chirr
 @onready var _clack: WildVoice = $Clack
@@ -38,11 +45,13 @@ var _sizing_up: float = -1.0
 var _away_from: Vector3
 var _calls_on_landing: bool = false
 var _sat_with: float = 0.0
+var _shine: StandardMaterial3D = null
 
 
 func _ready() -> void:
 	super()
 	add_to_group(GROUP)
+	_light_eyes()
 
 
 func startle(from: Vector3) -> void:
@@ -91,7 +100,11 @@ func _think(delta: float, at: Vector3, speed: float) -> void:
 
 func _live(delta: float, at: Vector3, speed: float) -> void:
 	var away: float = at.distance_to(global_position)
-	look_at_this(at + Vector3.UP * 1.1, away < NOTICES and is_up and state == State.PERCHED)
+	var watches: bool = away < SHINES and is_up and state == State.PERCHED
+	look_at_this(at + Vector3.UP * 1.1, watches and away < NOTICES)
+	if _shine != null:
+		var bright: float = (1.0 - smoothstep(NOTICES, SHINES, away)) if watches else 0.0
+		_shine.albedo_color = Color(SHINE, lerpf(_shine.albedo_color.a, bright * 0.38, delta * 3.0))
 	if not is_up:
 		_play(&"doze", 0.4)
 		return
@@ -158,3 +171,37 @@ func _come_to_a_listener(delta: float, at: Vector3) -> void:
 	if perches[to].origin.distance_to(at) <= COMES_WITHIN:
 		_calls_on_landing = true
 		fly_to(to)
+
+
+# Two soft discs that ride on its head. Only with the art: without it there is no head.
+func _light_eyes() -> void:
+	var skeleton: Skeleton3D = _gaze.get_skeleton() if _gaze != null else null
+	if skeleton == null:
+		return
+	var head: BoneAttachment3D = BoneAttachment3D.new()
+	head.bone_name = "Head"
+	skeleton.add_child(head)
+	var fade: Gradient = Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1, 1, 1, 0))
+	var round_spot: GradientTexture2D = GradientTexture2D.new()
+	round_spot.gradient = fade
+	round_spot.fill = GradientTexture2D.FILL_RADIAL
+	round_spot.fill_from = Vector2(0.5, 0.5)
+	round_spot.fill_to = Vector2(1.0, 0.5)
+	_shine = StandardMaterial3D.new()
+	_shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shine.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shine.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_shine.albedo_texture = round_spot
+	_shine.albedo_color = Color(SHINE, 0.0)
+	var disc: QuadMesh = QuadMesh.new()
+	disc.size = Vector2.ONE * 0.042
+	disc.material = _shine
+	for place: Vector3 in EYES:
+		var eye: MeshInstance3D = MeshInstance3D.new()
+		eye.mesh = disc
+		eye.position = place
+		eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		eye.visibility_range_end = 30.0
+		head.add_child(eye)

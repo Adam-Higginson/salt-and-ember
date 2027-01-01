@@ -49,6 +49,9 @@ uniform float lash_sag = 0.3;
 // little sheets, clear but for what's drawn on them): where the texture is
 // clear nothing is drawn. Off for every other material.
 uniform bool cutout = false;
+// The colour is painted on the points and not in a picture (an animal's wings), so those
+// colours are paint here and never the marks for hair. Set by [WildAnimal].
+uniform bool point_painted = false;
 uniform bool face_on = false;
 uniform sampler2D face_plate : source_color, filter_linear_mipmap, repeat_disable;
 // The eye whites with the irises painted out; alpha is the eye's opening.
@@ -369,7 +372,7 @@ void vertex() {
 	soak_line = height - 1.35 * (1.0 - min(surface.y, 1.0) * 1.25);
 	// The twins mark their hair by how it flexes (green); everyone else's
 	// loose hair has no red.
-	hair_here = twin_body ? smoothstep(0.05, 0.3, COLOR.g) : (COLOR.r < 0.5 ? 1.0 : 0.0);
+	hair_here = twin_body ? smoothstep(0.05, 0.3, COLOR.g) : (COLOR.r < 0.5 && !point_painted ? 1.0 : 0.0);
 	// Nothing is hidden by bone on a finely skinned body: its covered triangles
 	// are cut from the mesh instead (ThirdPartyModel.without_covered).
 	covered = hidden_bones == 0 || finely_skinned ? 0.0
@@ -577,6 +580,9 @@ void fragment() {
 	skin_here = 0.0;
 	running = vec3(0.0);
 	vec4 painted = texture(albedo_texture, UV) * albedo_color;
+	if (point_painted) {
+		painted.rgb *= COLOR.rgb;
+	}
 	if (cutout && painted.a < 0.5) {
 		discard;
 	}
