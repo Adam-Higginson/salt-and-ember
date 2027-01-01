@@ -29,6 +29,19 @@ func test_the_water_is_laid_over_the_ground() -> void:
 	assert_float(stream.water.top).is_less(GroundSnap.height_over(terrain, 30.0, 5.0) + 1.0)
 
 
+## Anyone in it is wet to where the water is seen to be, pools and lifted mouth and all (#1210).
+func test_it_says_how_high_it_is_drawn() -> void:
+	new_test_terrain(0.0, _down)
+	var water: StreamWater = _stream(_run()).water
+	var ribbon: MeshInstance3D = water.get_node("Water") as MeshInstance3D
+	var drawn: PackedVector3Array = ribbon.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var rows: int = drawn.size() / StreamWater.ACROSS
+	for row: int in range(4, rows - 4, 7):
+		var middle: Vector3 = drawn[row * StreamWater.ACROSS + StreamWater.ACROSS / 2]
+		assert_float(water.level_at(middle)).is_equal_approx(middle.y, 0.03)
+	assert_float(water.level_at(Vector3(60.0, 0.0, 15.0))).is_equal(-INF)
+
+
 func test_it_is_the_same_every_run() -> void:
 	new_test_terrain(0.0, _down)
 	var one: IslandStream = _stream(_run())

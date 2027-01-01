@@ -26,6 +26,7 @@ var stride: float = 0.3
 var weight: float = 1.0
 
 var _measured: bool = false
+var _its_foot: Rect2 = Rect2()
 var _last: Vector3 = Vector3.INF
 var _gone: float = 0.0
 var _side: int = 0
@@ -37,7 +38,7 @@ func _physics_process(delta: float) -> void:
 	# Now, as it stands, not in the middle of its first step.
 	if person == null and not _measured:
 		_measured = true
-		FootSize.foot_of(body, shape)
+		_foot()
 	var at: Vector3 = body.global_position
 	var moved: Vector3 = (at - _last).slide(Vector3.UP) if _last.is_finite() else Vector3.ZERO
 	_last = at
@@ -86,10 +87,11 @@ func stand(way: Vector3) -> void:
 
 # One of its feet as big as it is in the world: its model may be smaller or larger than life.
 func _foot() -> Rect2:
-	var foot: Rect2 = FootSize.foot_of(body, shape)
+	if not _its_foot.has_area():
+		_its_foot = FootSize.foot_of(body, shape)
 	var scaled: Vector3 = body.global_basis.get_scale()
 	var by: Vector2 = Vector2(scaled.x, scaled.z)
-	return Rect2(foot.position * by, foot.size * by)
+	return Rect2(_its_foot.position * by, _its_foot.size * by)
 
 
 func _apart(foot: Rect2) -> float:

@@ -139,13 +139,16 @@ static func _bone_of(skin: Skin, bind: int, skeleton: Skeleton3D) -> int:
 
 ## What [param shape] should cover for the creature [param body], in its own metres: one of
 ## its feet, or all of them for a shape that is the whole set. Its position is how far that
-## is from the middle of it. Nothing if it has no model. Measured once for each model.
+## is from the middle of it. Nothing if it has no model. Measured once for each model at each
+## size it is worn at.
 static func foot_of(body: Node3D, shape: GroundPrints.Shape) -> Rect2:
 	var key: String = str(shape)
+	var to_body: Transform3D = body.global_transform.affine_inverse()
 	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
 		if part.mesh != null:
-			key += " %d" % part.mesh.get_instance_id()
+			var big: Vector3 = (to_body * part.global_transform).basis.get_scale()
+			key += " %d %.2v" % [part.mesh.get_instance_id(), big]
 	if not _feet.has(key):
 		var found: Rect2 = _foot(body, shape)
 		if not found.has_area():

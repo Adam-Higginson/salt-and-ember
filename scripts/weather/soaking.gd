@@ -77,7 +77,6 @@ var _gloss: Dictionary[int, float] = {}
 var _hair: Array[HairSprings] = []
 var _shown_dip: float = 0.0
 var _overlays: Dictionary[int, ShaderMaterial] = {}
-var _overlaid: bool = false
 var _drips: Dripping
 
 
@@ -159,7 +158,6 @@ func _dip(delta: float) -> void:
 func redress() -> void:
 	_gloss.clear()
 	_overlays.clear()
-	_overlaid = false
 	_shown = -1.0
 	_show()
 
@@ -231,7 +229,8 @@ func _find_parts() -> void:
 				and not _draws_its_own(mesh as MeshInstance3D):
 			var coat: ShaderMaterial = ShaderMaterial.new()
 			coat.shader = OVERLAY
-			coat.render_priority = 20
+			# Under any water in front, and before a glow or a flash on the same body.
+			coat.render_priority = -2
 			_overlays[mesh.get_instance_id()] = coat
 	for found: Node in body.find_children("*", "HairSprings", true, false):
 		_hair.append(found as HairSprings)
@@ -252,9 +251,44 @@ func _lay_over(wet: float, dip: float) -> void:
 		var mesh: MeshInstance3D = instance_from_id(id) as MeshInstance3D
 		if mesh == null:
 			continue
-		if shows != _overlaid and (mesh.material_overlay == null or mesh.material_overlay == _overlays[id]):
-			mesh.material_overlay = _overlays[id] if shows else null
+		_coat(mesh, _overlays[id], shows)
 		if shows:
 			_overlays[id].set_shader_parameter(&"wet", Vector3(wet, dip, tall))
 			_overlays[id].set_shader_parameter(&"feet", _where().y - mesh.global_position.y)
-	_overlaid = shows
+
+
+# A mesh has room for one overlay, so the wet goes on the outside and passes on to whatever
+# else is laid over it.
+func _coat(mesh: MeshInstance3D, coat: ShaderMaterial, shows: bool) -> void:
+	if shows and mesh.material_overlay != coat:
+		# Not over an older coat of its own, from before they were dressed again.
+		coat.next_pass = laid_over(mesh)
+		mesh.material_overlay = coat
+	elif not shows and _is_wet(mesh):
+		mesh.material_overlay = laid_over(mesh)
+		coat.next_pass = null
+
+
+## Lays [param paint] over [param mesh], wet or dry. Use this, [method take_off] and
+## [method laid_over] on anyone in the world instead of setting the overlay yourself.
+static func lay_over(mesh: GeometryInstance3D, paint: Material) -> void:
+	if _is_wet(mesh):
+		mesh.material_overlay.next_pass = paint
+	else:
+		mesh.material_overlay = paint
+
+
+## Takes [param paint] off [param mesh] again, if it is still on.
+static func take_off(mesh: GeometryInstance3D, paint: Material) -> void:
+	if laid_over(mesh) == paint:
+		lay_over(mesh, null)
+
+
+## What is laid over [param mesh], leaving out the wet.
+static func laid_over(mesh: GeometryInstance3D) -> Material:
+	return mesh.material_overlay.next_pass if _is_wet(mesh) else mesh.material_overlay
+
+
+static func _is_wet(mesh: GeometryInstance3D) -> bool:
+	var coat: ShaderMaterial = mesh.material_overlay as ShaderMaterial
+	return coat != null and coat.shader == OVERLAY

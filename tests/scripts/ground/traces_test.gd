@@ -59,6 +59,53 @@ func test_a_print_is_as_big_as_the_foot_that_made_it() -> void:
 		assert_vector(spread.size).is_equal_approx(Vector2(0.6, 0.8) + foot, Vector2(0.005, 0.005))
 
 
+func test_the_same_model_worn_smaller_leaves_smaller_prints() -> void:
+	var big: Node3D = _animal(Vector2(0.2, 0.3))
+	auto_free(big)
+	add_child(big)
+	var small: Node3D = Node3D.new()
+	auto_free(small)
+	add_child(small)
+	var model: Node3D = big.duplicate() as Node3D
+	model.scale = Vector3.ONE * 0.5
+	small.add_child(model)
+
+	assert_vector(FootSize.foot_of(big, GroundPrints.Shape.PAW).size) \
+			.is_equal_approx(Vector2(0.2, 0.3), Vector2(0.005, 0.005))
+	assert_vector(FootSize.foot_of(small, GroundPrints.Shape.PAW).size) \
+			.is_equal_approx(Vector2(0.1, 0.15), Vector2(0.005, 0.005))
+
+
+func test_wet_things_still_take_a_glow_and_give_it_back() -> void:
+	var animal: Node3D = _animal(Vector2(0.1, 0.14))
+	auto_free(animal)
+	add_child(animal)
+	var part: MeshInstance3D = animal.get_child(0) as MeshInstance3D
+	var skin: StandardMaterial3D = StandardMaterial3D.new()
+	var glow: StandardMaterial3D = StandardMaterial3D.new()
+	Traces.give(animal, GroundPrints.Shape.PAW, 0.2, 0.5)
+	var soaking: Soaking = animal.find_children("*", "Soaking", true, false)[0] as Soaking
+	soaking.set_process(false)
+	Soaking.lay_over(part, skin)
+
+	soaking.drench()
+	soaking._show()
+	soaking.redress()
+	assert_object(part.material_overlay).is_not_same(skin)
+	assert_object(Soaking.laid_over(part)).is_same(skin)
+	Soaking.take_off(part, skin)
+	Soaking.lay_over(part, glow)
+	assert_object(Soaking.laid_over(part)).is_same(glow)
+
+	soaking.soaked = 0.0
+	soaking.streaming = 0.0
+	soaking.dipped = 0.0
+	soaking._show()
+	assert_object(part.material_overlay).is_same(glow)
+	Soaking.take_off(part, glow)
+	assert_object(part.material_overlay).is_null()
+
+
 func test_ripples_and_mist_round_it_are_not_its_feet() -> void:
 	var animal: Node3D = _animal(Vector2(0.1, 0.14))
 	var ripples: MeshInstance3D = MeshInstance3D.new()
