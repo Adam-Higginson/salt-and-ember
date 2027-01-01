@@ -47,6 +47,12 @@ const ROOF_METRES: float = 2.5
 ## A lift that can't reach the comfort length is still taken if it gets the
 ## camera this far out, in metres.
 const LIFT_WORTH: float = 0.7
+## Something as solid and as tall as a wall that the camera looks past, not one it stops at: a
+## giant you can slip behind. He thins while he stands between you and it.
+const LOOKED_PAST: StringName = &"camera_looks_past"
+## How near the line of sight he must be, and how thin he goes.
+const GIANT_ROOM: float = 1.5
+const GIANT_THINS: float = 0.72
 ## How far above a person's feet the camera can still be inside them, in metres.
 const PERSON_TALL: float = 2.1
 ## How long the player takes to go, or come back, when the camera is up against
@@ -841,7 +847,8 @@ func _clear_length(lifted: float) -> float:
 
 # Keeps people out of the arm's way, taking in anyone who has turned up.
 func _pass_through_people() -> void:
-	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP) \
+			+ get_tree().get_nodes_in_group(LOOKED_PAST):
 		var body: CollisionObject3D = node as CollisionObject3D
 		if body != null and not _people.has(body.get_rid()):
 			_people.append(body.get_rid())
@@ -881,6 +888,11 @@ func _fade_near() -> void:
 				# Their body only: what they're saying stays readable.
 				_want_faded(wanted, person.get_node_or_null(^"Model"),
 						_person_aside(person, eye) * shown)
+		for node: Node in get_tree().get_nodes_in_group(LOOKED_PAST):
+			var giant: Node3D = node as Node3D
+			if giant != null:
+				_want_faded(wanted, giant, GIANT_THINS * shown
+						* _ease_aside(giant, _is_giant_between(giant, eye)))
 	for id: int in _faded.keys():
 		if not wanted.has(id):
 			_give_back(id)
@@ -950,6 +962,15 @@ func _person_in_the_way(person: Node3D, eye: Vector3) -> float:
 		var aside: float = absf((them - head).cross(line / length))
 		amount = maxf(amount, fade_amount(aside, PERSON_CLEAR, PERSON_BLOCKING))
 	return amount
+
+
+func _is_giant_between(giant: Node3D, eye: Vector3) -> bool:
+	var at: Vector2 = Vector2(giant.global_position.x, giant.global_position.z)
+	var from: Vector2 = Vector2(eye.x, eye.z)
+	var to: Vector2 = Vector2(global_position.x, global_position.z)
+	var near: Vector2 = Geometry2D.get_closest_point_to_segment(at, from, to)
+	# Not when it is the player's own end he is nearest: that is only standing close.
+	return at.distance_to(near) < GIANT_ROOM and near.distance_to(to) > 0.35
 
 
 func _want_faded(wanted: Dictionary[int, float], root: Node, amount: float) -> void:

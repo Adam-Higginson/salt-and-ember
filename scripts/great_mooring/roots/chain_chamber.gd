@@ -279,7 +279,7 @@ func _far_back(stones: Node3D) -> void:
 # The way in, seen from in here: the same cut stone as the passage behind it.
 func _doorway() -> void:
 	var faces: Basis = Basis(Vector3.UP, -PI / 2)
-	for part: Array in [[Vector3(11.8, 5.65, 15.5), Vector3(5.2, 3.5, 0.4)], [Vector3(11.85, 8.8, 15.3), Vector3(4.8, 3.0, 0.4)]]:
+	for part: Array in [[Vector3(11.8, 5.4, 15.5), Vector3(5.2, 4.0, 0.4)], [Vector3(11.85, 8.8, 15.3), Vector3(4.8, 3.0, 0.4)]]:
 		var at: Vector3 = part[0]
 		var size: Vector3 = part[1]
 		fit(MODEL_WALL, at, size, faces)
@@ -321,17 +321,22 @@ func _floor() -> void:
 	barrier(Vector3(far_side * 0.5 - 12.0, -0.6, DEPTH * 0.5), Vector3(far_side, 1.2, DEPTH))
 	_drop()
 	# Silt in the joints, so they are worn seams and not black lines.
-	for silt: Vector2 in [Vector2(-12.0, GAP.x - 0.2), Vector2(GAP.y + 0.2, 12.0)]:
-		block(Vector3((silt.x + silt.y) * 0.5, -0.13, DEPTH * 0.5),
-				Vector3(silt.y - silt.x, 0.16, DEPTH), Color("38323f"))
+	# Both run on under the foot of the cliff, which comes and goes.
+	for silt: Vector2 in [Vector2(-15.5, GAP.x - 0.2), Vector2(GAP.y + 0.2, 14.0)]:
+		block(Vector3((silt.x + silt.y) * 0.5, -0.13, DEPTH * 0.5 + 0.9),
+				Vector3(silt.y - silt.x, 0.16, DEPTH + 1.8), Color("38323f"))
 	# What is under the chain shows on the links nearest to it.
 	lamp(CHAIN + Vector3(1.6, -1.2, 2.6), Color("35c9cf"), 7.0, 2.4)
 	var row: int = 0
 	var z: float = 0.0
-	while z < DEPTH:
+	while z < DEPTH + 1.4:
 		var deep: float = 1.45 + 0.35 * sin(row * 4.1)
 		var x: float = -12.0 - 1.1 * (row % 2)
 		var col: int = 0
+		if not fit(MODEL_SLAB, Vector3(x - 1.15, -0.1, z + deep * 0.5),
+				Vector3(2.25, 0.2, deep - 0.05), Basis(Vector3.UP, PI * (row % 2))):
+			block(Vector3(x - 1.15, -0.1, z + deep * 0.5),
+					Vector3(2.25, 0.2, deep - 0.05), STONE)
 		while x < 12.0:
 			var wide: float = 2.15 + 0.55 * sin(row * 2.7 + col * 3.9)
 			var turn: Basis = Basis(Vector3.UP, 0.022 * sin(row * 7.0 + col * 5.0)

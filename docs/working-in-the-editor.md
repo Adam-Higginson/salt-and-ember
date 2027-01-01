@@ -1209,7 +1209,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 ## Known limits (4 December 2026)
 
-- **Things to smash** are only on the test beach so far, and only the knife breaks them: they can't be lifted, thrown, or pulled by the chain launcher yet. The barrel and crate look the same as the ordinary `barrel.tscn` and `crate.tscn`, which don't break, so don't mix the two in one place. Putting them back after a night's sleep is written (`Breakable.mend_all`), but no bed calls it yet.
+- **Things to smash** are only on the test beach and in the Great Mooring so far (open `scenes/prototype/great_mooring/stores.tscn` to move the ones down there; positions are the island's own), and only the knife breaks them: they can't be lifted, thrown, or pulled by the chain launcher yet. The barrel and crate look the same as the ordinary `barrel.tscn` and `crate.tscn`, which don't break, so don't mix the two in one place. Putting them back after a night's sleep is written (`Breakable.mend_all`), but no bed calls it yet.
 
 - **Starback** requires the private art pack. Preview bypasses range and the wait,
   but works only while freely exploring and outside an existing sighting. It does

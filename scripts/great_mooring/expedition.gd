@@ -19,6 +19,7 @@ const Tones = preload("res://scripts/great_mooring/tones.gd")
 const Map = preload("res://scripts/great_mooring/map_data.gd")
 const Companion = preload("res://scripts/night/clem_follows.gd")
 const Encounters = preload("res://scripts/great_mooring/small_encounters.gd")
+const Stores = preload("res://scripts/great_mooring/stores.gd")
 const CHAMBER: PackedScene = preload(
 		"res://scenes/prototype/great_mooring/rooms/13_chain_chamber.tscn")
 const CHECKPOINT: String = "user://mooring_trial_v2.cfg"
@@ -125,6 +126,7 @@ static var goes_on: bool = false
 var _before: Dictionary[StringName, bool] = {}
 var _spirit_hidden: bool = false
 var _encounters: Encounters
+var _stores: Stores
 
 @onready var _player: Player3D = $Player
 @onready var _clem: Crewmate = $Clem
@@ -163,7 +165,11 @@ func _ready() -> void:
 	_companion.setup(_player, _clem)
 	_ground_shadow(_player)
 	_ground_shadow(_clem)
+	_stores = (load(Stores.SCENE) as PackedScene).instantiate() as Stores
+	_stores.hero = _player
+	add_child(_stores)
 	_load()
+	_stores.disturbed.connect(_save)
 	for flag: StringName in _before:
 		_tell_story(flag, done("launcher"))
 	if done("launcher"):
@@ -222,6 +228,8 @@ func _load() -> void:
 		space = "falls"
 	for key: String in save.get_value("trial", "solved", []):
 		flags[key] = true
+	var stores: Dictionary = save.get_value("trial", "stores", {})
+	_stores.restore(stores)
 
 
 func _build() -> void:
@@ -565,6 +573,8 @@ func _show_near() -> void:
 		if riding_high or hoist.is_seen_above and hoist.look.is_on():
 			near = key in ["mill", "sluices", "crossing"]
 		spaces[key].visible = near
+	for shelf: Node in _stores.get_children():
+		(shelf as Node3D).visible = spaces[String(shelf.name).to_lower()].visible
 	(spaces["chamber"].get_node(^"Shell") as Node3D).visible = from == "chamber" \
 			and not (hoist.is_seen_above and hoist.look.is_on())
 
@@ -632,6 +642,7 @@ func _save() -> void:
 	var save: ConfigFile = ConfigFile.new()
 	save.set_value("trial", "space", space)
 	save.set_value("trial", "solved", flags.keys())
+	save.set_value("trial", "stores", _stores.to_dict())
 	# Written beside it and then swapped, so quitting half way can't spoil the last one.
 	var unfinished: String = checkpoint_path + ".tmp"
 	if save.save(unfinished) != OK \

@@ -164,7 +164,10 @@ func build() -> void:
 		_hide_chest(true)
 		keeper = KEEPER.instantiate() as Chainkeeper
 		keeper.position = KEEPS
-		keeper.beaten.connect(func(_quality: float) -> void: mark(BEATEN))
+		keeper.add_to_group(CameraRig.LOOKED_PAST)
+		keeper.beaten.connect(func(_quality: float) -> void:
+			keeper.remove_from_group(CameraRig.LOOKED_PAST)
+			mark(BEATEN))
 		add_child(keeper)
 	_roof_light(Vector3(33, 16.2, 86.5), Vector3(33.6, -2.4, 90.2), 0.36)
 	var sky: ShaderMaterial = ShaderMaterial.new()
