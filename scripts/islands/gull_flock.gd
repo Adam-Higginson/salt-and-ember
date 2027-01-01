@@ -85,10 +85,11 @@ func _process(delta: float) -> void:
 		return
 	for index: int in _art.size():
 		var spot: Transform3D = gull_at(index, _time)
+		# Always moved, seen or not, or one left hanging would be there when you turned round.
+		_birds[index].transform = spot.scaled_local(Vector3.ONE / PAINTED_SPAN)
 		var seen: float = InSight.share(self, global_transform * spot.origin, wingspan)
 		if seen <= 0.0:
 			continue
-		_birds[index].transform = spot.scaled_local(Vector3.ONE / PAINTED_SPAN)
 		_unposed[index] += delta
 		if _unposed[index] < InSight.gap(seen):
 			continue
