@@ -35,21 +35,13 @@ func _ready() -> void:
 	_ceiling = AudioEffectHardLimiter.new()
 	_ceiling.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, _ceiling)
-	_echo = AudioEffectReverb.new()
+	_echo = _cavern()
 	_echo.room_size = 0.75
 	_echo.damping = 0.6
 	_echo.spread = 0.9
 	_echo.hipass = 0.12
 	_echo.predelay_msec = 45.0
 	_echo.wet = 0.2
-	# The one change to the buses that the engine makes without holding the mixer still.
-	AudioServer.lock()
-	AudioServer.add_bus()
-	AudioServer.unlock()
-	var bus: int = AudioServer.bus_count - 1
-	AudioServer.set_bus_name(bus, CAVERN)
-	AudioServer.set_bus_send(bus, &"Master")
-	AudioServer.add_bus_effect(bus, _echo)
 	for title: StringName in LEVELS:
 		var stream: AudioStream = Sounds.loop(title)
 		if stream == null:
@@ -67,6 +59,22 @@ func _ready() -> void:
 	_chain.volume_db = SILENT
 	add_child(_chain)
 	_chain.play()
+
+
+# Made the first time and kept, like the game's other buses, so that the mixer never loses one
+# while it may still be playing on it.
+func _cavern() -> AudioEffectReverb:
+	var bus: int = AudioServer.get_bus_index(CAVERN)
+	if bus < 0:
+		# The engine adds one without holding the mixer still.
+		AudioServer.lock()
+		AudioServer.add_bus()
+		AudioServer.unlock()
+		bus = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(bus, CAVERN)
+		AudioServer.set_bus_send(bus, &"Master")
+		AudioServer.add_bus_effect(bus, AudioEffectReverb.new())
+	return AudioServer.get_bus_effect(bus, 0) as AudioEffectReverb
 
 
 # The same note as [ChainHum], with two more over it that a small speaker can play.
@@ -91,9 +99,6 @@ func _chain_note() -> AudioStreamWAV:
 
 
 func _exit_tree() -> void:
-	var bus: int = AudioServer.get_bus_index(CAVERN)
-	if bus > 0:
-		AudioServer.remove_bus(bus)
 	for i: int in range(AudioServer.get_bus_effect_count(0) - 1, -1, -1):
 		if AudioServer.get_bus_effect(0, i) == _ceiling:
 			AudioServer.remove_bus_effect(0, i)
