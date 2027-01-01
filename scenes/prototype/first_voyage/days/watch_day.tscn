@@ -37,14 +37,14 @@ mark = "Table1"
 
 [node name="Letters" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "05:42"
+from = "05:41"
 what = "reads the Admiralty letters again"
 clip = &"Read_Letter"
 mark = "CabinDesk"
 
 [node name="TakesCap" type="Marker3D" parent="Sarr"]
 script = ExtResource("7_block")
-from = "05:56"
+from = "05:54"
 what = "takes the cap down to go out"
 clip = &"Cap_Take"
 mark = "CapHook"
@@ -52,7 +52,7 @@ mark = "CapHook"
 [node name="GreatChain" type="Marker3D" parent="Sarr"]
 transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -6.7, 40.0, 66.0)
 script = ExtResource("7_block")
-from = "06:12"
+from = "06:08"
 what = "goes up to look at the great chain"
 
 [node name="Entries" type="Marker3D" parent="Sarr"]
