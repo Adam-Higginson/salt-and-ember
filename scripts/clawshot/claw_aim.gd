@@ -44,12 +44,6 @@ var why: Why = Why.NONE
 
 func find(eye: Transform3D) -> HookCatch:
 	var caught: HookCatch = _best(eye)
-	# A pot is small, and the help would slide you off it to the rock behind.
-	if caught.kind in [HookCatch.Kind.MISS, HookCatch.Kind.HANG, HookCatch.Kind.LAND]:
-		var ahead: Dictionary = _sight(eye, 0.0, 0.0)
-		if not ahead.is_empty() and ahead["collider"] is Breakable:
-			why = Why.NONE
-			return _miss(eye, ahead)
 	why = _why_not(eye, caught) if caught.kind == HookCatch.Kind.MISS else Why.NONE
 	return caught
 
@@ -60,7 +54,7 @@ func _why_not(eye: Transform3D, missed: HookCatch) -> Why:
 	var way: Vector3 = -eye.basis.orthonormalized().z
 	var past: float = maxf(0.0, (_hand() - eye.origin).dot(way) - 0.2)
 	var hit: Dictionary = _ray(eye.origin + way * past, eye.origin + way * (past + SEES))
-	if hit.is_empty():
+	if hit.is_empty() or hit["collider"] is Breakable:
 		return Why.NONE
 	if not _is_a_hold(hit):
 		# Ground a long way off says nothing worth knowing.

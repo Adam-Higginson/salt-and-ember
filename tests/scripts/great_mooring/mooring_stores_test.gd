@@ -71,3 +71,24 @@ func test_what_you_smashed_left_lying_and_carried_off_is_there_after_loading() -
 	for prop: Breakable in _all():
 		if prop.name in names:
 			assert_bool(prop.smash(prop.global_position + Vector3.BACK)).is_false()
+
+
+## Fired by the buttons, with the launcher you win down there.
+func test_the_clawshot_breaks_a_pot() -> void:
+	await open("nest")
+	var pot: Breakable = null
+	for prop: Breakable in _all():
+		if prop.name == &"NestPotToo":
+			pot = prop
+	var at: Vector3 = pot.global_position
+	player.global_position = at + (Vector3(5, at.y, 107) - at).normalized() * 4.0 + Vector3.UP * 0.1
+	player.reset_motion()
+	await until(func() -> bool: return player.controls_enabled and player.is_on_floor(), "a free hand")
+	runner.simulate_action_press("lock_on")
+	for i: int in 45:
+		_aim_at(pot.global_position + Vector3.UP * 0.2)
+		await physics_ticks(runner, 1)
+	await press(runner, "use_tool")
+	runner.simulate_action_release("lock_on")
+	assert_bool(await until(func() -> bool: return pot.is_broken, "a broken pot", 200)).is_true()
+	assert_bool(await until(func() -> bool: return not hook.is_busy(), "the claw back", 200)).is_true()
