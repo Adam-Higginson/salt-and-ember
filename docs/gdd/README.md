@@ -126,6 +126,19 @@ Day and night on the First Voyage island: the clock, resting, everybody's timeta
 - After dark
 - The story
 
+## [The Imperial Watch](imperial-watch.md)
+
+The harbour garrison (built): Commander Sarr, Bram and Wilf, their watches and reliefs, who they know, and what the Returners' arrival does to them.
+
+- What the Watch is
+- The three
+- Their day
+  - The relief
+  - With the village
+- When the Returners come
+- The watch house
+- Saving
+
 ## [The day the ships came](day-of-the-fleet.md)
 
 Planned opening. The twins spot the Returners and help the village prepare before the Fleet lands.

@@ -25,7 +25,7 @@ No quest, no arrests, no fights, no XP. Nobody explains the politics: it shows i
 | | Commander Imogen Sarr | Bram Tully | Wilf Ames |
 |---|---|---|---|
 | Node and timetable name | `Sarr` | `Bram` | `Wilf` |
-| Speaker and person id | `sarr` | `bram` | `wilf` |
+| Speaker and person id | `sarr` | `tully` (`bram` is the blacksmith) | `wilf` |
 | Art folder (`assets/third_party/characters/`) | `watch_sarr` | `watch_bram` | `watch_wilf` |
 | She/he | she, 46 | he, 63 | he, 18 |
 | Height | 1.74 m | 1.68 m | 1.80 m |
