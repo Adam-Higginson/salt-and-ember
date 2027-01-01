@@ -329,10 +329,9 @@ says `VISUAL WORK: ready` or `NOT READY` and exits 1 when this session cannot
 honestly judge a look. `live.py run` prints the same verdict as it starts, so
 you cannot miss it.
 
-`py tools/art/art.py link` brings the art in from the main checkout in about
-two seconds and costs almost no disk, because every file is a hardlink to the
-same data. After importing, `py tools/art/art.py share-cache` does the same for
-Godot's import cache. That is also why it is safe: deleting a worktree removes only that
+`py tools/art/art.py link` brings the art and Godot's import cache in from the
+main checkout and costs almost no disk, because the files are hardlinks to the
+same data. Import afterwards: only what differs from main is converted. That is also why it is safe: deleting a worktree removes only that
 worktree's names for the data, never the original. **A junction is not safe
 this way** — a recursive delete follows it and empties the original, which is
 how the art was lost once before. If `check` tells you the art here is a

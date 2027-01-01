@@ -326,9 +326,11 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				_chain(pages)
 			BREATH:
 				_pair(pages, entry, OUT_OF_BREATH, "Out of breath",
-						"I can run flat out for about a count of ten. Then my legs stop listening.",
-						"If I ease off before it's all gone, I can run again when I like."
-						+ "\nIf I run it right out, it's a jog until I've got all my breath back."
+						"I can run flat out for about a count of four. Then my legs stop listening."
+						+ "\nIt's the same if I swing about and hit nothing.",
+						"If I ease off in time, I can run again when I like."
+						+ "\nIf I run it right out, it's a jog till it's all back."
+						+ "\nNever run out in the water, Nell says. If I do: up, quick, and float."
 						+ "\nI sounded like Nell's kettle.")
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",
