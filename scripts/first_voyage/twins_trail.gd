@@ -38,7 +38,6 @@ func setup(world: ReefWaters, home: HomeShelf) -> void:
 	gleam.omni_range = 1.05
 	gleam.position.y = 0.16
 	amber.shown.add_child(gleam)
-	_sign(terrain, BayFrame.spot(9.15, 52.9), 1.74)
 	# Give the garden a clear exit even when the twins arrive from the stream.
 	_gateway(terrain, Vector2(-22.4, 60.3), Vector2(0.78, 0.63))
 	_gateway(terrain, BayFrame.spot(11.6, 54.15), BayFrame.AHEAD)

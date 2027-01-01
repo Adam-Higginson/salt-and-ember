@@ -54,10 +54,8 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	# The bus outlives this scene: never leave it silent.
-	var bus: int = AudioServer.get_bus_index(BUS)
-	if bus >= 0:
-		AudioServer.set_bus_volume_db(bus, 0.0)
+	# The bus outlives the scene, even when leaving mid-dive or under a roof.
+	_set_bus(0.0, AmbienceMix.OPEN_CUTOFF_HZ)
 
 
 ## Whether [param path] holds a sound that can be loaded.
@@ -82,13 +80,17 @@ func _apply() -> void:
 	var intensity: float = weather.intensity if is_instance_valid(weather) else 1.0
 	_rain.volume_db = mix.rain_volume_db(intensity)
 	_waves.volume_db = waves_volume_db + mix.submerged_drop_db()
+	_set_bus(mix.hush_db(), mix.cutoff_hz())
+
+
+func _set_bus(volume_db: float, cutoff_hz: float) -> void:
 	var bus: int = AudioServer.get_bus_index(BUS)
 	if bus < 0:
 		return
-	AudioServer.set_bus_volume_db(bus, mix.hush_db())
+	AudioServer.set_bus_volume_db(bus, volume_db)
 	if AudioServer.get_bus_effect_count(bus) == 0:
 		return
 	var filter: AudioEffectLowPassFilter = AudioServer.get_bus_effect(bus, 0) \
 			as AudioEffectLowPassFilter
 	if filter != null:
-		filter.cutoff_hz = mix.cutoff_hz()
+		filter.cutoff_hz = cutoff_hz

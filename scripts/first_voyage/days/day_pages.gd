@@ -55,7 +55,7 @@ const WORDS: Dictionary[StringName, String] = {
 	SMOKE: "Quiet bees\n\nGreen heather smokes\nover the fire. Hold it\nby the hive and wait\nfor the bees to settle.",
 	NET: "In the shallows\n\nWade up to a shoal and\nsweep the net. Silver\nflashes in the shallows\nbeside the jetty.",
 	BAIT: "A hungry crab\n\nWhile it eats a fish\nwe can slip past it to\nthe wreck. A stick won’t\nscratch that shell.",
-	STICK: "One good swing\n\nBack away when it lifts\nits fist. Swing while\nits knuckles are stuck\nin the ground.",
+	STICK: "One good swing\n\nDodge when its eyes flash.\nSwing while its fist is stuck.\nIf it charges, dodge with\na stump behind you.",
 	LUNCH: "Gran’s Broth\n\nWhole for stock,\nchunks for soup,\nfillets for stew.\nPack a flask and drink\nbefore diving. 50% more\nair for 5 minutes.",
 	TESS: "The wood gate\n\nNell needs thyme for the\nstew. Past the den, through\nthe wood gate. Ask Tess\nby the beans.",
 	THYME: "Tess’s garden\n\nPurple flowers beside the\nwatering can. Tess says to\ntake one sprig for Nell\nand leave the roots in.",

@@ -17,6 +17,9 @@ const CUES: Dictionary[float, StringName] = {
 	5.25: &"flutter", CONTACT - 0.17: &"blow", 9.52: &"draw",
 }
 
+var stage_turn: float = TURN
+var close_reverse := false
+var resuming_duel := false
 var time: float = -APPROACH
 var _talk: Conversation
 var _speaking: bool = false
@@ -78,7 +81,7 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_seed.carries_leaf = true
 	add_child(_seed)
-	_seed.rotation.y = PI + TURN
+	_seed.rotation.y = PI + stage_turn
 	add_child(_key)
 	_key.global_position = _centre + _round(Vector3(1.4, 2.6, -1.8))
 	_key.light_color = Color("ffdc9e")
@@ -88,7 +91,8 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	_seed.set_process(false)
 	_hero.watch = _glance
 	_clem.watch = _listening
-	_approach(0.0, 0.0)
+	if not resuming_duel:
+		_approach(0.0, 0.0)
 	_hero.turn_head(0.9, 0.6)
 	_clem.turn_head(0.9, 0.6)
 	_twin.reset_physics_interpolation()
@@ -182,10 +186,17 @@ func _approach(t: float, delta: float) -> void:
 			_hero.turn_head(1.0, 0.65)
 			_clem.watch = _player
 			_clem.turn_head(1.0, 0.85)
-		var turn: float = smoothstep(WALK, WALK + 0.62, t)
-		_twin.face_towards(_twin.global_position + _round(Vector3(-0.52, 0, 0.78)).rotated(
-				Vector3.UP, PI * turn))
-		_shot(Vector3(-3.25, 1.45, -4.65), Vector3(0.55, 0.88, -3.35), 33)
+		if close_reverse:
+			# The net insert covers Clem stepping round. Eyes lead the last quarter-step.
+			var glance := smoothstep(WALK + .18, WALK + .76, t)
+			_twin.face_towards(_twin.global_position + _round(
+					Vector3.BACK.rotated(Vector3.UP, lerpf(1.51, 1.96, glance))))
+			_shot(Vector3(-3.25, 1.45, -4.65), Vector3(.55, .99, -3.35), 24)
+		else:
+			var turn: float = smoothstep(WALK, WALK + 0.62, t)
+			_twin.face_towards(_twin.global_position + _round(Vector3(-0.52, 0, 0.78)).rotated(
+					Vector3.UP, PI * turn))
+			_shot(Vector3(-3.25, 1.45, -4.65), Vector3(0.55, 0.88, -3.35), 33)
 		_focus(4.0, 0.75, 0.1)
 		if t >= WALK + 0.65 and t - delta < WALK + 0.65:
 			_say(&"listening")
@@ -206,24 +217,30 @@ func _follow_leaf(t: float, delta: float) -> void:
 		_hero.turn_head(1.0, 0.95)
 		if Ambience.has_sound(CREAK):
 			_sound(load(CREAK) as AudioStream, -9.0)
-	var turn: float = smoothstep(0.25, 1.55, t)
-	_twin.face_towards(_twin.global_position + _round(Vector3(0.52, 0, -0.78)).rotated(
-			Vector3.UP, -2.62 * turn))
+	if close_reverse:
+		var glance := smoothstep(2.15, 3.25, t)
+		var settle := smoothstep(3.7, 5.35, t)
+		_twin.face_towards(_twin.global_position + _round(Vector3.BACK.rotated(
+				Vector3.UP, lerpf(1.96, 1.44, glance) * (1.0 - settle))))
+	else:
+		var turn: float = smoothstep(0.25, 1.55, t)
+		_twin.face_towards(_twin.global_position + _round(Vector3(0.52, 0, -0.78)).rotated(
+				Vector3.UP, -2.62 * turn))
 	_enemy.rig.pose(time, 0, 0, 0, 0, 1.0, 0.0)
 	var fall: float = smoothstep(0.15, 5.48, t)
 	var sway: float = sin(fall * PI)
 	var bark: Vector3 = _enemy.rig.to_global(_enemy.rig.crown)
-	var leaf: Vector3 = Driftseed.leaf_perch(bark, TURN).origin + _round(Vector3(
+	var leaf: Vector3 = Driftseed.leaf_perch(bark, stage_turn).origin + _round(Vector3(
 			1.7 * (1.0 - fall) + 0.66 * sway * sin(t * 2.1),
 			1.34 * (1.0 - fall) + 0.14 * sway * cos(t * 3.3), -3.1 * (1.0 - fall)))
 	_listening.global_position = leaf
-	_seed.drift_to(leaf, fall, sway, TURN)
+	_seed.drift_to(leaf, fall, sway, stage_turn)
 	var dolly: float = smoothstep(1.25, 6.1, t)
 	var eye: Vector3 = Vector3(-4.6, 1.96, -6.65).lerp(Vector3(0.44, 1.32, -1.32), dolly)
 	var aim: Vector3 = Vector3(0.4, 1.22, -1.82).lerp(_unround(leaf - _centre),
 			smoothstep(0.7, 3.6, t))
 	aim = aim.lerp(Vector3(0.15, 1.21, -0.1), smoothstep(4.1, 6.1, t))
-	_shot(eye, aim, lerpf(48.0, 40.0, dolly))
+	_shot(eye, aim, lerpf(29.0 if close_reverse else 48.0, 40.0, dolly))
 	var pull: float = smoothstep(0.9, 3.25, t)
 	var depth: float = _camera.global_position.distance_to(leaf)
 	_focus(lerpf(6.0, depth, pull), lerpf(2.2, 0.3, pull), lerpf(0.018, 0.14, pull))
@@ -248,7 +265,8 @@ func opening(delta: float) -> bool:
 	var t: float = time
 	for cue: float in CUES:
 		if t >= cue and t - delta < cue:
-			_enemy.rig.sound(CUES[cue])
+			if CUES[cue] != &"draw" or not _fighter.stick_selected():
+				_enemy.rig.sound(CUES[cue])
 	_twin.visible = t >= 6.28
 	_player.visible = t >= 8.86
 	var rise: float = smoothstep(4.92, 5.75, t)
@@ -261,6 +279,7 @@ func opening(delta: float) -> bool:
 			1.0 - rise, smoothstep(3.16, 3.43, t))
 	_carrier(t)
 	_lens.dof_blur_amount = 0.0
+	var contact := CONTACT - .1 if close_reverse else CONTACT
 	if t < 2.38:
 		_shot(Vector3(0.44 - t * 0.12, 1.32, -1.32),
 				Vector3(0.15, 1.21, -0.1), 40 - t)
@@ -277,18 +296,23 @@ func opening(delta: float) -> bool:
 		if t - delta < 6.28:
 			_say(&"startled")
 	elif t < 8.86:
-		var follow: float = smoothstep(CONTACT, 8.42, t)
+		var follow: float = smoothstep(contact, 8.42, t)
 		_shot(Vector3(2.47, 1.54, -0.88 - follow), Vector3(0, 0.88 - follow * 0.4,
 				-0.56 - follow * 1.06), 46)
-		if t >= CONTACT and t - delta < CONTACT:
+		if t >= contact and t - delta < contact:
 			impact()
 	elif t < 9.68:
 		_shot(Vector3(2.06, 1.48, -0.9), Vector3(0, 0.78, -1.88), 46)
+	elif t < 10.48 and close_reverse:
+		# Catch the decision to stand between Clem and the raised fist.
+		var push := smoothstep(9.68, 10.48, t)
+		_shot(Vector3(-.53, .73, -1.07 - .08 * push), Vector3(0, .93, -2.06), 36)
+		_focus(1.08, .28, .1)
 	elif t < 10.48:
 		var blade: Vector3 = _unround(_knife.to_global(Vector3(0, 0, -0.55)) - _centre)
 		_shot(blade + Vector3(-0.86, 0.32, 0.18), blade, 39)
 		_focus(0.95, 0.25, 0.1)
-		if t - delta < 9.68:
+		if t - delta < 9.68 and not _fighter.stick_selected():
 			_blade_light()
 	else:
 		# Keep the twins in frame as the shot becomes the live camera.
@@ -298,8 +322,8 @@ func opening(delta: float) -> bool:
 		var end_aim: Vector3 = end_eye - _unround(play.global_basis.z) * 4.0
 		_shot(Vector3(2.6, 1.72, -2.4).lerp(end_eye, blend),
 				Vector3(0, 0.72, -1.46).lerp(end_aim, blend), lerpf(48.0, play.fov, blend))
-	if t >= CONTACT:
-		_fall(t - CONTACT)
+	if t >= contact:
+		_fall(t - contact)
 	if t >= 8.86 and t < 9.58:
 		var step: float = smoothstep(8.86, 9.58, t)
 		_player.global_position = _floor(1.03 * (1.0 - step), -2.24 + 0.18 * step)
@@ -309,7 +333,8 @@ func opening(delta: float) -> bool:
 	elif t >= 9.58:
 		_hero.shown_clip = &"Sword_Idle"
 		_hero.shown_at = fmod(t - 9.58, 1.0)
-		_fighter.show_knife(0.3)
+		if not _fighter.stick_selected():
+			_fighter.show_knife(0.3)
 		_player.camera_rig.look_along(_centre - _player.global_position)
 	return t >= END
 
@@ -352,8 +377,8 @@ func _carrier(t: float) -> void:
 	_seed.global_position = bark + _round(Vector3(0.075 * (1.0 - start) - fly * 2.3,
 			0.1 * hop + 0.51 * sin(fly * PI) - fly - 0.59 * (1.0 - smoothstep(0, 0.41, t)),
 			0.53 * (1.0 - start) - fly * 0.5))
-	_seed.rotation.y = PI + TURN + 0.55 * (1.0 - start) + fly * 1.5
-	_seed.shelter_behind_leaf(t, shield, flutter + hop, bark, TURN)
+	_seed.rotation.y = PI + stage_turn + 0.55 * (1.0 - start) + fly * 1.5
+	_seed.shelter_behind_leaf(t, shield, flutter + hop, bark, stage_turn)
 	_seed.visible = t < 6.35
 
 
@@ -399,7 +424,8 @@ func hand_over(thrown: bool = true) -> void:
 	else:
 		_clem.position.y = _standing_height
 		_clem.shown_clip = &""
-	_stand(0, -2.06)
+	if not resuming_duel:
+		_stand(0, -2.06)
 
 
 func begin_afterwards() -> void:
@@ -522,8 +548,8 @@ func _shot(eye: Vector3, target: Vector3, lens: float) -> void:
 
 
 func _round(from_the_stump: Vector3) -> Vector3:
-	return from_the_stump.rotated(Vector3.UP, TURN)
+	return from_the_stump.rotated(Vector3.UP, stage_turn)
 
 
 func _unround(in_the_world: Vector3) -> Vector3:
-	return in_the_world.rotated(Vector3.UP, -TURN)
+	return in_the_world.rotated(Vector3.UP, -stage_turn)
