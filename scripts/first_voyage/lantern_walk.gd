@@ -747,7 +747,7 @@ func _use() -> void:
 			_release_detail()
 			_busy = false
 			_sound_horn()
-		"Talk to Clem":
+		"Talk to Clem" when stage < Stage.BEACH:
 			if stage == Stage.HORN:
 				_offer_glass()
 			else:

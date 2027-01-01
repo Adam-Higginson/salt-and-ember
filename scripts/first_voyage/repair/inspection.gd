@@ -19,6 +19,8 @@ var _hero := Faces.Twin.new()
 var _gate := -1
 var _limit := 0.0
 var _held := 0.0
+var _black := ColorRect.new()
+var _fade_time := 0.0
 
 
 func start(boat: Rowboat, parts: Parts, player: Player3D) -> void:
@@ -47,6 +49,11 @@ func start(boat: Rowboat, parts: Parts, player: Player3D) -> void:
 	add_child(layer)
 	words.box = preload("res://ui/dialogue_box.tscn").instantiate() as DialogueBox
 	layer.add_child(words.box)
+	layer.add_child(_black)
+	_black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_black.color = Color.BLACK
+	_black.modulate.a = 0.0
 	add_child(words)
 	words.cue.connect(_cue)
 	frame(0.0)
@@ -55,6 +62,7 @@ func start(boat: Rowboat, parts: Parts, player: Player3D) -> void:
 
 func finish() -> void:
 	set_process(false)
+	_black.hide()
 	_hull.set_seep(-1.0)
 	_hero.release()
 	_clem.release()
@@ -71,7 +79,7 @@ func _cue(key: StringName, args: PackedStringArray) -> void:
 
 func _process(delta: float) -> void:
 	var last := seconds
-	seconds = minf(_limit, seconds + delta)
+	seconds = _advance(delta)
 	if last < 5.6 and seconds >= 5.6:
 		_sound(preload("res://assets/audio/reef/wood_step_1.wav"), -13.0, .87)
 	if last < 8.7 and seconds >= 8.7:
@@ -96,6 +104,23 @@ func _process(delta: float) -> void:
 			if is_queued_for_deletion():
 				return
 	frame(seconds)
+
+
+# Pause the acting clock while the twins board or disembark off camera.
+# Wait for the reader to dismiss the last line before fading out.
+func _advance(delta: float) -> float:
+	var next := minf(_limit, seconds + delta)
+	for cut: float in [4.0, 22.0]:
+		if seconds < cut and next >= cut - .04 and _limit >= cut:
+			_fade_time += delta
+			_black.modulate.a = smoothstep(0, .48, _fade_time)
+			if _fade_time < .68:
+				return cut - .04
+			_fade_time = 0.0
+			return cut
+		if seconds >= cut and seconds < cut + .65:
+			_black.modulate.a = 1.0 - smoothstep(cut + .08, cut + .65, next)
+	return next
 
 
 func _sound(clip: AudioStream, volume: float, pitch: float) -> void:

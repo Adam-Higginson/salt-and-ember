@@ -28,8 +28,15 @@ func _actor(parts: CharacterParts, path: String) -> CharacterModel:
 
 func frame(t: float) -> void:
 	if t < 4.0:
-		hero.global_transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(-65.6, 1.3, 70))
-		twin.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(-68.6, 1.3, 70.68))
+		# Use the gameplay stride and its normal blend to idle. Brake over the
+		# last step, then turn towards Clem in the gap between the piles.
+		var brake := clampf(t - 1.6, 0.0, .4)
+		var distance := 1.25 * (minf(t, 1.6) + brake - 1.25 * brake * brake)
+		hero.walking_speed = 1.25 * (1.0 - brake / .4)
+		hero.walks = hero.walking_speed > .2
+		var facing := Vector3.LEFT.rotated(Vector3.UP, .62 * smoothstep(1.56, 2.27, t))
+		hero.global_transform = Transform3D(Basis.looking_at(facing), Vector3(-65.6 - distance, 1.3, 69.68))
+		twin.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(-68.6, 1.3, 70.29))
 	elif t < 22.0:
 		hero.global_transform = boat.global_transform * Transform3D(
 				Basis.looking_at(Vector3.RIGHT), Vector3(-0.06, -0.19, 0.18))
@@ -39,5 +46,6 @@ func frame(t: float) -> void:
 		hero.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(-68.13, 1.3, 69.85))
 		twin.global_transform = Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(-67.54, 1.3, 70.49))
 	var at := t + (0.0 if t < 4.0 else 1.0 if t < 22.0 else 2.0)
-	hero.hold(&"Inspection", at)
+	if t >= 4.0:
+		hero.hold(&"Inspection", at)
 	twin.hold(&"Inspection", at)
