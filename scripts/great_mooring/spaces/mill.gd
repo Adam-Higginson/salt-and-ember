@@ -959,7 +959,9 @@ func tick(_delta: float) -> void:
 		_open_rail(1.1)
 	elif _is_on_plate() and not _called and use(at, "Call Clem"):
 		_called = true
-		send_clem([to_global(_room_for_two(at))], 4.6)
+		# At a run from across the hall, so you aren't kept standing there.
+		var far: bool = clem.global_position.distance_to(player.global_position) > 5.0
+		send_clem([to_global(_room_for_two(at))], 7.0 if far else 4.6)
 
 
 # On the plate beside you: across its middle from wherever you stand, or the side Clem comes

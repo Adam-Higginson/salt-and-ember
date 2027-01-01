@@ -56,7 +56,8 @@ func _hold_the_entrance() -> void:
 func step(room: String) -> void:
 	_is_entering = _is_entering or room != _room
 	_room = room
-	if _is_entering and hero.is_on_floor() and hero.controls_enabled:
+	# Not with anybody after you: a step through a doorway and back isn't a new way in.
+	if _is_entering and _roused.is_empty() and hero.is_on_floor() and hero.controls_enabled:
 		_is_entering = false
 		_entrance.global_position = hero.global_position
 	if _roused.is_empty() and _entrance.is_in_group(Duellist.LANDING_GROUP):
@@ -99,7 +100,7 @@ func step(room: String) -> void:
 	_offer("vault_band", ["nest", "vault"], outbound and flags.has("stair")
 			and not flags.has("vault"), [
 		vault.to_global(Vector3(-4.6, 0, -3.2)), vault.to_global(Vector3(-2.8, 0, -5.0)),
-		vault.to_global(Vector3(4.6, 0, 5.0))], ASLEEP if is_new else 7.0, INF)
+		vault.to_global(Vector3(4.6, 0, 5.0))], ASLEEP if is_new else 7.0, INF if room == "vault" else SHAKEN_OFF)
 
 
 # They are there from any of [param rooms] they can be seen from, so nobody sees them arrive.
