@@ -387,7 +387,8 @@ func _update_outing() -> void:
 	if wood.nearby() and not wood.given and not _shown_stick and not world.swimmer.is_swimming():
 		if clem.global_position.distance_to(player.global_position) < 4.5:
 			_shown_stick = true
-			clem.head.say_now("Hear that knocking? I’ve got a stick for you.")
+			clem.head.say_now("That stick by the log looks sturdy." if wood.guards_net() else
+					"Hear that knocking? I’ve got a stick for you.")
 	if _home_time() and _outing_done() and days.clock.minutes() < BELL \
 			and not _return_invited and _can_hear_call():
 		_return_invited = true
@@ -1014,6 +1015,8 @@ func _use_lunch() -> void:
 		_write(DayPages.NET)
 		_save()
 		await _present(&"landing_net")
+		if wood.guards_net() and wood.nearby():
+			clem.head.say_now("Look! Gran’s stone!")
 		feedback = ""
 	if not feedback.is_empty():
 		notes.tell(feedback)

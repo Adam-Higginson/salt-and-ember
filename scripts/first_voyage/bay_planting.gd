@@ -152,6 +152,9 @@ const STAIR_PATH: Array[Vector2] = [
 	Vector2(-9.0, 31.5), Vector2(-9.6, 33.5), Vector2(-11.1, 36), Vector2(-12.1, 38.5),
 	Vector2(-12.1, 40.6), Vector2(-10.8, 41.9), Vector2(-8.9, 42)]
 ## Up from there through the trees to the shrine wood.
+const CLEARING_TURN: Array[Vector2] = [
+	Vector2(-30.2, 82.9), Vector2(-29.1, 86), Vector2(-29.37, 90.48),
+	Vector2(-28, 90.35), Vector2(-26.45, 90.78), Vector2(-24.26, 91.6)]
 const WOOD_PATH: Array[Vector2] = [
 	Vector2(8.6, 53.6), Vector2(5.4, 58.6), Vector2(0.4, 61.4), Vector2(-6, 62), Vector2(-12.6, 60.9),
 	Vector2(-18, 59.6), Vector2(-22.4, 54), Vector2(-24, 48.4), Vector2(-22.6, 43)]
@@ -344,7 +347,7 @@ func _shade_the_wood() -> void:
 		var shade: OmniLight3D = OmniLight3D.new()
 		shade.light_negative = true
 		shade.light_color = SUN_TAKEN
-		shade.light_energy = 1.9
+		shade.light_energy = 1.12 if spot.y > 54 else 1.9
 		shade.light_specular = 0.0
 		shade.omni_range = 13.0
 		shade.omni_attenuation = 0.8
@@ -491,6 +494,8 @@ func _spray(made: Node3D, places: PackedVector3Array, ways: PackedVector3Array, 
 	leaves.use_custom_data = true
 	leaves.mesh = card
 	leaves.instance_count = places.size()
+	var planted := 0
+	var bridge_oaks := made.scene_file_path == OAK_ROW.resource_path
 	for i: int in leaves.instance_count:
 		var share: Vector3 = places[i] / box
 		var way: Vector3 = ways[i]
@@ -501,16 +506,20 @@ func _spray(made: Node3D, places: PackedVector3Array, ways: PackedVector3Array, 
 		var side: Vector3 = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
 		var stood: Basis = Basis(side, way.cross(side), way) \
 				* Basis(Vector3.BACK, _random.randf() * TAU)
-		# Sweep just the tips beside the switchback back into the bridge oak.
-		# Keep the random sequence intact for the rest of the island.
-		if made.scene_file_path == OAK_ROW.resource_path and places[i].z > -9.0:
-			places[i].x = minf(places[i].x, 12.0)
-		leaves.set_instance_transform(i, Transform3D(
-				stood.scaled(Vector3.ONE * _random.randf_range(0.7, 1.25)),
-				places[i] + way * size * 0.12))
+		var span := _random.randf_range(.7, 1.25)
+		# The rising path crosses the lowest crown. Leave a window for the
+		# follow camera on both sides of the bend, keeping the sprays overhead.
+		if bridge_oaks and places[i].x > 4.0:
+			var mark := BayFrame.seen(made.to_global(places[i]))
+			if _off(WOOD_PATH, mark) < 3.2 and places[i].y < _height(mark.x, mark.y) + 4.9:
+				continue
+		leaves.set_instance_transform(planted, Transform3D(
+				stood.scaled(Vector3.ONE * span), places[i] + way * size * 0.12))
 		crown = made.basis.orthonormalized() * crown.normalized()
-		leaves.set_instance_custom_data(i, Color(crown.x * 0.5 + 0.5, crown.y * 0.5 + 0.5,
+		leaves.set_instance_custom_data(planted, Color(crown.x * 0.5 + 0.5, crown.y * 0.5 + 0.5,
 				crown.z * 0.5 + 0.5))
+		planted += 1
+	leaves.visible_instance_count = planted
 	var paint_leaf: ShaderMaterial = ShaderMaterial.new()
 	paint_leaf.shader = SPRAY
 	paint_leaf.set_shader_parameter(&"spray", SPRAY_ART)
@@ -702,6 +711,7 @@ func _flowers() -> void:
 				if _grows_at(beside, height) and not HUT.has_point(stands):
 					_plant(plants, _blades(right, ahead), beside, _random.randf_range(0.3, 0.55),
 							_random.randf() * 360.0)
+	_trail_banks(plants)
 	var growth: UnderstoryPlanter = UnderstoryPlanter.new()
 	growth.heroes = plants
 	add_child(growth)
@@ -717,6 +727,53 @@ func _flowers() -> void:
 		_leafy.append(sound)
 	# The planters draw what they grow once this frame is done.
 	_bring_to_life.call_deferred(growth)
+
+
+# In the stair's shade and the last gap before the shrine, the tall grass
+# breaks into banks of parsley and fern. Keep the walking line itself short.
+func _trail_banks(plants: Array[Dictionary]) -> void:
+	for pocket: Vector2 in [Vector2(-53.6, 75.0), Vector2(-55.6, 78.0),
+			Vector2(-51.1, 76.0), Vector2(-52.05, 79.5), Vector2(-49.8, 81.3),
+			Vector2(-48.5, 103.3), Vector2(-45.3, 107.1), Vector2(-42, 102.35),
+			Vector2(-39.42, 104.92), Vector2(-37.49, 99.0), Vector2(-33.08, 98.71)]:
+		_plant(plants, FERN_BANK, pocket, .44, pocket.x * 37.0)
+		for i: int in 6:
+			var at := pocket + Vector2.from_angle(i * 2.4) * (.24 + i * .095)
+			var mark := BayFrame.seen(Vector3(at.x, 0, at.y))
+			if off_paths(mark) > 1.4 and _off(STAIR_PATH, mark) > 1.5:
+				var bloom := FOXGLOVE if i == 1 else COW_PARSLEY
+				_plant(plants, bloom, at, 1.1 if i == 1 else .42, i * 67.0)
+	# Fill in the banks behind the windfall. A low carpet runs into the
+	# old trail from the village so the two walks still meet on open turf.
+	for i: int in 230:
+		var at := Vector2(-32.5 + (i % 23) * .38 + sin(i * 5.4) * .12,
+				84.8 + floori(i / 23.0) * .44 + cos(i * 1.5) * .17)
+		var lane := Geometry2D.get_closest_point_to_segment(at, Vector2(-27, 84), Vector2(-28, 87))
+		var gap := minf(at.distance_to(lane), Geometry2D.get_closest_point_to_segment(
+				at, Vector2(-28, 87), Vector2(-26.3, 89.6)).distance_to(at))
+		var tall := lerpf(.21, .61, smoothstep(.35, 1.45, gap)) * (.86 + .16 * sin(i * 1.7))
+		_plant(plants, TUFTS[i % 3], at, tall, i * 67.0)
+	for bed: Vector3 in [Vector3(-28.5, 88.16, 2.1), Vector3(-26.55, 87.82, 1.85),
+			Vector3(-25.14, 88.44, 1.26), Vector3(-23.4, 88.26, 1.25),
+			Vector3(-25.7, 85.7, 1.36), Vector3(-23.5, 84.4, 2.2),
+			Vector3(-31.45, 87.5, 1.84), Vector3(-33.48, 91.8, 1.22),
+			Vector3(-19.2, 104.8, 1.43), Vector3(-9.36, 93.35, 1.69),
+			Vector3(-27.1, 92.94, 1.19), Vector3(-29.1, 93.4, 1.26),
+			Vector3(-14.7, 103.4, 2.1), Vector3(-22.7, 104.32, 2.44),
+			Vector3(-28.5, 101.2, 1.63), Vector3(-6, 102.23, 2.1),
+			Vector3(-8.45, 106.5, 2.2), Vector3(-3.2, 106.1, 2.05),
+			Vector3(-5.32, 115.4, 1.85), Vector3(-12.3, 119.5, 2.34),
+			Vector3(-15.1, 121.9, 1.9), Vector3(-9.8, 122.3, 1.67)]:
+		for i: int in 38:
+			var offset := Vector2.from_angle(i * 2.4 + bed.y) * sqrt(i / 38.0) * bed.z
+			var at := Vector2(bed.x, bed.y) + offset
+			var tuft := TUFTS[i % TUFTS.size()]
+			if i % 13 == 0:
+				tuft = FERN_BANK
+			elif i % 5 == 1:
+				tuft = COW_PARSLEY
+			var height := lerpf(.65, .24, offset.length() / bed.z)
+			_plant(plants, tuft, at, height, i * 73.0)
 
 
 func _under_a_rock(right: float, ahead: float) -> bool:
@@ -814,6 +871,12 @@ func _clump(plants: Array[Dictionary], model: String, clump: Vector4, count: int
 # Beds a plant into the ground all the way round, and says whether the ground is even enough.
 func _plant(plants: Array[Dictionary], model: String, at: Vector2, tall: float,
 		turn: float) -> bool:
+	if at.x > -34 and at.x < -22 and at.y > 81 and at.y < 94:
+		var gap := _off(CLEARING_TURN, at)
+		if model in TUFTS or model in CLUMPS:
+			tall = lerpf(minf(.09, tall), tall, smoothstep(.8, 1.2, gap))
+		elif gap < 1.2:
+			return false
 	var reach: float = SPREADS[model] * tall
 	var most: float = STEEPEST_GRASS if model in TUFTS or model in CLUMPS else STEEPEST
 	if model in [FOXGLOVE, COW_PARSLEY]:

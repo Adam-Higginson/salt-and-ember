@@ -139,6 +139,22 @@ func test_ambience_plays_on_its_own_bus() -> void:
 	assert_str(String(rain.bus)).is_equal(String(Ambience.BUS))
 
 
+func test_leaving_underwater_restores_the_shared_ambience_bus() -> void:
+	var weather := _new_weather()
+	var ambience := weather.get_node("Ambience") as Ambience
+	var bus := AudioServer.get_bus_index(Ambience.BUS)
+	var filter := AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter
+	ambience.submerged = true
+	ambience.hushed = true
+	ambience._process(1.0)
+	assert_float(filter.cutoff_hz).is_less(AmbienceMix.OPEN_CUTOFF_HZ)
+	assert_float(AudioServer.get_bus_volume_db(bus)).is_less(0.0)
+
+	remove_child(weather)
+	assert_float(filter.cutoff_hz).is_equal_approx(AmbienceMix.OPEN_CUTOFF_HZ, 0.5)
+	assert_float(AudioServer.get_bus_volume_db(bus)).is_equal_approx(0.0, 0.01)
+
+
 func _new_weather() -> Weather:
 	var weather: Weather = (load(WEATHER_SCENE) as PackedScene).instantiate() as Weather
 	add_child(weather)

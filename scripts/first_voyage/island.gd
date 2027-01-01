@@ -144,6 +144,7 @@ func _ready() -> void:
 	var sunlight := LookoutLight.new()
 	den.add_child(sunlight)
 	sunlight.setup(bay.get_node(^"BayPlanting/hut_oak") as Node3D, den.nest, days.sky)
+	bay.trail.sunlight(days.sky)
 	inn.follow(days.sky, days.village)
 	world.add_child(inn_talk)
 	inn_talk.setup(world, days, inn.public_floor)

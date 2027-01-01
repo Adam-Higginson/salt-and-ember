@@ -17,7 +17,7 @@ twin: Now!
 twin: Dodge!
 
 ~ briar_stuck_1 [on briar_stuck]
-twin: Its fist’s stuck! Cut it now!
+twin: Its fist’s stuck! Hit it now!
 
 ~ briar_stuck_2 [on briar_stuck]
 twin: It’s stuck again! Go on!
@@ -62,7 +62,7 @@ twin: Not too soon! Wait for the flash!
 twin: That just bounces off! Wait till it’s stuck!
 
 ~ briar_glance_2 [on briar_glance]
-twin: Save it! Cut when it can’t move!
+twin: Wait! Swing when it can’t move!
 
 ~ briar_run_down_1 [on briar_run_down]
 twin: Get up! Dodge sideways next time!
