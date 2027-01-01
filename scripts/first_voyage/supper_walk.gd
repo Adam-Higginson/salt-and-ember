@@ -38,6 +38,7 @@ var _sleeping: bool = false
 var _upstairs: bool = false
 var pool: Pool
 var reef: Reef
+var _rope_hint: String = ""
 var _bet: int = 0
 var _bank: float = 0.0
 var _via_log: bool = false
@@ -128,6 +129,7 @@ func begin_walk() -> void:
 	world.add_child(pool)
 	pool.setup(player)
 	pool.landed.connect(_landing)
+	pool.swing.caught.connect(_on_rope_caught)
 	reef = Reef.new()
 	world.add_child(reef)
 	reef.setup(player, world.get_node(^"Island/Terrain") as Terrain3D)
@@ -312,7 +314,7 @@ func _follow_bay(delta: float) -> void:
 	if wood.active():
 		_walker.stop()
 		return
-	if _next_step > 0.0 or pool.active:
+	if _next_step > 0.0 or pool.is_busy():
 		return
 	_next_step = 0.32
 	var here: Vector3 = player.global_position
@@ -414,7 +416,23 @@ func _travel(leg: Leg, path: PackedVector3Array) -> void:
 		_walker.walk_via(path)
 
 
+func _on_rope_caught() -> void:
+	if _bet == 1:
+		clem.head.hush(true)
+	# Until they have crossed by it once, say what the buttons do up there.
+	if not days.pages.written.has(DayPages.ROPE):
+		_rope_hint = "%s%s Push with the swing   •   %s Leap   •   %s Drop, or hold to steady" % [
+				InputGlyphs.name_of(&"move_up"), InputGlyphs.name_of(&"move_down"),
+				InputGlyphs.name_of(&"jump"), InputGlyphs.name_of(&"sneak")]
+		notes.tell(_rope_hint, 5.0)
+
+
 func _landing(dry: bool) -> void:
+	if notes.note.text == _rope_hint:
+		notes.tell("", 0.0)
+	if dry and not morning and not days.pages.written.has(DayPages.ROPE):
+		_write(DayPages.ROPE)
+		_save()
 	if _bet != 2 and _stop == 2 and _leg == Leg.WOOD:
 		_answer("Both feet dry. How did you do that?" if dry else "That counts as a bath!")
 
@@ -453,9 +471,9 @@ func _play_by_the_water() -> void:
 
 
 func _crossing_answer(p: Vector3) -> void:
-	if pool._wet:
+	if pool.is_wet():
 		_answer("Wet socks! Did you hear that frog?")
-	elif pool._log:
+	elif pool.is_on_log():
 		_via_log = true
 	elif player.global_position.distance_to(_bridge_midpoint) < 1.15:
 		_via_bridge = true
@@ -626,7 +644,7 @@ func _beside_clem() -> bool:
 	if gap.length() > 2.35 or absf(gap.y) > 1.45:
 		return false
 	# When there's something else to use, look at the twin to choose them.
-	if pool.on_bank() or pool.near_coin() or finds.target(player.global_position) >= 0 \
+	if pool.near_coin() or finds.target(player.global_position) >= 0 \
 			or not lunch.action().is_empty() or finds.at_hammock(player.global_position) \
 			or not wreck.action().is_empty() or garden.nearest(player) != null or _can_talk():
 		if _can_talk() and gap.length() >= player.global_position.distance_to(
@@ -734,7 +752,7 @@ func _chat(section: StringName) -> void:
 
 
 func _can_hear_call() -> bool:
-	return not wood.active() and not _presenting and not pool.active and not world.swimmer.is_swimming() \
+	return not wood.active() and not _presenting and not pool.is_busy() and not world.swimmer.is_swimming() \
 			and player.is_on_floor() and not finds.close_up.current and not talk.is_active() \
 			and wreck.guard.mood != HungryCrab.Mood.FIGHTING
 
@@ -766,8 +784,6 @@ func _action() -> String:
 			return "Open the sunken chest"
 		if player.controls_enabled and pool.near_coin() and not grapple.is_busy():
 			return "Pick up the Tideglass"
-		if player.controls_enabled and pool.on_bank() and not grapple.is_busy():
-			return "Swing across"
 	if _free_roam() and (_aboard() or world.swimmer.is_swimming() or grapple.is_busy()):
 		return super()
 	if not _ready_to_play or not player.controls_enabled or notes.page.visible:
@@ -1031,13 +1047,6 @@ func _use() -> void:
 			await _present(&"bay_coin")
 			cues.gift_shot_angle = before
 		return
-	if not inside and not _aboard() and pool.on_bank() and not grapple.is_busy():
-		if _bet == 1:
-			clem.head.hush(true)
-		pool.take()
-		notes.tell("%s Leap   •   %s Drop" % [
-				InputGlyphs.name_of(&"jump"), InputGlyphs.name_of(&"sneak")], 1.45)
-		return
 	if inside and supper.served():
 		await _after_supper()
 		return
@@ -1281,7 +1290,7 @@ func _process(delta: float) -> void:
 		_detector.focused = null
 		_detector.clear_busy()
 	else:
-		if not _local_action().is_empty() or _beside_clem() or pool.on_bank() or pool.near_coin() or inside or _at_step() \
+		if not _local_action().is_empty() or _beside_clem() or pool.near_coin() or inside or _at_step() \
 				or finds.target(player.global_position) >= 0 or not wreck.action().is_empty() \
 				or not lunch.action().is_empty() or finds.at_hammock(player.global_position) \
 				or finds.at_workbench(player.global_position):
@@ -1297,7 +1306,7 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if lunch.attending():
 		return
-	if not _ready_to_play or pool.active or _sleeping or _presenting \
+	if not _ready_to_play or pool.is_busy() or _sleeping or _presenting \
 			or talk.is_active() or get_tree().paused or supper.busy():
 		return
 	if not notes.page.visible and player.controls_enabled and lunch.try_drink(event):
@@ -1317,7 +1326,8 @@ func _input(event: InputEvent) -> void:
 
 
 func why_not() -> String:
-	if _sleeping or talk == null or talk.is_active() or supper.busy():
+	if _sleeping or talk == null or talk.is_active() or supper.busy() \
+			or (pool != null and pool.is_busy()):
 		return HomeKeeper.NOT_NOW
 	return super()
 
@@ -1353,6 +1363,8 @@ func _load_checkpoint() -> bool:
 		talk.stop()
 	if board != null:
 		board.stop_chopping()
+	if pool != null:
+		pool.let_go_now()
 	if not super._load_checkpoint():
 		return false
 	clem.head.hush(true)

@@ -3,8 +3,10 @@ coloured pencil on the same paper as the boat's page (assets/first_voyage/boat.p
 
     py tools/first_voyage/pencil_pages.py FOLDER
 
-FOLDER holds jetty.jpg, lantern.jpg and fish.jpg, 1280x720 pictures of the game without its HUD.
+FOLDER holds any of jetty.jpg, lantern.jpg, fish.jpg and rope.jpg, 1280x720 pictures of the
+game without its HUD.
 """
+import os
 import sys
 
 import numpy as np
@@ -88,8 +90,17 @@ def spread(folder, name, box, title, warm=0.0):
     Image.fromarray(np.uint8(np.clip(page, 0, 1) * 255)).save(f"{OUT}{title}.png", optimize=True)
 
 
+# Each view, the part of it drawn, the page it makes and how warm its lights are.
+VIEWS = [("jetty", (300, 90, 960, 720), "rested", 0.0),
+         ("fish", (700, 80, 1280, 700), "lantern_fish", 1.0),
+         ("lantern", (420, 0, 1130, 700), "drowned_lanterns", 0.6),
+         ("rope", (250, 20, 950, 700), "oak_rope", 0.0)]
+
+
 if __name__ == "__main__":
-    paper().save(OUT + "plain.png", optimize=True)
-    spread(sys.argv[1], "jetty", (300, 90, 960, 720), "rested")
-    spread(sys.argv[1], "fish", (700, 80, 1280, 700), "lantern_fish", 1.0)
-    spread(sys.argv[1], "lantern", (420, 0, 1130, 700), "drowned_lanterns", 0.6)
+    # Only the views in the folder are drawn again.
+    if not os.path.exists(OUT + "plain.png"):
+        paper().save(OUT + "plain.png", optimize=True)
+    for name, box, title, warm in VIEWS:
+        if os.path.exists(f"{sys.argv[1]}/{name}.jpg"):
+            spread(sys.argv[1], name, box, title, warm)

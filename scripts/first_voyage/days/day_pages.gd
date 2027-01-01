@@ -34,9 +34,11 @@ const CHART := &"our_chart"
 const TIDEGLASS := &"green_tideglass"
 const ROCKS := &"white_rocks"
 const BRASS := &"brass_lantern"
+const ROPE: StringName = &"oak_rope"
 const REPAIRS := &"three_repairs"
 const LEADS: Array[StringName] = [&"salvage", &"comb", &"fork"]
 const WORDS: Dictionary[StringName, String] = {
+	ROPE: "The oak rope\n\nOver the brook with dry\nfeet! Take a run at it, or\npush as it swings. Jump\noff on the way up. Hold\nsteady and I can turn.",
 	BRASS: "The brass lantern\n\nClem and I saw right\nthrough it. Empty.\nSo why did it feel\nso heavy when the last\nof the water ran out?",
 	TIDEGLASS: "Tideglass\n\nGreen as a bottle, with\na wave round its middle.\nI walked right into one!\nJo takes it as money.",
 	CHART: "Just us two\n\nClem saved a corner of\nthe chart for my gulls.\nDown the oak stairs,\ninside our den.",
@@ -77,6 +79,7 @@ const PLAIN_SPREAD: String = "res://assets/first_voyage/plain.png"
 ## Spreads with a drawing of their own.
 const SPREADS: Dictionary[StringName, String] = {
 	RESTED: "res://assets/first_voyage/rested.png",
+	ROPE: "res://assets/first_voyage/oak_rope.png",
 	FISH: "res://assets/first_voyage/lantern_fish.png",
 	FOLLOWED: "res://assets/first_voyage/drowned_lanterns.png",
 }
