@@ -176,6 +176,8 @@ func _ready() -> void:
 	_encounters.grounded.connect(_ground_shadow)
 	_encounters.mill = spaces["mill"]
 	_encounters.sluices = spaces["sluices"]
+	_encounters.vault = spaces["vault"]
+	_encounters.nest = spaces["nest"]
 	_encounters.flags = flags
 	_encounters.practice = preview
 	_encounters.recorded.connect(_save)
