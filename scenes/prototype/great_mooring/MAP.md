@@ -58,7 +58,9 @@ the well down. From then on the lower levels are kept dry by the wheel.
 5. **Crossing and pool.** Clem goes first over the bridge. It falls with the player on it, into deep
    water. Clem is safe on the far pier, calls, waves and points down at them, a
    lantern lit on their belt. On the bank, under the one shaft of
-   light, is a chest with the clawshot. One of the bridge's timbers has come down across the only ring,
+   light, stands the Chainkeeper (#1196), and there is no chest to be seen. He comes at you once Clem has
+   called down. When he has crumbled away the chest appears where he stood guard, with the clawshot in
+   it. One of the bridge's timbers has come down across the only ring,
    with the bridge's rope still round its end. That is the one thing in sight to aim at, so the first
    shot teaches pulling: the hook bites, the prompt says Pull, and the timber comes away into the pool.
    The ring under it catches the light. The second shot is a ride, over ankle-deep water, and it reaches
@@ -106,7 +108,7 @@ chamber puts the clawshot, the heavy pull and working with Clem together and add
 
 Falls, except the drop into the pool under the wheel, put the player back on
 the last safe floor in the same room, with solved things still solved.
-A flag each for: sluices, parted, launcher, culvert, freed (the wheel's timber), met (up beside Clem),
+A flag each for: sluices, parted, keeper (the Chainkeeper is beaten), launcher, culvert, freed (the wheel's timber), met (up beside Clem),
 loft (Clem has the plate; the name is older than the plate), stair, vault, nest, Clem back, chain. The save also keeps
 which space the player is in. The stone goes back to its
 first place if you stop before it is home, and so does the timber over the pool's ring until the
@@ -115,7 +117,8 @@ gone:
 
 | After | Loading stands you |
 |---|---|
-| parted | on the pool's bank, never at the broken bridge |
+| parted | on the pool's bank, never at the broken bridge, with the Chainkeeper whole again |
+| keeper | on the bank, with the chest there to open |
 | culvert | at the culvert's door into the well |
 | met | on the walkway with Clem, by the brass plate |
 | loft | at the foot of the wheel, beside the open black stair |

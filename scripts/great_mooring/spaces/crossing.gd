@@ -1,5 +1,5 @@
 extends "res://scripts/great_mooring/spaces/space.gd"
-## The bridge that parts the twins, and the pool below it where the clawshot is.
+## The bridge that parts the twins, and the pool below it, where the Chainkeeper has the clawshot.
 
 const CHEST: PackedScene = preload("res://scenes/prototype/props/treasure_chest.tscn")
 const TOOL: HandTool = preload("res://data/tools/chain_launchers.tres")
@@ -20,6 +20,16 @@ const LEANS_FROM: Vector3 = Vector3(24.75, -1.0, 85.6)
 const LEANS_TO: Vector3 = Vector3(23.5, 4.3, 82.5)
 const AFLOAT: Vector3 = Vector3(27.4, SURFACE + 0.02, 79.6)
 const SURFACE: float = -3.05
+const KEEPER: PackedScene = preload("res://scenes/prototype/creatures/chainkeeper.tscn")
+## Said once he is beaten. A save from before he was here has the clawshot already.
+const BEATEN: String = "keeper"
+const KEEPS: Vector3 = Vector3(31.85, -2.6, 88.98)
+## Where you face him from, out of his reach: after losing to him, and after loading.
+const FACING_HIM: Vector3 = Vector3(33.25, -2.58, 84.15)
+const CHEST_AT: Vector3 = Vector3(33.6, -2.6, 90.4)
+## How long you have on the bank before he comes at you.
+const NOTICES: float = 0.8
+const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 ## How long the bridge takes to reach the water, ahead of whoever was on it.
 const FALLS_IN: float = 1.0
 ## How long the fright stays on their face: to the water, and a breath after.
@@ -40,6 +50,11 @@ const TIED: float = 1.02
 const SAG: float = 0.34
 
 var chest: TreasureChest
+## Whoever has the chest, until he is beaten.
+var keeper: Chainkeeper
+var _noticing: float = 0.0
+var _pool_sound: AudioStreamPlayer3D
+var _falls_sound: AudioStreamPlayer3D
 # Ticks spent falling since the bridge went, or -1 when nobody is falling with it.
 var _aloft: int = -1
 # What still hangs from both ends once the bridge has gone.
@@ -141,8 +156,14 @@ func build() -> void:
 	chest.contents = TOOL
 	chest.flag = CHEST_FLAG
 	chest.afterglow = 0.25
-	chest.position = Vector3(33.6, -2.6, 90.4)
+	chest.position = CHEST_AT
 	add_child(chest)
+	if not done(BEATEN) and not done("launcher"):
+		_hide_chest(true)
+		keeper = KEEPER.instantiate() as Chainkeeper
+		keeper.position = KEEPS
+		keeper.beaten.connect(func(_quality: float) -> void: mark(BEATEN))
+		add_child(keeper)
 	_roof_light(Vector3(33, 16.2, 86.5), Vector3(33.6, -2.4, 90.2), 0.36)
 	var sky: ShaderMaterial = ShaderMaterial.new()
 	sky.shader = SKY
@@ -190,9 +211,9 @@ func build() -> void:
 	_lamp(Vector3(17.3, 0.95, 82.95), 6)
 	# The way on from the pool, warm where all else down there is cold.
 	lamp(Vector3(21.5, 1.2, 81.5), Color("ffb45e"), 7.5, 3.4)
-	drone(&"lapping", Vector3(29, -2.0, 80), -5.0, 34.0)
+	_pool_sound = drone(&"lapping", Vector3(29, -2.0, 80), -5.0, 34.0)
 	# Where the widest of the falls comes down.
-	drone(&"fall", Vector3(35.8, SURFACE + 0.6, 80.8), -1.0, 26.0)
+	_falls_sound = drone(&"fall", Vector3(35.8, SURFACE + 0.6, 80.8), -1.0, 26.0)
 
 
 # There was a stone bridge before the rope one. Three of its piers still stand in the pool,
@@ -640,6 +661,10 @@ func tick(delta: float) -> void:
 	_wait = maxf(0.0, _wait - delta)
 	if not done("launcher") and Game.dialogue.is_set(OWNED):
 		mark("launcher")
+	# His tells are heard over the water.
+	var fighting: bool = is_instance_valid(keeper) and keeper.active
+	_pool_sound.volume_db = move_toward(_pool_sound.volume_db, -12.0 if fighting else -5.0, 12.0 * delta)
+	_falls_sound.volume_db = move_toward(_falls_sound.volume_db, -11.0 if fighting else -1.0, 14.0 * delta)
 	match _stage:
 		0:
 			# Clem is first at the bridge, always: only they can drop its chain.
@@ -665,6 +690,7 @@ func tick(delta: float) -> void:
 				_drop_bridge()
 		3:
 			_flail()
+			_keep_the_bank(delta)
 			if not clem_got_there(player.global_position) and not _bound:
 				clem.face_towards(player.global_position)
 			_clear_halo()
@@ -791,6 +817,85 @@ func _flail() -> void:
 			face.set_mood(&"surprised", 1.0, 0.12)
 			face.get_tree().create_timer(FRIGHT, false, true).timeout.connect(
 					face.set_mood.bind(FaceMoods.AUTO, 1.0, 0.5))
+
+
+# He comes at whoever is up on his bank, once they have heard from Clem. When he is gone to
+# nothing, what he was keeping is there.
+func _keep_the_bank(delta: float) -> void:
+	if not is_instance_valid(keeper):
+		if not chest.visible and player.controls_enabled:
+			_show_chest()
+		return
+	var at: Vector3 = player.global_position
+	if keeper.active or keeper.life <= 0 or not _has_hailed or not player.controls_enabled \
+			or not player.is_on_floor() or at.y < -2.86 or at.x < 29.5 or at.z < 83.0:
+		_noticing = 0.0
+		return
+	_noticing += delta
+	if _noticing > NOTICES:
+		keeper.begin(player)
+		call_out()
+
+
+func _hide_chest(hidden_now: bool) -> void:
+	chest.visible = not hidden_now
+	chest.locked = hidden_now
+	(chest.get_node(^"Solid/Shape") as CollisionShape3D).set_deferred(&"disabled", hidden_now)
+
+
+func _show_chest() -> void:
+	# Nobody is left standing in it.
+	var clear: Vector3 = (player.global_position - CHEST_AT).slide(Vector3.UP)
+	if clear.length() < 1.3:
+		player.knock_back((clear.normalized() if clear.length() > 0.05 else Vector3.FORWARD) * 4.0, 0.35)
+	_hide_chest(false)
+	chest.scale = Vector3.ONE * 0.02
+	var grow: Tween = create_tween()
+	grow.tween_property(chest, ^"scale", Vector3.ONE, 0.7).set_delay(0.45) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	grow.tween_callback(knock.bind(preload("res://assets/audio/ship/door_knock_2.ogg"), CHEST_AT, -4.0, 0.8))
+	knock(BELL, CHEST_AT + Vector3.UP, -7.0, 1.5)
+	get_tree().create_timer(0.45, false, true).timeout.connect(
+			knock.bind(BELL, CHEST_AT + Vector3.UP, -5.0, 2.0))
+	var bloom: OmniLight3D = lamp(CHEST_AT + Vector3.UP * 0.7, Color("ffc869"), 6.5, 0.0)
+	var shine: Tween = create_tween()
+	shine.tween_property(bloom, ^"light_energy", 7.0, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	shine.tween_property(bloom, ^"light_energy", 1.3, 1.6)
+	_gold_motes(CHEST_AT + Vector3.UP * 0.35)
+	look.at_work(player, CHEST_AT + Vector3(-1.5, 1.35, -3.5), CHEST_AT + Vector3(0, 0.45, 0), 2.6)
+
+
+func _gold_motes(at: Vector3) -> void:
+	var speck: QuadMesh = QuadMesh.new()
+	speck.size = Vector2(0.045, 0.045)
+	var gold: StandardMaterial3D = StandardMaterial3D.new()
+	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gold.albedo_color = Color(2.6, 1.7, 0.6)
+	gold.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	gold.vertex_color_use_as_albedo = true
+	speck.material = gold
+	var motes: CPUParticles3D = CPUParticles3D.new()
+	motes.mesh = speck
+	motes.amount = 46
+	motes.lifetime = 1.9
+	motes.one_shot = true
+	motes.explosiveness = 0.55
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	motes.emission_sphere_radius = 0.55
+	motes.direction = Vector3.UP
+	motes.spread = 60.0
+	motes.gravity = Vector3.UP * 0.35
+	motes.initial_velocity_min = 0.25
+	motes.initial_velocity_max = 1.1
+	motes.scale_amount_min = 0.4
+	motes.scale_amount_max = 1.4
+	var fade: Gradient = Gradient.new()
+	fade.set_color(1, Color(1, 1, 1, 0))
+	motes.color_ramp = fade
+	motes.position = at
+	add_child(motes)
+	motes.finished.connect(motes.queue_free)
+	motes.emitting = true
 
 
 # Safe, and wanting you to know it: once you are out of the water, and can look.

@@ -348,3 +348,15 @@ func _let_go_of_stick() -> void:
 
 func _halves() -> int:
 	return (player.get_node(^"Duellist") as Duellist).hearts.halves
+
+
+## Waits for the Chainkeeper to come, beats him, and waits for what he kept.
+func beat_keeper() -> bool:
+	var crossing: Crossing = trial.spaces["crossing"] as Crossing
+	assert_bool(crossing.chest.visible).is_false()
+	if not await until(func() -> bool: return crossing.keeper.phase == &"windup", "the Chainkeeper coming", 1500):
+		return false
+	if not await fight_chainkeeper(runner, player, crossing.keeper):
+		return false
+	return await until(func() -> bool: return crossing.chest.visible and not crossing.chest.locked \
+			and player.controls_enabled and player.camera_rig.held_shot() == null, "the chest")

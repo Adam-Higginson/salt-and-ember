@@ -91,7 +91,13 @@ func _over_the_bridge() -> bool:
 	assert_int(_halves()).is_equal(hearts)
 	await _stop_here()
 	crossing = trial.spaces["crossing"] as Crossing
-	if not await go_to([Vector3(33.2, 0, 79.5), Vector3(33.4, 0, 86), Vector3(33.6, 0, 89.2)], "the chest"):
+	if not await go_to([Vector3(33.2, 0, 79.5), Vector3(33.3, 0, 84.2)], "the bank"):
+		return false
+	if not await beat_keeper():
+		return false
+	await _stop_here()
+	crossing = trial.spaces["crossing"] as Crossing
+	if not await go_to([Vector3(33.4, 0, 86), Vector3(33.6, 0, 89.2)], "the chest"):
 		return false
 	await walk_to_3d(runner, player, Vector3(33.6, 0, 91), 40, 0.2)
 	await press(runner, "interact")

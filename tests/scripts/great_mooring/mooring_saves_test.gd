@@ -6,7 +6,7 @@ const STEPS: Dictionary[String, Array] = {
 	"mill": ["mill_shutter_disturbed"],
 	"sluices": ["mill_shutter_disturbed"],
 	"crossing": ["mill_shutter_disturbed", "sluices"],
-	"nest": ["mill_shutter_disturbed", "sluices", "parted", "launcher", "culvert", "freed",
+	"nest": ["mill_shutter_disturbed", "sluices", "parted", "keeper", "launcher", "culvert", "freed",
 			"met", "loft", "stair", "vault"],
 }
 const DEEPER: Array[String] = ["nest", "clem_back", "chain"]
@@ -39,13 +39,14 @@ func test_every_place_you_can_stop_is_somewhere_you_can_go_on_from() -> void:
 	var solved: Array = STEPS["nest"].duplicate()
 	stops.append(["crossing", solved.slice(0, 3)])
 	stops.append(["crossing", solved.slice(0, 4)])
-	stops.append(["mill", solved.slice(0, 5)])
+	stops.append(["crossing", solved.slice(0, 5)])
 	stops.append(["mill", solved.slice(0, 6)])
 	stops.append(["mill", solved.slice(0, 7)])
 	stops.append(["mill", solved.slice(0, 8)])
+	stops.append(["mill", solved.slice(0, 9)])
 	# With the stone still to be moved, this side of the bars or in with it.
 	for space: String in ["nest", "vault"]:
-		stops.append([space, solved.slice(0, 9)])
+		stops.append([space, solved.slice(0, 10)])
 	stops.append(["vault", solved.duplicate()])
 	for key: String in DEEPER:
 		solved.append(key)
@@ -113,7 +114,7 @@ func test_a_quick_load_is_the_trials_and_never_reaches_the_pause_screen() -> voi
 
 
 func test_the_wheel_is_stuck_until_the_timber_is_pulled_and_stays_free() -> void:
-	await _load("mill", STEPS["nest"].slice(0, 5))
+	await _load("mill", STEPS["nest"].slice(0, 6))
 	var hall: Mill = mill()
 	assert_bool(hall.is_stuck()).is_true()
 	var turned: float = hall._turned
@@ -134,7 +135,7 @@ func test_the_wheel_is_stuck_until_the_timber_is_pulled_and_stays_free() -> void
 
 
 func test_clem_stays_up_on_the_walkway_until_the_hoist() -> void:
-	await _load("mill", STEPS["nest"].slice(0, 5))
+	await _load("mill", STEPS["nest"].slice(0, 6))
 	var clem: Node3D = trial.get_node(^"Clem") as Node3D
 	# Back through the culvert to the pool, and into the well again.
 	if not await go_to([Vector3(18, -1, 84), Vector3(22.8, -1, 84), Vector3(17, -1, 84),
@@ -144,7 +145,7 @@ func test_clem_stays_up_on_the_walkway_until_the_hoist() -> void:
 
 
 func test_a_rescue_just_after_loading_never_goes_back_to_the_waterfall() -> void:
-	await _load("mill", STEPS["nest"].slice(0, 5))
+	await _load("mill", STEPS["nest"].slice(0, 6))
 	# Before a step is taken: walking pushes the oldest places off the list.
 	assert_int(trial._return._footings.size()).is_greater(0)
 	for footing: Vector3 in trial._return._footings:

@@ -576,3 +576,50 @@ func new_test_terrain(height: float = 0.0, shape: Callable = Callable(),
 func fill_toolbar(toolbar: Toolbar) -> void:
 	while not toolbar.is_full():
 		toolbar.add(ItemInstance.new(preload("res://data/items/plate.tres")))
+
+
+## Fights the Chainkeeper with the knife alone: gets out of the way of each attack as it is
+## committed, and closes in on the openings. Returns whether he was beaten.
+func fight_chainkeeper(runner: GdUnitSceneRunner, player: Player3D, keeper: Chainkeeper) -> bool:
+	var fighter: Duellist = player.get_node(^"Duellist") as Duellist
+	var last: StringName
+	var evaded: bool = false
+	var dodge_at: Dictionary[StringName, float] = {
+		&"sweep": 0.91, &"punch": 0.46, &"backhand": 0.39, &"drag": 0.77,
+		&"smash": 1.31, &"charge": 0.23, &"spin": 0.28, &"shove": 0.31, &"cast": 0.33,
+		&"stomp": 0.53, &"belly_slam": 1.19, &"knee": 0.23,
+	}
+	# Budget the same number of exchanges per point of armour as the fight grows.
+	for beat: int in 6 * Chainkeeper.HEALTH:
+		if keeper.life == 0:
+			break
+		if last != keeper.phase:
+			last = keeper.phase
+			evaded = false
+		var target: Vector3 = keeper.global_position
+		var gap: float = player.global_position.distance_to(target)
+		player.face_towards(target)
+		if dodge_at.has(last) and not evaded and keeper.elapsed >= dodge_at[last]:
+			var away: Vector3 = Duellist.flat_direction(target, player.global_position)
+			if last in [&"spin", &"stomp", &"belly_slam"]:
+				evaded = player.dodge(preload("res://data/combat/backflip.tres"), away)
+			else:
+				var side: Vector3 = away.cross(Vector3.UP)
+				if side.dot(keeper.anchor + keeper.retry_offset - player.global_position) < 0.0:
+					side = -side
+				if last in [&"cast", &"smash", &"punch", &"shove", &"knee"]:
+					side = (side - away * 0.72).normalized()
+				evaded = player.dodge(preload("res://data/combat/sidehop.tres"), side)
+		# At a sliver of life even a glancing cut can finish the fight.
+		var press: bool = keeper.takes_full_damage() or keeper.life <= Chainkeeper.HEALTH / 20
+		if press or last in [&"idle", &"rage", &"recovery", &"pursue"]:
+			if gap > 1.7:
+				await walk_to_3d(runner, player, target, 8, 1.45)
+			elif press:
+				fighter.strike()
+		await physics_ticks(runner, 4)
+	if keeper.life > 0:
+		fail("Could not beat the keeper, life %s, phase %s, player %s" % [
+				keeper.life, keeper.phase, player.global_position])
+		return false
+	return true

@@ -92,7 +92,7 @@ const EVENING: Color = Color(0.44, 0.46, 0.76, 0.22)
 var start_again: Callable = func() -> void: get_tree().reload_current_scene()
 ## Start in this space for testing, with what comes before it done. Leaves the
 ## player's checkpoint alone.
-@export_enum("saved", "falls", "mill", "sluices", "crossing", "well", "vault", "nest", "chamber", "end")
+@export_enum("saved", "falls", "mill", "sluices", "crossing", "keeper", "well", "vault", "nest", "chamber", "end")
 var preview: String = "saved"
 @export var hall_air: Environment
 @export var deep_air: Environment
@@ -161,6 +161,9 @@ func _ready() -> void:
 	_ground_shadow(_player)
 	_ground_shadow(_clem)
 	_load()
+	# Found on the cove's beach before any of this, and what turns a blow aside.
+	if not _player.toolbar.has_item(&"frying_pan"):
+		_player.toolbar.add(ItemInstance.new(preload("res://data/items/frying_pan.tres")))
 	for flag: StringName in _before:
 		_tell_story(flag, done("launcher"))
 	if done("launcher"):
@@ -180,16 +183,17 @@ func done(key: String) -> bool:
 func _load() -> void:
 	if preview != "saved":
 		checkpoint_path = ""
-		var order: Array[String] = ["falls", "mill", "sluices", "crossing", "well", "vault",
+		var order: Array[String] = ["falls", "mill", "sluices", "crossing", "keeper", "well", "vault",
 				"nest", "chamber", "end"]
 		var steps: Dictionary[String, Array] = {
-			"mill": [Door.DISTURBED], "crossing": ["sluices"], "well": ["parted", "launcher", "culvert"],
+			"mill": [Door.DISTURBED], "crossing": ["sluices"], "keeper": ["parted"],
+			"well": [Crossing.BEATEN, "launcher", "culvert"],
 			"vault": ["freed", "met", "loft", "stair"], "nest": ["vault"], "chamber": ["nest", "sluice0", "sluice1"],
 			"end": ["clem_back", "chain"]}
 		for i: int in order.find(preview) + 1:
 			for key: String in steps.get(order[i], []):
 				flags[key] = true
-		space = {"well": "mill", "end": "chamber"}.get(preview, preview)
+		space = {"keeper": "crossing", "well": "mill", "end": "chamber"}.get(preview, preview)
 		return
 	var starts_afresh: bool = not resume_trial and not goes_on
 	goes_on = false
@@ -307,7 +311,7 @@ func _start() -> void:
 		toward = Vector3(-4, -1, 83)
 	elif done("parted"):
 		space = "crossing"
-		at = Vector3(32.4, -2.6, 86.5)
+		at = Vector3(32.4, -2.6, 86.5) if done(Crossing.BEATEN) or done("launcher") else Crossing.FACING_HIM
 		toward = Vector3(33.6, -2.6, 90.4)
 	elif space == "crossing":
 		at = Vector3(20.3, 6, 88.9)
