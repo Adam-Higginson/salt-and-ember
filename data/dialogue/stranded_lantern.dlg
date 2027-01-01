@@ -115,16 +115,12 @@ twin: I’ll hold her steady. Where shall we look?
 - Where the oar goes. -> END
 - Let’s come back later. -> END
 
-~ found_net
-twin: There’s our net! I knew we’d left it here.
--> END
-
 ~ wood_path
 twin: Up past the bridge. Take the narrow path before the den.
 -> END
 
 ~ wood_stump
-twin: Hear that? It’s coming from the clearing.
+twin: There! See the hoop catching the light?
 -> END
 
 ~ wood_stone

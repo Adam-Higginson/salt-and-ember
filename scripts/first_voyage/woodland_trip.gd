@@ -112,7 +112,7 @@ func _wood_objective() -> String:
 		if not wood.given:
 			return "Pick up the stick by the fallen log"
 		if not (player.get_node(^"Duellist") as Duellist).stick_selected():
-			return "Select the stick to face the Stumpback"
+			return "Select the stick to face the Stumpback" if _awakened else "Take out the stick and look for the net"
 		return "Step towards the Stumpback" if _awakened else "Look for the net with Clem"
 	if _trip in [Trip.CLIMB, Trip.GLADE] and not lunch.net_taken:
 		if player.global_position.y < 6:
@@ -146,7 +146,7 @@ func _wood_arrival() -> void:
 	_wood_film = WoodFilm.new()
 	_wood_film.resuming_duel = _awakened
 	world.add_child(_wood_film)
-	_wood_film.begin(wood.enemy, player, clem, world, talk, lunch.net)
+	_wood_film.begin(wood.enemy, player, clem, world, talk, lunch.net, wood.litter)
 	if _awakened:
 		_face_guard(false)
 

@@ -5,6 +5,8 @@ extends "res://scripts/combat/woodland_lesson.gd"
 signal won
 signal left_duel
 
+const Litter = preload("res://scripts/first_voyage/stump_litter.gd")
+const TURN := 54.0 * PI / 180.0
 const Lunch = preload("res://scripts/first_voyage/bay_lunch.gd")
 const Finds = preload("res://scripts/first_voyage/home_shelf/island_finds.gd")
 const Glade = preload("res://scripts/first_voyage/woodland_glade.gd")
@@ -18,6 +20,8 @@ var given: bool = false
 var defeated: bool = false
 var _lunch: Lunch
 var _glade: Glade
+var litter: Litter
+var revealed := false
 var _fall_time: float = 0.0
 var _losses: int = 0
 var _stood: Vector3
@@ -70,6 +74,9 @@ func guard_net(lunch: Lunch, finds: Finds) -> void:
 	add_child(patch)
 	_rest()
 	_lunch.net_available = defeated
+	litter = Litter.new()
+	add_child(litter)
+	litter.setup(_ground, centre, TURN)
 	_glade = Glade.new()
 	add_child(_glade)
 	_glade.setup(_ground, lunch, finds, _player, _fighter)
@@ -128,6 +135,7 @@ func _in_duel() -> bool:
 func begin_duel() -> void:
 	if not _glade or defeated or active() or not _select_stick():
 		return
+	set_revealed(true)
 	_stood = _player.global_position
 	_kept_place = _fighter.keeps_place
 	_fighter.keeps_place = true
@@ -207,6 +215,21 @@ func restore(had_stick: bool, won_already: bool) -> void:
 	_rest()
 
 
+# The net guard stays planted until the leaf scene, including after loading.
+func set_revealed(awake: bool) -> void:
+	revealed = awake
+	if litter:
+		litter.awaken(18.0 if awake else 0.0)
+	enemy.rig.position = Vector3.ZERO
+	enemy.rig.rotation.z = 0
+	if not revealed:
+		enemy.rotation.y = PI + TURN
+		enemy.rig.position.y = -.19
+		enemy.rig.pose(0, 0, 0, 0, 0, 1, 0)
+	else:
+		enemy.rig.act(&"stand", 0, 0, 0)
+
+
 func _rest(reset_position: bool = true) -> void:
 	_stop_duel()
 	if enemy.is_in_group(LockOn.GROUP):
@@ -216,7 +239,10 @@ func _rest(reset_position: bool = true) -> void:
 		enemy.global_position = centre
 		enemy.rotation.y = -2.1 if _lunch else BayFrame.FACING + PI
 	enemy.rig.hush()
-	enemy.rig.act(&"stand", 0.0, 0.0, 0.0)
+	if _lunch:
+		set_revealed(revealed or defeated)
+	else:
+		enemy.rig.act(&"stand", 0.0, 0.0, 0.0)
 	enemy.reset_physics_interpolation()
 
 
@@ -267,7 +293,7 @@ func _physics_process(delta: float) -> void:
 		_blows = 0
 		enemy.begin()
 		_fighter.reset_woodland_duel(enemy)
-	elif gap < 18.0:
+	elif gap < 18.0 and (not _glade or revealed):
 		# Two knocks draw attention without sending the creature after a passer-by.
 		if not given and gap < 10.0 and enemy.elapsed == 0.0:
 			enemy.rig.sound_here(&"crack", -12.0, 1.15)
