@@ -98,23 +98,28 @@ def perch(t):
     r = 16 * hold(t, .20, .22, .33, .355)
     return {**FOLDED, **breath(t, 3), **blink(t, .11, .29, .47, .62, .84), **tufts(5 * wave(t, 2)),
             "Head": {"y": y, "r": r, "p": 2 * wave(t, 3, .1)}, "Tail": {"p": -4 * bump(t, .5, .6)}}
+def stand(lean, moved):
+    # Both legs, so that the feet stay where they were when the body leans and moves over them.
+    c_, s_ = np.cos(np.radians(lean)), np.sin(np.radians(lean)); x, z = .05, -.13
+    fore, up = x - moved[0], z - moved[2]
+    return {"Leg." + k: {"p": -lean, "m": (fore * c_ + up * s_ - x, -moved[1], up * c_ - fore * s_ - z)} for k in "LR"}
 def bob(t):
     # Finding the distance: down and across and up, with the eyes never leaving you.
     a = bump(t, .05, .45) + .8 * bump(t, .45, .85); x = .05 * (bump(t, .05, .45) - bump(t, .45, .85))
     return {**FOLDED, **blink(t, .93), **tufts(14 * ease(t, 0, .1) * (1 - ease(t, .9, 1))),
             "Body": {"p": -13 * a, "m": (.01 * a, x, -.035 * a)}, "Head": {"p": 13 * a, "r": -9 * (bump(t, .05, .45) - bump(t, .45, .85)), "m": (.015 * a, 0, -.02 * a)},
-            "Leg.L": {"p": 13 * a, "m": (0, -x, .035 * a)}, "Leg.R": {"p": 13 * a, "m": (0, -x, .035 * a)}}
+            **stand(-13 * a, (.01 * a, x, -.035 * a))}
 def call(t):
     # One note: dips to fill itself, then up tall and sends it at the sky, throat round and beak
     # open, stays there for as long as it sounds, and listens, head over, for the answer.
     fill = ease(t, .03, .16) * (1 - ease(t, .18, .235)); up = ease(t, .18, .235) * (1 - ease(t, .34, .50)); sag = bump(t, .44, .58)
     lean = -17 * fill + 13 * up - 4 * sag; rise = -.055 * fill + .020 * up - .012 * sag
-    return {**FOLDED, **lids(.55 * hold(t, .18, .24, .36, .46) + bump(t, .52, .57) + bump(t, .92, .96)), **tufts(-16 * fill - 20 * up + 12 * hold(t, .55, .62, .9, 1)),
+    return {**FOLDED, **lids(bump(t, .52, .57) + bump(t, .92, .96)), **tufts(-16 * fill - 20 * up + 12 * hold(t, .55, .62, .9, 1)),
             "Jaw": {"z": max(.01, up), "p": -14 * up},
             "Throat": {"z": 1 + .55 * up + .1 * fill, "m": (.020 * up, 0, .006 * up)},
             "Body": {"p": lean, "m": (-.01 * up, 0, rise), "z": (1 - .02 * up + .04 * fill, 1 - .03 * up + .07 * fill, 1 + .07 * up)},
             "Head": {"p": 13 * fill + 24 * up, "m": (0, 0, .012 * up), "y": 24 * hold(t, .58, .62, .90, 1), "r": 12 * hold(t, .58, .64, .90, 1)},
-            "Tail": {"p": 20 * fill - 22 * up}, **{"Leg." + k: {"p": -lean, "m": (0, 0, -rise)} for k in "LR"}}
+            "Tail": {"p": 20 * fill - 22 * up}, **stand(lean, (-.01 * up, 0, rise))}
 def doze(t):
     return {**FOLDED, **breath(t, 1), **lids(1 - .35 * bump(t, .55, .7)), **tufts(-14), "Head": {"p": -9 - 2 * wave(t), "m": (0, 0, -.03)}}
 def air(pitch, lift, lag, sweep=0, reach=1., feet=0., twist=0.):
