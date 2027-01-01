@@ -6,7 +6,11 @@
 
 The player decides when the story moves on. Time makes the island worth being on at any hour; it never sends anybody to bed, ends a day or takes anything away. A day and a night are 30 real minutes and run on through midnight and dawn, at sea too.
 
+On a new First Voyage, lowering the glass leads to the twins at the rail. The lantern on the white rocks gives them a destination. The chart is already up. Clem waits for the first step, leads down the winding stair and offers a dry-feet bet at the stream. Crossing by bridge, log, swing or another route is optional. Trying the red boat reveals the leak and records the repair page even if the player took a shortcut. Clem stays on the jetty sorting rope and gives hints when asked. The player chooses which fault to tackle first.
+
 ## Time
+
+On the first lantern outing the twins start at 9:15 am. The same clock that drives the village, water and lamps advances during play. Finding repair parts gradually brings on the afternoon, in any order. There is no deadline. The light holds in late afternoon if the player lingers. Once the twins have the lantern, the approach to the village carries them into sunset. Turning back never rewinds the clock. Tying up at the village jetty holds the light at 6:40 pm for the original evening scene. The normal cycle resumes the next morning.
 
 In the Woodland Bay opening rehearsal, the twins start before lunch.
 Clem has begun a sea-glass window. The falls, woods, shoal, wreck and
@@ -44,7 +48,7 @@ notice if you look down. You can row straight past them.
 
 Green Tideglass catches the light on optional detours, from the lookout
 and fallen oak to the flooded passage and Gull’s Rest. Touch a piece to
-pocket one coin. The first goes in the journal. Pieces stay found across
+pocket it: it is the village's money (#1208). The first goes in the journal. Pieces stay found across
 visits and saves. There is no collection target or craft XP.
 
 At the sand landing Clem wanders between the half-buried wreck and the

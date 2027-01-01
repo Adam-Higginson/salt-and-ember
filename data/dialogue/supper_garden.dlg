@@ -30,19 +30,19 @@ twin: Come on. Across the bridge and down the lane. Our door’s just past the w
 
 ~ shell
 @hold_up tide_shell close
-narrator: A *Pearl Shell*! There’s a brass coin caught between the two halves.
+narrator: A *Pearl Shell*! There’s a piece of Tideglass caught between the two halves.
 @put_away
 -> END
 
 ~ glass
 @hold_up tide_glass close
-narrator: You found *Sea Glass* and two brass coins! The glass turns the sunlight green.
+narrator: You found *Sea Glass* and two Tideglass! Hold the sea glass up and it turns the sunlight green.
 @put_away
 -> END
 
 ~ compass
 @hold_up brass_compass close
-narrator: A *Brass Compass* and three coins! The Returners’ mark is cut into the back. The needle points to Gull’s Rest.
+narrator: A *Brass Compass* and three Tideglass! The Returners’ mark is cut into the back. The needle points to Gull’s Rest.
 @put_away
 -> END
 
@@ -60,7 +60,7 @@ narrator: Your first *Herring Fillet*. Ready for Nell’s pot.
 
 ~ bay_coin
 @hold_up bay_coin close
-narrator: You found *brass* to spend in the village.
+narrator: You found *Tideglass* to spend in the village.
 @put_away
 -> END
 
@@ -126,7 +126,7 @@ narrator: You got the *Chain Launchers*! Look for a place to hook on.
 
 ~ moon_shell
 @hold_up moon_shell close
-narrator: A *Moon Shell* and four brass coins! The shell still glows, even out of the water.
+narrator: A *Moon Shell* and four Tideglass! The shell still glows, even out of the water.
 @put_away
 -> END
 

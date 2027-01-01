@@ -32,7 +32,7 @@ twin: Come on, then. Back up past the den.
 
 ~ shelf
 twin: This place is starting to look like us. Remember when we could fit everything we owned in one pocket?
-- What can we buy with the brass? -> shop
+- What can we buy with the Tideglass? -> shop
 - Let’s head home together. -> leave
 - What about tomorrow? -> sail
 - I’m going to stay a bit. -> END
@@ -71,7 +71,7 @@ twin: Come up to the den with me. Let’s see where it fits.
 -> shop
 
 ~ shop
-twin: Tomorrow we can take the brass to Jo’s. Have you seen the little crab that walks?
+twin: Tomorrow we can take the Tideglass to Jo’s. Have you seen the little crab that walks?
 -> END
 
 ~ call

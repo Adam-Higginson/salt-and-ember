@@ -322,6 +322,11 @@ func _fade_to(alpha: float, seconds: float) -> void:
 
 
 func _lower() -> void:
+	await _close_lens()
+	await _reveal_twins()
+
+
+func _close_lens() -> void:
 	looking = false
 	_words.close()
 	refresh_glyphs()
@@ -336,6 +341,9 @@ func _lower() -> void:
 	_fade_to(1.0, 0.14)
 	await _fade.finished
 	_lens.hide()
+
+
+func _reveal_twins() -> void:
 	_fade_to(0.0, 0.42)
 	await departure.reveal(watch_state.found)
 	_view.hide()
@@ -394,7 +402,11 @@ func _process(delta: float) -> void:
 
 # Project onto the centre of the round lens in units of its diameter.
 func _offset(thing: Node3D, height: float) -> Vector2:
-	var point: Vector3 = glass.to_local(thing.global_position + Vector3.UP * height)
+	return _offset_at(thing.global_position + Vector3.UP * height)
+
+
+func _offset_at(at: Vector3) -> Vector2:
+	var point: Vector3 = glass.to_local(at)
 	var span: float = -2.0 * point.z * tan(deg_to_rad(glass.fov * 0.5))
 	return Vector2(point.x, -point.y) / maxf(0.001, span)
 

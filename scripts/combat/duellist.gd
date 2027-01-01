@@ -732,6 +732,7 @@ func _fit_parry_to_pan() -> void:
 # [param cut] meeting every crab in its reach: each that's open takes
 # its damage and is knocked back; a fillet flips one that's mid-lunge.
 func _land(cut: KnifeCut) -> void:
+	Breakable.swept(_player, cut)
 	var hit: bool = false
 	var reached: bool = false
 	var turned: Crab = null

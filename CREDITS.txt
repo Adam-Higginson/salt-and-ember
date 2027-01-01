@@ -71,8 +71,11 @@ The Needle & Net's limewash, oak, slate and marks of wear (gpt-image-2.5-sunburs
 The woodland bay's wildlife and leaves (eleven_text_to_sound_v3, 28 December 2026):
   squirrel, frog, kingfisher, rabbit, crab, dragonfly and running through plants.
   Kept in the private art pack.
+Smashing pots, barrels and crates (eleven_text_to_sound_v3, 1 January 2027), mixed with
+  synthesised thumps by tools/audio/breakables.py. Kept in the private art pack.
 The warm shore of the home island (eleven_text_to_sound_v3, 1 January 2027): gentle waves,
-  pebbles, cicadas, songbirds, skylarks, gulls, boats at their moorings and wind in grass.
+  pebbles, cicadas, songbirds, skylarks, gulls, boats at their moorings, wind in grass,
+  blackbirds, swifts, night crickets and scops owls.
   Kept in the private art pack.
 Original interface sounds synthesised for Salt and Ember (assets/audio/ui/):
   linen, wood, reply, lantern_glass, leather, satchel, rekindle and brass.
@@ -192,7 +195,8 @@ Mill Hall also uses a complete Tripo Studio wheel, bearing piers, timber flume,
 gallery bays, cavern ledges, arched doors and entrance bridge.
 
 The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
-The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
+The three clay pots to smash were generated with Tripo Studio from our own paintings, and
+repainted and cut into pieces for Salt and Ember. The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
 Stumpback was generated with Tripo Studio and rigged for Salt and Ember. The
 headland beehive was generated with Tripo Studio and painted two ways. Tess's market
 basket was generated with Tripo Studio. The chain
@@ -215,6 +219,10 @@ The startled noises people make and the thud of thrown food
 (assets/third_party/elevenlabs/reactions/) were generated with ElevenLabs
 (elevenlabs.io), eleven_text_to_sound_v3, then trimmed and levelled. Not CC0:
 kept out of the public repository and licensed through the ElevenLabs account.
+
+The two balcony laughs (assets/third_party/elevenlabs/balcony/) were made
+with ElevenLabs Sound Effects v2 (elevenlabs.io), trimmed and levelled.
+Licensed through the ElevenLabs account and kept in the private library.
 
 The Chainkeeper's voice, breath, footfalls, dragging and sweeping chain,
 iron flyby and stone impacts use

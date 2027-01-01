@@ -139,7 +139,7 @@ twin: It'll be on the shingle in a cove, somewhere. Don't make a thing of it.
 ~ boat_pay
 twin: That's it. That's my boat. ...Hm.
 @pay boat
-twin: Two coins. Don't spend it all at once.
+twin: Two Tideglass. Don't spend it all at once.
 -> ask
 
 ~ boat_paid
@@ -199,7 +199,7 @@ twin: Ask Nell if you can do Vale's beacon test. She's by the jetty.
 ~ late_boat
 twin: My boat! I thought it would be halfway to the mainland by now.
 @pay boat
-twin: Two coins. Don't spend it all at once.
+twin: Two Tideglass. Don't spend it all at once.
 -> signal
 
 ~ signal

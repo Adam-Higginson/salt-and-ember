@@ -203,8 +203,8 @@ func _calm_the_shader(skeleton: Skeleton3D) -> void:
 		if mesh == null:
 			continue
 		var was: Variant = mesh.get_instance_shader_parameter(&"surface")
-		if was is Vector3:
-			var surface: Vector3 = was
+		if was is Vector4:
+			var surface: Vector4 = was
 			if not is_equal_approx(surface.z, 1.0 - _open):
 				surface.z = 1.0 - _open
 				mesh.set_instance_shader_parameter(&"surface", surface)

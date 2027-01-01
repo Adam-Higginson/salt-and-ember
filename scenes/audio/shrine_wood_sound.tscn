@@ -3,6 +3,17 @@
 [ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="1_zone"]
 [ext_resource type="Script" path="res://scripts/sound_bed/zone_loop.gd" id="2_loop"]
 [ext_resource type="Script" path="res://scripts/sound_bed/bed_shot.gd" id="3_shot"]
+[ext_resource type="Script" path="res://scripts/sound_bed/sound_hours.gd" id="4_hours"]
+
+[sub_resource type="Curve" id="Hours_FarBirds"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 1, 1, Vector2(4.9, 0), 0.0, 0.909091, 1, 1, Vector2(6, 1), 0.909091, 0.0, 1, 1, Vector2(19, 1), 0.0, -0.769231, 1, 1, Vector2(20.3, 0), -0.769231, 0.0, 1, 1, Vector2(24, 0), 0.0, 0.0, 1, 1]
+point_count = 6
+
+[sub_resource type="Curve" id="Hours_DuskInsects"]
+_limits = [0.0, 2.0, 0.0, 24.0]
+_data = [Vector2(0, 1), 0.0, 0.0, 1, 1, Vector2(4, 1), 0.0, -0.24, 1, 1, Vector2(6.5, 0.4), -0.24, 0.0, 1, 1, Vector2(16, 0.4), 0.0, 0.15, 1, 1, Vector2(20, 1), 0.15, 0.0, 1, 1, Vector2(24, 1), 0.0, 0.0, 1, 1]
+point_count = 6
 
 [node name="ShrineWoodSound" type="Node3D"]
 editor_description = "The shrine wood's soundscape (#630). Move and resize the two zones: Wood is the whole wood, Clearing the shrine clearing inside it. The recordings are ElevenLabs generations in assets/third_party/elevenlabs/shrine_wood/ (private art repo); any that is missing stays silent. See docs/soundscape.md."
@@ -28,10 +39,18 @@ script = ExtResource("2_loop")
 recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_insects.mp3"
 max_db = -20.0
 
+[node name="Hours" type="Node" parent="Wood/DuskInsects"]
+script = ExtResource("4_hours")
+through_the_day = SubResource("Hours_DuskInsects")
+
 [node name="FarBirds" type="AudioStreamPlayer" parent="Wood"]
 script = ExtResource("2_loop")
 recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_birds_far.mp3"
 max_db = -22.0
+
+[node name="Hours" type="Node" parent="Wood/FarBirds"]
+script = ExtResource("4_hours")
+through_the_day = SubResource("Hours_FarBirds")
 
 [node name="WoodAir" type="AudioStreamPlayer" parent="Wood"]
 script = ExtResource("2_loop")

@@ -1096,6 +1096,8 @@ In First Voyage everybody follows a timetable, and it is all in one scene.
 6. **Doors** are where people come and go. **House** is the building the doorway is cut into while the door is open, **Opening** its size, **Steps** the way down from the sill (how far out, how far up; the last is on the ground), and **Proud** how far in front of the wall the room is drawn, to hide what sticks out of the painted door.
 7. **Links** are ways that aren't painted paths. **Links** on each names the next.
 
+**When a sound is heard** is a curve too: open `scenes/audio/warm_shore_sound.tscn`, click `Hours` under any sound and drag the points of **Through The Day** (`docs/soundscape.md`, "The warm shore").
+
 A walk across the island takes one to two hours of the clock, so leave room. A yellow triangle on a person says their day is out of order. The scene has no island under it: to see where a marker is, add it to a copy of `home.tscn` for a moment, and don't save that.
 
 ## Shops
@@ -1116,7 +1118,7 @@ A shop is a file, like a quest: it lists what is for sale. A **counter** in a sc
    **A tin with helpings in it (#908):** on the item, set **Helping** (what is thrown from it) and **Helpings** (how many). Strong bait is the example.
    **How it throws (#1142):** an item with **Throwable** ticked needs a **Throw Weight** (Light, Medium, Heavy) and a **Landing** (Limp, Round, Soft, Leafy, Hard); a test fails without both. To change what a weight or a landing does (wind-up, speed, bounce, roll, air drag) or how the camera's tilt shapes the arc, open `data/throwing.tres` in the Inspector and press F6 on the test beach. A tin throws its **Helping**, so it is the helping's two that count.
 7. **Look for a yellow triangle on the counter.** It names anything the shop trades in that has no place, any good the shop doesn't trade in, and any item with no 3D model.
-8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
+8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 Tideglass to spend. In the real game it comes from the side jobs.
 9. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file or no 3D model, a price under 1, a condition it can't read, or a flag that isn't in the registry. The tests check every counter in every scene.
 
 What has been sold is kept in the flags `shop.<shop>.<item>`, which places stand empty in `shop.<shop>.gaps.<item>`, and what the shop has bought in `shop.<shop>.bought.<item>`, so both are saved with the voyage. A shop you can empty needs a **Stock Count** on every row: with -1 a player could spend coins they need for a quest.
@@ -1125,14 +1127,25 @@ What has been sold is kept in the flags `shop.<shop>.<item>`, which places stand
 
 Drag `scenes/props/home/kite_post.tscn` somewhere open and high, and give it a **Number** no other post has: that is how a saved voyage remembers which one the kite is tied to. The home island's three are under `KitePosts` in `home_waters.tscn`.
 
-### Things to pick and coins to find
+### Things to pick and Tideglass to find
 
 Open `scenes/prototype/intro/home_forage.tscn`. **Bushes** and **Coins** hold what is lying about the home island.
 
 - **Move one:** select it and drag. It sits itself on the ground when the game runs.
 - **Add one:** duplicate it (Ctrl+D), move it, and give it a flag of its own: **Picked Flag** `home_berries_5`, or **Found Flag** `home_coins_5`. Two that share a flag vanish together.
-- **How much:** set **Coins** on a coin find. A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
-- Known limit: a find on a rock, a deck or a step sinks to the ground beneath it, because only the terrain counts as ground. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
+- **How much:** set **Coins** on a find: that many pieces of Tideglass appear, worth one each. Walking into a piece picks it up (#1208). A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
+- **On a rock, a deck or a step:** turn off **On Ground** on a Tideglass find, or it drops to the terrain beneath. Known limit: a bush has no such switch. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
+
+### Things to smash (#1209)
+
+Pots, barrels and crates that a cut of the knife breaks. They're in `scenes/props/breakables/`: three pots (`pot_blue_wave`, `pot_ochre_rope`, `pot_cream_fish`), `barrel` and `crate`.
+
+- **Add one:** drag it into a scene, stand it on the ground and turn it a little, so two side by side don't match.
+- **Put something in it:** under **Inside**, set **Item** to a file from `data/items` and **How Many**. Leave **Item** empty for nothing: most should be empty, or smashing stops being a surprise.
+- **Put money in it:** set **Tideglass**, and a **Found Flag** of its own from `data/story/registry.txt`. It's found once ever. A yellow triangle means the flag is missing.
+- **Keep them off slopes and out of doorways.** What's inside comes down a step to one side of the pot, or where it stood if there's no room.
+
+See "Known limits" for what they don't do yet.
 
 ## Startles
 
@@ -1145,6 +1158,13 @@ People start when you swing the knife near them, throw things past or at them, o
 - **How they move:** their cast file (`data/characters/cast/<name>.tres`) names the four `React_` clips. Change `plain` in the path to `old`, `child` or `burly`.
 - **Turn one person off:** select them in the scene and untick **Reacts** in the Inspector.
 - **Watch a clip on its own:** open `tools/anim/react/react_moves.blend` in Blender; each is an action named for its clip and style.
+
+## Prints and wet clothes
+
+Everyone who walks on sand leaves prints, and everyone who gets in the water comes out wet up to where it reached. Anyone you add does both with nothing to set up.
+
+- **Try it:** F6 on `scenes/prototype/first_voyage/island.tscn`, go down to the twins' beach, and walk and run on the sand. Then wade in and come out again.
+- **Make a floor take prints:** select its collision body, or any parent of it, and in the Inspector choose **Add Metadata**: the name `step_surface`, type String, value `sand`. It sounds like sand too. Ground painted with a texture named Sand already does.
 
 ## Beats
 
@@ -1188,6 +1208,8 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - [Cast](workspace/guide/cast.md) (World, fourth page): look at your characters, compare candidates with the artwork, watch them move, leave notes and approve.
 
 ## Known limits (4 December 2026)
+
+- **Things to smash** are only on the test beach so far, and only the knife breaks them: they can't be lifted, thrown, or pulled by the chain launcher yet. The barrel and crate look the same as the ordinary `barrel.tscn` and `crate.tscn`, which don't break, so don't mix the two in one place. Putting them back after a night's sleep is written (`Breakable.mend_all`), but no bed calls it yet.
 
 - **Starback** requires the private art pack. Preview bypasses range and the wait,
   but works only while freely exploring and outside an existing sighting. It does

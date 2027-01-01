@@ -174,6 +174,12 @@ var look_up: float = 0.0:
 var head_tilt: float = 0.0
 ## How much further back than usual the camera sits, in metres.
 var stand_back: float = 0.0
+## How far the camera's pivot is held at [member ride_anchor] instead of going with the
+## player, 0 to 1, and how much further back it sits meanwhile. A rope swing sets them, so
+## you see yourself swing away and back, and eases them to 0.
+var ride_hold: float = 0.0
+var ride_anchor: Vector3 = Vector3.ZERO
+var ride_back: float = 0.0
 ## The same for the throwing arm (#1142), which has its own so that neither eases the
 ## other's aim away. See [method over_shoulder].
 var throw_shoulder: float = 0.0
@@ -310,9 +316,11 @@ var _forward_time: float = 0.0
 
 
 func _ready() -> void:
-	# The spring arm needs no exclusion for the player: its cast starts inside
-	# the player's capsule and points away from it, and a cast ignores
-	# anything it starts inside.
+	# The pivot can be held away from the player (see [member ride_hold]), who mustn't
+	# then count as something in the way.
+	var body: CollisionObject3D = _target as CollisionObject3D
+	if body != null:
+		_arm.add_excluded_object(body.get_rid())
 	zoom = _arm.spring_length
 	_follow_target()
 	_place_camera()
@@ -351,7 +359,7 @@ func _process(delta: float) -> void:
 		distance = lerpf(distance, shoulder_zoom, over_shoulder())
 		# The limit comes back down with it.
 		pitch = pitch
-	distance += stand_back
+	distance += stand_back + ride_back
 	_arm.spring_length = lerpf(_arm.spring_length, distance, 1.0 - exp(-zoom_ease * delta))
 	_update_lift(delta)
 	_update_blend(delta)
@@ -658,6 +666,8 @@ func _follow_target(delta: float = 0.0) -> void:
 	if _target == null:
 		return
 	var anchor: Vector3 = _target.get_global_transform_interpolated().origin + Vector3.UP * height
+	if not is_fixed and not is_locked():
+		anchor = anchor.lerp(ride_anchor, ride_hold)
 	var walker: Player3D = _target as Player3D
 	_manual = maxf(0.0, _manual - delta)
 	if walker == null or is_fixed or is_locked() or not walker.controls_enabled or delta <= 0.0:

@@ -14,6 +14,10 @@ func build(hero: Player3D, ground: Terrain3D, nest: Node3D, log_top: Vector3) ->
 	_place(hero, &"oak", log_top)
 	_place(hero, &"flowers", Vector3(-76, GroundSnap.height_at(ground, -76, 47), 47))
 	_place(hero, &"shore", Vector3(-67, GroundSnap.height_at(ground, -67, 67), 67))
+	# A detour round the far end of the wreck, away from the plank.
+	var cove := BayFrame.point(-4.25, -4.1, 0)
+	cove.y = GroundSnap.height_at(ground, cove.x, cove.z)
+	_place(hero, &"wreck", cove)
 	var tunnel := BayFrame.point(19, Passage.channel(19) + 0.8, 0)
 	tunnel.y = GroundSnap.height_at(ground, tunnel.x, tunnel.z) + 0.58
 	_place(hero, &"passage", tunnel)

@@ -155,8 +155,10 @@ static func grass_share() -> float:
 
 
 ## Gives [param sun] the shadow the setting asks for. The first time it is
-## seen it keeps how its scene made it, which High puts back and the lower
-## levels scale down from; a sun made without a shadow is left alone.
+## seen it keeps how its scene made it: High reaches as far as that, and the
+## lower levels scale down from it. Its shadow is never drawn in more than two
+## bands from near to far: four drew much of the island over again for edges
+## hardly any crisper (#1215). A sun made without a shadow is left alone.
 static func shade_sun(sun: DirectionalLight3D) -> void:
 	if not sun.has_meta(_MADE):
 		sun.set_meta(_MADE, Vector3(1.0 if sun.shadow_enabled else 0.0,
@@ -169,7 +171,7 @@ static func shade_sun(sun: DirectionalLight3D) -> void:
 	sun.shadow_enabled = reach > 0.0
 	sun.directional_shadow_max_distance = made.y * maxf(reach, 0.01)
 	var bands: DirectionalLight3D.ShadowMode = int(made.z) as DirectionalLight3D.ShadowMode
-	if level > 0 and bands == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS:
+	if bands == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS:
 		bands = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_mode = bands
 

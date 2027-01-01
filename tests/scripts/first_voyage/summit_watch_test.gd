@@ -36,3 +36,17 @@ func test_returning_to_a_landmark_does_not_repeat_it() -> void:
 	watch.advance(10.0, &"", Vector2.ZERO)
 	watch.advance(2.0, &"beacon", Vector2.LEFT)
 	assert_str(watch.line).is_empty()
+
+
+func test_morning_allows_free_looking_without_a_ship_puzzle() -> void:
+	var watch := Watch.new()
+	watch.quiet_morning = true
+	watch.advance(1.0, &"beacon", Vector2.ZERO)
+	assert_bool(watch._spoken.has(&"six")).is_false()
+	assert_str(watch.line).is_not_empty()
+	watch.advance(6.0, &"gull", Vector2.ZERO)
+	assert_str(watch.line).is_equal(Watch.LINES[&"gull"])
+	assert_bool(watch.can_prompt()).is_false()
+	watch.advance(16.0, &"gull", Vector2.ZERO)
+	assert_bool(watch.can_prompt()).is_true()
+	assert_bool(watch.found).is_false()

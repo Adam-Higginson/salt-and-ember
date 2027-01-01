@@ -18,6 +18,8 @@ const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const SECTION: String = "clock"
 
 var clock: VoyageClock = VoyageClock.new()
+## Optional first-day pacing. The clock still owns pauses, time and saves.
+var opening_step: Callable
 var sky: VoyageSky = VoyageSky.new()
 var village: VillageDay
 ## What the days have put in the journal.
@@ -68,7 +70,10 @@ func setup(world: ReefWaters, notes: Notes, supplies: Supplies, rowing: DayRowin
 
 func _process(delta: float) -> void:
 	_mind_the_pauses()
-	clock.tick(delta)
+	var elapsed := delta
+	if opening_step.is_valid() and not clock.is_paused():
+		elapsed = opening_step.call(delta)
+	clock.tick(elapsed)
 	_show_the_hour(delta, false)
 
 

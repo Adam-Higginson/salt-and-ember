@@ -41,7 +41,6 @@ class Source:
 
 var _taken: Dictionary[String, int] = {}
 var _sources: Array[Source] = []
-var _coins: Array[LooseCoins] = []
 var _player: Player3D
 var _notes: Notes
 var _days: Days
@@ -63,9 +62,6 @@ func setup(world: ReefWaters, notes: Notes, days: Days, nest: Vector3) -> void:
 					bush.global_position, "Pick the blackberries", "A punnet of blackberries.", true)
 			berries.shown = bush.fruit
 			_sources.append(berries)
-	for node: Node in world.find_children("*", "Node3D", true, false):
-		if node is LooseCoins:
-			_coins.append(node as LooseCoins)
 	var glass: Array[Vector2] = [Vector2(-12.3, 6.1), Vector2(-15.0, 8.4), Vector2(-14.3, 6.3)]
 	for index: int in glass.size():
 		_add(Source.new("sea_glass_%d" % index, &"sea_glass", _on(ground, glass[index]),
@@ -150,23 +146,11 @@ func ids() -> PackedStringArray:
 
 
 func prompt() -> String:
-	var coins: LooseCoins = _near_coins()
-	if coins != null:
-		return "Pick up the coins"
 	var near: Source = _near()
 	return near.prompt if near != null else ""
 
 
 func use() -> void:
-	var coins: LooseCoins = _near_coins()
-	if coins != null:
-		var had: int = Game.pockets.coins
-		coins.pick_up(_player)
-		if Game.pockets.coins > had:
-			picked_up.emit(&"bay_coin")
-		_notes.tell("Coins. %d of them." % (Game.pockets.coins - had))
-		changed.emit()
-		return
 	var near: Source = _near()
 	if near == null:
 		return
@@ -212,13 +196,3 @@ func _near() -> Source:
 			closest = source
 			best = gap
 	return closest
-
-
-func _near_coins() -> LooseCoins:
-	if _swimmer.is_swimming():
-		return null
-	for coins: LooseCoins in _coins:
-		if coins.is_visible_in_tree() and not coins.is_found() \
-				and coins.global_position.distance_to(_player.global_position) < REACH:
-			return coins
-	return null

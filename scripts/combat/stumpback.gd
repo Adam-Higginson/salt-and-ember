@@ -133,6 +133,7 @@ var _shoved: bool = false
 
 func _ready() -> void:
 	add_child(rig)
+	Traces.give(self, GroundPrints.Shape.STUMP, 0.9, 2.4, 1.3)
 
 
 func begin() -> void:

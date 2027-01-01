@@ -117,6 +117,8 @@ func _ready() -> void:
 	bank = Rect2(Vector2(anchor.x, anchor.z) + movement_area.position, movement_area.size)
 	water_level = anchor.y - water_depth
 	add_child(rig)
+	# The rig, not itself: its mooring post isn't one of its feet.
+	Traces.give(rig, GroundPrints.Shape.BOOT, 1.0, 2.6, 1.3)
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()
 	capsule.radius = 1.0
 	capsule.height = 2.65

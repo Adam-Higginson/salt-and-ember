@@ -148,6 +148,8 @@ var path_distance: Callable = Callable()
 var walked_paths: Array[PackedVector3Array] = []
 
 var _along: PackedFloat32Array = PackedFloat32Array()
+# The water as it was built, ACROSS points to a cross-piece.
+var _drawn: PackedVector3Array = PackedVector3Array()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 # Each fall drawn by a [Waterfall]: the cross-pieces of its lip and its foot,
 # and how far it drops in millimetres.
@@ -156,6 +158,7 @@ var _drops: Array[Vector3i] = []
 
 ## Lays the water and the stones. [param stone_material] draws the stones.
 func build(stone_material: Material) -> void:
+	add_to_group(Traces.WATERS)
 	_rng.seed = seed_value
 	# Where each cross-piece is, how far along, and the water's height there.
 	_measure()
@@ -344,6 +347,7 @@ func build(stone_material: Material) -> void:
 			bank_tints.append(_tint())
 
 	_clear_banks(bank_spots, bank_tints)
+	_drawn = vertices.duplicate()
 	_dam_the_pools(vertices, surface, sheets, held, bank_spots, bank_tints)
 	_keep_grass_out(vertices, rows)
 	# The pool goes on in under each fall, to the rock behind it.
@@ -887,6 +891,25 @@ func stream_at(x: float, z: float) -> Vector2:
 		if d < best.x:
 			best = Vector2(d, (_along[i] + ab.length() * t) / maxf(total, 0.001))
 	return best
+
+
+## How high the water stands at [param at], or -INF out of the stream (#1210): as it was
+## built, with its pools, falls and mouth.
+func level_at(at: Vector3) -> float:
+	var near: Vector2 = stream_at(at.x, at.z)
+	if near.x > 4.0 or _drawn.is_empty():
+		return -INF
+	# The cross-pieces fan out round a bend, so look a little either side of this one.
+	var row: int = roundi(near.y * _along[_along.size() - 1] / STEP)
+	var last: int = _drawn.size() / ACROSS - 1
+	var level: float = -INF
+	var closest: float = STEP * STEP * 2.0
+	for i: int in range(maxi(0, row - 4) * ACROSS, (mini(last, row + 4) + 1) * ACROSS):
+		var off: float = Vector2(_drawn[i].x - at.x, _drawn[i].z - at.z).length_squared()
+		if off < closest:
+			closest = off
+			level = _drawn[i].y
+	return level
 
 
 ## The distance along the course of each of its points.

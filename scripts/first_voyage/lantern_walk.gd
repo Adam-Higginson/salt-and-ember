@@ -34,14 +34,16 @@ var _interest: int = -1
 var _missed_at := Vector3.INF
 var _gate_hint: bool = false
 var _busy: bool = false
+const Inspection := preload("res://scripts/first_voyage/repair/inspection.gd")
+var _inspection: Inspection
 var _movie: Recovery
 var _hud_mode: ProcessMode
 var _ashore: bool = false
+var _welcomed_plank := false
 var _pulled: bool = false
 var _dock: Landing
 var _dock_time := 0.
 var _homeward: bool = false
-var _return_sky: Environment
 var _at_chart: bool = false
 var _turn_back := Vector3.INF
 var _last_landing := Vector3.INF
@@ -50,12 +52,15 @@ var _previous: Camera3D
 var _on_wall: bool = false
 var _hill := PackedVector3Array()
 var _fork: int
+var _called_back: bool = false
+var _downhill: bool = false
+var _line_work := preload("res://scripts/first_voyage/pier_work.gd").new()
 var strand := preload("res://scripts/first_voyage/strand.gd").new()
 var glass_trail := preload("res://scripts/first_voyage/shore_glass.gd").new()
 
 
 func _opening_page() -> StringName:
-	return DayPages.CHART
+	return DayPages.ROCKS if book.campaign else DayPages.CHART
 
 
 func _opening_time() -> int:
@@ -77,12 +82,15 @@ func _discovered() -> bool:
 
 func _build_boat() -> void:
 	super()
+	# The campaign sees the lantern through the opening glass, before walking.
+	world.add_child(shoal)
+	shoal.build()
 	gull.beach_landing = true
 	rowing.protect_chalk_shore()
 	rowing.add_wake(days.sky)
 	hull.repairs = Repairs.new()
 	hull.add_child(parts)
-	parts.build()
+	parts.build(book.campaign)
 	parts.refresh(0)
 	rowing.west_berth_heading = 2.65
 	rowing.west_launch_heading = atan2(DayRowing.WEST.x - POINT.x, DayRowing.WEST.z - POINT.z)
@@ -100,9 +108,14 @@ func begin_walk() -> void:
 	_close.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	den.add_child(room)
 	room.build()
-	room.arrange(false, false)
-	world.add_child(shoal)
-	shoal.build()
+	if book.campaign:
+		# New voyages start at the rail with the chart already on the wall.
+		# Continue restores its own stage, including unfinished older charts.
+		_downhill = true
+		stage = Stage.BEACH
+		hung = true
+		shoal.settle(true)
+	room.arrange(hung, false)
 	world.add_child(apiary)
 	super()
 	# Continue bypasses the staged handoff. Anchor the boundary to the actual
@@ -112,6 +125,8 @@ func begin_walk() -> void:
 
 # Install the interactions before the first journal entry triggers autosave.
 func _offer_resume() -> void:
+	if book.campaign:
+		notes.use_hud(_hud)
 	wood.guard_net(lunch, home.finds)
 	wreck.enable_salvage()
 	wreck.timber.freed.connect(_gather.bind(&"timber"))
@@ -131,6 +146,11 @@ func _offer_resume() -> void:
 	var den := room.get_parent() as Hut.Den
 	glass_trail.build(player, ground, den.nest, pool.to_global(pool._log_point(0.48)))
 	glass_trail.pocketed.connect(_pocket_glass)
+	# What lies about the island is the same glass. The pool hands its own over.
+	for node: Node in world.find_children("*", "Node3D", true, false):
+		var find: LooseCoins = node as LooseCoins
+		if find != null and find.by_touch:
+			find.pocketed.connect(_pocket_glass)
 	apiary.hint.connect(_fire_hint)
 	apiary.harvested.connect(_gather.bind(&"wax"))
 	apiary.gathered.connect(_picked_heather)
@@ -180,13 +200,118 @@ func _gate() -> void:
 	hinge.collision_layer = 0 if _bell else IslandPiece.SOLID_LAYER
 
 
+# Keep a long search in daylight. A fast crew catches up gradually as the
+# boat makes progress. Turning round or loading never rewinds the sun.
+func _opening_step(delta: float) -> float:
+	if morning or _bell or stage < Stage.BEACH:
+		return delta
+	var clock := days.clock
+	var now := clock.now()
+	var limit := 16.25 * 60.0
+	var target := float(_opening_time())
+	if hull.is_discovered():
+		target = 10.0 * 60.0 + 90.0 * (int(_has_part(1)) + int(_has_part(2)) + int(_has_part(4)))
+	if rowing.village_enabled:
+		limit = 17.25 * 60.0
+		target = 17.0 * 60.0
+		if _aboard():
+			var distance := rowing.boat.global_position.distance_to(DayRowing.VILLAGE)
+			var progress := 1.0 - smoothstep(10.0, DayRowing.ISLAND_BERTH.distance_to(DayRowing.VILLAGE), distance)
+			limit = lerpf(limit, float(BELL), progress)
+			target = lerpf(target, float(BELL), progress)
+	elif _aboard() or rowing.at_island():
+		var north := inverse_lerp(DayRowing.WEST.z, DayRowing.ISLAND_BERTH.z, rowing.boat.global_position.z)
+		target = lerpf(14.5 * 60.0, limit, smoothstep(0.0, 1.0, north))
+	var normal := VoyageClock.DAY / (clock.real_minutes_per_day * 60.0)
+	var returning := rowing.village_enabled and _aboard()
+	var pace := clampf((target - now) / (2.0 if returning else 12.0), normal, 6.0)
+	return minf(delta * pace, maxf(0.0, limit - now)) / normal
+
+
 func _afternoon() -> void:
 	super()
+	days.opening_step = _opening_step
 	if stage < Stage.BEACH:
 		days.clock.pause(self)
 
 
+# The twins are already beside the stairhead after the balcony shot.
+func _travel(leg: Leg, path: PackedVector3Array) -> void:
+	if _downhill and leg == Leg.STAIRS and _leg == Leg.RAIL and path.size() > 1:
+		path = path.slice(1)
+	super(leg, path)
+	if _downhill and leg in [Leg.STAIRS, Leg.WOOD] and not hull.is_discovered():
+		_lead_leg(leg)
+
+
+func _lead_leg(leg: Leg) -> void:
+	_walker.lead(player, true)
+	if leg == Leg.STAIRS or _stop == 3:
+		_walker.speed = 4.35
+
+
+func _play_by_the_water() -> void:
+	# Once the player commits, run alongside and still notice how they cross.
+	if _downhill and _stop == 3 and _bet == 1 and player.is_on_floor():
+		var bank := pool.to_local(player.global_position)
+		_crossing_answer(bank)
+		if _bet == 1 and bank.x < -3.2 and absf(bank.z) < 5.4:
+			_answer("You cleared it! I owe you one.")
+		return
+	super()
+
+
+func _can_pass() -> bool:
+	return _downhill and _stop == 2 and player.global_position.distance_to(clem.global_position) < 2.3
+
+
+func _lead_down(delta: float) -> void:
+	var here := player.global_position
+	if _walker.is_walking:
+		# A shortcut past a bend must not leave Clem waiting on the old path.
+		if _walker.is_leading and here.y + 2.5 < clem.global_position.y:
+			var rest := _walker.remaining()
+			_walker.stop()
+			_walker.walk_via(rest)
+			_walker.speed = 4.0
+		return
+	if hull.is_discovered():
+		_line_work.tend(clem, delta)
+		if not _welcomed_plank and hull.repairs.loose & 1 and here.distance_to(clem.global_position) < 4.0:
+			_welcomed_plank = true
+			clem.head.say_now("You got it! Still got all your toes?")
+		return
+	if _stop == 0:
+		_stop = 1
+		_travel(Leg.WOOD, _outbound.slice(0, _bank_end + 1))
+	elif _stop in [1, 2]:
+		_stop = 2
+		clem.face_towards(here)
+		var bank := pool.to_local(here)
+		if bank.x > 2.45 and here.y > 6.7 and _bet != 2 and not pool._log and not pool._wet \
+				and _nearest_path(here) < _bank_end + 9:
+			_allow_passing(false)
+			return
+		_allow_passing(true)
+		_stop = 3
+		var route := _outbound.slice(_bank_end + 1, _bank_end + 9 + Coast.STAIR.size())
+		var terrain := world.get_node(^"Island/Terrain") as Terrain3D
+		var land := BayFrame.point(-8.07, 22.34, 1.3)
+		var sand := land + (land - BayFrame.point(-3.85, 17.8, 1.3)).normalized() * 1.6
+		sand.y = GroundSnap.height_at(terrain, sand.x, sand.z)
+		route.append(sand)
+		route.append(land)
+		route.append(_line_work.FEET)
+		_travel(Leg.WOOD, route)
+	else:
+		_stop = 4
+		clem.face_towards(here)
+
+
 func _ramble(delta: float) -> void:
+	if _downhill and not hull.is_repaired():
+		_lead_down(delta)
+		return
 	if stage < Stage.BEACH:
 		if not _at_chart and not _walker.is_walking:
 			_at_chart = true
@@ -271,6 +396,29 @@ func _within_den(here: Vector3) -> bool:
 	return false
 
 
+func _call_back(here: Vector3) -> void:
+	if _stop > 2 or hull.is_discovered() or here.y < 7.0 or _within_den(here):
+		return
+	var at := _nearest_path(here)
+	if at > _bank_end or here.distance_to(clem.global_position) < 3.0:
+		_called_back = false
+		return
+	var gap := here.distance_to(_outbound[at])
+	if gap < 2.0:
+		_called_back = false
+	elif not _called_back and gap > 3.5 and here.distance_to(_hill[-1]) < gap:
+		_called_back = true
+		var call_out := "Oi! This way! Follow the stream down to the boat."
+		if player.camera_rig.camera.is_position_in_frustum(clem.head.global_position) and clem.head.is_seen():
+			clem.head.say_now(call_out, SpeechBubble.Style.EXCLAIM)
+		else:
+			# An overhead bubble can't guide someone facing away into the wood.
+			talk.say_aside(&"twin", call_out)
+			await get_tree().create_timer(clem.head.read_seconds(call_out)).timeout
+			if talk.is_aside_up():
+				talk.end_aside()
+
+
 func _physics_process(delta: float) -> void:
 	if viewing or _busy:
 		return
@@ -279,6 +427,16 @@ func _physics_process(delta: float) -> void:
 			or _presenting or _aboard() or pool.active or wood.active():
 		return
 	var here: Vector3 = player.global_position
+	if _downhill and not hull.is_discovered() and player.is_on_floor() and not world.swimmer.is_swimming() \
+			and here.distance_to(DayRowing.WEST_PIER) < 2.65 and not grapple.is_busy():
+		_inspect()
+		return
+	if _downhill and _leg == Leg.WOOD:
+		_call_back(here)
+	if _downhill and _leg == Leg.STAIRS and _walker.is_leading and here.y < clem.global_position.y - 3.0:
+		var rest := _walker.remaining()
+		_walker.stop()
+		_walker.walk_via(rest)
 	if stage < Stage.BEACH:
 		if not _within_den(here):
 			if stage == Stage.CHART:
@@ -304,6 +462,8 @@ func _physics_process(delta: float) -> void:
 					_turn_back = Vector3.INF
 				_last_landing = here
 		return
+	if wreck.saw_bite and not wreck.guard.eating_sample() and not days.pages.written.has(DayPages.LEADS[0]):
+		_write(DayPages.LEADS[0])
 	if _at_gate() and not _gate_hint:
 		_gate_hint = true
 		notes.tell("Tess’s latch is down. She opens up at the supper bell.")
@@ -399,6 +559,8 @@ func _suggest() -> void:
 
 
 func _process(delta: float) -> void:
+	if _inspection != null:
+		return
 	if _dock != null:
 		_play_landing(delta)
 		return
@@ -475,6 +637,8 @@ func _local_action() -> String:
 			or not player.controls_enabled or wood.active() or _aboard():
 		return ""
 	var here: Vector3 = player.global_position
+	if _can_pass():
+		return "Ask Clem to let you through"
 	var local: Vector3 = room.to_local(here)
 	if absf(local.y) < 0.85:
 		if not tinderbox and local.x < -0.58 and local.distance_to(Room.TIN) < 1.22:
@@ -486,7 +650,10 @@ func _local_action() -> String:
 		return "Look for the glint in the water"
 	if stage == Stage.SIGHTED:
 		return "Talk to Clem about the lantern"
-	if stage >= Stage.BEACH and here.distance_to(hut.lookout_station()) < 2.6:
+	# After the balcony conversation a step back to the eyepiece is
+	# deliberate. Don't offer the glass again as the player turns to Clem.
+	var reach := 1.1 if book.campaign else 2.6
+	if stage >= Stage.BEACH and here.distance_to(hut.lookout_station()) < reach:
 		return "Look at Gull’s Rest"
 	if absf(local.y) < 0.85:
 		if not hung and local.distance_to(Room.DESK) < 2.0:
@@ -516,6 +683,10 @@ func _local_action() -> String:
 				return "Ask Clem for a stick" if _beside_clem() else "Pick up a fallen stick"
 			if home.finds.prompt() == "Pick the blackberries":
 				return home.finds.prompt()
+	if _downhill and hull.is_discovered() and not hull.is_repaired() and _beside_clem():
+		var towards := (clem.global_position - here).slide(Vector3.UP).normalized()
+		if not rowing.can_board() or player.facing.dot(towards) > 0.82:
+			return "Talk to Clem"
 	if rowing.can_board() and not world.swimmer.is_under():
 		if not hull.is_discovered():
 			return "Try to launch our boat"
@@ -524,7 +695,7 @@ func _local_action() -> String:
 		var bit: int = 1 << _slot
 		if hull.repairs.seen & hull.repairs.loose & bit:
 			return "Fit the %s" % Repairs.LABELS[_slot]
-		return "Inspect the boat with Clem"
+		return "Talk" if _downhill else "Inspect the boat with Clem"
 	if hull.is_repaired() and rowing.can_recall():
 		return "Call the boat over"
 	if rowing.at_island() and _beside_clem():
@@ -539,14 +710,21 @@ func _local_action() -> String:
 func _action() -> String:
 	if _aboard():
 		return _boat_action()
-	var local: String = _local_action()
-	if not local.is_empty() or stage < Stage.BEACH or _busy:
-		return local
-	return super()
+	var action := _local_action()
+	if action.is_empty() and stage >= Stage.BEACH and not _busy:
+		action = super()
+	# Keep the topic in _use. The corner only names the interaction.
+	if action.begins_with("Ask Clem ") or action.begins_with("Talk to Clem"):
+		return "Talk"
+	return action
 
 
 func _use() -> void:
 	if _busy:
+		return
+	if _can_pass():
+		_answer("All right, bridge it is!")
+		_lead_down(0.0)
 		return
 	if _bell:
 		super()
@@ -615,7 +793,7 @@ func _use() -> void:
 			_release_detail()
 			_busy = false
 			_sound_horn()
-		"Talk to Clem":
+		"Talk to Clem" when stage < Stage.BEACH:
 			if stage == Stage.HORN:
 				_offer_glass()
 			else:
@@ -636,7 +814,9 @@ func _use() -> void:
 			notes.tell("Tess opens the wood gate at supper. Back to the stream for now.")
 		"Check our repair supplies":
 			notes.tell(_lead())
-		"":
+		"Talk", "Talk to Clem" when _downhill and hull.is_discovered() and not hull.repairs.loose:
+			_inspect()
+		"Talk to Clem", "":
 			if _beside_clem():
 				if not hull.is_discovered():
 					_say(&"path")
@@ -763,16 +943,11 @@ func _look_in() -> void:
 # who comes along, but here the walking twin is already lent to the story.
 func _crew(aboard: bool) -> void:
 	_hud.rowing = aboard
+	notes.rowing = aboard
 	var chase := rowing.get_node(^"Camera") as FollowCamera
-	if aboard and _recovered() and not _bell:
-		if not _return_sky:
-			_return_sky = Landing.sunset(world.get_world_3d())
-		chase.environment = _return_sky
-		world.sea.set_instance_shader_parameter(&"homeward_light", 1.0)
-	elif _return_sky:
+	if not aboard or not _recovered() or _bell:
 		chase.environment = null
 		world.sea.set_instance_shader_parameter(&"homeward_light", 0.0)
-		_return_sky = null
 	if aboard:
 		days.mate.along = true
 		_walker.stop()
@@ -787,10 +962,10 @@ func _first_pull() -> void:
 
 func _at_sea(delta: float) -> void:
 	if rowing.village_enabled and not _bell:
-		var fraction := smoothstep(-48.,35.,rowing.boat.global_position.x)
-		var dusk := roundi(lerpf(17*60.,float(BELL),fraction))
-		if dusk > days.clock.minutes():
-			days.clock.restore({"total": float((days.clock.day()-1)*VoyageClock.DAY + dusk)})
+		# Keep the real sky on the crossing. The close-up grade belongs to
+		# the landing camera, once the sun has reached the village.
+		var warmth := smoothstep(17.0 * 60.0, float(BELL), days.clock.now())
+		world.sea.set_instance_shader_parameter(&"homeward_light", warmth)
 	# Leave the golden lights and their journal entry to the lens outing.
 	_check_recovery(delta)
 
@@ -878,6 +1053,51 @@ func _arrive() -> void:
 	_rejoin(player.global_position + Vector3.RIGHT * 0.85)
 
 
+func _start_repairs() -> void:
+	var kit := hull.repairs
+	kit.survey()
+	if kit.loose and not (kit.loose & (1 << _slot)):
+		_next_fault(_slot)
+	notes.checklist = kit.checklist()
+
+
+func _first_push() -> void:
+	_return_camera = get_viewport().get_camera_3d()
+	player.camera_rig.set_process_unhandled_input(false)
+	player.hide()
+	clem.head.hush(true)
+	clem.hide()
+	_detector.clear_busy()
+	_detector.focused = null
+	_hud_mode = _hud.process_mode
+	_hud.process_mode = Node.PROCESS_MODE_DISABLED
+	_hud.hide()
+	notes.hide()
+	_inspection = Inspection.new()
+	world.add_child(_inspection)
+	days.clock.pause(_inspection)
+	_inspection.start(rowing.boat, parts, player)
+	await _inspection.words.ended
+	days.clock.resume(_inspection)
+	hull.discover()
+	_start_repairs()
+	_inspection.finish()
+	_inspection = null
+	safe = Inspection.Cast.RETURN_MARK
+	_place(safe)
+	player.face_towards(clem.global_position)
+	player.show()
+	clem.show()
+	_line_work.tend(clem, 0.0, true)
+	player.camera_rig.look_along(Vector3(1, 0, -0.25))
+	player.camera_rig.reframe()
+	_return_camera.make_current()
+	player.camera_rig.set_process_unhandled_input(true)
+	_hud.process_mode = _hud_mode
+	_hud.show()
+	notes.show()
+
+
 func _inspect() -> void:
 	if hull.is_repaired():
 		_homeward = rowing.at_island()
@@ -890,14 +1110,24 @@ func _inspect() -> void:
 		return
 	if not hull.is_discovered():
 		_busy = true
-		if clem.global_position.distance_to(player.global_position) > 6:
+		if _downhill:
+			_allow_passing(true)
+			_leg = Leg.WOOD
+			_stop = 4
+			_walker.stop()
+			if clem.global_position.distance_to(_line_work.FEET) > 0.2:
+				_rejoin(_line_work.FEET)
+		elif clem.global_position.distance_to(player.global_position) > 6:
 			_walker.stop()
 			_rejoin(DayRowing.WEST_PIER + Vector3(0.68, 0, 0.49))
 		clem.face_towards(rowing.boat.global_position)
-		_look_in()
-		discovery.use(false)
-		await _say(&"leak")
-		hull.discover()
+		if _downhill:
+			await _first_push()
+		else:
+			_look_in()
+			discovery.use(false)
+			await _say(&"leak")
+			hull.discover()
 		_busy = false
 		_write(DayPages.REPAIRS)
 		return
@@ -906,7 +1136,7 @@ func _inspect() -> void:
 	if not (kit.seen & kit.loose & (1 << index)):
 		_busy = true
 		_look_in()
-		index = await _say(&"inspect")
+		index = await _say(&"repair_help" if _downhill else &"inspect")
 		_busy = false
 		if index < 0 or index >= Repairs.PARTS.size():
 			return
@@ -918,8 +1148,15 @@ func _inspect() -> void:
 			_interest = -1
 		hull._refresh()
 		parts.refresh(kit.fitted)
-		clem.head.say_now("I’ll hold her steady. There!" if not kit.ready() else "She floats!")
-		notes.tell("Fitted the %s." % Repairs.LABELS[index])
+		if index == 0:
+			parts.seat_plank()
+		if _downhill:
+			notes.checklist = null if kit.ready() else kit.checklist()
+		if kit.ready() and _downhill:
+			_downhill = false
+			_line_work.finish()
+		var answer := "That’s a snug fit!" if index == 0 else "I’ll hold her steady. There!"
+		clem.head.say_now("She floats!" if kit.ready() else answer)
 	else:
 		kit.inspect(index)
 		_interest = index
@@ -948,6 +1185,10 @@ func _next_fault(index: int) -> void:
 
 
 func _lead() -> String:
+	if _downhill and _stop == 2:
+		return "Try the log or ask Clem to move"
+	if _downhill and _stop < 2:
+		return "Follow Clem down to the stream"
 	if not hull.is_discovered():
 		return "Follow the stream to our red boat"
 	if _recovered():
@@ -977,7 +1218,9 @@ func _evening_goal() -> String:
 	if _aboard():
 		return _course()
 	if rowing.at_island() and player.global_position.distance_to(DayRowing.ISLAND) < 18.0:
-		return "Row home to the village jetty when you’re ready" if _recovered() else "Look for brass by the driftwood"
+		return "Row home to the village jetty when you’re ready" if _recovered() else "Look for the brass lantern by the driftwood"
+	if _downhill and not hull.is_discovered():
+		return "" if rowing.can_board() else _lead()
 	if wood.active():
 		return wood.hint()
 	if wood.nearby() and not lunch.net_taken:
@@ -988,17 +1231,23 @@ func _evening_goal() -> String:
 		if not (player.get_node(^"Duellist") as Duellist).stick_selected():
 			return "Select the stick to face the Stumpback"
 		return "Step towards the Stumpback when you’re ready"
-	if not _has_part(1) and player.global_position.distance_to(wreck.guard.global_position) < 11:
+	if not _has_part(1) and not wreck.defeated and player.global_position.distance_to(wreck.guard.global_position) < 11:
 		if wreck.timber.active:
 			return "Hold steady…"
 		if wreck.guard.can_salvage():
 			return "Pull the plank free while the way is clear"
-		if wreck.guard.is_eating() and not wreck.guard.eating_sample():
+		if wreck.guard.eating_sample():
+			return ""
+		if wreck.guard.is_eating():
 			return "Too close to the plank. Try throwing farther out"
+		# Give the crab room to show its appetite before suggesting the net.
+		# An explicit question to Clem still gets an immediate answer.
 		if wreck.guard.is_distracted():
-			return "Look where that fish has led it"
+			return ""
 		if not lunch.net_taken:
-			return "Our net’s by the shrine in the woods"
+			if days.pages.written.has(DayPages.LEADS[0]) or wreck.fed or _interest == 0:
+				return "Our net’s by the shrine in the woods"
+			return ""
 		if player.toolbar.has_item(NetFishing.HERRING.id):
 			var held := player.toolbar.top()
 			if held and held.item == NetFishing.HERRING:
@@ -1007,6 +1256,14 @@ func _evening_goal() -> String:
 		return lunch.fishing_goal()
 	if rowing.can_board():
 		return "" if not hull.is_repaired() else "She floats!"
+	if not _has_part(1) and not wreck.defeated and not hull.repairs.loose and _interest <= 0 \
+			and days.pages.written.has(DayPages.LEADS[0]):
+		if not lunch.net_taken:
+			return "Our net’s by the shrine in the woods"
+		if not player.toolbar.has_item(NetFishing.HERRING.id):
+			return lunch.fishing_goal()
+	if _downhill and book.campaign and _interest < 0 and not hull.repairs.loose:
+		return ""
 	return _lead()
 
 
@@ -1016,6 +1273,7 @@ func _start_landing() -> void:
 	_busy = true
 	days.clock.pause(self)
 	days.go_to(BELL)
+	world.sea.set_instance_shader_parameter(&"homeward_light", 1.0)
 	notes.hide()
 	_walker.stop()
 	_detector.clear_busy()
@@ -1024,7 +1282,7 @@ func _start_landing() -> void:
 	rowing.process_mode = Node.PROCESS_MODE_DISABLED
 	_dock = Landing.new()
 	world.add_child(_dock)
-	_dock.setup(rowing.boat, Game.look == PlayerLook.Body.GIRL, _return_sky)
+	_dock.setup(rowing.boat, Game.look == PlayerLook.Body.GIRL)
 	_dock_time = 0.
 
 
@@ -1131,7 +1389,7 @@ func why_not() -> String:
 
 
 func capture() -> Dictionary:
-	book.sections["stranded"] = {"stage": stage, "hung": hung, "tin": tinderbox,
+	book.sections["stranded"] = {"stage": stage, "downhill": _downhill, "hung": hung, "tin": tinderbox,
 			"shore_stop": strand.next_stop,
 			"pulled": _pulled, "homeward": _homeward,
 			"fire": apiary.record(), "slot": _slot, "interest": _interest, "ashore": _ashore, "at_chart": _at_chart}
@@ -1139,9 +1397,14 @@ func capture() -> Dictionary:
 
 
 func _load_checkpoint() -> bool:
+	_line_work.finish()
+	_downhill = false
 	if not super():
 		return false
 	var saved: Dictionary = book.section("stranded")
+	_downhill = saved.get("downhill", false) and not hull.is_repaired()
+	if _downhill and _walker.is_walking:
+		_lead_leg(_leg)
 	stage = saved.get("stage", Stage.CHART)
 	_last_landing = Vector3.INF
 	_turn_back = Vector3.INF
@@ -1152,7 +1415,11 @@ func _load_checkpoint() -> bool:
 	_interest = clampi(_interest, -1, 2)
 	_slot = saved.get("slot", 0)
 	_slot = clampi(_slot, 0, 2)
+	notes.checklist = null
+	if _downhill and hull.is_discovered():
+		_start_repairs()
 	_ashore = saved.get("ashore", false)
+	_welcomed_plank = false
 	_pulled = saved.get("pulled", book.rowed)
 	_homeward = saved.get("homeward", false)
 	_return_time = 0.0

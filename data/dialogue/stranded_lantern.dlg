@@ -78,7 +78,8 @@ twin: Oh, my socks! Water’s coming straight back in.
 - Where’s it coming from? -> look
 
 ~ look
-twin: Look along this side with me. I’ll draw what we find.
+twin: Here. A split plank, a leaky seam… and where’s the thing that holds the oar?
+twin: Pick a bit to fix first. I’ll sort the ropes. Give me a shout if you get stuck.
 -> END
 
 ~ timber
@@ -99,6 +100,13 @@ twin: Gran used to make stock before a long dive. Her recipe’s in the den.
 ~ fixed
 twin: Dry socks! Ready when you are.
 -> END
+
+~ repair_help
+twin: Which bit are you stuck on?
+- The split plank. -> END
+- The leaking seam. -> END
+- The broken rowlock. -> END
+- I’ll have another look around. -> END
 
 ~ inspect
 twin: I’ll hold her steady. Where shall we look?
@@ -133,5 +141,43 @@ twin: We need a plank from the wreck. Think that crab would follow a herring?
 -> END
 
 ~ return_parts
-twin: Let’s take what we’ve found to the pier. I’ll hold her still while you fit it.
+twin: Try fitting it where the damage is. I’ll hold her steady.
+-> END
+
+~ first_push
+@wait 2.0
+twin: Ready? Give her a push.
+@wait 11.4
+twin: Oh, my socks!
+@wait 14.0
+- Where’s it coming from? -> point
+
+~ point
+@wait 17.0
+twin: There. Right between the boards.
+@wait 19.6
+twin: That plank’s split, too. And the rowlock’s broken.
+@wait 23.3
+twin: I’ll sort the ropes. Reckon you can find us a good plank?
+@wait 26.0
+twin: There’s wood down by the wreck. Mind that crab, though.
+@wait 28.0
+-> END
+
+~ balcony
+@wait 1.25
+twin: Hang on. Come here.
+@wait 6.15
+twin: Think we could get out there in ours?
+@wait 16.55
+twin: She looks all right from up here.
+@wait 19.2
+- Let’s stay up here, then. -> shoulder
+
+~ shoulder
+@wait 24.35
+twin: Go on, then. Start rowing.
+@wait 28.0
+twin: Come on. We can fix her.
+@wait 32.0
 -> END
