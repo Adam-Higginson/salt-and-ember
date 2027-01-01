@@ -278,7 +278,8 @@ shader is told of, so `ThirdPartyModel` draws a copy of it with the covered tria
 ## Nell, modelled from code
 
 Nell (`data/characters/cast/nell.tres`) is built by `tools/character/nell/`, not by a recipe: her body, face,
-hair and each piece of clothing are Python scripts run in Blender 4.4. Nothing is paid for. She has finger
+hair and each piece of clothing are Python scripts run in Blender 4.4. Her head and hair in the game are newer
+(next section). She has finger
 and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nell_cardigan` (every day),
 `nell_kitchen` and `nell_raincoat`.
 
@@ -286,18 +287,18 @@ and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nel
   <part> <folder>`, for `head`, `hair`, `body`, `cardigan`, `kitchen`, `raincoat`, `trousers` and `boots`.
 - Put her together: `blender -b --factory-startup -P tools/character/nell/assemble.py -- <folder>
   assets/third_party/characters/nell_rebuilt`, then let Godot import. This writes over her models.
-- `whole_style` in her cast file is her own painted style (`data/art/styles/nell.tres`). Her face picture is
+- `whole_style` in `nell_before.tres` is her own painted style (`data/art/styles/nell.tres`). Her face picture is
   laid out differently, so the shared brush size drew bristles on her jaw. Empty uses the shared style.
 
 Known faults: specks of skin show between her silver curls close to, and the apron and raincoat hems bend
 sharply on a long stride.
 
-## Nell with a gentler face, a candidate (#1185)
+## Nell's grandmother face (#1185)
 
-`data/characters/cast/nell_soft.tres` is the same Nell with a face that moves the way real ones do, beside the
-current one and not in place of her. **Try her on:** in the console, `look nell nell_soft`, then load the scene
-again (`look nell` puts the current one back). She has a new grandmother's face, hair, hoops and reading glasses; her
-body, clothes, bones and clips are the same.
+Nell in the game (`data/characters/cast/nell.tres`) wears this head, hair, hoops and reading glasses since 1 January
+2027. Her body, clothes, bones and clips are still the ones above. The Nell before her is
+`data/characters/cast/nell_before.tres`: in the console, `look nell nell_before`, then load the scene again, shows her
+(`look nell` puts today's back).
 
 - **Her head** began as a painting, which Tripo made into one solid head. `tools/character/nell_soft/mould.py` lines our
   own moving face up with it, presses ours onto its surface, and takes its paint, its hair and its ears. So she has
