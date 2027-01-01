@@ -17,15 +17,19 @@ extends Node
 ##   --steps <n>            the most physics steps a frame may take (the project's by default).
 ##                          1 stops a slow frame from making the next one slower
 ##   --deep <n>             how many levels down to look (3 by default)
+##   --picture <file>       saves what was on screen, to check the view that was timed
 ##
 ## The player's settings and voyages are left alone: it keeps its own voyage, and deletes it.
 
 const Watch = preload("res://scripts/first_voyage/lantern_watch.gd")
+const Walk = preload("res://scripts/first_voyage/lantern_walk.gd")
 const WestBay = preload("res://scripts/first_voyage/west_bay.gd")
 const FRAMES: int = 70
 ## How many of the dearest parts are looked into at each level.
 const OPENED: int = 7
 const LISTED: int = 20
+## How far the player may settle from the spot, in metres, and still be standing on it.
+const STRAYED: float = 4.0
 const STEPS: PackedStringArray = ["physics scripts", "physics engine", "frame scripts", "put off",
 	"drawing", "between frames"]
 
@@ -103,8 +107,14 @@ func _run() -> void:
 	await watch.voyage.island_ready
 	_world = watch.voyage.world
 	await FrameSettle.wait(get_tree())
+	var hero: Player3D = _world.walk.player
 	if _option("--at", "beach") == "beach":
-		var hero: Player3D = _world.walk.player
+		# Until the twins set off for the beach, the voyage puts anybody who leaves the den back in it.
+		var walk: Walk = watch.voyage as Walk
+		walk.hung = true
+		walk.stage = Walk.Stage.BEACH
+		walk.room.arrange(true, false)
+		walk.shoal.settle(true)
 		hero.global_position = WestBay.SHORE
 		hero.reset_motion()
 		hero.reset_physics_interpolation()
@@ -113,6 +123,15 @@ func _run() -> void:
 	if not most.is_empty():
 		Engine.max_physics_steps_per_frame = most.to_int()
 	await _pass(FRAMES)
+	var stood: Vector3 = hero.global_position
+	if _option("--at", "beach") == "beach" and stood.distance_to(WestBay.SHORE) > STRAYED:
+		print("FRAMES the player was moved off the beach, to %s: nothing timed" % stood)
+		get_tree().quit(1)
+		return
+	print("FRAMES the player is at %s" % stood)
+	var picture: String = _option("--picture", "")
+	if not picture.is_empty():
+		get_viewport().get_texture().get_image().save_png(picture)
 	_watch_the_frame()
 	var began: int = Time.get_ticks_usec()
 	await _pass(FRAMES)
