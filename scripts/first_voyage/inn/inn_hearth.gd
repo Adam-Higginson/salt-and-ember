@@ -9,26 +9,33 @@ const COMES_DOWN: float = 9.0
 ## After being got up on, she doesn't come again for this long, in seconds.
 const OFFENDED: float = 40.0
 
+## What makes the chair solid, which lets whoever sits into it.
+const CHAIR: NodePath = ^"../Fittings/ChairBox"
+
 var hens: Array[Hen] = []
 
 var _sat_for: float = -1.0
 var _offended: float = 0.0
 var _has_looked: bool = false
 var _visitor: Hen = null
+var _sitter: Player3D = null
 
 @onready var lantern: LeanedLantern = $Lantern
 @onready var seat: Sit = $Chair
+@onready var _chair: CSGShape3D = get_node(CHAIR)
+@onready var _stand: Marker3D = $StandUp
 @onready var _by_the_boots: Marker3D = $ByTheBoots
 
 
 func _ready() -> void:
-	seat.sat.connect(func() -> void: _sat_for = 0.0)
+	seat.sat.connect(_sat_down)
 	seat.stood.connect(_got_up)
 	lantern.slipped.connect(_wake_the_leaner)
 
 
-## Who sleeps here, in the order of the places on the stone.
-func take_in(those: Array[Hen]) -> void:
+## Who sleeps here, in the order of the places on the stone, and who may sit by them.
+func take_in(those: Array[Hen], player: Player3D) -> void:
+	_sitter = player
 	hens = those
 	hens[-1].leans = true
 
@@ -69,8 +76,17 @@ func _physics_process(delta: float) -> void:
 		nearest.move_to(below(0), _by_the_boots.global_position, _by_the_boots.global_transform)
 
 
+# The chair is solid, and would push them off its cushion.
+func _sat_down() -> void:
+	_sat_for = 0.0
+	_chair.use_collision = false
+
+
 func _got_up() -> void:
 	_sat_for = -1.0
+	_sitter.global_position = _stand.global_position
+	_sitter.reset_physics_interpolation()
+	_chair.use_collision = true
 	_has_looked = false
 	if _visitor == null:
 		return

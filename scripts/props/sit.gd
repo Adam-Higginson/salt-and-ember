@@ -48,6 +48,9 @@ signal stood
 ## The flag that closes this seat once it's set. Empty for one that never closes.
 @export var closed_by: StringName = &"home_first_watch"
 
+## What a seat that keeps the camera free turns it to, like a fire. Empty looks out ahead and up.
+@export var faces: Node3D = null
+
 ## How long it says which button gets you up, in seconds.
 const TELLS: float = 4.0
 ## What a seat to listen in turns the view to: this far out from it and this far up, in metres.
@@ -234,8 +237,9 @@ func stand_up() -> void:
 
 # Eases the view round to what the seat looks out on. Moving the view takes it back.
 func _look_out(player: Player3D) -> void:
-	player.camera_rig.show_point(_seat.global_position - _seat.global_basis.z * VIEW_OFF
-			+ Vector3.UP * VIEW_UP, VIEW_PACE, VIEW_SECONDS)
+	var at: Vector3 = faces.global_position if faces != null else \
+			_seat.global_position - _seat.global_basis.z * VIEW_OFF + Vector3.UP * VIEW_UP
+	player.camera_rig.show_point(at, VIEW_PACE, VIEW_SECONDS)
 
 
 func _is_closed() -> bool:

@@ -29,17 +29,27 @@ gizmo_extents = 0.15
 position = Vector3(-2.9, 0.18, 2.04)
 rotation = Vector3(0, -1.5708, 0)
 
-[node name="Chair" parent="." instance=ExtResource("3_sit")]
+[node name="Chair" parent="." node_paths=PackedStringArray("faces") instance=ExtResource("3_sit")]
 position = Vector3(-2.62, 0.008, 0.84)
 prompt_text = "Sit by the fire"
+faces = NodePath("../LookHere")
 
 [node name="Seat" parent="Chair" index="0"]
-position = Vector3(0.05, 0.02, 0.18)
-rotation = Vector3(0, -2.74, 0)
+position = Vector3(-0.08, 0.07, 0.46)
+rotation = Vector3(0, 2.9, 0)
+
+[node name="LookHere" type="Marker3D" parent="."]
+editor_description = "What the camera turns to when you sit by the fire."
+position = Vector3(-3.1, 1.0, 3.2)
+gizmo_extents = 0.15
+
+[node name="StandUp" type="Marker3D" parent="."]
+position = Vector3(-2.35, 0.05, 1.66)
+gizmo_extents = 0.15
 
 [node name="ByTheBoots" type="Marker3D" parent="."]
-position = Vector3(-2.28, 0, 1.52)
-rotation = Vector3(0, 2.3, 0)
+position = Vector3(-2.44, 0, 1.8)
+rotation = Vector3(0, 1.9, 0)
 gizmo_extents = 0.15
 
 [editable path="Chair"]

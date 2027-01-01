@@ -27,7 +27,7 @@ var _yard: Node3D
 var _turn: int = 0
 
 
-func setup(world: Node3D, village: VillageDay, hearth: Hearth) -> void:
+func setup(world: ReefWaters, village: VillageDay, hearth: Hearth) -> void:
 	_village = village
 	_hearth = hearth
 	var home: Node = world.get_node(^"Wildlife/BeasHens")
@@ -35,7 +35,7 @@ func setup(world: Node3D, village: VillageDay, hearth: Hearth) -> void:
 	_yard = home.get_node(^"Yard") as Node3D
 	for member: WalkingAnimal in _flock.members:
 		hens.append(member as Hen)
-	hearth.take_in(hens)
+	hearth.take_in(hens, world.walk.player)
 	village.moved_on.connect(_on_moved_on)
 	village.settled.connect(place)
 	place()
