@@ -30,6 +30,8 @@ uniform sampler2D strands : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D foam : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
+uniform bool woodland_pool = false;
+uniform sampler2D pool_net : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec4 shallow_colour : source_color = vec4(0.39, 0.72, 0.70, 1.0);
 uniform vec4 deep_colour : source_color = vec4(0.13, 0.42, 0.49, 1.0);
 uniform vec4 foam_colour : source_color = vec4(0.94, 0.97, 0.98, 1.0);
@@ -147,12 +149,22 @@ void fragment() {
 	vec2 current = UV;
 	current.x += UV2.x + 0.019 * sin(UV.y * 3.5 - slide * 3.1);
 	current.y += 0.39 * abs(UV.x - 0.5) + 0.12 * sin(UV.x * 8.0 + UV.y);
+	// Short, overlapping ripples inside the oak basin. The faster current
+	// takes over at the sill. Use metres, independent of the changing width.
+	float basin = woodland_pool ? smoothstep(0.5, 1.8, UV.y)
+			* (1.0 - smoothstep(6.0, 7.1, UV.y)) : 0.0;
+	vec2 water_uv = vec2(struck.x, UV.y);
 	float here = flow(current, slide);
 	// The surface's tilt from the ripples: how the streaks change across and
 	// along.
 	float across = flow(current + vec2(0.04, 0.0), slide) - here;
 	float along = flow(current + vec2(0.0, 0.08), slide) - here;
 	vec2 tilt = vec2(across, along) * ripple_strength * 6.0;
+	if (basin > 0.0) {
+		vec2 wobble = texture(foam, water_uv * vec2(0.42, 0.14) - vec2(0.019, 0.035) * TIME).gb;
+		wobble += texture(foam, ground * 0.166 + vec2(0.031, 0.022) * TIME).bg;
+		tilt = mix(tilt, (wobble - 1.0) * 0.115, basin);
+	}
 	// A fall is all white water: no ring would show on it.
 	tilt += rain_ring_slope(ground, drop_cells, drop_life) * ring_strength
 			* clamp(wetness, 0.0, 1.0) * (1.0 - steep) * 0.12;
@@ -174,7 +186,7 @@ void fragment() {
 	vec2 pool = current * vec2(7.5, 2.7);
 	float caustic = abs(noise(pool + TIME * 0.27) - noise(pool.yx - TIME * 0.21));
 	float line = 1.0 - smoothstep(0.012, 0.06, caustic);
-	bed += line * vec3(0.33, 0.43, 0.28) * (1.0 - steep) * (1.0 - 0.7 * depth);
+	bed += (1.0 - basin) * line * vec3(0.33, 0.43, 0.28) * (1.0 - steep) * (1.0 - 0.7 * depth);
 	vec3 colour = mix(shallow_colour.rgb, deep_colour.rgb, depth);
 	// Brighter along the streaks' crests.
 	// A pool is calm: only faint lighter lines drawn along the flow.
@@ -246,6 +258,27 @@ void fragment() {
 	// The water's own colour over the bed, by how deep it is; the bed is put
 	// through as light, so the sun isn't laid on it twice.
 	float cover = clamp(max(opacity * mix(0.72, 1.0, depth), white_water), 0.0, 1.0);
+	if (basin > 0.0) {
+		// The reef's two moving caustic patterns meet on the stream bed.
+		vec2 spot = ground / 1.78 + tilt * 0.23;
+		float a = texture(pool_net, spot + vec2(0.021, 0.013) * TIME).r;
+		float b = texture(pool_net, spot * 0.83 + vec2(0.37, 0.61) - vec2(0.017, 0.024) * TIME).g;
+		float net = pow((a + b) * 1.28, 2.6);
+		float shade = noise(ground * 1.26 + tilt * 0.4);
+		float sun = smoothstep(0.23, 0.83, shade + 0.11 * noise(ground * 4.7));
+		float weight = basin * (1.0 - white_water);
+		float path = smoothstep(0.02, 1.1, thick);
+		vec3 green = mix(vec3(0.02, 0.21, 0.155), vec3(0.004, 0.078, 0.071), path);
+		colour = mix(colour, green * (0.55 + 0.6 * sun), weight);
+		bed *= mix(vec3(1.0), exp(-vec3(3.95, 1.65, 1.8) * min(thick, 3.0)), weight);
+		bed += weight * net * (0.003 + 0.04 * sun) * vec3(1.0, 0.94, 0.46);
+		cover = mix(cover, 0.23 + path * 0.42, weight);
+		// Reflected leaves interrupt the light. Reserve white for the highest crests.
+		float spark = smoothstep(0.72, 0.94, tilt.x * 6.3 + sun * 0.2);
+		reflected = mix(reflected, reflected * vec3(0.27, 0.48, 0.46), weight);
+		mirror = mix(mirror, clamp(0.09 + glance * 0.29 + tilt.y, 0.0, 0.8), weight);
+		bed += weight * spark * vec3(0.42, 0.38, 0.23);
+	}
 	mirror *= 1.0 - white_water;
 	ALBEDO = colour * cover * (1.0 - 0.34 * sheet) * (1.0 - mirror);
 	EMISSION = bed * (1.0 - cover) * (1.0 - mirror) + colour * sheet * 0.22;

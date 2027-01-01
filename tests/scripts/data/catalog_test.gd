@@ -33,8 +33,11 @@ func test_catalog_has_the_mvp_items() -> void:
 		&"crab_meat", &"pan_seared_crab", &"chilli", &"chopped_chilli", &"spicy_tomato_soup",
 		&"fish_stock", &"family_stew", &"thyme", &"parsley", &"bean_shoots", &"old_woodland_key",
 		&"milk", &"chocolate", &"hot_chocolate",
-		&"lamp", &"spice_packet", &"heather",
+		&"lamp", &"brass_lantern", &"spice_packet", &"heather",
 		&"captains_key", &"firewood",
+		&"bay_coin", &"crab_button", &"wax", &"meadow_honey", &"pitch", &"resin",
+		&"blackberries", &"sea_glass", &"amber_bee", &"glass_float", &"bait_pinch",
+		&"brass_compass", &"tide_glass", &"moon_shell", &"tide_shell",
 	])
 
 
@@ -111,7 +114,7 @@ func test_storage_kinds_match_design_doc() -> void:
 		&"pan_fried_herring", &"chopped_onion", &"mackerel", &"mackerel_fillet",
 		&"pan_fried_mackerel", &"crab_meat", &"pan_seared_crab", &"chopped_chilli",
 	]
-	var cupboard: Array[StringName] = [&"onion", &"bread", &"chilli"]
+	var cupboard: Array[StringName] = [&"onion", &"bread", &"chilli", &"meadow_honey"]
 	for item: Item in _catalog.items:
 		var expected: Item.StorageKind = Item.StorageKind.NONE
 		if item.id in fridge:

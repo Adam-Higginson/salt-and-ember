@@ -272,6 +272,19 @@ static func horizon_banks() -> MeshInstance3D:
 
 func _ready() -> void:
 	_add_horizon()
+	var ground: Terrain3D = get_node_or_null(^"Island/Terrain") as Terrain3D
+	if ground != null:
+		GroundBlocker.under(ground)
+		# These go on far behind everything, and the sea is drawn with waves its flat bounds
+		# know nothing of: the land would take a strip off them along the horizon.
+		_horizon_banks.ignore_occlusion_culling = true
+		if sea != null:
+			sea.ignore_occlusion_culling = true
+			for part: Node in sea.find_children("*", "GeometryInstance3D", true, false):
+				(part as GeometryInstance3D).ignore_occlusion_culling = true
+				# The fog banks fade over the far water. Both are centred on one spot, so which was
+				# drawn last was anybody's guess, and the horizon came and went with a hard edge.
+				(part as GeometryInstance3D).sorting_offset = -1000.0
 	_staff_store()
 	BuildWatch.breathe()
 	if has_node(^"NellsCottage/Bedtime"):

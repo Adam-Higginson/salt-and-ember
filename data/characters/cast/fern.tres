@@ -29,6 +29,10 @@ right_arm_room = Dictionary[StringName, Vector3]({
 })
 whole = "res://assets/third_party/characters/fern/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
+&"Sitting_Enter": "res://assets/third_party/characters/fern/clips/seated/Sitting_Enter.glb",
+&"Sitting_Idle": "res://assets/third_party/characters/fern/clips/seated/Sitting_Idle.glb",
+&"Sitting_Exit": "res://assets/third_party/characters/fern/clips/seated/Sitting_Exit.glb",
+&"Sitting_Talking": "res://assets/third_party/characters/fern/clips/seated/Sitting_Talking.glb",
 &"Reach": "res://assets/third_party/characters/islanders/clips/Reach.glb",
 &"Stoop": "res://assets/third_party/characters/islanders/clips/Stoop.glb",
 &"Stoop_Low": "res://assets/third_party/characters/islanders/clips/Stoop_Low.glb",
@@ -46,5 +50,9 @@ whole_clips = Dictionary[StringName, String]({
 &"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/planted/fern/React_Wow.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
+&"Sitting_Enter": "Animation",
+&"Sitting_Idle": "Animation",
+&"Sitting_Exit": "Animation",
+&"Sitting_Talking": "Animation",
 &"Idle": "Long_Breathe_and_Look_Around"
 })

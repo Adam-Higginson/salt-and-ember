@@ -46,6 +46,9 @@ Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel
 - **No craft XP:** it is a lesson, and hooking isn't one of the three crafts.
 
 ## The cove under the falls (built, #905)
+
+**Separate experiment (#1151).** [First Voyage](../../scenes/prototype/first_voyage/README.md) uses this shore and its own checkpoint. Any one of pine resin, beeswax or pitch seals the leak. Players can find the material before they know it is useful. The approach from the mill and the crab beach both reward detours. The first offshore discovery follows the boat home and adds a note to the twins’ sketch. The supper rules below still apply in the campaign.
+
 - A crescent of sand opening north between the stack and the headland, with a shallow shelf and a sharp drop. The sea is calm and clear there.
 - **The way in** is a gap in the wall by Tom's stall: boards along the foot of the cliff, then a trodden path round the headland. A second path climbs the west bank. A small fish is drawn there on Nell's map once Tom's pots are in, and stays.
 - First seen from the lip of that path: the fall, the smoke of a fire burnt low, sand, the net on its rack, fish.
@@ -70,6 +73,8 @@ Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel
 - Knocked out, you wake on the path by the hives with all you carried, with the heather in view. A burnt end of it lies on the flat stone by the thyme, and from the first sting Nell will tell you what your gran did. Lit heather is spent after its minute; pull some more. Once you have the thyme they stay calm for good.
 
 ## Money (built, #908)
+**The money is Tideglass (#1208):** green sea-worn glass in a brass band. One piece is worth one of the old coins, so every number below stands, and "coins" in these pages and in the code (`Pockets.coins`) means Tideglass. Wherever it lies, you walk into it to pocket it. The twins' passage money in Nell's chest is still gold, as their journal page draws it. The green *Sea Glass* is a keepsake, not money.
+
 - Nell's two coins come with the news that the stew wants spice (from Clem, or from her), or with the knife if you brought everything home first. The spice costs four. Tom's three make up the rest, or Jo mentions the crate on the beach. Ask either again and they still say what to do.
 - The island holds about 35 coins: Nell's 2, cleaning 6, side jobs 5, blackberries 8, lost coins 8, one mackerel sold to Tom 6. The shops sell about 51: herring 6, spice 4, longer chain 14, clockwork crab 10, kite 8, strong bait 4, lamp oil 3, loaf 2. You choose.
 - **The rule:** with an empty purse all three things can still be had, and nothing can be sold without end. Tom buys back only herring he sold you (not the one he gave you for Nell), and one mackerel. The spice leaves the counter once Nell has hers, and the chain and the bait once the cooking starts. The spice you buy is put by for Nell and never reaches your hands, so it can't be lost.

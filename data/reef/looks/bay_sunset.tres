@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ReefLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/reef/reef_look.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reef/bay_sunset_land.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+label = "Bay sunset"
+evening = 0
+land = ExtResource("2")
+swell = 0.45
+soak = Vector3(0.9, 0.24, 0.17)
+murk = 0.085
+water_glow = Color(0.004, 0.215, 0.235, 1)
+daylight = 1.1
+sunlight = Color(1, 0.66, 0.32, 1)
+sun_towards = Vector3(0.258, 0.2, 0.966)
+spray_own_colours = false
+bed_light = 0.7
+lit_from = 0.1
+caustics = 4.0
+glitter = 0.5
+shafts = 1.5
+sky_glow = Color(0.86, 0.6, 0.6, 1)
+eyes_open = 0.8

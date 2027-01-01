@@ -105,6 +105,12 @@ func _physics_process(delta: float) -> void:
 	_cooldown = 0.105
 
 
+## Sounds and scatters a landing from [param drop] metres up, for a flight the player's own
+## [signal Player3D.landed] doesn't cover.
+func land(drop: float) -> void:
+	_land(drop, _player.global_position)
+
+
 func _land(drop: float, _takeoff: Vector3) -> void:
 	reset()
 	if drop > 18.0 or not _player.controls_enabled or not _player.is_visible_in_tree():
@@ -131,6 +137,13 @@ func _contact(point: Vector3, motion: Vector3, landing: bool, skid: bool,
 	elif landing or skid or (force > 0.28 and surface != &"wood") or surface == &"water":
 		_scatter(_grains[_next], surface, point, motion, force, landing, skid)
 	_next = (_next + 1) % VOICES
+	if _model != null and _model.treads != null and _model.skeleton != null:
+		if landing:
+			_model.treads.land(force)
+		elif skid:
+			_model.treads.skid(motion)
+		else:
+			_model.treads.step(_left, motion.length())
 	sounded.emit(surface, landing, skid)
 
 

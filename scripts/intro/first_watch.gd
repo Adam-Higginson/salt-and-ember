@@ -13,6 +13,9 @@ const ROUTE: Array[StringName] = [&"home_bedtime",
 ## Those near the bench, kept quiet after the film until you walk away from it.
 const BENCH_QUIET: Array[StringName] = [&"Kit", &"Otis", &"Fisherman", &"Tess", &"Dot"]
 
+## Rehearsals can keep the map and journal without directing the walk.
+var show_objective: bool = true
+
 # Whether they have turned the view for themselves yet.
 var _steers: bool = false
 var _guides: Array[Guide] = []
@@ -23,9 +26,6 @@ var _news: JournalNews
 var _dirty: bool = true
 ## The next look at the quests is a voyage just loaded, not something done.
 var _loaded: bool = true
-## Off in a playground, where there is nothing you should be doing.
-var show_objective: bool = true
-
 var _objective: QuestNote = null
 
 @onready var _fern: Crewmate = $"../Neighbours/Fern"

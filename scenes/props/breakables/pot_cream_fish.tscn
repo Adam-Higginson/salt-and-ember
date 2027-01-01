@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/breakable.gd" id="1_b"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="2_b"]
+
+[sub_resource type="CylinderMesh" id="m"]
+top_radius = 0.160
+bottom_radius = 0.160
+height = 0.54
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s"]
+height = 0.54
+radius = 0.2
+
+[node name="PotCreamFish" type="StaticBody3D"]
+script = ExtResource("1_b")
+stuff = 0
+model_path = "res://assets/third_party/tripo/pot_cream_fish/pot_cream_fish.glb"
+radius = 0.2
+
+[node name="StandIn" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, 0)
+material_override = ExtResource("2_b")
+mesh = SubResource("m")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, 0)
+shape = SubResource("s")

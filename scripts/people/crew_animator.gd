@@ -29,6 +29,11 @@ enum Mood {
 ## again: clips with its name and these on the end.
 const DOWN_TO_IT: String = "_Down"
 const UP_AGAIN: String = "_Up"
+## What people do sitting down. They stay in their seat to talk, where a job on the
+## knees is got up from, and every one is sat down to and stood up from the same way (#1154).
+const SEATED: Array[StringName] = [&"Sitting_Idle", &"Sitting_Talking"]
+const SIT_DOWN: StringName = &"Sitting_Enter"
+const STAND_UP: StringName = &"Sitting_Exit"
 ## How many of their own lines go by before a quiet speaker moves again.
 const GESTURE_LINES: int = 4
 
@@ -102,7 +107,11 @@ var _directed_clip: Animation = null
 var _directed_loop: Animation.LoopMode = Animation.LOOP_NONE
 ## The job they're down on their knees at, or &"" on their feet, and which pose
 ## is them getting down or up.
-var _down_at: StringName = &""
+var _down_at: StringName = &"":
+	set(job):
+		_down_at = job
+		if crewmate != null:
+			crewmate.keeps_seat = job in SEATED
 var _own_move: int = -1
 
 
@@ -233,6 +242,17 @@ func is_down() -> bool:
 	return _down_at != &""
 
 
+## Whether they're in a seat, or getting into it.
+func is_seated() -> bool:
+	return _down_at in SEATED
+
+
+## Has them down at it already, with no getting down: for somebody put there unseen.
+func skip_getting_down() -> void:
+	if is_down() and _directed and _pose_token == _own_move:
+		release_pose(0.0)
+
+
 ## Puts them on their feet at once, idling in [param clip], with no getting up:
 ## for somebody the story has just moved somewhere else.
 func start_standing(clip: StringName) -> void:
@@ -341,11 +361,12 @@ func _gets_down_or_up() -> bool:
 	if _mood == Mood.WALK:
 		_down_at = &""
 		return false
-	var job: StringName = idle_animation if _mood == Mood.IDLE else &""
+	var stays: bool = _mood == Mood.IDLE or (is_seated() and idle_animation == _down_at)
+	var job: StringName = idle_animation if stays else &""
 	if job == _down_at:
 		return false
-	var up: StringName = StringName(String(_down_at) + UP_AGAIN)
-	var down: StringName = StringName(String(job) + DOWN_TO_IT)
+	var up: StringName = STAND_UP if is_seated() else StringName(String(_down_at) + UP_AGAIN)
+	var down: StringName = SIT_DOWN if job in SEATED else StringName(String(job) + DOWN_TO_IT)
 	if character != null:
 		character.walks = false
 	if _down_at != &"":
@@ -380,6 +401,10 @@ func _show_character() -> void:
 		character.walks = true
 		return
 	character.walks = false
+	if is_seated():
+		character.release_pose()
+		character.idle_animation = idle_animation
+		return
 	var wanted: StringName = animation
 	if character.parts_override != null and character.parts_override.quiet_idle \
 			and _mood != Mood.IDLE:
@@ -406,7 +431,7 @@ func _show_character() -> void:
 
 
 func _play(blend: float) -> void:
-	var wanted: StringName = animation
+	var wanted: StringName = idle_animation if is_seated() else animation
 	if _directed or _animator == null or wanted == &"" or not _animator.has_animation(wanted):
 		return
 	_animator.play(wanted, blend, _pace() if _mood == Mood.WALK else 1.0)

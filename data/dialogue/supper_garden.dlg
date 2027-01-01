@@ -1,0 +1,167 @@
+~ start
+tess: There you two are. I thought you’d moved into that tree.
+- Have you got any thyme? -> pick
+- We’re considering it. -> tree
+
+~ tree
+tess: Well, you’ll want a roof before it rains.
+- Can we pick some thyme for Nell? -> pick
+
+~ pick
+tess: One sprig for Nell, love. Little purple flowers beside the watering can. Leave the roots in, mind.
+tess: Mind the tomatoes. I’ve promised those to the market.
+-> END
+
+~ reminder
+tess: Just beside the watering can, love. Rub a little leaf between your fingers. You’ll know it.
+-> END
+
+~ thanks
+tess: Give Nell my love. And tell her I’d like that bowl back one day.
+-> END
+
+~ gran
+@hold_up thyme close
+narrator: You picked *Thyme*. One sprig for Nell’s stew.
+@put_away
+twin: Smells like Gran’s kitchen, doesn’t it?
+twin: Come on. Across the bridge and down the lane. Our door’s just past the waterwheel.
+-> END
+
+~ shell
+@hold_up tide_shell close
+narrator: A *Pearl Shell*! There’s a piece of Tideglass caught between the two halves.
+@put_away
+-> END
+
+~ glass
+@hold_up tide_glass close
+narrator: You found *Sea Glass* and two Tideglass! Hold the sea glass up and it turns the sunlight green.
+@put_away
+-> END
+
+~ compass
+@hold_up brass_compass close
+narrator: A *Brass Compass* and three Tideglass! The Returners’ mark is cut into the back. The needle points to Gull’s Rest.
+@put_away
+-> END
+
+~ bait
+@hold_up bait_pinch close
+narrator: You got *Fish Scraps*! Hold {button:use_tool} to aim. Release to throw.
+@put_away
+-> END
+
+~ fillet
+@hold_up herring_fillet close
+narrator: Your first *Herring Fillet*. Ready for Nell’s pot.
+@put_away
+-> END
+
+~ bay_coin
+@hold_up bay_coin close
+narrator: You found *Tideglass* to spend in the village.
+@put_away
+-> END
+
+~ crab_button
+@hold_up crab_button close
+narrator: A *Crab Button*! What did the gull want with it?
+@put_away
+-> END
+
+~ wax
+@hold_up wax close
+narrator: You gathered *Beeswax*. It still smells of honey.
+@put_away
+-> END
+
+~ pitch
+@hold_up pitch close
+narrator: You got *Pitch*. Sticky enough to seal a seam.
+@put_away
+-> END
+
+~ resin
+@hold_up resin close
+narrator: A lump of *Pine Resin*. Still warm from the sun.
+@put_away
+-> END
+
+~ sea_glass
+@hold_up sea_glass close
+narrator: You found *Sea Glass*, worn smooth by the tide.
+@put_away
+-> END
+
+~ blackberries
+@hold_up blackberries close
+narrator: You picked *Blackberries*. Mind the juice!
+@put_away
+-> END
+
+~ amber_bee
+@hold_up amber_bee close
+narrator: A bee caught in *Amber*. You can see every little leg.
+@put_away
+-> END
+
+~ glass_float
+@hold_up glass_float close
+narrator: A *Glass Float*. A long way from its net.
+@put_away
+-> END
+
+~ voyage_lens
+@hold_up tide_glass close
+narrator: A *Lens*! Just the size of the empty frame at our hut.
+@put_away
+-> END
+
+~ launchers
+@hold_up chain_launchers close
+narrator: You got the *Chain Launchers*! Look for a place to hook on.
+@put_away
+-> END
+
+~ moon_shell
+@hold_up moon_shell close
+narrator: A *Moon Shell* and four Tideglass! The shell still glows, even out of the water.
+@put_away
+-> END
+
+~ bay_stick
+@hold_up bay_stick close
+narrator: Clem gave you a *Wooden Stick*. Swing with {button:use_tool} after a missed punch.
+@put_away
+-> END
+
+~ landing_net
+@hold_up landing_net close
+narrator: A *Landing Net*! Wade into the shallows and hold {button:use_tool}. Release when the fish light up.
+@put_away
+-> END
+
+~ heather
+@hold_up heather close
+narrator: Fresh *Heather*. The green tips are still damp.
+@put_away
+-> END
+
+~ sound_plank
+@hold_up firewood close
+narrator: A *Sound Plank*. Long enough to patch the split in our boat.
+@put_away
+-> END
+
+~ branch
+@hold_up bay_stick close
+narrator: A sturdy *Wooden Stick*. Swing with {button:use_tool} after a missed punch.
+@put_away
+-> END
+
+~ meadow_honey
+@hold_up meadow_honey close
+narrator: *Meadow Honey*. It smells like the flowers up on the bank.
+@put_away
+-> END

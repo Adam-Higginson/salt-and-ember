@@ -481,10 +481,11 @@ func _leave() -> void:
 	var tree: SceneTree = get_tree()
 	_put_away()
 	VoyageSlots.being_played = false
+	# Reset while the island's listeners still have their transforms and audio.
+	# Changing scene detaches them immediately, before their signals disconnect.
+	Game.new_game()
 	if changer.is_valid():
 		changer.call(OpeningFlow.FLOW_SCENE)
 	else:
 		tree.change_scene_to_file(OpeningFlow.FLOW_SCENE)
-	# The title starts a voyage from nothing, as on a fresh run of the game.
-	Game.new_game()
 	closed.emit()

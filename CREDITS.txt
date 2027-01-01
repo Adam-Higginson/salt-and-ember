@@ -56,9 +56,22 @@ Audio made on the ElevenLabs paid plan (elevenlabs.io), under its commercial lic
   The player's knife, pan and dodge (eleven_text_to_sound_v2, mixed with original
   instrumental layers) and their hurt cries (eleven_text_to_sound_v3). Kept out of the
   public repository.
+Rockclaw uses six edited ElevenLabs Sound Effects v2 mixes (elevenlabs.io),
+  with original synthesised impacts. Recordings are kept in the private art pack.
 The chain launchers use three edited ElevenLabs Sound Effects v2 mixes
   (elevenlabs.io, 26 December 2026). Winch, tension and loose chain recordings
   are kept in the private art pack. Public builds use bundled effects.
+The Needle & Net's limewash, oak, slate and marks of wear (gpt-image-2.5-sunburst through
+  elevenlabs.io, 28 December 2026) are cut and levelled by tools/props/paints.py. The
+  paintings they came from are kept in the private art pack.
+The woodland bay's wildlife and leaves (eleven_text_to_sound_v3, 28 December 2026):
+  squirrel, frog, kingfisher, rabbit, crab, dragonfly and running through plants.
+  Kept in the private art pack.
+Smashing pots, barrels and crates (eleven_text_to_sound_v3, 1 January 2027), mixed with
+  synthesised thumps by tools/audio/breakables.py. Kept in the private art pack.
+The warm shore of the home island (eleven_text_to_sound_v3, 1 January 2027): gentle waves,
+  pebbles, cicadas, songbirds, skylarks, gulls, boats at their moorings and wind in grass.
+  Kept in the private art pack.
 Original interface sounds synthesised for Salt and Ember (assets/audio/ui/):
   linen, wood, reply, lantern_glass, leather, satchel, rekindle and brass.
 Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.
@@ -167,9 +180,11 @@ swallow and the breath after) was edited from sounds generated with ElevenLabs
 an original synthesised chord. Not CC0: kept out of the public repository.
 
 The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
-The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
+The three clay pots to smash were generated with Tripo Studio from our own paintings, and
+repainted and cut into pieces for Salt and Ember. The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
 Stumpback was generated with Tripo Studio and rigged for Salt and Ember. The
-headland beehive was generated with Tripo Studio and painted two ways. The chain
+headland beehive was generated with Tripo Studio and painted two ways. Tess's market
+basket was generated with Tripo Studio. The chain
 launcher was generated with Tripo Studio from our own model.
 The models and sources are in the private art library. Woodland ambush sounds
 (assets/audio/briar/) are original synthesised foley for Salt and Ember, and so are
@@ -189,3 +204,10 @@ The startled noises people make and the thud of thrown food
 (assets/third_party/elevenlabs/reactions/) were generated with ElevenLabs
 (elevenlabs.io), eleven_text_to_sound_v3, then trimmed and levelled. Not CC0:
 kept out of the public repository and licensed through the ElevenLabs account.
+
+The Chainkeeper's voice, breath, footfalls, dragging and sweeping chain,
+iron flyby and stone impacts use
+ElevenLabs sound effects (elevenlabs.io, eleven_text_to_sound_v2) and earlier
+private chain recordings. The original takes and mixes stay in the private
+library under the ElevenLabs terms. Public fallback effects were synthesised
+for Salt and Ember, including the chain sounds made with tools/audio/chainkeeper.py.

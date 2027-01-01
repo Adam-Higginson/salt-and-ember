@@ -1,8 +1,8 @@
 class_name StaminaRing
 extends Control
 ## The ring of breath beside the player as they sprint (#1182), as in Breath of the Wild: a
-## lantern's fuse in a brass rim, an ember at the end that's burning. It runs down clockwise, burns red when it's nearly gone, and breaks into dashes while they are
-## winded, so it never depends on colour alone. Full, it goes away.
+## lantern's fuse in a brass rim, an ember at the end that's burning. It runs down clockwise, burns
+## red when it's nearly gone, and breaks into dashes while they are winded, so it never depends on colour alone. Full, it goes away.
 ##
 ## Display only: the breath is the player's [Stamina].
 ## Measured in the HUD's 480 by 270 design space.
@@ -22,11 +22,16 @@ const LINGERS: float = 0.35
 const FADE: float = 6.0
 const LOW: Color = Color("ff3d1c")
 const DASHES: int = 10
+## How long it throbs when there isn't the breath for what was asked, in seconds.
+const REFUSES: float = 0.35
 
 var player: Player3D
+## Set while they swim, when something else moves their body (see [ReefSwimmer]).
+var afloat: bool = false
 
 var _time: float = 0.0
 var _full_for: float = LINGERS
+var _refused: float = 0.0
 
 
 func _ready() -> void:
@@ -38,11 +43,13 @@ func _ready() -> void:
 
 func setup(who: Player3D) -> void:
 	player = who
+	player.stamina.refused.connect(func() -> void: _refused = REFUSES)
 
 
-## Whether there's anything to show: some of it spent, and the player on their own feet.
+## Whether there's anything to show: some of it spent, and the player on their own feet or swimming.
 func is_wanted() -> bool:
-	return player != null and player.controls_enabled and player.is_physics_processing() \
+	return player != null \
+			and (afloat or (player.controls_enabled and player.is_physics_processing())) \
 			and (not player.stamina.is_full() or _full_for < LINGERS)
 
 
@@ -50,6 +57,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	_time += delta
+	_refused = maxf(_refused - delta, 0.0)
 	_full_for = _full_for + delta if player.stamina.is_full() else 0.0
 	modulate.a = move_toward(modulate.a, 1.0 if is_wanted() else 0.0, FADE * delta)
 	var camera: Camera3D = get_viewport().get_camera_3d()
@@ -84,7 +92,8 @@ func _draw() -> void:
 			var ends: float = -PI * 0.5 + TAU * (dash + 0.8) / DASHES
 			# All of them dimly, so the moment it's empty still burns red and shows
 			# how far there is to go.
-			draw_arc(middle, RADIUS * GROOVE, starts, ends, 8, Color(light, 0.35), THICK, true)
+			draw_arc(middle, RADIUS * GROOVE, starts, ends, 8, Color(light, lerpf(0.35, 1.0, _refused / REFUSES)),
+					THICK * (1.0 + _refused / REFUSES), true)
 			starts = maxf(starts, from)
 			if ends > starts:
 				_burn(middle, starts, ends, light, 0.0)

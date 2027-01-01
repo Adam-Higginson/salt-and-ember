@@ -433,6 +433,9 @@ twin: Oh! Supper. Nell said we'd help tonight. Come on, {name}.
 @anim twin Follow_Me hold
 @watch player cine_horizon 0.81 1.18
 @wait 1.3
+-> follow_down
+
+~ follow_down
 ? home_first_watch
 -> seat
 twin: Follow me!
@@ -468,5 +471,46 @@ twin: Follow me!
 @shot free
 @wait 1.4
 @music stop 0.4
+-> start_errand
+
+~ start_errand
 @quest start home_errand
+-> END
+
+# First Voyage substitutes these sections on a private copy of the film.
+~ tie_up
+twin: I’ll tie her up. Save me a seat!
+-> END
+
+~ lantern_bench
+@shot bench_behind cut
+@wait 2.0
+twin: I’ve got seawater in both my boots.
+@wait 0.6
+twin: That lantern was in the sea all afternoon.
+@gaze twin cine_horizon 0.35
+twin: How come the wick’s dry?
+- (Maybe it floats the right way up.) -> upright
+- (How come you looked?) -> looked
+- (Gran would know.) -> gran_would
+
+~ upright
+twin: In those waves? I couldn’t even keep my boots dry.
+-> dinner_bell
+
+~ looked
+twin: I was going to light it.
+@wait 0.5
+twin: I thought somebody might be looking for it.
+-> dinner_bell
+
+~ gran_would
+twin: She’d make us guess first.
+-> dinner_bell
+
+~ thyme
+twin: We’ll need thyme. Let’s ask Tess on the way up.
+- (Stand up) -> gameplay
+
+~ ashore
 -> END

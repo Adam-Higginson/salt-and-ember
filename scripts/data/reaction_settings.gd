@@ -15,8 +15,24 @@ extends Resource
 @export var flying_near: float = 12.0
 ## Only somebody going at least this fast counts as flying past, in metres a second.
 @export var flying_speed: float = 6.0
+## Somebody hanging or climbing this far over their feet is looked up at, this near, in
+## metres.
+@export var aloft_above: float = 2.5
+@export var aloft_near: float = 16.0
+## Somebody landing this near makes them jump, coming down at least this fast, in metres
+## and metres a second.
+@export var landing_near: float = 3.5
+@export var landing_speed: float = 7.0
+## Something heavy rolling will pass this near their feet, in metres.
+@export var heavy_near: float = 1.3
 
 @export_group("Keeping it funny")
+## How long they'll stand looking up at somebody hanging about, and how long before they
+## look again, in seconds.
+@export var aloft_seconds: float = 6.0
+@export var aloft_wait: float = 25.0
+## How long before the same sort of noise turns their head again, in seconds.
+@export var heard_wait: float = 12.0
 ## The least time between one start and the next, in seconds.
 @export var body_wait: float = 1.6
 ## The least time between one person's lines, in seconds.

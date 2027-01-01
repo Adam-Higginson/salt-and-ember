@@ -99,6 +99,8 @@ const RUNNEL_SHORE: float = 0.02
 ## metres, and how much of the swell it rides.
 const RUNNEL_FOAM: float = 0.8
 const RUNNEL_SWELL: float = 0.06
+## Over how much of its end it is lost in the sea, in metres.
+const RUNNEL_LOST: float = 1.3
 ## How many stone shapes there are of each kind.
 const SHAPES: int = 4
 
@@ -124,12 +126,17 @@ var course: PackedVector2Array = PackedVector2Array()
 ## Half the width of the flat bed, and how much wider the plunge pool at a
 ## fall's foot is (as a share), in metres.
 var bed: float = 1.0
+## A pool outlet already has its own banks.
+var spring_rocks: bool = true
 var plunge_wider: float = 0.45
 ## How much the stream swells and narrows as it goes (a share of its width).
 var swell_amount: float = 0.45
 ## How far from the end of the course it runs out over a beach as a shallow runnel, in
 ## metres. 0: it falls straight into the sea.
 var runnel: float = 0.0
+## Half as wide as that runnel is, and how much wider again it has fanned out by the sea.
+var runnel_half: float = RUNNEL_HALF
+var runnel_fan: float = 0.0
 ## How loud the tallest fall and the running water are, in decibels.
 var falls_db: float = -4.0
 var running_db: float = -4.0
@@ -141,6 +148,8 @@ var path_distance: Callable = Callable()
 var walked_paths: Array[PackedVector3Array] = []
 
 var _along: PackedFloat32Array = PackedFloat32Array()
+# The water as it was built, ACROSS points to a cross-piece.
+var _drawn: PackedVector3Array = PackedVector3Array()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 # Each fall drawn by a [Waterfall]: the cross-pieces of its lip and its foot,
 # and how far it drops in millimetres.
@@ -149,6 +158,7 @@ var _drops: Array[Vector3i] = []
 
 ## Lays the water and the stones. [param stone_material] draws the stones.
 func build(stone_material: Material) -> void:
+	add_to_group(Traces.WATERS)
 	_rng.seed = seed_value
 	# Where each cross-piece is, how far along, and the water's height there.
 	_measure()
@@ -241,7 +251,8 @@ func build(stone_material: Material) -> void:
 	for i: int in rows:
 		halves.append(bed * width_at(far[i]) * (1.0 + plunge_wider * churns[i]) + PAST_BED)
 	var held: PackedVector2Array = _held_in(points, surface, sheets, steeps, halves)
-	_rocks_at_the_spring(points, surface, bank_spots, bank_tints)
+	if spring_rocks:
+		_rocks_at_the_spring(points, surface, bank_spots, bank_tints)
 	for i: int in rows:
 		BuildWatch.breathe()
 		var point: Vector2 = points[i]
@@ -266,9 +277,13 @@ func build(stone_material: Material) -> void:
 		var narrow: float = maxf(sheet, lip)
 		half = lerpf(half, bed_half * FALL_WIDTH, narrow)
 		var beach: float = _beach(far[i])
-		half = lerpf(half, RUNNEL_HALF + 0.07 * sin(far[i] * 4.3), beach)
+		var fanned: float = runnel_fan * smoothstep(runnel, 0.0, run - far[i])
+		half = lerpf(half, runnel_half + fanned + 0.07 * sin(far[i] * 4.3), beach)
 		var deep: float = lerpf(lerpf(DEPTH, FALL_DEPTH, steep), RUNNEL_DEPTH, beach)
 		var shows: float = smoothstep(0.0, SPRING_FADE, far[i])
+		if runnel > 0.0:
+			# Lost in the sea, not cut off at it.
+			shows *= smoothstep(0.0, RUNNEL_LOST, run - far[i])
 		# It breaks white as it spills off its last shelf into the sea.
 		var breaking: float = smoothstep(MOUTH_BREAK, MOUTH_BREAK * 0.4, run - far[i]) if ended and runnel <= 0.0 else 0.0
 		# Several points across, each no higher over the ground under it than
@@ -332,6 +347,7 @@ func build(stone_material: Material) -> void:
 			bank_tints.append(_tint())
 
 	_clear_banks(bank_spots, bank_tints)
+	_drawn = vertices.duplicate()
 	_dam_the_pools(vertices, surface, sheets, held, bank_spots, bank_tints)
 	_keep_grass_out(vertices, rows)
 	# The pool goes on in under each fall, to the rock behind it.
@@ -875,6 +891,25 @@ func stream_at(x: float, z: float) -> Vector2:
 		if d < best.x:
 			best = Vector2(d, (_along[i] + ab.length() * t) / maxf(total, 0.001))
 	return best
+
+
+## How high the water stands at [param at], or -INF out of the stream (#1210): as it was
+## built, with its pools, falls and mouth.
+func level_at(at: Vector3) -> float:
+	var near: Vector2 = stream_at(at.x, at.z)
+	if near.x > 4.0 or _drawn.is_empty():
+		return -INF
+	# The cross-pieces fan out round a bend, so look a little either side of this one.
+	var row: int = roundi(near.y * _along[_along.size() - 1] / STEP)
+	var last: int = _drawn.size() / ACROSS - 1
+	var level: float = -INF
+	var closest: float = STEP * STEP * 2.0
+	for i: int in range(maxi(0, row - 4) * ACROSS, (mini(last, row + 4) + 1) * ACROSS):
+		var off: float = Vector2(_drawn[i].x - at.x, _drawn[i].z - at.z).length_squared()
+		if off < closest:
+			closest = off
+			level = _drawn[i].y
+	return level
 
 
 ## The distance along the course of each of its points.

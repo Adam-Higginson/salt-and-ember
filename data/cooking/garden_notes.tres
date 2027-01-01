@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+[ext_resource type="Script" path="res://scripts/data/recipe.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/journal/recipe_tomato_soup.png" id="2"]
+[resource]
+script = ExtResource("1")
+spread = ExtResource("2")
+id = &"garden_notes"
+title = "From the garden"
+steps = PackedStringArray("Dice the tomato.", "Chop the onion.", "Add both to water.")
+note = "Boil first for richer soup.\nServe it plain or add\nchilli once it’s ready."

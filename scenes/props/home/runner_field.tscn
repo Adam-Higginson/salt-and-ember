@@ -1,6 +1,19 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/placeholder/crops/runner_field.glb" id="Beans"]
+[ext_resource type="Script" path="res://scripts/islands/kitchen_garden.gd" id="Garden"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/field.glb" id="Field"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/watering_can.glb" id="Can"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/daisies.glb" id="Daisies"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/poppies.glb" id="Poppies"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/buttercups.glb" id="Buttercups"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/meadow.glb" id="Meadow"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/flagstone0.glb" id="Flag0"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/flagstone1.glb" id="Flag1"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/flagstone2.glb" id="Flag2"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/flagstone3.glb" id="Flag3"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/tess/flagstone4.glb" id="Flag4"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/market_basket.tscn" id="Basket"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="Snap"]
 
 [sub_resource type="BoxShape3D" id="Row"]
 size = Vector3(6, 1.94, 0.88)
@@ -8,7 +21,10 @@ size = Vector3(6, 1.94, 0.88)
 [sub_resource type="BoxShape3D" id="WithHoe"]
 size = Vector3(6.34, 1.94, 0.96)
 
-[node name="RunnerField" instance=ExtResource("Beans")]
+[node name="RunnerField" type="Node3D"]
+script = ExtResource("Garden")
+
+[node name="Field" parent="." instance=ExtResource("Field")]
 
 [node name="Frames" type="StaticBody3D" parent="."]
 
@@ -19,3 +35,781 @@ shape = SubResource("WithHoe")
 [node name="South" type="CollisionShape3D" parent="Frames"]
 position = Vector3(0, 0.97, 1.59)
 shape = SubResource("Row")
+
+[node name="Can" parent="." instance=ExtResource("Can")]
+position = Vector3(3.4, 0.02, -1.3)
+rotation = Vector3(0, -0.45, 0)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="Basket" parent="." instance=ExtResource("Basket")]
+position = Vector3(3.5, 0, 2.78)
+rotation = Vector3(0, 0.25, 0)
+
+[node name="Wildflowers" type="Node3D" parent="."]
+
+[node name="Daisies1" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(3.75, 0, 4.60)
+rotation = Vector3(0, 1.50, 0)
+scale = Vector3(1.10, 1.10, 1.10)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies1"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies2" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(3.00, 0, 5.00)
+rotation = Vector3(0, 2.07, 0)
+scale = Vector3(0.95, 0.95, 0.95)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies2"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Poppies1" parent="Wildflowers" instance=ExtResource("Poppies")]
+position = Vector3(1.30, 0, 5.05)
+rotation = Vector3(0, -2.89, 0)
+scale = Vector3(1.10, 1.10, 1.10)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Poppies1"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Buttercups1" parent="Wildflowers" instance=ExtResource("Buttercups")]
+position = Vector3(1.65, 0, 4.35)
+rotation = Vector3(0, 1.73, 0)
+scale = Vector3(1.00, 1.00, 1.00)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Buttercups1"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies3" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(1.25, 0, 4.50)
+rotation = Vector3(0, -0.80, 0)
+scale = Vector3(1.15, 1.15, 1.15)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies3"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies4" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(0.10, 0, 4.30)
+rotation = Vector3(0, 0.47, 0)
+scale = Vector3(1.05, 1.05, 1.05)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies4"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Buttercups2" parent="Wildflowers" instance=ExtResource("Buttercups")]
+position = Vector3(-0.50, 0, 3.95)
+rotation = Vector3(0, -2.95, 0)
+scale = Vector3(0.95, 0.95, 0.95)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Buttercups2"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Poppies2" parent="Wildflowers" instance=ExtResource("Poppies")]
+position = Vector3(-0.60, 0, 4.60)
+rotation = Vector3(0, -2.72, 0)
+scale = Vector3(1.00, 1.00, 1.00)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Poppies2"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies5" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(-1.40, 0, 4.20)
+rotation = Vector3(0, -1.91, 0)
+scale = Vector3(1.10, 1.10, 1.10)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies5"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies6" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(-2.50, 0, 4.60)
+rotation = Vector3(0, 2.73, 0)
+scale = Vector3(1.00, 1.00, 1.00)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies6"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Buttercups3" parent="Wildflowers" instance=ExtResource("Buttercups")]
+position = Vector3(-2.00, 0, 3.70)
+rotation = Vector3(0, -1.82, 0)
+scale = Vector3(0.90, 0.90, 0.90)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Buttercups3"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Poppies3" parent="Wildflowers" instance=ExtResource("Poppies")]
+position = Vector3(-3.30, 0, 3.80)
+rotation = Vector3(0, 1.53, 0)
+scale = Vector3(1.00, 1.00, 1.00)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Poppies3"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Poppies4" parent="Wildflowers" instance=ExtResource("Poppies")]
+position = Vector3(2.25, 0, 4.10)
+rotation = Vector3(0, 2.58, 0)
+scale = Vector3(0.95, 0.95, 0.95)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Poppies4"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies7" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(2.65, 0, 3.75)
+rotation = Vector3(0, 2.65, 0)
+scale = Vector3(0.90, 0.90, 0.90)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies7"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Daisies8" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(3.95, 0, 3.35)
+rotation = Vector3(0, -0.93, 0)
+scale = Vector3(0.80, 0.80, 0.80)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies8"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Poppies5" parent="Wildflowers" instance=ExtResource("Poppies")]
+position = Vector3(3.85, 0, -2.10)
+rotation = Vector3(0, -0.87, 0)
+scale = Vector3(1.15, 1.15, 1.15)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Poppies5"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies9" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(3.80, 0, -1.55)
+rotation = Vector3(0, 0.15, 0)
+scale = Vector3(1.00, 1.00, 1.00)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies9"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies10" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(3.55, 0, -2.65)
+rotation = Vector3(0, 1.65, 0)
+scale = Vector3(1.10, 1.10, 1.10)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies10"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Poppies6" parent="Wildflowers" instance=ExtResource("Poppies")]
+position = Vector3(3.25, 0, -3.05)
+rotation = Vector3(0, -2.35, 0)
+scale = Vector3(1.00, 1.00, 1.00)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Poppies6"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Buttercups4" parent="Wildflowers" instance=ExtResource("Buttercups")]
+position = Vector3(4.00, 0, -2.80)
+rotation = Vector3(0, 1.49, 0)
+scale = Vector3(1.05, 1.05, 1.05)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Buttercups4"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies11" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(2.90, 0, -4.25)
+rotation = Vector3(0, 1.78, 0)
+scale = Vector3(1.00, 1.00, 1.00)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies11"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Buttercups5" parent="Wildflowers" instance=ExtResource("Buttercups")]
+position = Vector3(1.40, 0, -4.40)
+rotation = Vector3(0, 2.16, 0)
+scale = Vector3(1.00, 1.00, 1.00)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Buttercups5"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Daisies12" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(-0.20, 0, -4.30)
+rotation = Vector3(0, -2.78, 0)
+scale = Vector3(0.95, 0.95, 0.95)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies12"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Poppies7" parent="Wildflowers" instance=ExtResource("Poppies")]
+position = Vector3(-1.70, 0, -4.40)
+rotation = Vector3(0, 2.67, 0)
+scale = Vector3(0.90, 0.90, 0.90)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Poppies7"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Meadow1" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(3.89, 0, 3.56)
+rotation = Vector3(0, -2.45, 0)
+scale = Vector3(1.16, 1.16, 1.16)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow1"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Meadow2" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(3.62, 0, 4.56)
+rotation = Vector3(0, -0.96, 0)
+scale = Vector3(1.22, 1.22, 1.22)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow2"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow3" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(2.99, 0, 3.86)
+rotation = Vector3(0, 0.66, 0)
+scale = Vector3(1.22, 1.22, 1.22)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow3"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow4" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(2.81, 0, 3.65)
+rotation = Vector3(0, 2.51, 0)
+scale = Vector3(0.85, 0.85, 0.85)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow4"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow5" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(2.40, 0, 4.29)
+rotation = Vector3(0, -0.96, 0)
+scale = Vector3(1.04, 1.04, 1.04)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow5"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow6" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(2.07, 0, 3.61)
+rotation = Vector3(0, 2.55, 0)
+scale = Vector3(0.90, 0.90, 0.90)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow6"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow7" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(1.62, 0, 3.65)
+rotation = Vector3(0, 0.27, 0)
+scale = Vector3(1.14, 1.14, 1.14)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow7"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow8" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(1.23, 0, 4.59)
+rotation = Vector3(0, -1.13, 0)
+scale = Vector3(0.86, 0.86, 0.86)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow8"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow9" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(1.01, 0, 3.67)
+rotation = Vector3(0, -1.10, 0)
+scale = Vector3(0.80, 0.80, 0.80)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow9"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow10" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(0.72, 0, 3.27)
+rotation = Vector3(0, -1.94, 0)
+scale = Vector3(0.90, 0.90, 0.90)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow10"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow11" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(0.39, 0, 4.63)
+rotation = Vector3(0, -2.53, 0)
+scale = Vector3(0.93, 0.93, 0.93)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow11"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow12" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(0.03, 0, 3.90)
+rotation = Vector3(0, -2.11, 0)
+scale = Vector3(1.11, 1.11, 1.11)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow12"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow13" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-0.56, 0, 3.67)
+rotation = Vector3(0, 1.14, 0)
+scale = Vector3(1.11, 1.11, 1.11)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow13"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow14" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-0.69, 0, 4.64)
+rotation = Vector3(0, 2.98, 0)
+scale = Vector3(0.93, 0.93, 0.93)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow14"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow15" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-1.23, 0, 3.69)
+rotation = Vector3(0, -2.03, 0)
+scale = Vector3(0.87, 0.87, 0.87)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow15"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow16" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-1.68, 0, 3.32)
+rotation = Vector3(0, -2.71, 0)
+scale = Vector3(1.07, 1.07, 1.07)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow16"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow17" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-2.06, 0, 4.52)
+rotation = Vector3(0, 2.92, 0)
+scale = Vector3(0.95, 0.95, 0.95)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow17"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow18" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-2.33, 0, 4.05)
+rotation = Vector3(0, 0.20, 0)
+scale = Vector3(1.02, 1.02, 1.02)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow18"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow19" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-2.69, 0, 3.41)
+rotation = Vector3(0, -0.56, 0)
+scale = Vector3(1.12, 1.12, 1.12)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow19"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow20" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-3.12, 0, 4.69)
+rotation = Vector3(0, -1.58, 0)
+scale = Vector3(0.81, 0.81, 0.81)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow20"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow21" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(3.90, 0, -2.45)
+rotation = Vector3(0, 0.56, 0)
+scale = Vector3(1.20, 1.20, 1.20)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow21"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow22" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(3.65, 0, -1.85)
+rotation = Vector3(0, 1.96, 0)
+scale = Vector3(1.05, 1.05, 1.05)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow22"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow23" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(3.45, 0, -3.10)
+rotation = Vector3(0, -0.27, 0)
+scale = Vector3(1.25, 1.25, 1.25)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow23"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow24" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(4.00, 0, -3.30)
+rotation = Vector3(0, -0.47, 0)
+scale = Vector3(1.10, 1.10, 1.10)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow24"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow25" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(3.00, 0, -3.05)
+rotation = Vector3(0, -2.67, 0)
+scale = Vector3(0.80, 0.80, 0.80)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow25"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow26" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(1.70, 0, -3.00)
+rotation = Vector3(0, 2.50, 0)
+scale = Vector3(0.60, 0.60, 0.60)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow26"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow27" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-0.40, 0, -3.00)
+rotation = Vector3(0, -2.80, 0)
+scale = Vector3(0.65, 0.65, 0.65)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow27"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow28" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(-2.40, 0, -2.80)
+rotation = Vector3(0, -0.04, 0)
+scale = Vector3(0.70, 0.70, 0.70)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow28"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Meadow29" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(3.85, 0, -1.30)
+rotation = Vector3(0, 2.03, 0)
+scale = Vector3(0.70, 0.70, 0.70)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow29"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow30" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(4.65, 0, 1.25)
+rotation = Vector3(0, -2.22, 0)
+scale = Vector3(0.55, 0.55, 0.55)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow30"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow31" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(4.70, 0, 1.85)
+rotation = Vector3(0, 1.39, 0)
+scale = Vector3(0.60, 0.60, 0.60)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow31"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow32" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(4.05, 0, 2.55)
+rotation = Vector3(0, 2.70, 0)
+scale = Vector3(0.80, 0.80, 0.80)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow32"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Meadow33" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(4.45, 0, -0.05)
+rotation = Vector3(0, 0.78, 0)
+scale = Vector3(0.42, 0.42, 0.42)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow33"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Meadow34" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(4.60, 0, -0.80)
+rotation = Vector3(0, 1.73, 0)
+scale = Vector3(0.45, 0.45, 0.45)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow34"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow35" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(4.25, 0, 0.65)
+rotation = Vector3(0, -2.36, 0)
+scale = Vector3(0.38, 0.38, 0.38)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow35"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Meadow36" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(5.05, 0, 0.35)
+rotation = Vector3(0, -0.39, 0)
+scale = Vector3(0.50, 0.50, 0.50)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow36"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow37" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(5.10, 0, 1.45)
+rotation = Vector3(0, -2.10, 0)
+scale = Vector3(0.55, 0.55, 0.55)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow37"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow38" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(5.05, 0, -0.25)
+rotation = Vector3(0, 2.07, 0)
+scale = Vector3(0.42, 0.42, 0.42)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow38"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies13" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(4.90, 0, 2.20)
+rotation = Vector3(0, -1.23, 0)
+scale = Vector3(0.70, 0.70, 0.70)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies13"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Daisies14" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(4.95, 0, 0.05)
+rotation = Vector3(0, -0.28, 0)
+scale = Vector3(0.60, 0.60, 0.60)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies14"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow39" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(5.00, 0, -1.30)
+rotation = Vector3(0, 3.00, 0)
+scale = Vector3(0.60, 0.60, 0.60)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow39"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Daisies15" parent="Wildflowers" instance=ExtResource("Daisies")]
+position = Vector3(4.30, 0, -1.45)
+rotation = Vector3(0, 2.11, 0)
+scale = Vector3(0.70, 0.70, 0.70)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Daisies15"]
+script = ExtResource("Snap")
+sink = 0.02
+tilt = true
+
+[node name="Meadow40" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(5.30, 0, 2.30)
+rotation = Vector3(0, 2.86, 0)
+scale = Vector3(0.60, 0.60, 0.60)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow40"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Meadow41" parent="Wildflowers" instance=ExtResource("Meadow")]
+position = Vector3(4.05, 0, 1.35)
+rotation = Vector3(0, -0.28, 0)
+scale = Vector3(0.45, 0.45, 0.45)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Meadow41"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Buttercups6" parent="Wildflowers" instance=ExtResource("Buttercups")]
+position = Vector3(5.15, 0, 1.00)
+rotation = Vector3(0, -0.07, 0)
+scale = Vector3(0.60, 0.60, 0.60)
+
+[node name="GroundSnap" type="Node" parent="Wildflowers/Buttercups6"]
+script = ExtResource("Snap")
+sink = 0.02
+
+[node name="Flagstones" type="Node3D" parent="."]
+editor_description = "Worn slabs where feet come down off the bank. The path itself lays no steps here."
+
+[node name="Flagstone1" parent="Flagstones" instance=ExtResource("Flag0")]
+position = Vector3(4.58, 0, 1.02)
+rotation = Vector3(0, 0.05, 0)
+scale = Vector3(1.35, 1.35, 1.35)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone1"]
+script = ExtResource("Snap")
+sink = 0.204
+tilt = true
+
+[node name="Flagstone2" parent="Flagstones" instance=ExtResource("Flag1")]
+position = Vector3(4.62, 0, 1.62)
+rotation = Vector3(0, -0.12, 0)
+scale = Vector3(1.4, 1.4, 1.4)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone2"]
+script = ExtResource("Snap")
+sink = 0.244
+tilt = true
+
+[node name="Flagstone3" parent="Flagstones" instance=ExtResource("Flag0")]
+position = Vector3(4.58, 0, 2.22)
+rotation = Vector3(0, 0.1, 0)
+scale = Vector3(1.3, 1.3, 1.3)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone3"]
+script = ExtResource("Snap")
+sink = 0.189
+tilt = true
+
+[node name="Flagstone4" parent="Flagstones" instance=ExtResource("Flag1")]
+position = Vector3(4.45, 0, 2.82)
+rotation = Vector3(0, 0.35, 0)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone4"]
+script = ExtResource("Snap")
+sink = 0.180
+tilt = true
+
+[node name="Flagstone5" parent="Flagstones" instance=ExtResource("Flag2")]
+position = Vector3(4.60, 0, 0.45)
+rotation = Vector3(0, 0.12, 0)
+scale = Vector3(1.05, 1.05, 1.05)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone5"]
+script = ExtResource("Snap")
+sink = 0.239
+tilt = true
+
+[node name="Flagstone6" parent="Flagstones" instance=ExtResource("Flag3")]
+position = Vector3(4.60, 0, -0.07)
+rotation = Vector3(0, -0.1, 0)
+scale = Vector3(1.0, 1.0, 1.0)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone6"]
+script = ExtResource("Snap")
+sink = 0.295
+tilt = true
+
+[node name="Flagstone7" parent="Flagstones" instance=ExtResource("Flag2")]
+position = Vector3(4.58, 0, -0.58)
+rotation = Vector3(0, 0.2, 0)
+scale = Vector3(0.95, 0.95, 0.95)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone7"]
+script = ExtResource("Snap")
+sink = 0.209
+tilt = true
+
+[node name="Flagstone8" parent="Flagstones" instance=ExtResource("Flag1")]
+position = Vector3(4.05, 0, 3.45)
+rotation = Vector3(0, 0.8, 0)
+scale = Vector3(1.0, 1.0, 1.0)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone8"]
+script = ExtResource("Snap")
+sink = 0.117
+tilt = true
+
+[node name="Flagstone9" parent="Flagstones" instance=ExtResource("Flag3")]
+position = Vector3(4.58, 0, -1.15)
+rotation = Vector3(0, 2.2, 0)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone9"]
+script = ExtResource("Snap")
+sink = 0.221
+tilt = true
+
+[node name="Flagstone10" parent="Flagstones" instance=ExtResource("Flag2")]
+position = Vector3(5.20, 0, 2.35)
+rotation = Vector3(0, 1.2, 0)
+scale = Vector3(1.1, 1.1, 1.1)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone10"]
+script = ExtResource("Snap")
+sink = 0.254
+tilt = true
+
+[node name="Flagstone11" parent="Flagstones" instance=ExtResource("Flag3")]
+position = Vector3(5.28, 0, 1.65)
+rotation = Vector3(0, 0.3, 0)
+scale = Vector3(1.1, 1.1, 1.1)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone11"]
+script = ExtResource("Snap")
+sink = 0.332
+tilt = true
+
+[node name="Flagstone12" parent="Flagstones" instance=ExtResource("Flag3")]
+position = Vector3(3.55, 0, -0.28)
+rotation = Vector3(0, 0.4, 0)
+scale = Vector3(0.3, 0.3, 0.3)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone12"]
+script = ExtResource("Snap")
+sink = 0.061
+tilt = true
+
+[node name="Flagstone13" parent="Flagstones" instance=ExtResource("Flag4")]
+position = Vector3(3.38, 0, -1.02)
+rotation = Vector3(0, 1.4, 0)
+scale = Vector3(0.22, 0.22, 0.22)
+
+[node name="GroundSnap" type="Node" parent="Flagstones/Flagstone13"]
+script = ExtResource("Snap")
+sink = 0.07
+tilt = true

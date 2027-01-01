@@ -175,6 +175,7 @@ func _ready() -> void:
 		if state == CrabCycle.State.FLIPPED:
 			flipped.emit())
 	_find_rig()
+	_give_traces()
 	if _dresser != null:
 		# The model can be dressed again while the game runs (the painted
 		# look does): find its rig and parts afresh.
@@ -202,6 +203,11 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	_act_out(delta)
 	_animate(delta)
+
+
+# The prints it leaves and how tall it is. What is built otherwise says so itself.
+func _give_traces() -> void:
+	Traces.give(self, GroundPrints.Shape.PRICKS, 0.3, 0.8)
 
 
 ## The health a crab of [param of_level] has.

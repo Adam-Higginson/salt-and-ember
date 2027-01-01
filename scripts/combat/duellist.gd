@@ -120,6 +120,9 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 @export_group("Buttons")
 ## How near the end of a dodge a cut may be pressed and still follow it, in seconds.
 @export var follow_up_seconds: float = 0.2
+@export_group("Breath")
+## Spend every bit of breath and the knife waits for this much of the ring to come back (#1207).
+@export_range(0.0, 1.0, 0.01) var knife_breath: float = 0.33
 @export_group("In hand")
 ## Where the knife sits in the character's right hand, when there's a
 ## character (not the greybox): scaled to fit a hand, the handle through the
@@ -141,6 +144,10 @@ var hearts: Hearts = null
 var hurt_direction: Vector3 = Vector3.ZERO
 ## Whether the blow [signal hurt] is telling of has thrown the player off their feet.
 var was_thrown: bool = false
+## Whether the last hurt was the water, not a blow: nothing struck them, so nothing shows as if it had.
+var hurt_by_water: bool:
+	get:
+		return _hurt_by == &"drowned"
 ## Whether something shows the end of a lost fight and calls [method stand_up]
 ## itself. The HUD sets it. Without it you're up again at once.
 var has_an_ending: bool = false
@@ -179,8 +186,13 @@ var sling: PanSling:
 var _down: bool = false
 # Off your feet: there's no cutting until you've landed.
 var _flying: bool = false
-var _fell: bool = false
+# What the last hurt was, when it wasn't a blow: &"fall" or &"drowned".
+var _hurt_by: StringName = &""
 ## The cut waiting to land, or null.
+# Remember the weapon through contact even if the selected slot changes mid-swing.
+var _wooden_blow: bool = false
+var _stick: Node3D
+var _blade_visible: bool = false
 var _landing: KnifeCut = null
 ## Seconds until it lands.
 var _land_left: float = 0.0
@@ -192,6 +204,7 @@ var _since_dodge: float = INF
 var _cut_wanted: bool = false
 # A story fight can use the normal knife targets but retry in place on defeat.
 var _retry_duel: Callable
+var chainkeeper: Chainkeeper
 ## Seconds left of showing the knife for something other than a fight: a cut
 ## at the chopping board (see [method show_knife]).
 var _knife_shown_left: float = 0.0
@@ -312,12 +325,18 @@ func show_knife(seconds: float) -> void:
 ## whether the knife took the press: not without a tool, or while the player
 ## can't act.
 func press_knife() -> bool:
+	if _is_too_winded():
+		if _player.controls_enabled and is_knife_out():
+			_player.stamina.refused.emit()
+		return false
 	if is_knife_out():
 		_player.break_dodge()
 	if not _can_cut():
 		_cut_wanted = _dodge_is_ending()
 		return _cut_wanted
 	combo.press()
+	if stick_selected():
+		combo.release()
 	return true
 
 
@@ -332,7 +351,7 @@ func release_knife() -> void:
 ## A tap of the knife: pressed and let go at once. Returns whether a cut
 ## started now (a tap mid-cut waits for it, and returns false).
 func strike() -> bool:
-	if not _can_cut():
+	if _is_too_winded() or not _can_cut():
 		return false
 	var started: bool = combo.press()
 	combo.release()
@@ -373,6 +392,8 @@ func knife_damage() -> float:
 ## too soon after the last time, while the player can't act, or while they carry
 ## something in that hand (a candle).
 func raise_pan() -> bool:
+	if is_instance_valid(chainkeeper) and chainkeeper.holding_player():
+		return false
 	if not _player.controls_enabled or not has_pan() or _player.toolbar.is_carrying():
 		return false
 	_fit_parry_to_pan()
@@ -421,7 +442,7 @@ func receive_hit(halves: int, from: Vector3, unstoppable: bool = false,
 		return Hit.PARRIED
 	if is_invulnerable() or is_slipping() or _down:
 		return Hit.IGNORED
-	_fell = false
+	_hurt_by = &""
 	hearts.hurt(halves)
 	_invulnerable_left = invulnerable_seconds
 	# A blow breaks a cut, its chain and a charge.
@@ -444,8 +465,18 @@ func receive_hit(halves: int, from: Vector3, unstoppable: bool = false,
 
 ## A sting: half a heart, with no blow behind it to throw you back or stop your hand.
 func sting() -> void:
+	_lose_half(&"")
+
+
+## Half a heart to the water, for want of air.
+func drown() -> void:
+	_lose_half(&"drowned")
+
+
+func _lose_half(hurt_by: StringName) -> void:
 	if _down:
 		return
+	_hurt_by = hurt_by
 	hearts.hurt(1)
 	hurt_direction = Vector3.ZERO
 	hurt.emit(1)
@@ -502,7 +533,7 @@ func _on_landed(drop: float, takeoff: Vector3) -> void:
 		if not hearts.is_empty():
 			return
 	_player.reset_motion()
-	_fell = true
+	_hurt_by = &"fall"
 	if is_in_story_duel() or not is_instance_valid(_player.shore):
 		_fall()
 		return
@@ -547,12 +578,14 @@ func is_threatened() -> bool:
 
 
 ## What beat you, for what's said about it: &"stumpback", &"hollow", &"crab",
-## &"fall", or &"" for anything else.
+## &"fall", &"drowned", or &"" for anything else.
 func foe() -> StringName:
-	if _fell:
-		return &"fall"
+	if not _hurt_by.is_empty():
+		return _hurt_by
 	if is_instance_valid(woodland_opponent):
 		return &"stumpback"
+	if is_instance_valid(chainkeeper):
+		return &"chainkeeper"
 	if _retry_duel.is_valid():
 		return &"hollow"
 	for node: Node in get_tree().get_nodes_in_group(Crab.GROUP):
@@ -577,8 +610,8 @@ func _fall() -> void:
 	_lock_on.release()
 	_player.controls_enabled = false
 	if _character != null:
-		# Thrown, you land flat and stay there.
-		if not (was_thrown and _character.direct(FLOORED, &"hold")):
+		# In the water it is the swimming that shows them go. Thrown, you land flat and stay there.
+		if _hurt_by != &"drowned" and not (was_thrown and _character.direct(FLOORED, &"hold")):
 			_character.direct(FALL if _character.clip_length(FALL) > 0.0 else PLAIN_FALL, &"hold")
 		var closing: Tween = create_tween()
 		closing.tween_interval(EYES_SHUT_AFTER)
@@ -589,6 +622,7 @@ func _fall() -> void:
 ## Up again with full hearts, to try the fight again from its start, or back at the
 ## landing if it wasn't one the story set.
 func stand_up() -> void:
+	_player.stamina.refill()
 	if _down:
 		_down = false
 		_player.controls_enabled = true
@@ -617,9 +651,16 @@ func stand_up() -> void:
 	defeated.emit()
 
 
-# Whether the player can use the knife now: they're free to act and carry a
-# tool.
+## The hook traps the knife arm without causing a damaging hit.
+func snagged() -> void:
+	combo.reset()
+	_landing = null
+	_cut_wanted = false
+
+
 func _can_cut() -> bool:
+	if is_instance_valid(chainkeeper) and chainkeeper.holding_player():
+		return false
 	return _player.controls_enabled and not _player.is_dodging() and not _flying \
 			and is_knife_out()
 
@@ -629,12 +670,18 @@ func _dodge_is_ending() -> bool:
 			and (1.0 - _player.dodge_progress()) * _player.dodge_move.seconds <= follow_up_seconds
 
 
+## A stick uses the same swing and reach, but cannot chop food or charge a fillet.
+func stick_selected() -> bool:
+	var held: HandTool = _player.toolbar.selected_tool()
+	return held != null and held.id == &"bay_stick"
+
+
 ## Whether a knife is the player's selected slot (#207): it only swings then,
 ## never while they hold a tomato, the book or nothing at all.
 func is_knife_out() -> bool:
 	if _eater != null and _eater.has_food_in_hand():
 		return false
-	if is_in_story_duel():
+	if is_in_story_duel() or stick_selected():
 		return true
 	var tool: HandTool = _player.toolbar.selected_tool()
 	return tool != null and tool.element != null and tool.element.id == &"cut"
@@ -645,10 +692,28 @@ func _on_cut_started(cut: KnifeCut) -> void:
 	_pan_follow_through = 0.0
 	if cut.step > 0.0:
 		_player.lunge(_player.facing * cut.step)
+	_wooden_blow = stick_selected()
 	_landing = cut
 	_land_left = cut.hit_at
 	cut_started.emit(cut)
 	Commotion.swing(get_tree(), _player.global_position)
+
+
+# Whether they have swung themselves out of breath. Only with something after them: nobody is kept
+# from swinging at the air.
+func _is_too_winded() -> bool:
+	return _player.stamina.is_winded and _player.stamina.left < knife_breath and is_threatened()
+
+
+# A cut that hurt nothing, in a fight, costs breath. One that counts is free, and so is a stick,
+# which can't hurt anything. Dodges and parries never cost, so they always answer.
+func _tire(cut: KnifeCut, hit: bool) -> void:
+	if hit or _wooden_blow or not is_threatened():
+		return
+	_player.stamina.tire(cut.wasted_breath)
+	if _player.stamina.left <= 0.0:
+		# No cut waiting its turn, and no charge, on no breath.
+		combo.cancel_charge()
 
 
 # Takes the parry window's length and its perfect part from the pan you carry.
@@ -667,9 +732,25 @@ func _fit_parry_to_pan() -> void:
 # [param cut] meeting every crab in its reach: each that's open takes
 # its damage and is knocked back; a fillet flips one that's mid-lunge.
 func _land(cut: KnifeCut) -> void:
+	Breakable.swept(_player, cut)
 	var hit: bool = false
 	var reached: bool = false
 	var turned: Crab = null
+	if is_instance_valid(chainkeeper):
+		var keeper: Chainkeeper = chainkeeper
+		reached = _player.controls_enabled and absf(_player.global_position.y
+				- keeper.global_position.y) < 1.25 and in_reach(_player.global_position,
+				_player.facing, keeper.global_position, cut.reach + 0.5, cut.arc_degrees)
+		var exposed: bool = keeper.takes_full_damage()
+		if reached:
+			keeper.cut(cut.damage)
+			hit = exposed or keeper.life == 0
+		if hit:
+			strike_landed.emit(keeper, keeper.life == 0, cut)
+		elif reached:
+			glanced.emit(keeper)
+		struck.emit(hit)
+		return
 	if is_instance_valid(woodland_opponent):
 		reached = _player.controls_enabled and absf(_player.global_position.y
 				- woodland_opponent.global_position.y) < 1.25 and in_reach(_player.global_position,
@@ -681,12 +762,15 @@ func _land(cut: KnifeCut) -> void:
 		struck.emit(hit)
 		if reached and not hit:
 			glanced.emit(opponent)
+		_tire(cut, hit)
 		return
 	for crab: Crab in _crabs():
 		if not in_reach(_player.global_position, _player.facing, crab.global_position,
 				cut.reach, cut.arc_degrees):
 			continue
 		turned = crab if turned == null else turned
+		if _wooden_blow:
+			continue
 		var push: Vector3 = flat_direction(_player.global_position, crab.global_position) \
 				* cut.push
 		if crab.take_strike(push, roundi(cut.damage * knife_damage()), cut.flips_lunging):
@@ -697,6 +781,7 @@ func _land(cut: KnifeCut) -> void:
 	struck.emit(hit)
 	if turned != null and not hit:
 		glanced.emit(turned)
+	_tire(cut, hit)
 
 
 func _crabs() -> Array[Crab]:
@@ -816,6 +901,28 @@ func _hold(in_hands: bool) -> void:
 	_place_pan(_player.toolbar.off_hand != null)
 
 
+# Share the calibrated grip and animation. The driftwood runs along X. Its narrow
+# handle, 1.2 m left of the model origin, must land at the knife's palm point.
+func _fit_stick(wood: bool) -> void:
+	if wood and _stick == null:
+		var branch: PackedScene = preload("res://assets/placeholder/home_props/driftwood.glb")
+		_stick = branch.instantiate() as Node3D
+		_stick.name = "ClemStick"
+		_knife.add_child(_stick)
+		var turn := Basis(Vector3.UP, PI * 0.5).scaled(Vector3(0.55, 0.4, 0.4))
+		var grip := Vector3(0.0, 0.01, -0.16) / 0.35
+		_stick.transform = Transform3D(turn, grip - turn * Vector3(-1.2, 0.12, 0.03))
+		_stick.hide()
+	if _stick == null or _stick.visible == wood:
+		return
+	var blade := _knife.get_node(^"Blade") as MeshInstance3D
+	if wood:
+		_blade_visible = blade.visible
+	blade.visible = not wood and _blade_visible
+	(_knife.get_node(^"KnifeModel") as Node3D).visible = not wood
+	_stick.visible = wood
+
+
 # Shows the knife during a swing and the pan held up while a parry would
 # work. In the character's hands the animation moves them; on the greybox,
 # the knife sweeps across in front.
@@ -830,8 +937,10 @@ func _pose_knife_and_pan() -> void:
 				or _character.both_hands_taken())
 	_knife.visible = not posed and not knife_put_by and pan_shown == PanShown.WORN and (fighting or _knife_shown_left > 0.0
 			or (_in_hands and is_knife_out()))
+	var wood: bool = _wooden_blow if fighting else stick_selected() and _knife_shown_left <= 0.0
+	_fit_stick(wood)
 	if _trail != null:
-		_trail.quiet = not fighting
+		_trail.quiet = not fighting or wood
 	if combo.is_cutting() and not _in_hands:
 		var through: float = combo.cut_progress()
 		_knife.rotation.y = lerpf(deg_to_rad(70.0), deg_to_rad(-70.0), through)

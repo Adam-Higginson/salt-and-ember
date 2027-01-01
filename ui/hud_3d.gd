@@ -34,6 +34,8 @@ var presence: HudPresence = HudPresence.new()
 
 ## Holds back the hint about showing the toolbar, while something is hunting you.
 var hint_held: bool = false
+## Steering keeps the walking player still but doesn't use the toolbar.
+var rowing: bool = false
 
 ## The world's conversation, once joined, or null.
 var _conversation: Conversation = null
@@ -156,7 +158,7 @@ func _needed() -> Array[HudPresence.Part]:
 	if _needs_hearts():
 		needed.append(HudPresence.Part.HEARTS)
 	# Busy hands (chopping, filling a pot) work from the toolbar.
-	if not player.controls_enabled:
+	if not player.controls_enabled and not rowing:
 		needed.append(HudPresence.Part.TOOLBAR)
 	for node: Node in get_tree().get_nodes_in_group(KeyHint.GROUP):
 		if node is ControlLessons and (node as ControlLessons).is_about_the_toolbar() \
@@ -205,7 +207,7 @@ func _show_hint(free: bool, delta: float) -> void:
 	if _hint.visible:
 		_hint_left -= delta
 		_hint.modulate.a = clampf(minf(_hint_left, HINT_SECONDS - _hint_left) / 0.5, 0.0, 1.0)
-		_hint.text = "%s  Show hearts, coins and toolbar" % InputGlyphs.name_of(SHOW_ACTION)
+		_hint.text = "%s  Show hearts, Tideglass and toolbar" % InputGlyphs.name_of(SHOW_ACTION)
 		InputGlyphs.smooth(_hint)
 
 
@@ -264,6 +266,11 @@ func _join_conversation() -> void:
 		_hearts.modulate.a = 1.0
 	conversation.ended.connect(back)
 	conversation.set_aside.connect(back)
+
+
+## Whether whoever has the player's body lets their breath show: swimming, it isn't on its own feet.
+func show_breath_afloat(shown: bool) -> void:
+	_stamina_ring.afloat = shown
 
 
 func _refresh_play_parts() -> void:

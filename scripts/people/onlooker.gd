@@ -20,13 +20,16 @@ const CLIPS: Dictionary[Commotion.Kind, StringName] = {
 	Commotion.Kind.NEAR_MISS: &"React_Duck",
 	Commotion.Kind.STRUCK: &"React_Hit",
 	Commotion.Kind.FLY_PAST: &"React_Wow",
+	Commotion.Kind.LANDING: &"React_Flinch",
 }
+## Those they only look at: no noise, and nobody minds.
+const LOOKS: Array[Commotion.Kind] = [Commotion.Kind.ALOFT, Commotion.Kind.HEARD]
 ## The file of what they say, and the name in it for lines anybody may say.
 const FILE: StringName = &"reactions"
 const ANYONE: StringName = &"anyone"
 ## The moments [code]anyone[/code] needs a line for, or some people stay mute.
 const SHARED_MOMENTS: Array[StringName] = [&"knife", &"thrown", &"struck", &"flypast",
-		&"cross_knife", &"cross_thrown", &"enough"]
+		&"cross_knife", &"cross_thrown", &"enough", &"heavy", &"cross_heavy", &"aloft", &"landing"]
 const SETTINGS: ReactionSettings = preload("res://data/reactions.tres")
 ## Above the feet, where their chest and head are, for what flies past.
 const CHEST: float = 1.2
@@ -62,6 +65,11 @@ var _clock: float = 0.0
 var _next_body: float = 0.0
 var _next_line: float = 0.0
 var _next_flight: float = 0.0
+var _next_aloft: float = 0.0
+var _next_heard: float = 0.0
+var _next_bump: float = 0.0
+# When they've looked up at you for long enough.
+var _watch_until: float = 0.0
 ## The throws already answered, by instance id.
 var _seen_throws: Dictionary[int, bool] = {}
 var _picker: RemarkPicker = null
@@ -174,6 +182,10 @@ func notices(kind: Commotion.Kind, at: Vector3, velocity: Vector3, thing: Node3D
 		Commotion.Kind.NEAR_MISS:
 			if thing == null or _seen_throws.has(thing.get_instance_id()):
 				return false
+			if thing.is_in_group(Commotion.HEAVY):
+				return _clock >= _next_body and rolls_past(crewmate.global_position, at,
+						velocity, settings.thrown_warning) <= settings.heavy_near \
+						and _is_free() and _can_see(at)
 			var miss: float = closest_approach(crewmate.global_position + Vector3.UP * CHEST,
 					at, velocity, settings.thrown_warning)
 			# Ones coming straight at them too: they try to duck, and if it
@@ -185,7 +197,39 @@ func notices(kind: Commotion.Kind, at: Vector3, velocity: Vector3, thing: Node3D
 					and distance_to(at) <= settings.flying_near \
 					and _flights < settings.fly_tired_of * 2.0 and _is_free() \
 					and _can_see(at + Vector3.UP)
+		Commotion.Kind.ALOFT:
+			return at.y - crewmate.global_position.y >= settings.aloft_above \
+					and distance_to(at) <= settings.aloft_near and _clock >= _next_aloft \
+					and not is_reacting() and _is_free() and _can_see(at + Vector3.UP)
+		Commotion.Kind.LANDING:
+			var off: Vector3 = at - crewmate.global_position
+			return -velocity.y >= settings.landing_speed and absf(off.y) < 1.5 \
+					and off.slide(Vector3.UP).length() <= settings.landing_near \
+					and _clock >= _next_bump and _is_free() and _can_see(at + Vector3.UP)
+		Commotion.Kind.HEARD:
+			return _clock >= _next_heard and not is_reacting() and _is_free()
 	return false
+
+
+## If they're already looking up at the player, goes on with it for a while. Returns
+## whether they are.
+func keep_watching(at: Vector3) -> bool:
+	if _clock >= _watch_until or not is_reacting():
+		return false
+	if _can_see(at + Vector3.UP) and distance_to(at) <= settings.aloft_near * 1.3:
+		_left = maxf(_left, 1.0)
+	return true
+
+
+## How near to somebody's feet at [param feet] something rolling along at [param at] will
+## pass within [param seconds], in metres, or INF if it's going away or on another level.
+static func rolls_past(feet: Vector3, at: Vector3, velocity: Vector3, seconds: float) -> float:
+	var going: Vector3 = velocity.slide(Vector3.UP)
+	var gap: Vector3 = (feet - at).slide(Vector3.UP)
+	if absf(feet.y - at.y) > 2.0 or gap.dot(going) <= 0.0:
+		return INF
+	return gap.distance_to(Geometry3D.get_closest_point_to_segment(gap, Vector3.ZERO,
+			going * seconds))
 
 
 ## How near to [param point] something thrown, at [param at] going at
@@ -212,17 +256,26 @@ static func closest_approach(point: Vector3, at: Vector3, velocity: Vector3,
 func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
 	if not _is_free():
 		return false
+	var heavy: bool = thing != null and thing.is_in_group(Commotion.HEAVY)
 	# A hit after a duck at the same throw is one provocation, not two.
 	var ducked: bool = thing != null and _seen_throws.has(thing.get_instance_id())
-	if thing != null:
+	if heavy:
+		# It's the same barrel each time, so the wait between one bump and the next counts.
+		ducked = is_reacting()
+		if kind == Commotion.Kind.STRUCK:
+			if _clock < _next_bump:
+				return false
+			_next_bump = _clock + settings.body_wait * 2.0
+	elif thing != null and kind != Commotion.Kind.HEARD:
 		if kind == Commotion.Kind.STRUCK and _seen_throws.get(thing.get_instance_id(), false):
 			return false
 		_seen_throws[thing.get_instance_id()] = kind == Commotion.Kind.STRUCK
-	var line_of: StringName = _provoke(kind, ducked)
+	var line_of: StringName = _provoke(kind, ducked, heavy)
 	# Having had enough, they're only moved by something hitting them.
-	if line_of == &"" and kind != Commotion.Kind.STRUCK and kind != Commotion.Kind.FLY_PAST:
+	if line_of == &"" and kind in [Commotion.Kind.KNIFE, Commotion.Kind.NEAR_MISS]:
 		return false
-	_next_body = _clock + settings.body_wait
+	if not kind in LOOKS:
+		_next_body = _clock + settings.body_wait
 	var head_only: bool = kind == Commotion.Kind.FLY_PAST and _flights > settings.fly_tired_of
 	# Whoever it landed on has the floor, over anybody talking about it going by.
 	var hit: bool = kind == Commotion.Kind.STRUCK
@@ -232,8 +285,9 @@ func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
 		_hush_the_others()
 	# The one with the say is heard even while their line has to wait, so a
 	# second swing is never a silent one.
-	var noisy: bool = speaks or hit or (may_speak and line_of != &"" and not head_only \
-			and not anybody_speaking(get_tree(), self))
+	var noisy: bool = not kind in LOOKS and (speaks or hit or kind == Commotion.Kind.LANDING \
+			or (may_speak and line_of != &"" and not head_only \
+			and not anybody_speaking(get_tree(), self)))
 	_claimed = speaks
 	# A thrown thing must be ducked now; otherwise the near ones are quickest.
 	var delay: float = 0.0
@@ -241,6 +295,10 @@ func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
 		delay = rng.randf_range(0.04, 0.2)
 	elif kind == Commotion.Kind.FLY_PAST:
 		delay = rng.randf_range(0.05, 0.6)
+	elif kind in LOOKS:
+		delay = rng.randf_range(0.15, 0.9)
+	elif kind == Commotion.Kind.LANDING:
+		delay = rng.randf_range(0.02, 0.1)
 	_token += 1
 	_waiting = delay > 0.0
 	if _waiting:
@@ -272,7 +330,18 @@ func drop() -> void:
 
 
 # Counts the provocation and returns the moment to speak of, or &"" for nothing.
-func _provoke(kind: Commotion.Kind, ducked: bool) -> StringName:
+func _provoke(kind: Commotion.Kind, ducked: bool, heavy: bool) -> StringName:
+	match kind:
+		Commotion.Kind.ALOFT:
+			_watch_until = _clock + settings.aloft_seconds
+			_next_aloft = _watch_until + settings.aloft_wait
+			return &"aloft"
+		Commotion.Kind.HEARD:
+			_next_heard = _clock + settings.heard_wait
+			return &""
+		Commotion.Kind.LANDING:
+			_next_bump = _clock + settings.body_wait * 2.0
+			return &"landing"
 	if kind == Commotion.Kind.FLY_PAST:
 		_next_flight = _clock + settings.fly_wait
 		_flights += 1.0
@@ -287,6 +356,8 @@ func _provoke(kind: Commotion.Kind, ducked: bool) -> StringName:
 		_fed_up = true
 		return &"enough"
 	var cross: bool = _annoyance > 1.6
+	if heavy:
+		return &"cross_heavy" if cross else &"heavy"
 	if kind == Commotion.Kind.KNIFE:
 		return &"cross_knife" if cross else &"knife"
 	if cross:
@@ -298,17 +369,21 @@ func _start(kind: Commotion.Kind, thing: Node3D, moment: StringName, speaks: boo
 		noisy: bool, head_only: bool) -> void:
 	_waiting = false
 	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
-	var looked_at: Node3D = thing if kind == Commotion.Kind.NEAR_MISS else player
+	var looked_at: Node3D = player
+	if kind in [Commotion.Kind.NEAR_MISS, Commotion.Kind.HEARD]:
+		looked_at = thing
 	get_tree().call_group(Greetings.WAVERS, &"yield_to", crewmate)
 	var seconds: float = 0.0
 	if not head_only:
-		seconds = _move(kind, looked_at)
+		seconds = _move(kind, looked_at, thing != null and thing.is_in_group(Commotion.HEAVY))
 	_look(looked_at)
 	var grumbling: bool = moment == &"grumble"
 	var mood: StringName = &"surprised"
 	if moment.begins_with("cross") or moment == &"enough" or grumbling:
 		mood = &"angry"
-	elif kind == Commotion.Kind.FLY_PAST:
+	elif kind == Commotion.Kind.ALOFT and _has_own(&"grumble"):
+		mood = &"angry"
+	elif kind in [Commotion.Kind.FLY_PAST, Commotion.Kind.ALOFT]:
 		mood = &"smile"
 	_face = FacePerformer.of(crewmate)
 	if _face != null:
@@ -319,7 +394,7 @@ func _start(kind: Commotion.Kind, thing: Node3D, moment: StringName, speaks: boo
 	_claimed = false
 	if speaks:
 		_say(moment)
-		if kind == Commotion.Kind.FLY_PAST and crewmate.head != null:
+		if kind in [Commotion.Kind.FLY_PAST, Commotion.Kind.ALOFT] and crewmate.head != null:
 			crewmate.head.bubble.reach = CALLING
 	if noisy:
 		var carry: Vector2 = FLYER_CARRY if kind == Commotion.Kind.FLY_PAST else NEAR_CARRY
@@ -331,7 +406,7 @@ func _start(kind: Commotion.Kind, thing: Node3D, moment: StringName, speaks: boo
 
 
 # Turns and plays the start. Returns how long it takes.
-func _move(kind: Commotion.Kind, looked_at: Node3D) -> float:
+func _move(kind: Commotion.Kind, looked_at: Node3D, heavy: bool) -> float:
 	var animator: CrewAnimator = crewmate.get_node_or_null(^"Animator") as CrewAnimator
 	# Sat, knelt or bent to a job, only the head turns: a standing start would
 	# swivel the seat or pop them upright.
@@ -349,6 +424,9 @@ func _move(kind: Commotion.Kind, looked_at: Node3D) -> float:
 	if left and right:
 		return 0.0
 	if looked_at != null and kind != Commotion.Kind.FLY_PAST:
+		if walking != null and walking.is_walking and kind in LOOKS:
+			# They look as they go.
+			return 0.0
 		if walking != null and walking.is_walking:
 			walking.pause_for(2.2, looked_at.global_position)
 		elif kind != Commotion.Kind.NEAR_MISS:
@@ -363,7 +441,11 @@ func _move(kind: Commotion.Kind, looked_at: Node3D) -> float:
 	if walking != null and walking.is_walking and not walking.is_waiting \
 			and kind == Commotion.Kind.FLY_PAST:
 		return 0.0
-	var clip: StringName = CLIPS[kind]
+	if not CLIPS.has(kind):
+		return 0.0
+	# There's no ducking under a barrel.
+	var clip: StringName = CLIPS[Commotion.Kind.KNIFE] \
+			if heavy and kind == Commotion.Kind.NEAR_MISS else CLIPS[kind]
 	if animator.character == null or animator.character.clip_length(clip) <= 0.0:
 		return 0.0
 	# One hand full, and that arm stays where it was.

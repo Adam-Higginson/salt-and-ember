@@ -5,13 +5,13 @@ extends Resource
 
 enum Breath {
 	ENDLESS, ## You can stay down for ever.
-	GENEROUS, ## You have [member breath_seconds], and the sea brings you up when it's gone.
-	WARNS, ## The same, seen and heard, but going up is left to you: nothing happens if you don't.
+	GENEROUS, ## You have one ring of it, and the sea brings you up when it's gone.
+	DROWNS, ## The same, but going up is left to you, and it costs hearts if you don't (#1207).
 }
 
 @export_group("On the surface")
-@export_range(0.5, 6.0, 0.1) var paddle_speed: float = 2.3
-@export_range(0.5, 8.0, 0.1) var crawl_speed: float = 3.9
+@export_range(0.5, 6.0, 0.1) var paddle_speed: float = 1.6
+@export_range(0.5, 8.0, 0.1) var crawl_speed: float = 2.6
 @export_range(0.5, 12.0, 0.1) var surface_grip: float = 3.4
 ## How high the body rides, from its feet to the water: the chin is clear at 1.15.
 @export_range(0.8, 1.4, 0.01) var float_line: float = 1.13
@@ -19,9 +19,9 @@ enum Breath {
 @export_range(0.0, 1.0, 0.05) var steady_view: float = 0.7
 
 @export_group("Under the water")
-@export_range(0.5, 6.0, 0.1) var swim_speed: float = 3.3
-@export_range(0.5, 9.0, 0.1) var kick_speed: float = 5.4
-@export_range(0.5, 5.0, 0.1) var rise_speed: float = 2.5
+@export_range(0.5, 6.0, 0.1) var swim_speed: float = 2.0
+@export_range(0.5, 9.0, 0.1) var kick_speed: float = 3.2
+@export_range(0.5, 5.0, 0.1) var rise_speed: float = 1.8
 ## How fast you turn, in degrees a second, stroking and kicking.
 @export_range(60.0, 540.0, 10.0) var turn_rate: float = 270.0
 ## How long a stroke carries you: the drag while gliding, and while asking for nothing.
@@ -29,7 +29,7 @@ enum Breath {
 @export_range(0.1, 6.0, 0.05) var stop_drag: float = 1.9
 ## How much of the way you're going turns with you, each second: high is crisp, low drifts.
 @export_range(1.0, 20.0, 0.5) var carve: float = 7.0
-@export_range(2.0, 12.0, 0.1) var push_off_speed: float = 6.6
+@export_range(2.0, 12.0, 0.1) var push_off_speed: float = 4.2
 
 @export_group("The view")
 ## How far over your back the view rides while you swim level, in degrees.
@@ -50,8 +50,28 @@ enum Breath {
 @export_range(0.5, 2.5, 0.05) var climb_height: float = 1.85
 
 @export_group("Breath")
-@export var breath: Breath = Breath.GENEROUS
-@export_range(10.0, 180.0, 1.0) var breath_seconds: float = 60.0
+## The player's own ring of it ([Stamina]), the same one that sprinting spends.
+@export var breath: Breath = Breath.DROWNS
+## How long a full ring lasts under the water, swimming or hanging still.
+@export_range(10.0, 180.0, 1.0) var breath_seconds: float = 40.0
+## And kicking hard under it, and crawling on top.
+@export_range(3.0, 60.0, 1.0) var kick_seconds: float = 16.0
+@export_range(3.0, 60.0, 1.0) var crawl_seconds: float = 15.0
 ## The last of it, in seconds: the edges close in and your heart is loud.
-@export_range(3.0, 40.0, 1.0) var warning_seconds: float = 16.0
-@export_range(0.5, 10.0, 0.5) var refill_seconds: float = 2.0
+@export_range(3.0, 40.0, 1.0) var warning_seconds: float = 10.0
+## Paddling, it comes back this much as fast as it does floating.
+@export_range(0.0, 1.0, 0.05) var paddle_rest: float = 0.35
+## Drowning: how long out of breath before the first half a heart goes, in seconds, and how long
+## between that and each one after.
+@export_range(0.0, 10.0, 0.1) var drown_after: float = 1.5
+@export_range(0.5, 10.0, 0.1) var drown_every: float = 2.0
+## How much of the ring one gasp of air gives back.
+@export_range(0.05, 1.0, 0.05) var gasp: float = 0.25
+## How much lower they ride on top while they are drowning, in metres.
+@export_range(0.0, 0.5, 0.01) var goes_under: float = 0.16
+
+@export_group("Diving gear")
+## Whether they have it: the sea lets them down into the deep and out past the lip (see
+## [ReefCurrents]), and a breath under the water lasts longer.
+@export var diving_gear: bool = false
+@export_range(1.0, 5.0, 0.1) var gear_breath: float = 2.5

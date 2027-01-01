@@ -5,7 +5,8 @@
 # "anyone:" lines can come from whoever was startled. A line under somebody's
 # own name is theirs alone, and they mostly say theirs rather than a shared one.
 # The moments: knife, thrown, struck, flypast, grumble, cross_knife,
-# cross_thrown and enough. Anyone with their own [on grumble] lines always
+# cross_thrown, enough, heavy, cross_heavy (a barrel rolled at them, and again),
+# aloft (you hanging over their heads) and landing (hard, beside them). Anyone with their own [on grumble] lines always
 # grumbles at a fly-past instead of cheering, so give them two.
 
 # --- anybody ---------------------------------------------------------------
@@ -51,6 +52,24 @@ anyone: That's good food you're wasting!
 
 ~ cross_thrown_stop [on cross_thrown]
 anyone: Stop that, now.
+
+~ heavy_barrel [on heavy]
+anyone: Barrel!
+
+~ heavy_toes [on heavy]
+anyone: Mind my toes!
+
+~ cross_heavy_way [on cross_heavy]
+anyone: It rolls the other way too, you know.
+
+~ aloft_comfy [on aloft]
+anyone: Comfy up there?
+
+~ aloft_stuck [on aloft]
+anyone: Are you stuck?
+
+~ landing_where [on landing]
+anyone: Oh! Where did you come from?
 
 ~ enough_not [on enough]
 anyone: I'm not looking. I'm not.

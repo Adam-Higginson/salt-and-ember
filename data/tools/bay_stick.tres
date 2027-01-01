@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HandTool" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="1_tool"]
+
+[resource]
+script = ExtResource("1_tool")
+id = &"bay_stick"
+display_name = "Clem’s stick"
+lore = "Smooth where Clem’s hand wore the bark away. Good against roots. Useless against shells."
+color = Color(0.49, 0.27, 0.13, 1)
+verb = "Swing"
+model_path = "res://assets/placeholder/home_props/driftwood.glb"
+model_size = Vector3(0.76, 0.16, 0.1)
+placed_by_scene = true

@@ -23,7 +23,7 @@ func perform(_context: QuestContext) -> void:
 
 
 func describe() -> String:
-	return "give %d coins" % amount
+	return "give %d Tideglass" % amount
 
 
 func problems(_quest: Quest, _registry: StoryRegistry) -> PackedStringArray:

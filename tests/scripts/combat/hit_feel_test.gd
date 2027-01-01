@@ -272,6 +272,19 @@ func test_hurt_keeps_the_player_visible_and_releases_the_rim() -> void:
 	assert_bool(model.visible).is_false()
 
 
+func test_losing_heart_to_the_water_shows_no_blow() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var duellist: Duellist = duellist_of(player)
+	duellist.drown()
+	assert_bool(duellist.hurt_by_water).is_true()
+	assert_bool(_hit_stop(player).is_frozen()).is_false()
+	duellist.receive_hit(1, CLOSE)
+	assert_bool(duellist.hurt_by_water).is_false()
+	assert_bool(_hit_stop(player).is_frozen()).is_true()
+
+
 func test_the_first_blow_is_rehearsed_unseen_and_leaves_nothing_behind() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var before: int = _feel(player).get_child_count()

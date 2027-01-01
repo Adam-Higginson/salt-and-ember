@@ -1,0 +1,1366 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/days/day_plan.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/day_block.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/day_door.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/village_day.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/rest_spot.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/people/waypoint.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/people/islander_stop.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/first_voyage/inn/supper_basket.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/inn/places.glb" id="9"]
+
+[node name="VillageDay" type="Node3D"]
+editor_description = "Everybody's timetable in First Voyage. Each resident is a node with a part of the day under it for each thing they do: drag one to move where they stand, change From to move when they set off. See docs/working-in-the-editor.md."
+script = ExtResource("4")
+
+[node name="Doors" type="Node3D" parent="."]
+editor_description = "The front doors people go in and out by."
+
+[node name="Garden" type="Node3D" parent="Doors"]
+transform = Transform3D(-0.7490, 0, 0.6626, 0, 1, 0, -0.6626, 0, -0.7490, 23.684, 10.500, 31.150)
+script = ExtResource("3")
+opening = Vector2(1.1, 2.1)
+steps = PackedVector2Array(0.36, -0.04, 0.44, -0.3, 0.85, -0.34, 0.92, -0.62, 1.12, -0.62, 1.4, -0.7)
+latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage2"
+
+[node name="Nells" type="Node3D" parent="Doors"]
+transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -23.492, 14.900, 34.717)
+script = ExtResource("3")
+opening = Vector2(1.1, 2.1)
+steps = PackedVector2Array(0.36, 0.025, 0.44, -0.235, 0.85, -0.275, 0.92, -0.555, 1.12, -0.555, 1.4, -0.7)
+latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage3"
+facade = "NellsCottageViews"
+
+[node name="Porch" type="Node3D" parent="Doors"]
+transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 38.632, 17.100, 60.489)
+script = ExtResource("3")
+opening = Vector2(1.1, 2.1)
+steps = PackedVector2Array(0.36, -0.04, 0.44, -0.3, 0.85, -0.34, 0.92, -0.62, 1.12, -0.62, 1.4, -0.7)
+latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage4"
+
+[node name="Field" type="Node3D" parent="Doors"]
+transform = Transform3D(-0.9858, 0, -0.1682, 0, 1, 0, 0.1682, 0, -0.9858, -7.626, 27.200, 44.625)
+script = ExtResource("3")
+opening = Vector2(1.1, 2.1)
+steps = PackedVector2Array(0.33, -0.04, 0.4, -0.3, 0.77, -0.34, 0.85, -0.62, 1.12, -0.62, 1.4, -0.7)
+latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage5"
+
+[node name="Ridge" type="Node3D" parent="Doors"]
+transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 17.684, 31.800, 81.733)
+script = ExtResource("3")
+opening = Vector2(1.1, 2.1)
+steps = PackedVector2Array(0.36, 0.005, 0.44, -0.255, 0.85, -0.295, 0.92, -0.575, 1.12, -0.575, 1.4, -0.7)
+latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/Cottage6"
+
+[node name="Jetty" type="Node3D" parent="Doors"]
+transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, 41.840, 2.170, 21.425)
+script = ExtResource("3")
+opening = Vector2(0.98, 1.78)
+steps = PackedVector2Array(0.76, 0, 0.83, -0.21, 1.24, -0.23, 1.31, -0.42, 1.55, -0.42, 1.8, -0.57)
+latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
+house = "Island/JettyCottage"
+paint = Color(0.3, 0.8, 0.5, 1)
+proud = 0.09
+
+[node name="Clem" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Twin"
+door = NodePath("../Doors/Nells")
+
+[node name="Boat" type="Marker3D" parent="Clem"]
+transform = Transform3D(-0.9295, 0, 0.3688, 0, 1, 0, -0.3688, 0, -0.9295, -15.470, 0.500, 5.200)
+script = ExtResource("2")
+from = "07:00"
+what = "works on the boat at the cove"
+work = true
+
+[node name="Lunch" type="Marker3D" parent="Clem"]
+transform = Transform3D(0.9662, 0, -0.2577, 0, 1, 0, 0.2577, 0, 0.9662, -18.000, 0.850, 9.500)
+script = ExtResource("2")
+from = "12:15"
+what = "eats by the fire at the cove"
+
+[node name="BoatAgain" type="Marker3D" parent="Clem"]
+transform = Transform3D(-0.9295, 0, 0.3688, 0, 1, 0, -0.3688, 0, -0.9295, -15.470, 0.500, 5.200)
+script = ExtResource("2")
+from = "13:15"
+what = "works on the boat at the cove"
+work = true
+
+[node name="Jetty" type="Marker3D" parent="Clem"]
+transform = Transform3D(0.9302, 0, 0.3672, 0, 1, 0, -0.3672, 0, 0.9302, 37.500, 1.130, 9.000)
+script = ExtResource("2")
+from = "17:30"
+what = "watches the lamps come on from the jetty"
+
+[node name="Indoors" type="Marker3D" parent="Clem"]
+script = ExtResource("2")
+from = "20:10"
+what = "indoors for the night"
+indoors = true
+
+[node name="Nell" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+editor_description = "Nell minds the bar at the Needle & Net from nine to five, and sets the bowls out before going home."
+script = ExtResource("1")
+person = "Islanders/Neighbours/Nell"
+door = NodePath("../Doors/Nells")
+
+[node name="Opening" type="Marker3D" parent="Nell"]
+transform = Transform3D(-0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0000, 13.050, 1.620, 15.950)
+script = ExtResource("2")
+from = "07:54"
+what = "opens up the Needle & Net"
+work = true
+
+[node name="FetchBasket" type="Marker3D" parent="Nell/Opening" node_paths=PackedStringArray("takes")]
+transform = Transform3D(0.7779, 0, 0.6283, 0, 1, 0, -0.6283, 0, 0.7779, -0.050, 0, -4.250)
+script = ExtResource("7")
+seconds = Vector2(1.0, 1.6)
+takes = NodePath("../../../InnThings/SupperBasket")
+
+[node name="PutBasketAway" type="Marker3D" parent="Nell/Opening" node_paths=PackedStringArray("needs", "puts_down", "puts_at")]
+transform = Transform3D(0.9981, 0, -0.0624, 0, 1, 0, 0.0624, 0, 0.9981, 0.370, 0, -0.030)
+script = ExtResource("7")
+seconds = Vector2(0.8, 1.4)
+needs = NodePath("../../../InnThings/SupperBasket")
+puts_down = NodePath("../../../InnThings/SupperBasket")
+puts_at = NodePath("../../../InnThings/OnTheBar")
+
+[node name="Bar" type="Marker3D" parent="Nell"]
+transform = Transform3D(-0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0000, 13.050, 1.620, 15.950)
+script = ExtResource("2")
+from = "10:15"
+what = "minds the bar at the Needle & Net"
+work = true
+
+[node name="Kettle" type="Marker3D" parent="Nell/Bar"]
+transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, -0.850, 0, -0.050)
+script = ExtResource("7")
+seconds = Vector2(14, 22)
+
+[node name="Counter" type="Marker3D" parent="Nell/Bar"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.300, 0, -0.030)
+script = ExtResource("7")
+seconds = Vector2(24, 40)
+
+[node name="Pantry" type="Marker3D" parent="Nell/Bar"]
+transform = Transform3D(-0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0000, -2.250, 0, -0.300)
+script = ExtResource("7")
+seconds = Vector2(12, 18)
+
+[node name="Bowls" type="Marker3D" parent="Nell"]
+transform = Transform3D(-0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0000, 13.050, 1.620, 15.950)
+script = ExtResource("2")
+from = "15:35"
+what = "sets the bowls out for the evening"
+work = true
+
+[node name="TakeBasket" type="Marker3D" parent="Nell/Bowls" node_paths=PackedStringArray("takes")]
+transform = Transform3D(0.9981, 0, -0.0624, 0, 1, 0, 0.0624, 0, 0.9981, 0.370, 0, -0.030)
+script = ExtResource("7")
+seconds = Vector2(0.8, 1.4)
+takes = NodePath("../../../InnThings/SupperBasket")
+
+[node name="Fireside" type="Marker3D" parent="Nell/Bowls" node_paths=PackedStringArray("needs", "puts_down", "puts_at")]
+transform = Transform3D(0.7779, 0, 0.6283, 0, 1, 0, -0.6283, 0, 0.7779, -0.050, 0, -4.250)
+script = ExtResource("7")
+seconds = Vector2(1.2, 2)
+needs = NodePath("../../../InnThings/SupperBasket")
+puts_down = NodePath("../../../InnThings/SupperBasket")
+puts_at = NodePath("../../../InnThings/OnTheTable")
+
+[node name="Window" type="Marker3D" parent="Nell/Bowls"]
+transform = Transform3D(0.7608, 0, -0.6489, 0, 1, 0, 0.6489, 0, 0.7608, 2.250, 0, -2.870)
+script = ExtResource("7")
+seconds = Vector2(12, 16)
+
+[node name="Pantry" type="Marker3D" parent="Nell/Bowls"]
+transform = Transform3D(-0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0000, -2.250, 0, -0.300)
+script = ExtResource("7")
+seconds = Vector2(8, 12)
+
+[node name="Indoors" type="Marker3D" parent="Nell"]
+script = ExtResource("2")
+from = "17:00"
+what = "goes home for the night"
+indoors = true
+
+[node name="Tom" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Fisherman"
+door = NodePath("../Doors/Jetty")
+
+[node name="Nets" type="Marker3D" parent="Tom"]
+transform = Transform3D(0.8533, 0, 0.5215, 0, 1, 0, -0.5215, 0, 0.8533, 39.600, 1.600, 15.800)
+script = ExtResource("2")
+from = "05:30"
+what = "mends nets"
+work = true
+
+[node name="Pot" type="Marker3D" parent="Tom"]
+transform = Transform3D(-0.4472, 0, 0.8944, 0, 1, 0, -0.8944, 0, -0.4472, 39.550, 1.600, 16.150)
+script = ExtResource("2")
+from = "08:00"
+what = "minds the pitch pot"
+work = true
+
+[node name="Dinner" type="Marker3D" parent="Tom"]
+transform = Transform3D(-0.3328, 0, 0.9430, 0, 1, 0, -0.9430, 0, -0.3328, 37.300, 1.600, 18.100)
+script = ExtResource("2")
+from = "12:30"
+what = "eats with Kit and Otis"
+company = true
+
+[node name="NetsAgain" type="Marker3D" parent="Tom"]
+transform = Transform3D(0.8533, 0, 0.5215, 0, 1, 0, -0.5215, 0, 0.8533, 39.600, 1.600, 15.800)
+script = ExtResource("2")
+from = "13:30"
+what = "mends nets"
+work = true
+
+[node name="PotAgain" type="Marker3D" parent="Tom"]
+transform = Transform3D(-0.4472, 0, 0.8944, 0, 1, 0, -0.8944, 0, -0.4472, 39.550, 1.600, 16.150)
+script = ExtResource("2")
+from = "16:00"
+what = "minds the pitch pot"
+work = true
+
+[node name="Supper" type="Marker3D" parent="Tom"]
+transform = Transform3D(-0.9104, 0, -0.4138, 0, 1, 0, 0.4138, 0, -0.9104, 38.900, 1.600, 17.900)
+script = ExtResource("2")
+from = "18:30"
+what = "has supper outside with Otis"
+company = true
+
+[node name="Jetty" type="Marker3D" parent="Tom"]
+transform = Transform3D(0.9832, 0, 0.1826, 0, 1, 0, -0.1826, 0, 0.9832, 37.900, 1.130, 11.000)
+script = ExtResource("2")
+from = "19:30"
+what = "looks at the weather from the jetty"
+
+[node name="Indoors" type="Marker3D" parent="Tom"]
+script = ExtResource("2")
+from = "20:50"
+what = "indoors for the night"
+indoors = true
+
+[node name="Bea" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Gardener"
+door = NodePath("../Doors/Garden")
+
+[node name="Beds" type="Marker3D" parent="Bea"]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 27.000, 9.870, 35.500)
+script = ExtResource("2")
+from = "07:00"
+what = "tends her beds"
+work = true
+round_path = "Islanders/BeaRound"
+
+[node name="Dinner" type="Marker3D" parent="Bea"]
+transform = Transform3D(-0.9635, 0, -0.2676, 0, 1, 0, 0.2676, 0, -0.9635, 25.950, 9.850, 28.450)
+script = ExtResource("2")
+from = "12:00"
+what = "eats outside with Sol and Fern"
+company = true
+
+[node name="BedsAgain" type="Marker3D" parent="Bea"]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 27.000, 9.870, 35.500)
+script = ExtResource("2")
+from = "13:00"
+what = "tends her beds"
+work = true
+round_path = "Islanders/BeaRound"
+
+[node name="QuayWalk" type="Marker3D" parent="Bea"]
+transform = Transform3D(1.0000, 0, 0.0071, 0, 1, 0, -0.0071, 0, 1.0000, 24.600, 1.620, 8.000)
+script = ExtResource("2")
+from = "17:30"
+what = "walks down to the quay"
+
+[node name="Supper" type="Marker3D" parent="Bea"]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 8.050, 1.620, 15.936)
+script = ExtResource("2")
+from = "18:20"
+what = "looks in at the Needle & Net"
+clip = &"Sitting_Talking"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Bea"]
+script = ExtResource("2")
+from = "20:20"
+what = "indoors for the night"
+indoors = true
+
+[node name="Sol" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Sol"
+door = NodePath("../Doors/Garden")
+
+[node name="Rail" type="Marker3D" parent="Sol"]
+transform = Transform3D(0.7474, 0, -0.6644, 0, 1, 0, 0.6644, 0, 0.7474, 26.000, 9.830, 27.900)
+script = ExtResource("2")
+from = "07:30"
+what = "mends the rail"
+work = true
+round_path = "Islanders/Neighbours/SolRound"
+
+[node name="Dinner" type="Marker3D" parent="Sol"]
+transform = Transform3D(0.3011, 0, 0.9536, 0, 1, 0, -0.9536, 0, 0.3011, 26.750, 9.850, 29.250)
+script = ExtResource("2")
+from = "12:00"
+what = "eats outside with Bea and Fern"
+company = true
+
+[node name="SeedTrays" type="Marker3D" parent="Sol"]
+transform = Transform3D(-0.7474, 0, 0.6644, 0, 1, 0, -0.6644, 0, -0.7474, 24.500, 9.830, 29.500)
+script = ExtResource("2")
+from = "14:00"
+what = "sees to the seed trays"
+work = true
+round_path = "Islanders/Neighbours/SolRound"
+
+[node name="ByTheDoor" type="Marker3D" parent="Sol"]
+transform = Transform3D(0.8492, 0, -0.5281, 0, 1, 0, 0.5281, 0, 0.8492, 24.900, 9.850, 30.200)
+script = ExtResource("2")
+from = "18:00"
+what = "sits out by the door"
+
+[node name="Indoors" type="Marker3D" parent="Sol"]
+script = ExtResource("2")
+from = "20:45"
+what = "indoors for the night"
+indoors = true
+
+[node name="Fern" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Fern"
+door = NodePath("../Doors/Garden")
+
+[node name="Watering" type="Marker3D" parent="Fern"]
+transform = Transform3D(-0.2545, 0, 0.9671, 0, 1, 0, -0.9671, 0, -0.2545, 26.900, 9.850, 32.500)
+script = ExtResource("2")
+from = "06:30"
+what = "waters the beds"
+work = true
+round_path = "Islanders/Neighbours/FernRound"
+
+[node name="Dinner" type="Marker3D" parent="Fern"]
+transform = Transform3D(0.6508, 0, -0.7593, 0, 1, 0, 0.7593, 0, 0.6508, 25.650, 9.850, 29.450)
+script = ExtResource("2")
+from = "12:00"
+what = "eats outside with Bea and Sol"
+company = true
+
+[node name="WateringAgain" type="Marker3D" parent="Fern"]
+transform = Transform3D(-0.2545, 0, 0.9671, 0, 1, 0, -0.9671, 0, -0.2545, 26.900, 9.850, 32.500)
+script = ExtResource("2")
+from = "13:15"
+what = "waters the beds"
+work = true
+round_path = "Islanders/Neighbours/FernRound"
+
+[node name="Quay" type="Marker3D" parent="Fern"]
+transform = Transform3D(-0.7809, 0, 0.6247, 0, 1, 0, -0.6247, 0, -0.7809, 17.000, 1.620, 10.600)
+script = ExtResource("2")
+from = "16:20"
+what = "meets Kit on the quay"
+company = true
+
+[node name="Supper" type="Marker3D" parent="Fern"]
+transform = Transform3D(-0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, -0.0000, 7.254, 1.620, 16.700)
+script = ExtResource("2")
+from = "18:05"
+what = "has supper at the Needle & Net with Kit"
+clip = &"Sitting_Talking"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Fern"]
+script = ExtResource("2")
+from = "19:10"
+what = "indoors for the night"
+indoors = true
+
+[node name="Kit" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Kit"
+door = NodePath("../Doors/Jetty")
+
+[node name="Nets" type="Marker3D" parent="Kit"]
+transform = Transform3D(0.0624, 0, 0.9981, 0, 1, 0, -0.9981, 0, 0.0624, 16.600, 1.620, 12.100)
+script = ExtResource("2")
+from = "07:20"
+what = "mends the net on the quay"
+work = true
+round_path = "Islanders/Neighbours/KitRound"
+
+[node name="Dinner" type="Marker3D" parent="Kit"]
+transform = Transform3D(0.9985, 0, -0.0555, 0, 1, 0, 0.0555, 0, 0.9985, 36.700, 1.600, 18.900)
+script = ExtResource("2")
+from = "12:00"
+what = "eats with Tom and Otis"
+company = true
+
+[node name="NetsAgain" type="Marker3D" parent="Kit"]
+transform = Transform3D(0.0624, 0, 0.9981, 0, 1, 0, -0.9981, 0, 0.0624, 16.600, 1.620, 12.100)
+script = ExtResource("2")
+from = "13:20"
+what = "mends the net on the quay"
+work = true
+round_path = "Islanders/Neighbours/KitRound"
+
+[node name="Quay" type="Marker3D" parent="Kit"]
+transform = Transform3D(0.7809, 0, -0.6247, 0, 1, 0, 0.6247, 0, 0.7809, 16.200, 1.620, 11.600)
+script = ExtResource("2")
+from = "17:15"
+what = "stands on the quay with Fern"
+company = true
+
+[node name="Supper" type="Marker3D" parent="Kit"]
+transform = Transform3D(-0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0000, 8.827, 1.620, 16.700)
+script = ExtResource("2")
+from = "17:55"
+what = "has supper at the Needle & Net with Fern"
+clip = &"Sitting_Talking"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Kit"]
+script = ExtResource("2")
+from = "19:15"
+what = "indoors for the night"
+indoors = true
+
+[node name="Otis" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Otis"
+door = NodePath("../Doors/Jetty")
+
+[node name="Quay" type="Marker3D" parent="Otis"]
+transform = Transform3D(0.9494, 0, 0.3141, 0, 1, 0, -0.3141, 0, 0.9494, 35.200, 1.600, 14.650)
+script = ExtResource("2")
+from = "08:00"
+what = "watches the water"
+
+[node name="Dinner" type="Marker3D" parent="Otis"]
+transform = Transform3D(-0.6000, 0, -0.8000, 0, 1, 0, 0.8000, 0, -0.6000, 36.200, 1.600, 17.900)
+script = ExtResource("2")
+from = "12:30"
+what = "eats with Tom and Kit"
+company = true
+
+[node name="QuayAgain" type="Marker3D" parent="Otis"]
+transform = Transform3D(0.9494, 0, 0.3141, 0, 1, 0, -0.3141, 0, 0.9494, 35.200, 1.600, 14.650)
+script = ExtResource("2")
+from = "13:45"
+what = "watches the water"
+
+[node name="Supper" type="Marker3D" parent="Otis"]
+transform = Transform3D(0.9104, 0, 0.4138, 0, 1, 0, -0.4138, 0, 0.9104, 39.400, 1.600, 19.000)
+script = ExtResource("2")
+from = "18:30"
+what = "has supper outside with Tom"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Otis"]
+script = ExtResource("2")
+from = "19:30"
+what = "indoors for the night"
+indoors = true
+
+[node name="Ada" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Ada"
+door = NodePath("../Doors/Porch")
+
+[node name="Tiles" type="Marker3D" parent="Ada"]
+transform = Transform3D(0.6668, 0, 0.7452, 0, 1, 0, -0.7452, 0, 0.6668, 42.950, 16.280, 55.850)
+script = ExtResource("2")
+from = "09:00"
+what = "paints tiles"
+work = true
+round_path = "Islanders/Neighbours/AdaRound"
+
+[node name="Porch" type="Marker3D" parent="Ada"]
+transform = Transform3D(-0.8858, 0, 0.4640, 0, 1, 0, -0.4640, 0, -0.8858, 41.400, 16.420, 57.900)
+script = ExtResource("2")
+from = "12:10"
+what = "sits out with May and Len"
+company = true
+
+[node name="TilesAgain" type="Marker3D" parent="Ada"]
+transform = Transform3D(0.6668, 0, 0.7452, 0, 1, 0, -0.7452, 0, 0.6668, 42.950, 16.280, 55.850)
+script = ExtResource("2")
+from = "13:40"
+what = "paints tiles"
+work = true
+round_path = "Islanders/Neighbours/AdaRound"
+
+[node name="Supper" type="Marker3D" parent="Ada"]
+transform = Transform3D(-0.8858, 0, 0.4640, 0, 1, 0, -0.4640, 0, -0.8858, 41.400, 16.420, 57.900)
+script = ExtResource("2")
+from = "17:50"
+what = "has supper outside with May and Len"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Ada"]
+script = ExtResource("2")
+from = "20:55"
+what = "indoors for the night"
+indoors = true
+
+[node name="Len" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Len"
+door = NodePath("../Doors/Porch")
+
+[node name="Post" type="Marker3D" parent="Len"]
+transform = Transform3D(0.5183, 0, -0.8552, 0, 1, 0, 0.8552, 0, 0.5183, 39.350, 16.440, 55.000)
+script = ExtResource("2")
+from = "08:15"
+what = "works on his post"
+work = true
+round_path = "Islanders/Neighbours/LenRound"
+
+[node name="Porch" type="Marker3D" parent="Len"]
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 40.200, 16.420, 58.600)
+script = ExtResource("2")
+from = "12:15"
+what = "eats with Ada and May"
+company = true
+
+[node name="PostAgain" type="Marker3D" parent="Len"]
+transform = Transform3D(0.5183, 0, -0.8552, 0, 1, 0, 0.8552, 0, 0.5183, 39.350, 16.440, 55.000)
+script = ExtResource("2")
+from = "14:00"
+what = "works on his post"
+work = true
+round_path = "Islanders/Neighbours/LenRound"
+
+[node name="Supper" type="Marker3D" parent="Len"]
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 40.200, 16.420, 58.600)
+script = ExtResource("2")
+from = "18:00"
+what = "has supper outside with Ada and May"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Len"]
+script = ExtResource("2")
+from = "21:55"
+what = "indoors for the night"
+indoors = true
+
+[node name="May" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/May"
+door = NodePath("../Doors/Porch")
+
+[node name="Sweeping" type="Marker3D" parent="May"]
+transform = Transform3D(0.5855, 0, -0.8107, 0, 1, 0, 0.8107, 0, 0.5855, 40.200, 16.420, 60.300)
+script = ExtResource("2")
+from = "07:45"
+what = "sweeps the path"
+work = true
+round_path = "Islanders/Neighbours/MayRound"
+
+[node name="Porch" type="Marker3D" parent="May"]
+transform = Transform3D(0.8321, 0, 0.5547, 0, 1, 0, -0.5547, 0, 0.8321, 41.500, 16.420, 59.300)
+script = ExtResource("2")
+from = "12:05"
+what = "eats with Ada and Len"
+company = true
+
+[node name="SweepingAgain" type="Marker3D" parent="May"]
+transform = Transform3D(0.5855, 0, -0.8107, 0, 1, 0, 0.8107, 0, 0.5855, 40.200, 16.420, 60.300)
+script = ExtResource("2")
+from = "13:50"
+what = "sweeps the path"
+work = true
+round_path = "Islanders/Neighbours/MayRound"
+
+[node name="Supper" type="Marker3D" parent="May"]
+transform = Transform3D(0.8321, 0, 0.5547, 0, 1, 0, -0.5547, 0, 0.8321, 41.500, 16.420, 59.300)
+script = ExtResource("2")
+from = "17:55"
+what = "has supper outside with Ada and Len"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="May"]
+script = ExtResource("2")
+from = "21:40"
+what = "indoors for the night"
+indoors = true
+
+[node name="Jo" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "GeneralStore/Jo"
+door = NodePath("../Doors/Field")
+
+[node name="Counter" type="Marker3D" parent="Jo"]
+transform = Transform3D(0.9822, 0, 0.1876, 0, 1, 0, -0.1876, 0, 0.9822, 39.640, 13.840, 47.580)
+script = ExtResource("2")
+from = "06:45"
+what = "keeps the shop"
+work = true
+
+[node name="ByTheDoor" type="Marker3D" parent="Jo"]
+transform = Transform3D(0.4069, 0, 0.9135, 0, 1, 0, -0.9135, 0, 0.4069, -6.708, 26.600, 41.562)
+script = ExtResource("2")
+from = "19:15"
+what = "has supper outside with Tess"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Jo"]
+script = ExtResource("2")
+from = "21:05"
+what = "indoors for the night"
+indoors = true
+
+[node name="Tess" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Tess"
+door = NodePath("../Doors/Field")
+
+[node name="Beans" type="Marker3D" parent="Tess"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -22.700, 25.180, 55.600)
+script = ExtResource("2")
+from = "07:00"
+what = "picks the beans"
+work = true
+round_path = "Islanders/Neighbours/TessRound"
+
+[node name="Dinner" type="Marker3D" parent="Tess"]
+transform = Transform3D(-0.7806, 0, 0.6250, 0, 1, 0, -0.6250, 0, -0.7806, -8.124, 26.600, 40.992)
+script = ExtResource("2")
+from = "11:50"
+what = "eats outside with Dot"
+company = true
+
+[node name="BeansAgain" type="Marker3D" parent="Tess"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -22.700, 25.180, 55.600)
+script = ExtResource("2")
+from = "13:00"
+what = "picks the beans"
+work = true
+round_path = "Islanders/Neighbours/TessRound"
+
+[node name="ByTheDoor" type="Marker3D" parent="Tess"]
+transform = Transform3D(-0.7806, 0, 0.6250, 0, 1, 0, -0.6250, 0, -0.7806, -8.124, 26.600, 40.992)
+script = ExtResource("2")
+from = "16:30"
+what = "sits out by the door"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Tess"]
+script = ExtResource("2")
+from = "20:55"
+what = "indoors for the night"
+indoors = true
+
+[node name="Dot" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Dot"
+door = NodePath("../Doors/Field")
+
+[node name="Beans" type="Marker3D" parent="Dot"]
+transform = Transform3D(0.9545, 0, -0.2983, 0, 1, 0, 0.2983, 0, 0.9545, -23.800, 25.200, 56.600)
+script = ExtResource("2")
+from = "08:30"
+what = "helps with the beans"
+
+[node name="Dinner" type="Marker3D" parent="Dot"]
+transform = Transform3D(0.7806, 0, -0.6250, 0, 1, 0, 0.6250, 0, 0.7806, -8.876, 26.600, 41.932)
+script = ExtResource("2")
+from = "11:55"
+what = "eats outside with Tess"
+company = true
+
+[node name="BeansAgain" type="Marker3D" parent="Dot"]
+transform = Transform3D(0.9545, 0, -0.2983, 0, 1, 0, 0.2983, 0, 0.9545, -23.800, 25.200, 56.600)
+script = ExtResource("2")
+from = "13:20"
+what = "helps with the beans"
+
+[node name="ByTheDoor" type="Marker3D" parent="Dot"]
+transform = Transform3D(0.7806, 0, -0.6250, 0, 1, 0, 0.6250, 0, 0.7806, -8.876, 26.600, 41.932)
+script = ExtResource("2")
+from = "17:00"
+what = "plays by the door"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Dot"]
+script = ExtResource("2")
+from = "20:10"
+what = "indoors for the night"
+indoors = true
+
+[node name="Ivo" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/BellRinger"
+door = NodePath("../Doors/Ridge")
+
+[node name="Tower" type="Marker3D" parent="Ivo"]
+transform = Transform3D(0.6106, 0, 0.7920, 0, 1, 0, -0.7920, 0, 0.6106, 3.870, 26.600, 46.100)
+script = ExtResource("2")
+from = "04:35"
+what = "minds the bells"
+work = true
+round_path = "Islanders/IvoRound"
+bells = "07:00, 12:00"
+
+[node name="Dinner" type="Marker3D" parent="Ivo"]
+transform = Transform3D(0.9294, 0, -0.3690, 0, 1, 0, 0.3690, 0, 0.9294, 5.300, 26.620, 46.800)
+script = ExtResource("2")
+from = "12:20"
+what = "eats at the tower"
+
+[node name="TowerAgain" type="Marker3D" parent="Ivo"]
+transform = Transform3D(0.6106, 0, 0.7920, 0, 1, 0, -0.7920, 0, 0.6106, 3.870, 26.600, 46.100)
+script = ExtResource("2")
+from = "13:00"
+what = "minds the bells"
+work = true
+round_path = "Islanders/IvoRound"
+bells = "19:00"
+
+[node name="Supper" type="Marker3D" parent="Ivo"]
+transform = Transform3D(0.2932, 0, -0.9561, 0, 1, 0, 0.9561, 0, 0.2932, 19.564, 31.200, 84.751)
+script = ExtResource("2")
+from = "19:12"
+what = "has supper outside with Mara"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Ivo"]
+script = ExtResource("2")
+from = "21:55"
+what = "indoors for the night"
+indoors = true
+
+[node name="Mara" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Mara"
+door = NodePath("../Doors/Ridge")
+
+[node name="Sweeping" type="Marker3D" parent="Mara"]
+transform = Transform3D(0.6108, 0, -0.7918, 0, 1, 0, 0.7918, 0, 0.6108, 20.250, 31.200, 81.350)
+script = ExtResource("2")
+from = "07:45"
+what = "sweeps the step"
+work = true
+round_path = "Islanders/Neighbours/MaraRound"
+
+[node name="Dinner" type="Marker3D" parent="Mara"]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 21.400, 31.170, 80.100)
+script = ExtResource("2")
+from = "12:00"
+what = "eats outside with Ash"
+company = true
+
+[node name="Lookout" type="Marker3D" parent="Mara"]
+transform = Transform3D(0.5130, 0, -0.8584, 0, 1, 0, 0.8584, 0, 0.5130, 22.600, 31.170, 80.400)
+script = ExtResource("2")
+from = "13:10"
+what = "looks out over the sea"
+
+[node name="Supper" type="Marker3D" parent="Mara"]
+transform = Transform3D(-0.2932, 0, 0.9561, 0, 1, 0, -0.9561, 0, -0.2932, 20.850, 31.200, 84.356)
+script = ExtResource("2")
+from = "17:20"
+what = "gets supper outside"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Mara"]
+script = ExtResource("2")
+from = "22:05"
+what = "indoors for the night"
+indoors = true
+
+[node name="Ash" type="Node3D" parent="." node_paths=PackedStringArray("door")]
+script = ExtResource("1")
+person = "Islanders/Neighbours/Ash"
+door = NodePath("../Doors/Ridge")
+
+[node name="Hives" type="Marker3D" parent="Ash"]
+transform = Transform3D(0.7338, 0, 0.6794, 0, 1, 0, -0.6794, 0, 0.7338, 22.250, 31.200, 82.350)
+script = ExtResource("2")
+from = "08:15"
+what = "runs between the bees and Mum"
+work = true
+round_path = "Islanders/Neighbours/AshRound"
+
+[node name="Dinner" type="Marker3D" parent="Ash"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 22.300, 31.170, 81.000)
+script = ExtResource("2")
+from = "12:00"
+what = "eats outside with Mum"
+company = true
+
+[node name="HivesAgain" type="Marker3D" parent="Ash"]
+transform = Transform3D(0.7338, 0, 0.6794, 0, 1, 0, -0.6794, 0, 0.7338, 22.250, 31.200, 82.350)
+script = ExtResource("2")
+from = "13:10"
+what = "runs between the bees and Mum"
+work = true
+round_path = "Islanders/Neighbours/AshRound"
+
+[node name="WithIvo" type="Marker3D" parent="Ash"]
+transform = Transform3D(-0.2777, 0, 0.9607, 0, 1, 0, -0.9607, 0, -0.2777, 5.600, 26.600, 45.600)
+script = ExtResource("2")
+from = "16:20"
+what = "goes down to hear the bell"
+
+[node name="Supper" type="Marker3D" parent="Ash"]
+transform = Transform3D(-0.9971, 0, 0.0767, 0, 1, 0, -0.0767, 0, -0.9971, 20.267, 31.200, 83.190)
+script = ExtResource("2")
+from = "19:14"
+what = "walks home with Ivo"
+company = true
+
+[node name="Indoors" type="Marker3D" parent="Ash"]
+script = ExtResource("2")
+from = "20:40"
+what = "indoors for the night"
+indoors = true
+
+[node name="Rest" type="Node3D" parent="."]
+editor_description = "Where you can sleep or wait. Move the hut's with the hut."
+
+[node name="HutBed" type="Marker3D" parent="Rest"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -35.300, 22.060, 79.300)
+script = ExtResource("6")
+title = "The twins' hut"
+bed = true
+reach = 1.2
+
+[node name="Cove" type="Marker3D" parent="Rest"]
+transform = Transform3D(0.9962, 0, -0.0866, 0, 1, 0, 0.0866, 0, 0.9962, -18.600, 0.900, 9.900)
+script = ExtResource("6")
+title = "The fire at the cove"
+
+[node name="JettyEnd" type="Marker3D" parent="Rest"]
+transform = Transform3D(0.9999, 0, 0.0163, 0, 1, 0, -0.0163, 0, 0.9999, 37.600, 1.150, 4.600)
+script = ExtResource("6")
+title = "The end of the jetty"
+
+[node name="GullsRest" type="Marker3D" parent="Rest"]
+transform = Transform3D(-0.8522, 0, -0.5232, 0, 1, 0, 0.5232, 0, -0.8522, -49.600, 1.150, -44.500)
+script = ExtResource("6")
+title = "The jetty at Gull's Rest"
+
+[node name="HutPorchLight" type="Marker3D" parent="Rest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.35, 23.72, 76.55)
+
+[node name="Crickets" type="Node3D" parent="."]
+
+[node name="Cove" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 1, 14)
+
+[node name="Garden" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 9.9, 33)
+
+[node name="Green" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.7, 22)
+
+[node name="Mill" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 14.5, 30)
+
+[node name="Porch" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 16.4, 61)
+
+[node name="Field" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 27, 45)
+
+[node name="Ridge" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 31.4, 86)
+
+[node name="Lookout" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 39, 66)
+
+[node name="Beach" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -53, 3, 74)
+
+[node name="Den" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 15.5, 112)
+
+[node name="Wood" type="Marker3D" parent="Crickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 22, 72)
+
+[node name="InnThings" type="Node3D" parent="."]
+editor_description = "What Nell moves about at the Needle & Net, and where it goes."
+
+[node name="OnTheBar" type="Marker3D" parent="InnThings"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 12.380, 2.571, 15.540)
+
+[node name="OnTheTable" type="Marker3D" parent="InnThings"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 8.280, 2.361, 16.420)
+
+[node name="Places" parent="InnThings" instance=ExtResource("9")]
+position = Vector3(8.050, 2.361, 16.700)
+
+[node name="SupperBasket" parent="InnThings" node_paths=PackedStringArray("on_the_table", "places") instance=ExtResource("8")]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 12.380, 2.571, 15.540)
+on_the_table = NodePath("../OnTheTable")
+places = NodePath("../Places")
+
+[node name="Links" type="Node3D" parent="."]
+editor_description = "Ways between the painted paths that have no path of their own. Straight lines from one to the next, so keep them clear."
+
+[node name="ToTheCove1" type="Marker3D" parent="Links"]
+position = Vector3(-25.00, 14.29, 31.00)
+script = ExtResource("5")
+links = Array[StringName]([])
+
+[node name="ToTheCove2" type="Marker3D" parent="Links"]
+position = Vector3(-26.50, 13.64, 29.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove1"])
+
+[node name="ToTheCove3" type="Marker3D" parent="Links"]
+position = Vector3(-26.50, 13.36, 29.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove2"])
+
+[node name="ToTheCove4" type="Marker3D" parent="Links"]
+position = Vector3(-27.00, 12.99, 29.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove3"])
+
+[node name="ToTheCove5" type="Marker3D" parent="Links"]
+position = Vector3(-27.00, 11.79, 27.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove4"])
+
+[node name="ToTheCove6" type="Marker3D" parent="Links"]
+position = Vector3(-28.00, 11.04, 27.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove5"])
+
+[node name="ToTheCove7" type="Marker3D" parent="Links"]
+position = Vector3(-29.00, 10.39, 27.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove6"])
+
+[node name="ToTheCove8" type="Marker3D" parent="Links"]
+position = Vector3(-30.00, 9.20, 26.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove7"])
+
+[node name="ToTheCove9" type="Marker3D" parent="Links"]
+position = Vector3(-28.00, 8.31, 24.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove8"])
+
+[node name="ToTheCove10" type="Marker3D" parent="Links"]
+position = Vector3(-25.50, 6.05, 21.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove9"])
+
+[node name="ToTheCove11" type="Marker3D" parent="Links"]
+position = Vector3(-25.50, 4.60, 14.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove10"])
+
+[node name="ToTheCove12" type="Marker3D" parent="Links"]
+position = Vector3(-24.00, 4.28, 13.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove11"])
+
+[node name="ToTheCove13" type="Marker3D" parent="Links"]
+position = Vector3(-22.00, 2.91, 11.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove12"])
+
+[node name="ToTheCove14" type="Marker3D" parent="Links"]
+position = Vector3(-19.50, 1.55, 10.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove13"])
+
+[node name="ToTheCove15" type="Marker3D" parent="Links"]
+position = Vector3(-18.00, 0.85, 9.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove14"])
+
+[node name="ToTheCove16" type="Marker3D" parent="Links"]
+position = Vector3(-16.50, 0.91, 9.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove15"])
+
+[node name="ToTheCove17" type="Marker3D" parent="Links"]
+position = Vector3(-16.60, 0.60, 7.90)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove16"])
+
+[node name="ToTheCove18" type="Marker3D" parent="Links"]
+position = Vector3(-16.00, 0.10, 6.40)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove17"])
+
+[node name="CoveToQuay1" type="Marker3D" parent="Links"]
+position = Vector3(-16.00, 0.10, 7.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheCove17"])
+
+[node name="CoveToQuay2" type="Marker3D" parent="Links"]
+position = Vector3(-14.50, 0.05, 7.10)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay1"])
+
+[node name="CoveToQuay3" type="Marker3D" parent="Links"]
+position = Vector3(-13.00, 0.40, 7.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay2"])
+
+[node name="CoveToQuay4" type="Marker3D" parent="Links"]
+position = Vector3(-11.50, 0.80, 7.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay3"])
+
+[node name="CoveToQuay5" type="Marker3D" parent="Links"]
+position = Vector3(-10.00, 1.50, 7.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay4"])
+
+[node name="CoveToQuay6" type="Marker3D" parent="Links"]
+position = Vector3(-8.50, 2.20, 8.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay5"])
+
+[node name="CoveToQuay7" type="Marker3D" parent="Links"]
+position = Vector3(-7.50, 2.65, 9.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay6"])
+
+[node name="CoveToQuay8" type="Marker3D" parent="Links"]
+position = Vector3(-6.00, 3.10, 10.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay7"])
+
+[node name="CoveToQuay9" type="Marker3D" parent="Links"]
+position = Vector3(-3.50, 3.26, 11.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay8"])
+
+[node name="CoveToQuay10" type="Marker3D" parent="Links"]
+position = Vector3(1.00, 2.80, 11.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay9"])
+
+[node name="CoveToQuay11" type="Marker3D" parent="Links"]
+position = Vector3(2.40, 2.32, 11.15)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay10"])
+
+[node name="CoveToQuay12" type="Marker3D" parent="Links"]
+position = Vector3(5.70, 1.62, 11.15)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay11"])
+
+[node name="CoveToQuay13" type="Marker3D" parent="Links"]
+position = Vector3(8.00, 1.62, 10.70)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay12"])
+
+[node name="CoveToQuay14" type="Marker3D" parent="Links"]
+position = Vector3(11.00, 1.62, 10.80)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay13"])
+
+[node name="CoveToQuay15" type="Marker3D" parent="Links"]
+position = Vector3(13.20, 1.62, 11.40)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay14"])
+
+[node name="CoveToQuay16" type="Marker3D" parent="Links"]
+position = Vector3(14.50, 1.62, 12.50)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay15"])
+
+[node name="CoveToQuay17" type="Marker3D" parent="Links"]
+position = Vector3(16.00, 1.62, 11.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay16"])
+
+[node name="InnStep" type="Marker3D" parent="Links"]
+position = Vector3(12.40, 1.62, 11.95)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay14", &"CoveToQuay15"])
+
+[node name="InnDoor" type="Marker3D" parent="Links"]
+position = Vector3(12.40, 1.62, 12.85)
+script = ExtResource("5")
+links = Array[StringName]([&"InnStep"])
+
+[node name="InnFloor" type="Marker3D" parent="Links"]
+position = Vector3(11.70, 1.62, 14.15)
+script = ExtResource("5")
+links = Array[StringName]([&"InnDoor"])
+
+[node name="InnMiddle" type="Marker3D" parent="Links"]
+position = Vector3(10.75, 1.62, 15.70)
+script = ExtResource("5")
+links = Array[StringName]([&"InnFloor"])
+
+[node name="InnBarEnd" type="Marker3D" parent="Links"]
+position = Vector3(11.45, 1.62, 17.05)
+script = ExtResource("5")
+links = Array[StringName]([&"InnMiddle"])
+
+[node name="InnBarGap" type="Marker3D" parent="Links"]
+position = Vector3(12.75, 1.62, 17.05)
+script = ExtResource("5")
+links = Array[StringName]([&"InnBarEnd"])
+
+[node name="InnBar" type="Marker3D" parent="Links"]
+position = Vector3(13.05, 1.62, 16.20)
+script = ExtResource("5")
+links = Array[StringName]([&"InnBarGap"])
+
+[node name="InnPantry" type="Marker3D" parent="Links"]
+position = Vector3(12.85, 1.62, 18.05)
+script = ExtResource("5")
+links = Array[StringName]([&"InnBarGap"])
+
+[node name="InnFire" type="Marker3D" parent="Links"]
+position = Vector3(9.55, 1.62, 15.90)
+script = ExtResource("5")
+links = Array[StringName]([&"InnMiddle"])
+
+[node name="InnFireFar" type="Marker3D" parent="Links"]
+position = Vector3(9.30, 1.62, 17.45)
+script = ExtResource("5")
+links = Array[StringName]([&"InnMiddle", &"InnFire"])
+
+[node name="InnKitsSeat" type="Marker3D" parent="Links"]
+position = Vector3(8.72, 1.62, 16.06)
+script = ExtResource("5")
+links = Array[StringName]([&"InnFire"])
+
+[node name="InnHearth" type="Marker3D" parent="Links"]
+position = Vector3(8.00, 1.62, 15.05)
+script = ExtResource("5")
+links = Array[StringName]([&"InnFire"])
+
+[node name="InnHearthSide" type="Marker3D" parent="Links"]
+position = Vector3(7.35, 1.62, 15.70)
+script = ExtResource("5")
+links = Array[StringName]([&"InnHearth"])
+
+[node name="InnWindow" type="Marker3D" parent="Links"]
+position = Vector3(10.55, 1.62, 14.05)
+script = ExtResource("5")
+links = Array[StringName]([&"InnFloor", &"InnMiddle"])
+
+[node name="AlongTheQuay1" type="Marker3D" parent="Links"]
+position = Vector3(17.00, 1.62, 11.00)
+script = ExtResource("5")
+links = Array[StringName]([&"CoveToQuay17"])
+
+[node name="AlongTheQuay2" type="Marker3D" parent="Links"]
+position = Vector3(21.00, 1.62, 10.50)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay1"])
+
+[node name="AlongTheQuay3" type="Marker3D" parent="Links"]
+position = Vector3(22.00, 1.62, 9.50)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay2"])
+
+[node name="AlongTheQuay4" type="Marker3D" parent="Links"]
+position = Vector3(28.50, 1.62, 9.50)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay3"])
+
+[node name="AlongTheQuay5" type="Marker3D" parent="Links"]
+position = Vector3(30.50, 1.62, 11.50)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay4"])
+
+[node name="AlongTheQuay6" type="Marker3D" parent="Links"]
+position = Vector3(32.00, 1.62, 12.00)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay5"])
+
+[node name="AlongTheQuay7" type="Marker3D" parent="Links"]
+position = Vector3(36.00, 1.60, 15.50)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay6"])
+
+[node name="AlongTheQuay8" type="Marker3D" parent="Links"]
+position = Vector3(37.50, 1.60, 15.50)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay7"])
+
+[node name="AlongTheQuay9" type="Marker3D" parent="Links"]
+position = Vector3(38.00, 1.60, 16.00)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay8"])
+
+[node name="JettyCottage1" type="Marker3D" parent="Links"]
+position = Vector3(42.00, 1.68, 19.00)
+script = ExtResource("5")
+links = Array[StringName]([])
+
+[node name="JettyCottage2" type="Marker3D" parent="Links"]
+position = Vector3(42.00, 1.60, 18.00)
+script = ExtResource("5")
+links = Array[StringName]([&"JettyCottage1"])
+
+[node name="JettyCottage3" type="Marker3D" parent="Links"]
+position = Vector3(39.50, 1.60, 15.50)
+script = ExtResource("5")
+links = Array[StringName]([&"JettyCottage2"])
+
+[node name="OntoTheJetty1" type="Marker3D" parent="Links"]
+position = Vector3(38.00, 1.60, 15.00)
+script = ExtResource("5")
+links = Array[StringName]([])
+
+[node name="OntoTheJetty2" type="Marker3D" parent="Links"]
+position = Vector3(38.00, 1.46, 14.00)
+script = ExtResource("5")
+links = Array[StringName]([&"OntoTheJetty1"])
+
+[node name="OntoTheJetty3" type="Marker3D" parent="Links"]
+position = Vector3(37.50, 1.17, 13.50)
+script = ExtResource("5")
+links = Array[StringName]([&"OntoTheJetty2"])
+
+[node name="OntoTheJetty4" type="Marker3D" parent="Links"]
+position = Vector3(37.50, 1.13, 9.00)
+script = ExtResource("5")
+links = Array[StringName]([&"OntoTheJetty3"])
+
+[node name="ToTheBeans1" type="Marker3D" parent="Links"]
+position = Vector3(-8.00, 26.30, 42.00)
+script = ExtResource("5")
+links = Array[StringName]([])
+
+[node name="ToTheBeans2" type="Marker3D" parent="Links"]
+position = Vector3(-10.50, 26.39, 42.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans1"])
+
+[node name="ToTheBeans3" type="Marker3D" parent="Links"]
+position = Vector3(-13.00, 26.45, 44.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans2"])
+
+[node name="ToTheBeans4" type="Marker3D" parent="Links"]
+position = Vector3(-13.00, 26.45, 46.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans3"])
+
+[node name="ToTheBeans5" type="Marker3D" parent="Links"]
+position = Vector3(-15.50, 26.43, 48.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans4"])
+
+[node name="ToTheBeans6" type="Marker3D" parent="Links"]
+position = Vector3(-17.00, 26.26, 49.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans5"])
+
+[node name="ToTheBeans7" type="Marker3D" parent="Links"]
+position = Vector3(-18.50, 26.09, 49.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans6"])
+
+[node name="ToTheBeans8" type="Marker3D" parent="Links"]
+position = Vector3(-21.00, 25.18, 52.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans7"])
+
+[node name="ToTheBeans9" type="Marker3D" parent="Links"]
+position = Vector3(-21.00, 25.18, 54.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans8"])
+
+[node name="ToTheBeans10" type="Marker3D" parent="Links"]
+position = Vector3(-21.50, 25.18, 55.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans9"])
+
+[node name="ToTheBeans11" type="Marker3D" parent="Links"]
+position = Vector3(-22.50, 25.18, 55.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheBeans10"])
+
+[node name="BehindTheCounter1" type="Marker3D" parent="Links"]
+position = Vector3(39.50, 13.67, 44.00)
+script = ExtResource("5")
+links = Array[StringName]([])
+
+[node name="BehindTheCounter2" type="Marker3D" parent="Links"]
+position = Vector3(37.38, 13.95, 46.12)
+script = ExtResource("5")
+links = Array[StringName]([&"BehindTheCounter1"])
+
+[node name="BehindTheCounter3" type="Marker3D" parent="Links"]
+position = Vector3(36.91, 14.10, 47.03)
+script = ExtResource("5")
+links = Array[StringName]([&"BehindTheCounter2"])
+
+[node name="BehindTheCounter4" type="Marker3D" parent="Links"]
+position = Vector3(37.06, 14.28, 47.72)
+script = ExtResource("5")
+links = Array[StringName]([&"BehindTheCounter3"])
+
+[node name="BehindTheCounter5" type="Marker3D" parent="Links"]
+position = Vector3(37.33, 14.46, 48.28)
+script = ExtResource("5")
+links = Array[StringName]([&"BehindTheCounter4"])
+
+[node name="BehindTheCounter6" type="Marker3D" parent="Links"]
+position = Vector3(39.50, 14.32, 48.00)
+script = ExtResource("5")
+links = Array[StringName]([&"BehindTheCounter5"])
+
+[node name="ToTheRope1" type="Marker3D" parent="Links"]
+position = Vector3(6.50, 27.35, 48.50)
+script = ExtResource("5")
+links = Array[StringName]([])
+
+[node name="ToTheRope2" type="Marker3D" parent="Links"]
+position = Vector3(6.50, 26.74, 46.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheRope1"])
+
+[node name="ToTheRope3" type="Marker3D" parent="Links"]
+position = Vector3(5.00, 26.57, 46.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheRope2"])
+
+[node name="ToTheRope4" type="Marker3D" parent="Links"]
+position = Vector3(4.00, 26.57, 46.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ToTheRope3"])
+
+[node name="ByTheGardenDoor1" type="Marker3D" parent="Links"]
+position = Vector3(24.50, 9.83, 29.00)
+script = ExtResource("5")
+links = Array[StringName]([])
+
+[node name="ByTheGardenDoor2" type="Marker3D" parent="Links"]
+position = Vector3(25.50, 9.83, 29.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ByTheGardenDoor1"])
+
+[node name="ByTheGardenDoor3" type="Marker3D" parent="Links"]
+position = Vector3(27.00, 9.80, 30.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ByTheGardenDoor2"])
+
+[node name="ByTheGardenDoor4" type="Marker3D" parent="Links"]
+position = Vector3(26.00, 9.83, 32.00)
+script = ExtResource("5")
+links = Array[StringName]([&"ByTheGardenDoor3"])
+
+[node name="ByTheGardenDoor5" type="Marker3D" parent="Links"]
+position = Vector3(25.50, 9.83, 31.50)
+script = ExtResource("5")
+links = Array[StringName]([&"ByTheGardenDoor4"])

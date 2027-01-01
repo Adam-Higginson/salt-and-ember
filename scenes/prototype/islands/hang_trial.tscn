@@ -1,0 +1,479 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/grapple/hang_trial.gd" id="trial"]
+[ext_resource type="Script" path="res://scripts/grapple/grip.gd" id="grip"]
+[ext_resource type="Script" path="res://scripts/grapple/hook_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="reach"]
+[ext_resource type="Script" path="res://scripts/grapple/grapple.gd" id="grapple"]
+[ext_resource type="Script" path="res://scripts/senses/sneaker.gd" id="sneaker"]
+[ext_resource type="Script" path="res://scripts/grapple/safe_return.gd" id="safe"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="fade"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="hud"]
+[ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="tool"]
+[ext_resource type="Resource" path="res://data/tools/chain_launchers.tres" id="launchers"]
+[ext_resource type="Resource" path="res://data/grapple/swing_feel.tres" id="feel"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="stone"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_grass.tres" id="grass"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_sand.tres" id="sand"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="wood"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="brass"]
+
+[sub_resource type="BoxMesh" id="mb0"]
+size = Vector3(90, 1, 90)
+
+[sub_resource type="BoxShape3D" id="sb0"]
+size = Vector3(90, 1, 90)
+
+[sub_resource type="BoxMesh" id="mb1"]
+size = Vector3(9, 4.5, 8)
+
+[sub_resource type="BoxShape3D" id="sb1"]
+size = Vector3(9, 4.5, 8)
+
+[sub_resource type="BoxMesh" id="mb2"]
+size = Vector3(9, 0.12, 8)
+
+[sub_resource type="BoxShape3D" id="sb2"]
+size = Vector3(9, 0.12, 8)
+
+[sub_resource type="BoxMesh" id="mb3"]
+size = Vector3(13, 7.8, 8)
+
+[sub_resource type="BoxShape3D" id="sb3"]
+size = Vector3(13, 7.8, 8)
+
+[sub_resource type="BoxMesh" id="mb4"]
+size = Vector3(13, 0.12, 8)
+
+[sub_resource type="BoxShape3D" id="sb4"]
+size = Vector3(13, 0.12, 8)
+
+[sub_resource type="BoxMesh" id="mb5"]
+size = Vector3(0.24, 4.1, 0.24)
+
+[sub_resource type="BoxShape3D" id="sb5"]
+size = Vector3(0.24, 4.1, 0.24)
+
+[sub_resource type="BoxMesh" id="mb6"]
+size = Vector3(0.24, 4.1, 0.24)
+
+[sub_resource type="BoxShape3D" id="sb6"]
+size = Vector3(0.24, 4.1, 0.24)
+
+[sub_resource type="BoxMesh" id="mb7"]
+size = Vector3(3.7, 0.24, 0.28)
+
+[sub_resource type="BoxShape3D" id="sb7"]
+size = Vector3(3.7, 0.24, 0.28)
+
+[sub_resource type="BoxMesh" id="mb8"]
+size = Vector3(0.2, 0.2, 3.3)
+
+[sub_resource type="BoxShape3D" id="sb8"]
+size = Vector3(0.2, 0.2, 3.3)
+
+[sub_resource type="BoxMesh" id="mb9"]
+size = Vector3(0.12, 0.7, 0.12)
+
+[sub_resource type="BoxShape3D" id="sb9"]
+size = Vector3(0.12, 0.7, 0.12)
+
+[sub_resource type="TorusMesh" id="tRingA"]
+inner_radius = 0.17
+outer_radius = 0.25
+
+[sub_resource type="BoxMesh" id="mb11"]
+size = Vector3(0.24, 4.1, 0.24)
+
+[sub_resource type="BoxShape3D" id="sb11"]
+size = Vector3(0.24, 4.1, 0.24)
+
+[sub_resource type="BoxMesh" id="mb12"]
+size = Vector3(0.24, 4.1, 0.24)
+
+[sub_resource type="BoxShape3D" id="sb12"]
+size = Vector3(0.24, 4.1, 0.24)
+
+[sub_resource type="BoxMesh" id="mb13"]
+size = Vector3(3.7, 0.24, 0.28)
+
+[sub_resource type="BoxShape3D" id="sb13"]
+size = Vector3(3.7, 0.24, 0.28)
+
+[sub_resource type="BoxMesh" id="mb14"]
+size = Vector3(0.2, 0.2, 3.3)
+
+[sub_resource type="BoxShape3D" id="sb14"]
+size = Vector3(0.2, 0.2, 3.3)
+
+[sub_resource type="BoxMesh" id="mb15"]
+size = Vector3(0.12, 0.7, 0.12)
+
+[sub_resource type="BoxShape3D" id="sb15"]
+size = Vector3(0.12, 0.7, 0.12)
+
+[sub_resource type="TorusMesh" id="tRingB"]
+inner_radius = 0.17
+outer_radius = 0.25
+
+[sub_resource type="BoxMesh" id="mb17"]
+size = Vector3(0.22, 3.4, 0.22)
+
+[sub_resource type="BoxShape3D" id="sb17"]
+size = Vector3(0.22, 3.4, 0.22)
+
+[sub_resource type="BoxMesh" id="mb18"]
+size = Vector3(0.22, 3.4, 0.22)
+
+[sub_resource type="BoxShape3D" id="sb18"]
+size = Vector3(0.22, 3.4, 0.22)
+
+[sub_resource type="BoxMesh" id="mb19"]
+size = Vector3(3, 0.22, 0.22)
+
+[sub_resource type="BoxShape3D" id="sb19"]
+size = Vector3(3, 0.22, 0.22)
+
+[sub_resource type="BoxMesh" id="mb20"]
+size = Vector3(0.22, 3.4, 0.22)
+
+[sub_resource type="BoxShape3D" id="sb20"]
+size = Vector3(0.22, 3.4, 0.22)
+
+[sub_resource type="BoxMesh" id="mb21"]
+size = Vector3(0.22, 3.4, 0.22)
+
+[sub_resource type="BoxShape3D" id="sb21"]
+size = Vector3(0.22, 3.4, 0.22)
+
+[sub_resource type="BoxMesh" id="mb22"]
+size = Vector3(3, 0.22, 0.22)
+
+[sub_resource type="BoxShape3D" id="sb22"]
+size = Vector3(3, 0.22, 0.22)
+
+[sub_resource type="SphereShape3D" id="near"]
+radius = 1.6
+
+[sub_resource type="ProceduralSkyMaterial" id="skymat"]
+sky_top_color = Color(0.36, 0.55, 0.72, 1)
+sky_horizon_color = Color(0.82, 0.85, 0.84, 1)
+ground_bottom_color = Color(0.3, 0.45, 0.5, 1)
+ground_horizon_color = Color(0.82, 0.85, 0.84, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("skymat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.8
+tonemap_mode = 2
+
+[node name="HangTrial" type="Node3D" node_paths=PackedStringArray("player")]
+editor_description = "F6: hang, swing and hand over between the two launchers (#1141). The sliders are in data/grapple/swing_feel.tres."
+script = ExtResource("trial")
+player = NodePath("Player")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8, 0.35, -0.49, 0, 0.81, 0.58, 0.6, -0.47, 0.65, 0, 20, 0)
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("sand")
+mesh = SubResource("mb0")
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("sb0")
+
+[node name="LedgeA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 5.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="LedgeA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("stone")
+mesh = SubResource("mb1")
+
+[node name="Shape" type="CollisionShape3D" parent="LedgeA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("sb1")
+
+[node name="TurfA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.56, 5.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="TurfA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("grass")
+mesh = SubResource("mb2")
+
+[node name="Shape" type="CollisionShape3D" parent="TurfA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("sb2")
+
+[node name="LedgeB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3.9, -7)
+
+[node name="Mesh" type="MeshInstance3D" parent="LedgeB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("stone")
+mesh = SubResource("mb3")
+
+[node name="Shape" type="CollisionShape3D" parent="LedgeB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("sb3")
+
+[node name="TurfB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 7.86, -7)
+
+[node name="Mesh" type="MeshInstance3D" parent="TurfB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("grass")
+mesh = SubResource("mb4")
+
+[node name="Shape" type="CollisionShape3D" parent="TurfB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("sb4")
+
+[node name="RingA" type="StaticBody3D" parent="."]
+editor_description = "Ledge A's ring. Hang from it, then fire at ring B over your head."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.62, 9.8)
+script = ExtResource("grip")
+metadata/step_surface = "iron"
+
+[node name="PostL" type="MeshInstance3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.05, -1.5)
+material_override = ExtResource("wood")
+mesh = SubResource("mb5")
+
+[node name="PostLShape" type="CollisionShape3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.05, -1.5)
+shape = SubResource("sb5")
+
+[node name="PostR" type="MeshInstance3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.05, -1.5)
+material_override = ExtResource("wood")
+mesh = SubResource("mb6")
+
+[node name="PostRShape" type="CollisionShape3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.05, -1.5)
+shape = SubResource("sb6")
+
+[node name="Beam" type="MeshInstance3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, -1.5)
+material_override = ExtResource("wood")
+mesh = SubResource("mb7")
+
+[node name="BeamShape" type="CollisionShape3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, -1.5)
+shape = SubResource("sb7")
+
+[node name="Arm" type="MeshInstance3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, 0.15)
+material_override = ExtResource("wood")
+mesh = SubResource("mb8")
+
+[node name="ArmShape" type="CollisionShape3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, 0.15)
+shape = SubResource("sb8")
+
+[node name="Drop" type="MeshInstance3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 1.6)
+material_override = ExtResource("wood")
+mesh = SubResource("mb9")
+
+[node name="DropShape" type="CollisionShape3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 1.6)
+shape = SubResource("sb9")
+
+[node name="Hoop" type="MeshInstance3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 3.27, 1.6)
+material_override = ExtResource("brass")
+mesh = SubResource("tRingA")
+
+[node name="Ring" type="Marker3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 1.6)
+
+[node name="Landing" type="Marker3D" parent="RingA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -1.6)
+
+[node name="RingB" type="StaticBody3D" parent="."]
+editor_description = "Ledge B's ring. Hang from it, then fire at the cargo line on your right."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.92, -3)
+script = ExtResource("grip")
+metadata/step_surface = "iron"
+
+[node name="PostL" type="MeshInstance3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.05, -1.5)
+material_override = ExtResource("wood")
+mesh = SubResource("mb11")
+
+[node name="PostLShape" type="CollisionShape3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.05, -1.5)
+shape = SubResource("sb11")
+
+[node name="PostR" type="MeshInstance3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.05, -1.5)
+material_override = ExtResource("wood")
+mesh = SubResource("mb12")
+
+[node name="PostRShape" type="CollisionShape3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.05, -1.5)
+shape = SubResource("sb12")
+
+[node name="Beam" type="MeshInstance3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, -1.5)
+material_override = ExtResource("wood")
+mesh = SubResource("mb13")
+
+[node name="BeamShape" type="CollisionShape3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, -1.5)
+shape = SubResource("sb13")
+
+[node name="Arm" type="MeshInstance3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, 0.15)
+material_override = ExtResource("wood")
+mesh = SubResource("mb14")
+
+[node name="ArmShape" type="CollisionShape3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, 0.15)
+shape = SubResource("sb14")
+
+[node name="Drop" type="MeshInstance3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 1.6)
+material_override = ExtResource("wood")
+mesh = SubResource("mb15")
+
+[node name="DropShape" type="CollisionShape3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 1.6)
+shape = SubResource("sb15")
+
+[node name="Hoop" type="MeshInstance3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 3.27, 1.6)
+material_override = ExtResource("brass")
+mesh = SubResource("tRingB")
+
+[node name="Ring" type="Marker3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 1.6)
+
+[node name="Landing" type="Marker3D" parent="RingB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -1.6)
+
+[node name="LineTop" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 7.92, -7)
+metadata/step_surface = "wood"
+
+[node name="PostL" type="MeshInstance3D" parent="LineTop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 1.7, 0)
+material_override = ExtResource("wood")
+mesh = SubResource("mb17")
+
+[node name="PostLShape" type="CollisionShape3D" parent="LineTop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 1.7, 0)
+shape = SubResource("sb17")
+
+[node name="PostR" type="MeshInstance3D" parent="LineTop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.7, 0)
+material_override = ExtResource("wood")
+mesh = SubResource("mb18")
+
+[node name="PostRShape" type="CollisionShape3D" parent="LineTop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.7, 0)
+shape = SubResource("sb18")
+
+[node name="Beam" type="MeshInstance3D" parent="LineTop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+material_override = ExtResource("wood")
+mesh = SubResource("mb19")
+
+[node name="BeamShape" type="CollisionShape3D" parent="LineTop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+shape = SubResource("sb19")
+
+[node name="LineEnd" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 27)
+metadata/step_surface = "wood"
+
+[node name="PostL" type="MeshInstance3D" parent="LineEnd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 1.7, 0)
+material_override = ExtResource("wood")
+mesh = SubResource("mb20")
+
+[node name="PostLShape" type="CollisionShape3D" parent="LineEnd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 1.7, 0)
+shape = SubResource("sb20")
+
+[node name="PostR" type="MeshInstance3D" parent="LineEnd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.7, 0)
+material_override = ExtResource("wood")
+mesh = SubResource("mb21")
+
+[node name="PostRShape" type="CollisionShape3D" parent="LineEnd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.7, 0)
+shape = SubResource("sb21")
+
+[node name="Beam" type="MeshInstance3D" parent="LineEnd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+material_override = ExtResource("wood")
+mesh = SubResource("mb22")
+
+[node name="BeamShape" type="CollisionShape3D" parent="LineEnd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+shape = SubResource("sb22")
+
+[node name="CargoLine" type="Node3D" parent="." node_paths=PackedStringArray("top", "bottom", "reach")]
+editor_description = "Runs back past ring A, so you can fire off it and go round again."
+script = ExtResource("line")
+top = NodePath("Top")
+bottom = NodePath("Bottom")
+reach = NodePath("Reach")
+sag = 0.8
+carries_food = false
+swing = ExtResource("feel")
+
+[node name="Top" type="Marker3D" parent="CargoLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 11.2, -7)
+
+[node name="Bottom" type="Marker3D" parent="CargoLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 3.3, 27)
+
+[node name="Reach" type="Area3D" parent="CargoLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 8.9, -7)
+script = ExtResource("reach")
+focus_height = 1.9
+
+[node name="Shape" type="CollisionShape3D" parent="CargoLine/Reach"]
+shape = SubResource("near")
+
+[node name="Player" parent="." instance=ExtResource("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 20)
+start_tools = Array[ExtResource("tool")]([ExtResource("launchers")])
+
+[node name="Sneaker" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("sneaker")
+player = NodePath("../Player")
+
+[node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
+script = ExtResource("grapple")
+player = NodePath("../Player")
+sneaker = NodePath("../Sneaker")
+swing = ExtResource("feel")
+
+[node name="ScreenFade" parent="." instance=ExtResource("fade")]
+
+[node name="SafeReturn" type="Node" parent="." node_paths=PackedStringArray("player", "fade")]
+script = ExtResource("safe")
+player = NodePath("../Player")
+fade = NodePath("../ScreenFade")
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("hud")]
+player = NodePath("../Player")

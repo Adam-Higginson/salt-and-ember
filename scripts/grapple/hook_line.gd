@@ -27,6 +27,8 @@ const LAST_JOIN: float = 0.88
 const HANG: float = 1.95
 ## The handle waits this far down from the top, clear of the post, in metres.
 const REST: float = 0.9
+## How far below the line the handle's bar is, in metres.
+const BAR: float = 0.53
 const FOOD_HANG: float = 0.75
 const GRAVITY: float = 9.8
 ## You can't let go in the same breath as taking hold.
@@ -38,6 +40,8 @@ const FOOD_DIP: float = 0.1
 ## How the rope springs under a weight, and back when it goes.
 const SPRING: float = 160.0
 const SPRING_LOSS: float = 7.5
+## The most a hard arrival swings a rider, in metres per second.
+const JOIN_SWING: float = 4.0
 
 @export var top: Marker3D
 @export var bottom: Marker3D
@@ -56,6 +60,9 @@ const SPRING_LOSS: float = 7.5
 @export var carries_food: bool = true
 ## A story flag that takes the handle in for the night. Empty is never.
 @export var closed_by: StringName = &""
+## Lets the rider swing under the hook, and hand over to a launcher (#1141). Empty, they
+## hang straight down.
+@export var swing: SwingFeel = null
 
 var state: State = State.READY
 ## How far along the line the hook is, 0 at the top and 1 at the bottom.
@@ -74,6 +81,8 @@ var _food: Node3D = null
 var _smell: Smell = null
 var _rope: RopeLine = null
 var _dip_pace: float = 0.0
+var _weight: ChainSwing = null
+var _ahead: Vector3 = Vector3.FORWARD
 
 
 func _ready() -> void:
@@ -104,6 +113,9 @@ func _process(_delta: float) -> void:
 		_hook.global_position = point(maxf(along, REST / length()))
 		# Square on to the line, so its wheel runs along it.
 		_hook.look_at(_hook.global_position + direction(along).slide(Vector3.UP))
+		if _weight != null:
+			# The bar hangs the way the rider does.
+			_hook.global_basis = Basis(Quaternion(Vector3.UP, _weight.up())) * _hook.global_basis
 
 
 func _physics_process(delta: float) -> void:
@@ -159,6 +171,31 @@ func is_ridden() -> bool:
 	return state == State.RIDING
 
 
+## Whether [param player] is the one riding, on a line that lets them swing.
+func is_carrying(player: Player3D) -> bool:
+	return swing != null and is_ridden() and _rider == player
+
+
+## The middle of the bar, for a launcher's hook to hold.
+func bar() -> Vector3:
+	# Where it's drawn, not where the last tick put it, or the hook runs ahead of it.
+	var drawn: Transform3D = _hook.get_global_transform_interpolated()
+	return drawn.origin - drawn.basis.y.normalized() * BAR
+
+
+## Which way the rider's body lies, from feet to hands.
+func lean_of_rider() -> Vector3:
+	return _weight.up() if _weight != null else Vector3.UP
+
+
+## Gives the rider up to a launcher's hook. Returns how fast they were going.
+func hand_off() -> Vector3:
+	var speed: Vector3 = _weight.velocity
+	_free_rider(false)
+	_enter(State.RETURNING)
+	return speed
+
+
 ## You can't save in mid-air.
 func is_busy() -> bool:
 	return is_ridden()
@@ -184,15 +221,22 @@ func ride(player: Player3D, from: float = 0.0, speed: float = 0.0) -> bool:
 	_held_at = _from
 	along = from
 	pace = clampf(speed, start_speed, top_speed)
+	if swing != null:
+		# However hard they came in, only so much of it goes into the swing.
+		var going: Vector3 = direction(along) * pace if from > 0.0 else Vector3.ZERO
+		_weight = ChainSwing.new(swing, _from,
+				going + (player.velocity - going).limit_length(JOIN_SWING), point(along))
+		_ahead = player.facing.slide(Vector3.UP).normalized()
 	player.reset_motion()
 	_controls = player.take_controls()
 	# The line moves the player from here, not the ground.
 	player.set_physics_process(false)
 	_enter(State.RIDING)
-	_pose(1.0)
+	# With the launchers, a hook on the bar takes the weight: [Grapple] poses that.
+	_pose(0.0 if _has_launchers() else 1.0)
 	var detector: InteractionDetector3D = _detector()
 	if detector != null:
-		detector.set_busy("Let go", "")
+		detector.set_busy("" if _has_launchers() else "Let go", "")
 	ridden.emit()
 	return true
 
@@ -203,6 +247,9 @@ func release(share: float = 1.0, hop: float = 4.0) -> void:
 		return
 	var player: Player3D = _rider
 	var speed: Vector3 = direction(along).slide(Vector3.UP).normalized() * pace * share
+	if _weight != null:
+		speed = _weight.velocity.slide(Vector3.UP) * share
+		hop += maxf(0.0, _weight.velocity.y) * share
 	_free_rider()
 	player.launch(speed + Vector3.UP * hop)
 	let_go.emit(player.global_position)
@@ -244,21 +291,39 @@ func _ride(delta: float) -> void:
 	var down: Vector3 = direction(along)
 	pace = clampf(pace - down.y * GRAVITY * delta, start_speed, top_speed)
 	var left: float = (1.0 - along) * length()
-	pace = minf(pace, sqrt(END_SPEED * END_SPEED + 2.0 * BRAKE * left))
+	var ending: float = swing.line_end_speed if swing != null else END_SPEED
+	pace = minf(pace, sqrt(ending * ending + 2.0 * BRAKE * left))
 	along = minf(1.0, along + pace * delta / length())
 	# Swing in under the hook from wherever you took hold.
-	_held_at = _from.lerp(point(along) + Vector3.DOWN * HANG, smoothstep(0.0, 0.25, _time))
-	_rider.global_position = _held_at
-	_rider.face_towards(_held_at + down)
+	if _weight != null:
+		_weight.step(point(along), swing.line_length if _has_launchers() else HANG, Vector3.ZERO, swing.line_damping, delta)
+		_held_at = _weight.at
+		_rider.global_position = _held_at
+		var turn: float = _ahead.signed_angle_to(down.slide(Vector3.UP), Vector3.UP)
+		_ahead = _ahead.rotated(Vector3.UP, turn * (1.0 - exp(-10.0 * delta)))
+		ChainSwing.lean(_rider.get_node(^"Model") as Node3D, _weight.up(), _ahead, 16.0, delta)
+	else:
+		_held_at = _from.lerp(point(along) + Vector3.DOWN * HANG, smoothstep(0.0, 0.25, _time))
+		_rider.global_position = _held_at
+		_rider.face_towards(_held_at + down)
 	if along >= 0.99:
-		release(0.5, 3.0)
+		release(0.5 if _weight == null else 0.9, 3.0 if _weight == null else 1.5)
 	elif _time >= HOLD_SECONDS and (Input.is_action_just_pressed("jump")
-			or Input.is_action_just_pressed("interact")):
+			or (Input.is_action_just_pressed("interact") and not _has_launchers())):
 		release()
 
 
-func _free_rider() -> void:
+# Then the interact button aims, and only jumping lets go.
+func _has_launchers() -> bool:
+	var tool: HandTool = _rider.toolbar.selected_tool()
+	return swing != null and tool != null and tool.id == Grapple.TOOL.id
+
+
+func _free_rider(stand_up: bool = true) -> void:
 	_pose(0.0)
+	if _weight != null and stand_up:
+		ChainSwing.stand_up(_rider.get_node(^"Model") as Node3D)
+	_weight = null
 	var detector: InteractionDetector3D = _detector()
 	if detector != null:
 		detector.clear_busy()

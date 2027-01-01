@@ -1,0 +1,137 @@
+~ start
+twin: Six. I counted that big one twice yesterday.
+-> guess
+
+~ horizon
+twin: Six sails this morning. That’s one more than yesterday.
+-> guess
+
+~ guess
+- You wrote five on the map. -> ink
+- Are we still counting the one Gran drew? -> gran
+
+~ ink
+twin: I know. I’ve run out of room for ships.
+-> rail
+
+~ gran
+twin: Hers stays. Even if we have to draw round it.
+-> rail
+
+~ rail
+twin: Come here. See that little bit of white out there?
+@wait 2.04
+twin: Gull’s Rest. I drew every last rock, and then I put my elbow in the ink.
+- I’ll draw the gulls. -> map
+- That’ll be a very dark cloud. -> cloud
+
+~ cloud
+twin: A very elbow-shaped cloud.
+-> map
+
+~ map
+@wait 0.57
+twin: Help me hang it up? It’s on the table in our den, down the oak stairs.
+-> END
+
+~ home
+twin: Our chart’s on the table in the den. I need you to hold one corner.
+-> END
+
+~ hang
+twin: Your end up a little. There!
+twin: I’m leaving that hook empty. One day we’ll find a proper ship’s lamp.
+-> END
+
+~ horn
+twin: Seven sails. But look closer, just this side of the white rocks.
+- Let me see. -> eye
+- What can you see, Clem? -> report
+
+~ eye
+twin: Here. Keep it steady.
+-> END
+
+~ report
+twin: There was a glint between the waves. It’s washed up on Gull’s Rest.
+twin: A ship’s lantern! Look, there on the white rocks.
+-> END
+
+~ found
+twin: The glass is still in it. Imagine that hanging up by our map.
+twin: We can’t swim that far.
+- Let’s take our boat. -> down
+- Could we row out together? -> down
+
+~ down
+twin: You take the oars. I’ll keep an eye on those rocks.
+twin: Follow the stream down to our red boat. I’ll come with you.
+-> END
+
+~ path
+twin: See where the stream goes? Our boat’s by the flag at the bottom.
+-> END
+
+~ leak
+twin: Ready? Give her a push.
+twin: Oh, my socks! Water’s coming straight back in.
+- Where’s it coming from? -> look
+
+~ look
+twin: Look along this side with me. I’ll draw what we find.
+-> END
+
+~ timber
+twin: That plank’s split clean through. The wreck’s got good timber, if we can get past the crab.
+twin: It came running when I dropped my fish yesterday. Did we leave our net by the shrine?
+-> END
+
+~ wax
+twin: Here. Feel the gap between the boards? Beeswax would fill that.
+twin: Behind the crabs, in the meadow. You can hear the hives before you see them.
+-> END
+
+~ rowlock
+twin: That fork used to hold the oar. There’s a spare in the sunken chest beyond the striped fish.
+twin: Gran used to make stock before a long dive. Her recipe’s in the den.
+-> END
+
+~ fixed
+twin: Dry socks! Ready when you are.
+-> END
+
+~ inspect
+twin: I’ll hold her steady. Where shall we look?
+- The split plank. -> END
+- Along the wet seam. -> END
+- Where the oar goes. -> END
+- Let’s come back later. -> END
+
+~ branch
+twin: That stump by our net just blinked at me.
+- Lend me that branch. -> branch_tip
+- I’ll come back. -> END
+
+~ branch_tip
+twin: Here. Step back when it raises its fist. You’ll get a swing while it’s stuck.
+-> END
+
+~ have_timber
+twin: Hold that plank up to the split. Look at that. Just the right length!
+-> END
+
+~ have_wax
+twin: Your wax will do it. Help me press it along this seam.
+-> END
+
+~ have_rowlock
+twin: See the little holes here? That brass fork you found slots right in.
+-> END
+
+~ fish
+twin: We need a plank from the wreck. Think that crab would follow a herring?
+-> END
+
+~ return_parts
+twin: Let’s take what we’ve found to the pier. I’ll hold her still while you fit it.
+-> END

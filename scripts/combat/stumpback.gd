@@ -92,6 +92,8 @@ const HIT_CLIPS: Dictionary[Phase, StringName] = {
 
 ## The night's: more of it, quicker, and it has the roots.
 var meaner: bool = false
+## The young one in Woodland Bay knows only the punch. It won’t take your last half-heart.
+var sapling: bool = false
 ## How much it goes easy on someone who has lost to it, from 0 to [constant MOST_MERCY]. Nothing
 ## changes for anyone who hasn't.
 var mercy: int = 0
@@ -131,6 +133,7 @@ var _shoved: bool = false
 
 func _ready() -> void:
 	add_child(rig)
+	Traces.give(self, GroundPrints.Shape.STUMP, 0.9, 2.4, 1.3)
 
 
 func begin() -> void:
@@ -156,6 +159,8 @@ func begin() -> void:
 
 ## How much there is of it to begin with.
 func whole() -> int:
+	if sapling:
+		return 20
 	return NIGHT_VITALITY if meaner else VITALITY
 
 
@@ -362,7 +367,7 @@ func _hunt(delta: float, gap: float, player: Player3D, ground: Terrain3D) -> voi
 				_prepare()
 		return
 	_far_for = _far_for + delta if gap > FAR else 0.0
-	if (elapsed > CHASE and gap > ARM + 0.4) or _far_for > FAR_FOR:
+	if not sapling and ((elapsed > CHASE and gap > ARM + 0.4) or _far_for > FAR_FOR):
 		# You won't let it near, so it comes the quick way.
 		_far_for = 0.0
 		_next = Attack.CHARGE
@@ -423,6 +428,7 @@ func _sweep(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3D
 	var fist: Vector3 = global_position + _direction * FIST_AHEAD
 	var caught: bool = LockOn.flat_distance(fist, player.global_position) < FIST_ROUND \
 			and absf(global_position.y - player.global_position.y) < 1.25 \
+			and (not sapling or fighter.hearts.halves > 1) \
 			and fighter.receive_hit(2 if meaner else 1, global_position, true) == Duellist.Hit.LANDED
 	if caught:
 		# A glancing counter is still possible, but not the whole combo.
@@ -609,7 +615,9 @@ func _get_up(delta: float, player: Player3D) -> void:
 
 # Unhurt, it only punches: that's the lesson until you've answered it. Then it learns.
 func _choose() -> void:
-	if meaner:
+	if sapling:
+		_next = Attack.PUNCH
+	elif meaner:
 		_next = _draw()
 	elif life == VITALITY:
 		_next = Attack.PUNCH

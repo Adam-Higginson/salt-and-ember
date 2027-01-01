@@ -1,5 +1,7 @@
 extends Node3D
 ## The meal leads into a player-paced story at the table.
+signal song_learned
+
 const Journal = preload("res://scripts/intro/supper_journal.gd")
 const Song = preload("res://scripts/intro/supper_song.gd")
 const SupperCamera = preload("res://scripts/intro/supper_camera.gd")
@@ -60,6 +62,7 @@ var _speaker: int = 1
 var _cut: float
 var _line_in_shot: int
 var _song: Song
+var rehearsal: bool = false
 var _bell: AudioStreamPlayer
 var _score: StringName
 var _flames: Dictionary[Node3D, Transform3D] = {}
@@ -284,7 +287,17 @@ func _process(delta: float) -> void:
 		_talk.ended.connect(_aside)
 		_talk.set_aside.connect(_aside)
 		_hud.show()
-		if not _talk.play(&"family_table", _player, DialogueTree.START, false):
+		if rehearsal:
+			# Stop after Clem hears the bell. The campaign continues at the window.
+			var original: DialogueTree = DialogueLibrary.find(&"family_table")
+			var meal: DialogueTree = original.duplicate(true) as DialogueTree
+			for step: DialogueStep in meal.steps:
+				if step.cue == &"leave_table":
+					step.kind = DialogueStep.Kind.JUMP
+					step.target = DialogueStep.END
+			if not _talk.preview(meal, _player, null, DialogueTree.START, DialogueState.new()):
+				_finish()
+		elif not _talk.play(&"family_table", _player, DialogueTree.START, false):
 			_finish()
 	if _section != &"":
 		_frame()
@@ -487,7 +500,10 @@ func _cue(cue: StringName, _args: PackedStringArray) -> void:
 	add_child(layer)
 	_song = Song.new()
 	_song.shot_changed.connect(_shot)
-	_song.learned.connect(func() -> void: Game.dialogue.set_flag(&"home_grans_song"))
+	if rehearsal:
+		_song.learned.connect(song_learned.emit)
+	else:
+		_song.learned.connect(func() -> void: Game.dialogue.set_flag(&"home_grans_song"))
 	_song.finished.connect(_listen.bind(hold))
 	layer.add_child(_song)
 	_shot(&"song")
@@ -656,7 +672,8 @@ func _finish() -> void:
 		return
 	_shown = false
 	# Skipping the talk skips the line that starts it.
-	Lookout.pick_up_after_supper()
+	if not rehearsal:
+		Lookout.pick_up_after_supper()
 	if _score != &"" and Audio.music.current() == &"":
 		Audio.play_music(_score, 1.5)
 	_player.controls_enabled = false
@@ -720,6 +737,11 @@ func _finish() -> void:
 	_player.camera_rig.release_shot(true)
 	await _fade.fade_in(0.4)
 	_hud.show()
+	if rehearsal:
+		_player.controls_enabled = true
+		_knife_away(false)
+		queue_free()
+		return
 	# A meal with your family mends you. It waits for the hearts to be on the screen, so you see
 	# them fill, and comes before you can move, so no save can fall between (#1007).
 	await get_tree().create_timer(HEARTS_SEEN_SECONDS, false).timeout

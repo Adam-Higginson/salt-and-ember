@@ -51,6 +51,7 @@ Between Nell's step and cooking supper: several ways to get the fish, the spice 
 OoT-style duels: lock-on, enemy reading, dodges, the creatures, preparation (dinner as briefing) and defeat (game over, and back to your last save).
 
 - Combat
+  - Things to smash (#1209)
   - Getting hearts back
   - Preparation
   - Defeat
@@ -88,6 +89,7 @@ The hands-on cooking system: crew and meals, reactions, step quality and the cho
 
 - Crew and meals
 - Cooking
+  - The fireside cooking foundation
   - Reactions
   - Quality: how well you make each step (#152)
   - The chop meter (#152)
@@ -112,6 +114,18 @@ The new opening: rowing out to the chain, it breaks, the Grave of the Lanterns, 
 
 - The opening as intended (partly built)
   - The Unmooring (planned, #227 to #232; #227, #228, #230 and #231 built as greyboxes)
+
+## [A whole day at home (First Voyage)](whole-day-at-home.md)
+
+Day and night on the First Voyage island: the clock, resting, everybody's timetable and where they sleep, what comes out after dark, and how the story borrows an hour. Built there only.
+
+- What the day is for
+- Time
+- Resting
+- The village's day
+- The Needle & Net
+- After dark
+- The story
 
 ## [The day the ships came](day-of-the-fleet.md)
 
@@ -164,3 +178,4 @@ How builds are published to the Releases page (#143).
 How each built feature is put together in code: conversations, the first quest, the clear day and leaping fish, the voyage to the cove, islanders, crew walking, books, model loading, builds.
 
 - Architecture notes
+  - Things to smash, in code (#1209)

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_waters_reef.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/clawshot/clawshot.gd" id="2"]
+[ext_resource type="Resource" path="res://data/grapple/claw_feel.tres" id="3"]
+
+[node name="VoyageHome" instance=ExtResource("1")]
+trying_things = false
+
+[node name="Grapple" parent="." node_paths=PackedStringArray("player", "sneaker")]
+script = ExtResource("2")
+feel = ExtResource("3")
+player = NodePath("../Player")
+sneaker = NodePath("../Sneaker")

@@ -30,8 +30,10 @@ const LINES: PackedStringArray = [
 const HINTS: Dictionary[StringName, String] = {
 	&"stumpback": "Wait for its eyes to flash, then dodge sideways. Cut while its fist is stuck.",
 	&"hollow": "Keep locked on and watch the lantern. He flickers before it strikes, and flares when you can cut.",
+	&"chainkeeper": "Dodge the hook before it catches you. Strike while the chain is stuck.",
 	&"crab": "It rears up before it lunges. Sidehop at the top, then strike while it sags.",
 	&"fall": "A long drop costs hearts. Look for a way down.",
+	&"drowned": "Come up before your ring runs out. On top, stop and float to get your breath back.",
 	&"": "Watch for the moment before a blow. That's when to dodge.",
 }
 

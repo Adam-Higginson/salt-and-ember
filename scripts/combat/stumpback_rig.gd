@@ -138,7 +138,7 @@ func by_night(on: bool) -> void:
 	_rim.shader = RIM
 	_rim.set_shader_parameter(&"sunlit", 0.0 if on else 1.0)
 	_edge_in = 0.0
-	_skin.material_overlay = _rim
+	Soaking.lay_over(_skin, _rim)
 
 
 static func skin_of(bones: Skeleton3D) -> MeshInstance3D:

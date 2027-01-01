@@ -99,7 +99,7 @@ func test_a_fight_that_keeps_your_place_goes_on_without_loading() -> void:
 
 
 func test_there_is_a_hint_for_whatever_beats_you() -> void:
-	for foe: StringName in [&"stumpback", &"hollow", &"crab", &"fall", &""]:
+	for foe: StringName in [&"stumpback", &"hollow", &"crab", &"fall", &"drowned", &""]:
 		assert_str(GameOver.HINTS[foe]).is_not_empty()
 
 

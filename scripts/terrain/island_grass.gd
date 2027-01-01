@@ -119,6 +119,13 @@ const YARD_REACH: float = 1.85
 @export var tip_lush: Color = Color(0.72, 0.78, 0.3)
 @export var tip_dry: Color = Color(0.9, 0.78, 0.38)
 @export var sheen_color: Color = Color(0.86, 0.85, 0.55)
+## How much the blades glow with a low sun behind them.
+@export var backlight: float = 0.8
+## How far the roots are narrowed and sunk, for grass seen where it stops at bare ground.
+@export var rooted: float = 0.0
+## No tuft grows where the ground drops this far (metres) from under its outer blades, as it
+## does at the lip of a bank. INF: they grow there and hang over.
+@export var overhang: float = INF
 ## A blade's height in metres (before each tuft's own size) and half its
 ## width at the root.
 @export var blade_height: float = 0.4
@@ -171,6 +178,8 @@ var _blade_mesh: ArrayMesh = null
 var _flower_mesh: ArrayMesh = null
 var _blade_material: ShaderMaterial = null
 var _flower_material: ShaderMaterial = null
+# How near the camera the grass is parted, in metres.
+var _parted: float = 0.0
 var _pusher: Node3D = null
 var _trail: Vector3 = Vector3.INF
 ## What each square grew, by its place, so walking back costs nothing.
@@ -453,6 +462,7 @@ func _plot_over(rect: Rect2) -> GrassPlot:
 	plot.shade_thins = shade_thins
 	plot.shade_shortens = shade_shortens
 	plot.shade_darkens = shade_darkens
+	plot.overhang = overhang
 	plot.take_ground(terrain, rect)
 	if is_inside_tree():
 		plot.paths = IslandPaths.pieces(get_tree())
@@ -816,11 +826,7 @@ func _material(heads: bool) -> ShaderMaterial:
 	material.set_shader_parameter(&"blade_bend", blade_bend * (0.4 if heads else 1.0))
 	material.set_shader_parameter(&"height_jitter", 0.25)
 	material.set_shader_parameter(&"clump_size", clump_size)
-	material.set_shader_parameter(&"root_color", root_color)
-	material.set_shader_parameter(&"body_color", body_color)
-	material.set_shader_parameter(&"tip_lush", tip_lush)
-	material.set_shader_parameter(&"tip_dry", tip_dry)
-	material.set_shader_parameter(&"sheen_color", sheen_color)
+	_paint(material)
 	material.set_shader_parameter(&"push_radius", push_radius)
 	material.set_shader_parameter(&"push_strength", 0.9 if push_radius > 0.0 else 0.0)
 	_set_fades(material)
@@ -830,11 +836,38 @@ func _material(heads: bool) -> ShaderMaterial:
 	return material
 
 
+func _paint(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"root_color", root_color)
+	material.set_shader_parameter(&"body_color", body_color)
+	material.set_shader_parameter(&"tip_lush", tip_lush)
+	material.set_shader_parameter(&"tip_dry", tip_dry)
+	material.set_shader_parameter(&"sheen_color", sheen_color)
+	material.set_shader_parameter(&"glow", backlight)
+	material.set_shader_parameter(&"rooted", rooted)
+
+
+## Shows a change of colours on the grass already grown.
+func repaint() -> void:
+	for material: ShaderMaterial in [_blade_material, _flower_material]:
+		if material != null:
+			_paint(material)
+
+
+## Parts the grass this near the camera, in metres, so a view from low down isn't all
+## blades. 0 closes it again. A far layer has none near the camera anyway.
+func part_near(metres: float) -> void:
+	if is_equal_approx(metres, _parted) or fade_in.y > 0.0:
+		return
+	_parted = metres
+	for material: ShaderMaterial in [_blade_material, _flower_material]:
+		_set_fades(material)
+
+
 func _set_fades(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"fade_full", fade_full * _share)
 	material.set_shader_parameter(&"fade_gone", fade_gone * _share)
-	material.set_shader_parameter(&"fade_in_from", fade_in.x * _share)
-	material.set_shader_parameter(&"fade_in_to", fade_in.y * _share)
+	material.set_shader_parameter(&"fade_in_from", maxf(fade_in.x * _share, _parted * 0.5))
+	material.set_shader_parameter(&"fade_in_to", maxf(fade_in.y * _share, _parted))
 
 
 ## Whether anything grows in [param rect] (x, z): the painted ground there

@@ -7,10 +7,12 @@ extends Node3D
 ## Quiet on purpose: thick and slow, with nothing in it. The story's fog does its frightening later.
 
 const FOG: Shader = preload("res://shaders/reef/reef_edge_fog.gdshader")
-## How far past the lip it starts to show, and where it is all there, in metres. The current
-## starts well after the first of these.
-const FROM: float = 6.0
-const TO: float = 32.0
+## How far past the lip it starts to show, and where it is all there, in metres: without diving
+## gear, and with. The current starts after the first of these.
+const EARLY: Vector2 = Vector2(0.0, 13.0)
+const GEARED: Vector2 = Vector2(6.0, 32.0)
+## How much nearer in the fog stands without the gear, in metres.
+const NEARER: float = 24.0
 ## How long it takes to gather or to clear, about, in seconds.
 const EASE: float = 1.4
 ## How much taller the waves run at the edge.
@@ -35,6 +37,8 @@ var way_out: Vector2 = Vector2.UP
 
 var _cards: MultiMeshInstance3D
 var _paint: ShaderMaterial = ShaderMaterial.new()
+# Whether the fog was laid for somebody with diving gear.
+var _geared: bool = false
 
 
 func _ready() -> void:
@@ -44,6 +48,7 @@ func _ready() -> void:
 	_paint.set_shader_parameter(&"billows", _billows())
 	_cards = MultiMeshInstance3D.new()
 	_cards.name = "Fog"
+	_geared = reef.swimmer.feel.diving_gear
 	_cards.multimesh = _lay()
 	_cards.material_override = _paint
 	_cards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -55,7 +60,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var swimmer: ReefSwimmer = reef.swimmer
 	var spot: Vector3 = swimmer.middle()
-	var goal: float = closeness(spot) if swimmer.is_swimming() else 0.0
+	if swimmer.feel.diving_gear != _geared:
+		_geared = not _geared
+		_cards.multimesh = _lay()
+	var goal: float = closeness(spot, _geared) if swimmer.is_swimming() else 0.0
 	var before: float = close
 	close = lerpf(close, goal, 1.0 - exp(-delta * 2.0 / EASE))
 	if goal == 0.0 and close < 0.002:
@@ -72,8 +80,9 @@ func _process(delta: float) -> void:
 
 
 ## How near the edge [param spot] is, 0 to 1.
-static func closeness(spot: Vector3) -> float:
-	return smoothstep(FROM, TO, ReefCurrents.past_the_lip(spot))
+static func closeness(spot: Vector3, geared: bool) -> float:
+	var shows: Vector2 = GEARED if geared else EARLY
+	return smoothstep(shows.x, shows.y, ReefCurrents.past_the_lip(spot))
 
 
 ## How much taller than the hour's own the waves are now.
@@ -102,7 +111,8 @@ func _lay() -> MultiMesh:
 	for row: Vector4 in ROWS:
 		var angle: float = 0.0
 		while angle < TAU:
-			var out: float = _between(edge, angle) + row.x - ROWS[0].x + random.randf_range(-4.0, 4.0)
+			var out: float = _between(edge, angle) + row.x - ROWS[0].x \
+					+ random.randf_range(-4.0, 4.0)
 			var way: Vector2 = Vector2.from_angle(angle)
 			var there: Vector2 = MIDDLE + way * out
 			at.append(Vector3(there.x, 0.0, there.y))
@@ -126,6 +136,7 @@ func _lay() -> MultiMesh:
 # How far from the middle of the island the first row of fog is, all the way round.
 func _edge() -> PackedFloat32Array:
 	var found: PackedFloat32Array = []
+	var first: float = ROWS[0].x - (0.0 if _geared else NEARER)
 	for i: int in PLACES:
 		var way: Vector2 = Vector2.from_angle(TAU * i / PLACES)
 		var near: float = 20.0
@@ -133,7 +144,7 @@ func _edge() -> PackedFloat32Array:
 		for step: int in 8:
 			var half: float = (near + far) * 0.5
 			var spot: Vector2 = MIDDLE + way * half
-			if ReefCurrents.past_the_lip(Vector3(spot.x, 0.0, spot.y)) < ROWS[0].x:
+			if ReefCurrents.past_the_lip(Vector3(spot.x, 0.0, spot.y)) < first:
 				near = half
 			else:
 				far = half

@@ -238,6 +238,9 @@ def solve(body, spec, t):
             where, yaw, heel = footing(spec[side + "Foot"], t)
             flat = turned(UP, yaw) @ body.cal[side + "Foot"][1]
             knee = turned(UP, yaw * .6 + get("face") * .4 if abs(yaw - get("face")) < 180 else yaw) @ AHEAD
+            if side + "Knee" in spec:
+                # A high step needs the knee above the ledge before the foot lands.
+                knee = Vector([curve(k, t) for k in spec[side + "Knee"]])
             missed[side + "Foot"] = pose.limb(side + "UpperLeg", side + "LowerLeg", side + "Foot", where, knee)
             pose.set_turn(side + "Foot", turned(turned(UP, yaw) @ LEFT, heel) @ flat)
             # The toes stay on the ground as the heel comes up.

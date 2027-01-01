@@ -36,6 +36,9 @@ const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
 const LOST_SHIP_SCENE: String = "res://scenes/prototype/ship/lost_ship.tscn"
+## The opening a new game plays, and the island it builds for itself.
+const VOYAGE_SCENE: String = "res://scenes/prototype/first_voyage/supper_watch.tscn"
+const VOYAGE_HOME: String = "res://scenes/prototype/first_voyage/home.tscn"
 const ENDING_SCENE: String = "res://scenes/prototype/intro/to_be_continued.tscn"
 ## The chain breaking and the sweep (#229).
 const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
@@ -58,6 +61,8 @@ static var straight_back: bool = false
 @export var fade: ScreenFade
 ## Whether to start as soon as it's in the tree.
 @export var auto_begin: bool = true
+## Editor comparison only. Continue always follows the selected save.
+@export var legacy_opening: bool = false
 ## Skip the title and walk, then play the full voyage from the jetty.
 @export var start_at_jetty: bool = false
 ## How long the first beat takes to fade up from black, in seconds.
@@ -104,6 +109,8 @@ var _new_game_asked: bool = false
 # What's wanted after the title, held so it isn't let go and read again.
 var _rest: Array[PackedScene] = []
 var _rest_read: bool = false
+# The first voyage was chosen, so what older voyages open on needn't be read.
+var _to_the_voyage: bool = false
 # The next beat's art, read while this one plays (see [method _read_ahead_of]).
 var _ahead: SceneArt = null
 # The home island, made in the dark before the overture and not in the tree yet.
@@ -148,6 +155,15 @@ static func continue_beat() -> FlowBeat:
 	resume.prepare = func(root: Node) -> void:
 		(root.get_node(^"Opening") as Opening).start_section = &"carry_on"
 	return resume
+
+
+static func first_voyage_beat(resuming: bool) -> FlowBeat:
+	var beat := FlowBeat.make(&"first_voyage", VOYAGE_SCENE)
+	beat.waits = false
+	beat.loads_itself = true
+	beat.prepare = func(root: Node) -> void:
+		root.call(&"start_campaign", resuming)
+	return beat
 
 
 ## The cove, from a save made there.
@@ -360,15 +376,26 @@ func _play_the_title() -> bool:
 		if fade != null:
 			await fade.fade_out()
 		_show_loading()
+		_to_the_voyage = not NightCheckpoint.is_latest() \
+				and SaveGame.where_of(SaveGame.read()) == SaveGame.FIRST_VOYAGE
 		while not _rest_read:
 			await get_tree().process_frame
 		# What was being read for the island isn't what this voyage opens on. Let it
 		# finish while the bar moves: stopping it would freeze the game for as long.
 		await _wait_for_art()
 		beats = _beats_from_the_save()
-		if beats[0].id != &"home_waters":
+		if not beats[0].loads_itself:
 			_art = null
 			await _read_art(beats[0].scene)
+		return true
+	if _new_game_asked and not legacy_opening:
+		# The island owns its illustrated overture and the match into the glass.
+		_show_loading()
+		_to_the_voyage = true
+		while not _rest_read:
+			await get_tree().process_frame
+		await _wait_for_art()
+		beats = [first_voyage_beat(false)]
 		return true
 	await _begin_the_overture(first[0])
 	return true
@@ -376,23 +403,52 @@ func _play_the_title() -> bool:
 
 # Everything a new game or a save goes on to, while the title waits to be answered.
 func _read_the_rest(home: PackedScene) -> void:
-	var paths: Array[String] = [SWEEP_SCENE, GRAVE_SCENE, LOST_SHIP_SCENE, ENDING_SCENE]
+	var paths: Array[String] = []
+	if not legacy_opening:
+		# First, as it's what a new game opens on (#1216).
+		paths = [VOYAGE_SCENE, VOYAGE_HOME]
+		await _read_one_by_one(paths)
+		if not is_inside_tree():
+			return
+		_read_everything_in(_rest.duplicate())
+		paths = []
+	if legacy_opening or Boot.has_saved_voyage():
+		paths = [SWEEP_SCENE, GRAVE_SCENE, LOST_SHIP_SCENE, ENDING_SCENE]
 	if Boot.has_saved_voyage():
 		# Any voyage can be picked from the title, and an older one goes back here.
 		paths.append(SHIP_SCENE)
+	await _read_one_by_one(paths)
+	if not is_inside_tree():
+		return
+	if legacy_opening:
+		_read_everything_in([home])
+	_rest_read = true
+	_read_journal()
+
+
+func _read_one_by_one(paths: Array[String]) -> void:
 	# One after another and with no helpers: all at once, they held the title up for
 	# half a second as they came in, and there's no hurry here.
 	for path: String in paths:
+		if _to_the_voyage and path != VOYAGE_SCENE and path != VOYAGE_HOME:
+			return
 		if not Seeding.is_on() and ResourceLoader.load_threaded_request(path) == OK:
 			_pending.append(path)
 		_rest.append(await _request(path, 0, 1))
 		if not is_inside_tree():
 			return
-	if not Seeding.is_on() and not ThirdPartyModel.reads_at_once:
-		_art = SceneArt.new()
-		_art.start(SceneArt.everything_in(home))
-	_rest_read = true
-	_read_journal()
+
+
+func _read_everything_in(scenes: Array[PackedScene]) -> void:
+	if Seeding.is_on() or ThirdPartyModel.reads_at_once:
+		return
+	var files: Dictionary[String, bool] = {}
+	for scene_read: PackedScene in scenes:
+		if scene_read != null:
+			for file: String in SceneArt.everything_in(scene_read):
+				files[file] = true
+	_art = SceneArt.new()
+	_art.start(PackedStringArray(files.keys()))
 
 
 # In the dark the title has gone into. The credit is a few words on black with the sea
@@ -432,6 +488,11 @@ func _beats_from_the_save() -> Array[FlowBeat]:
 		NightCheckpoint.continuing = true
 		return default_beats(true)
 	var save: Dictionary = SaveGame.read()
+	if SaveGame.where_of(save) == SaveGame.FIRST_VOYAGE:
+		Game.set_look(SaveGame.look_of(save))
+		Game.set_hero_name(SaveGame.name_of(save))
+		var resuming: bool = save.get("island") == 1
+		return [first_voyage_beat(resuming)]
 	if SaveGame.where_of(save) == SaveGame.EVENING:
 		HomeKeeper.returning = save
 		return default_beats(true)
@@ -577,6 +638,9 @@ func _request(path: String, index: int, count: int) -> PackedScene:
 
 
 func _play(beat: FlowBeat) -> void:
+	if beat.loads_itself and _panel != null:
+		# All its files are read, and its own loading bar goes on from here.
+		_panel.progress = LOADED
 	var first: bool = _scene == null
 	var sea: SeaAcross = null
 	if beat.sea_across and not first and fade != null:
@@ -612,6 +676,9 @@ func _play(beat: FlowBeat) -> void:
 		await get_tree().process_frame
 	_beat_done = false
 	_scene = next
+	if beat.loads_itself and _cover == null:
+		_hand_over(beat, next)
+		return
 	if _cover != null:
 		_cover.watch(next)
 	if overture != null:
@@ -689,6 +756,20 @@ func _play(beat: FlowBeat) -> void:
 	_leaving_white = beat.leave_white
 	while waiting and not _beat_done:
 		await _beat_over
+
+
+# To a scene with a loading screen of its own, the same as this one's, so nothing is seen
+# to change.
+func _hand_over(beat: FlowBeat, next: Node) -> void:
+	next.set(&"read_ahead", _art)
+	_art = null
+	add_child(next)
+	current = beat.id
+	played.append(beat.id)
+	_put_loading_away()
+	if fade != null:
+		fade.uncover_now()
+	beat_started.emit(beat.id)
 
 
 # Reads the next beat's art while this one plays, so it opens without a wait. From home
@@ -784,7 +865,8 @@ func _dress_the_title(title: HomeTitle, boat: Node3D) -> void:
 # The new character has been named: only now is the slot theirs.
 func _on_title_over() -> void:
 	if _new_game_asked:
-		VoyageSlots.begin(_title_world.title.voyage_menu.chosen_slot)
+		VoyageSlots.begin(_title_world.title.voyage_menu.chosen_slot,
+				SaveGame.HOME if legacy_opening else SaveGame.FIRST_VOYAGE)
 	_on_beat_done()
 
 

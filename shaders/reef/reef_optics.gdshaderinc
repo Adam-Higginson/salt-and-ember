@@ -20,6 +20,8 @@ uniform float caustic_strength : hint_range(0.0, 4.0) = 1.0;
 uniform float caustic_size : hint_range(0.5, 20.0) = 4.6;
 // How bright the bed is made to look: the eye does this for itself, under water.
 uniform float bed_light = 1.35;
+// How deep it has to be before the bed is lit through the water and not as dry land.
+uniform float lit_from = 0.7;
 // How finely the shade under rocks is looked for: 0 for none.
 uniform float shade_steps = 5.0;
 // How strong the shafts are.
@@ -149,5 +151,5 @@ vec3 light_under(vec3 spot, vec3 facing, float far, float time) {
 	// Close to, in the deep, there is still a little to see by.
 	fill *= 1.0 + 1.3 * exp(-far * 0.22) * smoothstep(5.0, 18.0, deep);
 	// The picture already has the hour's light in it, so this is a share: one in no water at all.
-	return mix(vec3(1.0), soaked(deep * 1.12) * (fill + sun) * bed_light, smoothstep(0.0, 0.7, deep));
+	return mix(vec3(1.0), soaked(deep * 1.12) * (fill + sun) * bed_light, smoothstep(0.0, lit_from, deep));
 }

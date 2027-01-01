@@ -43,6 +43,8 @@ func test_the_reef_gives_back_what_it_borrows() -> void:
 	await _comes_back_from_a_swim(runner, hero, swimmer)
 	await _swims_on_once_a_book_is_shut(runner, reef, hero, swimmer)
 	await _lands_a_jump_on_the_jetty(runner, reef, hero, swimmer)
+	await _spends_the_one_ring_and_drowns(runner, hero, swimmer)
+	await _is_kept_out_of_the_deep(runner, hero, swimmer)
 	await _is_sent_home_from_the_edge(runner, reef, hero, swimmer)
 
 	assert_dict(_kept(island_air.sky.sky_material)).is_equal(sky)
@@ -164,6 +166,110 @@ func _lands_a_jump_on_the_jetty(runner: GdUnitSceneRunner, reef: ReefWaters, her
 	assert_bool(swimmer.is_diving_in()).is_false()
 	assert_str(String(body.shown_clip)).is_empty()
 	assert_int(hero.toolbar.selected_index).is_equal(held)
+
+
+# One ring for the crawl and for breath. The end of it costs hearts, until there is air again.
+func _spends_the_one_ring_and_drowns(runner: GdUnitSceneRunner, hero: Player3D,
+		swimmer: ReefSwimmer) -> void:
+	var hearts: Hearts = duellist_of(hero).hearts
+	hearts.refill()
+	swimmer.feel.drown_after = 0.3
+	swimmer.feel.drown_every = 0.5
+	hero.camera_rig.look_along(Vector3.FORWARD)
+	hero.global_position = Vector3(20.0, -2.5, -16.0)
+	swimmer.begin_under(Vector3.FORWARD)
+	assert_bool(hero.stamina.is_full()).is_true()
+	await physics_ticks(runner, 60)
+	assert_float(hero.stamina.left).is_less(1.0)
+	assert_bool(hearts.is_full()).is_true()
+	# The last of it: nobody brings them up, and it costs hearts to stay.
+	hero.stamina.left = 0.001
+	await physics_ticks(runner, 10)
+	assert_bool(swimmer.helped).is_false()
+	assert_bool(hearts.is_full()).is_true()
+	await physics_ticks(runner, 60)
+	assert_int(hearts.halves).is_less(hearts.max_halves)
+	# Nor while something else has the stick.
+	var before: int = hearts.halves
+	hero.controls_enabled = false
+	await physics_ticks(runner, 60)
+	assert_int(hearts.halves).is_equal(before)
+	hero.controls_enabled = true
+	hearts.refill()
+	# Up for air: one gasp, and no more harm comes of it.
+	hold(runner, "jump")
+	for tick: int in 200:
+		await physics_ticks(runner, 1)
+		if swimmer.state == ReefSwimmer.State.SURFACE:
+			break
+	release(runner, "jump")
+	assert_int(swimmer.state).is_equal(ReefSwimmer.State.SURFACE)
+	assert_bool(hero.stamina.is_winded).is_false()
+	before = hearts.halves
+	await physics_ticks(runner, 60)
+	assert_int(hearts.halves).is_equal(before)
+
+	# On top, swimming on with nothing left drowns them too, and they can't go down.
+	hearts.refill()
+	hero.stamina.left = 0.0
+	hero.stamina.is_winded = true
+	hold(runner, "move_up")
+	hold(runner, "sprint")
+	await physics_ticks(runner, 40)
+	assert_int(hearts.halves).is_less(hearts.max_halves)
+	assert_float(hero.stamina.left).is_equal(0.0)
+	press(runner, "sneak")
+	await physics_ticks(runner, 30)
+	assert_int(swimmer.state).is_equal(ReefSwimmer.State.SURFACE)
+	# Floating gets it back.
+	release(runner, "move_up")
+	before = hearts.halves
+	await physics_ticks(runner, 150)
+	assert_int(hearts.halves).is_equal(before)
+	assert_bool(hero.stamina.is_winded).is_false()
+	hearts.refill()
+	hold(runner, "move_up")
+	# With it back, the same buttons crawl, and that spends it.
+	hero.stamina.refill()
+	await physics_ticks(runner, 60)
+	assert_float(hero.stamina.left).is_less(1.0)
+	release(runner, "sprint")
+	release(runner, "move_up")
+	hero.stamina.left = 0.5
+	await physics_ticks(runner, 120)
+	assert_float(hero.stamina.left).is_greater(0.6)
+	# Hopping along the top is no way round the slower swimming.
+	hero.stamina.refill()
+	var from: Vector3 = hero.global_position
+	hold(runner, "move_up")
+	hold(runner, "sprint")
+	for hop: int in 8:
+		press(runner, "jump")
+		await physics_ticks(runner, 30)
+	release(runner, "sprint")
+	release(runner, "move_up")
+	assert_float((hero.global_position - from).slide(Vector3.UP).length() / 4.0) \
+			.is_less(swimmer.feel.kick_speed)
+	assert_float(hero.wade_factor).is_equal(1.0 if swimmer.is_swimming() \
+			else ReefSwimmer.STEERS_A_LEAP)
+
+
+# Kicking straight down as hard as they can gets nobody without the gear past the early limit.
+func _is_kept_out_of_the_deep(runner: GdUnitSceneRunner, hero: Player3D,
+		swimmer: ReefSwimmer) -> void:
+	swimmer.let_go()
+	hero.global_position = Vector3(-13.0, -13.0, -84.0)
+	swimmer.begin_under(Vector3.DOWN)
+	hero.camera_rig.pitch = -1.2
+	hold(runner, "sneak")
+	hold(runner, "sprint")
+	var deepest: float = 0.0
+	for i: int in 8:
+		await physics_ticks(runner, 30)
+		deepest = maxf(deepest, -swimmer.middle().y)
+	release(runner, "sneak")
+	release(runner, "sprint")
+	assert_float(deepest).is_between(ReefCurrents.EARLY.z, ReefCurrents.EARLY.w)
 
 
 # What the scene's file gives one of its nodes, without building the scene.

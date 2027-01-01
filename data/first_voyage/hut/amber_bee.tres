@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="HutPiece" format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/home_shelf/hut_piece.gd" id="1_piece"]
+[ext_resource type="Script" path="res://scripts/first_voyage/home_shelf/amber_window.gd" id="2_effect"]
+
+[resource]
+script = ExtResource("1_piece")
+id = &"amber_bee"
+effect = ExtResource("2_effect")
+item = &"amber_bee"
+places = Array[StringName]([&"Window"])
+put_prompt = "Hang the amber in the light"
+take_prompt = "Take the amber down"
+clem_says = PackedStringArray("The floor’s gone gold.", "There’s a bee in it. It’s walking across our floor.")
+clem_later = "I moved my mug. It stays warm there."
+drawing = "bee"

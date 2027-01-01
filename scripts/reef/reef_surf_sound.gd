@@ -141,6 +141,9 @@ func _look_at(place: Place) -> void:
 
 # Any of a few, never the same twice running.
 func _play(kind: String, paths: Array[String], spot: Vector2, volume: float) -> void:
+	# A delayed drain can arrive after Quit to Title has detached the shore.
+	if not is_inside_tree():
+		return
 	var last: int = _last.get(kind, 0)
 	var turn: int = (last + _random.randi_range(1, paths.size() - 1)) % paths.size()
 	_last[kind] = turn

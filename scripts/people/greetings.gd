@@ -283,6 +283,9 @@ func _wave(islander: Islander) -> float:
 
 # Plays [param clip] once. Returns how long it takes, or 0 for none.
 func _gesture(islander: Islander, clip: StringName) -> float:
+	# The waves and gestures are all made for somebody standing.
+	if islander.animator.is_seated():
+		return 0.0
 	var length: float = islander.animator.play_once(clip)
 	if length > 0.0:
 		_waves[islander.animator] = _clock + length

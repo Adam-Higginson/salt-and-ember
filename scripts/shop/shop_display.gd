@@ -285,11 +285,7 @@ func _find_hud(player: Player3D) -> Hud3D:
 
 
 func _count_purse() -> void:
-	_purse.text = "Purse: %s" % _coins(_session.pockets.coins)
-
-
-static func _coins(count: int) -> String:
-	return "%d %s" % [count, "coin" if count == 1 else "coins"]
+	_purse.text = "Purse: %s" % Pockets.in_words(_session.pockets.coins)
 
 
 func _browse() -> void:
@@ -560,18 +556,18 @@ func _describe(good: ShopGood) -> void:
 	if good.from_player:
 		var pays: int = _session.shop.want_for(good.item).pays
 		_name.text = "%s    ·    you have %d" % [item.display_name, _carried(good.item)]
-		_accept.text = "%sSell for %s" % [button, _coins(pays)]
+		_accept.text = "%sSell for %s" % [button, Pockets.in_words(pays)]
 	else:
 		var offer: ShopSession.Offer = _offer(good.item)
-		_name.text = "%s    ·    %s" % [item.display_name, _coins(offer.row.price)]
+		_name.text = "%s    ·    %s" % [item.display_name, Pockets.in_words(offer.row.price)]
 		var free: bool = offer.prepaid or offer.price == 0
 		if offer.prepaid:
 			_name.text += "  (already paid)"
 		elif free:
 			_name.text += "  (on the slate)"
 		elif offer.price < offer.row.price:
-			_name.text += "  (%s will do)" % _coins(offer.price)
-		_accept.text = button + ("Take it" if free else "Buy for %s" % _coins(offer.price))
+			_name.text += "  (%s will do)" % Pockets.in_words(offer.price)
+		_accept.text = button + ("Take it" if free else "Buy for %s" % Pockets.in_words(offer.price))
 		_accept.disabled = not offer.affordable
 		if offer.sold_out():
 			_actions.text = "Sold out"

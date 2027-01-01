@@ -28,7 +28,7 @@ const LONGEST_STEP: float = 0.4
 ## The surface is this far above the highest a fish goes, in metres.
 const UNDER_SURFACE: float = 0.18
 ## The swimmer is going hard above this speed, in metres a second.
-const HARD: float = 2.6
+const HARD: float = 2.4
 ## How long a fright lasts, in seconds.
 const FRIGHT: float = 2.6
 ## How long still before they come to look, in seconds.
@@ -44,6 +44,10 @@ const STAGE: float = 6.0
 const FOLLOWS_WITHIN: float = 7.0
 ## How long the line is that they draw themselves out into to show the way, in metres.
 const LINE: float = 4.5
+## A patient shoal stays this far in front of whoever follows, in metres.
+const KEEPS_AHEAD: float = 4.0
+## And this far below them, so they stay in view, dipping over the last two stages, in metres.
+const LEADS_BELOW: float = 0.3
 ## How far they'll come to food on the water, in metres.
 const SMELLS: float = 11.0
 
@@ -88,6 +92,8 @@ var _swirl: float = 0.0
 var _spin: float = 0.7
 var _last_heading: Vector3 = Vector3.FORWARD
 var _trust: float = 0.0
+# What each fish adds to its own pace to keep up while they lead a quick swimmer.
+var _hurry: float = 0.0
 var _left_behind: float = 0.0
 var _stage: Vector3 = Vector3.ZERO
 var _onward: Vector3 = Vector3.FORWARD
@@ -322,6 +328,7 @@ func _decide(delta: float) -> void:
 	_look_for_food(delta)
 	var goal: Vector3 = _wandering()
 	var pace: float = plan.cruise * 0.8
+	_hurry = 0.0
 	if plan.leads:
 		var led: bool = _lead(delta)
 		if led:
@@ -332,6 +339,13 @@ func _decide(delta: float) -> void:
 				if centre.distance_to(goal) > 0.2:
 					_onward = _onward.lerp(centre.direction_to(goal),
 							1.0 - exp(-2.0 * delta)).normalized()
+			if plan.patient and errand == Errand.LEADING and _follower_gap() < KEEPS_AHEAD:
+				# A quick swimmer never overtakes them, or loses them behind.
+				var quick: float = minf(watcher.velocity.length() * 1.2, maxf(plan.dart, plan.calm))
+				if quick > pace:
+					# The fish go at the shoal's own pace too, or they string out behind it.
+					pace = quick
+					_hurry = pace - plan.cruise * 0.55
 	if _meal.is_finite():
 		goal = _meal + Vector3.DOWN * 0.35
 		pace = plan.cruise * 1.8
@@ -425,7 +439,7 @@ func _part() -> void:
 func _lead(delta: float) -> bool:
 	var with: bool = watcher != null and watcher.in_water \
 			and watcher.position.distance_to(centre) < FOLLOWS_WITHIN
-	var calm: bool = with and watcher.velocity.length() < HARD
+	var calm: bool = with and watcher.velocity.length() < plan.calm
 	match errand:
 		Errand.HOME:
 			# Drifting among them counts as much as swimming with them.
@@ -446,9 +460,11 @@ func _lead(delta: float) -> bool:
 					_left_behind = 0.0
 					arrived.emit()
 				_stage = _stage.move_toward(plan.leads_to, STAGE)
+			if plan.patient and with:
+				_stage.y = _leading_height()
 		Errand.THERE:
 			_stage = plan.leads_to
-			_left_behind += delta
+			_left_behind = 0.0 if with and plan.patient else _left_behind + delta
 			if _left_behind > 20.0:
 				errand = Errand.BACK
 		Errand.BACK:
@@ -466,6 +482,21 @@ func _leading_pace() -> float:
 	return minf(pace, plan.dart * 0.7) * (1.0 - smoothstep(5.0, FOLLOWS_WITHIN, gap))
 
 
+# Beside whoever follows, then down to where they're going.
+func _leading_height() -> float:
+	var left: float = Vector2(_stage.x, _stage.z).distance_to(
+			Vector2(plan.leads_to.x, plan.leads_to.z))
+	var beside: float = clampf(watcher.position.y - LEADS_BELOW,
+			minf(plan.leads_to.y, plan.home.y), -UNDER_SURFACE - plan.spread * 0.5)
+	return lerpf(plan.leads_to.y, beside, clampf(left / (STAGE * 2.0), 0.0, 1.0))
+
+
+func _follower_gap() -> float:
+	if watcher == null or not watcher.in_water:
+		return INF
+	return watcher.position.distance_to(centre)
+
+
 # --- The fish -----------------------------------------------------------------------------
 
 func _move_slice(first: int, delta: float) -> void:
@@ -477,7 +508,7 @@ func _move_slice(first: int, delta: float) -> void:
 		swimmer = watcher.position
 		moving = watcher.velocity
 	var speed: float = moving.length()
-	var hard: bool = speed > HARD
+	var hard: bool = speed > plan.calm
 	var curious: bool = there and watcher.still_for > CURIOUS_AFTER \
 			and swimmer.distance_to(centre) < 7.0 and not _meal.is_finite()
 	var keep: float = maxf(_length * 1.5, 0.12)
@@ -546,7 +577,7 @@ func _move_slice(first: int, delta: float) -> void:
 		# A little of its own mind.
 		wish += Vector3(sin(_clock * 0.9 + i * 1.3), sin(_clock * 0.7 + i * 2.1) * 0.4,
 				cos(_clock * 0.8 + i * 1.7)) * 0.16
-		pace *= clampf(0.55 + gap * 0.5, 0.55, 2.4)
+		pace = pace * clampf(0.55 + gap * 0.5, 0.55, 2.4) + _hurry
 		if is_friends:
 			pace = minf(speed + gap * 1.8, plan.dart)
 		if there:

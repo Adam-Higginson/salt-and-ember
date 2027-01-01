@@ -7,7 +7,7 @@ extends Path3D
 const GROUP: StringName = &"reef_streams"
 
 ## Metres a second, down its middle.
-@export_range(0.0, 8.0, 0.1) var speed: float = 2.4
+@export_range(0.0, 8.0, 0.1) var speed: float = 1.5
 ## How far from its middle it is still felt, in metres.
 @export_range(0.5, 12.0, 0.1) var round: float = 3.0
 
