@@ -5,6 +5,20 @@ const OldStone = preload("res://scripts/intro/old_shrine.gd")
 const WORK = preload("res://scripts/first_voyage/pier_work.gd")
 enum Trip { PIER, CLIMB, GLADE, HOME }
 
+# Frame the daylight carving from higher up the slope, keeping the far
+# fence out of the shot without changing the original evening version.
+class GladeStone extends OldStone:
+	func _at_the_stone() -> void:
+		super()
+		_frame(_at(3.02, 1.8, 1.84), _at(1.68, -.02, .96), 39.0)
+		_key.global_position = _at(2.25, .54, 1.42)
+		_key.light_energy = 2.05
+
+	func _listening() -> void:
+		super()
+		_key.light_energy = 1.0
+
+
 var _trip := Trip.PIER
 const After = preload("res://scripts/first_voyage/woodland_aftermath.gd")
 var _after: After
@@ -280,7 +294,7 @@ func _visit_stone(stone: Node3D) -> void:
 	_walker.stop()
 	days.clock.pause(wood)
 	notes.hide()
-	_memory = OldStone.new()
+	_memory = GladeStone.new()
 	world.add_child(_memory)
 	_memory.finished.connect(_leave_stone)
 	_memory.begin(world.walk, clem, stone)

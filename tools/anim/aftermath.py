@@ -79,6 +79,15 @@ def gesture(o, body, spec, t, clem, other, solve):
             pose.turn(b, o.turned(lower.cross(upper).normalized(), amount))
     for side in ("Left","Right"):
         ease_bend(side, ("LowerLeg","Foot","Toes"), 105)
+        # During the weight transfer lift the heel, keeping the toe planted.
+        toes = pose.at[side+"Toes"][0]
+        if toes.y < .028 and clem and t < 4:
+            foot = side+"Foot"
+            rot = pose.at[foot][1].copy()
+            target = pose.at[foot][0] + o.Vector((0,.028-toes.y,0))
+            pose.limb(side+"UpperLeg",side+"LowerLeg",foot,target,
+                      o.Vector((.16 if side=="Left" else -.16,0,1)))
+            pose.set_turn(foot,rot)
     def k(*points):
         return o.curve(points,t)
     def reach(side,amount,point,fingers,palm,grip,pole):
@@ -89,15 +98,15 @@ def gesture(o, body, spec, t, clem, other, solve):
                               o.Vector(point),o.Vector(pole),amount)
         goal = o.hand_turn(body,side,o.Vector(fingers),o.Vector(palm))
         pose.set_turn(hand,pose.at[hand][1].slerp(goal,amount))
-        ease_bend(side, ("LowerArm","Hand","MiddleProximal"), 73)
-        o.close(body,pose,side,grip,amount,point=.24 if side=="Left" else .08)
+        ease_bend(side, ("LowerArm","Hand","MiddleProximal"), 49 if t < 6.4 and side == 'Right' else 73)
+        o.close(body,pose,side,grip,amount,point=.13 if side=="Left" else .08)
     if t < 6.4:
         u = k((0,0),(1.12,.08),(2.5,1))
         y = k((0,.47),(1.8,.456),(2.61,.51),(3.23,.557),(3.79,.884),(4.3,1.013),(4.93,.977),(6,.91))
         z = k((0,.34),(2.66,.365),(3.23,.311 if clem else .363),(3.72,.326 if clem else .382),(4.47,.367),(6,.31))
         w = k((0,0 if clem else .57),(.86,0 if clem else 1),(2.42,1),(5.22,1),(6.27,0))
-        reach("Right",w,(-.14+.11*u,y,z),(0,k((0,.32),(3.2,-.05),(4.26,.59)),1),(1,.18,0),
-              k((0,.04),(2.23,.05),(2.68,.51),(5.07,.46),(5.51,.08)),(-1,-1,-.5))
+        reach("Right",w,(-.14+.11*u,y,z),(0,k((0,.32),(3.2,.4),(4.26,.59)),1),(1,.18,0),
+              k((0,.04),(2.41,.05),(2.61,.84),(5.07,.79),(5.51,.08)),(-.63,-1.35,-.42))
         if clem:
             shoulder = pose.at['RightUpperArm'][0]
             reach("Left",k((0,1),(1.62,1),(2.92,0)),shoulder+o.Vector((.058,-.036,.103)),
@@ -107,9 +116,9 @@ def gesture(o, body, spec, t, clem, other, solve):
               (-.082,k((6,.67),(7.39,.748),(8.61,1.107),(9.67,1.078),(11,1.04),(12,.81)),.345),
               (.29,.08,1),(0,1,0),.095,(-1,-1,-.38))
         for side,sign in (("Left",1),("Right",-1)):
-            reach(side,k((12.1+.23*sign,0),(13.5+.16*sign,1),(15.14,1),(16.31+.08*sign,0)),
+            reach(side,k((12.1+.23*sign,0),(13.14+.12*sign,1),(15.14,1),(16.31+.08*sign,0)),
                   (.146*sign,k((12,.87),(13.45,.945),(14.41,.95),(15.25,.924),(16,.83)),.366),
-                  (-sign*.7,.68,.4),(-sign,0,-.39),.34,(sign,-1,-.55))
+                  (-sign*.7,.68,.4),(-sign,0,-.39),k((12,.08),(13,.12),(13.37,.84),(15.06,.83),(15.49,.12)),(sign,-1,-.55))
     return pose,err
 
 

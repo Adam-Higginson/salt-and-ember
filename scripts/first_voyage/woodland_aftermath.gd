@@ -25,6 +25,7 @@ var _b := Faces.Twin.new()
 var _camera := Camera3D.new()
 var _lens := CameraAttributesPractical.new()
 var _bank := Node3D.new()
+var _shade: Array[MeshInstance3D] = []
 var _rim := OmniLight3D.new()
 var _sun := OmniLight3D.new()
 var _bark := ThirdPartyModel.new()
@@ -65,6 +66,7 @@ func stage(player: Player3D, twin: Crewmate, words: Conversation, ground: Terrai
 	add_child(_rim)
 	add_child(_bank)
 	if not leaving:
+		_contacts()
 		_plant(Planting.OAK_WOOD, Vector3(1.88,-.45,-.88), 7.2)
 		_plant(Planting.FOXGLOVE, Vector3(-1.04,-.06,-.52), .92)
 		_plant(Planting.FOXGLOVE, Vector3(.28,-.04,-1.03), .55)
@@ -100,6 +102,46 @@ func stage(player: Player3D, twin: Crewmate, words: Conversation, ground: Terrai
 		_choice = true
 		words.choice_made.connect(_choose)
 		words.begin(&"twin", null, null, &"wood_memory")
+
+
+# The island sun loses the smallest contacts under the grass in this low shot.
+func _contacts() -> void:
+	var fade := GradientTexture2D.new()
+	fade.fill = GradientTexture2D.FILL_RADIAL
+	fade.fill_from = Vector2(.5, .5)
+	fade.fill_to = Vector2(1, .5)
+	fade.gradient = Gradient.new()
+	fade.gradient.colors = PackedColorArray([Color(.083,.036,.018,.79), Color(.083,.036,.018,0)])
+	var paint := StandardMaterial3D.new()
+	paint.albedo_texture = fade
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var patch := PlaneMesh.new()
+	patch.material = paint
+	patch.size = Vector2(.43,.32)
+	for i: int in 5:
+		var spot := MeshInstance3D.new()
+		spot.mesh = patch
+		spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_bank.add_child(spot)
+		_shade.append(spot)
+
+
+func _feet(t: float) -> void:
+	for i: int in _shade.size():
+		var body := _hero if i < 2 else _clem
+		var foot := "LeftFoot" if i % 2 == 0 else "RightFoot"
+		var spot := _shade[i]
+		var at := _joint(foot, body) - body.basis.z * .037
+		if i == 4:
+			at = body.position + Vector3.RIGHT * .1
+			spot.scale = Vector3.ONE * 1.54
+			spot.transparency = smoothstep(2.8,3.38,t)
+		else:
+			spot.transparency = smoothstep(.16,.33,at.y)
+		var here := to_global(at)
+		at.y = GroundSnap.height_or_sea(_ground, here.x, here.z) - global_position.y + .019
+		spot.position = at
 
 
 func _plant(path: String, at: Vector3, height: float) -> void:
@@ -155,6 +197,8 @@ func _shot(eye: Vector3, aim: Vector3, fov: float, deep: float = .24) -> void:
 	_lens.dof_blur_far_distance = eye.distance_to(aim) + deep
 	_lens.dof_blur_far_transition = 1.6
 	_lens.dof_blur_amount = .106
+	_sun.light_energy = 1.3 if time < 3.38 else 2.15
+	_rim.light_energy = 2.4 if time < 3.38 else 4.6
 	_rim.position = aim + Vector3(.58,.85,-.83)
 	_sun.position = aim + Vector3(-.58, .77, .74)
 
@@ -186,8 +230,8 @@ func frame() -> void:
 		_roots(t)
 
 
-func _joint(bone: String) -> Vector3:
-	var rig := _clem.skeleton
+func _joint(bone: String, body: CharacterModel = null) -> Vector3:
+	var rig := (_clem if body == null else body).skeleton
 	if not rig:
 		return Vector3.UP
 	var id := rig.find_bone(bone)
@@ -202,6 +246,7 @@ func _roots(t: float) -> void:
 	_hero.rotation.y = -PI / 2
 	_clem.position = Vector3(.536, -.016, .019)
 	_clem.rotation.y = PI / 2
+	_feet(t)
 	if t < 3.38:
 		var lift := smoothstep(2.76, 4.1, t)
 		_shot(Vector3(-.2,.42,2.14-.08*smoothstep(0,3.5,t)), Vector3(.03,.548+.38*lift,0), 36)
@@ -228,10 +273,10 @@ func _hoop(t: float) -> void:
 	_clem.rotation.y = PI+.26
 	_hero.position = Vector3(.54,0,.14)
 	_hero.rotation.y = 1.87
-	_net.rotation = Vector3(1.24,.66,-.08)
+	_net.rotation = Vector3(1.24,.31,-.04)
 	_net.scale = Vector3.ONE * .72
 	var grip := (_joint("RightMiddleProximal") + _joint("LeftMiddleProximal"))*.5
-	var lifted := smoothstep(12.93,13.66,t) - smoothstep(15.1,15.75,t)
+	var lifted := smoothstep(13.32,13.76,t) - smoothstep(15.1,15.75,t)
 	var rest := Vector3(-.07,.914,.538)
 	_net.position = rest.lerp(grip,lifted) - _net.basis * Vector3(0,0,-1.465)
 	_shot(Vector3(.19,1.37,2.36),Vector3(.08,.847,.27),32-.67*(t-12))
