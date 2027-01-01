@@ -10,7 +10,6 @@ var _wood_film: WoodFilm
 var _memory: OldStone
 var _awakened := false
 var _remembered := false
-var _retreat := false
 var _wood_control := 0
 var _line_work := WORK.new()
 var _busy := false
@@ -187,13 +186,7 @@ func _wood_frame(delta: float) -> bool:
 			_face_guard(true)
 		return true
 	if wood.active():
-		if _retreat and (_wood_film == null or _wood_film.rise(delta)):
-			_retreat = false
-			_walker.follow_ground = true
-			_walker.speed = 1.65
-			_walker.walk_to_point(Vector3(-29.4, wood.centre.y, 89.95))
-		if not _retreat and not _walker.is_walking:
-			clem.face_towards(wood.enemy.global_position)
+		clem.face_towards(wood.enemy.global_position)
 	return false
 
 
@@ -201,13 +194,11 @@ func _face_guard(thrown: bool) -> void:
 	_wood_film.hand_over(thrown)
 	_wood_cut(false)
 	_awakened = true
-	_retreat = true
 	wood.begin_duel()
 
 
 func _leave_duel() -> void:
 	_walker.stop()
-	_retreat = false
 	if _wood_film != null:
 		_wood_film.clear()
 		_wood_film.queue_free()

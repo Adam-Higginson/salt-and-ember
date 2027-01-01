@@ -14,7 +14,7 @@ var _grips: Node3D
 var _litter: Litter
 var _elapsed := 0.0
 var _net: Vector3
-var _get_up := 0.0
+var _at_edge := false
 var _hero_face := Faces.Twin.new()
 var _twin_face := Faces.Twin.new()
 var _clock := 0.0
@@ -197,6 +197,10 @@ func opening(delta: float) -> bool:
 
 
 func _fall(seconds: float) -> void:
+	# Cut to the player's reaction before moving Clem clear of the duel.
+	if time >= 9.68:
+		_watch_from_edge()
+		return
 	var point := MOTION.position_track_interpolate(5, seconds)
 	_twin.global_position = _floor(point.x, point.z)
 	_clem.position.y = _standing_height + point.y
@@ -211,29 +215,25 @@ func hand_over(thrown: bool = true) -> void:
 	super(thrown)
 	_hero_face.release()
 	_twin_face.release()
-	if not thrown:
-		_get_up = 2.0
-		if not resuming_duel:
-			_twin.global_position = _floor(-1.45, -4.47)
-			_twin.face_towards(_centre)
-			_twin.reset_physics_interpolation()
+	_watch_from_edge()
 	if not resuming_duel:
 		_player.camera_rig.reframe()
 	_player.camera_rig.camera.make_current()
 
 
-func rise(delta: float) -> bool:
-	if _get_up >= 2.0:
-		return true
-	_get_up += delta
-	_clem.position.y = _standing_height
-	_clem.shown_at = minf(_clem.clip_length(&"LayToIdle"), .44 + _get_up)
-	if _get_up < minf(1.99, _clem.clip_length(&"LayToIdle") - .44):
-		return false
+func _watch_from_edge() -> void:
+	# Re-entering a live duel has no cut to cover a change of position.
+	if resuming_duel or _at_edge:
+		return
+	_at_edge = true
+	var mark := Vector3(-29.4, _centre.y, 89.95)
+	mark.y = GroundSnap.height_or_sea(_terrain, mark.x, mark.z)
+	_twin.global_position = mark
+	_twin.face_towards(_centre)
+	_twin.snap_turn()
 	_clem.position.y = _standing_height
 	_clem.shown_clip = &""
-	_get_up = 2.0
-	return true
+	_twin.reset_physics_interpolation()
 
 
 func clear() -> void:

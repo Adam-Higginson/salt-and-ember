@@ -2,11 +2,11 @@ extends Node3D
 ## The bed of leaves at the Stumpback's feet. All movement is sampled
 ## from film time so skipping and watching leave exactly the same ground.
 const Banks = preload("res://scripts/first_voyage/bay_planting.gd")
-const CAPS := "res://assets/third_party/quaternius_stylized_nature/glTF/Mushroom_Common.gltf"
+const CAPS := "res://assets/third_party/tripo/honey_caps/honey_caps.glb"
 const COPPER: Mesh = preload("res://assets/placeholder/shrine_wood/copper_leaf.res")
 
 var sprout: Vector3
-var _caps: Node3D
+var _caps: ThirdPartyModel
 var _clods: Array[Node3D] = []
 var _rests := PackedVector3Array()
 var _landings := PackedVector3Array()
@@ -17,7 +17,11 @@ func setup(ground: Terrain3D, centre: Vector3, turn: float) -> void:
 	_ground = ground
 	global_transform = Transform3D(Basis(Vector3.UP, turn), _floor_at(centre))
 	sprout = _floor_at(to_global(Vector3(.19, 0, -.47)))
-	_caps = _prop(CAPS, to_local(sprout), Vector3(.22, .16, .24), -.4, Color(.88, .76, .62))
+	_caps = ThirdPartyModel.new()
+	_caps.path = CAPS
+	_caps.fit_size = Vector3(.23, .17, .22)
+	_caps.rotation.y = 1.15
+	add_child(_caps)
 	for i: int in 8:
 		var phase := .85 + i * .72
 		var foot := _bed(Vector3(.47 * sin(phase), 0, -.41 * cos(phase)))
@@ -83,7 +87,7 @@ func _prop(path: String, at: Vector3, extent: Vector3, yaw: float, tint: Color) 
 
 func awaken(seconds: float) -> void:
 	var lift := smoothstep(7.1, 8.6, seconds) - smoothstep(13.12, 13.77, seconds)
-	_caps.position = to_local(sprout) + Vector3.UP * (.014 + lift * .065 - .021 * smoothstep(13.12, 13.77, seconds))
+	_caps.position = to_local(sprout) + Vector3.UP * (-.006 + lift * .045 - .021 * smoothstep(13.12, 13.77, seconds))
 	_caps.rotation.z = -.07 - .21 * lift
 	for i: int in _clods.size():
 		var side := -1.0 if i % 2 == 0 else 1.0
