@@ -454,7 +454,7 @@ def Salute(b):
         a.head(.05).head(.34, nod=-8).head(1.9, nod=-6).head(1.45, yaw=0).head(1.62, yaw=-9).head(1.8, yaw=0).head(end, nod=0)
         at = ((.66, .42, .60), (.66, .05, -.75))
         peak = (.024, (0, -.014, .022))
-        a.hand(R, .05, a.start(R)).hand(R, .19, rising(a)).hand(R, .33, brow(a, .33, "straight", *at, .024, (.010, -.010, .040))).hand(R, .45, brow(a, .45, "straight", *at, *peak)).hand(R, 1.95, brow(a, 1.95, "straight", *at, *peak)).hand(R, 2.14, rising(a)).hand(R, 2.40, a.start(R))
+        a.hand(R, .03, a.start(R)).hand(R, .23, rising(a)).hand(R, .37, brow(a, .37, "straight", *at, .024, (.010, -.010, .040))).hand(R, .50, brow(a, .50, "straight", *at, *peak)).hand(R, 1.95, brow(a, 1.95, "straight", *at, *peak)).hand(R, 2.14, rising(a)).hand(R, 2.40, a.start(R))
         a.hand(L, .05, a.start(L)).hand(L, .30, a.wrist(L, (b.stands["LeftHand"].x - .01, -b.stands["LeftHand"].y - .005, b.stands["LeftHand"].z - .018), (-.02, .02, -1), (-1, 0, 0), (.6, -1, .1), grip(b, L, "straight"))).hand(L, 1.9, a.wrist(L, (b.stands["LeftHand"].x - .01, -b.stands["LeftHand"].y - .005, b.stands["LeftHand"].z - .018), (-.02, .02, -1), (-1, 0, 0), (.6, -1, .1), grip(b, L, "straight"))).hand(L, 2.35, a.start(L))
     return a
 
@@ -509,7 +509,7 @@ def Report(b):
     a.hand(L, 3.30, over(a, L, book))
     away = over(a, L, book, -.050, -.035)
     a.hand(L, pick(3.62, 3.52, 3.46), away.but(fingers=grip(b, L, "flat").fingers())).hand(L, end - pick(.25, .25, .35), a.start(L))
-    a.holds(BOOK, L, book, since=out_ + .06, until=GIVEN)
+    a.holds(BOOK, L, book, since=out_ + .06, until=GIVEN + .04)
     a.hand(R, 0, a.start(R))
     if is_("bram"):
         # A loose hand at the sea, as it was all night, and a shrug for the rest.

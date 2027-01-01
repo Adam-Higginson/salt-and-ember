@@ -68,7 +68,7 @@ held = Dictionary[StringName, Vector2]({
 &"Carry_Crate_Down": Vector2(1.125, 1000000),
 &"Carry_Crate_Up": Vector2(-1, 1.32)
 })
-lies_at = Transform3D(-1.000021, -0.00022603199, -0.00034546663, -0.0002452545, 0.99999964, 0.0011521728, 0.00041725315, 0.0011612545, -1.000023, 0.00050088763, 0.18677233, -0.4502024)
+lies_at = Transform3D(-1.000021, -0.00022603199, -0.00034546663, -0.0002452545, 0.99999964, 0.0011521728, 0.00041725315, 0.0011612545, -1.000023, 0.00050088763, 0.1867915, -0.4502024)
 lies = Dictionary[StringName, Vector2]({
 &"Carry_Crate_Down": Vector2(-1, 1.125),
 &"Carry_Crate_Up": Vector2(1.32, 1000000)
@@ -84,7 +84,7 @@ held = Dictionary[StringName, Vector2]({
 &"Sitting_Eat_Down": Vector2(2.275, 1000000),
 &"Sitting_Eat_Up": Vector2(-1, 0.225)
 })
-lies_at = Transform3D(-0.74698746, 0.38968197, -0.53862494, -0.0074103177, 0.80523366, 0.5929028, 0.66481173, 0.4468236, -0.59867805, 0.090321146, 0.8791482, -0.21536687)
+lies_at = Transform3D(-0.74698746, 0.38968197, -0.53862494, -0.0074103177, 0.80523366, 0.5929028, 0.66481173, 0.4468236, -0.59867805, 0.090321146, 0.8791673, -0.21536687)
 lies = Dictionary[StringName, Vector2]({
 &"Sitting_Eat_Down": Vector2(-1, 2.275),
 &"Sitting_Eat_Up": Vector2(0.225, 1000000)
@@ -100,7 +100,7 @@ held = Dictionary[StringName, Vector2]({
 &"Sitting_Drink_Down": Vector2(2.15, 1000000),
 &"Sitting_Drink_Up": Vector2(-1, 0.225)
 })
-lies_at = Transform3D(-0.7512928, -0.567228, 0.3372311, -0.5289223, 0.82320046, 0.20644876, -0.3946506, -0.023317289, -0.91854954, 0.13510227, 0.77532154, -0.1626894)
+lies_at = Transform3D(-0.7512928, -0.567228, 0.3372311, -0.5289223, 0.82320046, 0.20644876, -0.3946506, -0.023317289, -0.91854954, 0.13510227, 0.7753407, -0.1626894)
 lies = Dictionary[StringName, Vector2]({
 &"Sitting_Drink_Down": Vector2(-1, 2.15),
 &"Sitting_Drink_Up": Vector2(0.225, 1000000)
@@ -116,7 +116,7 @@ held = Dictionary[StringName, Vector2]({
 &"Write_Down": Vector2(2.386, 1000000),
 &"Write_Up": Vector2(-1, 0.22)
 })
-lies_at = Transform3D(-0.9816113, 0.1810225, 0.061372545, 0.19111845, 0.9298325, 0.3143096, -0.00017821044, 0.3202328, -0.9472956, 0.19973207, 0.8586635, -0.41661736)
+lies_at = Transform3D(-0.9816113, 0.1810225, 0.061372545, 0.19111845, 0.9298325, 0.3143096, -0.00017821044, 0.3202328, -0.9472956, 0.19973207, 0.85868263, -0.41661736)
 lies = Dictionary[StringName, Vector2]({
 &"Write_Down": Vector2(-1, 2.386),
 &"Write_Up": Vector2(0.22, 1000000)
@@ -132,7 +132,7 @@ held = Dictionary[StringName, Vector2]({
 &"Mend_Net_Seated_Down": Vector2(2.275, 1000000),
 &"Mend_Net_Seated_Up": Vector2(-1, 0.48)
 })
-lies_at = Transform3D(0.049822994, -0.09401317, 0.9943394, 0.23174915, 0.9694653, 0.080015756, -0.97144735, 0.2264856, 0.07010682, 0.04256557, 0.6856847, 0.0005334243)
+lies_at = Transform3D(0.049822994, -0.09401317, 0.9943394, 0.23174915, 0.9694653, 0.080015756, -0.97144735, 0.2264856, 0.07010682, 0.04256557, 0.68570375, 0.0005334243)
 lies = Dictionary[StringName, Vector2]({
 &"Mend_Net_Seated_Down": Vector2(-1, 2.275),
 &"Mend_Net_Seated_Up": Vector2(0.48, 1000000)
@@ -144,7 +144,7 @@ model = "res://assets/placeholder/watch_props/log_book.glb"
 bone = &"LeftHand"
 held_at = Transform3D(0.9909, 0.1315, -0.0291, -0.132, 0.9911, -0.0158, 0.0268, 0.0195, 0.9994, 0.0646, 0.1918, 0.0483)
 held = Dictionary[StringName, Vector2]({
-&"Report": Vector2(0.68, 3.12)
+&"Report": Vector2(0.68, 3.16)
 })
 
 [sub_resource type="Resource" id="Resource_ocyta"]

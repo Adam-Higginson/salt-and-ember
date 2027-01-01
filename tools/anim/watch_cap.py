@@ -186,7 +186,8 @@ def _hanging(b, name):
 
     def side_of(x, y, p):
         return tree.find(hand_on_cap @ Vector((x, y, -p)))[2]
-    h.loosely(Index=(4, 12, 10), Middle=(6, 15, 12), Ring=(10, 18, 12), Little=(14, 22, 12))
+    # The first two lie along the side, and the last two hook in under the rim, which carries it.
+    h.loosely(Index=(6, 15, 12), Middle=(8, 18, 14), Ring=(26, 34, 20), Little=(44, 46, 26))
     h.thumb((.058, h.long * .95, h.thick - .004), side_of)
     offer = rig.Hold(offered(yaw, tip, place), P(-.9, -.7, -.4), arm.fingers)
     cap = offer.at @ g.holds
