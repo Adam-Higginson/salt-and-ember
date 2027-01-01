@@ -14,9 +14,9 @@ twin: My boat! Where was it?
 @pay boat
 # An older voyage, where Clem offered two coins and you'd spent some on string.
 ? home_string_told
-twin: Here. Two coins, like I said. Not for string.
+twin: Here. Two Tideglass, like I said. Not for string.
 ? else
-twin: Here, two coins. I'd have given three if you'd asked.
+twin: Here, two Tideglass. I'd have given three if you'd asked.
 -> END
 
 ~ early

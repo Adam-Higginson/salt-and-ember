@@ -41,7 +41,7 @@ position = Vector3(-9.6, 28, 44)
 found_flag = &"home_coins_2"
 
 [node name="BelowTheBell" parent="Coins" instance=ExtResource("3_coins")]
-position = Vector3(6.0, 27.5, 46.6)
+position = Vector3(6.6, 27.5, 46.6)
 found_flag = &"home_coins_3"
 
 [node name="OnTheSummit" parent="Coins" instance=ExtResource("3_coins")]

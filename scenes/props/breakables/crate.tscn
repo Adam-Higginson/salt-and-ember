@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/breakable.gd" id="1_b"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="2_b"]
+
+[sub_resource type="BoxMesh" id="m"]
+size = Vector3(0.6, 0.6, 0.6)
+
+[sub_resource type="BoxShape3D" id="s"]
+size = Vector3(0.6, 0.6, 0.6)
+
+[node name="BreakableCrate" type="StaticBody3D"]
+script = ExtResource("1_b")
+stuff = 1
+model_path = "res://assets/third_party/meshy/crate/broken/crate_pieces.glb"
+radius = 0.31
+
+[node name="StandIn" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+material_override = ExtResource("2_b")
+mesh = SubResource("m")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("s")

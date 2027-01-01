@@ -47,6 +47,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BLENDER = os.environ.get("BLENDER", "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quiet"))
 import godot as quiet  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "turn"))
+import turn  # noqa: E402
 
 GODOT = os.environ.get("GODOT", "C:/Godot/godot_console.exe")
 RECIPES = "data/characters/recipes"
@@ -99,6 +101,8 @@ def at(path):
 
 
 def run(command, quiet=True):
+    if "--import" in command:
+        command = turn.words(command)
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, errors="replace")
     return done.returncode, (done.stdout or "") + (done.stderr or "")
 

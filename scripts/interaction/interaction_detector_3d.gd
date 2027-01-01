@@ -122,9 +122,12 @@ func try_use() -> bool:
 	if not is_instance_valid(focused):
 		return false
 	# A tool in hand goes to what's in front, even if it does nothing there:
-	# the knife never swings at the galley's furniture.
+	# the knife never swings at the galley's furniture. Something lying loose isn't in
+	# its way, though: the press would be lost, right when there's more to break.
 	var tool: HandTool = _player.toolbar.selected_tool()
 	if tool != null:
+		if not focused.stops_tools and focused.tool_prompt(_player, tool).is_empty():
+			return false
 		focused.use_tool(_player, tool)
 		return true
 	if _player.toolbar.top() != null and not focused.use_prompt(_player).is_empty():

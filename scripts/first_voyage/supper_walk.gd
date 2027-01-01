@@ -765,7 +765,7 @@ func _action() -> String:
 		if reef.can_open(world.swimmer):
 			return "Open the sunken chest"
 		if player.controls_enabled and pool.near_coin() and not grapple.is_busy():
-			return "Pick up the brass"
+			return "Pick up the Tideglass"
 		if player.controls_enabled and pool.on_bank() and not grapple.is_busy():
 			return "Swing across"
 	if _free_roam() and (_aboard() or world.swimmer.is_swimming() or grapple.is_busy()):

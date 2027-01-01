@@ -44,20 +44,27 @@ func test_every_bush_and_coin_can_be_walked_to_and_taken() -> void:
 	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
 			as InteractionDetector3D
 	for thing: Node3D in _bushes() + _coins():
+		var purse: int = Game.pockets.coins
 		var start: Vector3 = _nearest_path(thing.global_position)
 		place_player_3d(_runner, start + Vector3.UP * 1.2)
 		await physics_ticks(_runner, 35)
 		var reached: bool = await walk_to_3d(_runner, player, thing.global_position, 360, 1.15)
 		assert_bool(reached).override_failure_message("%s: stopped at %s, it is at %s, from %s" % [
 				thing.name, player.global_position, thing.global_position, start]).is_true()
+		if thing is LooseCoins:
+			# Walking into each piece is enough (#1208).
+			for node: Node in thing.find_children("*", "Node3D", false, false):
+				await walk_to_3d(_runner, player, (node as Node3D).global_position, 120, 0.2)
+			assert_int(Game.pockets.coins).override_failure_message(
+					"%s was not all picked up" % thing.name).is_equal(
+					purse + (thing as LooseCoins).coins)
+			assert_bool((thing as LooseCoins).is_found()).is_true()
+			continue
 		player.face_towards(thing.global_position)
 		await physics_ticks(_runner, 6)
-		var before: int = Game.pockets.coins
 		assert_str(detector.interact_prompt()).override_failure_message(
 				"%s says '%s'" % [thing.name, detector.interact_prompt()]).starts_with("Pick")
 		assert_bool(detector.try_interact()).is_true()
-		if thing is LooseCoins:
-			assert_int(Game.pockets.coins).is_equal(before + (thing as LooseCoins).coins)
 	assert_int(_carried()).is_equal(_bushes().size())
 
 
@@ -68,6 +75,19 @@ func test_coins_pay_once_however_often_the_voyage_is_loaded() -> void:
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	assert_bool(find.visible).is_false()
 	assert_bool(find.pick_up(_world.walk.player)).is_false()
+	assert_int(Game.pockets.coins).is_equal(find.coins)
+
+
+# Saving between two pieces of the same find keeps the one you have and leaves the other.
+func test_half_a_find_is_kept_and_the_rest_still_pays() -> void:
+	var find: LooseCoins = _coins()[0] as LooseCoins
+	Game.dialogue.set_flag(StringName("%s_1" % find.found_flag))
+	Game.pockets.earn(1)
+	var flags: Dictionary = Game.dialogue.to_dict()
+	Game.dialogue.restore(flags)
+	assert_bool(find.visible).is_true()
+	assert_bool(find.is_found()).is_false()
+	assert_bool(find.pick_up(_world.walk.player)).is_true()
 	assert_int(Game.pockets.coins).is_equal(find.coins)
 
 

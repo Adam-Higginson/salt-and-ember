@@ -192,6 +192,11 @@ func _on_slipped() -> void:
 
 
 func _on_hurt(_halves: int) -> void:
+	if _duellist.hurt_by_water:
+		_camera_rig.shake(hurt_shake * 0.4, Vector3.ZERO)
+		_muffle = 1.0
+		_apply_muffle()
+		return
 	_hit_stop.freeze(HitStop.HURT_TICKS)
 	var away: Vector3 = _duellist.hurt_direction
 	_camera_rig.shake(hurt_shake, away)
@@ -264,15 +269,15 @@ func _light_rim() -> void:
 	_rim.set_shader_parameter(&"strength", 0.9)
 	for node: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
-		if part.material_overlay == null and part.is_visible_in_tree():
-			part.material_overlay = _rim
+		if Soaking.laid_over(part) == null and part.is_visible_in_tree():
+			Soaking.lay_over(part, _rim)
 			_lit.append(part)
 
 
 func _clear_rim() -> void:
 	for part: MeshInstance3D in _lit:
-		if is_instance_valid(part) and part.material_overlay == _rim:
-			part.material_overlay = null
+		if is_instance_valid(part):
+			Soaking.take_off(part, _rim)
 	_lit.clear()
 
 

@@ -59,6 +59,7 @@ var _flap_phase: float = 0.0
 var _restless_in: float = 100.0
 var _away: Vector3 = Vector3.ZERO
 var _art: PaintedGull
+var _treads: Treads
 var _wing_left: Node3D = null
 var _wing_right: Node3D = null
 
@@ -71,6 +72,7 @@ func _init() -> void:
 		_art.free()
 		_art = null
 		_build()
+	_treads = Traces.give(self, GroundPrints.Shape.WEB, 0.14, 0.35)
 
 
 ## Sets it up as a gull that sits on [param on]. If the boat is already within
@@ -216,6 +218,8 @@ func _step_landing(delta: float, boat: Vector3) -> void:
 		state = State.PERCHED
 		_state_time = 0.0
 		_restless_in = _rng.randf_range(70.0, 160.0)
+		if is_inside_tree():
+			_treads.stand(-global_basis.z)
 		settled.emit()
 		return
 	var speed: float = clampf(distance * 0.8, 1.2, FLY_SPEED)

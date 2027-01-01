@@ -38,10 +38,11 @@ class RunOptionsTest(unittest.TestCase):
         with open(self.options, encoding="utf-8") as kept:
             return kept.read()
 
-    def test_a_hidden_editors_games_have_vsync_off_and_the_rest_is_kept(self):
+    def test_a_hidden_editors_games_are_silent_with_vsync_off_and_the_rest_is_kept(self):
         run_options._write(self.options, BEFORE)
         run_options.hide(self.project)
         self.assertIn("--disable-vsync", self.kept())
+        self.assertIn("--audio-driver Dummy", self.kept())
         self.assertNotIn("--mine", self.kept())
         self.assertIn("embed_on_play=false", self.kept())
         self.assertIn("boot.tscn", self.kept())

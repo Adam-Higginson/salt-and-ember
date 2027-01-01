@@ -286,4 +286,4 @@ func _lay_frost() -> void:
 	if _body == null:
 		return
 	for node: Node in _body.find_children("*", "MeshInstance3D", true, false):
-		(node as MeshInstance3D).material_overlay = _rime if frost > 0.0 else null
+		Soaking.lay_over(node as MeshInstance3D, _rime if frost > 0.0 else null)

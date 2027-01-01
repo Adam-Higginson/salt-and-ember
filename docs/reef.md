@@ -47,15 +47,16 @@ The annotated map is drawn from the real heights by `tools/reef/draw_map.py`.
 
 | | Speed | A full ring |
 |---|---|---|
-| Float, or climb out | | comes back in 5 seconds |
-| Paddle | 1.6 m/s | comes back in about 14 |
+| Float, or climb out | | comes back in 3 seconds |
+| Paddle | 1.6 m/s | comes back in about 9 |
 | Crawl | 2.6 | lasts 15 |
 | Swim under, or hang still there | 2.0 | lasts 40 |
 | Kick hard | 3.2 | lasts 16 |
 
-Spend it all on top and you can only paddle, and not dive, until it is full. Spend it all below and the edges have closed in,
-the heart is heard, and the sea brings you up. Neither costs a heart. **Breath** has three settings to compare: *endless*;
-*generous* (the default, as above); and *warns* (the same signs, but nothing happens if you stay down). Leaping out of the
+Spend it all and you drown (#1207). Below, the edges have closed in, the heart is heard, you can't kick, and every couple of seconds
+costs half a heart until you come up, when one gasp gives a quarter of the ring back. On top, swimming on costs the same, riding
+lower in the water, until you stop and float for a moment. **Breath** has three settings to compare: *endless*; *generous* (the sea
+brings you up and no heart is lost); and *drowns* (the default, as above). How soon and how often are **Drown After** and **Drown Every** on **Feel**. Leaping out of the
 water is no quicker than swimming.
 
 **How far you may go (#1186).** Early on the sea lifts you from 12 m down and lets nobody past 18 m, which shuts the Dark Cut,

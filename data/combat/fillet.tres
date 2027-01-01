@@ -10,6 +10,7 @@ hit_at = 0.15
 reach = 2.6
 arc_degrees = 360.0
 damage = 20
+wasted_breath = 0.25
 hitstop_ticks = 8
 push = 12.0
 flips_lunging = true

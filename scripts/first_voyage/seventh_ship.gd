@@ -14,10 +14,17 @@ const VoyageRun = preload("res://scripts/first_voyage/island.gd")
 const Departure = preload("res://scripts/first_voyage/summit_departure.gd")
 const BOX: PackedScene = preload("res://ui/dialogue_box.tscn")
 const OPEN: String = "res://assets/third_party/elevenlabs/quay/spyglass_open.ogg"
+## How much of the loading bar is filled once the files are read, and once the island is
+## in the tree. What the voyage adds to it is the rest.
+const READ: float = OpeningFlow.LOADED
+const ISLAND_IN: float = 0.8
 const CLICK: AudioStream = preload("res://assets/audio/combat/beltHandle1.ogg")
 
 var at_nest: bool = false
+## The credit and the legend. They play once the island is ready, so nothing holds them up.
 var cards: Overture = Overture.new()
+## Art read before this opened, kept until the island has it (see [OpeningFlow]).
+var read_ahead: SceneArt = null
 var glass: Camera3D
 var looking: bool = false
 var resume_walk: bool = false
@@ -41,6 +48,10 @@ var _target: Vector2
 var _zoom: float = 1.0
 var _magnification: float = 1.0
 var _previous_mouse: Input.MouseMode
+var _watch: BuildWatch = null
+var _art: SceneArt = null
+# The island's own modes, while it rests under the film.
+var _resting: Dictionary[Node, Node.ProcessMode] = {}
 
 
 func _ready() -> void:
@@ -57,7 +68,9 @@ func _ready() -> void:
 	add_child(cards)
 	if not resume_walk:
 		BeaconMatch.extend_last_card(cards)
-		cards.begin()
+	# The flow's own bar had got this far.
+	var from: float = READ if read_ahead != null else 0.0
+	painting.progress = from
 	var error: Error = ResourceLoader.load_threaded_request(HOME)
 	if error != OK:
 		push_error("Could not request the island")
@@ -66,29 +79,40 @@ func _ready() -> void:
 	while ResourceLoader.load_threaded_get_status(HOME, progress) == \
 			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		var share: float = progress[0] if not progress.is_empty() else 0.0
-		painting.progress = share * 0.5
+		painting.progress = maxf(from, share * READ * 0.5)
 		await get_tree().process_frame
 	var scene: PackedScene = ResourceLoader.load_threaded_get(HOME) as PackedScene
 	if scene == null:
 		push_error("Could not load the island")
 		return
+	await _read_art(scene, painting)
+	# With every file read already, nothing has waited yet. The loading screen must be drawn
+	# once before the build: in the frames drawn from inside that, nothing new is.
+	for _drawn: int in 2:
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	var world: ReefWaters = scene.instantiate() as ReefWaters
 	_prepare(world)
-	var watch: BuildWatch = BuildWatch.new(get_tree().root, func(share: float, delta: float) -> void:
-		painting.progress = 0.5 + 0.5 * share
-		if not resume_walk:
-			cards.advance(delta))
-	watch.watch(world)
+	_watch = BuildWatch.new(get_tree().root, func(share: float, delta: float) -> void:
+		if share < 1.0:
+			painting.progress = lerpf(READ, ISLAND_IN, share)
+		else:
+			# Nobody knows how much the voyage has yet to make, so it only nears the end.
+			painting.progress = lerpf(painting.progress, 1.0, 1.0 - exp(-delta * 0.2)))
+	_watch.watch(world)
+	_watch.watch_what_it_makes()
 	add_child(world)
-	watch.built()
 	add_child(voyage)
 	await voyage.island_ready
+	_art = null
+	read_ahead = null
 	if resume_walk:
 		cards.queue_free()
 		departure.talk.free()
 		departure.free()
 		voyage.begin_walk()
-		watch.settle()
+		_watch.settle()
 		loading.queue_free()
 		return
 	_frame()
@@ -99,11 +123,19 @@ func _ready() -> void:
 	var eye: Vector3 = voyage.hut.lookout_eye() if at_nest else BeaconMatch.EYE
 	match_cut.set_up(cards, glass, world, eye)
 	match_cut.brass_heard.connect(_brass)
-	watch.settle()
+	match_cut.island_needed.connect(_wake_the_island)
+	_watch.settle()
+	# The island's first frames take seconds, so they go under the loading screen too.
+	await FrameSettle.wait(get_tree())
+	if not is_inside_tree():
+		return
 	cards.go_on()
 	if not cards.is_over:
+		_rest_the_island(world)
 		loading.hide()
+		cards.begin()
 		await cards.finished
+		_wake_the_island()
 	var matched: bool = match_cut.matched
 	if not matched:
 		_cover.show()
@@ -115,6 +147,34 @@ func _ready() -> void:
 	_open(world, matched)
 
 
+# What the island's nodes would otherwise read one file at a time, with the game stopped.
+func _read_art(scene: PackedScene, painting: VoyageLoading) -> void:
+	if Seeding.is_on() or ThirdPartyModel.reads_at_once:
+		return
+	_art = SceneArt.new()
+	_art.start(SceneArt.named_in(scene))
+	while is_inside_tree() and not _art.is_done():
+		painting.progress = maxf(painting.progress, READ * (0.5 + 0.5 * _art.progress()))
+		await get_tree().process_frame
+
+
+# Running and drawing an island nobody can see would take the film's smoothness.
+func _rest_the_island(world: ReefWaters) -> void:
+	for part: Node in [world, voyage]:
+		_resting[part] = part.process_mode
+		part.process_mode = Node.PROCESS_MODE_DISABLED
+	get_tree().root.disable_3d = true
+
+
+func _wake_the_island() -> void:
+	if _resting.is_empty():
+		return
+	for part: Node in _resting:
+		part.process_mode = _resting[part]
+	_resting.clear()
+	get_tree().root.disable_3d = false
+
+
 func _brass() -> void:
 	_cover.hide()
 	if ResourceLoader.exists(OPEN):
@@ -122,6 +182,12 @@ func _brass() -> void:
 
 
 func _exit_tree() -> void:
+	# Left part way, or whatever comes next would be neither drawn nor able to hear a key.
+	if _watch != null:
+		_watch.settle()
+	_wake_the_island()
+	if _art != null:
+		_art.finish()
 	Input.mouse_mode = _previous_mouse
 
 

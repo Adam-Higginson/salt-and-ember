@@ -45,11 +45,13 @@ const STAIR_DODGE_PACE: float = 0.45
 ## controller).
 @export var sprint_factor: float = 1.6
 ## How long a full ring of breath lasts at a sprint, in seconds (#1182).
-@export_range(1.0, 60.0) var sprint_seconds: float = 10.0
+@export_range(1.0, 60.0) var sprint_seconds: float = 4.0
 ## How long after sprinting before it starts to come back, in seconds.
 @export_range(0.0, 3.0) var breath_pause: float = 0.6
+## The same after spending every bit of it, so letting go in time is worth it (#1207).
+@export_range(0.0, 5.0) var winded_pause: float = 1.0
 ## How long an empty ring takes to fill, in seconds, jogging or standing.
-@export_range(0.5, 30.0) var breath_refill_seconds: float = 5.0
+@export_range(0.5, 30.0) var breath_refill_seconds: float = 3.0
 ## How fast the model turns to face the way you walk, in degrees per second.
 @export var turn_speed: float = 960.0
 @export_range(0.02, 0.5) var launch_seconds: float = 0.12
@@ -388,7 +390,14 @@ func _step_stamina(delta: float) -> void:
 	if is_sprinting() and _walking and not is_dodging():
 		stamina.spend(delta / sprint_seconds)
 	else:
-		stamina.rest(delta, breath_pause, breath_refill_seconds)
+		rest(delta)
+
+
+## Gets breath back for [param delta] seconds, at [param share] of the pace of standing still.
+func rest(delta: float, share: float = 1.0) -> void:
+	if share > 0.0:
+		stamina.rest(delta, winded_pause if stamina.is_winded else breath_pause,
+				breath_refill_seconds / share)
 
 
 func _stair_pace() -> float:

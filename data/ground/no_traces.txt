@@ -1,0 +1,8 @@
+# The creatures that leave no prints and aren't wetted by the water they stand in, and why
+# (#1210). Everything else that moves about gets both from Traces.give: see
+# scripts/ground/traces.gd. A test checks.
+#
+# One script a line, from the project's root, then the reason.
+
+scripts/reef/reef_sleeper.gd        Lives under the sea.
+scripts/sea/starback_passage.gd     Lives in the sea.
