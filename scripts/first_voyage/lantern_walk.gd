@@ -424,7 +424,7 @@ func _physics_process(delta: float) -> void:
 		return
 	super(delta)
 	if _bell or not _ready_to_play or not player.controls_enabled or talk.is_active() or notes.page.visible \
-			or _presenting or _aboard() or pool.active or wood.active():
+			or _presenting or _aboard() or pool.is_busy() or wood.active():
 		return
 	var here: Vector3 = player.global_position
 	if _downhill and not hull.is_discovered() and player.is_on_floor() and not world.swimmer.is_swimming() \
@@ -664,7 +664,7 @@ func _local_action() -> String:
 	if rowing.at_island() and not _recovered() and not world.swimmer.is_swimming() \
 			and here.distance_to(Shoal.REST) < 2.05 and player.is_on_floor():
 		return INSPECT
-	if not world.swimmer.is_swimming() and not pool.active:
+	if not world.swimmer.is_swimming() and not pool.is_busy():
 		var fire_action := apiary.action(tinderbox, _has_part(2))
 		if not fire_action.is_empty():
 			return fire_action

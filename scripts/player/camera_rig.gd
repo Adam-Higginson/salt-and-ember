@@ -514,6 +514,16 @@ func reframe() -> void:
 	_place_camera(true)
 
 
+## Takes a ride's hold and pull-back off at once, the distance already eased out too, for
+## somebody put elsewhere mid-swing. The zoom they chose stays.
+func end_ride() -> void:
+	if ride_hold <= 0.0 and ride_back <= 0.0:
+		return
+	ride_hold = 0.0
+	ride_back = 0.0
+	_arm.spring_length = minf(zoom_max, zoom) + stand_back
+
+
 ## The shot being held now (see [method hold_shot]), or null.
 func held_shot() -> Node3D:
 	return _held if is_instance_valid(_held) else null
