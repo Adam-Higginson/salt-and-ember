@@ -23,7 +23,7 @@ def cloud(cells, seed):
 
 def paint():
     w, h = W * UP, H * UP
-    cloth = Image.composite(Image.new("RGB", (w, h), "#1f4a6b"), Image.new("RGB", (w, h), "#10304f"),
+    cloth = Image.composite(Image.new("RGB", (w, h), "#1b4563"), Image.new("RGB", (w, h), "#0f2e4b"),
             ImageChops.blend(cloud((7, 5), 1), cloud((60, 9), 2), .45))
     weave = ImageDraw.Draw(cloth, "RGBA")
     for _ in range(900):  # brush strokes along the cloth
@@ -33,27 +33,28 @@ def paint():
     badge = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(badge)
     s = h / 620
-    cx, base = 400 * s, 474 * s
+    cx, base = 430 * s, 520 * s
 
     def poly(points):
         d.polygon([(cx + x * s, base - y * s) for x, y in points], fill=255)
-    r, mid = 178 * s, base - 158 * s
-    d.arc([cx - r, mid - r, cx + r, mid + r], 180, 360, fill=255, width=round(17 * s))
-    poly([(-46, 30), (46, 30), (28, 196), (-28, 196)])                 # the tower
-    poly([(-43, 196), (43, 196), (43, 209), (-43, 209)])               # its gallery
-    poly([(-25, 209), (25, 209), (25, 250), (-25, 250)])               # the lamp room
-    poly([(-34, 250), (34, 250), (0, 282)])
-    poly([(-5, 280), (5, 280), (5, 298), (-5, 298)])
-    poly([(-132, 0), (-96, 13), (-60, 30), (62, 31), (104, 12), (138, 0), (70, -9), (-70, -8)])  # the rock
+    # Bold and simple, with plenty of blue between tower and arch: it is read from the path.
+    r, mid = 226 * s, base - 190 * s
+    d.arc([cx - r, mid - r, cx + r, mid + r], 180, 360, fill=255, width=round(30 * s))
+    poly([(-62, 30), (62, 30), (40, 222), (-40, 222)])                 # the tower
+    poly([(-60, 222), (60, 222), (60, 242), (-60, 242)])               # its gallery
+    poly([(-36, 242), (36, 242), (36, 294), (-36, 294)])               # the lamp room
+    poly([(-50, 294), (50, 294), (0, 338)])
+    poly([(-7, 334), (7, 334), (7, 352), (-7, 352)])
+    poly([(-186, -6), (-128, 16), (-74, 34), (78, 34), (138, 14), (192, -6), (96, -20), (-96, -18)])  # the rock
     dark = Image.new("L", (w, h), 0)
     k = ImageDraw.Draw(dark)
-    for box in ((-9, 90, 9, 116), (-7, 148, 7, 168), (-13, 216, -3, 244), (3, 216, 13, 244)):
+    for box in ((-11, 104, 11, 136), (-9, 168, 9, 194), (-25, 250, -6, 286), (6, 250, 25, 286)):
         k.rectangle([cx + box[0] * s, base - box[3] * s, cx + box[2] * s, base - box[1] * s], fill=255)
     k.pieslice([cx - 15 * s, base - 76 * s, cx + 15 * s, base - 46 * s], 180, 360, fill=255)
     k.rectangle([cx - 15 * s, base - 62 * s, cx + 15 * s, base - 30 * s], fill=255)
     badge = ImageChops.subtract(badge, dark).filter(ImageFilter.GaussianBlur(1.6))
     thread = cloud((90, 50), 5).point(lambda v: 205 + v // 5)
-    gold = Image.composite(Image.new("RGB", (w, h), "#f0c565"), Image.new("RGB", (w, h), "#cd9436"), cloud((30, 24), 4))
+    gold = Image.composite(Image.new("RGB", (w, h), "#ffd778"), Image.new("RGB", (w, h), "#e6ac48"), cloud((30, 24), 4))
     cloth.paste(gold, (0, 0), ImageChops.multiply(badge, thread))
     d = ImageDraw.Draw(cloth, "RGBA")
     for x in (26, 40):  # the hoist's hem

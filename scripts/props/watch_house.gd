@@ -19,9 +19,9 @@ const LAMPS_FROM: float = 0.6
 const LAMPS_TO: float = 2.6
 ## The room's own light, that comes from nowhere in particular, by day and by night.
 const DAY: Color = Color(0.93, 0.89, 0.82)
-const NIGHT: Color = Color(0.62, 0.52, 0.56)
+const NIGHT: Color = Color(0.67, 0.65, 0.62)
 const DAY_FILL: float = 0.8
-const NIGHT_FILL: float = 0.55
+const NIGHT_FILL: float = 0.72
 ## The stove by day, when the sun does most of the work, against the evening's.
 const STOVE_BY_DAY: float = 0.55
 ## Lamplight in the lantern glass, lit and not.

@@ -3,6 +3,7 @@ extends GameTestSuite
 ## stood on, that its door never holds anybody up, and what its lamp does.
 
 const HOUSE: PackedScene = preload("res://scenes/props/home/watch_house.tscn")
+const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.tscn")
 const MARKS: Array[StringName] = [&"Telescope", &"Rail", &"RailNorth", &"SignalLamp", &"Handover",
 	&"Post", &"Desk", &"DeskStand", &"Shelf", &"Hooks", &"Stove", &"Table1", &"Table2", &"Table3",
 	&"BunkSarr", &"BunkBram", &"BunkWilf", &"LieSarr", &"LieBram", &"LieWilf", &"Bench",
@@ -96,6 +97,54 @@ func test_the_door_is_never_solid_with_somebody_in_it() -> void:
 	assert_bool(_house.door.is_solid()).is_true()
 
 
+func test_two_at_the_door_take_turns() -> void:
+	var runner: GdUnitSceneRunner = _open_house()
+	_player.position = Vector3(1.1, 0.1, 8.0)
+	await physics_ticks(runner, 3)
+	# By the front door, by the deck's arch, and by the deck's stair, the second a little later.
+	for ends: Array in [[&"Path", &"South", 0], [&"South", &"Path", 60],
+			[&"ByDesk", &"DeckEast", 0], [&"DeckEast", &"ByDesk", 60],
+			[&"DeckEast", &"Terrace", 0]]:
+		var first: StringName = ends[0]
+		var second: StringName = ends[1]
+		var later: int = ends[2]
+		var pair: Array[GroundWalker] = [_somebody_from(first, second)]
+		await physics_ticks(runner, later)
+		pair.append(_somebody_from(second, first))
+		var one: Node3D = pair[0].get_parent() as Node3D
+		var other: Node3D = pair[1].get_parent() as Node3D
+		var nearest: float = INF
+		var ticks: int = 0
+		while (pair[0].is_walking or pair[1].is_walking) and ticks < 2400:
+			await physics_ticks(runner, 5)
+			ticks += 5
+			nearest = minf(nearest, one.global_position.distance_to(other.global_position))
+		assert_int(ticks).override_failure_message("Stuck between %s" % [ends]).is_less(2400)
+		assert_float(nearest).override_failure_message(
+				"They passed %.2f m apart between %s" % [nearest, ends]).is_greater(0.45)
+		one.queue_free()
+		other.queue_free()
+		await physics_ticks(runner, 2)
+
+
+func test_nobody_waits_at_the_door_for_ever() -> void:
+	var runner: GdUnitSceneRunner = _open_house()
+	await physics_ticks(runner, 3)
+	# The player stands in the doorway, so whoever is coming out can't.
+	_player.set_physics_process(false)
+	_player.position = Vector3(1.1, 0.0, 0.2)
+	var coming_out: GroundWalker = _somebody_from(&"South", &"Path")
+	await physics_ticks(runner, 240)
+	var going_in: GroundWalker = _somebody_from(&"Path", &"South")
+	await physics_ticks(runner, 500)
+	var manners: OneAtATime = _house.get_node(^"DoorManners") as OneAtATime
+	assert_object(manners.who_is_going()).is_same(coming_out)
+	assert_bool(going_in.is_waiting).is_true()
+	_player.position = Vector3(1.1, 0.0, 8.0)
+	await physics_ticks(runner, 1500)
+	assert_bool(coming_out.is_walking or going_in.is_walking).is_false()
+
+
 func test_the_lamp_sends_what_it_is_given() -> void:
 	var beats: Array[Vector2] = WatchHouse.beats_of(".- -")
 	var lit: Array[float] = []
@@ -119,6 +168,19 @@ func test_a_bunk_shows_whether_it_is_slept_in() -> void:
 	assert_bool((_house.get_node(^"Bunks/Bram/Over") as Node3D).visible).is_false()
 	_house.set_bunk_taken(&"Sarr", false)
 	assert_bool((_house.get_node(^"Bunks/Sarr/Made") as Node3D).visible).is_true()
+
+
+# An islander at one of the ways' posts, setting off for another.
+func _somebody_from(from: StringName, to: StringName) -> GroundWalker:
+	var ways: Walkways = _house.get_node(^"Ways") as Walkways
+	var start: Vector3 = (ways.get_node(NodePath(from)) as Node3D).global_position
+	var end: Vector3 = (ways.get_node(NodePath(to)) as Node3D).global_position
+	var who: Crewmate = ISLANDER.instantiate() as Crewmate
+	who.position = start
+	_world.add_child(who)
+	var walker: GroundWalker = who.get_node(^"Walker") as GroundWalker
+	walker.walk_via(ways.route_in_world(start, end).slice(1))
+	return walker
 
 
 # The house, with somebody outside its front door, and running.

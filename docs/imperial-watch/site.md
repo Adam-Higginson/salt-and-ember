@@ -31,7 +31,8 @@ It is the only place that is clear from the path, the top path, the water and th
 and still leaves the promise its horizon, both ships and the quay's lamp.
 
 - The **flagpole** goes at the deck's inner back corner. At either outer corner the flag crosses
-  the horizon in the promise; here only its tip can show at the very edge of the frame.
+  the horizon in the promise; here it stays in the corner of the frame, over the deck's own roof, clear of both ships.
+  It flies a little round from the island's wind, or it would be edge-on to the path.
 - The **signal lamp** goes at the deck's seaward outer corner. It is clear against the sky from
   the jetty's outer end (37, 2.6, 4.4) and from (37.8, 2.9, 17). Tom's stall and cottage hide it
   from the middle of the jetty (z 7 to 14), wherever on this shelf the house stands.

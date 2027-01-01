@@ -7,19 +7,23 @@ global uniform vec2 wind_direction;
 global uniform float wind_strength;
 global uniform float wind_gust;
 uniform sampler2D cloth : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float length_m = 1.62;
+uniform float length_m = 2.8;
+// How far the wind is turned by the time it is round the roof, in radians. Straight down the
+// island's own wind the flag would be edge-on to the path, and nobody could read it.
+uniform float turned = -0.7;
 varying float fold;
 
 // How far the cloth is out of its plane, [u] of the way along.
 float ripple(float u, float y, float blow) {
 	float t = TIME * (3.2 + 2.0 * blow);
-	return u * (0.15 * sin(u * 7.0 - t + y * 0.9) + 0.06 * sin(u * 15.0 - t * 1.7 - y * 2.1));
+	return u * (0.12 * sin(u * 4.5 - t + y * 0.9) + 0.03 * sin(u * 11.0 - t * 1.7 - y * 2.1));
 }
 
 void vertex() {
 	float u = clamp(VERTEX.x / length_m, 0.0, 1.0);
 	float blow = clamp(wind_strength * (0.55 + 0.45 * wind_gust), 0.0, 1.3);
-	vec3 down = normalize(vec3(wind_direction.x, 0.0, wind_direction.y));
+	vec2 blowing = mat2(vec2(cos(turned), sin(turned)), vec2(-sin(turned), cos(turned))) * wind_direction;
+	vec3 down = normalize(vec3(blowing.x, 0.0, blowing.y));
 	vec3 along = normalize((inverse(MODEL_MATRIX) * vec4(down, 0.0)).xyz);
 	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), along));
 	float droop = mix(0.95, 0.1, smoothstep(0.1, 0.75, blow));

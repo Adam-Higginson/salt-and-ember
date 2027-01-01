@@ -247,7 +247,7 @@ def roof():
     mid = (z0 + z1) / 2
 
     def near(p):
-        edge = hip_x(p.y) - .1
+        edge = hip_x(p.y) + .06
         return Vector((max(p.x, edge), p.y, p.z))
     still = lambda x, z: .03 * noise.noise(Vector((x * .7, z * .6, 8))) - .05 * step(0, 1, 1 - abs(x - 5.6) / 2.2)  # noqa: E731
     obs += slope((3.0, low, z0), (far, low, z0), (3.0, high, mid), (far, high, mid), still, 11000, near)
@@ -294,6 +294,13 @@ def chimney():
         y += tall
         row += 1
     obs.append(box(cx - .24, cx + .24, 3.4, y, cz - .24, cz + .24, "Stone", "6d6663"))
+    # It starts where the slates do: none of it shows from the room.
+    for ob in obs:
+        place = ob.matrix_basis.copy()
+        for v in ob.data.vertices:
+            at = place @ v.co
+            at.z = max(at.z, roof_y(at.x, -at.y) + dip(at.x, -at.y) - .01)
+            v.co = place.inverted() @ at
     for lx in (-.2, .2):
         for lz in (-.2, .2):
             obs.append(boulder(cx + lx, y + .06, cz + lz, .43, .15, .43, GREY, .14, 2, .014))
@@ -601,41 +608,48 @@ def room():
 
 
 def coat(x, y, z):
-    """A watch greatcoat on its peg, seen from the room (it looks along -X)."""
-    n, rows = 26, 12
+    """A watch greatcoat hung by its collar, seen from the room (it looks along -X). Narrow at the
+    hook and falling in deep folds, so there is wall to see between it and the next."""
+    n, rows, long = 48, 16, .96
+    navy, far = Vector(H("2c3d5e")), R.uniform(0, 30)
+    wide = lambda t: .03 + .075 * step(0, .12, t) + .03 * step(.12, .6, t) + .035 * step(.5, 1, t)  # noqa: E731
     v, f, tone = [], [], []
-    navy, gold = Vector(H("26324b")), Vector(H("c79a45"))
-    far = R.uniform(0, 30)
     for j in range(rows + 1):
-        t = j / (rows - 1) * .97 if j < rows else 1
-        wide = .045 + .15 * step(0, .13, t) + .05 * step(.3, 1, t)
-        deep = .035 + .035 * step(0, .2, t) + .03 * t
+        t = j / rows
         for i in range(n):
             a = math.tau * i / n
-            fold = 1 + .13 * t * math.sin(a * 7 + far) + .05 * noise.noise(Vector((a * 2, t * 4, far)))
-            v.append(g(x - .07 - deep * math.cos(a) * fold, y - 1.02 * t - .015 * abs(math.sin(a)), z + wide * math.sin(a) * fold))
-            tone.append(gold if t > .99 else navy * (.72 if t < .05 else 1))
+            ply = math.cos(a * 9 + far + .6 * math.sin(t * 3 + far)) * step(.1, .7, t)
+            out = 1 + .17 * ply
+            v.append(g(x - .045 - (.028 + .035 * t) * math.cos(a) * out, y - long * t - .012 * ply * t, z + wide(t) * math.sin(a) * out))
+            tone.append(navy * ((.98 + .3 * ply) * (.75 if t < .05 else 1)))
     for j in range(rows):
         for i in range(n):
             k = (i + 1) % n
             f.append((j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i))
-    ob = kit.thing("Cloth", v, f, M["Cloth"])
+    at = lambda q: (v[q].x, v[q].z, -v[q].y)  # noqa: E731
+    obs = [cord([at(rows * n + i % n) for i in range(n + 1)], .0065, "Cloth", "c79a45", 5, 0)]
+    front = [at(j * n) for j in range(1, rows + 1)]
+    obs.append(cord([(p[0] - .004, p[1], p[2] - .006) for p in front], .005, "Cloth", "c79a45", 6, 0))
+    obs.append(cord([(p[0] - .003, p[1], p[2] + .004) for p in front], .005, "Cloth", "141b2c", 6, 0))
     near = {tuple(round(c, 4) for c in p): q for p, q in zip(v, tone)}
-    kit.paint(ob, .16, 14, lambda p, nrm: tuple(near.get(tuple(round(c, 4) for c in p), navy)))
-    # Braid down the front edge, as narrow as braid is.
-    obs = [ob, cord([tuple(Vector((v[j * n].x - .002, v[j * n].z, -v[j * n].y))) for j in range(2, rows + 1)], .006, "Cloth", "c79a45", 6, 2)]
+    ob = kit.thing("Cloth", v, f, M["Cloth"])
+    kit.paint(ob, .14, 14, lambda p, nrm: tuple(near.get(tuple(round(c, 4) for c in p), navy)))
+    obs.append(ob)
     for s in (-1, 1):
-        arm = [(x - .07, y - .1, z + s * .15), (x - .085, y - .3, z + s * .215), (x - .1, y - .52, z + s * .225), (x - .11, y - .66, z + s * .215)]
-        sleeve = kit.sweep("Cloth", kit.curve([g(*p) for p in arm], 4), [.055] * 6 + [.05] * 7, M["Cloth"], 12)
-        obs.append(tint(sleeve, "222d44", .14))
-        obs.append(tint(kit.sweep("Cloth", [g(x - .107, y - .6, z + s * .218), g(x - .109, y - .625, z + s * .217)], .0545, M["Cloth"], 12), "c79a45"))
+        arm = [(x - .05, y - .1, z + s * .085), (x - .062, y - .24, z + s * .128), (x - .075, y - .44, z + s * .14), (x - .085, y - .6, z + s * .136)]
+        obs.append(tint(kit.sweep("Cloth", kit.curve([g(*p) for p in arm], 4), [.036] * 6 + [.034] * 7, M["Cloth"], 12), "25344f", .16))
+        obs.append(tint(kit.sweep("Cloth", [g(x - .083, y - .545, z + s * .137), g(x - .084, y - .56, z + s * .1365)], .0362, M["Cloth"], 12), "c79a45"))
     for k in range(4):
-        obs.append(turned([(0, -.007), (.011, -.003), (.011, .004), (0, .008)], (x - .145 - .006 * k, y - .27 - k * .13, z + .035), "Brass", BRASS, 8))
-    obs.append(cord([(x - .03, y - .03, z - .06), (x - .09, y + .01, z), (x - .03, y - .03, z + .06)], .026, "Cloth", "1d2740", 8, 4))
+        p = front[3 + 2 * k]
+        obs.append(turned([(0, -.007), (.011, -.003), (.011, .004), (0, .008)], (p[0] - .008, p[1], p[2] + .032), "Brass", BRASS, 8))
+    # Its collar, turned down either side of the loop it hangs by.
+    for s in (-1, 1):
+        obs.append(cord([(x - .02, y + .006, z), (x - .055, y - .005, z + s * .04), (x - .082, y - .05, z + s * .042), (x - .088, y - .095, z + s * .014)], .017, "Cloth", "1b2540", 8, 4))
+    obs.append(cord([(x - .03, y, z - .014), (x - .03, y + .05, z), (x - .03, y, z + .014)], .004, "Cloth", "141b2c", 5, 3))
     return obs
 
 
-PEGS = (-2.45, -1.98, -1.51, -1.06)
+PEGS = (-2.49, -2.0, -1.51, -1.05)
 CAP_PEG = 1.96
 
 
@@ -643,7 +657,7 @@ def coats():
     """Three greatcoats and a satchel."""
     x, obs = W - WALL - .1, []
     for z in PEGS[:3]:
-        obs += coat(x, 1.66 + R.uniform(-.02, .02), z)
+        obs += coat(x, 1.69 + R.uniform(-.01, .01), z)
     z, y = PEGS[3], 1.05
     obs.append(box(x - .13, x - .01, y, y + .26, z - .17, z + .17, "Hide", "7d4a2b", .03, .006, 3))
     obs.append(box(x - .145, x - .125, y + .09, y + .27, z - .175, z + .175, "Hide", "8f5833", .012, .004, 2))
@@ -716,10 +730,11 @@ def fittings():
     obs.append(box(x - .07, x + .07, 1.36, 1.53, near - .022, near, "Wood", OAK, .012, .003, 3))
     obs.append(cord([(x, 1.44, near - .01), (x, 1.455, near - .1), (x, 1.485, near - .19)], .011, "Brass", BRASS, 8, 3))
     obs.append(turned([(0, -.014), (.016, -.005), (.016, .008), (0, .016)], (x, 1.488, near - .195), "Brass", BRASS, 10))
-    obs.append(box(inner - .36, inner - .04, .09, .12, -2.68, -.84, "Wood", OAK, .008, .003, 4))
+    for a, b in ((.37, .21), (.2, .04)):
+        obs.append(box(inner - a, inner - b, .17, .2, -2.68, -.84, "Wood", OAK, .008, .003, 4))
     for z in (-2.68, -.86):
-        obs.append(box(inner - .37, inner - .03, 0, .2, z - .025, z + .025, "Wood", OAK, .01))
-    obs.append(box(inner - .38, inner - .35, .07, .19, -2.68, -.84, "Wood", OAK, .008, .002, 4))
+        obs.append(box(inner - .39, inner - .03, 0, .3, z - .028, z + .028, "Wood", OAK, .014))
+    obs.append(box(inner - .4, inner - .37, .1, .22, -2.7, -.83, "Wood", OAK, .01, .002, 4))
     return obs
 
 
@@ -810,12 +825,12 @@ def deck():
     obs += stair(newel)
     # The flagpole, strapped to the corner nearest the house.
     px, pz = x0 + .22, z0 - .36
-    obs.append(turned([(0, -.75), (.055, -.75), (.058, 1), (.045, 5.5), (.05, 5.52), (.05, 5.56), (0, 5.56)], (px, 0, pz), "Wood", ["8a6142"], 14, .01))
-    obs.append(turned([(0, 5.55), (.03, 5.56), (.035, 5.58), (.07, 5.62), (.085, 5.68), (.07, 5.74), (.03, 5.775), (0, 5.78)], (px, 0, pz), "Brass", BRASS, 20))
+    obs.append(turned([(0, -.75), (.055, -.75), (.058, 1), (.047, 6.3), (.05, 6.32), (.05, 6.36), (0, 6.36)], (px, 0, pz), "Wood", ["8a6142"], 14, .01))
+    obs.append(turned([(0, 6.35), (.03, 6.36), (.035, 6.38), (.08, 6.42), (.1, 6.49), (.08, 6.56), (.03, 6.6), (0, 6.605)], (px, 0, pz), "Brass", BRASS, 20))
     for y in (.3, 1.5):
         obs.append(box(px - .05, px + .05, y - .05, y + .05, pz, z0 + .05, "Wood", OAK, .01))
         obs.append(turned([(.062, -.03), (.072, -.02), (.072, .02), (.062, .03)], (px, y, pz), "Iron", IRON, 14))
-    obs.append(cord([(px + .06, 5.45, pz + .03), (px + .075, 3.2, pz + .04), (px + .065, 1.15, pz + .04)], .006, "Rope", "cbb07c", 5, 3))
+    obs.append(cord([(px + .06, 6.25, pz + .03), (px + .075, 3.2, pz + .04), (px + .065, 1.15, pz + .04)], .006, "Rope", "cbb07c", 5, 3))
     obs.append(spar((px + .06, 1.06, pz + .05), (px + .06, 1.24, pz + .05), .022, .03, "Wood", OAK, .004, 0))
     # A hook for the lantern at the gable.
     obs.append(cord([(far - .12, low + .0, z1 - .12), (far - .1, low - .1, z1 - .12), (far - .08, low - .14, z1 - .12)], .01, "Iron", IRON, 6, 3))
@@ -1021,13 +1036,19 @@ def mug_and_letter():
     obs.append(flat("Seal", [(-.075, .0048, -.05), (0, .0052, .008), (.075, .0048, -.05)], [(0, 1, 2)], "Cloth", "dccba6", 1, .0008))
     obs[-1].matrix_world = Matrix.Rotation(.25, 4, "Z")
     obs.append(turned([(0, 0), (.015, 0), (.017, .002), (.012, .004), (0, .0035)], (.045, .004, .035), "Cloth", "a8322a", 14, .1))
-    obs += inn.mug(-.025, .0045, -.02, .6, ("ece3d3", "3f6f9a"))
-    return obs
+    # White enamel, with a broad blue band and a blue lip.
+    r, h, x, z = .05, .118, -.02, -.01
+    cup = turned([(0, .001), (r * .93, .001), (r, .012), (r, .04), (r, .041), (r, .08), (r, .081), (r, h - .009), (r, h - .008), (r * 1.05, h), (r * .9, h - .002), (r * .88, .015), (0, .012)], (x, .0045, z), "Glaze", "f3eee2", 28, .005)
+    blue, white = Vector(H("2a62a6")), Vector(H("f6f1e6"))
+    kit.paint(cup, .06, 30, lambda p, n: tuple(blue if .0452 < p.z < .0848 or p.z > h + .003 else white), 3)
+    c, s = math.cos(.9), math.sin(.9)
+    ear = [(x + c * (r + .032 * math.sin(a)), .0045 + h * .52 + .036 * math.cos(a), z + s * (r + .032 * math.sin(a))) for a in [math.pi * i / 8 for i in range(9)]]
+    return obs + [cup, cord(ear, .0075, "Glaze", "f3eee2", 7, 0)]
 
 
 def red_book():
     """Wilf's, with a ribbon where he has got to."""
-    return tome(0, 0, 0, .35, "a23328", .15, .035) + [cord([(.02, .03, .1), (.03, .015, .13), (.035, .003, .15)], .0035, "Cloth", "e0b04a", 4, 3, .4)]
+    return tome(0, 0, 0, .35, "b3261f", .17, .045) + [cord([(.02, .03, .1), (.03, .015, .13), (.035, .003, .15)], .0035, "Cloth", "e0b04a", 4, 3, .4)]
 
 
 def table():
@@ -1278,6 +1299,12 @@ def stove():
     bm.free()
     path = [(0, .78, -.05), (0, 1.6, -.05), (0, 2.5, -.05), (0, 2.78, .0), (0, 2.98, .2), (0, 3.12, .5), (0, 3.24, .8), (0, 3.42, .95), (0, 3.7, .95), (0, 4.0, .95)]
     obs.append(cord(path, .075, "Iron", "302e35", 14, 4))
+    # Boxed in where it goes through the boards: a plank frame, an iron plate and a collar.
+    rise = (TOP - EAVE) / (DEEP / 2 + OVER)
+    y = roof_y(-.5, -3.97) + dip(-.5, -3.97) - .1
+    for half, thick, low, stuff, c in ((.33, .05, .03, "Wood", BROWN), (.22, .03, .06, "Iron", "3a3840")):
+        obs.append(spar((0, y - low - half * rise, .95 - half), (0, y - low + half * rise, .95 + half), half * 2, thick, stuff, c, .01, .002, 3))
+    obs.append(turned([(.074, -.16), (.1, -.15), (.115, -.05), (.14, .04), (.074, .05)], (0, y - .03, .95), "Iron", dark, 20))
     for y in (.82, 1.55, 2.35):
         obs.append(turned([(.074, -.025), (.088, -.018), (.088, .018), (.074, .025)], (0, y, -.05), "Iron", dark, 18))
     obs.append(box(-.09, .09, 1.2, 1.21, -.06, -.04, "Iron", dark, .002, 0, 0))
@@ -1338,11 +1365,14 @@ def rug(wide, deep, stripes=True, seed=3):
 
 # ------------------------------------------------------------------ out of doors
 
-def sock(x, y, band, colour, long=.3):
+SOCKS = 1.65
+
+
+def sock(x, y, band, colour, long=.38):
     """Pegged by its cuff, its toe towards +X. What hangs below the line can blow."""
     spots = [(g(x, y - .04 - long * .62 * k / 7, 0), .05 - .004 * (k > 4)) for k in range(8)]
     heel = y - .04 - long * .66
-    spots += [(g(x + .012 + .022 * k, heel - .03 - .004 * k, 0), .046 - .0015 * k) for k in range(7)]
+    spots += [(g(x + .012 + .0155 * k, heel - .03 - .004 * k, 0), .046 - .0015 * k) for k in range(7)]
     ob = kit.balls("Cloth", spots, M["Cloth"], .009, 4, .7)
     for v in ob.data.vertices:
         v.co.y *= .55
@@ -1353,10 +1383,12 @@ def sock(x, y, band, colour, long=.3):
         rib = .93 + .07 * math.sin(p.x * 260)
         if band and (.045 < h < .065 or .085 < h < .105):
             return tuple(Vector(H(band)) * rib)
-        if p.x > x + .125 or h < .025:
+        if p.x > x + .09 or h < .025:
             return tuple((pale if colour != "efe4cd" else Vector(H("e0d2b4"))) * rib)
         return tuple(c * rib)
     kit.paint(ob, .1, 30, shade, 2)
+    for v in ob.data.vertices:  # big thick ones, for sea boots
+        v.co = Vector((x + (v.co.x - x) * SOCKS, v.co.y * SOCKS * .8, y + (v.co.z - y) * SOCKS))
     hang(ob, y)
     return ob
 
@@ -1375,17 +1407,17 @@ def washing():
             turned([(.05, -.02), (.062, 0), (.05, .02)], (0, top, 0), "Rope", "cbb07c", 12)]
     at = lambda t: (L * t, top - .11 * math.sin(math.pi * t) + .0 * t, 0)  # noqa: E731
     obs.append(cord([at(k / 12) for k in range(13)], .006, "Rope", "d9c08c", 6, 2))
-    for t, band, c in ((.3, "a8322a", "efe4cd"), (.52, "", NAVY), (.74, "", "e6d9bd")):
+    for t, band, c in ((.14, "a8322a", "efe4cd"), (.4, "", NAVY), (.66, "", "e6d9bd")):
         x, y, _ = at(t)
         obs.append(sock(x, y, band, c))
-        for d in (-.028, .028):
-            obs.append(box(x + d - .007, x + d + .007, y - .045, y + .03, -.014, .014, "WoodPale", "d2a468", .003, 0, 0))
+        for d in (-.05, .05):
+            obs.append(box(x + d - .011, x + d + .011, y - .085, y + .045, -.02, .02, "WoodPale", "d2a468", .003, 0, 0))
     return obs
 
 
 def flag():
     """A dark blue banner that flies from X nought, its picture laid across it."""
-    n, m, L, B = 34, 16, 1.62, .98
+    n, m, L, B = 40, 18, 2.8, 1.7
     v, f = [], []
     for j in range(m + 1):
         for i in range(n + 1):

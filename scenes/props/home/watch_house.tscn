@@ -49,13 +49,14 @@
 [ext_resource type="Shader" path="res://shaders/watch_beam.gdshader" id="r46"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/chimney_smoke.tscn" id="r47"]
 [ext_resource type="Script" path="res://scripts/props/watch_door.gd" id="r48"]
-[ext_resource type="Script" path="res://scripts/people/room_floor.gd" id="r49"]
-[ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="r50"]
-[ext_resource type="AudioStream" path="res://assets/audio/ship/stove_fire.ogg" id="r51"]
-[ext_resource type="Script" path="res://scripts/audio/optional_sound_3d.gd" id="r52"]
-[ext_resource type="Script" path="res://scripts/people/walkways.gd" id="r53"]
-[ext_resource type="Script" path="res://scripts/people/waypoint.gd" id="r54"]
-[ext_resource type="Script" path="res://scripts/props/watch_house.gd" id="r55"]
+[ext_resource type="Script" path="res://scripts/props/one_at_a_time.gd" id="r49"]
+[ext_resource type="Script" path="res://scripts/people/room_floor.gd" id="r50"]
+[ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="r51"]
+[ext_resource type="AudioStream" path="res://assets/audio/ship/stove_fire.ogg" id="r52"]
+[ext_resource type="Script" path="res://scripts/audio/optional_sound_3d.gd" id="r53"]
+[ext_resource type="Script" path="res://scripts/people/walkways.gd" id="r54"]
+[ext_resource type="Script" path="res://scripts/people/waypoint.gd" id="r55"]
+[ext_resource type="Script" path="res://scripts/props/watch_house.gd" id="r56"]
 
 [sub_resource type="ShaderMaterial" id="pane"]
 resource_local_to_scene = true
@@ -215,7 +216,7 @@ size = Vector3(0.2, 5.2, 0.2)
 
 [sub_resource type="CylinderShape3D" id="pole"]
 radius = 0.06
-height = 5.5
+height = 6.4
 
 [sub_resource type="BoxShape3D" id="box_0p34_1p5_0p34"]
 size = Vector3(0.34, 1.5, 0.34)
@@ -264,9 +265,19 @@ backface_collision = true
 data = PackedVector3Array(4.47, 0, -1.5, 5.64, 0, -1.5, 5.64, -0.91, 0.02, 4.47, 0, -1.5, 5.64, -0.91, 0.02, 4.47, -0.91, 0.02, 4.47, -0.91, 0.02, 5.64, -0.91, 0.02, 5.64, -0.91, 0.52, 4.47, -0.91, 0.02, 5.64, -0.91, 0.52, 4.47, -0.91, 0.52, 4.47, -0.91, 0.52, 5.64, -0.91, 0.52, 5.64, -0.9361, 0.95, 4.47, -0.91, 0.52, 5.64, -0.9361, 0.95, 4.47, -0.9361, 0.95)
 backface_collision = true
 
+[sub_resource type="StandardMaterial3D" id="grey_navy"]
+albedo_color = Color(0.11, 0.16, 0.28, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="crown"]
+top_radius = 0.14
+bottom_radius = 0.11
+height = 0.12
+material = SubResource("grey_navy")
+
 [node name="WatchHouse" type="Node3D" node_paths=PackedStringArray("lamps", "stove", "room_light", "signal_beam", "signal_lens", "signal_glare", "shutters", "flag_sound")]
 editor_description = "The Imperial Watch's house. +Z is out of the front door, +X the lookout deck, -Z the sea. The models come from tools/props/watch_house.py; move anything by hand here."
-script = ExtResource("r55")
+script = ExtResource("r56")
 lamps = [NodePath("Look/DeskGlow"), NodePath("Look/BedGlow"), NodePath("Look/BeamGlow"), NodePath("Look/PorchGlow"), NodePath("Look/DeckGlow")]
 stove = NodePath("Look/StoveGlow")
 room_light = NodePath("Look/RoomLight")
@@ -346,7 +357,7 @@ wind = 0.9
 seen_from = 60
 
 [node name="Flag" type="Node3D" parent="Look"]
-position = Vector3(4.35, 5.4, -6.36)
+position = Vector3(4.37, 6.24, -6.36)
 script = ExtResource("r4")
 model = ExtResource("r16")
 instead = Dictionary[String, Material]({"Banner": SubResource("banner")})
@@ -452,21 +463,21 @@ seen_from = 25
 casts_shadow = false
 
 [node name="Boots1" type="Node3D" parent="Look"]
-position = Vector3(3.5, 0.12, -2.3)
+position = Vector3(3.5, 0.2, -2.3)
 script = ExtResource("r4")
 model = ExtResource("r30")
 seen_from = 22
 casts_shadow = false
 
 [node name="Boots2" type="Node3D" parent="Look"]
-position = Vector3(3.5, 0.12, -1.75)
+position = Vector3(3.5, 0.2, -1.75)
 script = ExtResource("r4")
 model = ExtResource("r30")
 seen_from = 22
 casts_shadow = false
 
 [node name="Boots3" type="Node3D" parent="Look"]
-position = Vector3(3.5, 0.12, -1.2)
+position = Vector3(3.5, 0.2, -1.2)
 script = ExtResource("r4")
 model = ExtResource("r30")
 seen_from = 22
@@ -633,6 +644,7 @@ script = ExtResource("r4")
 model = ExtResource("r39")
 seen_from = 18
 casts_shadow = false
+scale = Vector3(1.3, 1.3, 1.3)
 
 [node name="PorchBracket" type="Node3D" parent="Look"]
 position = Vector3(0.22, 1.95, 0.2)
@@ -687,7 +699,7 @@ blend_distance = 0.05
 
 [node name="StoveGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(-0.5, 0.75, -4.25)
-light_color = Color(1, 0.63, 0.34, 1)
+light_color = Color(1, 0.83, 0.58, 1)
 omni_range = 6.0
 omni_attenuation = 1.1
 shadow_enabled = true
@@ -704,7 +716,7 @@ speed = 5
 
 [node name="DeskGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(3, 1.35, -4.75)
-light_color = Color(1, 0.72, 0.42, 1)
+light_color = Color(1, 0.87, 0.65, 1)
 omni_range = 4.2
 omni_attenuation = 1.1
 shadow_enabled = false
@@ -721,7 +733,7 @@ speed = 2
 
 [node name="BedGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(-3.1, 1.05, -2.5)
-light_color = Color(1, 0.72, 0.42, 1)
+light_color = Color(1, 0.87, 0.65, 1)
 omni_range = 3.4
 omni_attenuation = 1.1
 shadow_enabled = false
@@ -738,7 +750,7 @@ speed = 2
 
 [node name="BeamGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(0.9, 2.1, -1.9)
-light_color = Color(1, 0.72, 0.42, 1)
+light_color = Color(1, 0.87, 0.65, 1)
 omni_range = 4.2
 omni_attenuation = 1.1
 shadow_enabled = false
@@ -755,7 +767,7 @@ speed = 2
 
 [node name="PorchGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(0.3, 1.85, 0.55)
-light_color = Color(1, 0.72, 0.42, 1)
+light_color = Color(1, 0.79, 0.52, 1)
 omni_range = 4.6
 omni_attenuation = 1.1
 shadow_enabled = false
@@ -772,7 +784,7 @@ speed = 2
 
 [node name="DeckGlow" type="OmniLight3D" parent="Look"]
 position = Vector3(7, 2.05, -1.95)
-light_color = Color(1, 0.72, 0.42, 1)
+light_color = Color(1, 0.79, 0.52, 1)
 omni_range = 5.5
 omni_attenuation = 1.1
 shadow_enabled = false
@@ -902,6 +914,31 @@ position = Vector3(0, 1, 0)
 volume_db = -14.0
 unit_size = 3.0
 max_distance = 18.0
+
+[node name="DoorManners" type="Node3D" parent="."]
+position = Vector3(1.1, 0, 0)
+script = ExtResource("r49")
+step_behind = -1.05
+step_before = 1.75
+aside_behind = PackedVector3Array(-0.9, 0, -2.1)
+aside_before = PackedVector3Array(0, 0, 2.75, 1.3, 0, 2.75)
+
+[node name="StairManners" type="Node3D" parent="."]
+position = Vector3(5.05, 0, -0.55)
+script = ExtResource("r49")
+step_behind = -1.35
+step_before = 1.3
+aside_behind = PackedVector3Array(-0.7, 0, -1.45)
+aside_before = PackedVector3Array(0, 0, 2.45)
+
+[node name="ArchManners" type="Node3D" parent="."]
+position = Vector3(3.93, 0, -3.4)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("r49")
+step_behind = -0.63
+step_before = 1.02
+aside_behind = PackedVector3Array(-1.1, 0, -0.68)
+aside_before = PackedVector3Array(1.2, 0, 0.62)
 
 [node name="Solid" type="StaticBody3D" parent="."]
 editor_description = "Walls, roof and what stands about. The floors are under Underfoot."
@@ -1048,7 +1085,7 @@ position = Vector3(4.28, 0, -1.62)
 shape = SubResource("box_0p2_5p2_0p2")
 
 [node name="Flagpole" type="CollisionShape3D" parent="Solid"]
-position = Vector3(4.32, 2.7, -6.36)
+position = Vector3(4.32, 3.1, -6.36)
 shape = SubResource("pole")
 
 [node name="Signal" type="CollisionShape3D" parent="Solid"]
@@ -1121,17 +1158,17 @@ shape = SubResource("deckstair")
 
 [node name="Room" type="Node3D" parent="Floors"]
 position = Vector3(0, 0, -2.85)
-script = ExtResource("r49")
+script = ExtResource("r50")
 size = Vector3(8.2, 2.9, 5.9)
 
 [node name="Deck" type="Node3D" parent="Floors"]
 position = Vector3(5.72, 0, -3.75)
-script = ExtResource("r49")
+script = ExtResource("r50")
 size = Vector3(3.24, 2.6, 4.56)
 
 [node name="OutsideHushed" type="Node3D" parent="."]
 position = Vector3(0, 1.9, -2.9)
-script = ExtResource("r50")
+script = ExtResource("r51")
 extents = Vector3(3.8, 2.2, 2.6)
 blend = 1.3
 ducks = {"sea": 0.5, "wind": 0.35, "gulls": 0.45, "village": 0.4}
@@ -1139,7 +1176,7 @@ muffles = {"sea": 1000.0, "wind": 750.0, "gulls": 1500.0, "village": 1200.0}
 
 [node name="StoveSound" type="AudioStreamPlayer3D" parent="."]
 position = Vector3(-0.5, 0.6, -4.8)
-stream = ExtResource("r51")
+stream = ExtResource("r52")
 volume_db = -16.0
 unit_size = 2.5
 max_distance = 9.0
@@ -1147,8 +1184,8 @@ autoplay = true
 parameters/looping = true
 
 [node name="FlagSound" type="AudioStreamPlayer3D" parent="."]
-position = Vector3(4.9, 4.9, -6.36)
-script = ExtResource("r52")
+position = Vector3(5.2, 5.5, -6.36)
+script = ExtResource("r53")
 recording = "res://assets/third_party/elevenlabs/watch/flag.ogg"
 loop = true
 volume_db = -9.0
@@ -1158,7 +1195,7 @@ bus = &"Ambience"
 
 [node name="Shutter1" type="AudioStreamPlayer3D" parent="Signal"]
 position = Vector3(0, 1.31, 0)
-script = ExtResource("r52")
+script = ExtResource("r53")
 recording = "res://assets/third_party/elevenlabs/watch/shutter_1.ogg"
 volume_db = -4.0
 unit_size = 4.0
@@ -1166,7 +1203,7 @@ max_distance = 24.0
 
 [node name="Shutter2" type="AudioStreamPlayer3D" parent="Signal"]
 position = Vector3(0, 1.31, 0)
-script = ExtResource("r52")
+script = ExtResource("r53")
 recording = "res://assets/third_party/elevenlabs/watch/shutter_2.ogg"
 volume_db = -4.0
 unit_size = 4.0
@@ -1174,7 +1211,7 @@ max_distance = 24.0
 
 [node name="Shutter3" type="AudioStreamPlayer3D" parent="Signal"]
 position = Vector3(0, 1.31, 0)
-script = ExtResource("r52")
+script = ExtResource("r53")
 recording = "res://assets/third_party/elevenlabs/watch/shutter_3.ogg"
 volume_db = -4.0
 unit_size = 4.0
@@ -1194,6 +1231,17 @@ rotation = Vector3(0, -1.563, 0)
 position = Vector3(1.96, 1.382, -0.475)
 rotation = Vector3(0.611, 3.142, 0)
 editor_description = "Where the officer's cap hangs: the cap model goes here as it is, its badge down this marker's +Z."
+
+[node name="Cap" type="Node3D" parent="Marks/CapPeg" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("r45")
+path = "res://assets/third_party/tripo/watch_cap/model.glb"
+keep_placement = true
+stand_ins = [NodePath("Crown")]
+editor_description = "The officer's cap on its peg: hide this while it is being worn."
+
+[node name="Crown" type="MeshInstance3D" parent="Marks/CapPeg/Cap"]
+position = Vector3(0, 0.07, 0)
+mesh = SubResource("crown")
 
 [node name="Rail" type="Marker3D" parent="Marks"]
 position = Vector3(6.78, 0, -2.35)
@@ -1296,115 +1344,115 @@ position = Vector3(1.1, 0, -1)
 rotation = Vector3(0, 0, 0)
 
 [node name="Ways" type="Node3D" parent="."]
-script = ExtResource("r53")
+script = ExtResource("r54")
 group = &"footpaths"
 
 [node name="Path" type="Marker3D" parent="Ways"]
 position = Vector3(6.4, -0.8644, 1.7)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"Terrace"])
 
 [node name="Terrace" type="Marker3D" parent="Ways"]
 position = Vector3(3.25, -0.4305, 1.55)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"StairFoot", &"Step"])
 
 [node name="StairFoot" type="Marker3D" parent="Ways"]
 position = Vector3(5.05, -0.8503, 0.75)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"StairTop", &"Path"])
 
 [node name="StairTop" type="Marker3D" parent="Ways"]
 position = Vector3(5.05, 0, -1.9)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"DeckWest"])
 
 [node name="DeckWest" type="Marker3D" parent="Ways"]
 position = Vector3(4.95, 0, -3.4)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"DeckEast", &"Arch", &"DeckNorth"])
 
 [node name="DeckEast" type="Marker3D" parent="Ways"]
 position = Vector3(6.05, 0, -2.6)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"StairTop"])
 
 [node name="DeckNorth" type="Marker3D" parent="Ways"]
 position = Vector3(5.5, 0, -4.9)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([])
 
 [node name="Arch" type="Marker3D" parent="Ways"]
 position = Vector3(3.3, 0, -3.4)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"East", &"ByDesk"])
 
 [node name="ByDesk" type="Marker3D" parent="Ways"]
 position = Vector3(1.9, 0, -3.95)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"East", &"ByStove"])
 
 [node name="East" type="Marker3D" parent="Ways"]
 position = Vector3(2.3, 0, -2.6)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"ByDoor"])
 
 [node name="ByHooks" type="Marker3D" parent="Ways"]
 position = Vector3(2.7, 0, -1.3)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"East", &"ByDoor"])
 
 [node name="ByDoor" type="Marker3D" parent="Ways"]
 position = Vector3(1.1, 0, -1.05)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"Sill", &"South"])
 
 [node name="South" type="Marker3D" parent="Ways"]
 position = Vector3(-0.75, 0, -1.1)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"AisleSouth"])
 
 [node name="AisleSouth" type="Marker3D" parent="Ways"]
 position = Vector3(-1.2, 0, -1.75)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"AisleMid"])
 
 [node name="AisleMid" type="Marker3D" parent="Ways"]
 position = Vector3(-1.2, 0, -3.3)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"AisleNorth"])
 
 [node name="AisleNorth" type="Marker3D" parent="Ways"]
 position = Vector3(-1.2, 0, -4.1)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"ByStove"])
 
 [node name="ByStove" type="Marker3D" parent="Ways"]
 position = Vector3(-0.3, 0, -3.85)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([])
 
 [node name="Sill" type="Marker3D" parent="Ways"]
 position = Vector3(1.1, 0, 0.05)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"Step"])
 
 [node name="Step" type="Marker3D" parent="Ways"]
 position = Vector3(1.1, -0.145, 1.75)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"Gate"])
 
 [node name="Gate" type="Marker3D" parent="Ways"]
 position = Vector3(-0.5, 0.112, 2.4)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"Hill"])
 
 [node name="Hill" type="Marker3D" parent="Ways"]
 position = Vector3(-3.3, 0.9642, 2.7)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([&"Drying"])
 
 [node name="Drying" type="Marker3D" parent="Ways"]
 position = Vector3(-5, 0.061, 1.3)
-script = ExtResource("r54")
+script = ExtResource("r55")
 links = Array[StringName]([])
