@@ -20,14 +20,14 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 | Clips | done, 151 (`tools/anim/watch_*.py`); things in hand `WorkProps`, blankets `BunkBlanket` |
 | GDD page | done |
 | Editor guide, merging `main` in | done |
-| Art backup | to do |
+| Art backup | done, 395 files, checked against the originals; back up again if a clip changes |
 | Whole days in play | done again with the new rooms: three reliefs and seven meetings, all whole; also at the balcony opening's 7.5 times speed |
 | Speed, with the new rooms | measured at 1920x1080, house and people shown or hidden: about 0.3 ms of graphics time at most, under 1 ms of processor time, 150 to 650 draw calls |
 | Reviews, round 1 (design, feel, art, animation) | all four NOT YET. Talk, hours, slate, light, walls, blankets, bed turn: fixed. Clips: fixed since |
 | Separate bedrooms | approved by Adam and built, 1 January 2027: Sarr's cabin added on, Bram and Wilf's bunk room walled off, a passage (`scripts/props/narrow_way.gd`) |
 | Reviews, round 2 | design SHIP; feel (camera caught in doorways), art (orange inside doors) and animation (ten clips) NOT YET; all fixed |
-| Reviews, round 3 | design, feel and art SHIP; animation, then code, being asked |
-| PR | to do |
+| Reviews, round 3 | design, feel and art SHIP; animation NOT YET (Wilf's jacket tug, Sarr's cap), both redone since with the telescope, crate and letter grips, and it waits on Adam for a fourth round; code SHIP in its second round, to be asked again on the final commit |
+| PR | Adam-Higginson/salt-and-ember#1247, open; Codex's findings so far fixed |
 
 ## Decisions
 - First Voyage is what New game starts, and has the clock. The Returners' speech is only in the campaign (older saves and rehearsals);
