@@ -7,7 +7,8 @@ Part of the GDD. Index: [README.md](README.md).
 **Small fights in the Great Mooring (#1212, trial).** A quick scrap between puzzles.
 Walk past or fight. No shutter waits for these creatures. Cut a rolling Bristleback
 back into its neighbours. A Wickwing brightens before diving to knife height.
-A Guttergob fills its cheeks before spitting a stone that the pan can send back.
+A Guttergob fills its cheeks and commits to a direction. Three translucent bubbles fan out one after another.
+Sidestep the volley, return any bubble with the pan or close in while it catches its breath.
 The clawshot scatters a Wickwing and pulls a Guttergob within reach. The expedition remembers a cleared
 group. Quit midway and it starts again. As with the other trial fights, nothing
 carries over to the voyage. No Combat XP or journal entry in this standalone trial.

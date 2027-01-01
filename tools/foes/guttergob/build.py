@@ -17,7 +17,7 @@ FOLDER = ROOT / "assets/third_party/tripo/guttergob"
 FPS = 30
 HEIGHT = .72
 CHEEK = (.296, .33, .434)
-CLIPS = dict(Watch=72, Inflate=30, Spit=18, Hop=18, Hauled=18, Flinch=16, Defeat=17)
+CLIPS = dict(Watch=72, Inflate=30, Spit=27, Hop=18, Hauled=18, Flinch=16, Defeat=27)
 
 
 def ease(t):
@@ -80,9 +80,12 @@ def rig_body(meshes):
             fore = ease((y+.07)/.15)
             sac = ease((.216-(Vector((x, y, z))-Vector(CHEEK)).length)/.11)
             jaw = ease((y-.24)/.16)*ease((.534-z)/.032)*ease((.2-x)/.14)
-            weights = {"Fore."+side: leg*fore, "Hind."+side: leg*(1-fore),
+            # Support the belly between the legs when the chest compresses or pitches.
+            # The root follows the flight arc during Hop and Hauled.
+            support = 1-ease((z-.055)/.135)
+            weights = {"Root": (1-leg)*support, "Fore."+side: leg*fore, "Hind."+side: leg*(1-fore),
                        "Sac."+side: (1-leg)*sac, "Jaw": (1-leg)*(1-sac)*jaw,
-                       "Chest": (1-leg)*(1-sac)*(1-jaw)}
+                       "Chest": (1-leg)*(1-sac)*(1-jaw)*(1-support)}
             biggest = sorted(weights, key=weights.get, reverse=True)[:4]
             total = sum(weights[key] for key in biggest)
             for key in biggest:
@@ -107,12 +110,16 @@ def pose(rig, clip, t):
         pitch = 6*fill
         rise = .025*fill
     elif clip == "Spit":
-        fill = 1-ease(t/.27)
-        gape = bump(t, 0, .16, .52)
-        recoil = bump(t, .07, .31, .78)
+        # One breath for the volley. The jaw leads each kick, the last empties him.
+        seconds = t*CLIPS[clip]/FPS
+        fill = 1
+        for i, beat in enumerate((.10, .32, .54)):
+            fill -= ease((seconds-beat+.055)/.135)/3
+            gape += bump(seconds, beat-.08, beat, beat+.11)
+            recoil += (.63+.14*i)*bump(seconds, beat-.04, beat+.055, beat+.18)
         rise = .025*fill + .045*recoil
         pitch = 6*fill + 10*recoil
-        squat = .035*bump(t, .4, .69, 1)
+        squat = .035*bump(seconds, .62, .74, .90)
     elif clip in ("Hop", "Hauled"):
         hauled = clip == "Hauled"
         squat = .067*(bump(t, 0, .145, .31)+bump(t, .69, .86, 1))
@@ -134,10 +141,16 @@ def pose(rig, clip, t):
         pitch = 7*recoil
         squat = .046*bump(t, .31, .62, 1)
     elif clip == "Defeat":
-        recoil = bump(t, 0, .28, .69)
-        pitch = 14*recoil - 8*ease((t-.32)/.6)
-        squat = .105*ease((t-.28)/.54)
-        gape = recoil
+        # Tries to hold in one last breath. Two leaking hiccups, then a heavy slump.
+        fill = ease(t/.25) - .68*ease((t-.29)/.16) - .32*ease((t-.51)/.14)
+        gasp = bump(t, .25, .35, .48)
+        hiccup = bump(t, .49, .56, .68)
+        recoil = bump(t, 0, .21, .49) + .42*hiccup
+        rise = .047*fill
+        pitch = 12*recoil + 5*gasp - 8*ease((t-.56)/.24)
+        twist = 8*gasp - 6*hiccup + 5*ease((t-.6)/.24)
+        squat = .035*bump(t, .35, .48, .58) + .11*ease((t-.56)/.22)
+        gape = gasp + .7*hiccup
     chest.location = (0, -.061*recoil, rise-squat)
     chest.rotation_euler = (radians(pitch), 0, radians(twist))
     chest.scale = (1+.83*squat, 1+.39*squat, 1-1.49*squat)

@@ -88,6 +88,37 @@ def pose(name, frame, pitch=0., twist=0., roll=0.):
     b.keyframe_insert("rotation_euler", frame=frame, group=name)
 
 
+def falter(frame):
+    # She tries to catch the air twice more. The right wing gives out first,
+    # and the weight of the lantern pulls the chest into a bank. No landing.
+    t = frame / 48
+    beat = tau * (4.0 * t - 1.6 * t * t)
+    recoil = ramp(0, .15, t)
+    fall = ramp(.15, .84, t)
+    bank = ramp(.10, .54, t)
+    pitch = 14 - 43 * recoil + 76 * fall
+    pose("Thorax", frame, pitch, 7 * sin(beat * .5), 11 * recoil - 50 * bank)
+    thorax = rig.pose.bones["Thorax"]
+    thorax.location = (0, -.008 * cos(beat) * (1 - fall), 0)
+    thorax.keyframe_insert("location", frame=frame, group="Thorax")
+    pose("Lantern", frame, 17 * ramp(.12, .35, t) - 38 * ramp(.3, .98, t),
+         6 * cos(beat - .8), 18 * ramp(.28, .7, t))
+    for side, sign in (("L", 1), ("R", -1)):
+        phase = beat - .35 * sign * bank
+        spent = ramp(.29 - .15 * sign, .88 - .15 * sign, t)
+        pose("Feet" + side, frame, 11 * sin(phase - .9) * (1 - spent) - 22 * spent,
+             0, sign * (3 + 7 * spent))
+        pose("Feeler" + side, frame, 12 * sin(phase - .6) - 18 * fall, 0, sign * 5)
+        for wing, lag in (("Fore", 0), ("Hind", .32)):
+            flap = phase - lag
+            stroke = 32 * (1 - spent)
+            sweep = 9 + 32 * spent + 8 * sign * bank
+            pose(wing + side, frame, 0, sign * (sweep + stroke * sin(flap)),
+                 sign * (4 * cos(flap) - pitch * .19))
+            pose(wing + "Tip" + side, frame, 0, -sign * (stroke * .37 * cos(flap) + 11 * spent),
+                 sign * 5 * sin(flap - .5))
+
+
 scene = bpy.context.scene
 scene.render.fps = 60
 anim = rig.animation_data_create()
@@ -98,10 +129,14 @@ for clip, frames, beats, angle, sweep, stroke in (
     ("brace", 36, 2, -19, 26, 17),
     ("dive", 30, 2, 64, 48, 10),
     ("struggle", 36, 3, -14, -4, 36),
+    ("falter", 48, 0, 0, 0, 0),
 ):
     action = bpy.data.actions.new(clip)
     anim.action = action
     for frame in range(frames + 1):
+        if clip == "falter":
+            falter(frame)
+            continue
         t = tau * frame / frames
         beat = beats * t
         pose("Thorax", frame, angle + 2 * sin(beat - .7), 3 * sin(t), 4 * cos(t))

@@ -7,7 +7,8 @@
    Cut a rolling shell towards another one. Watch for the second shell to tumble.
 3. Stop, set **Preview** to **wickwings** and press F6. Watch the light on the
    boards brighten before a dive. Try a spinning cut or catch one with the clawshot.
-4. Repeat with **guttergob**. Let it puff its cheeks up, then sidestep the stone.
+4. Repeat with **guttergob**. Let it puff its cheeks up, then sidestep the three bubbles.
+   Return one with the pan. The death bubbles should float up harmlessly. Restart the preview.
    Interrupt the next shot with the clawshot and switch to the knife.
 
 The three fight previews give you the clawshot and leave the trial checkpoint alone.

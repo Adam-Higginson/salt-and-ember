@@ -37,6 +37,7 @@ func _dress() -> void:
 		ball.radius = RADIUS
 		ball.height = RADIUS * 2.0
 		grey.mesh = ball
+		_skins.append(grey)
 		grey.position.y = RADIUS
 		add_child(grey)
 		return
@@ -96,9 +97,45 @@ func take_strike(push: Vector3, damage: int, spin: bool) -> bool:
 func _break_shell() -> void:
 	end_warning()
 	sound("crack")
-	_play(&"Break")
+	_enter(Motion.OPEN, 0.0, &"Break")
 	set_physics_process(false)
-	get_tree().create_timer(0.45).timeout.connect(queue_free)
+	# Break folds in on itself after the last kick, at frame 42 of 52.
+	var end: Tween = create_tween()
+	end.tween_interval(42.0 / 60.0)
+	end.tween_callback(_sea_mist)
+	end.tween_interval(10.0 / 60.0)
+	end.tween_callback(_hide_shell)
+	end.tween_interval(0.4)
+	end.tween_callback(queue_free)
+
+
+func _hide_shell() -> void:
+	for skin: MeshInstance3D in _skins:
+		skin.hide()
+
+
+func _sea_mist() -> void:
+	var mist: CPUParticles3D = CPUParticles3D.new()
+	mist.position.y = 0.21
+	mist.one_shot = true
+	mist.explosiveness = 1.0
+	mist.amount = 13
+	mist.lifetime = 0.52
+	mist.direction = Vector3.UP
+	mist.spread = 82.0
+	mist.initial_velocity_min = 0.7
+	mist.initial_velocity_max = 1.65
+	mist.gravity = Vector3.DOWN * 0.55
+	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var puff: QuadMesh = QuadMesh.new()
+	puff.size = Vector2.ONE * 0.69
+	var spray: ShaderMaterial = ShaderMaterial.new()
+	spray.shader = preload("res://shaders/reef/reef_puff.gdshader")
+	spray.set_shader_parameter(&"sand", Color("a9dcd9"))
+	puff.material = spray
+	mist.mesh = puff
+	add_child(mist)
+	mist.restart()
 
 
 func _bowl(push: Vector3, speed: float) -> void:

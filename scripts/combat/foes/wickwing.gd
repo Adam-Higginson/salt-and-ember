@@ -7,6 +7,7 @@ enum Flight { REST, HOVER, WARN, DIVE, RECOVER, SNAGGED, REEL }
 const MODEL: String = "res://assets/third_party/tripo/wickwing/rigged.glb"
 const PAINT: Shader = preload("res://shaders/foes/wickwing.gdshader")
 const CHEST: float = 1.08
+const FALTER: float = 0.8
 
 var flight: Flight = Flight.REST
 var hook: LooseEnd = LooseEnd.new()
@@ -20,6 +21,8 @@ var _start: Vector3
 var _goal: Vector3
 
 var _heat: float = 0.4
+var _heading: float
+var _drop: float
 
 
 func _ready() -> void:
@@ -117,6 +120,7 @@ func _reel(towards: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	if dead:
+		_fall(delta)
 		return
 	hook.set_ready(active and flight not in [Flight.REST, Flight.SNAGGED, Flight.REEL])
 	_light(delta)
@@ -202,31 +206,65 @@ func take_strike(_push: Vector3, damage: int, _spin: bool) -> bool:
 
 
 func _scatter() -> void:
-	life = 0
 	hook.set_ready(false)
-	_body.hide()
 	sound("dust")
 	retire()
+	_start = global_position
+	_heading = rotation.y
+	_elapsed = 0.0
+	var floor_y: float = hero.global_position.y if is_instance_valid(hero) else home.y
+	_drop = clampf(_start.y - floor_y - 0.43, 0.0, 1.05)
+	if _clips != null and _clips.has_animation(&"falter"):
+		_clips.play(&"falter", 0.07)
+	_embers()
+
+
+func _fall(delta: float) -> void:
+	_elapsed += delta
+	var t: float = minf(1.0, _elapsed / FALTER)
+	# A last lift, then bank into a tightening circle with the weak wing inside.
+	var angle: float = 5.5 * t * (0.45 + 0.55 * t)
+	rotation.y = _heading + angle
+	var radius: float = 0.23 - 0.14 * t * t
+	var offset: Vector3 = Vector3(0.23, 0.0, 0.0) - Vector3.RIGHT.rotated(Vector3.UP, angle) * radius
+	offset.y = 0.13 * sin(PI * t) - _drop * t * t
+	global_position = _start + offset.rotated(Vector3.UP, _heading)
+	var fade: float = smoothstep(0.65, 1.0, t)
+	var glow: float = (1.5 + 0.83 * sin(29.0 * t) + 0.42 * cos(13.0 * t)) * (1.0 - fade)
+	_lamp.light_energy = 0.39 * glow
+	if _paint.shader != null:
+		_paint.set_shader_parameter("heat", glow)
+		_paint.set_shader_parameter("burn", fade)
+	if t >= 1.0:
+		_body.hide()
+		set_physics_process(false)
+		get_tree().create_timer(FALTER, false).timeout.connect(queue_free)
+
+
+func _embers() -> void:
+	# Leave sparks suspended in the wake, then let each wink out on its own.
 	var motes: CPUParticles3D = CPUParticles3D.new()
 	motes.one_shot = true
-	motes.explosiveness = 1.0
-	motes.amount = 24
-	motes.lifetime = 0.55
+	motes.local_coords = false
+	motes.amount = 29
+	motes.lifetime = FALTER
+	motes.lifetime_randomness = 0.32
 	motes.direction = Vector3.UP
-	motes.spread = 105.0
-	motes.initial_velocity_min = 0.6
-	motes.initial_velocity_max = 2.3
-	motes.gravity = Vector3.DOWN * 1.9
+	motes.spread = 85.0
+	motes.initial_velocity_min = 0.22
+	motes.initial_velocity_max = 0.95
+	motes.gravity = Vector3.DOWN * 0.72
+	motes.scale_amount_min = 0.55
+	motes.scale_amount_curve = Curve.new()
+	motes.scale_amount_curve.add_point(Vector2(0.0, 1.0))
+	motes.scale_amount_curve.add_point(Vector2(1.0, 0.0))
 	var fleck: BoxMesh = BoxMesh.new()
-	fleck.size = Vector3(0.024, 0.038, 0.024)
+	fleck.size = Vector3(0.027, 0.043, 0.027)
 	var gold: StandardMaterial3D = StandardMaterial3D.new()
 	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gold.albedo_color = Color(2.0, 0.93, 0.18)
 	fleck.material = gold
 	motes.mesh = fleck
+	motes.position.y = -0.13
 	add_child(motes)
 	motes.restart()
-	var fade: Tween = create_tween()
-	fade.tween_property(_lamp, ^"light_energy", 0.0, 0.45)
-	fade.tween_interval(0.4)
-	fade.tween_callback(queue_free)

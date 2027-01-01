@@ -151,23 +151,50 @@ def key(name, loc=(0,0,0), rot=(0,0,0), scale=(1,1,1)):
     for prop in ('location','rotation_euler','scale'):
         b.keyframe_insert(data_path=prop,frame=f)
 
+
+def overturn(frame):
+    # Sideways through half a turn, then rock on the shell as the claws
+    # bicycle for purchase. The crest folds out of the way before contact.
+    flight = min(frame/22, 1)
+    settle = max(0, frame-22)
+    rock = .24*cos(settle*.38)*max(0, 1-settle/24)**2
+    bank = (pi+.24)*flight if frame < 22 else pi+rock
+    crest = ease((frame-7)/13)
+    collapse = ease((frame-42)/10)
+    scale = 1-.965*collapse
+    key('Axle', rot=(0,bank,0), scale=(scale,)*3)
+    key('Shell', rot=(.14*sin(pi*flight),0,.12*flight),
+        scale=(1,1,1-.30*collapse))
+    key('Kelp', (0,-.035*crest,-.116*crest), (.55*crest,0,0),
+        (1-.38*crest,1-.55*crest,1-.44*crest))
+    key('Fold')
+    key('Head', rot=(.17*sin(pi*flight)-.08*crest,0,0))
+    key('Tail', rot=(-.23*sin(pi*flight),0,0))
+    for name,(side,index,_) in feet.items():
+        pulse = ease((frame-7-index)/10)*(1-ease((frame-33-index)/10))
+        kick = side*sin(.38*frame+index*1.6)*pulse
+        key(name, (0,.034*kick,.025*pulse),
+            (.215*kick,side*(.21*kick-.16*pulse+.36*collapse),0))
+
+
 for clip, frames in [('Idle',100),('Scuttle',14),('Tuck',39),('Roll',18),
-                     ('Unfold',33),('Flinch',19),('Break',26)]:
+                     ('Unfold',33),('Flinch',19),('Break',52)]:
     action = bpy.data.actions.new(clip)
     action.use_fake_user = True
     rig.animation_data.action = action
     for f in range(frames+1):
+        if clip == 'Break':
+            overturn(f)
+            continue
         t = f/frames
         a = t*tau
         walking = clip == 'Scuttle'
-        hit = clip in ['Flinch','Break']
+        hit = clip == 'Flinch'
         recoil = sin(pi*t**.72)**2 if hit else 0
         curl = {'Tuck':ease((t-.3)/.68), 'Roll':1, 'Unfold':1-ease(t/.74)}.get(clip,0)
         brace = sin(pi*min(t/.55,1))**2 if clip=='Tuck' else 0
         bob = .009*sin(a*2) if walking else .006*sin(a) if clip=='Idle' else 0
-        shrink = 1-.95*ease((t-.42)/.58) if clip=='Break' else 1
-        key('Axle',(0,0,.09*recoil-.22*(1-shrink)),
-            (-a if clip=='Roll' else 0,0,0), (shrink,)*3)
+        key('Axle',(0,0,.09*recoil),(-a if clip=='Roll' else 0,0,0))
         key('Shell',(0,.024*curl,bob-.046*brace+.008*curl),
             (.24*recoil-.14*brace,.06*sin(a) if walking else .11*recoil,0),
             (1-.13*curl,1+.012*curl,1-.12*curl))
@@ -185,7 +212,7 @@ for clip, frames in [('Idle',100),('Scuttle',14),('Tuck',39),('Roll',18),
                 (0,s*(1.22*curl-.13*lift),0), (1-.60*curl,)*3)
     # The folded shell is not perfectly spherical. Measure the actual skin and
     # bake axle travel to follow it instead of rotating above a fixed shadow.
-    if clip in ('Roll','Unfold','Tuck'):
+    if clip in ('Roll','Unfold','Tuck','Break'):
         heights = []
         deps = bpy.context.evaluated_depsgraph_get()
         for f in range(frames+1):
@@ -200,6 +227,14 @@ for clip, frames in [('Idle',100),('Scuttle',14),('Tuck',39),('Roll',18),
             after = heights[f+1] if f<frames else (heights[1] if clip=='Roll' else h)
             axle = rig.pose.bones['Axle']
             axle.location.z = .5*h+.25*(prev+after)
+            if clip == 'Break':
+                # A ballistic arc between measured contacts and one short bounce.
+                if f < 22:
+                    u = f / 22
+                    axle.location.z = max(h, heights[0]*(1-u)+heights[22]*u+1.04*u*(1-u))
+                else:
+                    u = min((f-22)/7, 1)
+                    axle.location.z = h+.15*u*(1-u)
             axle.keyframe_insert(data_path='location',frame=f)
         print(clip, [round(h,3) for h in heights])
     rig.animation_data.action = None
