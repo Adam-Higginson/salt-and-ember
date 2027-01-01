@@ -11,6 +11,8 @@ const GROUP: StringName = &"bunk_blankets"
 ## Seconds to turn it back, and to draw it up.
 const TURNS_IN: float = 1.1
 const DRAWN_IN: float = 1.7
+## How high it billows on its way over somebody, in metres, to clear their knees.
+const BILLOWS: float = 0.2
 
 ## The mattress it belongs to: the mark somebody lies down on.
 @export var mattress: Node3D
@@ -20,6 +22,8 @@ var lies: Lies = Lies.MADE
 var _flat: float = 1.0
 var _back: float = 0.0
 var _cloth: MeshInstance3D
+## How far over where it lies it is just now, in metres.
+var _lift: float = 0.0
 
 
 func _ready() -> void:
@@ -70,3 +74,7 @@ func _show() -> void:
 		var at: int = _cloth.find_blend_shape_by_name(title)
 		if at >= 0:
 			_cloth.set_blend_shape_value(at, smoothstep(0.0, 1.0, much))
+	var across: float = smoothstep(0.0, 1.0, _back)
+	var lift: float = BILLOWS * 4.0 * across * (1.0 - across) * (1.0 - _flat)
+	position.y += lift - _lift
+	_lift = lift
