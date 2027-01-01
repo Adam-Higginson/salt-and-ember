@@ -67,6 +67,7 @@ func _ready() -> void:
 	_key = _model.find_child("Key*", true, false) as Node3D
 	for node: Node in _model.find_children("Legs*", "Node3D", true, false):
 		_legs.append(node as Node3D)
+	Traces.give(self, GroundPrints.Shape.PRICKS, 0.06, 0.15)
 	if item == null:
 		item = ItemInstance.new(load("res://data/items/clockwork_crab.tres") as Item)
 	_smell = Smell.on(self, item)

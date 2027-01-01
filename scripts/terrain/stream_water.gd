@@ -156,6 +156,7 @@ var _drops: Array[Vector3i] = []
 
 ## Lays the water and the stones. [param stone_material] draws the stones.
 func build(stone_material: Material) -> void:
+	add_to_group(Traces.WATERS)
 	_rng.seed = seed_value
 	# Where each cross-piece is, how far along, and the water's height there.
 	_measure()
@@ -887,6 +888,23 @@ func stream_at(x: float, z: float) -> Vector2:
 		if d < best.x:
 			best = Vector2(d, (_along[i] + ab.length() * t) / maxf(total, 0.001))
 	return best
+
+
+## How high the water stands at [param at], or -INF out of the stream (#1210).
+func level_at(at: Vector3) -> float:
+	var near: Vector2 = stream_at(at.x, at.z)
+	if near.x > 4.0:
+		return -INF
+	var far: float = near.y * _along[_along.size() - 1]
+	if near.x > bed * width_at(far):
+		return -INF
+	# The bed is hollowed out under the middle: the water is level across it.
+	for i: int in course.size() - 1:
+		if far <= _along[i + 1]:
+			var share: float = (far - _along[i]) / maxf(_along[i + 1] - _along[i], 0.001)
+			return _height(course[i].lerp(course[i + 1], share)) \
+					+ lerpf(DEPTH, RUNNEL_DEPTH, _beach(far))
+	return -INF
 
 
 ## The distance along the course of each of its points.
