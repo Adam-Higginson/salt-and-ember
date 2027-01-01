@@ -31,6 +31,8 @@ import sys
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quiet"))
 import godot as quiet  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "turn"))
+import turn  # noqa: E402
 
 GODOT = os.environ.get("GODOT", "C:/Godot/godot.exe")
 GODOT_CONSOLE = os.environ.get("GODOT_CONSOLE", "C:/Godot/godot_console.exe")
@@ -185,7 +187,8 @@ def main(argv=None):
             sys.stderr.write(done.stderr)
             return fail("the builder exited with %d" % done.returncode)
     if not args.skip_import:
-        done = step("import", [GODOT_CONSOLE, "--headless", "--path", REPO, "--import", "--quit"])
+        done = step("import", turn.words(
+            [GODOT_CONSOLE, "--headless", "--path", REPO, "--import", "--quit"]))
         if done.returncode != 0:
             return fail("the import exited with %d\n%s" % (done.returncode, done.stderr[-800:]))
 

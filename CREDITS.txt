@@ -69,6 +69,9 @@ The woodland bay's wildlife and leaves (eleven_text_to_sound_v3, 28 December 202
   Kept in the private art pack.
 Smashing pots, barrels and crates (eleven_text_to_sound_v3, 1 January 2027), mixed with
   synthesised thumps by tools/audio/breakables.py. Kept in the private art pack.
+The warm shore of the home island (eleven_text_to_sound_v3, 1 January 2027): gentle waves,
+  pebbles, cicadas, songbirds, skylarks, gulls, boats at their moorings and wind in grass.
+  Kept in the private art pack.
 Original interface sounds synthesised for Salt and Ember (assets/audio/ui/):
   linen, wood, reply, lantern_glass, leather, satchel, rekindle and brass.
 Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.
@@ -201,3 +204,10 @@ The startled noises people make and the thud of thrown food
 (assets/third_party/elevenlabs/reactions/) were generated with ElevenLabs
 (elevenlabs.io), eleven_text_to_sound_v3, then trimmed and levelled. Not CC0:
 kept out of the public repository and licensed through the ElevenLabs account.
+
+The Chainkeeper's voice, breath, footfalls, dragging and sweeping chain,
+iron flyby and stone impacts use
+ElevenLabs sound effects (elevenlabs.io, eleven_text_to_sound_v2) and earlier
+private chain recordings. The original takes and mixes stay in the private
+library under the ElevenLabs terms. Public fallback effects were synthesised
+for Salt and Ember, including the chain sounds made with tools/audio/chainkeeper.py.

@@ -7,6 +7,7 @@ whole clone of the private art repository.
 """
 import argparse
 import contextlib
+import hashlib
 import io
 import os
 import sys
@@ -96,6 +97,7 @@ class LinkTest(unittest.TestCase):
             here = os.path.join(folder, "worktree")
             os.makedirs(os.path.join(here, *art.INSIDE.split("/")[:-1]))
             with mock.patch.object(art, "PROJECT", here), \
+                    mock.patch.object(art, "main_checkout", return_value=""), \
                     contextlib.redirect_stdout(io.StringIO()):
                 art.link(argparse.Namespace(source=source))
             mine = os.path.join(here, *art.INSIDE.split("/"))
@@ -234,6 +236,161 @@ class UnshareTest(unittest.TestCase):
                 with self.assertRaises(SystemExit) as refused:
                     art.unshare(argparse.Namespace(paths=[mine]))
             self.assertIn("main checkout", str(refused.exception))
+
+
+class StartCacheTest(unittest.TestCase):
+    """A new worktree starts on the main checkout's import cache."""
+
+    BIG = b"x" * art.WORTH_SHARING
+
+    def _main(self, folder):
+        godot = os.path.join(folder, "main", ".godot")
+        os.makedirs(os.path.join(godot, "imported"))
+        os.makedirs(os.path.join(godot, "editor"))
+        for name, data in (("imported/a.ctex", self.BIG), ("imported/a.md5", b"md5"),
+                           ("uid_cache.bin", b"uids"), ("export_credentials.cfg", b"secret"),
+                           ("editor/filesystem_cache10", b"scan"),
+                           ("editor/editor_layout.cfg", b"layout")):
+            with open(os.path.join(godot, name), "wb") as wrote:
+                wrote.write(data)
+        os.makedirs(os.path.join(folder, "worktree"))
+        return godot, os.path.join(folder, "worktree", ".godot")
+
+    def _run(self, folder, why="", project="worktree"):
+        with mock.patch.object(art, "PROJECT", os.path.join(folder, project)), \
+                mock.patch.object(art, "main_checkout",
+                                  return_value=os.path.join(folder, "main")), \
+                mock.patch.object(art, "_open_in_godot", return_value=why), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return art.start_cache()
+
+    def test_big_files_are_shared_and_godots_small_notes_are_its_own(self):
+        with tempfile.TemporaryDirectory() as folder:
+            theirs, mine = self._main(folder)
+            self.assertTrue(self._run(folder))
+            for name, shared in (("imported/a.ctex", True), ("imported/a.md5", False),
+                                 ("uid_cache.bin", False),
+                                 ("editor/filesystem_cache10", False)):
+                self.assertEqual(os.path.samefile(os.path.join(mine, name),
+                                                  os.path.join(theirs, name)), shared, name)
+
+    def test_credentials_and_editor_layouts_stay_behind(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, mine = self._main(folder)
+            self._run(folder)
+            self.assertFalse(os.path.exists(os.path.join(mine, "export_credentials.cfg")))
+            self.assertEqual(os.listdir(os.path.join(mine, "editor")), ["filesystem_cache10"])
+
+    def test_a_worktree_with_a_cache_of_its_own_keeps_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, mine = self._main(folder)
+            os.makedirs(mine)
+            self.assertFalse(self._run(folder))
+            self.assertEqual(os.listdir(mine), [])
+
+    def test_nothing_is_taken_while_godot_has_the_main_checkout_open(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, mine = self._main(folder)
+            self.assertFalse(self._run(folder, "Godot has it open (process 1)"))
+            self.assertFalse(os.path.exists(mine))
+
+    def test_files_the_main_checkout_never_imported_are_counted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            theirs, _ = self._main(folder)
+            here = os.path.join(folder, "worktree")
+            for name in ("a", "b"):
+                with open(os.path.join(here, name + ".png"), "w") as wrote:
+                    wrote.write("picture")
+                with open(os.path.join(here, name + ".png.import"), "w") as wrote:
+                    wrote.write('path="res://.godot/imported/%s.ctex"\n' % name)
+            with mock.patch.object(art, "PROJECT", here):
+                self.assertEqual(art._never_imported(os.path.join(theirs, "imported")), 1)
+
+    def test_the_main_checkout_is_never_its_own_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self._main(folder)
+            self.assertFalse(self._run(folder, project="main"))
+
+
+class ImportMainTest(unittest.TestCase):
+    """`import --main` runs Godot only when the main checkout needs it."""
+
+    def _main(self, folder):
+        """An imported picture, dated before Godot's note on it."""
+        picture = os.path.join(folder, art.INSIDE, "a.png")
+        cache = os.path.join(folder, art.CACHE)
+        os.makedirs(os.path.dirname(picture))
+        os.makedirs(cache)
+        name = "a.png-" + hashlib.md5(b"res://assets/third_party/a.png").hexdigest()
+        for path, text in ((picture, "picture"),
+                           (picture + ".import", 'path="res://.godot/imported/%s.ctex"' % name),
+                           (os.path.join(cache, name + ".ctex"), "converted"),
+                           (os.path.join(cache, name + ".md5"),
+                            'source_md5="%s"' % hashlib.md5(b"picture").hexdigest())):
+            with open(path, "w") as wrote:
+                wrote.write(text)
+        os.utime(picture, (1, 1))
+        art._note_settings(folder)
+        return picture, os.path.join(cache, name + ".ctex")
+
+    def _run(self, folder, why=""):
+        """The times Godot was run, and what was said."""
+        said = io.StringIO()
+        with mock.patch.object(art, "main_checkout", return_value=folder), \
+                mock.patch.object(art, "_open_in_godot", return_value=why), \
+                mock.patch.object(art.turn, "waits", return_value=False), \
+                mock.patch.object(art.turn, "run", return_value=0) as ran, \
+                contextlib.redirect_stdout(said):
+            art.import_art(argparse.Namespace(main=True))
+        return ran.call_count, said.getvalue()
+
+    def test_an_up_to_date_cache_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            picture, _ = self._main(folder)
+            self.assertEqual(self._run(folder)[0], 0)
+            # Newer, as a checkout leaves it, but the same picture.
+            os.utime(picture)
+            os.utime(picture, (2e9, 2e9))
+            self.assertEqual(self._run(folder)[0], 0)
+
+    def test_new_changed_and_lost_files_are_imported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            picture, converted = self._main(folder)
+            with open(os.path.join(os.path.dirname(picture), "new.glb"), "w") as wrote:
+                wrote.write("model")
+            self.assertEqual(self._run(folder)[0], 1)
+        with tempfile.TemporaryDirectory() as folder:
+            self._main(folder)
+            # Our own art, outside the private folder.
+            os.makedirs(os.path.join(folder, "assets", "placeholder"))
+            with open(os.path.join(folder, "assets", "placeholder", "new.png"), "w") as wrote:
+                wrote.write("picture")
+            self.assertEqual(self._run(folder)[0], 1)
+        with tempfile.TemporaryDirectory() as folder:
+            picture, converted = self._main(folder)
+            with open(picture, "w") as wrote:
+                wrote.write("another")
+            os.utime(picture, (2e9, 2e9))
+            self.assertEqual(self._run(folder)[0], 1)
+        with tempfile.TemporaryDirectory() as folder:
+            picture, converted = self._main(folder)
+            os.remove(converted)
+            self.assertEqual(self._run(folder)[0], 1)
+
+    def test_changed_settings_are_imported_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            picture, _ = self._main(folder)
+            with open(picture + ".import", "a") as wrote:
+                wrote.write("\n[params]\ncompress/mode=2\n")
+            self.assertEqual(self._run(folder)[0], 1)
+            self.assertEqual(self._run(folder)[0], 0)
+
+    def test_it_is_not_imported_while_godot_has_it_open(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.remove(self._main(folder)[1])
+            ran, said = self._run(folder, "Godot has it open (process 1)")
+            self.assertEqual(ran, 0)
+            self.assertIn("NOT IMPORTED", said)
 
 
 class ShareCacheTest(unittest.TestCase):

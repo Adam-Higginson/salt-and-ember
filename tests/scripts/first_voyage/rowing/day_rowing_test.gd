@@ -37,15 +37,21 @@ func test_row_out_between_the_stacks_save_and_come_home() -> void:
 	walker.global_position = berth + Vector3(1.0, 0.4, 1.6)
 	await physics_ticks(runner, 30)
 	assert_bool(walker.is_on_floor()).is_true()
+	# Nobody in the boat is kept breathing until there's somebody to see.
+	for twin: NodePath in [^"Rower", ^"Clem"]:
+		assert_bool(boat.get_node(twin).can_process()).is_false()
 	assert_bool(day.board()).is_true()
 	assert_bool(walker.visible).is_false()
 	assert_bool((boat.get_node("Clem") as Node3D).is_visible_in_tree()).is_true()
+	for twin: NodePath in [^"Rower", ^"Clem"]:
+		assert_bool(boat.get_node(twin).can_process()).is_true()
 	await walk(runner, "move_up", 300)
 	assert_float(boat.global_position.z).is_less(berth.z - 6.0)
 	assert_bool(day.land()).is_false()
 	var at_sea: Dictionary = day.snapshot()
 	var position: Vector3 = boat.global_position
 	day.recover()
+	assert_bool(boat.get_node(^"Rower").can_process()).is_false()
 	await physics_ticks(runner, 24)
 	assert_bool(walker.controls_enabled and walker.visible and walker.is_on_floor()).is_true()
 	assert_float(cove.depth(walker.global_position)).is_less_equal(0.0)

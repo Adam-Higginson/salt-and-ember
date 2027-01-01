@@ -635,7 +635,9 @@ var _feet: GroundedFeet
 var _stairs: StairFeet
 var _stair_phase: float = 0.0
 var _posture: PlayablePosture
+var _keeper_blow: bool
 var _recoil_left: float = 0.0
+var _blow: Vector3 = Vector3.ZERO
 # Flat on their back, and still to get up.
 var _floored: bool = false
 var _hop_side: float = 0.0
@@ -742,6 +744,11 @@ func _process(delta: float) -> void:
 		return
 	if _act_left > 0.0:
 		_act_left -= delta
+		if _floored and _act_left <= 0.0 and _duellist != null and is_instance_valid(
+				_duellist.chainkeeper) and _duellist.chainkeeper.charge_airborne:
+			_act_left = 0.001
+			_animator.speed_scale = 0.0
+			return
 		# A recovery gives way to anything else the player does.
 		var interrupted: bool = wanted != Pose.IDLE and (pose == Pose.RECOVER \
 				or (pose == Pose.HURT and not player.is_stumbling()))
@@ -900,7 +907,7 @@ func _move_body(delta: float) -> void:
 	var in_air: bool = player.jumping or player.falling
 	var tilt: Vector3 = Vector3.ZERO
 	if player.controls_enabled and not _directed and not player.is_dodging() and not _held_up:
-		if in_air and not _airborne:
+		if in_air and not _airborne and not _floored:
 			_recovery = &""
 			if not _leap(motion.length()):
 				var start: float = 0.0 if player.jumping else 0.18
@@ -986,6 +993,7 @@ func _move_body(delta: float) -> void:
 		tilt.x = -0.12 * clampf(lift, -0.5, 1.0) - 0.06 * smoothstep(0.0, 4.0, motion.length())
 	_recoil_left = maxf(0.0, _recoil_left - delta)
 	var recoil: float = sin(PI * pow(_recoil_left / 0.30, 2.0)) if player.is_stumbling() else 0.0
+	var directional: bool = _recoil_left > 0.0 and not _blow.is_zero_approx()
 	var hop: float = _hop_side * sin(PI * player.dodge_progress()) if player.is_dodging() else 0.0
 	if is_instance_valid(_posture):
 		_posture.enabled = player.controls_enabled and not _directed and not _held_up \
@@ -996,13 +1004,13 @@ func _move_body(delta: float) -> void:
 		var ready: bool = locked and pose in [Pose.IDLE, Pose.WALK] and recoil <= 0.0
 		_posture.guard_weight = move_toward(_posture.guard_weight, 1.0 if ready else 0.0,
 				delta * (8.0 if ready else 18.0))
-		_posture.recoil = recoil
+		_posture.recoil = 0.0 if directional else recoil
 		_posture.stance = lerpf(_posture.stance, 1.0 if locked else 0.0, 1.0 - exp(-20.0 * delta))
 		_layer_motion(delta, in_air, weight, bend)
 		if _posture.enabled:
 			bend = maxf(bend, maxf(0.23 * _posture.stance, 0.42 * recoil))
 			tilt.z -= 0.12 * hop
-			tilt.y += 0.24 * recoil
+			tilt.y += 0.24 * _posture.recoil
 	if is_instance_valid(_knees):
 		_knees.amount = bend + tuck
 	position.y = board_lift - 0.105 * bend * bend
@@ -1037,7 +1045,15 @@ func _layer_motion(delta: float, in_air: bool, weight: float, bend: float) -> vo
 		layer.clear_motion()
 		return
 	var through: float = 1.0 - _act_left / maxf(0.001, _act_duration)
-	if layer.recoil > 0.0:
+	var keeper: Chainkeeper = _duellist.chainkeeper if _duellist != null else null
+	if is_instance_valid(keeper) and keeper.charge_airborne and _floored:
+		var fall: StringName = &"lift_ahead" if keeper.phase == &"punch" else &"charge_ahead"
+		layer.sample(fall, clampf(through, 0.0, 1.0), 1.0, PlayablePosture.IMPACTS)
+	elif is_instance_valid(keeper) and keeper.haul_time() >= 0.0 and not player.is_dodging():
+		layer.react("hook", keeper.haul_time() / 0.9, keeper.global_position - player.global_position)
+	elif _recoil_left > 0.0 and not _blow.is_zero_approx():
+		layer.react("cross" if _keeper_blow else "blow", 1.0 - _recoil_left / 0.30, _blow)
+	elif layer.recoil > 0.0:
 		layer.sample(&"recoil", 0.0, layer.recoil)
 	elif player.is_dodging():
 		if _hop_side != 0.0:
@@ -4047,9 +4063,14 @@ func _on_hurt(_halves: int) -> void:
 	if _directed or not player.controls_enabled:
 		return
 	_recovery = &""
+	_keeper_blow = is_instance_valid(_duellist.chainkeeper) and _duellist.chainkeeper.phase in [
+			&"punch", &"backhand", &"shove", &"knee"]
 	_recoil_left = 0.30
+	_blow = _duellist.hurt_direction.slide(Vector3.UP).normalized() if _keeper_blow else Vector3.ZERO
 	_floored = false
-	if _duellist.was_thrown and act(&"Hit_Knockback", 0.0, THROWN.x, THROWN.y, Pose.HURT):
+	var fall_time: float = Chainkeeper.CHARGE_FLIGHT if is_instance_valid(
+			_duellist.chainkeeper) and _duellist.chainkeeper.phase in [&"charge", &"punch", &"backswing"] else THROWN.y
+	if _duellist.was_thrown and act(&"Hit_Knockback", 0.0, THROWN.x, fall_time, Pose.HURT):
 		_floored = true
 		_recoil_left = 0.0
 	elif act(&"Hit_Chest", 0.0, 0.0,
@@ -4546,10 +4567,21 @@ class PlayablePosture extends SkeletonModifier3D:
 	func clear_motion() -> void:
 		_motion.clear()
 
-	func sample(key: StringName, phase: float = 0.0, weight: float = 1.0) -> void:
+	const IMPACTS: AnimationLibrary = preload("res://data/art/impact_layers.tres")
+
+	# Crossfade the two nearest Blender actions in the twin's frame of
+	# reference. A knock from the left still reads correctly while unlocked.
+	func react(kind: String, phase: float, world_force: Vector3) -> void:
+		var local: Vector3 = get_skeleton().global_basis.inverse() * world_force
+		var share: float = absf(local.x) / maxf(0.001, absf(local.x) + absf(local.z))
+		sample(StringName(kind + ("_left" if local.x > 0 else "_right")), phase, share, IMPACTS)
+		sample(StringName(kind + ("_ahead" if local.z > 0 else "_behind")), phase, 1.0 - share, IMPACTS)
+
+	func sample(key: StringName, phase: float = 0.0, weight: float = 1.0,
+			library: AnimationLibrary = ArmReach.LAYERS) -> void:
 		if absf(weight) < 0.001:
 			return
-		var clip: Animation = ArmReach.LAYERS.get_animation(key)
+		var clip: Animation = library.get_animation(key)
 		var rig: Skeleton3D = get_skeleton()
 		for track: int in clip.get_track_count():
 			var joint: String = clip.track_get_path(track).get_concatenated_subnames()
