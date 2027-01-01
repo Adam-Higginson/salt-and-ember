@@ -108,6 +108,7 @@ func _sound(clip: AudioStream, volume: float, pitch: float) -> void:
 
 
 func frame(t: float) -> void:
+	camera.near = .025
 	cast.frame(t)
 	_coil.visible = t >= 22.0
 	_hull.set_seep(maxf(0, t - 8.0))
@@ -126,8 +127,10 @@ func frame(t: float) -> void:
 		_aboard(Vector3(1.68 - .14*u, .68, .55), Vector3(.19, .485, .54), 26, 1.81)
 	elif t < 22.0:
 		var u := smoothstep(19.22, 21.86, t)
-		_aboard(Vector3(.055 + .29*u, .39 - .07*u, .54 + .005*u),
-				SEAM + Vector3(-.025, .036 + .226*u, -.665*u), 37 - 5*u, .9)
+		# Rise over the bracing wrist as the eye follows the timber to the fork.
+		camera.near = .025 + .33*u
+		_aboard(Vector3(.055 + .405*u, .39 + .275*u, .54 + .085*u),
+				SEAM + Vector3(-.025, .036 + .174*u, -.665*u), 37 + 3*u, 1.0)
 	else:
 		var u := smoothstep(22, 28, t)
 		_shot(Vector3(-69.99 - u, 2.44 + .65*u, 70.66 - .7*u),
