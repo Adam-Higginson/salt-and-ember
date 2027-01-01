@@ -21,6 +21,20 @@ const COMES_DOWN: float = 0.14
 const COMES_FROM: float = 0.4
 ## With you nearer than this it flies all the way, even off screen: you may turn to follow it.
 const FOLLOWS: float = 30.0
+## Half its wings, in metres: the room it wants all the way, but for this far from each perch.
+const WING: float = 0.3
+const LETS_GO: float = 1.2
+## How far it looks ahead at a time on the way, in metres.
+const STEP: float = 0.8
+## The ways round it tries, gentlest first: to the side, up, and snaking, in metres.
+const BENDS: Array[Vector3] = [
+	Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 1.5, 0),
+	Vector3(3, 0, 0), Vector3(-3, 0, 0), Vector3(0, 0, 2), Vector3(0, 0, -2),
+	Vector3(2, 2, 0), Vector3(-2, 2, 0), Vector3(0, 3.5, 0), Vector3(5, 1, 0),
+	Vector3(-5, 1, 0), Vector3(0, 2, 3.5), Vector3(0, 2, -3.5), Vector3(3, 4, 0),
+	Vector3(-3, 4, 0), Vector3(7, 3, 0), Vector3(-7, 3, 0), Vector3(0, 7, 0),
+	Vector3(4, 7, 0), Vector3(-4, 7, 0), Vector3(0, 4, 6), Vector3(0, 4, -6),
+	Vector3(8, 6, 0), Vector3(-8, 6, 0), Vector3(0, 11, 0)]
 ## How high somebody's eyes are, in metres: above their hair, so they don't block themselves.
 const EYES_UP: float = 1.8
 ## How long after landing it is done turning round and shuffling its feet, in seconds.
@@ -57,6 +71,13 @@ var perches: Array[Transform3D] = []
 
 var _moves_in: float = 0.0
 var _route: Curve3D
+# How to bend on the way from one perch to another, once it is known, and the one being
+# worked out.
+var _ways: Dictionary[Vector2i, Vector3] = {}
+var _planning := Vector2i(-1, -1)
+var _tried: int = 0
+var _fewest: int = 0
+var _gentlest: Vector3
 var _gone: float = 0.0
 var _aloft: float = 0.0
 var _pace: float = 0.0
@@ -75,17 +96,64 @@ func _ready() -> void:
 func fly_to(to: int) -> void:
 	if state == State.FLYING or to == on:
 		return
-	var from: Vector3 = global_position
-	var goal: Vector3 = perches[to].origin
+	while not _ways.has(Vector2i(on, to)):
+		_plan(to)
+	_route = _way_round(perches[to].origin, _ways[Vector2i(on, to)])
+	on = to
+	_gone = 0.0
+	_aloft = 0.0
+	_pace = 0.0
+	state = State.FLYING
+	_on_leaving()
+
+
+# Tries the next way from this perch to perch [param to], and settles on the gentlest that
+# goes round whatever stands between: straight, or bowed or snaking to either side, or over
+# the top. If they all meet something, on the one that meets the least. One at a time,
+# because trying them all at once is a hitch you can feel.
+func _plan(to: int) -> void:
+	var pair := Vector2i(on, to)
+	if _planning != pair:
+		_planning = pair
+		_tried = 0
+		_fewest = 1000
+	var way: Curve3D = _way_round(perches[to].origin, BENDS[_tried])
+	way.bake_interval = STEP
+	var met: int = _meets(way, _fewest)
+	if met < _fewest:
+		_fewest = met
+		_gentlest = BENDS[_tried]
+	_tried += 1
+	if _fewest == 0 or _tried == BENDS.size():
+		_ways[pair] = _gentlest
+
+
+# While it sits it thinks of every way off, so that it can leave at once.
+func _plan_ahead() -> void:
+	for to: int in perches.size():
+		if to != on and not _ways.has(Vector2i(on, to)):
+			_plan(to)
+			return
+
+
+# A way to [param goal] that bows [param bend].x metres to one side and .y up, and snakes .z
+# to one side and then the other.
+func _way_round(goal: Vector3, bend: Vector3) -> Curve3D:
+	var from: Vector3 = perches[on].origin
 	var far: float = from.distance_to(goal)
 	var drop: float = minf(far * dip, DROPS)
 	var ground: Terrain3D = GroundSnap.terrain_in(get_tree())
+	var side: Vector3 = (goal - from).cross(Vector3.UP).normalized()
+	# A short hop bends less.
+	var share: float = minf(1.0, far / 20.0)
 	var through: Array[Vector3] = [from]
 	# A point every few metres, each held clear of the hill.
 	var steps: int = maxi(3, ceili(far / 4.0))
 	for i: int in range(1, steps):
 		var along: float = float(i) / steps
-		var point: Vector3 = from.lerp(goal, along) + Vector3.DOWN * drop * sin(PI * along)
+		var bow: float = sin(PI * along)
+		var point: Vector3 = from.lerp(goal, along) + Vector3.UP * (bend.y * share - drop) * bow \
+				+ side * share * (bend.x * bow + bend.z * sin(TAU * along))
 		if ground != null:
 			point.y = maxf(point.y, GroundSnap.height_or_sea(ground, point.x, point.z) + CLEARS
 					* minf(1.0, minf(along, 1.0 - along) * 4.0))
@@ -93,13 +161,30 @@ func fly_to(to: int) -> void:
 	through.append(goal - (goal - from).slide(Vector3.UP).normalized() * COMES_FROM
 			+ Vector3.UP * COMES_DOWN)
 	through.append(goal)
-	_route = smooth(through)
-	on = to
-	_gone = 0.0
-	_aloft = 0.0
-	_pace = 0.0
-	state = State.FLYING
-	_on_leaving()
+	return smooth(through)
+
+
+# How many places along [param way] something solid is in its way, giving up at
+# [param enough]. The perches at either end don't count. It looks from wingtip to wingtip
+# and back as it goes, which costs one ray a step and still finds a thin trunk.
+func _meets(way: Curve3D, enough: int) -> int:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var ask := PhysicsRayQueryParameters3D.new()
+	var met: int = 0
+	var tip: float = WING
+	var gone: float = LETS_GO
+	var last: float = way.get_baked_length() - LETS_GO
+	ask.from = way.sample_baked(gone) + Vector3.UP * WING
+	while gone < last and met < enough:
+		gone = minf(gone + STEP, last)
+		var at: Vector3 = way.sample_baked(gone)
+		var aside: Vector3 = (at - ask.from).cross(Vector3.UP).normalized()
+		ask.to = at + aside * tip + Vector3.UP * WING
+		if not space.intersect_ray(ask).is_empty():
+			met += 1
+		ask.from = ask.to
+		tip = -tip
+	return met
 
 
 func startle(from: Vector3) -> void:
@@ -158,7 +243,9 @@ func _think(delta: float, at: Vector3, _speed: float) -> void:
 		_on_landed()
 	elif state == State.FLYING:
 		_travel(delta)
-	elif keeps_near != Vector2.ZERO:
+	elif not is_resting():
+		_plan_ahead()
+	if state == State.PERCHED and keeps_near != Vector2.ZERO:
 		_moves_in -= delta
 		if _moves_in <= 0.0:
 			_moves_in = _random.randf_range(8.0, 14.0)

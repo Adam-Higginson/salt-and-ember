@@ -71,6 +71,37 @@ func test_an_owl_stays_if_you_stop_when_it_bobs() -> void:
 	assert_int(owl.on).is_equal(1)
 
 
+func test_a_bird_flies_round_what_stands_between_its_perches() -> void:
+	var owl: Owl = _animal("owl") as Owl
+	owl.perches.assign([Transform3D(Basis(), Vector3(0, 300, 0)),
+			Transform3D(Basis(), Vector3(0, 300, -16))])
+	owl.on = 0
+	owl._settle()
+	var trunk := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var tall := CylinderShape3D.new()
+	tall.radius = 0.5
+	tall.height = 30.0
+	shape.shape = tall
+	trunk.add_child(shape)
+	add_child(trunk)
+	auto_free(trunk)
+	trunk.global_position = Vector3(0, 300, -8)
+	for i: int in 2:
+		await get_tree().physics_frame
+
+	owl.fly_to(1)
+	var nearest: float = INF
+	for i: int in 200:
+		owl._travel(0.05)
+		if owl.state == PerchingBird.State.PERCHED:
+			break
+		var off: Vector3 = owl.global_position - trunk.global_position
+		nearest = minf(nearest, Vector2(off.x, off.z).length())
+	assert_int(owl.state).is_equal(PerchingBird.State.PERCHED)
+	assert_float(nearest).is_greater(tall.radius)
+
+
 func test_the_wren_gets_the_bell_right_only_after_hearing_it_and_being_listened_to() -> void:
 	var wren: EchoWren = _animal("echo_wren") as EchoWren
 	wren.show_hour(12.0)
