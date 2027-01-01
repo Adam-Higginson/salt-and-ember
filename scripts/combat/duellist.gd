@@ -709,6 +709,19 @@ func _land(cut: KnifeCut) -> void:
 			strike_landed.emit(crab, crab.is_dead(), cut)
 			if crab.is_dead() and crab.victory_remark != &"":
 				_spirit.remark(crab.victory_remark)
+	if not _wooden_blow and _player.controls_enabled:
+		for node: Node in get_tree().get_nodes_in_group(MooringFoe.GROUP):
+			var foe: MooringFoe = node as MooringFoe
+			if not foe or not foe.active or foe.dead or not foe.is_in_group(LockOn.GROUP):
+				continue
+			var at: Vector3 = foe.global_position
+			if absf(at.y - _player.global_position.y) > 1.5 or not in_reach(
+					_player.global_position, _player.facing, at, cut.reach, cut.arc_degrees):
+				continue
+			var shove: Vector3 = flat_direction(_player.global_position, at) * cut.push
+			if foe.take_strike(shove, roundi(cut.damage * knife_damage()), cut.flips_lunging):
+				hit = true
+				strike_landed.emit(foe, foe.dead, cut)
 	struck.emit(hit)
 	if turned != null and not hit:
 		glanced.emit(turned)

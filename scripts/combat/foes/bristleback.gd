@@ -1,0 +1,208 @@
+class_name Bristleback
+extends MooringFoe
+## A cut can send a rolling shell through the pack, even on the killing blow.
+
+enum Motion { WAIT, SCUTTLE, TUCK, ROLL, BOWL, OPEN, FLINCH }
+
+const BODY: String = "res://assets/third_party/tripo/bristleback/rigged.glb"
+const SHELL: Shader = preload("res://shaders/foes/bristleback.gdshader")
+const RADIUS: float = 0.27
+const SPEED: float = 5.8
+
+var motion: Motion = Motion.WAIT
+var _time: float = 0.0
+var _flight: Vector3 = Vector3.ZERO
+var _rolled_over: Dictionary[int, bool] = {}
+var _clips: AnimationPlayer
+var _skins: Array[MeshInstance3D] = []
+
+
+func _ready() -> void:
+	super._ready()
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = RADIUS
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = ball
+	shape.position.y = RADIUS
+	add_child(shape)
+	_dress()
+	_play(&"Idle")
+
+
+func _dress() -> void:
+	if not ResourceLoader.exists(BODY):
+		var grey: MeshInstance3D = MeshInstance3D.new()
+		var ball: SphereMesh = SphereMesh.new()
+		ball.radius = RADIUS
+		ball.height = RADIUS * 2.0
+		grey.mesh = ball
+		grey.position.y = RADIUS
+		add_child(grey)
+		return
+	var body: Node3D = (load(BODY) as PackedScene).instantiate() as Node3D
+	add_child(body)
+	for child: Node in body.find_children("*", "AnimationPlayer", true, false):
+		_clips = child as AnimationPlayer
+	for child: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var skin: MeshInstance3D = child as MeshInstance3D
+		_skins.append(skin)
+		for index: int in skin.mesh.get_surface_count():
+			var base: BaseMaterial3D = skin.get_active_material(index) as BaseMaterial3D
+			if base != null and base.albedo_texture != null:
+				var shell: ShaderMaterial = ShaderMaterial.new()
+				shell.shader = SHELL
+				shell.set_shader_parameter(&"paint", base.albedo_texture)
+				skin.set_surface_override_material(index, shell)
+
+
+func _play(clip: StringName, speed: float = 1.0) -> void:
+	if _clips == null or not _clips.has_animation(clip):
+		return
+	if clip in [&"Idle", &"Scuttle", &"Roll"]:
+		_clips.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_clips.play(clip, 0.065, speed)
+
+
+func _enter(next: Motion, seconds: float, clip: StringName, rate: float = 1.0) -> void:
+	motion = next
+	end_warning()
+	_time = seconds
+	_play(clip, rate)
+	for skin: MeshInstance3D in _skins:
+		skin.set_instance_shader_parameter(&"alert", 1.0 if next == Motion.TUCK else 0.0)
+
+
+func lock_point() -> Vector3:
+	return global_position + Vector3.UP * 0.72
+
+
+func take_strike(push: Vector3, damage: int, spin: bool) -> bool:
+	if dead or not active:
+		return false
+	life = maxi(0, life - damage)
+	if life == 0:
+		retire()
+	if motion == Motion.ROLL or motion == Motion.BOWL:
+		_bowl(push, 10.0 if spin else 8.0)
+	elif dead:
+		_break_shell()
+	else:
+		_flight = push.limit_length(4.0)
+		_enter(Motion.FLINCH, 0.32, &"Flinch")
+	return true
+
+
+func _break_shell() -> void:
+	end_warning()
+	sound("crack")
+	_play(&"Break")
+	set_physics_process(false)
+	get_tree().create_timer(0.45).timeout.connect(queue_free)
+
+
+func _bowl(push: Vector3, speed: float) -> void:
+	_flight = push.normalized() * speed if not push.is_zero_approx() else -global_basis.z * speed
+	_rolled_over.clear()
+	_enter(Motion.BOWL, 0.62, &"Roll", speed / SPEED)
+	sound("roll")
+
+
+func _bowl_neighbours() -> void:
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var other: Bristleback = node as Bristleback
+		if other == null or other == self or other.dead or not other.active:
+			continue
+		if other.get_instance_id() in _rolled_over:
+			continue
+		if global_position.distance_to(other.global_position) < RADIUS * 2.35:
+			_rolled_over[other.get_instance_id()] = true
+			other.take_strike(_flight, 10, false)
+
+
+func _finish_roll() -> void:
+	if dead:
+		_break_shell()
+	else:
+		_enter(Motion.OPEN, 0.55, &"Unfold")
+
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(hero):
+		return
+	if not active and not dead:
+		var back: Vector3 = home - global_position
+		back.y = 0.0
+		if back.length() > 0.15:
+			if motion != Motion.SCUTTLE:
+				_enter(Motion.SCUTTLE, 0.0, &"Scuttle")
+			_move(back.normalized() * 1.15, delta)
+		elif motion != Motion.WAIT:
+			_enter(Motion.WAIT, 0.0, &"Idle")
+		return
+	_time -= delta
+	var offset: Vector3 = hero.global_position - global_position
+	offset.y = 0.0
+	match motion:
+		Motion.WAIT, Motion.SCUTTLE:
+			if offset.length() > 7.0 or global_position.distance_to(home) > 8.0:
+				offset = home - global_position
+				offset.y = 0.0
+			elif offset.length() < 3.7 and can_attack():
+				_flight = offset.normalized() * SPEED
+				_enter(Motion.TUCK, 0.65, &"Tuck")
+				sound("tuck")
+				return
+			if offset.length() > 0.95:
+				if motion != Motion.SCUTTLE:
+					_enter(Motion.SCUTTLE, 0.0, &"Scuttle")
+					sound("scuttle")
+				_move(offset.normalized() * 1.15, delta)
+			elif motion != Motion.WAIT:
+				_enter(Motion.WAIT, 0.0, &"Idle")
+		Motion.TUCK:
+			if _time <= 0.0:
+				_enter(Motion.ROLL, 0.82, &"Roll")
+				sound("roll")
+		Motion.ROLL, Motion.BOWL:
+			if _time <= 0.0 or not _move(_flight, delta):
+				_finish_roll()
+			elif motion == Motion.BOWL:
+				_bowl_neighbours()
+			elif offset.length() < 0.74 and absf(hero.global_position.y - global_position.y) < 0.75:
+				_contact()
+		Motion.FLINCH:
+			_move(_flight, delta)
+			_flight = _flight.move_toward(Vector3.ZERO, 22.0 * delta)
+			if _time <= 0.0:
+				_enter(Motion.WAIT, 0.0, &"Idle")
+		Motion.OPEN:
+			if _time <= 0.0:
+				_enter(Motion.WAIT, 0.0, &"Idle")
+
+
+func _contact() -> void:
+	var duel: Duellist = get_tree().get_first_node_in_group(Duellist.GROUP) as Duellist
+	if duel == null or not hero.controls_enabled:
+		return
+	match duel.receive_hit(1, global_position):
+		Duellist.Hit.PARRIED_PERFECTLY:
+			_bowl(-_flight, 11.0)
+		Duellist.Hit.PARRIED, Duellist.Hit.LANDED:
+			_finish_roll()
+
+
+func _move(speed: Vector3, delta: float) -> bool:
+	if speed.is_zero_approx():
+		return false
+	var step: Vector3 = speed * delta
+	var ahead: Vector3 = global_position + step + Vector3.UP * 0.24
+	var probe: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			ahead, ahead + Vector3.DOWN * 0.55, collision_mask, [get_rid()])
+	var floor_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(probe)
+	if floor_hit.is_empty():
+		return false
+	if motion != Motion.FLINCH:
+		look_at(global_position + speed)
+	var floor_point: Vector3 = floor_hit["position"]
+	step.y = floor_point.y - global_position.y
+	return move_and_collide(step) == null

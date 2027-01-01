@@ -1,5 +1,20 @@
 # The Great Mooring: playtest
 
+## Try a small fight
+
+1. In the FileSystem dock open `scenes/prototype/great_mooring/foe_trial.tscn`.
+2. Select **Expedition**. Leave **Preview** on **bristlebacks** and press F6.
+   Cut a rolling shell towards another one. Watch for the second shell to tumble.
+3. Stop, set **Preview** to **wickwings** and press F6. Watch the light on the
+   boards brighten before a dive. Try a spinning cut or catch one with the clawshot.
+4. Repeat with **guttergob**. Let it puff its cheeks up, then sidestep the stone.
+   Interrupt the next shot with the clawshot and switch to the knife.
+
+The three fight previews give you the clawshot and leave the trial checkpoint alone.
+In the full expedition the small fights are optional. Walk past one and carry on.
+Quit halfway through another and resume. That group starts afresh. Clear the group,
+quit and resume again. It should stay gone and the puzzles should still work.
+
 ## Play it
 
 1. In Godot's FileSystem dock open `scenes/prototype/great_mooring/expedition.tscn`.

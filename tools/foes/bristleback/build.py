@@ -1,0 +1,167 @@
+"""Bristleback, Blender 4.4 --background --python tools/foes/bristleback/build.py.
+
+An impatient little bulldozer. Stamps its alternating feet in travelling waves,
+dips its nose, pulls the claws under cover and bowls forwards. Each claw bears
+weight on the first half of its stride, alternating sides. The crest trails the
+shell. In the roll only the shell should touch the floor.
+"""
+from pathlib import Path
+from math import pi, sin, cos, radians, tau
+import bpy
+from mathutils import Matrix, Vector
+
+root = Path(__file__).resolve().parents[3]
+dest = root / 'assets/third_party/tripo/bristleback'
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(root / 'reports/decoder/bristleback.glb'))
+mesh, = [obj for obj in bpy.context.scene.objects if obj.type == 'MESH']
+mesh.name = 'Indigo'
+# Level the feet and turn the scan to face Godot -Z.
+mesh.data.transform(Matrix.Scale(.80, 4) @ Matrix.Rotation(radians(12), 4, 'X')
+                    @ Matrix.Rotation(radians(45), 4, 'Z') @ mesh.matrix_world)
+mesh.matrix_world = Matrix.Identity(4)
+verts = mesh.data.vertices
+for v in verts:
+    v.co.z += .18 * v.co.x
+ground = min(v.co.z for v in verts)
+for v in verts:
+    v.co.z -= ground
+    v.co.x += .03
+
+bpy.ops.object.armature_add(enter_editmode=True)
+rig = bpy.context.object
+rig.name = 'Bristleback'
+bones = rig.data.edit_bones
+bones.remove(bones[0])
+def bone(name, xyz, parent='Shell'):
+    b = bones.new(name)
+    b.head = xyz
+    b.tail = Vector(xyz) + Vector((0, .065, 0))
+    if parent:
+        b.parent = bones[parent]
+    mesh.vertex_groups.new(name=name)
+
+bone('Axle', (0, 0, .28), None)
+bone('Shell', (0, 0, .28), 'Axle')
+bone('Kelp', (0, 0, .49))
+bone('Head', (0, .14, .30))
+bone('Tail', (0, -.14, .30))
+feet = {}
+for s, offsets in ((1, [-.45, -.28, -.13, .01, .14, .27]),
+                   (-1, [-.24, -.02, .13, .26, .36])):
+    for i, y in enumerate(offsets):
+        name = ('R' if s > 0 else 'L') + str(i)
+        feet[name] = (s, i, y)
+        bone(name, (.15*s, y*.83, .22))
+bpy.ops.object.mode_set(mode='OBJECT')
+mesh.parent = rig
+mesh.modifiers.new('Plates', 'ARMATURE').object = rig
+
+def ease(t):
+    t = max(0, min(1, t))
+    return t*t*(3-2*t)
+
+# Keep each claw together across texture seams. Nearest-bone weighting alone
+# splits the hooked tips between adjacent legs during the stride.
+point = [tuple(v.co) for v in verts]
+near = {p: set() for p in point if p[2] < .179}
+for edge in mesh.data.edges:
+    a, b = [point[i] for i in edge.vertices]
+    if a in near and b in near:
+        near[a].add(b)
+        near[b].add(a)
+owner = {}
+while near:
+    stack = [next(iter(near))]
+    island = []
+    while stack:
+        p = stack.pop()
+        if p in near:
+            island.append(p)
+            stack.extend(near.pop(p))
+    x, y, z = min(island, key=lambda p:p[2])
+    if z < .14 and abs(x) > .08:
+        name = min(feet, key=lambda k: abs(feet[k][2]-y) + (feet[k][0]*x < 0))
+        owner.update(dict.fromkeys(island, name))
+
+contacts = {k: [] for k in feet}
+for v in verts:
+    x, y, z = v.co
+    foot = min(feet, key=lambda k: abs(feet[k][2]-y) + (feet[k][0]*x < 0))
+    foot = owner.get(point[v.index], foot)
+    leg = ease((.195-z)/.08) * ease((abs(x)-.04)/.055)
+    if leg > .5:
+        contacts[foot].append(v)
+    crest = ease((z-.46)/.085)
+    end = ease((abs(y)-.095)/.15) * (1-crest-leg)
+    for group, weight in [(foot,leg), ('Kelp',crest), ('Head' if y>0 else 'Tail',end),
+                          ('Shell',1-leg-crest-end)]:
+        if weight > 0:
+            mesh.vertex_groups[group].add([v.index], weight, 'REPLACE')
+for name, points in contacts.items():
+    if points:
+        low = min(v.co.z for v in points)
+        for v in points:
+            v.co.z -= low*ease((.17-v.co.z)/.075)
+        print(name, len(points), low)
+
+scene = bpy.context.scene
+scene.render.fps = 60
+rig.animation_data_create()
+def key(name, loc=(0,0,0), rot=(0,0,0), scale=(1,1,1)):
+    b = rig.pose.bones[name]
+    b.rotation_mode = 'XYZ'
+    b.location, b.rotation_euler, b.scale = loc, rot, scale
+    for prop in ('location','rotation_euler','scale'):
+        b.keyframe_insert(data_path=prop,frame=f)
+
+for clip, frames in [('Idle',100),('Scuttle',14),('Tuck',39),('Roll',18),
+                     ('Unfold',33),('Flinch',19),('Break',26)]:
+    action = bpy.data.actions.new(clip)
+    action.use_fake_user = True
+    rig.animation_data.action = action
+    for f in range(frames+1):
+        t = f/frames
+        a = t*tau
+        walking = clip == 'Scuttle'
+        hit = clip in ['Flinch','Break']
+        recoil = sin(pi*t**.72)**2 if hit else 0
+        curl = {'Tuck':ease((t-.3)/.68), 'Roll':1, 'Unfold':1-ease(t/.74)}.get(clip,0)
+        brace = sin(pi*min(t/.55,1))**2 if clip=='Tuck' else 0
+        bob = .009*sin(a*2) if walking else .006*sin(a) if clip=='Idle' else 0
+        shrink = 1-.95*ease((t-.42)/.58) if clip=='Break' else 1
+        key('Axle',(0,0,.09*recoil-.22*(1-shrink)),
+            (-a if clip=='Roll' else 0,0,0), (shrink,)*3)
+        key('Shell',(0,.072*curl,bob-.046*brace+.008*curl),
+            (.24*recoil-.14*brace,.06*sin(a) if walking else .11*recoil,0),
+            (1-.13*curl,1-.08*curl,1-.10*curl))
+        key('Head',(0,-.076*curl,-.049*curl),rot=(-1.98*curl+.1*recoil+.038*sin(a)*(1-curl),0,0))
+        key('Tail',(0,.072*curl,-.045*curl),rot=(1.63*curl-.12*brace,0,0))
+        key('Kelp',(0,0,-.068*curl),rot=(.38*curl+.12*sin(a-.6)*(1-curl)+.3*recoil,0,0))
+        for name,(s,i,y) in feet.items():
+            phase = (t+i*.39+.5*(s==1))%1
+            lift = max(0,-sin(tau*phase))**2 if walking else 0
+            stride = (.25-phase if phase<.5 else ease((phase-.5)*2)-phase+.25)
+            key(name,(-s*.075*curl, .268*stride if walking else -y*.6*curl,
+                      .046*lift+.21*curl-bob+.046*brace+(.15*s*.06*sin(a) if walking else 0)),
+                (0,s*(1.22*curl-.13*lift),0))
+    # The folded shell is not perfectly spherical. Measure the actual skin and
+    # bake axle travel to follow it instead of rotating above a fixed shadow.
+    if clip in ('Roll','Unfold','Tuck'):
+        heights = []
+        deps = bpy.context.evaluated_depsgraph_get()
+        for f in range(frames+1):
+            scene.frame_set(f)
+            skin = mesh.evaluated_get(deps).data
+            heights.append(-min(v.co.z for v in skin.vertices))
+        for f, h in enumerate(heights):
+            scene.frame_set(f)
+            prev = heights[f-1] if f else (heights[-2] if clip=='Roll' else h)
+            after = heights[f+1] if f<frames else (heights[1] if clip=='Roll' else h)
+            axle = rig.pose.bones['Axle']
+            axle.location.z = .5*h+.25*(prev+after)
+            axle.keyframe_insert(data_path='location',frame=f)
+        print(clip, [round(h,3) for h in heights])
+    rig.animation_data.action = None
+bpy.ops.export_scene.gltf(filepath=str(dest/'rigged.glb'),export_format='GLB',
+    export_animation_mode='ACTIONS',export_force_sampling=True,export_image_format='AUTO')
