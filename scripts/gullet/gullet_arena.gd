@@ -312,7 +312,9 @@ func _iron() -> ShaderMaterial:
 func _light() -> void:
 	var back: SpotLight3D = SpotLight3D.new()
 	back.light_color = Color("6fb9cc")
-	back.light_energy = 24.0
+	back.light_energy = 13.0
+	# Any more and it lies across the wet stone as one pale sheet, over the warmth of the lantern.
+	back.light_specular = 0.18
 	back.light_volumetric_fog_energy = 0.35
 	back.spot_range = 62.0
 	back.spot_angle = 48.0
