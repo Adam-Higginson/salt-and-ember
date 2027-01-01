@@ -19,6 +19,8 @@ extends AudioStreamPlayer3D
 ## sides across a cove is a drift and not a jump.
 @export var slide: float = 14.0
 
+## Turned down from outside, 0 to 1, for the time of day (see [SoundHours]).
+var gain: float = 1.0
 ## Its level now, 0 to 1, for inspection.
 var level: float = 0.0
 
@@ -55,7 +57,7 @@ func follow(ears: Vector3, delta: float) -> void:
 	var tree: SceneTree = get_tree()
 	var names: PackedStringArray = PackedStringArray([str(name)])
 	level = BedMix.proximity(gap, near, far) * AmbienceZone.gain_for(tree, names) \
-			* AmbienceZone.quiet_factor(tree)
+			* AmbienceZone.quiet_factor(tree) * gain
 	volume_db = BedMix.to_db(level, loudest_db)
 	var cutoff: float = AmbienceZone.cutoff_for(tree, names)
 	# It only gets a bus of its own once something muffles it.
