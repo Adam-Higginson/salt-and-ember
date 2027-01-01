@@ -45,7 +45,8 @@ const BODY: NodePath = ^"Body"
 @export var stride: float = 0.2
 @export var tall: float = 0.3
 
-## Takes the glare off painted ones in the low sun.
+## Multiplies its colours: takes the glare off painted ones in the low sun, or the red out of
+## one the painted style makes too bright.
 @export var shade: Color = Color.WHITE
 
 ## Whether these are its hours. Until somebody says what time it is, they are.
@@ -179,16 +180,20 @@ func _take(model: Node3D) -> void:
 	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var drawn: MeshInstance3D = part as MeshInstance3D
 		drawn.visibility_range_end = ASLEEP + 20.0
-		if not is_vertex_painted:
+		if not is_vertex_painted and shade == Color.WHITE:
 			continue
 		for surface: int in drawn.mesh.get_surface_count():
 			var paint: StandardMaterial3D = \
 					drawn.mesh.surface_get_material(surface) as StandardMaterial3D
-			if paint != null and (is_cut_out or paint.albedo_texture == null):
+			if is_vertex_painted and paint != null and (
+					is_cut_out or paint.albedo_texture == null):
 				_paint(paint, shade)
 			# In the painted style the wings keep the colours on their points too.
 			var styled: ShaderMaterial = drawn.get_active_material(surface) as ShaderMaterial
-			if styled != null and paint != null and paint.albedo_texture == null:
+			if styled != null and shade != Color.WHITE:
+				styled.set_shader_parameter(&"base_tint", shade)
+			if is_vertex_painted and styled != null and paint != null \
+					and paint.albedo_texture == null:
 				styled.set_shader_parameter(&"point_painted", true)
 
 

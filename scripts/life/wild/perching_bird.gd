@@ -13,6 +13,9 @@ const PERCHES: NodePath = ^"Perches"
 ## the ground between, in metres.
 const DROPS: float = 1.1
 const CLEARS: float = 1.8
+## How it slows for a perch: its speed for each metre left, and as its feet touch.
+const BRAKES: float = 3.0
+const TOUCHES: float = 1.6
 ## With you nearer than this it flies all the way, even off screen: you may turn to follow it.
 const FOLLOWS: float = 30.0
 ## How high somebody's eyes are, in metres: above their hair, so they don't block themselves.
@@ -180,7 +183,7 @@ func _settle() -> void:
 	state = State.PERCHED
 	global_position = perches[on].origin
 	global_rotation = Vector3(0, _heading(on), 0)
-	if _clips == null or _clips.current_animation != arrives:
+	if _clips == null or _clips.assigned_animation != arrives:
 		_play(sits, 0.15)
 
 
@@ -192,7 +195,7 @@ func _travel(delta: float) -> void:
 		return
 	var left: float = _route.get_baked_length() - _gone
 	# It gathers way, and brakes over the last of it.
-	_pace = move_toward(_pace, minf(cruise, maxf(left * 2.0, 0.8)), cruise * 2.2 * delta)
+	_pace = move_toward(_pace, minf(cruise, maxf(left * BRAKES, TOUCHES)), cruise * 2.2 * delta)
 	_gone += _pace * delta
 	if left < 0.03:
 		_settle()
@@ -203,13 +206,21 @@ func _travel(delta: float) -> void:
 	global_position = at
 	var nearly: bool = left < cruise * 0.5
 	_face(-perches[on].basis.z if nearly else way, delta, 8.0)
-	if arrives != &"" and left <= cruise * arrives_before * 0.5:
-		_play(arrives, 0.1)
+	if arrives != &"" and _until_down(left) <= arrives_before:
+		# Once: it can be over a moment before its feet are down.
+		if _clips != null and _clips.assigned_animation != arrives:
+			_play(arrives, 0.1)
 	elif leaves == &"" or _clips == null or _clips.current_animation != leaves \
 			or not _clips.is_playing():
 		var turn: float = fmod(_aloft, spells.x + spells.y)
 		# It beats to climb, whatever turn it is.
 		_play(beats if turn < spells.x or way.y > 0.1 else coasts, 0.18)
+
+
+# How long the last [param left] metres take, braking, in seconds.
+static func _until_down(left: float) -> float:
+	var slow: float = TOUCHES / BRAKES
+	return minf(left, slow) / TOUCHES + log(maxf(left, slow) / slow) / BRAKES
 
 
 func _heading(perch: int) -> float:

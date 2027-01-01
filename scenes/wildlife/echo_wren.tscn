@@ -15,6 +15,7 @@ awake_to = 19.66
 round_clips = Array[StringName]([&"perch", &"flap", &"bound"])
 is_vertex_painted = true
 turns_head = true
+shade = Color(0.78, 0.91, 1, 1)
 walks = false
 tall = 0.17
 cruise = 5.0
