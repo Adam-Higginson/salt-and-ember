@@ -1,26 +1,36 @@
 """Cuts a pot, barrel or crate into the pieces it breaks into (#1209).
 
-    blender -b -P tools/props/break_up.py -- <kind> <source .glb or .fbx> <out.glb> <w> <h> <d> [inside]
+    blender -b -P tools/props/break_up.py -- <kind> <source .glb or .fbx> <out.glb> <w> <h> <d>
+        [paint=<design>:<painting>] [hollow]
 
 <kind> is pot, barrel or crate. The .glb holds the model whole ("Whole") and its
 pieces ("Piece_00" and on), which fit together exactly where the whole one stands and
 share its picture. Each piece's origin is its own middle, so it tumbles about it. The
-faces where it snapped get a plain material: bare clay, or raw wood. "inside" gives a pot bare clay walls within too, for a generated model whose own
-inside came out wrong.
+faces where it snapped get a material of their own: bare clay, or raw wood with its grain
+running along the piece. "paint" repaints a generated pot from its approved painting
+(paint_pots.py). "hollow" digs out one the generator made solid, so it breaks into shards
+and not wedges.
 
 The game does the breaking: the pieces are loose bodies there (scripts/props/breakable.gd).
 """
 
 import math
+import os
 import random
 import sys
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paint_pots  # noqa: E402
 
 CLAY = (0.50, 0.20, 0.09, 1.0)
-WOOD = (0.36, 0.15, 0.05, 1.0)
+# Raw wood: shade, body, and the pale splinters, in sRGB.
+GRAIN = ((96, 56, 30), (142, 90, 50), (196, 146, 92))
 
 
 def load(source):
@@ -122,7 +132,7 @@ def pot_cells(size, rng):
 def barrel_cells(size, rng):
     """Ten staves, some snapped across, and the two ends."""
     wide = max(size.x, size.y)
-    inner = min(size.x, size.y) * 0.36
+    inner = min(size.x, size.y) * 0.39
     cells = []
     turn = 0.17
     for i in range(10):
@@ -133,7 +143,7 @@ def barrel_cells(size, rng):
         tilt = 0.0
         if i % 3 == 0:
             cuts.insert(1, size.z * rng.uniform(0.38, 0.62))
-            tilt = rng.uniform(0.03, 0.07)
+            tilt = rng.uniform(0.07, 0.14)
         for low, high in zip(cuts, cuts[1:]):
             cells.append(solid("cell",
                                [(x, y, low + (tilt * (1 if k % 2 else -1) if low > 0 else 0))
@@ -150,7 +160,7 @@ def barrel_cells(size, rng):
 def crate_cells(size, rng):
     """Three planks a side, two each for top and bottom."""
     x, y, z = size.x / 2, size.y / 2, size.z
-    t = 0.13 * size.x
+    t = 0.075 * size.x
     far = 0.2
     cells = []
     for side in (-1, 1):
@@ -166,15 +176,121 @@ def crate_cells(size, rng):
     return cells
 
 
-def bare_inside(whole, size, raw):
-    """Bare clay within, from just under the rim down."""
-    whole.data.materials.append(raw)
-    for face in whole.data.polygons:
-        out = Vector((face.center.x, face.center.y, 0))
-        inward = face.normal.dot(out.normalized()) < -0.15
-        floor = face.normal.z > 0.5 and out.length < size.x * 0.33
-        if face.center.z < size.z * 0.9 and (inward or floor):
-            face.material_index = len(whole.data.materials) - 1
+def hollow(whole, size):
+    """Takes out the inside of a pot, leaving walls as thick as a thumb."""
+    wall = 0.034
+    dark = bpy.data.materials.new("Within")
+    dark.use_nodes = True
+    shade = dark.node_tree.nodes["Principled BSDF"]
+    shade.inputs["Base Color"].default_value = tuple(
+        (c / 255) ** 2.2 for c in paint_pots.WITHIN) + (1.0,)
+    shade.inputs["Roughness"].default_value = 0.95
+    around = 32
+    skin = BVHTree.FromObject(whole, bpy.context.evaluated_depsgraph_get())
+    heights = [wall + (size.z - wall) * k / 16 for k in range(17)]
+    ways = [Vector((math.cos(math.tau * i / around), math.sin(math.tau * i / around), 0))
+            for i in range(around)]
+
+    def outside(at, way):
+        """How far out its skin is, looking in from that side: no pot is quite round."""
+        out = way * 2 + Vector((0, 0, min(at, size.z * 0.93)))
+        hit = skin.ray_cast(out, -way)[0]
+        if hit is None:
+            raise SystemExit("hollow: the pot has a hole in its side")
+        return hit.xy.length
+
+    found = [[outside(at, way) - wall for way in ways] for at in heights]
+    # The mouth is no wider than the neck below it, so the lip keeps its roll.
+    neck = [min(row[i] for row, at in zip(found, heights) if at > size.z * 0.6)
+            for i in range(around)]
+    found = [[min(w, neck[i]) if at > size.z * 0.8 else w for i, w in enumerate(row)]
+             for row, at in zip(found, heights)]
+    heights.append(size.z + 0.05)
+    found.append(neck)
+    bm = bmesh.new()
+    rings = [[bm.verts.new(way * w + Vector((0, 0, at))) for way, w in zip(ways, row)]
+             for row, at in zip(found, heights)]
+    for low, high in zip(rings, rings[1:]):
+        for i in range(around):
+            j = (i + 1) % around
+            bm.faces.new((low[i], low[j], high[j], high[i]))
+    bm.faces.new(reversed(rings[0]))
+    bm.faces.new(rings[-1])
+    for face in bm.faces:
+        face.smooth = True
+    mesh = bpy.data.meshes.new("inside")
+    bm.to_mesh(mesh)
+    bm.free()
+    core = bpy.data.objects.new("inside", mesh)
+    bpy.context.collection.objects.link(core)
+    mesh.materials.append(dark)
+    dig = whole.modifiers.new("dig", "BOOLEAN")
+    dig.operation = "DIFFERENCE"
+    dig.solver = "EXACT"
+    dig.use_hole_tolerant = True
+    dig.material_mode = "TRANSFER"
+    dig.object = core
+    bpy.context.view_layer.objects.active = whole
+    bpy.ops.object.modifier_apply(modifier="dig")
+    bpy.data.objects.remove(core)
+    print("HOLLOW neck", round(min(neck), 3), "belly", round(max(map(max, found)), 3))
+
+
+def grain():
+    """Raw split wood, painted: long brown strokes along u, with a few pale splinters."""
+    side = 256
+    rng = np.random.default_rng(5)
+    u, v = np.meshgrid(np.arange(side) / side, np.arange(side) / side)
+    wander = 0.02 * np.sin(u * math.tau + 1.0) + 0.012 * np.sin(u * math.tau * 2 + v * math.tau)
+    bands = np.zeros((side, side))
+    for waves, worth in ((5, 0.5), (11, 0.32), (23, 0.22)):
+        bands += worth * np.sin((v + wander) * math.tau * waves + rng.uniform(0, 6.28))
+    shade, body, pale = (np.array(c) / 255 for c in GRAIN)
+    # In flat steps, like a brush's, rather than a smooth ramp.
+    step = np.clip(np.floor((bands + 0.9) * 2.4) / 4, 0, 1)[:, :, None]
+    picture = shade + (body - shade) * step
+    for _ in range(26):
+        at, along, long_ = rng.uniform(0, 1), rng.uniform(0, 1), rng.uniform(0.12, 0.4)
+        x = (u - along) % 1.0 / long_
+        wide = 0.008 * np.clip(1 - x, 0, 1)
+        near = np.abs((v - at + wander + 0.5) % 1.0 - 0.5)
+        picture[(x < 1) & (near < wide)] = pale
+    image = bpy.data.images.new("raw_wood", side, side)
+    image.pixels = np.dstack([picture, np.ones((side, side))]).astype(np.float32).ravel().tolist()
+    image.pack()
+    return image
+
+
+def raw_material(kind):
+    raw = bpy.data.materials.new("Raw")
+    raw.use_nodes = True
+    shade = raw.node_tree.nodes["Principled BSDF"]
+    shade.inputs["Roughness"].default_value = 0.95
+    shade.inputs["Base Color"].default_value = CLAY
+    if kind != "pot":
+        node = raw.node_tree.nodes.new("ShaderNodeTexImage")
+        node.image = grain()
+        raw.node_tree.links.new(node.outputs["Color"], shade.inputs["Base Color"])
+    return raw
+
+
+def along_the_grain(piece, rng):
+    """Lays the raw faces' picture so its grain runs down the piece's longest side."""
+    size = piece.dimensions
+    long_ = max(range(3), key=lambda i: size[i])
+    slide = (rng.random(), rng.random())
+    uv = piece.data.uv_layers.active.data
+    for face in piece.data.polygons:
+        slot = piece.material_slots[face.material_index].material
+        if slot is None or not slot.name.startswith("Raw"):
+            continue
+        facing = max(range(3), key=lambda i: abs(face.normal[i]))
+        flat = [i for i in range(3) if i != facing]
+        a = long_ if long_ in flat else flat[0]
+        b = next(i for i in flat if i != a)
+        for loop in face.loop_indices:
+            at = piece.data.vertices[piece.data.loops[loop].vertex_index].co
+            uv[loop].uv = (at[a] / 0.55 + slide[0], at[b] / 0.3 + slide[1])
 
 
 def cut(whole, cell, raw, name):
@@ -207,17 +323,21 @@ def main():
     whole = load(source)
     whole.name = "Whole"
     size = fit(whole, (float(w), float(h), float(d)))
-    raw = bpy.data.materials.new("Raw")
-    raw.use_nodes = True
-    shade = raw.node_tree.nodes["Principled BSDF"]
-    shade.inputs["Base Color"].default_value = CLAY if kind == "pot" else WOOD
-    shade.inputs["Roughness"].default_value = 0.95
-    if "inside" in more:
-        bare_inside(whole, size, raw)
+    raw = raw_material(kind)
+    for extra in more:
+        if extra == "hollow":
+            hollow(whole, size)
+            continue
+        design, painting = extra.removeprefix("paint=").split(":", 1)
+        paint_pots.paint(whole, size, design, painting)
     cells = {"pot": pot_cells, "barrel": barrel_cells, "crate": crate_cells}[kind](size, rng)
     pieces = [p for i, c in enumerate(cells) if (p := cut(whole, c, raw, f"Piece_{i:02d}"))]
     for p in pieces:
+        if kind != "pot":
+            along_the_grain(p, rng)
         print("PIECE", p.name, [round(v, 3) for v in p.dimensions], len(p.data.polygons))
+    if len(pieces) < 6:
+        raise SystemExit("It came out in too few pieces: look at the model's mesh")
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=out, use_selection=True, export_image_format="JPEG",
                               export_apply=True)

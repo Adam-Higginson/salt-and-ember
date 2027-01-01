@@ -2,7 +2,7 @@
 class_name Breakable
 extends StaticBody3D
 ## A pot, barrel or crate that a cut smashes (#1209). What's inside drops where it stood,
-## so you can always reach it, and the pieces fly apart as loose bodies.
+## a step to the side, where you can see it, and the pieces fly apart as loose bodies.
 ##
 ## Drag one from [code]scenes/props/breakables/[/code] into a scene and say what's in it
 ## under [b]Inside[/b]. An [member item] can be anything you can carry. [member tideglass]
@@ -17,6 +17,7 @@ signal broke
 enum Stuff { CLAY, WOOD }
 
 const GROUP: StringName = &"breakables"
+const Flash: GDScript = preload("res://scripts/combat/impact_burst.gd")
 const COINS: PackedScene = preload("res://scenes/props/home/loose_coins.tscn")
 ## How far the crash carries to creatures' ears, in metres.
 const NOISE: float = 14.0
@@ -24,8 +25,16 @@ const NOISE: float = 14.0
 const LEVEL: float = 1.25
 ## The shortest freeze as it breaks, in ticks: a cut that holds longer keeps its own.
 const HOLD_TICKS: int = 4
-## How long after the smash the contents pop up, in seconds.
-const POP_AFTER: float = 0.16
+## How long after the smash what was inside is thrown up, in seconds.
+const POP_AFTER: float = 0.1
+## How far from the middle what was inside comes down, in metres, and the ways it tries,
+## in degrees from straight on: to the sides first, clear of whoever broke it.
+const LANDS: float = 0.75
+const TURNS: Array[float] = [55.0, -55.0, 100.0, -100.0, 0.0]
+## How far the camera jolts for a cut that holds 4 ticks, in metres, and how much more for
+## wood than clay.
+const JOLT: float = 0.02
+const WOOD_JOLT: float = 1.5
 
 ## What it's made of: how it sounds and what dust it throws up.
 @export var stuff: Stuff = Stuff.CLAY
@@ -60,6 +69,8 @@ var _broken: bool = false
 var _emptied: bool = false
 var _model: Node3D = null
 var _glass: LooseCoins = null
+# Where the Tideglass came down, from the middle: saved, as it may be left lying.
+var _glass_at: Vector3 = Vector3.ZERO
 
 @onready var _stand_in: Node3D = $StandIn
 @onready var _shape: CollisionShape3D = $Shape
@@ -84,18 +95,27 @@ func _get_configuration_warnings() -> PackedStringArray:
 static func swept(player: Player3D, cut: KnifeCut) -> int:
 	var count: int = 0
 	var from: Vector3 = player.global_position
+	var jolt: float = 0.0
+	var nearest: Breakable = null
 	for node: Node in player.get_tree().get_nodes_in_group(GROUP):
 		var prop: Breakable = node as Breakable
 		if prop == null or prop.is_broken \
 				or absf(prop.global_position.y - from.y) > LEVEL \
 				or not Duellist.in_reach(from, player.facing, prop.global_position,
-				cut.reach + prop.radius, cut.arc_degrees):
+				cut.reach + prop.radius, cut.arc_degrees) or prop._is_walled_off(player):
 			continue
-		count += 1 if prop.smash(from) else 0
+		if prop.smash(from):
+			count += 1
+			if nearest == null or from.distance_to(prop.global_position) \
+					< from.distance_to(nearest.global_position):
+				nearest = prop
+			jolt = maxf(jolt, JOLT * (WOOD_JOLT if prop.stuff == Stuff.WOOD else 1.0))
 	if count > 0:
 		var stop: HitStop = player.get_node_or_null(^"HitStop") as HitStop
 		if stop != null:
 			stop.freeze(maxi(HOLD_TICKS, cut.hitstop_ticks))
+			nearest._flash(player, stop)
+		player.camera_rig.shake(jolt * cut.hitstop_ticks / 4.0)
 	return count
 
 
@@ -118,7 +138,7 @@ func smash(from: Vector3) -> bool:
 	Sneaker.noise(get_tree(), global_position, NOISE)
 	Commotion.heard(get_tree(), self, NOISE)
 	if full:
-		_spill()
+		_spill(from)
 	broke.emit()
 	return true
 
@@ -131,31 +151,43 @@ func mend() -> void:
 
 ## For a save (see [Kept]).
 func to_dict() -> Dictionary:
-	return {"broken": _broken, "emptied": _emptied} if _emptied else {}
+	if not _emptied:
+		return {}
+	return {"broken": _broken, "emptied": _emptied,
+			"glass_at": [_glass_at.x, _glass_at.y, _glass_at.z]}
 
 
 func restore(data: Dictionary) -> void:
 	_broken = data.get("broken", false) == true
 	_emptied = data.get("emptied", false) == true
 	_refresh()
+	var at: Array = data["glass_at"] if data.get("glass_at") is Array else []
+	if at.size() == 3:
+		_glass_at = Vector3(float(str(at[0])), float(str(at[1])), float(str(at[2])))
 	if _emptied:
 		_put_out_glass()
 
 
-# A loose item is saved as soon as it's lying there, so it's put out at once: a save in
-# between would lose it. The pop is only how it looks.
-func _spill() -> void:
+# A loose item is saved as soon as it's lying there, so it's put out at once, where it
+# will land: a save in between would lose it. The throw is only how it looks.
+func _spill(from: Vector3) -> void:
+	var wait: float = POP_AFTER + BreakSounds.pop_delay()
+	var items: int = how_many if item != null else 0
+	var spots: Array[Vector3] = _landings(from, items + (1 if tideglass > 0 else 0))
+	var up: Vector3 = global_position + Vector3.UP * 0.25
 	var inside: bool = false
-	if item != null:
-		for index: int in how_many:
-			_pop(Pickup3D.spawn(get_parent(), global_position + _place(index),
-					ItemInstance.new(item)))
+	for index: int in items:
+		var lying: Pickup3D = Pickup3D.spawn(get_parent(), global_position + spots[index],
+				ItemInstance.new(item))
+		lying.toss(up, wait + 0.06 * index)
 		inside = true
+	if tideglass > 0:
+		_glass_at = spots.back()
 	if _put_out_glass():
-		_pop(_glass)
+		_glass.toss(up, wait)
 		inside = true
 	if inside:
-		BreakSounds.reveal(get_tree(), global_position)
+		BreakSounds.reveal(get_tree(), global_position, wait)
 
 
 # The money, unless it has all been found. Left lying, it's still here after a load.
@@ -169,22 +201,63 @@ func _put_out_glass() -> bool:
 	_glass.found_flag = found_flag
 	_glass.on_ground = false
 	get_parent().add_child(_glass)
-	_glass.global_position = global_position
+	_glass.global_position = global_position + _glass_at
 	return true
 
 
-func _place(index: int) -> Vector3:
-	if how_many == 1 and tideglass == 0:
-		return Vector3.ZERO
-	return Vector3.RIGHT.rotated(Vector3.UP, TAU * index / how_many + 0.6) * 0.3
+# Where [param count] things come down, from the middle: on the same floor, with nothing in
+# the way, and apart from each other. Where there's no room, it's where this stood.
+func _landings(from: Vector3, count: int) -> Array[Vector3]:
+	var away: Vector3 = Duellist.flat_direction(from, global_position)
+	var clear: Array[Vector3] = []
+	for turn: float in TURNS:
+		var spot: Vector3 = away.rotated(Vector3.UP, deg_to_rad(turn)) * LANDS
+		if _has_room(spot):
+			clear.append(spot)
+	var found: Array[Vector3] = []
+	for index: int in count:
+		if index < clear.size():
+			found.append(clear[index])
+		else:
+			var ring: float = 0.0 if count == 1 else 0.3
+			found.append(Vector3.RIGHT.rotated(Vector3.UP, TAU * index / count) * ring)
+	return found
 
 
-func _pop(thing: Node3D) -> void:
-	thing.scale = Vector3.ONE * 0.05
-	var grow: Tween = thing.create_tween()
-	grow.tween_interval(POP_AFTER)
-	grow.tween_property(thing, ^"scale", Vector3.ONE, 0.3) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+func _has_room(spot: Vector3) -> bool:
+	var middle: Vector3 = global_position + Vector3.UP * 0.35
+	if not _look_along(middle, middle + spot * 1.4).is_empty():
+		return false
+	var floor_: Dictionary = _look_along(middle + spot, middle + spot + Vector3.DOWN * 0.6)
+	if floor_.is_empty():
+		return false
+	var at: Vector3 = floor_["position"]
+	return absf(at.y - global_position.y) < 0.12
+
+
+# The stroke of light a blow leaves, where the blade met its side.
+func _flash(player: Player3D, stop: HitStop) -> void:
+	if get_viewport().get_camera_3d() == null:
+		return
+	var travel: Vector3 = Duellist.flat_direction(player.global_position, global_position)
+	var mark: Flash = Flash.new()
+	player.add_child(mark)
+	mark.start(stop, global_position - travel * (radius + 0.1) + Vector3.UP * 0.35, travel, 0.5,
+			false, false)
+
+
+# Whether something solid stands between [param player] and this: a wall, not its neighbours.
+func _is_walled_off(player: Player3D) -> bool:
+	var hit: Dictionary = _look_along(player.global_position + Vector3.UP * 0.7,
+			global_position + Vector3.UP * 0.35, [player.get_rid()])
+	return not hit.is_empty() and hit["collider"] is StaticBody3D \
+			and not hit["collider"] is Breakable
+
+
+func _look_along(from: Vector3, to: Vector3, but: Array[RID] = []) -> Dictionary:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			from, to, 1 | IslandPiece.SOLID_LAYER, but + ([get_rid()] as Array[RID]))
+	return get_world_3d().direct_space_state.intersect_ray(ray)
 
 
 func _refresh() -> void:

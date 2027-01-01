@@ -80,7 +80,7 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 
 ### Things to smash (#1209)
 
-Built, on the test beach only. One cut breaks a pot, barrel or crate. The pieces fly apart under live physics, so no two breaks match, then shrink away after about two seconds. They can't trip or push anybody. What was inside is left where it stood.
+Built, on the test beach only. One cut breaks a pot, barrel or crate. The pieces fly apart under live physics, so no two breaks match, then shrink away after a second or two. They can't trip or push anybody. What was inside is thrown up over your head, so you see it, and lands a step to one side.
 
 - **What's inside:** everyday ingredients, placed by hand, and now and then Tideglass, found once ever. Never hearts (see below), never endless money, and many are empty.
 - **It's loud:** creatures hear it and people look round.

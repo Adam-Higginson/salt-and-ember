@@ -38,7 +38,40 @@ func test_what_was_inside_stays_in_reach() -> void:
 	pot.smash(Vector3.BACK)
 
 	for pickup: Pickup3D in _lying():
-		assert_float(pickup.global_position.distance_to(pot.global_position)).is_less(0.6)
+		assert_float(pickup.global_position.distance_to(pot.global_position)).is_less(1.0)
+
+
+# It comes down beside the pot, where whoever broke it can see it, unless a wall is there.
+func test_what_was_inside_lands_to_the_side_but_never_in_a_wall() -> void:
+	_floor()
+	var wall: StaticBody3D = StaticBody3D.new()
+	var slab: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.2, 2.0, 6.0)
+	slab.shape = box
+	wall.add_child(slab)
+	_place.add_child(wall)
+	wall.global_position = Vector3(0.5, 1.0, 0.0)
+	var pot: Breakable = _pot(TOMATO, 2)
+	await physics_ticks(_runner, 2)
+	pot.smash(Vector3.BACK)
+	for pickup: Pickup3D in _lying():
+		assert_float(pickup.global_position.x).is_less(0.3)
+		assert_float(absf(pickup.global_position.x)).is_greater(0.3)
+
+
+# It can't be pocketed before it has been seen.
+func test_tideglass_is_only_taken_once_it_is_down() -> void:
+	_floor()
+	var pot: Breakable = _pot(null, 1, 1)
+	pot.smash(Vector3.BACK)
+	assert_bool(_glass().by_touch).is_false()
+	await physics_ticks(_runner, 80)
+	assert_bool(_glass().by_touch).is_true()
+	# Its shadow is under it, so you can tell where it hangs.
+	var shade: Node3D = _glass().find_child("Shade", true, false) as Node3D
+	assert_bool(shade.is_visible_in_tree()).is_true()
+	assert_float(shade.global_position.y).is_equal_approx(0.0, 0.1)
 
 
 func test_a_broken_one_is_still_broken_after_a_load_and_pays_nothing_more() -> void:
@@ -105,11 +138,7 @@ func test_after_a_night_it_is_back_and_empty() -> void:
 
 
 func test_the_pieces_land_and_go_and_never_pile_up() -> void:
-	var ground: StaticBody3D = StaticBody3D.new()
-	var slab: CollisionShape3D = CollisionShape3D.new()
-	slab.shape = WorldBoundaryShape3D.new()
-	ground.add_child(slab)
-	_place.add_child(ground)
+	_floor()
 	for index: int in 12:
 		var pot: Breakable = POT.instantiate() as Breakable
 		pot.position = Vector3(index * 0.8, 0.0, 0.0)
@@ -154,11 +183,47 @@ func test_a_swing_of_the_knife_breaks_a_pot() -> void:
 	assert_bool(pot.is_broken).is_true()
 
 
+# The press mustn't be lost to what the last pot dropped.
+func test_the_knife_still_swings_with_something_lying_in_reach() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	_place.add_child(player.get_parent())
+	await physics_ticks(_runner, 10)
+	player.toolbar.select_knife()
+	Pickup3D.spawn(_place, player.global_position + player.facing * 0.6, ItemInstance.new(TOMATO))
+	await physics_ticks(_runner, 4)
+	var detector: InteractionDetector3D = player.get_node("InteractionDetector") \
+			as InteractionDetector3D
+	assert_object(detector.focused).is_not_null()
+	assert_bool(detector.try_use()).is_false()
+
+
+func test_a_wall_keeps_a_pot_behind_it_whole() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	_place.add_child(player.get_parent())
+	var wall: StaticBody3D = StaticBody3D.new()
+	var slab: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(3.0, 3.0, 0.1)
+	slab.shape = box
+	wall.add_child(slab)
+	_place.add_child(wall)
+	await physics_ticks(_runner, 2)
+	wall.look_at_from_position(player.global_position + player.facing * 0.6,
+			player.global_position + player.facing * 2.0)
+	var pot: Breakable = _pot()
+	pot.global_position = player.global_position + player.facing * 1.1
+	await physics_ticks(_runner, 2)
+	var cut: KnifeCut = KnifeCut.new()
+	cut.reach = 1.6
+	cut.arc_degrees = 110.0
+	assert_int(Breakable.swept(player, cut)).is_equal(0)
+
+
 func test_a_run_of_smashes_climbs_and_a_pause_starts_again() -> void:
-	assert_int(BreakSounds.step_after(0, 500)).is_equal(1)
-	assert_int(BreakSounds.step_after(BreakSounds.SCALE.size() - 1, 500)).is_equal(
+	assert_int(BreakSounds.step_after(0, 30)).is_equal(1)
+	assert_int(BreakSounds.step_after(BreakSounds.SCALE.size() - 1, 30)).is_equal(
 			BreakSounds.SCALE.size() - 1)
-	assert_int(BreakSounds.step_after(4, BreakSounds.RUN_MS)).is_equal(0)
+	assert_int(BreakSounds.step_after(4, BreakSounds.RUN_TICKS)).is_equal(0)
 
 
 func _pot(item: Item = null, how_many: int = 1, glass: int = 0) -> Breakable:
@@ -170,6 +235,14 @@ func _pot(item: Item = null, how_many: int = 1, glass: int = 0) -> Breakable:
 	pot.found_flag = FLAG if glass > 0 else &""
 	_place.add_child(pot)
 	return pot
+
+
+func _floor() -> void:
+	var ground: StaticBody3D = StaticBody3D.new()
+	var slab: CollisionShape3D = CollisionShape3D.new()
+	slab.shape = WorldBoundaryShape3D.new()
+	ground.add_child(slab)
+	_place.add_child(ground)
 
 
 func _lying() -> Array[Pickup3D]:

@@ -13,7 +13,6 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="11_e"]
 [ext_resource type="Script" path="res://scripts/cooking/cook_fire.gd" id="12_e"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/flame.tres" id="13_e"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="14_e"]
 [ext_resource type="Script" path="res://scripts/test_beach/jos_crate.gd" id="15_e"]
 [ext_resource type="Script" path="res://scripts/combat/rockclaw_sounds.gd" id="rock_sounds"]
 [ext_resource type="Script" path="res://scripts/combat/rockclaw.gd" id="16_e"]
@@ -45,8 +44,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/breakables/crate.tscn" id="b_crate"]
 [ext_resource type="Resource" path="res://data/items/tomato.tres" id="i_tomato"]
 [ext_resource type="Resource" path="res://data/items/onion.tres" id="i_onion"]
-[ext_resource type="Resource" path="res://data/items/herbs.tres" id="i_herbs"]
-[ext_resource type="Resource" path="res://data/items/sea_salt.tres" id="i_sea_salt"]
+[ext_resource type="Resource" path="res://data/items/thyme.tres" id="i_thyme"]
 [ext_resource type="Resource" path="res://data/items/blackberries.tres" id="i_blackberries"]
 [ext_resource type="Resource" path="res://data/items/herring.tres" id="i_herring"]
 [ext_resource type="Resource" path="res://data/items/loaf.tres" id="i_loaf"]
@@ -288,6 +286,28 @@ radius = 0.8
 
 [sub_resource type="SphereShape3D" id="reach_FishBarrel"]
 radius = 0.8
+
+[sub_resource type="CylinderMesh" id="mesh_FishTub"]
+top_radius = 0.55
+bottom_radius = 0.48
+height = 0.5
+radial_segments = 16
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_FishTubWater"]
+top_radius = 0.48
+bottom_radius = 0.48
+height = 0.02
+radial_segments = 16
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_FishTub"]
+albedo_color = Color(0.28, 0.52, 0.6, 1)
+roughness = 0.3
+
+[sub_resource type="CylinderShape3D" id="shape_FishTub"]
+height = 0.5
+radius = 0.55
 
 [sub_resource type="BoxMesh" id="m_JosCrateBox"]
 size = Vector3(1.2, 0.8, 0.9)
@@ -777,7 +797,21 @@ shape = SubResource("reach_Fire")
 [node name="FishBarrel" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 11.5)
 
-[node name="Barrel" parent="FishBarrel" instance=ExtResource("14_e")]
+[node name="Tub" type="StaticBody3D" parent="FishBarrel"]
+
+[node name="Mesh" type="MeshInstance3D" parent="FishBarrel/Tub"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+material_override = ExtResource("11_e")
+mesh = SubResource("mesh_FishTub")
+
+[node name="Water" type="MeshInstance3D" parent="FishBarrel/Tub"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+material_override = SubResource("mat_FishTub")
+mesh = SubResource("mesh_FishTubWater")
+
+[node name="Shape" type="CollisionShape3D" parent="FishBarrel/Tub"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("shape_FishTub")
 
 [node name="Reach" type="Area3D" parent="FishBarrel"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
@@ -974,13 +1008,13 @@ transform = Transform3D(-0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, -0.93969, 6.
 transform = Transform3D(0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, 0.98481, 8.3, 0, 7.4)
 item = ExtResource("i_onion")
 
-[node name="FireSalt" parent="Breakables" instance=ExtResource("b_ochre")]
+[node name="FireOchreB" parent="Breakables" instance=ExtResource("b_ochre")]
 transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 8.0, 0, 6.75)
-item = ExtResource("i_sea_salt")
+item = ExtResource("i_tomato")
 
 [node name="HutOchreA" parent="Breakables" instance=ExtResource("b_ochre")]
 transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 14.9, 0, 18.4)
-item = ExtResource("i_herbs")
+item = ExtResource("i_thyme")
 
 [node name="HutOchreB" parent="Breakables" instance=ExtResource("b_ochre")]
 transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, 14.95, 0, 19.05)

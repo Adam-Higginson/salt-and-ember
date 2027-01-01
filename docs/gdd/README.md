@@ -178,3 +178,4 @@ How builds are published to the Releases page (#143).
 How each built feature is put together in code: conversations, the first quest, the clear day and leaping fish, the voyage to the cove, islanders, crew walking, books, model loading, builds.
 
 - Architecture notes
+  - Things to smash, in code (#1209)

@@ -54,6 +54,13 @@ func is_found() -> bool:
 			or (not whole_flag.is_empty() and Game.dialogue.is_set(whole_flag))
 
 
+## Lifts its shadow off the ground while it's thrown about, and lays it again under
+## wherever it has come to rest.
+func lift_shadow(lifted: bool) -> void:
+	_shadow.visible = not lifted
+	_grounded = lifted
+
+
 func _float() -> void:
 	var swell: float = _time * TAU / 2.35
 	var angle: float = _time * TAU / 3.0
