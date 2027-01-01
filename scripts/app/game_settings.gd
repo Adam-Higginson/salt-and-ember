@@ -19,8 +19,8 @@ const RENDER_SCALES: PackedFloat32Array = [1.5, 1.25, 1.0, 0.77, 0.67, 0.5]
 const FSR_SOFTNESS: float = 2.0
 ## The frame-rate caps offered, in frames a second; 0 is no cap.
 const FRAME_CAPS: PackedInt32Array = [0, 120, 60, 30]
-## The shadow levels offered, fullest first (#714). High is every scene's sun
-## as it was made; the others are [PictureDetail]'s.
+## The shadow levels offered, fullest first (#714). High reaches as
+## far as each scene's sun was made to; the others are [PictureDetail]'s.
 const SHADOW_LEVELS: PackedStringArray = ["High", "Medium", "Low", "Off"]
 ## The draw distances offered, farthest first (#714): how far away small
 ## pieces of the island stop being drawn ([PictureDetail]).

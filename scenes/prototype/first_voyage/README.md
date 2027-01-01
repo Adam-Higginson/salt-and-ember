@@ -129,7 +129,7 @@ Scene. This local rehearsal has separate `first_voyage_lantern` slots. The
     a separate storyboard and Blender animation before staging.
 11. Look for green Tideglass near the telescope, oak log, hive meadow,
     camp, flooded passage, broken hull, tidal arch and bluff. Pass close,
-    then touch it. Check for a single coin and the first journal note.
+    then touch it. Check the purse goes up by one and for the first journal note.
     Save, reload and revisit. A collected piece must stay gone.
 12. Stand still on landing. Clem should wander over to the wreck and
     across to the pools. Talk away from the berth, reload mid-walk and

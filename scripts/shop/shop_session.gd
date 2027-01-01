@@ -165,8 +165,7 @@ func describe(result: Result, item_id: StringName) -> String:
 		Result.TOO_POOR:
 			var row: ShopStock = shop.row_for(item_id)
 			var short: int = row.price - pockets.coins if row != null else 0
-			return "A coin short for the %s." % name if short == 1 \
-					else "%d coins short for the %s." % [short, name]
+			return "%s short for the %s." % [Pockets.in_words(short), name]
 		Result.SOLD_OUT:
 			return "No more %s today." % name
 		Result.SOLD:

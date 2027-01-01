@@ -670,7 +670,7 @@ func test_returning_the_toy_after_the_music_box_pays_once_and_keeps_the_hint() -
 				talk.press()
 				await physics_ticks(runner, 2)
 			assert_bool(talk.is_active()).is_false()
-			assert_bool(words.contains("Two coins")).is_equal(visit == 0)
+			assert_bool(words.contains("Two Tideglass")).is_equal(visit == 0)
 			assert_str(words).contains(hint)
 			assert_int(Game.pockets.coins).is_equal(before + 2)
 			assert_int(Game.dialogue.value(&"job_boat")).is_equal(SideJob.State.PAID)

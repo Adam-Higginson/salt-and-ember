@@ -1,6 +1,6 @@
 class_name PurseChip
 extends CanvasLayer
-## Shows the purse: a coin and how many you have, in the top left under your
+## Shows the purse: a piece of Tideglass and how many you have, in the top left under your
 ## hearts, when they change, at a shop's counter and when you ask to see the HUD
 ## ([HudPresence]). When it changes (#300) the coin swells and "+3" shows beside
 ## the count for a moment.
@@ -11,7 +11,7 @@ extends CanvasLayer
 ## The group every chip is in, so a shop window can hide them while it is open.
 const GROUP: StringName = &"purse_chips"
 
-const COIN: Texture2D = preload("res://assets/placeholder/hud/coin.png")
+const COIN: Texture2D = preload("res://assets/placeholder/hud/tideglass.png")
 const COIN_SIZE: Vector2 = Vector2(15, 15)
 ## Under the hearts, and over the journal's icons.
 const PLACE: Vector2 = Vector2(5.5, 21)

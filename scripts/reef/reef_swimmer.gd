@@ -221,6 +221,16 @@ func water_at(point: Vector3) -> float:
 	return FloatOnSea.surface_height(sea, point)
 
 
+# Everything under the surface: all but the head while they swim on top, and then the hair too.
+func _get_wet() -> void:
+	if _body == null or _body.soaking == null:
+		return
+	if state == State.UNDER:
+		_body.soaking.drench()
+	elif state == State.SURFACE:
+		_body.soaking.wade(_body.soaking.tall * 0.85)
+
+
 func _physics_process(delta: float) -> void:
 	if player == null or sea == null or not player.is_inside_tree():
 		return
@@ -243,6 +253,7 @@ func _physics_process(delta: float) -> void:
 			_climbing(delta)
 	if state != State.UNDER:
 		kicking = false
+	_get_wet()
 	_breathe(delta)
 
 

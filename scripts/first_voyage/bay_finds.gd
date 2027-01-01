@@ -7,9 +7,9 @@ const Joinery = preload("res://scripts/first_voyage/bay_joinery.gd")
 const Art = preload("res://scripts/first_voyage/bay_carving.gd")
 const SECTIONS: Array[StringName] = [&"shell", &"glass", &"compass"]
 const TITLES: Array[String] = ["a pearl shell", "a piece of sea glass", "a brass compass"]
-# The brass in the wrack adds up to Jo’s clockwork crab. The chest is last in this
+# The Tideglass in the wrack adds up to Jo’s clockwork crab. The chest is last in this
 # table, but finding it first is just as good. Decorating never costs any of it.
-const BRASS_FOUND: Array[int] = [1, 2, 3, 4]
+const TIDEGLASS_FOUND: Array[int] = [1, 2, 3, 4]
 const LABELS: Array[String] = ["pearl shell", "sea glass", "compass", "moon shell"]
 const TALES: Array[String] = ["It’s still got both halves!", "Hold it up to the light!",
 		"Look where it’s pointing. That’s Gull’s Rest!"]
@@ -203,11 +203,11 @@ func action(index: int, feet: Vector3 = Vector3.ZERO) -> String:
 
 
 func take(index: int) -> void:
-	if index < 0 or index >= BRASS_FOUND.size() or (carried | displayed) & (1 << index):
+	if index < 0 or index >= TIDEGLASS_FOUND.size() or (carried | displayed) & (1 << index):
 		return
 	# The voyage saves these bits and the purse together, before showing the prize.
 	carried |= 1 << index
-	Game.pockets.earn(BRASS_FOUND[index])
+	Game.pockets.earn(TIDEGLASS_FOUND[index])
 	_arrange()
 
 

@@ -1,6 +1,7 @@
 class_name Pockets
 extends RefCounted
-## What you keep in your pockets (#300): the purse, a count of coins, and a few
+## What you keep in your pockets (#300): the purse, a count of Tideglass (the islands'
+## money since #1208, still called coins in the code and the saves), and a few
 ## keepsakes (the rock pool's shell). Pockets survive the sea: they live on
 ## the [code]Game[/code] autoload ([code]Game.pockets[/code]) and in the save,
 ## while the toolbar belongs to the player node and is empty again when you
@@ -49,6 +50,11 @@ func open_wood() -> bool:
 
 func wood_unlocked() -> bool:
 	return _wood_unlocked
+
+
+## How [param count] is written on a counter or a button: "1 Tideglass", "4 Tideglass".
+static func in_words(count: int) -> String:
+	return "%d Tideglass" % count
 
 
 ## Adds [param amount] coins ([param amount] must be positive).

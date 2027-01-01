@@ -20,6 +20,8 @@ const Plants = preload("res://scripts/first_voyage/bay_planting.gd")
 const COINS = preload("res://scenes/props/home/loose_coins.tscn")
 const Rider = preload("res://scripts/first_voyage/spring_rider.gd")
 const RELEASE_X := 2.23
+## How high the spring stands, in its own space.
+const SPRING := 7.375
 const REST := Vector3(BANK, 8.22, 0)
 
 var active: bool = false
@@ -47,7 +49,16 @@ var _log: bool = false
 var _waiting: bool = false
 
 
+## How high the spring stands at [param at], or -INF outside it (#1210).
+func level_at(at: Vector3) -> float:
+	var here: Vector3 = to_local(at)
+	if Vector2(here.x, here.z).length() > 3.1 or here.y > SPRING:
+		return -INF
+	return to_global(Vector3(0.0, SPRING, 0.0)).y
+
+
 func setup(hero: Player3D) -> void:
+	add_to_group(Traces.WATERS)
 	_hero = hero
 	_rider.setup(hero)
 	_rider.palm_placed.connect(_refresh_grip)
@@ -182,11 +193,12 @@ func _spring() -> void:
 	var stone := Vector3(1.83, 7.65, 1.22)
 	art(Plants.MOSS_BOULDER, stone - Vector3.UP * 0.62, Vector3(1.1,0.62,1), 0.8)
 	coins = COINS.instantiate() as LooseCoins
-	coins.get_node(^"GroundSnap").free()
+	coins.found_flag = &"home_coins_pool"
+	coins.by_touch = false
+	coins.on_ground = false
 	coins.position = stone
 	add_child(coins)
 	coins.hide()
-	(coins.get_node(^"Reach") as Interactable3D).enabled = false
 	add_child(frog)
 	frog.top_level = true
 	frog.become("frog", 1.3, 18)
@@ -276,7 +288,6 @@ func _understorey() -> void:
 func restore(taken: bool) -> void:
 	pocketed = taken
 	coins.visible = not pocketed and frog.state == BayFrog.State.UNDER
-	(coins.get_node(^"Reach") as Interactable3D).enabled = false
 
 
 func near_coin() -> bool:

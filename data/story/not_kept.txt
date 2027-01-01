@@ -12,7 +12,6 @@ scripts/intro/wood_gate.gd           The gate, its key and the lamp are in your 
 scripts/people/crewmate.gd           What's been said is in the flags, HomeKeeper puts Nell and Clem back, and the rest walk their rounds.
 scripts/props/find.gd                Each find has its own flag and goes in your pockets.
 scripts/props/gatherable_3d.gd       A bush has its own flag; one without a flag joins Kept.
-scripts/props/loose_coins.gd         The flag remembers they were found.
 scripts/props/readable_book.gd       Whether it's been read is a flag.
 scripts/props/treasure_chest.gd      The flag remembers it was opened.
 scripts/shop/shop_counter.gd         What you bought is in the flags and pockets; you can't save at the counter.

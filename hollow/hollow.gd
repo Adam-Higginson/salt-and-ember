@@ -847,3 +847,8 @@ func mark() -> Dictionary[StringName, Variant]:
 		middle += way * half.y
 	return {&"mark": Vector4(middle.x, middle.z, way.x, way.z), &"mark_half": half,
 			&"gathered": cycle.progress if showing else 0.0}
+
+
+# It goes on two long bare feet, not a crab's points.
+func _give_traces() -> void:
+	Traces.give(self, GroundPrints.Shape.SOLE, 0.75, 2.1, 1.1)

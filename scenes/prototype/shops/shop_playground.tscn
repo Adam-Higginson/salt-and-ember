@@ -76,7 +76,7 @@ fade = NodePath("../../ScreenFade")
 editor_description = "A test aid: Interact here to find 4 coins, as often as you like, so you can try buying."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.8, 4)
 id = &"playground_coins"
-prompt = "Pick up some coins"
+prompt = "Pick up some Tideglass"
 repeat = true
 actions = Array[ExtResource("8_action")]([SubResource("Coins")])
 [node name="PurseChip" type="CanvasLayer" parent="."]

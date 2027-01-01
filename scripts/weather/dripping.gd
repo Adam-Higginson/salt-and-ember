@@ -9,6 +9,8 @@ const BROOK: float = 26.0
 const PATCH: float = 0.36
 
 var soaking: Soaking
+## Whether a wet patch spreads where they stand: only on a flat floor indoors.
+var puddles: bool = true
 var _falling: CPUParticles3D
 var _patch: MeshInstance3D
 var _coat: StandardMaterial3D
@@ -24,6 +26,21 @@ static func start(body: Node3D, who: Soaking) -> Dripping:
 	who.streaming = 1.0
 	body.add_child(drips)
 	return drips
+
+
+## Drips off [param who] as far up as the water came, for as long as it takes (#1210).
+static func off(body: Node3D, who: Soaking) -> Dripping:
+	var drips: Dripping = Dripping.new()
+	drips.soaking = who
+	drips.puddles = false
+	body.add_child(drips)
+	return drips
+
+
+## How hard it's dripping, [param dipped] wet from the water: fast at first, and soon only
+## now and then, long before they're dry.
+static func flow_of(dipped: float) -> float:
+	return smoothstep(0.72, 1.0, dipped)
 
 
 func _ready() -> void:
@@ -49,6 +66,8 @@ func _ready() -> void:
 	_falling.mesh = drop
 	add_child(_falling)
 	_falling.position.y = 0.6
+	if not puddles:
+		return
 	_patch = MeshInstance3D.new()
 	_patch.top_level = true
 	_patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -63,6 +82,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not puddles:
+		_drip_off()
+		return
 	var flow: float = soaking.streaming
 	_falling.emitting = flow > 0.12
 	_falling.speed_scale = 0.7 + 0.3 * flow
@@ -73,6 +95,21 @@ func _process(delta: float) -> void:
 	_spread = minf(1.0, _spread + delta * 0.09 * flow)
 	_patch.global_position = _stood + Vector3.UP * 0.012
 	_patch.scale = Vector3.ONE * lerpf(0.2, PATCH * 2.4, _spread)
+
+
+# From the wet part only: the hem and the legs after a paddle, all of them after a swim.
+func _drip_off() -> void:
+	if soaking.dipped <= 0.0:
+		queue_free()
+		return
+	var flow: float = flow_of(soaking.dipped)
+	var high: float = soaking.waterline / maxf(global_basis.y.length(), 0.01)
+	# Fewer and fewer, never all at once.
+	_falling.emitting = is_visible_in_tree() and randf() < flow
+	_falling.position.y = high * 0.5
+	_falling.emission_ring_height = high * 0.8
+	_falling.emission_ring_radius = minf(0.16, soaking.tall * 0.13)
+	_falling.emission_ring_inner_radius = _falling.emission_ring_radius * 0.6
 
 
 func _water(colour: Color) -> StandardMaterial3D:

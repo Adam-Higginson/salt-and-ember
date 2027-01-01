@@ -188,7 +188,7 @@ func _refresh_off_hand() -> void:
 func _refresh_purse() -> void:
 	var coins: int = Game.pockets.coins
 	var keepsakes: Array[StringName] = Game.pockets.keepsakes()
-	_purse.text = "%d %s" % [coins, "coin" if coins == 1 else "coins"]
+	_purse.text = Pockets.in_words(coins)
 	var latest: Keepsake = null
 	if not keepsakes.is_empty():
 		latest = InventoryFacts.keepsake(keepsakes[keepsakes.size() - 1])
