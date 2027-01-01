@@ -14,11 +14,12 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 | Sarr, Bram, Wilf: Tripo models, rigs, fingers, faces | done; `tools/character/watch/`, sources in each private `watch_*/src/` |
 | Sarr's cap, Wilf's satchel | done (`carried.py`); the cap still needs its carry clip and its peg |
 | Sounds: shutter, flag, quill, net, snore | made (`tools/audio/watch_sounds.py`); `WorkSounds` plays the last three |
-| Site trials | done, see `sites.md` if present, or the PR |
-| Watch house | an agent is building it |
-| Timetable, relief, meetings, talk | first version committed; an agent is finishing it |
+| Site trials | done, [site.md](site.md) |
+| Watch house | done: `scenes/props/home/watch_house.tscn`, private art listed in [art.md](art.md) |
+| Timetable, relief, meetings, talk, signal, save section | done: `scripts/watch/`, `watch_day.tscn`; campaign talk and signal not yet played by hand |
 | Clips | an agent is making them (`tools/anim/watch_*.py`) |
-| GDD page, editor guide, art backup | to do |
+| GDD page | done |
+| Editor guide, art backup, merging `main` in | to do |
 | Whole days in play, five reviews, PR | to do |
 
 ## Decisions
@@ -32,6 +33,9 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 - Bram's person and dialogue id is `tully`, because `data/people/bram.tres` is already the blacksmith.
 - Their `sole_depth` is measured and set in the cast files. The guess from the mesh left them 10 cm off the ground.
 - Keep `.blend` files inside a folder with `.gdignore`: one in the open stops the whole headless import.
+
+- The flag comes in at last light, which also keeps it out of the twins' promise. Don't move the pole for that.
+- `Doorstep` and `Inside` are marks in the doorway itself: one person at a time on each.
 
 ## Evidence
 Kept in the session scratchpad and, for the PR, in comments. Nothing under `reports/` or the private pack is committed.
