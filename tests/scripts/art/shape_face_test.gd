@@ -51,6 +51,47 @@ func test_ferns_painted_mouth_opens_on_a_vowel_then_closes() -> void:
 	assert_float(resting).is_equal(0.0)
 
 
+func test_the_mouth_rounds_for_oh_and_widens_for_ee_only_when_the_cast_file_asks() -> void:
+	var face: ShapeFace = _face()
+	face.model = auto_free(CharacterModel.new())
+	face.model.parts_override = CharacterParts.new()
+	face.speak_letter("o")
+	face._process(0.1)
+	assert_float(face.lips(ShapeFace.ROUND_SHAPE)).is_equal(0.0)
+
+	face.model.parts_override.speaks_in_vowels = true
+	face.speak_letter("o")
+	face._process(0.1)
+	assert_float(face.lips(ShapeFace.ROUND_SHAPE)).is_greater(0.3)
+	assert_float(face.lips(ShapeFace.WIDE_SHAPE)).is_equal(0.0)
+	# A letter that comes too soon is passed over, so quick writing doesn't make them flutter.
+	face.speak_letter("e")
+	face._process(ShapeFace.VOWEL_HELD)
+	assert_float(face.lips(ShapeFace.WIDE_SHAPE)).is_equal(0.0)
+	face.speak_letter("e")
+	face._process(0.1)
+	assert_float(face.lips(ShapeFace.WIDE_SHAPE)).is_greater(face.lips(ShapeFace.ROUND_SHAPE))
+	# The end of a line leaves the mouth shut.
+	face.speak_letter(".")
+	face._process(0.5)
+	for shape: StringName in [ShapeFace.SPEECH_SHAPE, ShapeFace.ROUND_SHAPE, ShapeFace.WIDE_SHAPE]:
+		assert_float(face.lips(shape)).is_less(0.01)
+
+
+func test_a_look_being_tried_on_brings_its_own_way_of_talking() -> void:
+	var face: ShapeFace = _face()
+	face.model = auto_free(CharacterModel.new())
+	face.model.parts_override = load("res://data/characters/cast/nell_before.tres") as CharacterParts
+	var own: String = face.model.parts_override.resource_path
+	var tried: CharacterParts = CharacterParts.new()
+	tried.speaks_in_vowels = true
+	CharacterModel.tried_looks[own] = tried
+	face.speak_letter("o")
+	face._process(0.1)
+	CharacterModel.tried_looks.erase(own)
+	assert_float(face.lips(ShapeFace.ROUND_SHAPE)).is_greater(0.3)
+
+
 func test_a_mood_eases_in_and_the_last_one_eases_out() -> void:
 	var face: ShapeFace = _face()
 	face.advance(face.mood_seconds * 0.5, &"angry", 1.0)

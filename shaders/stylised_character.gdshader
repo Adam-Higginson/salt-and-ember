@@ -525,6 +525,9 @@ vec3 painted_eyes(vec3 paint, vec2 point, vec3 facing, out vec3 gleam, out vec4 
 uniform sampler2D face_relief : filter_linear_mipmap, repeat_disable;
 uniform bool has_face_relief = false;
 varying vec3 skin_normal;
+// Skin lit by the face's real shape with a wide painted edge, not the rounded form the
+// rest of the cast uses (#1185). Only a style that asks for it sets this.
+uniform bool gentle_skin = false;
 varying vec2 skin_finish;
 
 
@@ -762,6 +765,11 @@ void fragment() {
 		paint += max(vec3(0.32, 0.097, 0.036) - paint, vec3(0.0))
 				* clamp(slope.b * 1.8, 0.0, 0.63) * skin;
 	}
+	if (gentle_skin) {
+		// Less of the one orange: a little blue back into the skin.
+		paint.b += 0.12 * max(paint.g - paint.b, 0.0);
+		paint *= 0.90;
+	}
 	if (surface.y > 0.0 || surface.w > 0.0) {
 		// A ragged line, not a ruled one.
 		float line = soak_line + (brush_noise(UV * 40.0) - 0.5) * 0.2;
@@ -863,6 +871,17 @@ void light() {
 	float form = 1.0 - lit_falloff * (1.0 - clamp(facing, 0.0, 1.0));
 	vec3 response = mix(shadow_color.rgb, vec3(form), lit);
 	vec3 half_way = normalize(VIEW + LIGHT);
+	if (gentle_skin) {
+		float turn = dot(normalize(skin_normal), LIGHT);
+		float open_sky = LIGHT_IS_DIRECTIONAL ? smoothstep(0.1, 0.9, ATTENUATION) : 1.0;
+		float day = smoothstep(-0.22, 0.52, turn) * open_sky;
+		float high = 1.0 - 0.42 * (1.0 - smoothstep(0.1, 0.98, turn));
+		response = mix(vec3(0.38, 0.39, 0.58), vec3(high), day);
+		// Blood shows where the light runs out.
+		response *= mix(vec3(1.0), vec3(1.07, 0.94, 0.92), 4.0 * day * (1.0 - day));
+		float sheen = pow(max(0.0, dot(normalize(skin_normal), half_way)), 14.0);
+		SPECULAR_LIGHT += light * day * sheen * 0.016 * vec3(1.0, 0.72, 0.48) * (1.0 - wet_here);
+	}
 	if (skin_finish.x > 0.0) {
 		float shadow = LIGHT_IS_DIRECTIONAL ? smoothstep(0.05, 0.95, ATTENUATION) : 1.0;
 		float wrap = clamp((dot(skin_normal, LIGHT) + 0.26) / 1.26, 0.0, 1.0);
