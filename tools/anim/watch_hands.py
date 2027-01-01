@@ -9,8 +9,8 @@ from mathutils import Matrix, Vector
 
 import people
 import watch_rig as rig
-from watch_act import Act
-from watch_rig import Grip, bar, fist
+from watch_act import Act, facing
+from watch_rig import Grip, Hold, P, bar, fist
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 HELD = os.path.join(ROOT, "assets", "placeholder", "watch_props") + os.sep
@@ -93,15 +93,19 @@ def _grip(b, s, name):
         return g.place(0, y, p, along(oblique), (0, 0, 1))
     if name == "mug":
         g = fist(b, s, .046, y=pick(.096, .098, .090), oblique=6, thumb=None)
-        p = g.thick * .92 + .046
+        # Sarr's palm is fuller at the heel than it is thick in the middle.
+        g.holds.translation.z += pick(0, .004, 0)
+        p = g.thick * .92 + .046 + pick(0, .004, 0)
         y = g.holds.translation.y
         # The thumb goes round the near side of it, not up over the rim.
         return g.thumb((.014, y - .048, p + .030), bar(y, p, .046, 6), (0, .85, -.53))
     if name in ("ladle", "rope", "handle"):
-        return fist(b, s, {"ladle": .014, "rope": .012, "handle": .020}[name], oblique=16 if name == "ladle" else 9)
+        return fist(b, s, {"ladle": .0115, "rope": .012, "handle": .020}[name], oblique=16 if name == "ladle" else 9)
     if name == "staff":
         # A flag's staff goes on along the arm as near as a closed hand lets it: every finger round it, the thumb over them.
-        return fist(b, s, .0115, oblique=36)
+        g = fist(b, s, .0115, oblique=24, thumb=None)
+        wide, y, p = g.local(b.head[s + "IndexProximal"])[0], g.long * 1.02, g.thick * .92 + .0115
+        return g.thumb((wide + .012, y + (wide + .012) * .445 - .002, p + .020), bar(y, p, .0115, 24), (0, .15, -1))
     if name == "rail":
         # Over a square handrail, 11 cm across.
         g.wrap(lambda x, y, p: max(abs(y - .060) - .055, abs(p - g.thick - .037) - .037), start=(4, 4, 2), gap=.001, most=(70, 60, 40))
@@ -135,9 +139,32 @@ def _grip(b, s, name):
         g.thumb((.030, near + .010, p + thick + .002), board, (0, .1, -1))
         return g.place(x, y, p + thick / 2, (0, 1 if name == "book" else -1, 0), (0, 0, 1))
     if name == "hem":
-        g.loosely(Index=(52, 78, 34), Middle=(56, 80, 36), Ring=(60, 82, 38), Little=(64, 82, 38))
-        return g.thumb((.024, g.long + .020, g.thick + .034))
+        # The edge of a jacket, in the crook of the fingers; the thumb flat on the front of it.
+        g = fist(b, s, .007, oblique=4, thumb=None, gap=.001)
+        g.thumb((.036, g.long * 1.12, g.thick + .010))
+        return g
+    if name == "curled":
+        # Warming stiff fingers: half shut.
+        return g.loosely(Index=(30, 44, 24), Middle=(34, 48, 26), Ring=(36, 50, 27), Little=(38, 50, 26))
+    if name == "knob":
+        return fist(b, s, .030, oblique=6)
     raise KeyError(name)
+
+
+def closed_on(b, s, hold, far, start=(8, 12, 6), most=(50, 60, 40), thumb=None, gap=0.0):
+    """A hand already somewhere ([hold]), its fingers closed on what is there: [far] is how far a place (left,
+    ahead, up) is from it. [thumb] is where the thumb's pad goes, said the same way."""
+    g, sgn = Grip(b, s), 1 if s == R else -1
+
+    def shape(x, y, p):
+        w = hold.at @ Vector((x, y, p * sgn))
+        return far(w.x, -w.y, w.z)
+    g.wrap(shape, start=start, most=most, gap=gap, spread=dict(Index=-6, Ring=5, Little=10))
+    if thumb is not None:
+        v = hold.at.inverted() @ P(*thumb)
+        g.thumb((v.x, v.y, v.z * sgn), shape)
+    hold.fingers = g.fingers()
+    return g
 
 
 def along(oblique):
@@ -168,6 +195,12 @@ def on_body(a, s, left, up, fingers, palm=(0, -1, 0), pole=(1, -.5, -.3), hand="
     hold = a.palm(s, (left, front(b, left, up), up), fingers, palm, side(s, *pole), grip(b, s, hand), off=off)
     m = b.idle[rig.GOES[goes]].inverted()
     return hold.but(at=m @ hold.at, pole=m.to_3x3() @ hold.pole, goes=goes)
+
+
+def pinching(b, s, at, fingers, palm, pole, name="pinch"):
+    """A hand whose finger and thumb meet at a place."""
+    g, turned = grip(b, s, name), facing(s, fingers, palm)
+    return Hold(Matrix.Translation(P(*at) - turned @ g.point) @ turned.to_4x4(), P(*pole), g.fingers())
 
 
 def bones(b, *ends):
@@ -232,7 +265,7 @@ def on_thigh(a, s, t, hand="draped", back=.10, out=0.0, inward=.25):
     left = at.x + sgn * out
     up = a.highest(now, left, -at.y, .025, .3) or at.z + .07
     slope = (knee - hip).normalized().z
-    return a.palm(s, (left, -at.y, up), (-sgn * inward, 1, slope), (0, slope * .9, -1), side(s, .8, -.7, -.1), grip(b, s, hand), along=.9, off=-.004)
+    return a.palm(s, (left, -at.y, up), (-sgn * inward, 1, slope), (0, slope * .9, -1), side(s, .8, -.7, -.1), grip(b, s, hand), along=.9, off=-.004, free=60)
 
 
 def lap(a, s, t):
@@ -376,6 +409,7 @@ def _through(a, s, via, start, much):
 def with_ends(b, loop, down, up, seat=False, via=None, away=None, held=()):
     """A loop, and the getting to it and away from it. [held] is what it has in hand: (thing, side, grip,
     when it is taken up in the first, when it is let go in the last, and how it is laid in the hand)."""
+    loop.ease()
     to, off = into(b, loop, down, seat, via), outof(b, loop, up, seat, away)
     for thing, s, name, taken, gone, *more in held:
         more = more[0] if more else {}

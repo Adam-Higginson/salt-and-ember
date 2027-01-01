@@ -133,6 +133,12 @@ def skeleton(at):
                 before = side + finger + part
         eye = FACE.centre[side]
         bones.append((side + "Eye", "Head", tuple(eye), tuple(eye + np.array([0, -0.03, 0]))))
+    if S.get("coat"):
+        # A long coat's skirt, the part that goes with the thighs and the part that goes with the shins: still, but
+        # for lying down, when the clip lays it on the legs (watch_bunk.py). Last, so the trunk stays first.
+        for side, s in (("Left", 1), ("Right", -1)):
+            for name, on in (("Skirt", "UpLeg"), ("SkirtLow", "Leg")):
+                bones.append((side + name, side + on, (S["hip"][0] * s, -0.100, 0.860), (S["hip"][0] * s, -0.200, 0.300)))
     data = bpy.data.armatures.new("Armature")
     rig = bpy.data.objects.new("Armature", data)
     bpy.context.scene.collection.objects.link(rig)
@@ -285,7 +291,12 @@ def weigh(obj, rig, order, at, proxy):
     """Blender's bone heat for the cloth and limbs, then hands, head and hem by hand."""
     p = points_of(obj)
     col = {n: k for k, n in enumerate(order)}
+    cloth = [b for b in rig.data.bones if "Skirt" in b.name]
+    for b in cloth:
+        b.use_deform = False
     w = heat(proxy, rig, order, p)
+    for b in cloth:
+        b.use_deform = True
     # The head is one stiff piece above the jaw line; only the neck bends beneath it.
     up = above_jaw(S, p)
     radius = np.hypot(p[:, 0], p[:, 1] - S["trunk"]["neck"][0])
@@ -466,12 +477,12 @@ def coat(p, w, col):
     skirt = low & ~legs & (z > c["foot"])
     swing = smooth(c["top"], c["free"], z)
     left = smooth(-0.17, 0.17, p[:, 0])
-    shin = smooth(knee[2] + 0.12, c["foot"], z) * c["shin"]
+    shin = smooth(knee[2] + 0.18, c["foot"], z) * c["shin"]
     new = np.zeros_like(w)
     new[:, col["Hips"]] = 1 - swing
     for side, share in (("Left", left), ("Right", 1 - left)):
-        new[:, col[side + "UpLeg"]] = swing * share * (1 - shin)
-        new[:, col[side + "Leg"]] = swing * share * shin
+        new[:, col[side + "Skirt"]] = swing * share * (1 - shin)
+        new[:, col[side + "SkirtLow"]] = swing * share * shin
     w[skirt] = new[skirt]
 
 

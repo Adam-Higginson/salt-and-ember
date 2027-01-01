@@ -75,7 +75,7 @@ SARR = dict(
     brow=dict(x=(0.014, 0.054), z=1.645, tall=0.011, cap=(1.680, 0.0)),
     cheek=(0.042, 1.598),
     # The coat's skirt: where it leaves the hips, its foot, and how near a leg's bones is leg and not coat.
-    coat=dict(top=0.930, free=0.780, foot=0.240, leg=0.090, shin=0.35),
+    coat=dict(top=0.930, free=0.780, foot=0.240, leg=0.090, shin=0.52),
     tris=dict(body=36000, hands=9000, back=8000, face=12000),
 )
 

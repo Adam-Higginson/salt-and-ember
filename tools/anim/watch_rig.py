@@ -143,9 +143,12 @@ class Hold:
 
     def __init__(self, at, pole, fingers, goes="world"):
         self.at, self.pole, self.fingers, self.goes = at, Vector(pole), fingers, goes
+        # Another way it could be had: a place in the hand, the axis there, and how far round, in degrees.
+        self.free, self.eased = None, False
 
     def but(self, **other):
         made = Hold(self.at, self.pole, self.fingers, self.goes)
+        made.free = self.free
         for k, v in other.items():
             setattr(made, k, v)
         return made
@@ -206,7 +209,9 @@ class Body:
         self.bones_of, self.weights = np.array(bones), np.array(weights)
         self.weights /= np.maximum(self.weights.sum(1, keepdims=True), 1e-6)
         self.col = col
-        self.main = self.bones_of[:, 0]
+        # A coat's front goes by the leg it lies on.
+        goes = np.array([col[self.up[n]] if "Skirt" in n else i for n, i in col.items()])
+        self.main = goes[self.bones_of[:, 0]]
 
     def _straighten_legs(self):
         """What the bending of a leg gets wrong about its roll, so standing still is exactly their own idle."""

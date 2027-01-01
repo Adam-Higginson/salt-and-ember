@@ -78,13 +78,15 @@ class Act:
         hold = Hold(Matrix.Translation(P(*at)) @ facing(side, fingers, palm).to_4x4(), P(*pole), self.fingers(side, grip))
         return self.stick(hold, goes, t) if goes else hold
 
-    def palm(self, side, at, fingers, palm, pole, grip=None, goes=None, t=0.0, along=.8, off=0.0):
-        """A palm laid on a place."""
+    def palm(self, side, at, fingers, palm, pole, grip=None, goes=None, t=0.0, along=.8, off=0.0, free=0):
+        """A palm laid on a place. [free] is how far round it may lie, if that is easier on the arm."""
         h = self.b.hand[side]
         turned = facing(side, fingers, palm)
         out = turned.col[2] * (1 if side == "Right" else -1)
         place = P(*at) - turned.col[1] * h["long"] * along - out * (h["thick"] + off)
         hold = Hold(Matrix.Translation(place) @ turned.to_4x4(), P(*pole), self.fingers(side, grip))
+        if free:
+            hold.free = (Matrix.Translation((0, h["long"] * along, 0)), "Z", free)
         return self.stick(hold, goes, t) if goes else hold
 
     def grasp(self, side, where, pole, grip, goes=None, t=0.0):
@@ -132,6 +134,64 @@ class Act:
             hold.pole = easiest[1]
         self.made = None
         print("SAY", self.b.who, self.name, "turned in the fingers", best[1], "strain", round(best[0]), flush=True)
+
+    def ease(self, most=70):
+        """Makes every key one an arm can do. Where a forearm would have to turn over too far, which tears the
+        skin of a sleeve, or a wrist to fold, the elbow is swung about the line from shoulder to wrist, and a hold
+        that can be had another way round ([Hold.free]) is turned. Neighbouring keys are kept near one another,
+        or the elbow would flap."""
+        for side in ("Left", "Right"):
+            when, order = {}, []
+            for t, k in sorted(self.keys[side], key=lambda q: q[0]):
+                when.setdefault(id(k["hold"]), (k["hold"], []))[1].append(t)
+                order.append(id(k["hold"]))
+            cost, ways = {}, {}
+            for name, (hold, times) in when.items():
+                t, pole, at, free = times[0], hold.pole.copy(), hold.at.copy(), hold.free
+                now, mine = self._strain(side, t)
+                cost[name], ways[name] = {(0, 0): 0.0}, {(0, 0): (pole, at)}
+                if hold.eased or hold is self.start(side) or (mine[2] < most and mine[1] < 62):
+                    continue
+                # Said in the space of what the hand goes with, as the pole is.
+                away = now[side + "Hand"] @ self.b.head[side + "Hand"] - now[side + "Arm"] @ self.b.head[side + "Arm"]
+                if hold.goes == "other":
+                    away = self.frame_of("o" + OTHER[side], now).to_3x3().inverted() @ away
+                elif hold.goes != "world":
+                    away = now[rig.GOES[hold.goes]].to_3x3().inverted() @ away
+                turns = [0] if free is None else range(-free[2], free[2] + 1, 15)
+                for y in turns:
+                    hold.at = at if free is None else at @ free[0] @ Matrix.Rotation(math.radians(y), 4, free[1]) @ free[0].inverted()
+                    for d in range(-90, 91, 15):
+                        hold.pole = Matrix.Rotation(math.radians(d), 3, away.normalized()) @ pole
+                        there, w = self._strain(side, t)
+                        elbow = there["Spine"].inverted() @ there[side + "ForeArm"] @ self.b.head[side + "ForeArm"]
+                        inside = max(0, .185 - abs(elbow.x)) * 900 if elbow.y > -.16 else 0
+                        ways[name][d, y] = (hold.pole.copy(), hold.at.copy())
+                        cost[name][d, y] = ((max(0, w[2] - 60) / 5) ** 2 + (max(0, w[1] - 42) / 3.5) ** 2 + w[3] * 1500
+                                            + abs(d) * .15 + abs(y) * .15 + inside)
+                hold.pole, hold.at = pole, at
+            best = {name: min(c, key=c.get) for name, c in cost.items()}
+            pairs = [(a, b) for a, b in zip(order, order[1:]) if a != b]
+            for _ in range(12):
+                was = dict(best)
+                for name, c in cost.items():
+                    near = [best[b if a == name else a] for a, b in pairs if name in (a, b) and len(cost[b if a == name else a]) > 1]
+                    best[name] = min(c, key=lambda v: c[v] + sum(abs(v[0] - n[0]) + abs(v[1] - n[1]) for n in near) * .35)
+                if was == best:
+                    break
+            for name, (hold, times) in when.items():
+                hold.pole, hold.at = ways[name][best[name]]
+                hold.eased = True
+                if len(cost[name]) > 1:
+                    print("SAY", self.b.who, self.name, side, "at", " ".join(f"{t:.2f}" for t in times[:3]), "elbow and hand", best[name],
+                          "strain", round(cost[name].get((0, 0), 0)), "to", round(cost[name][best[name]]), flush=True)
+        self.made = None
+        return self
+
+    def _strain(self, side, t):
+        self.made, warn = None, []
+        now = self.pose(t, warn)
+        return now, next(w for w in warn if w[0] == side)
 
     def fingers(self, side, grip):
         if isinstance(grip, Grip):
@@ -186,6 +246,8 @@ class Act:
 
     def frames(self, placed=False):
         """Every frame. With [placed], where the game will have put them, for the pictures."""
+        if "pose" not in self.__dict__ and not hasattr(self, "arms"):
+            self.ease()
         out, self.warned = [], []
         # The pictures and the clip are worked out in order, so each turn keeps the way it set off.
         self.b.ways = {}

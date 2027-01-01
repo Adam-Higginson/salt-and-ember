@@ -37,7 +37,7 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     opts = {args[i][2:]: args[i + 1] for i in range(len(args) - 1) if args[i].startswith("--")}
     who = NOW["who"] = args[0]
-    body = rig.Body(who, f"{ART}characters/watch_{who}/watch_{who}.glb", opts["idle"], None)
+    body = rig.Body(who, os.environ.get("WATCH_MODEL") or f"{ART}characters/watch_{who}/watch_{who}.glb", opts["idle"], None)
     body.moves = opts["idle"]
     names = [n for n, (_, whose) in CLIPS.items() if who in whose] if args[1] == "all" else args[1].split(",")
     for name in names:

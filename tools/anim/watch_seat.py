@@ -7,7 +7,7 @@ from mathutils import Matrix, Vector
 
 import watch_rig as rig
 from watch_act import Act, facing, mark
-from watch_hands import (EDGE, HELD, L, R, ROOT, chair, clip, face, grip, is_, lap, on_thigh, pick, rides, rise, seated, side, sit, sit_still, with_ends)
+from watch_hands import (EDGE, HELD, L, R, ROOT, chair, clip, closed_on, face, grip, is_, lap, on_thigh, pick, pinching, rides, rise, seated, side, sit, sit_still, with_ends)
 from watch_rig import Hold, P
 
 TABLE, DESK = .752, .762
@@ -129,7 +129,7 @@ def Sitting_Eat(b):
 
     def spoon(tip, way, up):
         way = Vector(way).normalized()
-        return a.grasp(R, mark(Vector(tip) + way * .100, way, up), (-.75, -.55, -.75), right)
+        return a.grasp(R, mark(Vector(tip) + way * .100, way, up), pick((-.75, -.55, -.75), (-.42, -.5, -1), (-.75, -.55, -.75)), right)
     for at, much in bites:
         # Down for it, up to meet it, and sat back to chew.
         dip, lift, in_, out, over = (at + much * k for k in (.09, .22, .32, .40, .56))
@@ -143,7 +143,8 @@ def Sitting_Eat(b):
         a.hand(R, in_, spoon(mouth, (-.66, .74, .10), (0, 0, 1)))
         a.hand(R, out, spoon(mouth + Vector((-.012, .075, .006)), (-.70, .66, .24), (0, 0, 1)))
         a.hand(R, over, spoon(bowl + Vector((-.02, -.01, .115)), (-.50, -.08, .72), (.1, .4, .8)))
-        a.hand(R, at + much, in_bowl)
+        if at + much == n:
+            a.hand(R, n, in_bowl)
     if is_("bram"):
         # An arm round the bowl.
         a.hand(L, 0, a.palm(L, (.125, EDGE + .115, TABLE), (-.75, .8, -.02), (0, 0, -1), (.9, -.5, -.3), grip(b, L, "draped"), off=-.002))
@@ -158,6 +159,17 @@ def Sitting_Eat(b):
     return with_ends(b, a, 1.1, .9, seat=True, held=[(HELD + "spoon.glb", R, "spoon", .75, .25)])
 
 
+def mug_shape(x, y):
+    """How far a place is from a mug stood on the table with its handle to the left."""
+    def far(left, ahead, up):
+        over = max(up - TABLE - .1, 0)
+        cup = math.hypot(max(math.hypot(left - x, ahead - y) - .046, 0), over) or math.hypot(left - x, ahead - y) - .046
+        ear = [left - x - .0785, x + .04 - left, abs(ahead - y) - .0075, up - TABLE - .086, TABLE + .014 - up]
+        outside = math.hypot(max(ear[0], ear[1], 0), max(ear[2], 0), max(ear[3], ear[4], 0))
+        return min(cup, outside or max(ear), up - TABLE)
+    return far
+
+
 @clip()
 def Sitting_Drink(b):
     n = pick(9.0, 8.0, 7.0)
@@ -166,35 +178,53 @@ def Sitting_Drink(b):
     bend, sip = pick(13, 3, 7), pick(3.2, 2.8, 2.2)
     a.body(0, **down).back(0, bend=bend).head(0, nod=pick(10, 6, 12))
     a.back(sip - 1, bend=bend).back(sip, bend=bend - pick(6, 2, 4)).back(sip + 1.1, bend=bend - pick(8, 3, 5)).back(sip + 2.4, bend=bend - pick(1, 0, 0)).back(n, bend=bend)
-    a.head(sip - 1.1, nod=pick(9, 5, 10)).head(sip - .1, nod=-2).head(sip + .9, nod=pick(-12, -8, -11)).head(sip + 1.6, nod=0)
+    a.head(sip - 1.1, nod=pick(9, 5, 10)).head(sip - .1, nod=-2).head(sip + .9, nod=pick(-9, -6, -9)).head(sip + 1.6, nod=0)
     a.head(sip + 2.6, nod=pick(2, 1, 4), yaw=pick(11, 0, -12)).head(n - 1.2, nod=pick(3, 2, 7), yaw=pick(9, 0, -8)).head(n, nod=pick(10, 6, 12), yaw=0)
     right = grip(b, R, "mug")
 
-    def mug(mid, tip):
-        # Its upright tipped back towards the face, its middle at [mid].
-        t = math.radians(tip)
-        # As it tips, the hand comes round it and the elbow under it, which spares the wrist.
-        up = tip / 46
-        return a.grasp(R, mark(mid, (0, -math.sin(t), math.cos(t)), (.55 + .45 * up, .5 - .5 * up, 0)), (-.65 + .55 * up, -.6 + .3 * up, -.85 - .15 * up), right)
+    def mug(mid, tip, aside=0):
+        # Its upright tipped back towards the face, its middle at [mid], coming from [aside] of straight ahead.
+        t, q = math.radians(tip), math.radians(aside)
+        hold = a.grasp(R, mark(mid, (math.sin(q) * math.sin(t), -math.cos(q) * math.sin(t), math.cos(t)), (.55, .5, 0)), (-.6, -.35, -1), right)
+        # Round is round: the hand has it from whichever side suits the arm.
+        hold.free = (right.holds.copy(), "Y", 105)
+        return hold
 
     def drinking(t, tip):
-        q = math.radians(tip)
+        q, aside = math.radians(tip), math.radians(28)
         lips = rides(a, t, "Head", face(b)["mouth"]) + Vector((0, .002, -.004))
-        up, near = Vector((0, -math.sin(q), math.cos(q))), Vector((0, -math.cos(q), -math.sin(q)))
-        return mug(lips - up * .048 - near * .043, tip)
+        ahead = Vector((-math.sin(aside), math.cos(aside), 0))
+        up, near = Vector((0, 0, math.cos(q))) - ahead * math.sin(q), Vector((0, 0, -math.sin(q))) - ahead * math.cos(q)
+        return mug(lips - up * .048 - near * .043, tip, 28)
     rest = mug((-.085, EDGE + pick(.072, .115, .125), TABLE + .052), 0)
-    a.hand(R, 0, rest).hand(R, sip - 1.1, rest).hand(R, sip - .55, mug((-.06, EDGE + .10, TABLE + .19), 4)).hand(R, sip, drinking(sip, 20)).hand(R, sip + .9, drinking(sip + .9, pick(38, 34, 36)))
-    a.hand(R, sip + 1.35, drinking(sip + 1.35, 24)).hand(R, sip + 2.0, mug((-.06, EDGE + .09, TABLE + .17), 4)).hand(R, sip + 2.9, rest)
+    a.hand(R, 0, rest).hand(R, sip - 1.1, rest).hand(R, sip - .55, mug((-.06, EDGE + .10, TABLE + .19), 4)).hand(R, sip, drinking(sip, 12)).hand(R, sip + .9, drinking(sip + .9, pick(30, 26, 30)))
+    a.hand(R, sip + 1.35, drinking(sip + 1.35, 16)).hand(R, sip + 2.0, mug((-.06, EDGE + .09, TABLE + .17), 4)).hand(R, sip + 2.9, rest)
     if is_("wilf"):
-        # Both hands round it, for the warmth.
-        h = a.wrist(L, (.035, EDGE + .030, TABLE + .040), (-.45, .9, .12), (-.85, -.45, .1), (.7, -.6, -.8), grip(b, L, "draped"))
+        # Both hands round it, for the warmth, the left one over the handle.
+        mx, my = -.085, EDGE + .125
+        h = a.palm(L, (mx + .084, my - .004, TABLE + .052), (-.30, 1, .04), (-1, -.30, 0), (.7, -.6, -.8), along=.78)
+        closed_on(b, L, h, mug_shape(mx, my), start=(14, 16, 8), thumb=(mx + .050, my - .042, TABLE + .088), gap=.015)
         on = a.palm(L, (.155, EDGE + .07, TABLE), (-.5, 1, -.03), (0, 0, -1), (.7, -.8, -.3), grip(b, L, "draped"))
-        a.hand(L, 0, h).hand(L, sip - 1.0, h).hand(L, sip - .2, on).hand(L, sip + 2.3, on).hand(L, sip + 3.1, h)
+        clear = h.but(at=Matrix.Translation(P(.065, -.03, .004)) @ h.at, fingers=grip(b, L, "draped").fingers())
+        a.hand(L, 0, h).hand(L, sip - 1.0, h).hand(L, sip - .75, clear).hand(L, sip - .2, on).hand(L, sip + 2.3, on).hand(L, sip + 2.95, clear).hand(L, sip + 3.25, h)
+        either = {L: [(.80, clear)]}, {L: [(.20, clear)]}
     else:
         a.hand(L, 0, on_thigh(a, L, 0, back=.12, out=.005))
+        either = {}, {}
     chair(a)
     laid = Matrix.Translation((0, -.050, 0)) @ Matrix.Rotation(math.radians(-84), 4, "Y")
-    return with_ends(b, a, 1.0, .9, seat=True, held=[(HELD + "mug.glb", R, "mug", .7, .25, dict(turned=laid))])
+    a.ease()
+    if is_("wilf"):
+        # However the arm had it in the end, the handle is to their left.
+        at = rest.at @ right.holds
+        out = (at.inverted().to_3x3() @ P(1, -.06, 0)).normalized()
+        laid = Matrix.Translation((0, -.050, 0)) @ Matrix.Rotation(math.atan2(-out.z, out.x), 4, "Y")
+    # The mug isn't the hand's until it has it: an open hand comes to it along the way its palm faces, the thumb
+    # already round its near side, and closes the fingers on it where it stands.
+    fingers = dict(grip(b, R, "draped").fingers())
+    fingers.update({k: v for k, v in right.fingers().items() if "Thumb" in k})
+    open_ = rest.but(at=rest.at @ Matrix.Translation((0, -.012, -.055)), fingers=fingers, free=None)
+    return with_ends(b, a, 1.15, 1.0, seat=True, via={R: [(.74, open_)], **either[0]}, away={R: [(.26, open_)], **either[1]}, held=[(HELD + "mug.glb", R, "mug", .97, .03, dict(turned=laid))])
 
 
 @clip()
@@ -243,12 +273,6 @@ def Write(b):
     return with_ends(b, a, 1.3, 1.0, seat=True, held=[(HELD + "quill.glb", R, "pen", .72, .22)],
                      via={R: [(.55, nib(ink + Vector((-.02, -.02, .09)), (-.25, -.35, .9))), (.74, nib(ink, (-.18, -.32, .93)))]},
                      away={R: [(.24, nib(ink + Vector((-.02, 0, .02)), (-.2, -.34, .92)))]})
-
-
-def pinching(b, s, at, fingers, palm, pole):
-    """A hand whose finger and thumb meet at a place."""
-    g, turned = grip(b, s, "pinch"), facing(s, fingers, palm)
-    return Hold(Matrix.Translation(P(*at) - turned @ g.point) @ turned.to_4x4(), P(*pole), g.fingers())
 
 
 @clip("sarr")
@@ -303,8 +327,8 @@ def Mend_Net_Seated(b):
     for i in range(4):
         t, w = i * beat, (1, .92, 1.06, .97)[i]
         # Point through the mesh, under the knot, drawn out to the side, and pulled tight.
-        a.hand(R, t, thread((-.100, .005, .012), (.95, .1, -.15)))
-        a.hand(R, t + .50 * w, thread((-.062, .006, -.018), (.92, .05, .25))).hand(R, t + .86 * w, thread((-.052, .012, .026), (.70, .1, .75)))
+        a.hand(R, t, thread((-.088, -.050, .022), (.76, .62, -.20)))
+        a.hand(R, t + .50 * w, thread((-.052, -.034, .004), (.60, .78, .10))).hand(R, t + .86 * w, thread((-.046, -.022, .038), (.40, .66, .62)))
         a.hand(R, t + 1.40 * w, thread((-.175, .030, .120), (.86, -.05, .25))).hand(R, t + 1.66 * w, thread((-.215, .020, .105), (.92, -.05, .1)))
         a.hand(R, t + 1.84 * w, thread((-.200, .022, .100), (.92, -.02, .08)))
         a.hand(L, t, at_knot()).hand(L, t + .8 * w, at_knot((.002, .004, .006))).hand(L, t + 1.66 * w, at_knot((.018, -.002, .004))).hand(L, t + 2.0 * w, at_knot((.004, 0, 0)))

@@ -10,13 +10,15 @@ import math
 from mathutils import Matrix, Vector
 
 import watch_rig as rig
-from watch_act import Act, mark
-from watch_hands import (ART, HELD, L, R, clip, face, front, grip, is_, on_body, pick, rear, rides, side, with_ends, with_the)
+from watch_rig import P
+from watch_act import UPRIGHT, Act, mark
+from watch_hands import (ART, HELD, L, R, clip, closed_on, face, front, grip, is_, on_body, pick, pinching, rear, rides, side, with_ends, with_the)
 
 RAIL, RAIL_TOP = .40, 1.04
 LAMP, LAMP_UP = .60, 1.31
 STOVE, STOVE_TOP = .80, .79
 EYEPIECE = (.30, 1.385)
+LAMP_MODEL = ART + "tripo/watch_signal_lamp/watch_signal_lamp.glb"
 LADLE = ART + "tripo/fireside_ladle/fireside_ladle.glb"
 
 
@@ -47,30 +49,31 @@ def Warm_Hands(b):
     lean = pick(10, 3, 12)
     a.back(0, bend=lean).head(0, nod=pick(13, 9, 14))
     near, up = pick(.40, .40, .42), pick(1.02, 1.05, 1.03)
+    lift = pick(.18, .15, 0)
 
     def out(s, ahead=0.0, high=0.0, apart=.17, tip=0.0):
         k = 1 if s == L else -1
-        return a.wrist(s, side(s, apart, near + ahead, up + high), (-.10 * k, .93, .30 + tip), (-.1 * k, .30 + tip * .6, -.93), side(s, .9, -.6, -.7), grip(b, s, "flat"))
+        return a.wrist(s, side(s, apart, near + ahead, up + high), (-.10 * k, .93, lift + tip), (-.1 * k, lift + tip * .6, -.93), side(s, .9, -.6, -.7), grip(b, s, "flat"))
     if is_("bram"):
-        # Held out, rubbed slowly together, held out again.
-        rub = {s: a.palm(s, (.002 if s == L else -.002, near + .04, up + .03), (0, 1, .25), (-1 if s == L else 1, 0, 0), side(s, 1, -.5, -.5), grip(b, s, "flat")) for s in (L, R)}
-        for s in (L, R):
-            a.hand(s, 0, out(s)).hand(s, 2.9, out(s, .01, .01)).hand(s, 3.7, rub[s]).hand(s, 5.9, rub[s]).hand(s, 6.7, out(s, 0, .01, .17))
-        for s, k in ((L, 1), (R, -1)):
-            a.extra[s] = lambda t, k=k: (0, k * .026 * rig.smooth(3.6, 4.0, t) * (1 - rig.smooth(5.5, 5.9, t)) * math.sin(2 * math.pi * (t - 3.6) / .62), 0)
-        a.head(3.4, nod=17).head(5.8, nod=15, tilt=3).head(7.0, nod=8, tilt=0, yaw=5)
-        a.back(3.8, bend=lean + 2).back(5.8, bend=lean + 1)
+        # Stiff fingers: held out, shut and opened again, one hand and then the other, never near each other.
+        for s, late in ((L, .35), (R, 0)):
+            shut = out(s, -.035, .025, .175, .08).but(fingers=grip(b, s, "curled").fingers())
+            a.hand(s, 0, out(s)).hand(s, 2.2 + late, out(s, .01, .005))
+            a.hand(s, 3.0 + late, shut).hand(s, 3.5 + late, shut).hand(s, 4.3 + late, out(s, .015, 0))
+            a.hand(s, 5.0 + late, shut).hand(s, 5.5 + late, shut).hand(s, 6.4 + late, out(s, .01, .01))
+        a.head(2.6, nod=14, yaw=-4).head(4.4, nod=17, yaw=3, tilt=3).head(6.0, nod=13, tilt=2).head(7.2, nod=8, tilt=0, yaw=5)
+        a.back(3.2, bend=lean + 1, turn=-1.5).back(5.2, bend=lean + 3, turn=1.5).back(7.0, bend=lean, turn=0)
     elif is_("sarr"):
-        # One hand, turned over once; the other stays behind her.
-        under = a.wrist(R, (-.13, near - .005, up + .005), (.10, .85, .25), (.15, -.35, .95), (-.7, -.7, -.7), grip(b, R, "draped"))
-        a.hand(R, 0, out(R, 0, 0, .15)).hand(R, 3.6, out(R, .008, .004, .15)).hand(R, 4.6, under).hand(R, 6.6, under).hand(R, 7.5, out(R, 0, 0, .15))
+        # One hand, its palm to the heat throughout, the fingers let close on it once; the other stays behind her.
+        held = out(R, -.020, .030, .145, .05).but(fingers=grip(b, R, "loose").fingers())
+        a.hand(R, 0, out(R, 0, 0, .15)).hand(R, 3.6, out(R, .008, .004, .15)).hand(R, 4.5, held).hand(R, 6.4, held).hand(R, 7.3, out(R, 0, 0, .15))
         a.hand(L, 0, small_of_back(a, L))
         a.head(3.3, nod=8).head(4.6, nod=12).head(6.2, nod=3, yaw=7).head(7.4, nod=8, yaw=0)
     else:
         # Too near, too hot, and a shake of the fingers.
         for s, late in ((L, .04), (R, 0)):
             a.hand(s, 0, out(s, -.02, 0)).hand(s, 1.9 + late, out(s, .035, -.02)).hand(s, 2.35 + late, out(s, .04, -.02))
-            a.hand(s, 2.58 + late, out(s, -.13, .07, .17, .5)).hand(s, 3.5 + late, out(s, -.12, .05, .16, .3)).hand(s, 4.7 + late, out(s, -.02, 0))
+            a.hand(s, 2.58 + late, out(s, -.070, .075, .19, .16)).hand(s, 3.5 + late, out(s, -.060, .055, .18, .10)).hand(s, 4.7 + late, out(s, -.02, 0))
             a.extra[s] = lambda t, k=(1 if s == L else -1): (k * .012 * rig.smooth(2.6, 2.75, t) * (1 - rig.smooth(3.1, 3.5, t)) * math.sin(2 * math.pi * (t - 2.6) / .2), 0, 0)
         a.back(1.9, bend=lean + 4).back(2.3, bend=lean + 5).back(2.65, bend=1).back(3.6, bend=4).back(4.8, bend=lean)
         a.body(2.3, ahead=.012).body(2.65, ahead=-.02).body(3.7, ahead=-.01).body(4.8, ahead=0)
@@ -89,9 +92,9 @@ def Stir_Pot(b):
     g, rounds, pot = grip(b, R, "ladle"), 5, Vector((-.05, STOVE - .10, STOVE_TOP + .07))
     for i in range(rounds * 8):
         t, q = n * i / (rounds * 8), 2 * math.pi * i / 8
-        foot = pot + Vector((.046 * math.cos(q), .046 * math.sin(q), .0))
+        foot = pot + Vector((.012 * math.cos(q) - .006, .012 * math.sin(q) + .010, .020))
         # The hand is one ladle's length (.375) up from the middle of the scoop.
-        top = pot + Vector((-.15 + .050 * math.cos(q), -.15 + .050 * math.sin(q), .310))
+        top = pot + Vector((-.13 + .042 * math.cos(q), -.13 + .042 * math.sin(q), .330))
         a.hand(R, t, a.grasp(R, mark(top, top - foot, (0, 1, 0)), (-.9, -.4, -.1), g))
         if i % 2 == 0:
             # It goes into the pot from the shoulders.
@@ -99,7 +102,7 @@ def Stir_Pot(b):
     a.suit(R, g)
     # The ladle's length is its own Z, its scoop at the near end. Its handle slopes up as it goes back, so it's the
     # handle's own line that is laid along the grip, and it's held well up it.
-    laid = Matrix.Rotation(math.radians(70.4), 4, "X") @ Matrix.Translation((0, -.055, .170)) @ Matrix.Diagonal((.33, .42, .46, 1))
+    laid = Matrix.Rotation(math.radians(74.7), 4, "X") @ Matrix.Translation((0, -.042, .170)) @ Matrix.Diagonal((.25, .32, .46, 1))
     a.hand(L, 0, on_hip(a, L) if not is_("sarr") else small_of_back(a, L))
     drum(a, (0, STOVE, STOVE_TOP / 2), (.50, .50, STOVE_TOP))
     drum(a, (-.05, STOVE - .10, STOVE_TOP + .07), (.25, .25, .14), (.45, .3, .2, 1))
@@ -242,36 +245,66 @@ def Rail_Lean(b):
 
 
 # ---------------------------------------------------------------- the signal lamp
+# Where the lamp's parts are, from its own model: its middle, what its lever turns about, the lever's wooden
+# grip (which slopes in as it goes up), and the knob on the other side.
+AXLE, LEVER, LEANS = 1.295, Vector((.290, LAMP - .049, 1.183)), (-.32, 0, .95)
+KNOB = Vector((-.288, LAMP + .014, 1.290))
+
+
 def lamp_there(a):
-    drum(a, (0, LAMP, LAMP_UP), (.32, .32, .34), (.6, .6, .5, 1))
-    drum(a, (0, LAMP, .55), (.12, .12, 1.1))
-    drum(a, (.27, LAMP, 1.19), (.03, .03, .15), (.3, .2, .15, 1))
+    a.stage.append((LAMP_MODEL, Matrix.Translation(rig.P(0, LAMP, 0)) @ Matrix.Rotation(-math.pi / 2, 4, "Z") @ UPRIGHT))
+
+
+def casing(x, ahead, up):
+    """How far a place is from the lamp's body: a drum lying along, with a wider band behind its rim."""
+    r = math.hypot(x, up - AXLE)
+    drums = []
+    for radius, near, far in ((.196, LAMP - .195, LAMP + .195), (.212, LAMP - .145, LAMP - .105)):
+        dr, da = r - radius, max(near - ahead, ahead - far)
+        drums.append(math.hypot(max(dr, 0), max(da, 0)) + min(max(dr, da), 0))
+    return min(drums)
 
 
 @clip()
 def Lamp_Signal(b):
     n = pick(7.2, 7.0, 6.4)
     a = Act(b, "Lamp_Signal", n, True, breaths=2, deep=.5)
-    a.body(0, yaw=-6, ahead=.01, pitch=3).back(0, bend=pick(9, 4, 8), turn=-4).head(0, nod=pick(3, 1, 4), yaw=2)
+    lean = pick(9, 4, 8)
+    a.body(0, yaw=-6, ahead=.01, pitch=3).back(0, bend=lean, turn=-4).head(0, nod=pick(3, 1, 4), yaw=2)
     g = grip(b, L, "handle")
-    a.hand(L, 0, a.grasp(L, mark((.27, LAMP - .004, 1.19), (0, 0, 1), (-1, 0, 0)), (.9, -.5, -.6), g))
-    a.suit(L, g, range(-180, 180, 10))
-    # Long and short, by a pull of the shutter; then watching for the answer.
+
+    def lever(down):
+        """The left hand on the lever, squeezed [down] degrees about its grip, and drawn a little down it: the
+        lamp is one piece, so its lever never leaves the hand."""
+        m = Matrix.Translation(P(*LEVER) - P(*LEANS) * .011 * down / 24) @ Matrix.Rotation(math.radians(-down), 4, "X") @ Matrix.Translation(-P(*LEVER))
+        hold = a.grasp(L, m @ mark(LEVER, LEANS, (-1, 0, -.3)), (.9, -.5, -.6), g)
+        hold.free = (g.holds.copy(), "Y", 60)
+        return hold
+    # Long and short, by a clack of the shutter: down in three frames, held for its beat, and let up. The elbow
+    # and the shoulder go first and the body answers after. Then watching for the answer.
     code = (1, 0, 1, 1, 0, 0, 1)
+    much = pick(15, 13, 17)
+    up, down = lever(0), lever(much)
+    past = lever(-4)
     pulls, t = [], .4
     for long in code:
         last = pick(.62, .52, .50) if long else pick(.22, .18, .16)
         pulls.append((t, t + last))
         t += last + pick(.26, .22, .20)
-
-    def pull(now):
-        on = max(rig.smooth(p, p + .09, now) * (1 - rig.smooth(q, q + .11, now)) for p, q in pulls)
-        return (0, -.030 * on, -.006 * on)
-    a.extra[L] = pull
-    for p, q in pulls:
-        a.back(p, turn=-5.5).back((p + q) / 2, turn=-.5).back(q + .1, turn=-5.5)
-    a.head(t, nod=pick(3, 1, 4), yaw=2).head(t + .55, nod=-3, yaw=-3).head(n - .7, nod=-3, yaw=pick(-5, -2, 8)).head(n, nod=pick(3, 1, 4), yaw=2)
-    steady = a.palm(R, (-.208, LAMP - .03, LAMP_UP + .05), (.16, .76, .64), (.97, 0, -.25), (-.9, -.6, -.5), grip(b, R, "straight"), along=.85)
+    a.hand(L, 0, up)
+    for i, (p, q) in enumerate(pulls):
+        a.hand(L, p - .02, past if i == 0 else up).hand(L, p + .10, down).hand(L, q, down).hand(L, q + .13, up)
+        hard = 1.0 if q - p > .3 else .6
+        a.back(p - .05, turn=-5.5, bend=lean, side=0, shrug=0).back(p + .13, turn=-5.5 + pick(4.5, 3.0, 5.5) * hard, bend=lean + pick(2.4, 1.2, 2.8) * hard, side=-1.6 * hard, shrug=-pick(3, 2, 4) * hard)
+        a.back(q + .02, turn=-5.5 + pick(4.0, 2.8, 4.5) * hard, bend=lean + pick(2, 1, 2) * hard, side=-1.4 * hard, shrug=-pick(3, 2, 3) * hard)
+        a.head(p, nod=pick(3, 1, 4), yaw=2).head(p + .17, nod=pick(3, 1, 4) + pick(2.5, 1, 3) * hard, yaw=3)
+    a.back(t + .15, turn=-5, bend=lean, side=0, shrug=0).back(t + .75, turn=-3, bend=lean + pick(5, 3, 7)).back(n - .5, turn=-3, bend=lean + pick(5, 3, 7)).back(n, turn=-4, bend=lean)
+    a.body(t).body(t + .6, ahead=pick(.0, .005, -.005), pitch=pick(4, 3, 5), yaw=-2).body(n - .5, yaw=-2).body(n, ahead=.01, pitch=3, yaw=-6)
+    a.head(t, nod=pick(3, 1, 4), yaw=2).head(t + .55, nod=-5, yaw=-6).head(n - .6, nod=-5, yaw=pick(-7, -5, 6)).head(n, nod=pick(3, 1, 4), yaw=2)
+    # The other hand steadies it by the knob it tilts on.
+    k = grip(b, R, "knob")
+    steady = a.grasp(R, mark(KNOB, (1, 0, 0), (0, .45, -1)), (-.9, -.6, -.7), k)
+    steady.free = (k.holds.copy(), "Y", 75)
     a.hand(R, 0, steady)
     lamp_there(a)
     return with_ends(b, a, pick(1.1, .9, .75), pick(1.0, .85, .7))
@@ -290,7 +323,7 @@ def Lamp_Oil(b):
         # Round and round, working over the glass from one side to the other.
         q = 2 * math.pi * rounds * t / last
         x, z = -.085 + .09 * t / last + .050 * math.cos(q), LAMP_UP - .010 + .050 * math.sin(q)
-        return a.palm(R, (x, glass, z), (.72, .06, .66), (0, 1, -.05), (-1, -.5, -.45), rag, along=.95, off=.012)
+        return a.palm(R, (x, glass, z), (.38, .50, .78), (-.1, .84, -.55), (-.75, -.35, -1), rag, along=1.40, off=.012, free=45)
     for i in range(rounds * 6 + 1):
         a.hand(R, last * i / (rounds * 6), wiping(last * i / (rounds * 6)))
     # Back from it, to see whether that will do.
@@ -298,7 +331,14 @@ def Lamp_Oil(b):
     a.hand(R, n * .84, off).hand(R, n * .91, off)
     a.back(last, bend=pick(7, 5, 8), turn=1).back(n * .85, bend=pick(2, 2, 0), turn=3).back(n * .92, bend=pick(2, 2, 0), turn=3)
     a.head(last, nod=pick(13, 12, 17), yaw=pick(4, 3, 4)).head(n * .84, nod=pick(7, 7, 8), tilt=pick(7, 0, -6)).head(n * .92, nod=pick(7, 7, 8), tilt=pick(7, 0, -6))
-    a.hand(L, 0, a.palm(L, (.165, LAMP - pick(.10, .05, .08), LAMP_UP + .09), (-.1, .75, .65), (-1, 0, 0), (.9, -.6, -.5), grip(b, L, "flat"), along=.85))
+    # The other hand holds on by the rim, its fingers over the top of the band and the thumb round its near edge.
+    q = math.radians(pick(50, 44, 47))
+    way, out_ = Vector((math.sin(q), 0, math.cos(q))), Vector((math.cos(q), 0, -math.sin(q)))
+    edge = Vector((0, LAMP - .152, AXLE)) + way * .212
+    rim = a.wrist(L, (0, 0, 0), -out_ * .85 + Vector((0, .55, 0)), -way, (.9, -.5, -.6))
+    rim.at.translation = P(*(edge - way * .004)) - rim.at.to_3x3() @ Vector((0, b.hand[L]["long"] * .95, -b.hand[L]["thick"]))
+    closed_on(b, L, rim, casing, start=(-4, 24, 16), thumb=edge - way * .030 - out_ * .010 + Vector((0, -.052, 0)))
+    a.hand(L, 0, rim)
     lamp_there(a)
     lifted = a.wrist(R, (-.24, .24, 1.13), (.35, .75, .5), (.5, .1, -.85), (-.9, -.6, -.7), rag)
     return with_ends(b, a, pick(1.1, .95, .8), pick(1.0, .9, .7), via={R: [(.45, lifted)]}, away={R: [(.5, lifted)]}, held=[(HELD + "rag.glb", R, "rag", .2, .75)])
@@ -571,18 +611,23 @@ def Receive(b):
 @clip("wilf")
 def Tug_Jacket(b):
     a = Act(b, "Tug_Jacket", 1.9)
-    low = .885
+    # The hem is .815 up and stands out from his trousers by a hand's thickness: the fingers go round under it and
+    # up behind, the thumb lies on its front.
     for s, late in ((L, .03), (R, 0)):
         k = 1 if s == L else -1
-        ahead = front(b, k * .115, low - .08, .03)
+        g = grip(b, s, "hem")
 
-        def hem(down, out=0.0):
-            return a.wrist(s, (k * .125, ahead + .030 + out, low + .065 - down), (-.12 * k, .06, -1), (-.1 * k, -1, 0), side(s, 1, -.75, .1), grip(b, s, "hem"))
-        loose = a.wrist(s, (k * .16, ahead + .07, low + .06), (-.2 * k, .25, -1), (-.2 * k, -1, 0), side(s, 1, -.75, .1), grip(b, s, "draped"))
-        a.hand(s, 0, a.start(s)).hand(s, .05 + late, a.start(s)).hand(s, .32 + late, loose).hand(s, .46 + late, hem(0)).hand(s, .68 + late, hem(.040)).hand(s, .86 + late, hem(.018)).hand(s, 1.02 + late, hem(.043)).hand(s, 1.22 + late, hem(.036))
-        a.hand(s, 1.42 + late, loose).hand(s, 1.82 + late, a.start(s))
+        def hem(down, tight=True):
+            at = (k * .122, .122 + .010 * (not tight), .826 - down)
+            hold = a.grasp(s, mark(at, (-k, .30, .10), (-.30 * k, -1, .05)), side(s, 1, -.9, .1), g)
+            return hold if tight else hold.but(fingers=grip(b, s, "draped").fingers())
+        loose = a.wrist(s, (k * .205, .10, .965), (-.25 * k, .25, -1), (-.9 * k, -.7, 0), side(s, 1, -.9, .1), grip(b, s, "draped"))
+        a.hand(s, 0, a.start(s)).hand(s, .05 + late, a.start(s)).hand(s, .30 + late, loose).hand(s, .44 + late, hem(.002, False)).hand(s, .61 + late, hem(0))
+        # Down to its edge, a little given back, and down again.
+        a.hand(s, .78 + late, hem(.014)).hand(s, .93 + late, hem(.004)).hand(s, 1.08 + late, hem(.018)).hand(s, 1.24 + late, hem(.018))
+        a.hand(s, 1.43 + late, hem(.024, False)).hand(s, 1.84 + late, a.start(s))
     a.head(.05).head(.35, nod=15).head(.55, nod=13).head(.95, nod=-7).head(1.2, nod=-7, yaw=0).head(1.35, yaw=7).head(1.55, yaw=0, nod=-3).head(1.9, nod=0)
-    a.back(.1).back(.42, bend=6).back(.75, bend=-3, shrug=-3).back(1.05, bend=-7, shrug=-4).back(1.3, bend=-5, shrug=0).back(1.9, bend=0)
+    a.back(.1).back(.42, bend=7).back(.78, bend=4, shrug=-4).back(.93, bend=5, shrug=-1).back(1.08, bend=2, shrug=-5).back(1.26, bend=2, shrug=-4).back(1.55, bend=-3, shrug=0).back(1.9, bend=0)
     a.body(.1).body(.5, up=-.008).body(1.05, up=.002).body(1.6, up=0)
     return a
 

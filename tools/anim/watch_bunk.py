@@ -22,6 +22,8 @@ from watch_rig import FOOT, P, smooth
 SWING = (.35, .8)
 # How high the pillow lifts a head, and how far a body settles into the mattress.
 SINK = .012
+# How far the front of a coat comes down on the legs of somebody lying flat, in degrees.
+FLAT = 11
 
 
 def way():
@@ -45,7 +47,17 @@ def turned(said):
 
 
 class Bed(Act):
-    """An act written for a pillow on their right, done the way round their own bunk is."""
+    """An act written for a pillow on their right, done the way round their own bunk is. [drapes] says how far
+    down on the legs the front of a long coat has sunk, in degrees from how it hangs."""
+    drapes = None
+
+    def pose(self, t, warn=None):
+        now = super().pose(t, warn)
+        for n in ("LeftSkirt", "RightSkirt", "LeftSkirtLow", "RightSkirtLow"):
+            if self.drapes is not None and n in now:
+                hinge = self.b.head[n]
+                now[n] = now[n] @ Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(self.drapes(t)), 4, "X") @ Matrix.Translation(-hinge)
+        return now
 
     def body(self, t, **said):
         return super().body(t, **turned(said))
@@ -113,7 +125,7 @@ def sleeping_hands(a):
                 r: lies(r, -.035, waist + .205, (1, 0, -.02), "flat", (1, -.5, -.3), .024)}
     # The under hand up by his chin, the upper one fallen before his chest.
     up = b.stands["Spine"].z
-    low = a.wrist(r, over((-.050, .215, up + .13)), over((.20, .10, 1)), over((.85, -.45, .1)), over((-.5, .55, -1)), grip(b, r, "draped"))
+    low = a.wrist(r, over((-.050, .245, up + .125)), over((.20, .10, 1)), over((.85, -.45, .1)), over((-.5, .55, -1)), grip(b, r, "draped"))
     top = a.wrist(l, over((.050, .270, up - .05)), over((-.55, .55, .55)), over((-.9, -.35, -.2)), over((.35, .7, -1)), grip(b, l, "draped"))
     m = b.idle["Spine"].inverted()
     return {s: h.but(at=m @ h.at, pole=m.to_3x3() @ h.pole, goes="chest") for s, h in ((l, top), (r, low))}
@@ -133,6 +145,7 @@ def Sleep(b):
     elif is_("wilf"):
         a.feet(5.0, feet[L], feet[R]).feet(5.3, dict(feet[L], ahead=.115, lift=.315)).feet(5.8, dict(feet[L], ahead=.135, lift=.335)).feet(7.2, feet[L])
         a.head(5.1, **head).head(5.6, nod=15, tilt=-3).head(7.4, **head)
+    a.drapes = lambda t: FLAT
     a.views = BED_VIEWS
     a.stage.append(("box", (.85, 2.0, .1), (0, 0, -.05), (.7, .65, .55, 1)))
     a.stage.append(("box", (.52, .36, .06), (0, -.74, .03), (.85, .82, .75, 1)))
@@ -187,7 +200,7 @@ def getting_in(b, n):
     a.hand(r, k(.275), off).hand(r, k(.335), a.palm(r, over((-.34, -.30, SEAT + .042)), over((-.85, .5, -.42)), over((-.42, 0, -.9)), over((-.4, -1, .2)), grip(b, r, "flat")))
     a.hand(r, k(.41), a.palm(r, over((-.30, -.35, SEAT + .042)), over((-.85, .3, -.42)), over((-.42, 0, -.9)), over((-.3, -1, .25)), grip(b, r, "flat")))
     a.hand(r, k(.51), a.palm(r, over((-.34, -.43, SEAT + .042)), over((-1, .2, -.42)), over((-.42, 0, -.9)), over((-.2, -1, .2)), grip(b, r, "flat")))
-    for share in (.36, .42, .48):
+    for share in (.33, .36, .39, .42, .45, .48):
         a.hand(l, k(share), on_thigh(a, l, k(share), back=.14))
     # Off the mattress and over their own front, not straight through themselves.
     across = a.wrist(r, over((-.19, front(b, -.1, b.stands["Spine01"].z) + .13, b.stands["Spine01"].z - .04)), over((.75, .55, .1)), over((.35, -.9, -.1)), over((-1, -.3, -.5)), grip(b, r, "draped"))
@@ -195,7 +208,11 @@ def getting_in(b, n):
     beside = a.wrist(r, over((-.33, .02, b.stands["Spine01"].z - .10)), over((-.10, .90, -.10)), over((.80, -.1, -.6)), over((-.8, -1, -.2)), grip(b, r, "draped"))
     a.hand(r, k(.65), beside.but(at=m @ beside.at, pole=m.to_3x3() @ beside.pole, goes="chest"))
     a.hand(r, k(.77), across.but(at=m @ across.at, pole=m.to_3x3() @ across.pole, goes="chest"))
+    # And the other up over the knees as they come by, and down to where it sleeps.
+    for share, off in ((.62, (0, -.12, .05)), (.78, (0, -.06, .02))):
+        a.hand(l, k(share), rest[l].but(at=Matrix.Translation(off) @ rest[l].at))
     a.hand(l, k(.90), rest[l]).hand(r, k(.89), rest[r])
+    a.drapes = lambda t: FLAT * smooth(.42, .80, t / n)
     return room(a)
 
 
@@ -209,7 +226,7 @@ def Sleep_Down(b):
 @clip()
 def Sleep_Up(b):
     """The way they got in, the other way about, with a while spent sat on the edge before standing."""
-    whole = getting_in(b, pick(4.6, 4.0, 3.1))
+    whole = getting_in(b, pick(4.6, 4.0, 3.1)).ease()
     a = Bed(b, "Sleep_Up", pick(4.9, 3.8, 3.0))
 
     def back_to(t):

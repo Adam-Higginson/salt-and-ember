@@ -131,24 +131,29 @@ def _hanging(b, name):
     arm, cap, g = under_arm(a)
     up, ahead = math.cos(LEANS), math.sin(LEANS)
     hung = mark(PEG, (0, -ahead, up), (0, -up, -ahead))
-    # Her left hand has it by the side, as you would hang a cap: the fingers along the band, under the crown,
-    # and the thumb over the crown's edge, its peak towards her.
+    # Her left hand has it by the peak, as you would hang a cap: the fingers under it, the thumb on top.
     h = Grip(b, L)
     held = b.idle["Spine"] @ arm.at
     lies = (held @ g.holds).translation
+    mine = (cap.inverted() @ held).translation
 
-    def left_on(skew, back):
-        """Where the left hand is on the cap, its fingers [skew] up from straight back, [back] along its side."""
-        out = Vector((-1, 0, 0))
-        fingers = Matrix.Rotation(math.radians(skew), 3, out) @ Vector((0, 0, -1))
-        x_ = fingers.cross(out).normalized()
+    def left_on(round_, lifts, slants):
+        """Where the left hand is on the cap: [round_] from the middle of the peak towards the cap's own right,
+        the fingers going in under it, [lifts] up and [slants] from straight in."""
+        q, e, w = (math.radians(v) for v in (round_, lifts, slants))
+        out = Vector((-math.sin(q), 0, math.cos(q)))
+        along_ = Vector((0, 1, 0)).cross(out)
+        level = -out * math.cos(w) + along_ * math.sin(w)
+        fingers = level * math.cos(e) + Vector((0, 1, 0)) * math.sin(e)
+        palm = Vector((0, 1, 0)) * math.cos(e) - level * math.sin(e)
+        x_ = fingers.cross(-palm).normalized()
         turned = Matrix((x_, fingers, x_.cross(fingers))).transposed()
-        on = Vector((-.110, .066, back)) * SIZE
-        return Matrix.Translation(on - turned @ Vector((.005, h.long * .9, -(h.thick + .008)))) @ turned.to_4x4()
+        on = (out * .122 + Vector((0, .027, 0))) * SIZE
+        return Matrix.Translation(on - turned @ Vector((0, h.long * 1.16, -(h.thick + .007)))) @ turned.to_4x4()
 
-    def offered(yaw, tip, place):
+    def offered(yaw, tip, roll, place):
         """The cap brought round in front of her in her right hand."""
-        m = Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(tip), 4, "X")
+        m = Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(tip), 4, "X") @ Matrix.Rotation(math.radians(roll), 4, "Y")
         return Matrix.Translation(P(*place)) @ m @ Matrix.Translation(-lies) @ held
 
     if "best" not in KEPT:
@@ -161,35 +166,49 @@ def _hanging(b, name):
             warn = []
             trial.pose(0, warn)
             return {w[0]: w[1] + .3 * max(0, w[2] - 70) + w[3] * 2500 for w in warn}
-        poles = ((.5, -.5, -1), (.8, -.4, -1), (.9, -.2, -.6), (1, 0, -.3))
-        for skew in (0, 10, 20, 30, 40):
-            for across in (-.02, .02, .05):
-                on = left_on(skew, across)
-                hangs = min((strains(arm, rig.Hold(hung @ on, P(*q), {}))[L] + 14 * (q[2] + 1), q) for q in poles)
-                if best is not None and hangs[0] > best[0]:
-                    continue
-                for yaw in (35, 60, 85, 110):
-                    for tip in (-25, 0, 25):
-                        for place in ((l, d, u) for l in (-.08, .0) for d in (.27, .35) for u in (1.12, 1.20)):
-                            at = offered(yaw, tip, place)
-                            for q in poles:
-                                s = strains(rig.Hold(at, P(-.9, -.7, -.4), {}), rig.Hold(at @ g.holds @ on, P(*q), {}))
-                                worst = max(s[L], s[R], hangs[0]) + .15 * (s[L] + s[R]) + 14 * (q[2] + hangs[1][2] + 2)
-                                if best is None or worst < best[0]:
-                                    best = (worst, skew, across, yaw, tip, place, q, hangs[1], s, hangs[0])
+        poles = ((.5, -.5, -1), (.8, -.4, -1), (.9, -.2, -.6))
+        rests = ((-.9, -.7, -.4), (-.8, -.5, -1), (-1, -.2, -.3))
+        offers = []
+        for yaw, tip, roll in ((y, x, r) for y in range(-30, 151, 30) for x in (-35, -15, 0, 15, 35) for r in (-30, 0, 30)):
+            for place in ((l, d, u) for l in (-.08, .0, .07) for d in (.25, .33) for u in (1.06, 1.15, 1.24)):
+                at = offered(yaw, tip, roll, place)
+                for w in rests:
+                    hard = strains(rig.Hold(at, P(*w), {}), b.hangs[L])[R]
+                    if hard < 70:
+                        offers.append((hard, yaw, tip, roll, place, w))
+        offers = sorted(offers, key=lambda o: o[0])
+        # A spread of them, not forty of a kind.
+        offers = offers[::max(1, len(offers) // 220)]
+        hangs = []
+        for on_ in ((k, e, w) for k in (10, 30, 50, 70, 90) for e in (32, 46) for w in (-50, -25, 0, 25, 50)):
+            on = left_on(*on_)
+            if (on.translation - mine).length > .11:
+                hangs.append(min((strains(arm, rig.Hold(hung @ on, P(*q), {}))[L], q) for q in poles) + (on_,))
+        for hard, q_hangs, on_ in sorted(hangs)[:24]:
+            on = left_on(*on_)
+            for r, yaw, tip, roll, place, w in offers:
+                at = offered(yaw, tip, roll, place)
+                for q in poles:
+                    s = strains(rig.Hold(at, P(*w), {}), rig.Hold(at @ g.holds @ on, P(*q), {}))
+                    worst = max(s[L], s[R], hard) + .2 * (s[L] + s[R] + hard)
+                    if best is None or worst < best[0]:
+                        best = (worst, on_, (yaw, tip, roll), place, q, q_hangs, w, s, hard)
         KEPT["best"] = best
         print("SAY cap passed", best, flush=True)
-    _, skew, across, yaw, tip, place, q_take, q_hang = KEPT["best"][:8]
-    hand_on_cap = left_on(skew, across)
+    _, on_, way, place, q_take, q_hang, q_rest = KEPT["best"][:7]
+    skew = on_[0]
+    hand_on_cap = left_on(*on_)
     h.holds = hand_on_cap.inverted()
     tree = cap_points()
 
     def side_of(x, y, p):
         return tree.find(hand_on_cap @ Vector((x, y, -p)))[2]
-    # The first two lie along the side, and the last two hook in under the rim, which carries it.
-    h.loosely(Index=(6, 15, 12), Middle=(8, 18, 14), Ring=(26, 34, 20), Little=(44, 46, 26))
-    h.thumb((.058, h.long * .95, h.thick - .004), side_of)
-    offer = rig.Hold(offered(yaw, tip, place), P(-.9, -.7, -.4), arm.fingers)
+    # Its fingers up under the peak and inside the band, closed on them, and the thumb laid over the top.
+    h.wrap(side_of, start=(0, 8, 5), most=(20, 38, 24), spread=dict(Index=-5, Ring=4, Little=9))
+    h.thumb((.024, h.long * 1.16, h.thick + .024), side_of)
+    print("SAY cap left", h.said, h.told, flush=True)
+    offer = rig.Hold(offered(*way, place), P(*q_rest), arm.fingers)
+    arm.eased = offer.eased = True
     cap = offer.at @ g.holds
     half = cap.to_quaternion().slerp(hung.to_quaternion(), .5).to_matrix().to_4x4()
     most = cap.to_quaternion().slerp(hung.to_quaternion(), .9).to_matrix().to_4x4()
@@ -201,7 +220,7 @@ def _hanging(b, name):
     a.took, a.hangs = .84, 1.82
     a.hand(R, 0, arm).hand(R, .08, arm).hand(R, a.took - .1, offer)
     a.hand(L, 0, a.start(L)).hand(L, .04, a.start(L))
-    a.hand(L, .58, left(Matrix.Translation(P(.07, .0, .05)) @ cap, q_take)).hand(L, a.took, left(cap, q_take))
+    a.hand(L, .58, left(Matrix.Translation(P(.07, -.02, -.05)) @ cap, q_take)).hand(L, a.took, left(cap, q_take))
     a.hand(L, 1.20, left(ready, mean)).hand(L, 1.58, left(lifted, q_hang)).hand(L, a.hangs, left(hung, q_hang))
     off = left(Matrix.Translation(P(.03, -.07, -.05)) @ hung, q_hang)
     off.fingers = grip(b, L, "draped").fingers()

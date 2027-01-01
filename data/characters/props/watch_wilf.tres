@@ -7,7 +7,7 @@
 script = ExtResource("2_eih7v")
 model = "res://assets/third_party/tripo/fireside_ladle/fireside_ladle.glb"
 bone = &"RightHand"
-held_at = Transform3D(0.0194, 0.0183, -0.4588, -0.0471, 0.4154, 0.016, 0.326, 0.0589, 0.0297, -0.1733, 0.0463, 0.0393)
+held_at = Transform3D(-0.0008, -0.0118, -0.4597, 0.0141, 0.3193, -0.0171, 0.2496, -0.0181, -0.0006, -0.1698, 0.0467, 0.0358)
 held = Dictionary[StringName, Vector2]({
 &"Stir_Pot": Vector2(-1, 1000000),
 &"Stir_Pot_Down": Vector2(0.225, 1000000),
@@ -29,7 +29,7 @@ held = Dictionary[StringName, Vector2]({
 script = ExtResource("2_eih7v")
 model = "res://assets/placeholder/watch_props/rag.glb"
 bone = &"RightHand"
-held_at = Transform3D(-0.9993, -0.0235, -0.0279, -0.0247, 0.9988, 0.0432, 0.0269, 0.0438, -0.9987, -0.0015, 0.0986, 0.0358)
+held_at = Transform3D(-0.9993, -0.0235, -0.0278, -0.0247, 0.9988, 0.0432, 0.0268, 0.0439, -0.9987, -0.0015, 0.0987, 0.0358)
 held = Dictionary[StringName, Vector2]({
 &"Lamp_Oil": Vector2(-1, 1000000),
 &"Lamp_Oil_Down": Vector2(0.16, 1000000),
@@ -40,7 +40,7 @@ held = Dictionary[StringName, Vector2]({
 script = ExtResource("2_eih7v")
 model = "res://assets/placeholder/watch_props/flag.glb"
 bone = &"LeftHand"
-held_at = Transform3D(-0.0356, -0.7941, 0.6068, -0.0492, 0.6078, 0.7926, -0.9982, -0.0016, -0.0607, 0.0015, 0.095, 0.0333)
+held_at = Transform3D(-0.017, -0.903, 0.4293, -0.0607, 0.4295, 0.901, -0.998, -0.0107, -0.0621, 0.0015, 0.0949, 0.0333)
 held = Dictionary[StringName, Vector2]({
 &"Flag_Signal": Vector2(-1, 1000000),
 &"Flag_Signal_Down": Vector2(0.15, 1000000),
@@ -51,7 +51,7 @@ held = Dictionary[StringName, Vector2]({
 script = ExtResource("2_eih7v")
 model = "res://assets/placeholder/watch_props/flag.glb"
 bone = &"RightHand"
-held_at = Transform3D(-0.1608, 0.7947, -0.5853, 0.204, 0.607, 0.768, 0.9657, 0.0041, -0.2598, -0.0014, 0.0949, 0.0336)
+held_at = Transform3D(-0.1057, 0.9034, -0.4156, 0.2377, 0.4288, 0.8716, 0.9656, -0.0067, -0.2601, -0.0014, 0.0949, 0.0336)
 held = Dictionary[StringName, Vector2]({
 &"Flag_Signal": Vector2(-1, 1000000),
 &"Flag_Signal_Down": Vector2(0.15, 1000000),
@@ -62,13 +62,13 @@ held = Dictionary[StringName, Vector2]({
 script = ExtResource("2_eih7v")
 model = "res://assets/placeholder/watch_props/crate.glb"
 bone = &"RightHand"
-held_at = Transform3D(-0.7135, 0.0279, 0.7001, 0.6989, -0.0433, 0.7139, 0.0502, 0.9987, 0.0114, -0.1091, 0.2386, 0.163)
+held_at = Transform3D(-0.7135, 0.0279, 0.7001, 0.6989, -0.0433, 0.7139, 0.0502, 0.9987, 0.0114, -0.109, 0.2385, 0.1631)
 held = Dictionary[StringName, Vector2]({
 &"Carry_Crate": Vector2(-1, 1000000),
 &"Carry_Crate_Down": Vector2(0.855, 1000000),
 &"Carry_Crate_Up": Vector2(-1, 0.99)
 })
-lies_at = Transform3D(-1.0000317, 8.1792474e-05, -0.00019406184, 4.6972185e-05, 1.0000236, 0.0028089778, 0.00019856254, 0.0028030481, -0.9999577, 0.00032940507, 0.1863379, -0.43520302)
+lies_at = Transform3D(-1.0000317, 1.5240163e-05, -0.00016730849, -1.9527972e-05, 1.0000234, 0.0028691776, 0.00017168155, 0.0028632637, -0.99995744, 0.00047296286, 0.18644203, -0.4352077)
 lies = Dictionary[StringName, Vector2]({
 &"Carry_Crate_Down": Vector2(-1, 0.855),
 &"Carry_Crate_Up": Vector2(0.99, 1000000)
@@ -78,13 +78,13 @@ lies = Dictionary[StringName, Vector2]({
 script = ExtResource("2_eih7v")
 model = "res://assets/placeholder/watch_props/spoon.glb"
 bone = &"RightHand"
-held_at = Transform3D(0.6113, 0.1899, 0.7682, -0.4878, -0.674, 0.5548, 0.6232, -0.7139, -0.3194, 0.0245, 0.1266, 0.0583)
+held_at = Transform3D(0.6113, 0.1899, 0.7683, -0.4878, -0.674, 0.5548, 0.6232, -0.7139, -0.3194, 0.0245, 0.1266, 0.0583)
 held = Dictionary[StringName, Vector2]({
 &"Sitting_Eat": Vector2(-1, 1000000),
 &"Sitting_Eat_Down": Vector2(1.775, 1000000),
 &"Sitting_Eat_Up": Vector2(-1, 0.225)
 })
-lies_at = Transform3D(-0.7810111, 0.39964712, -0.4798721, 0.026037753, 0.7886409, 0.61425245, 0.62398595, 0.46724617, -0.6263924, 0.08960605, 0.8847021, -0.1925184)
+lies_at = Transform3D(-0.78078187, 0.3997984, -0.4801962, 0.026086003, 0.788703, 0.6142344, 0.6242709, 0.4670118, -0.62628436, 0.08956793, 0.88471496, -0.19250321)
 lies = Dictionary[StringName, Vector2]({
 &"Sitting_Eat_Down": Vector2(-1, 1.775),
 &"Sitting_Eat_Up": Vector2(0.225, 1000000)
@@ -94,16 +94,16 @@ lies = Dictionary[StringName, Vector2]({
 script = ExtResource("2_eih7v")
 model = "res://assets/placeholder/watch_props/mug.glb"
 bone = &"RightHand"
-held_at = Transform3D(0.0411, 0.9914, -0.1243, -0.1466, 0.129, 0.9807, 0.9883, -0.0221, 0.1507, -0.0499, 0.0807, 0.0689)
+held_at = Transform3D(0.0615, 0.9914, -0.1156, -0.3099, 0.129, 0.942, 0.9488, -0.0221, 0.3151, -0.0499, 0.0807, 0.0689)
 held = Dictionary[StringName, Vector2]({
 &"Sitting_Drink": Vector2(-1, 1000000),
-&"Sitting_Drink_Down": Vector2(1.65, 1000000),
-&"Sitting_Drink_Up": Vector2(-1, 0.225)
+&"Sitting_Drink_Down": Vector2(2.0655, 1000000),
+&"Sitting_Drink_Up": Vector2(-1, 0.03)
 })
-lies_at = Transform3D(-0.75095284, -0.5657538, 0.34047675, -0.524485, 0.82436395, 0.2128166, -0.40112725, -0.018711772, -0.91581553, 0.13793685, 0.7784885, -0.1704059)
+lies_at = Transform3D(-0.9982248, -0.00046607107, -0.059837982, -0.00045962073, 1.0000015, 0.00025219517, 0.05990681, 0.0003322251, -0.99821585, 0.08691939, 0.7540008, -0.25963467)
 lies = Dictionary[StringName, Vector2]({
-&"Sitting_Drink_Down": Vector2(-1, 1.65),
-&"Sitting_Drink_Up": Vector2(0.225, 1000000)
+&"Sitting_Drink_Down": Vector2(-1, 2.0655),
+&"Sitting_Drink_Up": Vector2(0.03, 1000000)
 })
 
 [sub_resource type="Resource" id="Resource_ya4sq"]
@@ -116,7 +116,7 @@ held = Dictionary[StringName, Vector2]({
 &"Write_Down": Vector2(1.886, 1000000),
 &"Write_Up": Vector2(-1, 0.22)
 })
-lies_at = Transform3D(-0.9816255, 0.18091156, 0.06101507, 0.19087991, 0.9297636, 0.31476843, 0.00021514297, 0.32063472, -0.9472345, 0.20583937, 0.8511241, -0.4503321)
+lies_at = Transform3D(-0.98162067, 0.18094347, 0.06099637, 0.19090414, 0.9297723, 0.31472796, 0.00023468584, 0.3205914, -0.9472492, 0.20583212, 0.85111207, -0.45032445)
 lies = Dictionary[StringName, Vector2]({
 &"Write_Down": Vector2(-1, 1.886),
 &"Write_Up": Vector2(0.22, 1000000)

@@ -30,7 +30,8 @@ Everything here is private and new, and needs backing up: `tripo/watch_commander
 `characters/watch/clips/`).
 
 The clips, one `.glb` each with its `.import` beside it. All are made by `tools/anim/watch_*.py`, so they can be
-made again from the bodies. Every one in the three folders was made again for the hands pass and needs backing up:
+made again from the bodies. Every one in the three folders was made again for the second animation review, and so was
+Sarr's body, `characters/watch_sarr/watch_sarr.glb`: all of them need backing up.
 
 | Folder | Clips (`_Down` and `_Up` are the ways in and out) |
 |---|---|
@@ -46,6 +47,10 @@ What the clips need of the house and the day:
   The giver's log stays in sight until 3.16 s, so the two overlap and it never blinks out between hands.
 - **Bunks:** the mattress is .46 m up and its middle 0.7 m behind where they stand. Bram gets in with the pillow on
   his right, Sarr and Wilf with it on their left (`way()` in `watch_bunk.py`).
+- **Sarr's coat** has four bones of its own (`LeftSkirt`, `LeftSkirtLow` and the right ones), which lie still until they
+  go to bed: then `Sleep` lays the skirt down on their legs. The body and the clips go together, so back up both.
+- **The mug** is the hand's only once the fingers have closed on it, so it lies where the first moment of
+  `Sitting_Drink` has it.
 - **Sarr's cap** is drawn 1.12 times its modelled size, in the hand and on the peg alike (`OfficersCap.SIZE`).
 
 ## What they work with
