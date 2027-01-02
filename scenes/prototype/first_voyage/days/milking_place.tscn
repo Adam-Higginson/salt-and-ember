@@ -102,7 +102,7 @@ script = ExtResource("3_sound")
 recording = "res://assets/third_party/elevenlabs/flask/slosh_1.wav"
 
 [node name="Cork" type="AudioStreamPlayer3D" parent="Pail"]
-volume_db = 0.0
+volume_db = 8.0
 unit_size = 2.0
 max_distance = 16.0
 script = ExtResource("3_sound")
@@ -111,13 +111,16 @@ recording = "res://assets/third_party/elevenlabs/flask/cork_home_1.wav"
 [node name="KidPath" type="Node3D" parent="."]
 editor_description = "The way the kid comes to see what is in the pail. The last is where it stands."
 
+[node name="Behind" type="Marker3D" parent="KidPath"]
+position = Vector3(1.6, 0, -0.4)
+
 [node name="Round" type="Marker3D" parent="KidPath"]
-position = Vector3(1.0, 0, 1.0)
+position = Vector3(1.15, 0, 0.25)
 
 [node name="AtThePail" type="Marker3D" parent="KidPath"]
-position = Vector3(0.5, 0, 0.3)
+position = Vector3(0.4, 0, 0.24)
 
 [node name="View" type="Camera3D" parent="."]
-position = Vector3(0.85, 1.0, 1.1)
-rotation = Vector3(-0.4733, 0.409, 0)
-fov = 43.0
+position = Vector3(0.8, 1.05, 1.25)
+rotation = Vector3(-0.45, 0.48, 0)
+fov = 45.0

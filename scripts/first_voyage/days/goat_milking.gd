@@ -22,7 +22,9 @@ const AFTER: int = 12
 const TOO_QUICK: float = 0.26
 const WARNS: float = 0.55
 ## How far into it the kid comes to see, from 0 to 1, and how much it spills.
-const KID_AT: float = 0.55
+const KID_AT: float = 0.4
+## After a warning, how long you have to slow down before more haste counts, in seconds.
+const GRACE: float = 0.5
 const SPILLS: int = 2
 ## How often it comes after the first time.
 const COMES_AGAIN: float = 0.34
@@ -51,6 +53,7 @@ var _next: int = 0
 var _wanted: int = AFTER
 var _done: int = 0
 var _hurry: float = 0.0
+var _grace: float = 0.0
 var _since: float = 1.0
 var _is_off: bool = false
 var _kid_came: bool = false
@@ -151,7 +154,7 @@ func busy_prompt() -> String:
 	if _letting_go:
 		return ""
 	if _is_off:
-		return "Gently. Give her a moment."
+		return "Gently. Give her a moment.       %s   Leave" % InputGlyphs.name_of(&"back")
 	# A stick looks the same both ways, so the words say which.
 	var side: StringName = &"move_left" if _next == 0 else &"move_right"
 	return "%s   Squeeze %s       %s   Leave" % [InputGlyphs.name_of(side),
@@ -186,6 +189,7 @@ func _would_eat() -> bool:
 func _process(delta: float) -> void:
 	_since += delta
 	_hurry = maxf(_hurry - delta * 0.35, 0.0)
+	_grace = maxf(_grace - delta, 0.0)
 	for i: int in _teats.size():
 		_drawing[i] = minf(_drawing[i] + delta / DRAW_SECONDS, 1.0)
 		# The hand whose turn it isn't pulls half as far, and nothing comes.
@@ -252,7 +256,7 @@ func _squeeze(side: int) -> void:
 	_is_dry[side] = side != _next
 	if _is_dry[side]:
 		return
-	if _since < TOO_QUICK:
+	if _since < TOO_QUICK and _grace <= 0.0:
 		_hurry += 0.3
 	_since = 0.0
 	_next = 1 - side
@@ -263,7 +267,8 @@ func _squeeze(side: int) -> void:
 	_sound(_froths[_done % 2] as OptionalSound3D, linear_to_db(clampf(full * 1.5, 0.0001, 1.0)), 1.06 - full * 0.2)
 	if _hurry >= 1.0:
 		_step_off()
-	elif _hurry >= WARNS:
+	elif _hurry >= WARNS and _grace <= 0.0:
+		_grace = GRACE
 		_goats.nanny.grumble()
 		_goats.nanny.show_held(&"warn", _goats.nanny.be_held.bind(&"milked"))
 	elif full >= KID_AT and not _kid_came:
@@ -332,8 +337,10 @@ func _fill_the_bottle() -> void:
 	_letting_go = true
 	Game.dialogue.set_flag(HomeGoats.MILKED, _goats.today())
 	Belongings.give(_player, MILK.id)
+	# The last squeeze rings out before the cork goes in.
+	await get_tree().create_timer(0.45, false).timeout
 	_play(_cork)
-	await get_tree().create_timer(0.9, false).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	_up_at_last()
 	_notes.tell("A bottle of goat’s milk, still warm. Nell would put honey in it.", 6.0)
 	picked_up.emit(MILK.id)

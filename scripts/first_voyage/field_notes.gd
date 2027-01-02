@@ -167,7 +167,8 @@ func use_hud(with: Hud3D) -> void:
 
 
 func _process(delta: float) -> void:
-	recipe_badge.visible = (stock_unread or DayPages.has_new_recipe()) and not talking and not page.visible
+	recipe_badge.visible = (stock_unread or DayPages.has_new_recipe()) and not talking \
+			and not page.visible and not hands_full
 	recipe_badge.position = JournalNews.PLACE + (JournalNews.STEP if badge.visible else Vector2.ZERO)
 	if not talking:
 		_timer = maxf(_timer - delta, 0.0)

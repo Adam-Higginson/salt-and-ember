@@ -178,7 +178,7 @@ script = ExtResource("6_sound")
 recording = "res://assets/third_party/elevenlabs/flask/sigh_1.wav"
 
 [node name="Knock" type="AudioStreamPlayer3D" parent="Lantern"]
-volume_db = -10.0
+volume_db = 4.0
 unit_size = 2.0
 max_distance = 16.0
 script = ExtResource("6_sound")

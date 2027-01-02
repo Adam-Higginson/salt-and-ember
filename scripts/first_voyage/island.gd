@@ -397,7 +397,8 @@ func _process(delta: float) -> void:
 	notes.prompt.modulate.a = 1.0
 	_swimming_for = _swimming_for + delta if world.swimmer.is_swimming() else 0.0
 	notes.objective.text = _goal()
-	notes.badge.visible = book.unread and not notes.page.visible and notes.lens == null
+	notes.badge.visible = book.unread and not notes.page.visible and not notes.hands_full \
+			and notes.lens == null
 	if not _aboard() and player.global_position.distance_to(LOOKOUT) < 4.0:
 		if _from_glass and not notes.page.visible and notes.lens == null:
 			notes.prompt.text = ""
