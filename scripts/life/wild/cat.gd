@@ -1,0 +1,510 @@
+class_name Cat
+extends WalkingAnimal
+## A cat (#1240): it belongs to nobody. It goes about its own day, gets up and moves off when you
+## come too near, and stays put only for something held out to it.
+##
+## Whoever keeps it says where it goes ([method go_and], usually from a [DailyRound]), how near it
+## lets people come ([member shy]), and what it has made up its mind about: [method wait_for]
+## somebody, or [method lead] them somewhere. With nobody keeping it, it sits where it was put and
+## washes.
+
+## It has started for food lying about, which nobody else can have now.
+signal chose(what: ItemInstance)
+## And has eaten it.
+signal ate(what: ItemInstance)
+## It has led somebody all the way, or has got there alone.
+signal led
+
+enum Mood { SETTLED, GOING, MOVING_OFF, HELD, GOING_TO_EAT, EATING, WAITING, LEADING }
+
+## What it can be told to do when it gets somewhere.
+const SITS: StringName = &"sit"
+const BEGS: StringName = &"beg"
+const WASHES: StringName = &"groom"
+const SLEEPS: StringName = &"sleep"
+## How long before it will get up for you again, in seconds.
+const MOVES_AGAIN: float = 1.2
+## How far it goes when you come too near, in metres.
+const OFF: float = 3.0
+## How often it tries the air for something to eat, in seconds.
+const SNIFFS: float = 0.5
+const MOUTHFULS: float = 3.0
+## Leading, how far behind you may fall before it stops, how near you must come before it goes
+## on, and how long it gives you, in metres and seconds.
+const BEHIND: float = 6.5
+const CAUGHT_UP: float = 3.5
+const GIVES_YOU: float = 14.0
+## Waiting, how near you are when it knows you, in metres.
+const KNOWS_YOU: float = 12.0
+## How wide it goes round your legs, and how high a fish lies, in metres.
+const ROUND: float = 0.52
+const LIES: float = 0.02
+## Clear ground it wants in front of it when it goes off to eat, in metres.
+const ELBOW_ROOM: float = 0.8
+## Something long, held crosswise.
+const ACROSS: Basis = Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
+
+## How near you can come before it moves off, in metres. 0 is as near as you like.
+@export var shy: float = 1.5
+## What it eats.
+@export var appetite: Appetite = null
+## How far in front of its feet its mouth comes down, in metres.
+@export var reach: float = 0.26
+## Where its mouth is as it stands, from its feet, in metres.
+@export var mouth: Vector3 = Vector3(0.0, 0.25, 0.2)
+## Where the top of its head is as it stands, between its ears.
+@export var crown: Vector3 = Vector3(0.0, 0.36, 0.12)
+
+var mood: Mood = Mood.SETTLED
+## Something it wants is in your bag, and it knows. It doesn't move off.
+var is_hopeful: bool = false
+## It has eaten, and only sniffs at more.
+var is_full: bool = false
+## What it is doing here, one of the things it can be told.
+var doing: StringName = SITS
+
+var _place: Transform3D
+var _moved: float = 0.0
+var _sniffed: float = 0.0
+var _meal: Smell = null
+var _turned_down: Array[int] = []
+var _way: PackedVector3Array = []
+var _waited: float = 0.0
+var _is_waiting_up: bool = false
+var _knows_you: bool = false
+var _carried: Node3D = null
+var _jaw: BoneAttachment3D = null
+
+@onready var _meow: WildVoice = $Meow
+@onready var _trill: WildVoice = $Trill
+@onready var _purr: WildVoice = $Purr
+@onready var _munch: WildVoice = $Munch
+
+
+func _ready() -> void:
+	super()
+	_place = global_transform
+	_settle()
+
+
+## Goes by [param way], in the world, to [param place], and does [param what] there, or
+## [param then] if it is given.
+func go_and(what: StringName, place: Transform3D, way: PackedVector3Array = [],
+		then: Callable = Callable()) -> void:
+	doing = what
+	_place = place
+	_leave()
+	var points: PackedVector3Array = way.duplicate()
+	points.append(place.origin)
+	_up_and(func() -> void:
+		mood = Mood.GOING
+		walk_via(points, place.basis.z, hurry_pace, then if then.is_valid() else _settle))
+
+
+## Is at [param place] at once, doing [param what].
+func be_at(what: StringName, place: Transform3D) -> void:
+	doing = what
+	_place = place
+	_leave()
+	stand_at(place, what)
+	mood = Mood.SETTLED
+	if what == SLEEPS:
+		act(SLEEPS, INF)
+	else:
+		_next_thing()
+
+
+## Sits at its place, facing along it, until somebody it knows comes.
+func wait_for() -> void:
+	_leave()
+	mood = Mood.WAITING
+	_knows_you = false
+	act(&"sit", INF)
+
+
+## Leads the player along [param way], in the world, to [param place], stopping for them when they
+## drop behind, and does [param what] there. Left too long, it finishes alone.
+func lead(way: PackedVector3Array, place: Transform3D, what: StringName) -> void:
+	doing = what
+	_place = place
+	_leave()
+	_way = way.duplicate()
+	_way.append(place.origin)
+	_trill.call_out()
+	_up_and(_lead_on)
+
+
+## Keeps still, facing [param you], doing [param clip] round and round, until [method let_go].
+func be_held(clip: StringName, you: Vector3) -> void:
+	_leave()
+	mood = Mood.HELD
+	_turn_to(you, func() -> void: act(clip, INF))
+
+
+## Plays [param clip] once while it is held, and then [param then].
+func show_held(clip: StringName, then: Callable = Callable()) -> void:
+	mood = Mood.HELD
+	look_at_this(Vector3.ZERO, false)
+	act(clip, 0.0, then)
+
+
+## Trots to [param place] and is held there, facing along it, and does [param then].
+func come_to(place: Transform3D, then: Callable) -> void:
+	_leave()
+	_up_and(func() -> void:
+		mood = Mood.HELD
+		walk_via(PackedVector3Array([place.origin]), place.basis.z, hurry_pace, then))
+
+
+## Walks off a little way from [param from] with what it has, and then does [param then] there
+## with its back turned.
+func take_it_away(from: Vector3, then: Callable) -> void:
+	var away: Vector3 = (global_position - from).slide(Vector3.UP).normalized()
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+		var way: Vector3 = away.rotated(Vector3.UP, turn)
+		if can_walk_to(global_position + way * (OFF + ELBOW_ROOM)):
+			walk_via(PackedVector3Array([global_position + way * OFF]), way, hurry_pace, then)
+			return
+	then.call()
+
+
+## Back to what it was doing, where it is.
+func let_go() -> void:
+	if mood in [Mood.HELD, Mood.EATING]:
+		_settle()
+
+
+## Has [param what] crosswise in its mouth, until [method put_down].
+func carry(what: Node3D) -> void:
+	_carried = what
+	var rigs: Array[Node] = find_children("*", "Skeleton3D", true, false)
+	if rigs.is_empty():
+		what.reparent(self, false)
+		what.transform = Transform3D(ACROSS, mouth)
+		return
+	var rig: Skeleton3D = rigs[0] as Skeleton3D
+	_jaw = BoneAttachment3D.new()
+	_jaw.bone_name = "Head"
+	rig.add_child(_jaw)
+	what.reparent(_jaw, false)
+	what.transform = _head_at_rest(rig).affine_inverse() * Transform3D(ACROSS, mouth)
+
+
+## The top of its head, in the world, whatever its head is doing.
+func top_of_its_head() -> Vector3:
+	var rigs: Array[Node] = find_children("*", "Skeleton3D", true, false)
+	if rigs.is_empty():
+		return to_global(crown)
+	var rig: Skeleton3D = rigs[0] as Skeleton3D
+	return (rig.global_transform * rig.get_bone_global_pose(rig.find_bone("Head"))
+			* _head_at_rest(rig).affine_inverse() * crown)
+
+
+## Lays what it has on the ground under its nose and eats it, and then does [param then].
+func eat_up(then: Callable) -> void:
+	mood = Mood.HELD
+	if is_instance_valid(_carried):
+		_carried.reparent(get_parent(), false)
+		var spot: Vector3 = global_position + basis.z.slide(Vector3.UP).normalized() * reach
+		spot.y = Footing.under(self, spot) + LIES
+		_carried.global_transform = Transform3D(global_basis * ACROSS, spot)
+	_let_go_of_jaw()
+	_munch.call_out()
+	show_held(&"eat", func() -> void:
+		if is_instance_valid(_carried):
+			_carried.queue_free()
+		_carried = null
+		then.call())
+
+
+## Goes round somebody's legs at [param you], and rubs against them, and then does
+## [param then].
+func go_round(you: Vector3, then: Callable) -> void:
+	mood = Mood.HELD
+	var from: Vector3 = (global_position - you).slide(Vector3.UP)
+	from = from.normalized() * ROUND if from.length() > 0.05 else Vector3.BACK * ROUND
+	var way: PackedVector3Array = _ring(you, from, 1.0)
+	if way.is_empty():
+		way = _ring(you, from, -1.0)
+	_trill.call_out()
+	walk_via(way, -from, pace * 2.0, show_held.bind(&"rub", then))
+
+
+func meow() -> void:
+	_meow.call_out()
+
+
+func trill() -> void:
+	_trill.call_out()
+
+
+func purr() -> void:
+	_purr.call_out()
+
+
+func munch() -> void:
+	_munch.call_out()
+
+
+func is_down() -> bool:
+	return mood in [Mood.SETTLED, Mood.WAITING, Mood.HELD]
+
+
+## Whether it has stopped somewhere on the way and is looking back for you.
+func is_waiting_up() -> bool:
+	return mood == Mood.LEADING and _is_waiting_up
+
+
+## Noises only turn its head, and so does what is thrown, which is always food. It takes a blade,
+## or somebody flying past or landing beside it.
+func alarmed(kind: Commotion.Kind, at: Vector3, metres: float) -> void:
+	if kind in [Commotion.Kind.HEARD, Commotion.Kind.NEAR_MISS, Commotion.Kind.STRUCK]:
+		if at.distance_to(global_position) <= metres and doing != SLEEPS:
+			look_at_this(at)
+		return
+	super(kind, at, metres)
+
+
+func startle(from: Vector3) -> void:
+	if mood == Mood.HELD or is_hopping():
+		return
+	var was: Mood = mood
+	_leave()
+	mood = Mood.MOVING_OFF
+	act(&"startle", 0.0, func() -> void:
+		if not bolt(from, OFF * 1.6, _after_fright.bind(was)):
+			_after_fright(was))
+
+
+# It goes on with what it had in mind, rather than forgetting it for the day.
+func _after_fright(was: Mood) -> void:
+	if was == Mood.LEADING and not _way.is_empty():
+		_lead_on()
+	elif was == Mood.WAITING:
+		_go_back(wait_for)
+	else:
+		_go_back(_settle)
+
+
+func _think(delta: float, at: Vector3, speed: float) -> void:
+	super(delta, at, speed)
+	_moved = maxf(_moved - delta, 0.0)
+	_sniffed -= delta
+	if _sniffed <= 0.0:
+		_sniffed = SNIFFS
+		_try_the_air(at)
+	match mood:
+		Mood.LEADING:
+			_mind_who_follows(delta, at)
+		Mood.WAITING:
+			_watch_for(at)
+
+
+func _live(delta: float, at: Vector3, speed: float) -> void:
+	super(delta, at, speed)
+	var away: float = at.distance_to(global_position)
+	if mood in [Mood.SETTLED, Mood.WAITING] and doing != SLEEPS and doing != WASHES:
+		look_at_this(at + Vector3.UP * 1.1, away < 5.0)
+	if mood == Mood.SETTLED and not is_hopeful and away < shy and _moved <= 0.0:
+		_move_off(at)
+
+
+# Too near. It doesn't run. It simply isn't there any more, and has its back to you.
+func _move_off(at: Vector3) -> void:
+	_moved = MOVES_AGAIN
+	var away: Vector3 = (global_position - at).slide(Vector3.UP).normalized()
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+		var way: Vector3 = away.rotated(Vector3.UP, turn)
+		var to: Vector3 = global_position + way * OFF
+		if can_walk_to(to):
+			look_at_this(Vector3.ZERO, false)
+			var from_rest: bool = doing == SLEEPS
+			doing = SITS if from_rest else doing
+			_up_and(func() -> void:
+				mood = Mood.MOVING_OFF
+				walk_via(PackedVector3Array([to]), way, pace * 1.5, _settle))
+			return
+
+
+# Gets up, if it's down, and then does [param then].
+func _up_and(then: Callable) -> void:
+	if is_down() and not is_resting():
+		mood = Mood.MOVING_OFF
+		act(&"get_up", 0.0, then)
+	else:
+		then.call()
+
+
+func _settle() -> void:
+	mood = Mood.SETTLED
+	_moved = MOVES_AGAIN
+	if doing == SLEEPS:
+		look_at_this(Vector3.ZERO, false)
+		act(&"curl_up", 0.0, func() -> void: act(&"sleep", INF))
+	else:
+		act(&"sit_down", 0.0, _next_thing)
+
+
+# What a cat does all day.
+func _next_thing() -> void:
+	if mood != Mood.SETTLED or doing == SLEEPS:
+		return
+	var clip: StringName = doing
+	if _random.randf() < 0.35:
+		clip = SITS if doing != SITS else WASHES
+	if clip == BEGS:
+		_meow.call_out(0.3)
+	act(clip, long(clip, 4.0) * _random.randi_range(1, 2), _next_thing)
+
+
+func _leave() -> void:
+	look_at_this(Vector3.ZERO, false)
+	if is_instance_valid(_carried):
+		_carried.queue_free()
+	_carried = null
+	_let_go_of_jaw()
+	_meal = null
+	_is_waiting_up = false
+
+
+# As much of the way round as it can get before something is in it.
+func _ring(you: Vector3, from: Vector3, hand: float) -> PackedVector3Array:
+	var way: PackedVector3Array = []
+	var last: Vector3 = you + from
+	last.y = global_position.y
+	for i: int in range(1, 9):
+		var spot: Vector3 = you + from.rotated(Vector3.UP, hand * TAU * i / 8.0)
+		spot.y = last.y
+		if not can_walk_between(last, spot):
+			break
+		way.append(spot)
+		last = spot
+	# Back the way it came, if it is only part of it.
+	if way.size() < 8:
+		for i: int in range(way.size() - 2, -1, -1):
+			way.append(way[i])
+		if not way.is_empty():
+			way.append(you + from)
+	return way
+
+
+# Where its head is when it only stands there, in its own space.
+func _head_at_rest(rig: Skeleton3D) -> Transform3D:
+	return (global_transform.affine_inverse() * rig.global_transform
+			* rig.get_bone_global_rest(rig.find_bone("Head")))
+
+
+func _let_go_of_jaw() -> void:
+	if _jaw != null:
+		_jaw.queue_free()
+		_jaw = null
+
+
+func _go_back(then: Callable) -> void:
+	mood = Mood.MOVING_OFF
+	walk_via(PackedVector3Array([_place.origin]), _place.basis.z, pace * 1.3, then)
+
+
+func _turn_to(what: Vector3, then: Callable) -> void:
+	var way: Vector3 = (what - global_position).slide(Vector3.UP)
+	if absf(wrapf(atan2(way.x, way.z) - rotation.y, -PI, PI)) < 0.5:
+		then.call()
+		return
+	walk_via(PackedVector3Array([global_position + way.normalized() * 0.1]), way, pace, then)
+
+
+func _watch_for(at: Vector3) -> void:
+	if _knows_you or at.distance_to(global_position) > KNOWS_YOU or is_resting():
+		return
+	_knows_you = true
+	_turn_to(at, func() -> void:
+		_trill.call_out()
+		act(&"greet", long(&"greet", 2.4) * 2.0, func() -> void: act(&"sit_down", 0.0,
+				func() -> void: act(&"sit", INF))))
+
+
+func _lead_on() -> void:
+	mood = Mood.LEADING
+	_is_waiting_up = false
+	_waited = 0.0
+	look_at_this(Vector3.ZERO, false)
+	walk_via(_way, _place.basis.z, hurry_pace, func() -> void:
+		_way = []
+		_settle()
+		led.emit())
+
+
+# Ahead of you, at your pace. It stops and looks back when you drop behind.
+func _mind_who_follows(delta: float, at: Vector3) -> void:
+	var away: float = at.distance_to(global_position)
+	if _is_waiting_up:
+		_waited += delta
+		look_at_this(at + Vector3.UP * 1.1)
+		if away < CAUGHT_UP or _waited > GIVES_YOU:
+			_lead_on()
+			_waited = GIVES_YOU if away >= CAUGHT_UP else 0.0
+	elif is_walking():
+		_way = _route.slice(_leg)
+		going = lerpf(bolt_pace, hurry_pace, clampf((away - 1.5) / 3.0, 0.0, 1.0))
+		# It has waited once already and you didn't come: it goes on alone till you do.
+		if away < CAUGHT_UP:
+			_waited = 0.0
+		elif away > BEHIND and _waited < GIVES_YOU and _way.size() > 0:
+			_is_waiting_up = true
+			_waited = 0.0
+			act(&"sit_down", 0.0, func() -> void: act(&"sit", INF))
+			_meow.call_out(0.6)
+
+
+# Food lying where it can smell it. It has manners: full, it looks, and leaves it to you.
+func _try_the_air(you: Vector3) -> void:
+	if appetite == null or mood != Mood.SETTLED or doing == SLEEPS:
+		return
+	var found: Smell = appetite.best(get_tree(), global_position, you, func(smell: Smell) -> bool:
+		return smell.lying and not smell.get_instance_id() in _turned_down \
+				and can_walk_to(smell.global_position))
+	if found == null:
+		return
+	_meal = found
+	_up_and(_go_to_eat)
+
+
+func _go_to_eat() -> void:
+	if not _is_still_there():
+		_settle()
+		return
+	mood = Mood.GOING_TO_EAT
+	var food: Vector3 = _meal.global_position
+	var from: Vector3 = (global_position - food).slide(Vector3.UP)
+	from = from.normalized() if from.length() > 0.05 else -basis.z
+	if not is_full:
+		_meal.claimed = true
+		var lying: Pickup3D = _meal.get_parent() as Pickup3D
+		if lying != null:
+			lying.give_away()
+		chose.emit(_meal.item)
+	walk_via(PackedVector3Array([food + from * reach]), -from, hurry_pace, _eat)
+
+
+func _eat() -> void:
+	if not _is_still_there():
+		_settle()
+		return
+	mood = Mood.EATING
+	if is_full:
+		_turned_down.append(_meal.get_instance_id())
+		act(&"sniff", 0.0, _settle)
+		return
+	_munch.call_out()
+	act(&"eat", MOUTHFULS, func() -> void:
+		if _is_still_there():
+			var what: ItemInstance = _meal.take()
+			_meal = null
+			ate.emit(what)
+		_meal = null
+		if mood == Mood.EATING:
+			_settle())
+
+
+func _is_still_there() -> bool:
+	return is_instance_valid(_meal) and _meal.is_inside_tree() and _meal.is_in_group(Smell.GROUP)

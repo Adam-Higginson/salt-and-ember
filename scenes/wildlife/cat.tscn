@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/life/wild/cat.gd" id="1_animal"]
+[ext_resource type="Script" path="res://scripts/life/wild/wild_voice.gd" id="2_voice"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="3_model"]
+[ext_resource type="Resource" path="res://data/appetites/cat.tres" id="4_appetite"]
+
+[node name="Cat" type="Node3D"]
+editor_description = "A cat (#1240). By itself it sits where you put it and washes, and moves off when you come too near (Shy). Give it an Appetite and it eats what it finds lying about. To give it a day of its own, put a DailyRound with RoundStops beside it, and something to keep it (HomeCat on the home island)."
+script = ExtResource("1_animal")
+appetite = ExtResource("4_appetite")
+pace = 0.27
+hurry_pace = 1.2
+bolt_pace = 2.9
+turn_degrees = 420.0
+room = 0.2
+tilts = 0.6
+length = 0.3
+nerve = 2.0
+round_clips = Array[StringName]([&"stand", &"walk", &"trot", &"run", &"sit", &"sleep", &"beg", &"groom", &"greet", &"stroked", &"eat"])
+hurries = &"trot"
+bolts = &"run"
+hops = &"jump"
+is_vertex_painted = true
+turns_head = true
+foot = 1
+stride = 0.13
+tall = 0.34
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("3_model")
+path = "res://assets/third_party/tripo/harbour_cat/cat.glb"
+keep_placement = true
+
+[node name="Meow" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.3, 0.2)
+volume_db = -8.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_meow_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_meow_2.ogg"])
+carries = 22
+gaps = Vector2(14, 30)
+pitch_spread = 0.04
+
+[node name="Trill" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.3, 0.2)
+volume_db = -8.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_trill_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_trill_2.ogg"])
+carries = 20
+gaps = Vector2(6, 12)
+pitch_spread = 0.04
+minds_hush = false
+
+[node name="Purr" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.25, 0.2)
+volume_db = -14.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_purr_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_purr_2.ogg"])
+carries = 5
+gaps = Vector2(1, 2)
+pitch_spread = 0.04
+minds_hush = false
+
+[node name="Munch" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.1, 0.2)
+volume_db = -14.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_eat.ogg"])
+carries = 6
+gaps = Vector2(2, 4)
+pitch_spread = 0.04

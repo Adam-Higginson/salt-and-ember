@@ -167,6 +167,9 @@ func _ready() -> void:
 	goats.milking.setup(player, notes, goats)
 	goats.patch.join(home.finds)
 	_take_on(goats.milking)
+	days.life.keep_cat(player)
+	days.life.cat.bucket.join(home.finds)
+	_take_on(days.life.cat.offering)
 	hearth.egg.join(home.finds)
 	hearth.cooking.setup(player, notes, _who_might_eat, func() -> Array[Hen]: return hearth.hens)
 	_take_on(hearth.cooking)
@@ -487,6 +490,7 @@ func _has_errands() -> bool:
 func _words_in_passing() -> void:
 	var goats: HomeGoats = days.life.goats
 	goats.milking.is_open = _has_errands
+	days.life.cat.offering.is_open = _has_errands
 	var word: PassingWord = PassingWord.new()
 	days.add_child(word)
 	word.setup(days.village, player)

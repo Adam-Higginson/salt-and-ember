@@ -317,7 +317,8 @@ whole_clips = Dictionary[StringName, String]({
 &"Raise_Pan": "res://assets/third_party/characters/twin_boy/clips/approved/Raise_Pan.glb",
 &"Drop_Down": "res://assets/third_party/characters/twin_boy/clips/approved/Drop_Down.glb",
 &"Land_Crouch": "res://assets/third_party/characters/twin_boy/clips/approved/Land_Crouch.glb",
-&"Milk_Sit": "res://assets/third_party/characters/twin_boy/clips/approved/Milk_Sit.glb"
+&"Milk_Sit": "res://assets/third_party/characters/twin_boy/clips/approved/Milk_Sit.glb",
+&"Crouch_Offer": "res://assets/third_party/characters/twin_boy/clips/approved/Crouch_Offer.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Sword_Heavy_Rec": "Animation",
@@ -386,7 +387,8 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Bench_Rest_Right_Lap": "Animation",
 &"Arrive_Sit_Lap": "Animation",
 &"Sitting_Exit_Lap": "Animation",
-&"Milk_Sit": "Animation"
+&"Milk_Sit": "Animation",
+&"Crouch_Offer": "Animation"
 })
 whole_from_packs = PackedStringArray("Death01", "Hit_Knockback", "Idle_Shield", "Jump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle")
 knife_hand = &"knife_boy"

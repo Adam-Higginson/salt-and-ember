@@ -188,6 +188,11 @@ flag home_gull_fish_day The day a fishing gull last dropped its fish on land (#1
 flag home_goat_met_day The morning the headland's big goat last got up out of your way (#1239).
 flag home_goat_fed_day The morning the headland's big goat last had sea kale from you (#1239).
 flag home_goat_milked_day The morning she last gave you milk (#1239): one bottle a day.
+flag home_cat_fed_day The last morning you gave the harbour cat a fish (#1240).
+flag home_cat_met You have stroked the harbour cat while it waited for you of an evening (#1240).
+flag home_cat_walked_day The last evening the harbour cat walked you home to the hut (#1240).
+flag home_cat_shown The harbour cat has led you to the step by Nell's door (#1240).
+flag home_cat_trust On how many different days you have fed the harbour cat (#1240): three, and it has chosen you.
 flag home_inn_milk_made You have made honeyed milk at the inn's fire (#1239).
 flag home_recipe_inn_milk First position of the honeyed milk among the recipes.
 flag home_unread_recipe_inn_milk The page for the honeyed milk has not been seen.
