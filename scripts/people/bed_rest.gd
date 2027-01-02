@@ -91,6 +91,12 @@ func _physics_process(delta: float) -> void:
 		leave_at_once()
 
 
+## However it ends, half in or not, they stand on their own floor again.
+func _exit_tree() -> void:
+	if is_instance_valid(_animator) and is_instance_valid(_animator.character):
+		_animator.character.floor_below = 0.0
+
+
 ## Starts them getting up, to idle in [param clip] once they're standing.
 func get_up(clip: StringName) -> void:
 	if part == Part.GETTING_UP:
