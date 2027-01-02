@@ -26,8 +26,9 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 | Reviews, round 1 (design, feel, art, animation) | all four NOT YET. Talk, hours, slate, light, walls, blankets, bed turn: fixed. Clips: fixed since |
 | Separate bedrooms | approved by Adam and built, 1 January 2027: Sarr's cabin added on, Bram and Wilf's bunk room walled off, a passage (`scripts/props/narrow_way.gd`) |
 | Reviews, round 2 | design SHIP; feel (camera caught in doorways), art (orange inside doors) and animation (ten clips) NOT YET; all fixed |
-| Reviews, round 3 | design, feel and art SHIP; animation NOT YET (Wilf's jacket tug, Sarr's cap), both redone since with the telescope, crate and letter grips, and it waits on Adam for a fourth round; code SHIP in its second round, to be asked again on the final commit |
-| PR | Adam-Higginson/salt-and-ember#1247, open; Codex's findings so far fixed |
+| Reviews, round 3 | design, feel and art SHIP; animation NOT YET (Wilf's jacket tug, Sarr's cap), both redone since with the telescope, crate lift, letter, net and rising from tables, and it waits on Adam for a fourth round; code SHIP in its second round, to be asked again on the final commit |
+| PR | Adam-Higginson/salt-and-ember#1247, open; Codex's findings so far fixed. Main merged twice: people look who is near ten times a second and edge past on every tick |
+| Known small faults | Sarr's cap goes up to 4 cm into the sleeve's cuff; Bram's net runs just ahead of the hands for a tenth of a second; thumbs sink about 1 cm into the letter's edge |
 
 ## Decisions
 - First Voyage is what New game starts, and has the clock. The Returners' speech is only in the campaign (older saves and rehearsals);
