@@ -6,16 +6,25 @@ part with
 
     blender -b --factory-startup -P tools/props/watch_house.py -- assets/placeholder/watch_house roof
 
+## Approved and pending
+
+| Art | Where it stands |
+|---|---|
+| The house, with a cabin for Sarr and a bunk room | Adam approved the drawing, 1 January 2027 |
+| The three uniforms, faces and builds | Made from the pictures in Adam's brief; the finished models wait for Adam's approval |
+| The clips | Wait for the animation reviewer or for Adam to accept them |
+| The house, its furniture and the work props | The art reviewer would ship them; Adam hasn't said |
+
 ## Private art it uses
 
 Kept in the private library under `assets/third_party/`, never committed here.
 
 | File | New? | Without it |
 |---|---|---|
-| `tripo/watch_signal_lamp/watch_signal_lamp.glb` and its `.model.json` | New, needs backing up | A plain column and drum; the lens, beam and flashes still work |
-| `elevenlabs/watch/shutter_1.ogg` to `shutter_3.ogg` | New, needs backing up | The lamp flashes in silence |
-| `elevenlabs/watch/flag.ogg` | New, needs backing up | The flag is silent |
-| `tripo/watch_cap/model.glb` | New, needs backing up | A plain blue crown on the peg |
+| `tripo/watch_signal_lamp/watch_signal_lamp.glb` and its `.model.json` | New, backed up | A plain column and drum; the lens, beam and flashes still work |
+| `elevenlabs/watch/shutter_1.ogg` to `shutter_3.ogg` | New, backed up | The lamp flashes in silence |
+| `elevenlabs/watch/flag.ogg` | New, backed up | The flag is silent |
+| `tripo/watch_cap/model.glb` | New, backed up | A plain blue crown on the peg |
 | `tripo/summit_spyglass/model.glb` | Already there | Plain tubes on three legs |
 | `meshy/bench/model/model.glb` | Already there | A plain box |
 
@@ -25,13 +34,12 @@ hides it while Sarr has it with them.
 
 ## The three people
 
-Everything here is private and new, and needs backing up: `tripo/watch_commander/`, `tripo/watch_veteran/`,
+Everything here is private and new, and is backed up in the private art library: `tripo/watch_commander/`, `tripo/watch_veteran/`,
 `tripo/watch_recruit/`, `tripo/watch_satchel/`, `characters/watch*/` (the rigged bodies, and every clip in
 `characters/watch/clips/`).
 
 The clips, one `.glb` each with its `.import` beside it. All are made by `tools/anim/watch_*.py`, so they can be
-made again from the bodies. Every one in the three folders was made again for the second animation review, and so was
-Sarr's body, `characters/watch_sarr/watch_sarr.glb`: all of them need backing up.
+made again from the bodies.
 
 | Folder | Clips (`_Down` and `_Up` are the ways in and out) |
 |---|---|
