@@ -65,6 +65,7 @@ const SETS: Dictionary[StringName, Array] = {
 			"res://assets/audio/grave/stroke.ogg"],
 	&"gullet_cut": ["res://assets/third_party/elevenlabs/gullet/cut.ogg",
 			"res://assets/audio/combat/impactPunch_medium_001.ogg"],
+	&"gullet_splash": ["res://assets/audio/reef/splash_2.wav"],
 	&"gullet_strain": ["res://assets/third_party/elevenlabs/gullet/strain.ogg",
 			"res://assets/audio/ship/hull_creak_2.ogg"],
 	&"gullet_crack_1": ["res://assets/third_party/elevenlabs/gullet/crack_1.ogg",

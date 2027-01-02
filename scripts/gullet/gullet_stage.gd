@@ -246,8 +246,8 @@ func _go_dark() -> void:
 	for node: Node in gullet.arena.find_children("*", "SpotLight3D", true, false):
 		var light: Light3D = node as Light3D
 		_lights[light] = light.light_energy
-	for node: Node in gullet.arena.find_children("*", "MeshInstance3D", true, false):
-		var look: ShaderMaterial = (node as MeshInstance3D).material_override as ShaderMaterial
+	for node: Node in gullet.arena.find_children("*", "GeometryInstance3D", true, false):
+		var look: ShaderMaterial = (node as GeometryInstance3D).material_override as ShaderMaterial
 		if look != null and GulletLook.is_stone(look) and look not in _stone:
 			_stone.append(look)
 	for node: Node in gullet.find_children("*", "GeometryInstance3D", true, false):

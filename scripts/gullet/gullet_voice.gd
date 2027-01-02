@@ -25,7 +25,7 @@ const SAYS: Dictionary[StringName, Array] = {
 	&"sweep_warns": [&"gullet_sweep_warn", 9.0, 1.0],
 	&"sweeps": [&"gullet_sweep", 17.0, 1.0],
 	&"suction_warns": [&"gullet_drinks_warn", 5.0, 1.0],
-	&"inhales": [&"gullet_drinks_warn", 3.0, 0.84],
+	&"inhales": [&"gullet_drinks_warn", 8.0, 0.84],
 	&"gasps": [&"gullet_gasp", 2.0, 1.0],
 	&"slackens": [&"gullet_gasp", 3.0, 0.88],
 	&"shuts": [&"teeth_rise", -2.0, 0.8],
@@ -35,7 +35,7 @@ const SAYS: Dictionary[StringName, Array] = {
 	&"stone_cracks": [&"gullet_crack_1", 10.0, 1.0],
 	&"anchor_gives": [&"gullet_crack_2", 3.0, 0.8],
 	&"plate_tears": [&"gullet_plate_tears", 9.0, 1.0],
-	&"falls_in": [&"gullet_sink", -1.0, 0.9],
+	&"falls_in": [&"gullet_splash", 2.0, 0.8],
 	&"great_wave": [&"gullet_wave", 3.0, 0.9],
 	&"pillar_goes": [&"bridge_falls", 8.0, 0.66],
 	&"hurt_roar": [&"gullet_hurt", 5.0, 1.0],
@@ -86,6 +86,7 @@ func _ready() -> void:
 	gullet.tried_again.connect(_strike_up)
 	for plate: GulletPlate in gullet.body.all_plates():
 		plate.lost_grip.connect(_ease)
+		plate.torn.connect(_ease)
 
 
 ## Plays the sound for [param title] from [param at].

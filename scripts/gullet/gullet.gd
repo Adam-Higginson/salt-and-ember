@@ -52,6 +52,12 @@ const STRAY_AT: float = 0.7
 ## How long a crack, and a plate coming off, hold everything still, in physics ticks.
 const CRACK_HOLDS: int = 8
 const TEAR_HOLDS: int = 14
+## Where what is torn off falls in, as x and z in the arena, how long it is in the air, and how far
+## above the straight way there it goes.
+const ARMOUR_LANDS: Vector2 = Vector2(5.5, -8.5)
+const IRON_LANDS: Vector2 = Vector2(6.0, -7.5)
+const FLIES: float = 1.1
+const RISES: float = 2.0
 ## Where it comes up the second time, by the pillar it pulled under: degrees round from the north.
 const ELSEWHERE: float = 128.0
 const FURTHER: float = 4.0
@@ -798,7 +804,7 @@ func _on_torn(plate: GulletPlate) -> void:
 	_hold_still(TEAR_HOLDS)
 	body.flinch(plate)
 	if plate == body.iron:
-		body.iron.be_gone()
+		_throw_off(plate)
 		_pulls = 0.0
 		_mark.hide()
 		_stray = Stray.OVER
@@ -832,7 +838,8 @@ func _on_torn(plate: GulletPlate) -> void:
 		clock = SLACKS - 1.6
 
 
-# It goes up across the view, and then spinning away over the water.
+# Off it comes, turning over, up and then down into the water. An armour plate goes in towards the
+# mouth, clear of whoever hangs beside it. The iron comes along the chain at whoever pulled it.
 func _throw_off(plate: GulletPlate) -> void:
 	var flung: Node3D = Node3D.new()
 	add_child(flung)
@@ -842,20 +849,26 @@ func _throw_off(plate: GulletPlate) -> void:
 		if child is Node3D and not child is CollisionShape3D:
 			flung.add_child(child.duplicate())
 	plate.be_gone()
-	var away: Vector3 = flung.position + Vector3(signf(plate.position.x) * 3.0, -9.0, 5.0)
-	var goes: Tween = flung.create_tween().set_parallel()
-	goes.tween_property(flung, "position:x", away.x, 1.3)
-	goes.tween_property(flung, "position:z", away.z, 1.3)
-	goes.tween_property(flung, "position:y", flung.position.y + 2.6, 0.55) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	goes.tween_property(flung, "position:y", away.y, 0.75).set_delay(0.55) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	goes.tween_property(flung, "rotation", Vector3(3.0, 1.0, signf(plate.position.x) * -4.0), 1.3)
+	var side: float = signf(plate.position.x)
+	var lands: Vector3 = Vector3(side * ARMOUR_LANDS.x, GulletArena.WATER, ARMOUR_LANDS.y)
+	if plate == body.iron:
+		side = -1.0 if _here().x < 0.0 else 1.0
+		lands = Vector3(side * IRON_LANDS.x, GulletArena.WATER, IRON_LANDS.y)
+	var from: Transform3D = flung.transform
+	var to: Vector3 = to_local(arena.to_global(lands))
+	var goes: Tween = flung.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	goes.tween_method(_fly.bind(flung, from, to, side), 0.0, 1.0, FLIES)
 	goes.tween_callback(func() -> void:
-		var at: Vector3 = arena.to_local(flung.global_position)
-		WaterSplash.make(self, arena.to_global(Vector3(at.x, GulletArena.WATER, at.z)), 2.0)
-		cue.emit(&"falls_in", flung.global_position)).set_delay(1.1)
-	goes.chain().tween_callback(flung.queue_free)
+		WaterSplash.make(self, arena.to_global(lands), 2.6)
+		cue.emit(&"falls_in", arena.to_global(lands)))
+	# And on down, until the last of it is under.
+	goes.tween_method(_fly.bind(flung, from, to, side), 1.0, 1.4, FLIES * 0.4)
+	goes.tween_callback(flung.queue_free)
+
+
+func _fly(share: float, flung: Node3D, from: Transform3D, to: Vector3, side: float) -> void:
+	flung.position = from.origin.lerp(to, share) + Vector3.UP * RISES * 4.0 * share * (1.0 - share)
+	flung.basis = Basis.from_euler(Vector3(2.4, 0.8, side * -3.0) * share) * from.basis
 
 
 func _go_under() -> void:
