@@ -44,7 +44,8 @@ func setup(oak: Node3D, nest: Nest, sky: VoyageSky) -> void:
 	_light.shadow_bias = 0.06
 	_light.distance_fade_enabled = true
 	_light.distance_fade_begin = 44
-	_light.distance_fade_shadow = 40
+	# Its shadow shows to about 12 m, and the swaying leaves have it drawn again every frame (#1215).
+	_light.distance_fade_shadow = 20
 	_light.distance_fade_length = 9
 	add_child(_light)
 	_light.position = Vector3(-12, 15, 4.5)
