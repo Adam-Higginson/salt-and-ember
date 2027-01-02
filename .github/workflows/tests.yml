@@ -50,6 +50,10 @@ jobs:
       - name: Test the studio commands
         run: bash tools/studio/test_studio.sh
 
+      # Which errors fail a build's New Game check. It needs only bash.
+      - name: Test the build check's error filter
+        run: bash tools/build/test_smoke_errors.sh
+
       # The approval rules of the character tool (#422): a made-up store, no Blender or art.
       - name: Test the character approval rules
         run: python3 tools/character/test_approve.py

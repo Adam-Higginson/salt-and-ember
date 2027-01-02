@@ -55,3 +55,11 @@ narrator: You leave it where it is.
 narrator: You got the *Journal*!
 narrator: Every adventure you and Clem have had is written in these pages.
 narrator: To read it, *{press:journal}*.
+
+# The chain launchers, by the pool under the mill (#1180).
+~ chain_launchers
+@open
+@hold_up
+set has_chain_launchers
+narrator: You got the *Chain Launchers*!
+narrator: Hold *{button:aim}* to aim, and *{button:use_tool}* to fire. They bite on *gold rings*, and haul you there.

@@ -377,8 +377,8 @@ rendering_device/driver.windows="vulkan"
 rendering_device/d3d12/max_resource_descriptors=524288
 textures/vram_compression/import_etc2_astc=true
 textures/default_filters/anisotropic_filtering_level=4
-lights_and_shadows/directional_shadow/size=8192
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 scaling_3d/scale=1.5
 
 [shader_globals]

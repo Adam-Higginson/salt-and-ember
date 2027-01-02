@@ -3,7 +3,18 @@
 Part of the GDD. Index: [README.md](README.md).
 
 ## Combat
+
+**Small fights in the Great Mooring (#1212, trial).** A quick scrap between puzzles. Where each group is: `scenes/prototype/great_mooring/MAP.md`, "Small fights".
+Walk past or fight. No shutter waits for these creatures. Cut a rolling Bristleback
+back into its neighbours. A Wickwing brightens before diving to knife height.
+A Guttergob fills its cheeks and commits to a direction. Three translucent bubbles fan out one after another.
+Sidestep the volley, return any bubble with the pan or close in while it catches its breath.
+The clawshot scatters a Wickwing and pulls a Guttergob within reach. The expedition remembers a cleared
+group. Quit midway and it starts again. As with the other trial fights, nothing
+carries over to the voyage. No Combat XP or journal entry in this standalone trial.
+The player discovers the counters by trying their existing tools.
 OoT-style duels: lock on, read the enemy, strike at the opening.
+- **The Gullet (#1180).** "He Who Sleeps Beneath", the Great Mooring's boss, under the Nest. What looks like a flooded gateway is its upper jaw. Three parts, each ending in a pull you can only make while you hang from a ring by the other hook: two plates of stone off its face, then the old iron out of its throat while it drinks the room. It warns with its body, its sound and the water before a jet (keep moving), a slam (step out of the shadow), a sweep (jump it, or hang) and a draw of breath (the opening). A slam that misses sticks, and the knife on it brings the next opening sooner. The openings always come round again. The rings slip but never fall. While it fights, bars close the causeway behind you. If you keep pulling from the floor, or keep hauling while it braces, the lantern says one short line about it. Losing starts the part you were in again, at full hearts, and torn plates stay off. Water costs half a heart. Winning pays Combat XP once (`gullet`, in `data/crafts/combat.tres`), less for blows taken, and draws it in the journal. Nothing says what became of it. The fight alone: `scenes/prototype/great_mooring/gullet_trial.tscn`. Where it stands: that folder's `MAP.md`.
 - **Chainkeeper (#1196).** A standalone enemy with a practice scene at `scenes/prototype/chainkeeper_trial.tscn`. Dodge or parry his hook before the reel guarantees an uppercut. Gold signals an opening in his armour. His back always takes full damage, but a second quick hit interrupts his attack with a backswing. Clear the marked ground before the smash or spin. The trial resets on restart and awards no XP, loot or story progress.
 - **The shrine net in First Voyage (#1158).** The net draws the twins past an apparently ordinary stump. Driftseed lands, the ground splits under the mushrooms, then the eyes open and the stump pulls itself free. No call or objective names the guardian before that reveal. Skipping goes straight to combat. Once the player has seen the reveal, returning with the stick resumes the duel without replaying the ambush. Clem calls out the flash and the chance to strike, then helps you lure a charge into a stump. The calls ease off as you learn. A defeat retries the duel with longer warnings, keeping your kit and skipping the film. Leave the ring or stow the stick to disengage. The net remains guarded until you win. The victory pays Combat XP once, with more for fewer hits.
 - **Woodland Bay practice (#1154).** Clem offers a stick in the woods. Draw it near the young Stumpback to practise facing the creature, dodging its punch and swinging while its fist is stuck. Put the stick away or leave the clearing to stop. It cannot take the last half-heart. A clean win earns more Combat XP. The stick bounces off crab shells, cannot charge a fillet and has no use at a chopping board.
@@ -83,7 +94,7 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 
 ### Things to smash (#1209)
 
-Built, on the test beach only. One cut breaks a pot, barrel or crate. The pieces fly apart under live physics, so no two breaks match, then shrink away after a second or two. They can't trip or push anybody. What was inside is thrown up over your head, so you see it, and lands a step to one side.
+Built, on the test beach and in the Great Mooring. One cut breaks a pot, barrel or crate, and so does the clawshot. The pieces fly apart under live physics, so no two breaks match, then shrink away after a second or two. They can't trip or push anybody. What was inside is thrown up over your head, so you see it, and lands a step to one side.
 
 - **What's inside:** everyday ingredients, placed by hand, and now and then Tideglass, found once ever. Never hearts (see below), never endless money, and many are empty.
 - **It's loud:** creatures hear it and people look round.
@@ -98,7 +109,8 @@ Built, on the test beach only. One cut breaks a pot, barrel or crate. The pieces
 - **How much:** one star gives one heart, two stars two, and three stars fill every heart. The hot chocolate is never judged and fills them all. The numbers are in `scripts/player/eater.gd`.
 - **Nell's flask:** what's left of the hot chocolate, one drink (see "Whatever You Hear" in [last-evening.md](last-evening.md)). If the thorn fight leaves you hurt, Clem reminds you of it once.
 - **A lost stage costs you nothing you drank:** each try at a stage of the Hollow starts with what you carried into it.
-- **Rest:** the family's supper and a night's sleep fill your hearts. Supper's fill as you get up from the table, once they're on the screen to be seen (#1007). If Gran's stew was ★★★ you get up with a fourth heart, for that night only (#1036); the fights are balanced for three. Winning a fight doesn't.
+- **Rest:** the family's supper and a night's sleep fill your hearts. Supper's fill as you get up from the table, once they're on the screen to be seen (#1007). If Gran's stew was ★★★ you get up with a fourth heart, for that night only (#1036); the fights are balanced for three. Winning a fight doesn't, with one exception:
+- **The Great Mooring** has no kitchen and no bed, so down there each small group you beat gives one heart back, and the Chainkeeper fills them all (#1180).
 - **Planned (#146):** about four jars, each earned, one slot each, holding one dish you cooked. The duel arena has a jar of crab to try.
 
 ### Preparation

@@ -588,6 +588,27 @@ func test_a_wall_hard_against_your_back_fades_you_and_gives_you_back() -> void:
 	assert_float(_body_of(player).transparency).is_equal(0.0)
 
 
+func test_a_rig_that_cuts_aside_never_shows_half_a_player() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	rig.cuts_aside = true
+	var wall: StaticBody3D = static_box(Vector3(6, 8, 0.2), Vector3(0, 4, 0.55))
+	player.get_parent().add_child(wall)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var was_gone: bool = false
+	for tick: int in 70:
+		if tick == 40:
+			wall.free()
+		await physics_ticks(runner, 1)
+		var amount: float = _body_of(player).transparency
+		was_gone = was_gone or amount == 1.0
+		assert_bool(amount == 0.0 or amount == 1.0) \
+				.override_failure_message("half gone, %.2f, on tick %d" % [amount, tick]).is_true()
+
+	assert_bool(was_gone).is_true()
+	assert_float(_body_of(player).transparency).is_equal(0.0)
+
+
 func test_first_person_clears_the_body_and_restores_it_after_reading() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)
@@ -861,3 +882,33 @@ func _person_at(player: Player3D, at: Vector3) -> Crewmate:
 	person.position = at
 	player.get_parent().add_child(person)
 	return person
+
+
+func test_a_giant_between_you_and_the_camera_thins_instead_of_squashing_it() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	var giant: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var bulk: CapsuleShape3D = CapsuleShape3D.new()
+	bulk.radius = 0.6
+	bulk.height = 3.0
+	shape.shape = bulk
+	shape.position.y = 1.5
+	giant.add_child(shape)
+	var body: MeshInstance3D = MeshInstance3D.new()
+	body.mesh = CapsuleMesh.new()
+	giant.add_child(body)
+	giant.add_to_group(CameraRig.LOOKED_PAST)
+	player.get_parent().add_child(giant)
+	var open_reach: float = rig.camera.global_position.distance_to(player.global_position)
+	var back: Vector3 = (rig.camera.global_position - player.global_position).slide(Vector3.UP)
+	giant.global_position = player.global_position + back * 0.5
+	await physics_ticks(runner, 40)
+	assert_float(rig.camera.global_position.distance_to(player.global_position)) \
+			.is_equal_approx(open_reach, 0.4)
+	assert_float(body.transparency).is_greater(0.5)
+	giant.global_position = player.global_position - back * 2.0
+	await physics_ticks(runner, 40)
+	assert_float(body.transparency).is_equal_approx(0.0, 0.01)

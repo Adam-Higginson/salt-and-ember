@@ -31,11 +31,15 @@ const BEE_CLUES: Array[StringName] = [
 ## Running until there was no breath left (#1182).
 const BREATH: StringName = &"home_page_breath"
 const OUT_OF_BREATH: String = "res://assets/journal/out_of_breath.png"
+## What was under the Great Mooring (#1180).
+const GULLET: StringName = &"home_page_gullet"
+const SLEEPER: String = "res://assets/journal/he_who_sleeps_beneath.png"
 const NIGHT: StringName = &"home_page_night"
 const LAMP_LIT: StringName = &"ship_page_lamp"
 const UNREAD: Dictionary[StringName, StringName] = {
 	NIGHT: &"home_unread_night",
 	BREATH: &"home_unread_breath",
+	GULLET: &"home_unread_gullet",
 	ANSWER: &"home_unread_answer",
 	FLAG: &"home_unread_flag",
 	BRIAR: &"home_unread_briar",
@@ -121,6 +125,8 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			record(state, CHAIN, state.is_set(&"home_journal"))
 		&"home_winded":
 			record(state, BREATH, state.is_set(&"home_journal"))
+		&"home_gullet_gone":
+			record(state, GULLET, state.is_set(&"home_journal"))
 		&"home_night_path":
 			record(state, NIGHT, state.is_set(&"home_journal"))
 		&"home_night_song":
@@ -221,6 +227,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, CHAIN, false)
 	if state.is_set(&"home_winded"):
 		record(state, BREATH, false)
+	if state.is_set(&"home_gullet_gone"):
+		record(state, GULLET, false)
 	if state.is_set(&"home_quay_heard"):
 		record(state, ANSWER, false)
 	if state.is_set(&"home_night_song") or state.is_set(&"home_night_path"):
@@ -332,6 +340,18 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						+ "\nIf I run it right out, it's a jog till it's all back."
 						+ "\nNever run out in the water, Nell says. If I do: up, quick, and float."
 						+ "\nI sounded like Nell's kettle.")
+			GULLET:
+				_pair(pages, entry, SLEEPER, "Under the teeth",
+						"There was a well behind the teeth. I stood on the stone in the middle and"
+						+ " something drank the water out from under me. I went down with it."
+						+ "\nAt the bottom there was an arch with a ring on each side, like a gate."
+						+ " I thought it was a gate.",
+						"It opens wide to get its breath. That's when the stone on its face comes"
+						+ " loose, but only if I'm hanging from something."
+						+ "\nJump the long arm. Cut it when it's stuck."
+						+ "\nI don't know where it went. The water came back up, slowly, and brought"
+						+ " me with it."
+						+ "\nI'll tell Clem about the eyes when we're home.")
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",
 						"I thought it was a rock until it took a breath.",
