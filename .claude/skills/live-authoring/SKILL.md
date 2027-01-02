@@ -302,7 +302,8 @@ about five. For a movement outside those, look at the clips we have in
 `assets/third_party/` first, then make one with Kimodo or in Blender: both are
 free, and we don't buy movement. The `animation-artist` skill
 (`.claude/skills/animation-artist/SKILL.md`) has the sources and the steps.
-Don't stop for approval you don't need.
+Don't stop for approval you don't need, but anything that spends credits (a
+model, a picture) still needs Adam's explicit go-ahead first.
 
 **Dialogue.** `talk` plays any conversation in the current scene, steps
 through it, chooses replies, or enters a branch with flags set. It runs on a

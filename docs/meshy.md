@@ -16,7 +16,7 @@ How the heron captain was made (#139), so the rest of the crew can follow. Meshy
    ```bash
    meshy rigging create --input-task-id MODEL_TASK --height-meters 1.9 --async --format json --no-update-check
    ```
-4. **Animations: we don't buy these for people any more** (Adam, 2 January 2027). New movement is made with Kimodo ([kimodo.md](kimodo.md)) or in Blender. How the ones we have were made: 3 credits each, up to 10 in one file, from Meshy's library. Look them up for free with `meshy animation-catalog list --search talk`; each has a preview GIF to watch first. Film the candidates on the character in Godot before choosing: a move that looks fine on Meshy's mannequin can look wrong on a bird in a coat.
+4. **Animations: we don't buy these any more** (Adam, 2 January 2027). New movement is made with Kimodo ([kimodo.md](kimodo.md)) or in Blender. How the ones we have were made: 3 credits each, up to 10 in one file, from Meshy's library. Look them up for free with `meshy animation-catalog list --search talk`; each has a preview GIF to watch first. Film the candidates on the character in Godot before choosing: a move that looks fine on Meshy's mannequin can look wrong on a bird in a coat.
    ```bash
    meshy animate create --rig-task-id RIG_TASK --action-ids 309,313,47,336 --async --format json --no-update-check
    ```

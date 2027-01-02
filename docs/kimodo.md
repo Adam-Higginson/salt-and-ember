@@ -22,7 +22,7 @@ The tool is `tools/kimodo/moves.py`. Its header lists every option.
     "startle_b": ["A person suddenly jumps backwards in surprise, throwing both hands up in front of their chest with palms facing forward, head up.", 3.0]}
    ```
    The number is seconds, 10 at most.
-3. **Make the takes**, in the background: `py tools/kimodo/moves.py takes FOLDER`. Loading takes a minute or two, then about ten seconds a move. It waits its turn with imports and big test runs, so two sessions never fill the card at once.
+3. **Make the takes**, in the background: `py tools/kimodo/moves.py takes FOLDER`. Loading takes about a minute, then about ten seconds a move, so **put every move you want in one `moves.json`** and run it once. It waits for the graphics card's turn (`py tools/turn/turn.py status` says who has it), then for 20 GB to be free, and says what is using it. It stops with a message if that never comes.
 4. **Look** at each `MOVE.png`: six takes, ten moments each, with the frame numbers. Choose by what the body seems to be saying, and note the first and last frame worth keeping.
 5. **Fit it**, in the background: `py tools/kimodo/moves.py fit FOLDER/startle_a_00 Jump_Back twin_girl twin_boy --from=0 --to=60`. It cuts the take, puts it on each person, keeps their feet where they land, checks it (`motion.py`) and films it.
    - **A walk, or anything that goes round:** add `--loop`, with `--to` the frame that matches `--from`. `py tools/kimodo/moves.py rounds FOLDER/walk_04` finds the best pairs.
@@ -50,7 +50,7 @@ What `fit` makes is a trial. Nothing in the game plays it, no cast file changes,
 | `NO FEET` | No foot is down in that part | `--no-pin` |
 | `WRONG AXES` | Not a Kimodo SOMA take, or a body with other bones | Use the SOMA model and a person from `data/characters/cast` |
 | Godot hangs or can't play a clip | The checkout changed under it (a pull), so its list of scripts is old | `py tools/art/art.py import`, then again |
-| `NOT ENOUGH MEMORY` | Something else has the card | `nvidia-smi` says what. Ask before closing anything you didn't start |
+| It waits for graphics memory, or stops for want of it | Something else has the card: often a live game or an editor | It names the program. Ask before closing anything you didn't start |
 | A snap as the clip starts in the game | Takes don't start from our standing pose | Ease in from it, in Blender or with `blend_seconds` |
 
 ## Fitting a take to furniture

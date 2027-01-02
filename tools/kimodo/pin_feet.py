@@ -25,6 +25,9 @@ from feet import SIDES, runs  # noqa: E402
 
 THEIRS = {"UpperLeg": "Leg", "LowerLeg": "Shin", "Foot": "Foot"}
 STRAIGHT = .995
+# How far out a knee is, as a share of the leg, before the take is trusted for which way it points:
+# not at all, and wholly.
+KNEE = (.03, .11)
 # How each joint's own axes in the game lie in a Kimodo clip's. Measured on both twins over five
 # clips, the same each time: it belongs to the two skeletons, not to the person or the move.
 AXES = {
@@ -153,9 +156,11 @@ def solve(said, clip, down, walk):
             bend = quat(pose[thigh]) @ quat(rest[thigh]["rest"]).inverted() @ Vector((0, 0, 1))
             out = knee - hip
             out = out - way * out.dot(way)
-            if out.length < .02:
-                out = bend - way * bend.dot(way)
-            out.normalize()
+            # A nearly straight knee points nowhere, and a take's can go a little past straight and point
+            # backwards: then the thigh says which way is forwards. Followed there, the knee snaps over.
+            bent = (out.length / (a + b) - KNEE[0]) / (KNEE[1] - KNEE[0])
+            ahead = (bend - way * bend.dot(way)).normalized()
+            out = ahead.lerp(out.normalized(), ease(min(max(bent, 0), 1))).normalized()
             along = (a * a - b * b + far * far) / (2 * far)
             joint = hip + way * along + out * math.sqrt(max(a * a - along * along, 0))
             end = hip + way * far

@@ -5,9 +5,10 @@ extends Node
 ## It starts home_waters at a beat (free on the island, by default), then
 ## carries the player past every lamp, nearest first, at walking pace, so the
 ## grass, the village and the hill all come into view. It draws, so run it
-## with the windowed Godot, not --headless:
+## with the windowed Godot, not --headless. Started like this, it waits for the
+## graphics card, so another job doesn't spoil the times:
 ##
-##   C:/Godot/godot_console.exe --path . res://tools/perf/tour.tscn -- \
+##   py tools/quiet/godot.py --show --path . res://tools/perf/tour.tscn -- \
 ##       --out C:/path/to/run.csv
 ##
 ## Options:

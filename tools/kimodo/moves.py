@@ -11,7 +11,7 @@
 `takes` reads FOLDER/moves.json, {"move": ["what the person does", seconds]}, and makes several takes
 of each move there, MOVE_00 on, with MOVE.png showing them as stick figures. Keep FOLDER outside the
 repo. It makes only the moves that have no takes yet, or the ones named. One run at a time: it
-fills the graphics card, so it takes its turn with imports and big test runs (tools/turn).
+fills the graphics card, so it waits for the card's turn (tools/turn), and then for enough of it to be free.
 
 `rounds` says which frames of a walk would go round best, to give to fit --loop.
 
@@ -29,8 +29,10 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 for folder in (HERE, os.path.join(HERE, "..", "character"), os.path.join(HERE, "..", "meshy"),
@@ -47,6 +49,10 @@ PYTHON = HOME + "/venv/Scripts/python.exe"
 TRIALS = "assets/third_party/kimodo/trials"
 SAMPLE = "res://tools/anim/sample_poses.tscn"
 LONGEST = 10.0
+# GB of graphics memory it waits for: the 19 it fills, and a little to start up in. And for how long, in seconds.
+ROOM = 20
+ROOM_PATIENCE = 15 * 60.0
+ROOM_EVERY = 5.0
 # How many copies of Godot or Blender at once.
 TOGETHER = 3
 IMPORT = """[remap]
@@ -96,9 +102,42 @@ def free_memory():
     try:
         said = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
                               capture_output=True, text=True, check=True).stdout
-        return float(said.splitlines()[0]) / 1024
+        return float(said.splitlines()[0]) * 1.048576 / 1000
     except (OSError, subprocess.CalledProcessError, ValueError, IndexError):
         return None
+
+
+def on_the_card():
+    """The programs using the most graphics memory, in words. nvidia-smi can't say on Windows."""
+    ask = ("(Get-Counter '\\GPU Process Memory(*)\\Dedicated Usage' -ErrorAction SilentlyContinue).CounterSamples | "
+           "Where-Object CookedValue -gt 5e8 | Sort-Object CookedValue -Descending | Select-Object -First 3 | "
+           "ForEach-Object { if ($_.InstanceName -match 'pid_(\\d+)') { $id = $Matches[1]; "
+           "'{0} (process {1}) {2:0.0} GB' -f (Get-Process -Id $id -ErrorAction SilentlyContinue).Name, $id, "
+           "($_.CookedValue / 1e9) } }")
+    try:
+        said = subprocess.run(["powershell", "-NoProfile", "-Command", ask], capture_output=True, text=True,
+                              timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return "nvidia-smi may say what has it"
+    return "; ".join(line.strip() for line in said.splitlines() if line.strip()) or "nothing big that can be named"
+
+
+def wait_for_room(patience=ROOM_PATIENCE):
+    """Waits until the card has room for Kimodo. It closes nothing: what has it may be somebody's game."""
+    began = told = time.monotonic()
+    free = free_memory()
+    if free is None or free >= ROOM:
+        return
+    print("waiting for %d GB of graphics memory: %.0f free. Using it: %s" % (ROOM, free, on_the_card()))
+    while free is not None and free < ROOM:
+        if time.monotonic() - began >= patience:
+            raise C.Stop("only %.0f GB of graphics memory is free after %d min, and Kimodo needs %d. Using it: %s"
+                         % (free, patience / 60, ROOM, on_the_card()))
+        time.sleep(ROOM_EVERY)
+        free = free_memory()
+        if free is not None and time.monotonic() - told > 60:
+            told = time.monotonic()
+            print("still waiting: %.0f GB free" % free)
 
 
 def check():
@@ -110,8 +149,9 @@ def check():
     if free is None:
         print("The graphics card can't be read (nvidia-smi)")
         return 1
-    print("%.0f GB of graphics memory free%s" % (free, "" if free > 19 else
-          ": it wants 19. Close games and other models, or it reads the words slowly, on the processor"))
+    print("%.0f GB of graphics memory free%s" % (free, "" if free >= ROOM else
+          ": it needs %d, and waits for that. Using it: %s" % (ROOM, on_the_card())))
+    print("the card's turn: %s" % turn.status(queue=turn.CARD))
     return 0
 
 
@@ -126,9 +166,13 @@ def takes(folder, wanted=(), count=6, seed=7):
         print("every move already has takes; name one to make it again")
         return 0
     os.environ.update(PYTHONIOENCODING="utf-8", PYTHONWARNINGS="ignore", TQDM_DISABLE="1")
-    with turn.take("Kimodo takes"):
-        code = turn.run([PYTHON, os.path.join(HERE, "make_takes.py"), folder.replace("\\", "/"),
-                         str(count), str(seed), *moves])
+    try:
+        with turn.take("Kimodo takes", queue=turn.CARD, firm=True):
+            wait_for_room()
+            code = turn.run([PYTHON, os.path.join(HERE, "make_takes.py"), folder.replace("\\", "/"),
+                             str(count), str(seed), *moves], turn.CARD)
+    except turn.Late as late:
+        raise C.Stop(str(late))
     if code != 0:
         raise C.Stop("Kimodo stopped (%d): what it said is above" % code)
     for name in moves:
@@ -190,6 +234,16 @@ def bring_in():
         raise C.Stop("Godot could not import the clips:\n%s" % said[-800:])
 
 
+def names_inside(path):
+    """The names of the clips in a GLB, or none if it isn't one that can be read."""
+    try:
+        with open(path, "rb") as handle:
+            size = struct.unpack("<5I", handle.read(20))[3]
+            return [a.get("name", "") for a in json.loads(handle.read(size)).get("animations", [])]
+    except (OSError, struct.error, ValueError):
+        return []
+
+
 def before(text, clip, was):
     """The cast file's text with [clip] being what it is now, or [was]; None if there is nothing to show."""
     listed = clips.read_block(text, "whole_clips") or {}
@@ -198,7 +252,11 @@ def before(text, clip, was):
     old = was or (clip if clip in listed else None)
     if not old:
         return None
-    return clips.with_clip(text, clip, listed[old], (clips.read_block(text, "whole_clip_names") or {}).get(old, old))
+    # As the game finds it (CharacterModel.whole_clip): by the name listed, or its own, or the first there is.
+    take = (clips.read_block(text, "whole_clip_names") or {}).get(old)
+    if not take and old in names_inside(C.at(listed[old].replace("res://", "", 1))):
+        take = old
+    return clips.with_clip(text, clip, listed[old], take)
 
 
 def everybody(names, work):
@@ -233,7 +291,7 @@ def fit(take, clip, names, first, last, loop=False, was=None, pin=True, film=Tru
     os.makedirs(work, exist_ok=True)
     os.makedirs(C.at(trial), exist_ok=True)
     raw = work + "/raw.glb"
-    print(blender("cut_take.py", take + ".bvh", raw, first, last, *(["loop"] if loop else [])), flush=True)
+    print(blender("cut_take.py", take + ".bvh", raw, first, last, *(["loop"] if loop else [])))
 
     def listed(name, glb, ending=""):
         parts = "%s/%s%s.tres" % (trial, name, ending)
@@ -257,7 +315,7 @@ def fit(take, clip, names, first, last, loop=False, was=None, pin=True, film=Tru
         for line in everybody(names, lambda n: "%s: %s" % (n, blender(
                 "pin_feet.py", "%s/raw_%s.json" % (work, n), raw, take + ".npz", "%s/%s.glb" % (work, n), clip,
                 first, last, *(["loop"] if loop else [])))):
-            print(line, flush=True)
+            print(line)
     for name in names:
         final[name] = listed(name, "%s/%s.glb" % (work, name) if pin else raw)
     bring_in()
@@ -287,12 +345,14 @@ def fit(take, clip, names, first, last, loop=False, was=None, pin=True, film=Tru
                 clips.write_text(old, text)
             try:
                 motion.video(C.at(final[name]), clip, "%s/%s.mp4" % (work, name), old)
-            except motion.Stop as wrong:
-                raise C.Stop(str(wrong))
+            except (motion.Stop, FileNotFoundError) as wrong:
+                raise C.Stop("no film of %s, but the clip is made and checked: %s" % (name, wrong))
             return "film: %s/%s.mp4" % (work, name)
         print("")
-        for line in everybody(names, filmed):
-            print(line, flush=True)
+        # One turn for all of them: they film side by side.
+        with turn.take("filming %s" % clip, queue=turn.CARD):
+            for line in everybody(names, filmed):
+                print(line)
     print("\nThese are trials. To offer one for the game: python tools/character/clip.py add NAME %s "
           "%s/NAME.glb --kind=motion_bvh%s" % (clip, work if pin else "(the raw.glb in) " + work, " --travels" if loop else ""))
     return 1 if worst == "FAIL" else 0
@@ -336,6 +396,7 @@ def main(words):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(line_buffering=True)
     try:
         sys.exit(main(sys.argv[1:]))
     except C.Stop as wrong:

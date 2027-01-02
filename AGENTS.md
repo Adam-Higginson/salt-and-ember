@@ -141,7 +141,7 @@ Work matures from experimentation through creative refinement and stabilisation 
 ## Workflow
 - After changing scripts, run the project headless to catch script errors:
   `C:/Godot/godot_console.exe --headless --path . --quit-after 300`
-- **Heavy jobs take turns.** An import, or a test run over several copies of Godot, waits for any other to finish (`tools/turn/turn.py`), because several at once all crawl. Import with `py tools/art/art.py import`, never by calling Godot with `--import` yourself, and run both in the background, since the wait can outlast a command's time limit. `py tools/turn/turn.py status` says whose turn it is.
+- **Heavy jobs take turns.** An import, or a test run over several copies of Godot, waits for any other to finish (`tools/turn/turn.py`), because several at once all crawl. The graphics card has its own turn, which Kimodo, filming (`motion.py`, `cut.py`) and speed measuring (`tools/perf/`, run through `tools/quiet/godot.py`) take by themselves. Import with `py tools/art/art.py import`, never by calling Godot with `--import` yourself, and run both in the background, since the wait can outlast a command's time limit. `py tools/turn/turn.py status` says whose turn it is.
 - Commit after each working step with a clear message.
 - Ask before adding plugins or changing project settings.
 - When you hand work over, tell the user:

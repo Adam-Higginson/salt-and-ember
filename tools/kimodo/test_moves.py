@@ -3,7 +3,10 @@
     python tools/kimodo/test_moves.py
 """
 import json
+import contextlib
+import io
 import os
+import struct
 import sys
 import tempfile
 import unittest
@@ -93,6 +96,16 @@ class Fit(KimodoTest):
             self.assertIn("meshy_chop.glb", clips.read_block(text, "whole_clips")[clip])
             self.assertEqual(clips.read_block(text, "whole_clip_names")[clip], "retarget_clip")
 
+    def test_before_names_a_clip_only_as_the_game_would_find_it(self):
+        path = C.at("assets/third_party/meshy/ada/idle.glb")
+        os.makedirs(os.path.dirname(path))
+        for inside, listed in (("Idle", "Idle"), ("Animation", None)):
+            said = json.dumps({"animations": [{"name": inside}]}).encode()
+            with open(path, "wb") as handle:
+                handle.write(struct.pack("<5I", 0, 2, 0, len(said), 0) + said)
+            names = clips.read_block(moves.before(CAST, "Jump", "Idle"), "whole_clip_names")
+            self.assertEqual(names.get("Jump"), listed)
+
     def test_a_clip_is_put_in_ready_for_the_games_skeleton(self):
         source = os.path.join(self.work, "raw.glb")
         clips.write_text(source, "new")
@@ -152,6 +165,19 @@ class Feet(unittest.TestCase):
         self.assertEqual(found[0][:2], (38, 68))
         self.assertAlmostEqual(found[0][2], 0.0, places=6)
         self.assertEqual(feet.rounds(joints, np.zeros((100, 6))), [])
+
+    def _room(self, *free):
+        said = io.StringIO()
+        with mock.patch.object(moves, "free_memory", side_effect=free), mock.patch.object(moves, "ROOM_EVERY", 0), \
+                mock.patch.object(moves, "on_the_card", return_value="a game"), contextlib.redirect_stdout(said):
+            moves.wait_for_room(patience=0.0 if len(free) == 1 else 60.0)
+        return said.getvalue()
+
+    def test_kimodo_waits_for_room_on_the_card_and_says_what_has_it(self):
+        self.assertEqual(self._room(23.0), "")
+        self.assertIn("a game", self._room(5.0, 5.0, 23.0))
+        with self.assertRaisesRegex(C.Stop, "only 5 GB.*a game"):
+            self._room(5.0)
 
 
 if __name__ == "__main__":
