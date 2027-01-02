@@ -117,6 +117,9 @@ func _got_up() -> void:
 		return
 	var back: Hen = _visitor
 	_visitor = null
+	# Morning came while you sat there, and she is off home with the others.
+	if back.mood in [Hen.Mood.LED, Hen.Mood.POTTERING]:
+		return
 	_offended = OFFENDED
 	back.complain()
 	back.move_to(back.global_position, below(0), roost(0))

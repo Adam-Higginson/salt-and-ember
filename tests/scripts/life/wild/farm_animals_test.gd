@@ -45,6 +45,22 @@ func test_a_frightened_hen_in_front_still_knows_where_she_was_going() -> void:
 	assert_int(set_off[0]).is_equal(1)
 
 
+func test_a_kid_on_its_mothers_back_still_goes_to_bed() -> void:
+	var mother: Goat = _animal("goat") as Goat
+	var kid: GoatKid = _animal("goat_kid") as GoatKid
+	kid.mother = mother
+	mother.rising.connect(kid._hop_down)
+	mother.lie_at(mother.global_transform)
+	kid.graze_at_once()
+	kid.is_on_top = true
+	# Either may be told first.
+	mother.go_to_bed(mother.global_transform)
+	kid.go_to_bed(kid.global_transform)
+	_live(kid, 20.0, Vector3(50, 0, 0))
+	assert_bool(kid.is_on_top).is_false()
+	assert_int(kid.mood).is_equal(Goat.Mood.ASLEEP)
+
+
 func _animal(which: String) -> WildAnimal:
 	var animal: WildAnimal = (load("res://scenes/wildlife/%s.tscn" % which) as PackedScene) \
 			.instantiate() as WildAnimal

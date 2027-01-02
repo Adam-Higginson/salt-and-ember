@@ -122,6 +122,6 @@ position = Vector3(1.15, 0, 0.25)
 position = Vector3(0.4, 0, 0.24)
 
 [node name="View" type="Camera3D" parent="."]
-position = Vector3(0.95, 1.0, 1.0)
-rotation = Vector3(-0.45, 0.56, 0)
-fov = 48.0
+position = Vector3(0.85, 1.0, 1.1)
+rotation = Vector3(-0.44, 0.49, 0)
+fov = 50.0

@@ -15,6 +15,9 @@ const KING: Vector2 = Vector2(7.0, 16.0)
 
 var is_on_top: bool = false
 
+var _is_coming_down: bool = false
+var _once_down: Callable
+
 
 func _ready() -> void:
 	super()
@@ -32,6 +35,16 @@ func visit(way: PackedVector3Array, what: Vector3, then: Callable) -> void:
 			mood = Mood.GRAZING
 			_bleat.call_out()
 			_next_thing()))
+
+
+func graze_at_once() -> void:
+	_forget_the_climb()
+	super()
+
+
+func lie_at(place: Transform3D, for_the_night: bool = false) -> void:
+	_forget_the_climb()
+	super(place, for_the_night)
 
 
 func startle(from: Vector3) -> void:
@@ -94,11 +107,28 @@ func _stand_there() -> void:
 		act(&"stand", _random.randf_range(KING.x, KING.y), _hop_down))
 
 
-func _hop_down() -> void:
-	if not is_on_top:
+func _forget_the_climb() -> void:
+	is_on_top = false
+	_is_coming_down = false
+	_once_down = Callable()
+
+
+# Off her back first, if that is where it is.
+func _go_and_lie(place: Transform3D, as_what: Mood) -> void:
+	if is_on_top:
+		_once_down = _go_and_lie.bind(place, as_what)
+		_hop_down()
 		return
+	super(place, as_what)
+
+
+func _hop_down() -> void:
+	if not is_on_top or _is_coming_down:
+		return
+	_is_coming_down = true
 	var down: Vector3 = global_position + basis.z.slide(Vector3.UP).normalized() * 1.1
 	down.y = Footing.under(self, down)
 	hop_to(down, func() -> void:
-		is_on_top = false
-		_next_thing())
+		var next: Callable = _once_down if _once_down.is_valid() else Callable(_next_thing)
+		_forget_the_climb()
+		next.call())

@@ -442,7 +442,7 @@ func _action() -> String:
 		return "Lift the lens from the brass frame"
 	if days.rest.is_on_the_spot():
 		return days.rest.prompt()
-	if not inn_talk.prompt().is_empty():
+	if not inn_talk.prompt().is_empty() and not hearth.cooking.is_offering():
 		return inn_talk.prompt()
 	if _chore_here() != null:
 		return _chore_here().prompt()
@@ -478,18 +478,24 @@ func _write_recipe(recipe: Recipe) -> void:
 		notes.recipe_badge.flash()
 
 
+# Whether the animals and the inn’s fire are yours to see to yet, so whether to speak of them.
+func _has_errands() -> bool:
+	return _ready_to_play
+
+
 # Who knows about the goats and the eggs, and says so as you go by.
 func _words_in_passing() -> void:
 	var goats: HomeGoats = days.life.goats
+	goats.milking.is_open = _has_errands
 	var word: PassingWord = PassingWord.new()
 	days.add_child(word)
 	word.setup(days.village, player)
 	word.add(&"Mara", ["That big goat won’t be milked for nothing.", "Sea kale, by the hives. She’s soft on it."],
 			Vector2(7 * 60 + 45, 18 * 60),
-			func() -> bool: return _ready_to_play and not goats.is_fed() and not goats.is_milked())
+			func() -> bool: return _has_errands() and not goats.is_fed() and not goats.is_milked())
 	word.add(&"Bea", ["If there’s an egg in my basket, have it.", "There’s a pan on the fire. Cook it low."],
 			Vector2(17 * 60 + 30, 20 * 60 + 20),
-			func() -> bool: return _ready_to_play \
+			func() -> bool: return _has_errands() \
 					and not Game.dialogue.is_set(&"home_inn_eggs_made"))
 
 
@@ -603,7 +609,7 @@ func _use() -> void:
 		_record_discovery()
 	elif days.rest.is_on_the_spot():
 		days.rest.use()
-	elif not inn_talk.prompt().is_empty():
+	elif not inn_talk.prompt().is_empty() and not hearth.cooking.is_offering():
 		inn_talk.use()
 	elif _chore_here() != null:
 		_chore_here().use()

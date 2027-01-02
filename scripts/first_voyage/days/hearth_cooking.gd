@@ -124,6 +124,11 @@ func away() -> float:
 	return _player.global_position.distance_to(_stand.global_position)
 
 
+## Whether you are holding a dish out to somebody. Then it comes before talking to them.
+func is_offering() -> bool:
+	return not prompt().is_empty() and _carried_dish() != null and _somebody_near() != null
+
+
 func use() -> void:
 	var dish: Recipe = _carried_dish()
 	if dish == null:

@@ -185,6 +185,7 @@ flag home_loaf You have bought a loaf at the general store.
 flag home_spice_seen The shopkeeper has shown you the crate of spice.
 flag home_spent_coin You have spent a coin at a shop.
 flag home_gull_fish_day The day a fishing gull last dropped its fish on land (#1238): once each day.
+flag home_goat_met_day The morning the headland's big goat last got up out of your way (#1239).
 flag home_goat_fed_day The morning the headland's big goat last had sea kale from you (#1239).
 flag home_goat_milked_day The morning she last gave you milk (#1239): one bottle a day.
 flag home_inn_milk_made You have made honeyed milk at the inn's fire (#1239).

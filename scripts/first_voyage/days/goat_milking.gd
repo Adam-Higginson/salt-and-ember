@@ -60,6 +60,9 @@ var _kid_came: bool = false
 var _letting_go: bool = false
 var _hinted_on: int = -1
 
+## Whether there is anything to be done about her yet.
+var is_open: Callable = func() -> bool: return true
+
 @onready var _seat: Marker3D = $Seat
 @onready var _view: Camera3D = $View
 @onready var _teats: Array[Node] = $Teats.get_children()
@@ -127,7 +130,7 @@ func prompt() -> String:
 			and here.distance_to(_seat.global_position) < BY_THE_STOOL:
 		return "Milk the goat"
 	if _would_eat() and here.distance_to(nanny.global_position) < NEAR \
-			and Belongings.carried(_player, KALE.id) > 0:
+			and Belongings.carried(_player, KALE.id) > 0 and nanny.can_walk_to(_before_her()):
 		return "Put down the kale"
 	return ""
 
@@ -139,13 +142,12 @@ func use() -> void:
 			return
 		_sit_down()
 	elif Belongings.take(_player, KALE.id):
-		var to_her: Vector3 = (_goats.nanny.global_position - _player.global_position) \
-				.slide(Vector3.UP).normalized()
-		var at: Vector3 = _player.global_position + to_her * 0.7
-		at.y = Footing.under(self, at)
+		var at: Vector3 = _before_her()
 		_player.face_towards(at)
 		var supper: Smell = Smell.lay(get_parent(), at, ItemInstance.new(KALE))
 		supper.shows = false
+		# It counts as eaten from here, so it isn’t kept as something lying about.
+		supper.get_parent().remove_from_group(Pickup3D.GROUP)
 		_goats.promise_her_supper(supper)
 		worth_keeping.emit()
 
@@ -175,10 +177,19 @@ func take(event: InputEvent) -> void:
 
 # What she would rather have, once a day, to somebody who hasn't brought any.
 func _hint() -> void:
-	if _hinted_on == _goats.today() or Belongings.carried(_player, KALE.id) > 0:
+	if not is_open.call() or _hinted_on == _goats.today() or Belongings.carried(_player, KALE.id) > 0:
 		return
 	_hinted_on = _goats.today()
 	_notes.tell("She won’t budge. She keeps sniffing toward the hives.", 5.0)
+
+
+# Where you would put something down for her.
+func _before_her() -> Vector3:
+	var to_her: Vector3 = (_goats.nanny.global_position - _player.global_position) \
+			.slide(Vector3.UP).normalized()
+	var at: Vector3 = _player.global_position + to_her * 0.7
+	at.y = Footing.under(self, at)
+	return at
 
 
 func _would_eat() -> bool:

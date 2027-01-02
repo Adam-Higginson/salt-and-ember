@@ -776,6 +776,10 @@ func _by_bed() -> bool:
 	return player.global_position.distance_to(_room.to_global(Vector3(-2.07, 3.63, -2.39))) < 1.55
 
 
+func _has_errands() -> bool:
+	return super() and morning
+
+
 func _action() -> String:
 	if _ready_to_play and wood.active():
 		return ""

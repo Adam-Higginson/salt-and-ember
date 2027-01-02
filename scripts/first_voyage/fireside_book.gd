@@ -35,6 +35,9 @@ func open(food: Session, discoveries: Array[StringName], voyage: DayPages) -> vo
 	journal.title = "Journal"
 	if voyage != null:
 		for key: StringName in voyage.to_read():
+			# Recipes have a section of their own, below.
+			if DayPages.RECIPES.has(key):
+				continue
 			var lines: PackedStringArray = DayPages.WORDS[key].split("\n")
 			journal.pages.append(BookPage.make(lines[0], lines.slice(1)))
 			journal.pages.append(BookPage.new())

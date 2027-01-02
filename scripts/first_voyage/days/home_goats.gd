@@ -2,11 +2,12 @@ extends Node
 ## The headland's goats by the clock (#1239): out with the sun, down for the night under the cliff,
 ## and once each morning the big one lies across the path to the hives, until you have met her.
 ##
-## Where they are is never saved. That she has been fed or milked today is ([constant FED],
-## [constant MILKED]).
+## Where they are is never saved. That she has been met, fed or milked today is
+## ([constant MET], [constant FED], [constant MILKED]).
 
 const Milking = preload("res://scripts/first_voyage/days/goat_milking.gd")
 const MorningFind = preload("res://scripts/first_voyage/days/morning_find.gd")
+const MET: StringName = &"home_goat_met_day"
 const FED: StringName = &"home_goat_fed_day"
 const MILKED: StringName = &"home_goat_milked_day"
 const UP: float = 6.0 * 60.0
@@ -33,7 +34,6 @@ var _village: VillageDay
 var _beds: Node3D
 var _across: Marker3D
 var _are_down: bool = false
-var _moved_on: int = -1
 
 
 func setup(world: Node, village: VillageDay) -> void:
@@ -82,6 +82,8 @@ func let_her_go() -> void:
 ## Puts them where the clock says at once.
 func place() -> void:
 	is_promised = false
+	if is_instance_valid(_supper):
+		_supper.get_parent().queue_free()
 	_are_down = _is_night()
 	nanny.is_obliging = is_fed() or is_milked()
 	for i: int in herd.size():
@@ -124,7 +126,7 @@ func _is_night() -> bool:
 
 func _should_lie() -> bool:
 	var now: float = _village.clock.now()
-	return _moved_on != _village.clock.day() and now > IN_THE_WAY.x and now < IN_THE_WAY.y \
+	return Game.dialogue.value(MET) != today() and now > IN_THE_WAY.x and now < IN_THE_WAY.y \
 			and not nanny.is_obliging and not is_wanted_there.call()
 
 
@@ -147,4 +149,4 @@ func _on_fed() -> void:
 # Got up from the path, and that's her done for the day.
 func _on_rising() -> void:
 	if _village.clock.now() > IN_THE_WAY.x and not _is_night():
-		_moved_on = _village.clock.day()
+		Game.dialogue.set_flag(MET, today())

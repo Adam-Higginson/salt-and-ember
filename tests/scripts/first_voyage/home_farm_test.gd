@@ -6,6 +6,8 @@ const Belongings = preload("res://scripts/first_voyage/home_shelf/belongings.gd"
 const IslandRun = preload("res://scripts/first_voyage/island.gd")
 const Cooking = preload("res://scripts/first_voyage/days/hearth_cooking.gd")
 const HomeGoats = preload("res://scripts/first_voyage/days/home_goats.gd")
+const FiresideBook = preload("res://scripts/first_voyage/fireside_book.gd")
+const Broth = preload("res://scripts/first_voyage/camp_broth.gd")
 const MorningFind = preload("res://scripts/first_voyage/days/morning_find.gd")
 
 var _prefix: String = "user://first_voyage_farm_%d" % OS.get_process_id()
@@ -33,6 +35,24 @@ func test_recipes_go_at_the_back_and_are_new_until_read() -> void:
 		assert_bool(DayPages.has_new_recipe()).is_true()
 		Game.dialogue.set_flag(recipe.unread_flag, 0)
 	assert_bool(DayPages.has_new_recipe()).is_false()
+
+
+func test_the_book_at_the_bay_fire_opens_with_an_inn_recipe_in_it() -> void:
+	var pages: DayPages = DayPages.new()
+	pages.write(DayPages.LUNCH)
+	for page: StringName in DayPages.RECIPES:
+		pages.write(page)
+		Game.dialogue.set_flag((DayPages.RECIPES[page] as Recipe).learned_by)
+	var book: FiresideBook = FiresideBook.new()
+	auto_free(book)
+	add_child(book)
+	var stand: Node3D = Node3D.new()
+	auto_free(stand)
+	add_child(stand)
+	book.mount(stand)
+	book.open(Broth.new(), [], pages)
+	assert_object(book.reading).is_not_null()
+	Game.dialogue.restore({})
 
 
 func test_a_day_with_the_goats_and_an_evening_at_the_fire() -> void:
@@ -72,6 +92,8 @@ func test_a_day_with_the_goats_and_an_evening_at_the_fire() -> void:
 	run._save()
 	run._load_checkpoint()
 	goats.place()
+	for lying: Dictionary in HomeKeeper.loose_in(run.world):
+		assert_str(str(HomeKeeper.part_of(lying, "item"))).not_contains("sea_kale")
 	assert_int(goats.nanny.mood).is_equal(Goat.Mood.WAITING)
 	me.global_position = goats.milking._seat.global_position
 	assert_str(goats.milking.prompt()).is_equal("Milk the goat")
@@ -160,13 +182,15 @@ func _give_and_hear(runner: GdUnitSceneRunner, run: IslandRun, who: StringName, 
 	Belongings.give(run.player, item)
 	run.player.global_position = body.global_position + Vector3(0.9, 0, 0)
 	await physics_ticks(runner, 3)
-	assert_str(fire.prompt()).contains(body.person.display_name)
+	run.player.face_towards(body.global_position)
+	assert_str(run._action()).is_equal(fire.prompt())
+	assert_str(fire.prompt()).contains("Give " + body.person.display_name)
 	# A press straight after cooking is taken for one too many, and keeps the dish.
 	if fire._has_just_finished:
 		fire.use()
 		assert_int(Belongings.carried(run.player, item)).is_equal(1)
 		await _until(runner, func() -> bool: return not fire._has_just_finished)
-	fire.use()
+	run._use()
 	assert_int(Belongings.carried(run.player, item)).is_zero()
 	assert_bool(body.head.is_busy()).is_true()
 
