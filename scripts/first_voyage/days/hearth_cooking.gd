@@ -21,7 +21,7 @@ const EGG_RAW: PackedScene = preload("res://assets/placeholder/wild/egg_raw.glb"
 const EGG_DONE: PackedScene = preload("res://assets/placeholder/wild/egg_done.glb")
 const MENUS: Array[Setup] = [preload("res://data/cooking/inn_milk.tres"),
 		preload("res://data/cooking/inn_egg.tres")]
-const CHIME: AudioStream = preload("res://assets/audio/combat/charged.tres")
+const CHIME: String = "res://assets/third_party/elevenlabs/kitchen/golden_chime.ogg"
 const HONEY: Color = Color(0.95, 0.56, 0.1)
 ## How near the fire it is offered, and how near somebody a dish is, in metres.
 const NEAR: float = 0.7
@@ -73,6 +73,11 @@ var _body: CharacterModel
 @onready var _pouring_db: float = _pouring.volume_db
 @onready var _sizzle: OptionalSound3D = $Pan/Sizzle
 @onready var _sizzle_db: float = _sizzle.volume_db
+@onready var _simmer: OptionalSound3D = $Pan/Simmer
+@onready var _simmer_db: float = _simmer.volume_db
+@onready var _bite: OptionalSound3D = $Back/Bite
+@onready var _swallow: OptionalSound3D = $Back/Swallow
+@onready var _sigh: OptionalSound3D = $Back/Sigh
 @onready var _crack: OptionalSound3D = $Pan/Crack
 
 
@@ -144,7 +149,9 @@ func take(event: InputEvent) -> void:
 	if _is_ending or not _is_ready_for_more:
 		return
 	# Nothing is spent until something goes in the pan, so until then you can leave.
-	if event.is_action_pressed("menu_back") and not session.has_pieces():
+	if (event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel")) \
+			and not session.has_pieces():
+		get_viewport().set_input_as_handled()
 		_finish()
 	elif event.is_action_pressed("interact"):
 		var next: Item = _next_in()
@@ -226,7 +233,9 @@ func _start(menu: Setup) -> void:
 	_view.make_current()
 	_feel = PanFeel.new()
 	_feel.position = Vector3.UP * 0.05
-	_feel.chime_sound = CHIME
+	if ResourceLoader.exists(CHIME):
+		_feel.chime_sound = load(CHIME) as AudioStream
+	_feel.chime_db = -3.0
 	# The kettle hangs over it.
 	_feel.bubble_height = 0.13
 	_pan.add_child(_feel)
@@ -317,8 +326,9 @@ func _add(food: Item) -> void:
 		await _slide(_rest)
 		_follow_the_pan()
 		# An egg fries. Milk only murmurs.
-		_sizzle.volume_db = _sizzle_db if _egg != null else _sizzle_db - 14.0
-		_play(_sizzle)
+		_sizzle.volume_db = _sizzle_db
+		_simmer.volume_db = _simmer_db
+		_play(_sizzle if _egg != null else _simmer)
 		_wake_a_hen()
 	_is_ready_for_more = true
 
@@ -334,6 +344,15 @@ func _by_their_side() -> Vector3:
 	return _stand.position + _stand.basis * Vector3(-0.24, 0.62, -0.03)
 
 
+# Out of sight till the hand has closed on it, so nothing rises by itself.
+func _bring_out(thing: Node3D, hold: HandClasp) -> void:
+	if hold == null:
+		return
+	thing.hide()
+	await _wait(0.36)
+	thing.show()
+
+
 # Tipped about its lip, which stays over the pan, in the left hand.
 func _pour(food: Item) -> void:
 	var jar: Node3D = PaintedProp.make(MILK_OPEN if food.id == &"milk" else HONEY_OPEN)
@@ -341,7 +360,7 @@ func _pour(food: Item) -> void:
 	var tall: float = 0.24 if food.id == &"milk" else 0.13
 	var grip: Marker3D = Marker3D.new()
 	jar.add_child(grip)
-	grip.position = Vector3(0, tall * 0.42, 0)
+	grip.position = Vector3(0, tall * 0.3, 0)
 	# Upright in the fist, the palm to the right, where the pan is.
 	grip.rotation.y = PI
 	var over: Vector3 = _pan.position + Vector3(0.0, 0.2, 0.03)
@@ -349,12 +368,13 @@ func _pour(food: Item) -> void:
 		var lean: Basis = Basis(Vector3.RIGHT, -t * 1.8)
 		var lip: Vector3 = over + Vector3(0.10, 0.08, 0.22) * (1.0 - smoothstep(0.0, 0.45, t))
 		jar.transform = Transform3D(lean, lip - lean * Vector3(0, tall, -0.03))
-	var held: Vector3 = Vector3(0, tall * 0.42, 0)
+	var held: Vector3 = Vector3(0, tall * 0.3, 0)
 	var ready: Callable = func(t: float) -> void:
 		tip.call(0.0)
 		jar.position = (_by_their_side() - held).lerp(jar.position, t)
 	ready.call(0.0)
 	var hold: HandClasp = _take_hold(true, grip, BOTTLE) if _body != null else null
+	await _bring_out(jar, hold)
 	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 	up.tween_method(ready, 0.0, 1.0, 0.55)
 	await up.finished
@@ -407,6 +427,7 @@ func _break_in() -> void:
 	var rim: Vector3 = _pan.position + Vector3(0.10, 0.085, 0.07)
 	egg.position = _by_their_side()
 	var hold: HandClasp = _take_hold(true, grip, 0.024) if _body != null else null
+	await _bring_out(egg, hold)
 	var knock: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 	knock.tween_property(egg, "position", rim + Vector3(0.14, 0.12, 0.05), 0.55)
 	knock.tween_property(egg, "position", rim + Vector3(0.02, 0.07, 0.02), 0.3)
@@ -414,6 +435,7 @@ func _break_in() -> void:
 	knock.tween_callback(_play.bind(_crack))
 	knock.tween_property(egg, "position", _pan.position + Vector3(0.02, 0.13, 0.03), 0.35)
 	await knock.finished
+	egg.hide()
 	_egg = PaintedProp.make(EGG_RAW)
 	_egg.name = &"Raw"
 	_pan.add_child(_egg)
@@ -448,7 +470,9 @@ func _lift_off() -> void:
 	session.portion.quality = stars
 	session.stars = stars
 	_feel.show_done(session.portion, PanFeel.GOLD if session.caught_gold else PanFeel.DONE_COLOUR)
-	_sizzle.stop()
+	var quiet: Tween = create_tween().set_parallel()
+	quiet.tween_property(_sizzle, "volume_db", -60.0, 0.35)
+	quiet.tween_property(_simmer, "volume_db", -60.0, 0.35)
 	var lift: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 	lift.tween_property(_pan, "transform", _out.transform, 0.6)
 	await lift.finished
@@ -482,6 +506,8 @@ func _finish() -> void:
 		_egg.queue_free()
 		_egg = null
 	_surface.hide()
+	_sizzle.stop()
+	_simmer.stop()
 	_pan.transform = _rest
 	if _body != null:
 		_body.release_pose(0.35)
@@ -536,11 +562,13 @@ func _have(dish: Recipe) -> void:
 	if face != null:
 		lift.parallel().tween_property(face, "closed_amount", 1.0, 0.25).set_delay(0.5)
 	await lift.finished
+	_play(_swallow if dish.dish.liquid else _bite)
 	await _wait(1.3)
 	var hearts: Hearts = (_player.get_node(^"Duellist") as Duellist).hearts
 	hearts.heal(Eater.halves_from(portion, hearts.max_halves))
 	var lower: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 	lower.tween_property(bowl, "rotation:z", 0.0, 0.3)
+	lower.parallel().tween_callback(_play.bind(_sigh)).set_delay(0.35)
 	lower.parallel().tween_property(bowl, "position", low, 0.6)
 	if face != null:
 		lower.parallel().tween_property(face, "closed_amount", 0.0, 0.3).set_delay(0.35)

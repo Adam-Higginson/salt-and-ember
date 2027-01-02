@@ -12,6 +12,8 @@ extends WalkingAnimal
 signal fed
 ## She is about to get up, so anybody on her back had better not be.
 signal rising
+## Asked to move, she has looked toward [member longs_for] instead.
+signal longed
 
 enum Mood { GRAZING, GOING_TO_LIE, LYING, GETTING_UP, GOING_TO_EAT, EATING, WAITING, HELD, ASLEEP }
 
@@ -19,7 +21,11 @@ enum Mood { GRAZING, GOING_TO_LIE, LYING, GETTING_UP, GOING_TO_EAT, EATING, WAIT
 const TOUCH: float = 0.75
 const MINDS_AFTER: float = 0.25
 ## How long between one objection and the next, in seconds.
-const OBJECTS: float = 3.5
+const OBJECTS: float = 5.5
+## How often she rocks away from you and back in between, in seconds.
+const ROCKS: float = 1.2
+## How long she looks toward what she would rather have, in seconds.
+const LONGS: float = 2.4
 ## How long she'll lie in your way with you standing there, in seconds, and how near that is.
 const PATIENCE: float = 15.0
 const WAITING: float = 4.5
@@ -40,6 +46,8 @@ const MOUTHFULS: float = 2.6
 var mood: Mood = Mood.GRAZING
 ## She has been looked after today, and moves over when she is asked.
 var is_obliging: bool = false
+## What she thinks about when she is asked for something, if anything.
+var longs_for: Node3D = null
 
 var _home: Transform3D
 var _bed: Transform3D
@@ -47,6 +55,8 @@ var _after: Mood = Mood.LYING
 var _pushed: float = 0.0
 var _objected: float = 0.0
 var _waited: float = 0.0
+var _rocked: float = 0.0
+var _longing: float = 0.0
 var _sniffed: float = 0.0
 var _meal: Smell = null
 
@@ -101,14 +111,14 @@ func lie_at(place: Transform3D, for_the_night: bool = false) -> void:
 func wait_at(place: Transform3D) -> void:
 	mood = Mood.WAITING
 	walk_via(PackedVector3Array([place.origin]), place.basis.z, pace * 1.5,
-			func() -> void: act(&"munch", INF))
+			func() -> void: act(&"stand", INF))
 
 
 ## Is waiting at [param place] at once.
 func wait_at_once(place: Transform3D) -> void:
 	_be_solid(false)
 	mood = Mood.WAITING
-	stand_at(place, &"munch")
+	stand_at(place, &"stand")
 
 
 ## Stands still, doing [param clip] round and round, till [method graze].
@@ -132,6 +142,11 @@ func step_off(from: Vector3, then: Callable) -> void:
 	var away: Vector3 = (global_position - from).slide(Vector3.UP).normalized() + was.basis.z
 	walk_via(PackedVector3Array([was.origin + away.normalized() * 1.1]), Vector3.ZERO, pace * 2.0,
 			back)
+
+
+## Not yet a complaint.
+func grumble() -> void:
+	_bleat.call_out(0.0, 0.82)
 
 
 func complain() -> void:
@@ -184,6 +199,7 @@ func _think(delta: float, at: Vector3, speed: float) -> void:
 	if mood == Mood.LYING and _gap(at) < WAITING:
 		_waited += delta
 		if _waited > PATIENCE:
+			grumble()
 			graze()
 			return
 	if mood == Mood.GRAZING and _bleat.is_due(delta):
@@ -194,7 +210,11 @@ func _live(delta: float, at: Vector3, speed: float) -> void:
 	super(delta, at, speed)
 	_mind_being_pushed(delta, at)
 	if mood == Mood.LYING:
-		look_at_this(at + Vector3.UP * 1.2, _gap(at) < WAITING)
+		_longing = maxf(_longing - delta, 0.0)
+		if _longing > 0.0 and longs_for != null:
+			look_at_this(longs_for.global_position)
+		else:
+			look_at_this(at + Vector3.UP * 1.2, _gap(at) < WAITING)
 
 
 # You're against her and still walking: she leans back, looks at you and says so.
@@ -204,15 +224,23 @@ func _mind_being_pushed(delta: float, at: Vector3) -> void:
 	var is_pushing: bool = you != null and _gap(at) < TOUCH and absf(at.y - global_position.y) < 1.2 \
 			and you.stick_direction().dot(into) > 0.35
 	_pushed = _pushed + delta if is_pushing else 0.0
-	if _pushed < MINDS_AFTER or _objected > 0.0 or is_hopping():
+	_rocked = maxf(_rocked - delta, 0.0)
+	if _pushed < MINDS_AFTER or is_hopping():
 		return
 	var is_left: bool = to_local(at).x > 0.0
+	if _objected > 0.0:
+		# She has said what she thinks. She still gives a little each time, and comes back.
+		if mood == Mood.LYING and _rocked <= 0.0:
+			_rocked = ROCKS
+			act(&"rock" if is_left else &"rock_right", 0.0, func() -> void: act(&"lie", 60.0))
+		return
 	if mood == Mood.LYING:
 		_objected = OBJECTS
 		if is_obliging:
 			graze()
 			return
-		act(&"refuse" if is_left else &"refuse_right", 0.0, func() -> void: act(&"lie", 60.0))
+		_rocked = long(&"refuse")
+		act(&"refuse" if is_left else &"refuse_right", 0.0, _look_for_better)
 		_bleat.call_out(0.75, 0.9)
 	elif mood == Mood.GRAZING:
 		_objected = OBJECTS
@@ -222,6 +250,16 @@ func _mind_being_pushed(delta: float, at: Vector3) -> void:
 			return
 		act(&"lean" if is_left else &"lean_right", 0.0, _next_thing)
 		_bleat.call_out(1.0, 0.95)
+
+
+# Back down to it, with a look at what would change her mind.
+func _look_for_better() -> void:
+	act(&"lie", 60.0)
+	if longs_for == null:
+		return
+	_longing = LONGS
+	_chew.call_out(0.3)
+	longed.emit()
 
 
 # One thing after another, and nearly all of it is grass.

@@ -64,8 +64,11 @@ func test_a_day_with_the_goats_and_an_evening_at_the_fire() -> void:
 
 	# Fed today, she waits to be milked, and still does after loading.
 	assert_bool(goats.nanny.mood == Goat.Mood.WAITING).is_false()
-	Belongings.take(me, &"sea_kale")
-	Game.dialogue.set_flag(HomeGoats.FED, goats.today())
+	# Quitting between putting it down and her eating it doesn't cost you the bunch.
+	assert_str(goats.milking.prompt()).is_equal("Put down the kale")
+	goats.milking.use()
+	assert_int(Belongings.carried(me, &"sea_kale")).is_zero()
+	assert_bool(goats.is_fed()).is_false()
 	run._save()
 	run._load_checkpoint()
 	goats.place()

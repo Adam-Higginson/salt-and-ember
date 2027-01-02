@@ -24,8 +24,12 @@ const WARNS: float = 0.55
 ## How far into it the kid comes to see, from 0 to 1, and how much it spills.
 const KID_AT: float = 0.55
 const SPILLS: int = 2
+## How often it comes after the first time.
+const COMES_AGAIN: float = 0.34
 ## How far a hand draws down, in metres, and how long it takes, in seconds.
-const DRAW: float = 0.05
+const DRAW: float = 0.085
+## How long each is, in metres.
+const TEAT: float = 0.068
 const DRAW_SECONDS: float = 0.34
 ## Where the milk stands in the pail, empty and full, in metres.
 const LEVELS: Vector2 = Vector2(0.164, 0.212)
@@ -41,6 +45,7 @@ var _controls: int = -1
 var _holds: Array[HandClasp] = []
 var _streams: Array[Pour] = []
 var _drawing: PackedFloat32Array = [1.0, 1.0]
+var _is_dry: Array[bool] = [false, false]
 var _rests: PackedVector3Array = []
 var _next: int = 0
 var _wanted: int = AFTER
@@ -50,14 +55,23 @@ var _since: float = 1.0
 var _is_off: bool = false
 var _kid_came: bool = false
 var _letting_go: bool = false
+var _hinted_on: int = -1
 
 @onready var _seat: Marker3D = $Seat
 @onready var _view: Camera3D = $View
 @onready var _teats: Array[Node] = $Teats.get_children()
+@onready var _udder: Node3D = $Udder
+@onready var _drawn: Array[Node] = [$Teats/Left/Teat, $Teats/Right/Teat]
+## How far above the middle of the hand each begins.
+@onready var _hangs: float = ($Teats/Left/Teat as Node3D).position.y
 @onready var _pail: Node3D = $Pail
 @onready var _milk: MeshInstance3D = $Pail/Milk
-@onready var _ring: OptionalSound3D = $Pail/Ring
-@onready var _froth: OptionalSound3D = $Pail/Froth
+@onready var _rings: Array[Node] = [$Pail/Ring, $Pail/RingAgain]
+@onready var _froths: Array[Node] = [$Pail/Froth, $Pail/FrothAgain]
+@onready var _knock: OptionalSound3D = $Pail/Knock
+@onready var _slosh: OptionalSound3D = $Pail/Slosh
+@onready var _cork: OptionalSound3D = $Pail/Cork
+@onready var _kid_path: Node3D = $KidPath
 
 
 func _ready() -> void:
@@ -65,6 +79,13 @@ func _ready() -> void:
 	_milk.material_override = Props.chocolate(14.0)
 	(_milk.material_override as ShaderMaterial).set_shader_parameter(&"colour", MILK.color)
 	_milk.hide()
+	for part: Node3D in [_udder, _drawn[0], _drawn[1]] as Array[Node3D]:
+		for skin: Node in part.find_children("*", "MeshInstance3D", true, false):
+			var drawn: MeshInstance3D = skin as MeshInstance3D
+			var paint: StandardMaterial3D = drawn.mesh.surface_get_material(0) as StandardMaterial3D
+			paint.vertex_color_use_as_albedo = true
+			paint.vertex_color_is_srgb = true
+	_show_udder(false)
 	for teat: Node in _teats:
 		_rests.append((teat as Node3D).position)
 		var stream: Pour = Pour.new()
@@ -73,11 +94,11 @@ func _ready() -> void:
 		stream.layers |= 1
 		stream.drips.layers |= 1
 		stream.be(MILK.color)
-		stream.girth = 0.012
+		stream.girth = 0.03
 		stream.flatness = 1.0
 		stream.throw = 0.0
 		stream.wander = 0.004
-		stream.bead = 0.0024
+		stream.bead = 0.004
 		_streams.append(stream)
 
 
@@ -85,6 +106,7 @@ func setup(player: Player3D, notes: Notes, goats: HomeGoats) -> void:
 	_player = player
 	_notes = notes
 	_goats = goats
+	goats.nanny.longed.connect(_hint)
 	# It's on a slope. The seat is as high as the ground their boots are on, not the stool's.
 	global_position.y = Footing.under(self, global_position)
 	_pail.global_position.y = Footing.under(self, _pail.global_position)
@@ -120,6 +142,7 @@ func use() -> void:
 		at.y = Footing.under(self, at)
 		_player.face_towards(at)
 		Smell.lay(get_parent(), at, ItemInstance.new(KALE)).shows = false
+		_goats.promise_her_supper()
 		worth_keeping.emit()
 
 
@@ -128,15 +151,17 @@ func busy_prompt() -> String:
 		return ""
 	if _is_off:
 		return "Give her a moment"
+	# A stick looks the same both ways, so the words say which.
 	var side: StringName = &"move_left" if _next == 0 else &"move_right"
-	return "%s   Squeeze       %s   Leave" % [InputGlyphs.name_of(side),
-			InputGlyphs.name_of(&"interact")]
+	return "%s   Squeeze %s       %s   Leave" % [InputGlyphs.name_of(side),
+			"left" if _next == 0 else "right", InputGlyphs.name_of(&"back")]
 
 
 func take(event: InputEvent) -> void:
 	if _letting_go:
 		return
-	if event.is_action_pressed("interact") or event.is_action_pressed("menu_back"):
+	if event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		_get_up()
 		return
 	var way: int = _step.read(event)
@@ -144,8 +169,17 @@ func take(event: InputEvent) -> void:
 		_squeeze(0 if way < 0 else 1)
 
 
+# What she would rather have, once a day, to somebody who hasn't brought any.
+func _hint() -> void:
+	if _hinted_on == _goats.today() or Belongings.carried(_player, KALE.id) > 0:
+		return
+	_hinted_on = _goats.today()
+	_notes.tell("She won’t budge. She keeps sniffing toward the hives.", 5.0)
+
+
 func _would_eat() -> bool:
-	return _goats.nanny.mood in [Goat.Mood.GRAZING, Goat.Mood.LYING] and not _goats.is_fed()
+	return _goats.nanny.mood in [Goat.Mood.GRAZING, Goat.Mood.LYING] and not _goats.is_fed() \
+			and not _goats.is_promised
 
 
 func _process(delta: float) -> void:
@@ -153,14 +187,19 @@ func _process(delta: float) -> void:
 	_hurry = maxf(_hurry - delta * 0.35, 0.0)
 	for i: int in _teats.size():
 		_drawing[i] = minf(_drawing[i] + delta / DRAW_SECONDS, 1.0)
-		var down: float = sin(_drawing[i] * PI)
+		# The hand whose turn it isn't pulls half as far, and nothing comes.
+		var down: float = sin(_drawing[i] * PI) * (0.4 if _is_dry[i] else 1.0)
 		var teat: Node3D = _teats[i]
-		teat.position = _rests[i] + Vector3.DOWN * DRAW * down
+		teat.position = _rests[i] - teat.basis.y * DRAW * down
+		var drawn: Node3D = _drawn[i]
+		drawn.scale.y = 1.0 + DRAW * down / TEAT
+		drawn.position.y = _hangs + DRAW * down
 		var runs: float = 0.55 * smoothstep(0.08, 0.3, _drawing[i]) \
-				* (1.0 - smoothstep(0.55, 0.85, _drawing[i])) if _drawing[i] < 1.0 else 0.0
+				* (1.0 - smoothstep(0.55, 0.85, _drawing[i])) \
+				if _drawing[i] < 1.0 and not _is_dry[i] else 0.0
 		_streams[i].cut_at = _pail.position.y + _milk.position.y - _streams[i].position.y
 		_streams[i].ends_at = _streams[i].cut_at
-		_streams[i].advance(teat.position - _streams[i].position + Vector3.DOWN * 0.045, runs, 0.0,
+		_streams[i].advance(teat.position - _streams[i].position - teat.basis.y * 0.04, runs, 0.0,
 				delta)
 	for hold: HandClasp in _holds:
 		hold.amount = move_toward(hold.amount, 0.0 if _is_off or _letting_go else 1.0, delta * 3.5)
@@ -200,6 +239,7 @@ func _sit_down() -> void:
 				hold.body = _seat
 				hold.elbow_pole = Vector3(-0.7 if i == 0 else 0.7, -0.6, 0.5)
 				_holds.append(hold)
+	_show_udder(true)
 	_view.make_current()
 	set_process(true)
 
@@ -208,7 +248,8 @@ func _squeeze(side: int) -> void:
 	if _drawing[side] < 0.5:
 		return
 	_drawing[side] = 0.0
-	if side != _next:
+	_is_dry[side] = side != _next
+	if _is_dry[side]:
 		return
 	if _since < TOO_QUICK:
 		_hurry += 0.3
@@ -217,32 +258,49 @@ func _squeeze(side: int) -> void:
 	_done += 1
 	var full: float = float(_done) / _wanted
 	# It rings on the bare pail, and softens as it fills.
-	_sound(_ring, linear_to_db(clampf(1.0 - full * 1.6, 0.0001, 1.0)), 0.94 + full * 0.2)
-	_sound(_froth, linear_to_db(clampf(full * 1.5, 0.0001, 1.0)), 1.06 - full * 0.2)
+	_sound(_rings[_done % 2] as OptionalSound3D, linear_to_db(clampf(1.0 - full * 1.6, 0.0001, 1.0)), 0.94 + full * 0.2)
+	_sound(_froths[_done % 2] as OptionalSound3D, linear_to_db(clampf(full * 1.5, 0.0001, 1.0)), 1.06 - full * 0.2)
 	if _hurry >= 1.0:
 		_step_off()
 	elif _hurry >= WARNS:
+		_goats.nanny.grumble()
 		_goats.nanny.show_held(&"warn", _goats.nanny.be_held.bind(&"milked"))
 	elif full >= KID_AT and not _kid_came:
 		_kid_came = true
-		_let_the_kid_see()
+		if _wanted == FIRST or randf() < COMES_AGAIN:
+			_let_the_kid_see()
 	if _done >= _wanted:
 		_fill_the_bottle()
 
 
 func _sound(sound: OptionalSound3D, db: float, pitch: float) -> void:
 	if sound.stream != null and db > -40.0:
-		sound.volume_db = db - 8.0
+		sound.volume_db = db - 2.0
 		sound.pitch_scale = pitch * randf_range(0.97, 1.03)
+		sound.play()
+
+
+# Hers, but nobody needs to see it the rest of the day.
+func _show_udder(shown: bool) -> void:
+	_udder.visible = shown
+	for teat: Node in _drawn:
+		(teat as Node3D).visible = shown
+
+
+func _play(sound: OptionalSound3D) -> void:
+	if sound.stream != null:
 		sound.play()
 
 
 func _step_off() -> void:
 	_is_off = true
 	_hurry = 0.0
+	# It goes with her.
+	_show_udder(false)
 	_goats.nanny.step_off(_seat.global_position, func() -> void:
 		if is_busy:
 			_goats.nanny.be_held(&"milked")
+			_show_udder(true)
 		_is_off = false)
 
 
@@ -251,12 +309,18 @@ func _let_the_kid_see() -> void:
 	var kid: GoatKid = _goats.kid
 	if kid == null or kid.is_on_top:
 		return
-	var by: Vector3 = to_global(_pail.position + Vector3(0.16, 0.0, 0.42))
-	by.y = Footing.under(self, by)
-	kid.visit(by, _pail.global_position, func() -> void:
+	# Round the outside, and not through its mother.
+	var way: PackedVector3Array = []
+	for mark: Node in _kid_path.get_children():
+		var at: Vector3 = (mark as Node3D).global_position
+		at.y = Footing.under(self, at)
+		way.append(at)
+	kid.visit(way, _pail.global_position, func() -> void:
 		if not is_busy or _letting_go:
 			return
 		_done = maxi(_done - SPILLS, 1)
+		_play(_knock)
+		_play(_slosh)
 		_notes.tell("The kid wants to know what’s in the pail.", 3.0)
 		var rock: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 		for lean: float in [-0.20, 0.12, -0.06, 0.0]:
@@ -267,9 +331,10 @@ func _fill_the_bottle() -> void:
 	_letting_go = true
 	Game.dialogue.set_flag(HomeGoats.MILKED, _goats.today())
 	Belongings.give(_player, MILK.id)
+	_play(_cork)
 	await get_tree().create_timer(0.9, false).timeout
-	_notes.tell("A bottle of goat’s milk, still warm.", 5.0)
 	_up_at_last()
+	_notes.tell("A bottle of goat’s milk, still warm. Nell would put honey in it.", 6.0)
 	picked_up.emit(MILK.id)
 	worth_keeping.emit()
 
@@ -290,6 +355,7 @@ func _up_at_last() -> void:
 		_drawing[i] = 1.0
 		_streams[i].clear()
 	_milk.hide()
+	_show_udder(false)
 	_pail.rotation.x = 0.0
 	var body: CharacterModel = _player.get_node_or_null(^"Model/Character") as CharacterModel
 	if body != null:

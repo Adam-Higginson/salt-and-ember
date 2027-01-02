@@ -21,6 +21,7 @@ var _offended: float = 0.0
 var _has_looked: bool = false
 var _visitor: Hen = null
 var _sitter: Player3D = null
+var _shadows: Array[Decal] = []
 
 @onready var lantern: LeanedLantern = $Lantern
 @onready var seat: Sit = $Chair
@@ -42,6 +43,8 @@ func take_in(those: Array[Hen], player: Player3D) -> void:
 	_sitter = player
 	hens = those
 	hens[-1].leans = true
+	for i: int in hens.size():
+		_shadows.append(_soft_shadow(i))
 
 
 func roost(i: int) -> Transform3D:
@@ -56,9 +59,27 @@ func below(i: int) -> Vector3:
 	return spot
 
 
+# The fire is behind them and throws no shadow forward, so without this they float on the stone.
+func _soft_shadow(i: int) -> Decal:
+	var picture: Image = Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	for y: int in 64:
+		for x: int in 64:
+			var out: float = (Vector2(x, y) - Vector2(31.5, 31.5)).length() / 31.5
+			picture.set_pixel(x, y, Color(0.10, 0.04, 0.05, 1.0 - smoothstep(0.35, 1.0, out)))
+	var shadow: Decal = Decal.new()
+	shadow.texture_albedo = ImageTexture.create_from_image(picture)
+	shadow.size = Vector3(0.44, 0.10, 0.44)
+	shadow.normal_fade = 0.6
+	add_child(shadow)
+	shadow.global_position = roost(i).origin
+	return shadow
+
+
 func _physics_process(delta: float) -> void:
 	if hens.is_empty():
 		return
+	for i: int in hens.size():
+		_shadows[i].visible = hens[i].global_position.distance_to(roost(i).origin) < 0.2
 	var leaner: Hen = hens[-1]
 	if leaner.is_asleep() and not lantern.leaned_on and absf(lantern.tipped()) < 0.5:
 		lantern.leaned_on = true
@@ -109,3 +130,6 @@ func _wake_the_leaner() -> void:
 	leaner.glare()
 	await get_tree().create_timer(Hen.SHOVES, false, true).timeout
 	lantern.shove()
+	var knock: OptionalSound3D = $Lantern/Knock
+	if knock.stream != null:
+		knock.play()

@@ -77,7 +77,8 @@ func _physics_process(_delta: float) -> void:
 		if _nearby != null:
 			_greet(_nearby)
 	var distance: float = here.distance_to(_green.global_position)
-	if distance < 6.0 and not _by_hive and _comb.visible and _green.is_visible_in_tree():
+	if distance < 6.0 and not _by_hive and _comb.visible and _green.is_visible_in_tree() \
+			and not _notes.is_telling():
 		_by_hive = true
 		_green.send_off()
 		_notes.tell("The green hive’s bees are flying over the brow.")

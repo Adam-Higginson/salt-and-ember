@@ -34,6 +34,17 @@ func test_a_frightened_hen_keeps_her_place_by_the_fire() -> void:
 	assert_int(hen.mood).is_equal(Hen.Mood.ROOSTING)
 
 
+func test_a_frightened_hen_in_front_still_knows_where_she_was_going() -> void:
+	var hen: Hen = _animal("hen") as Hen
+	hen.be_led()
+	var set_off: Array[int] = [0]
+	hen.leads = func() -> void: set_off[0] += 1
+	hen.startle(hen.global_position + Vector3.RIGHT)
+	assert_int(set_off[0]).is_zero()
+	_live(hen, 8.0, Vector3(50, 0, 0))
+	assert_int(set_off[0]).is_equal(1)
+
+
 func _animal(which: String) -> WildAnimal:
 	var animal: WildAnimal = (load("res://scenes/wildlife/%s.tscn" % which) as PackedScene) \
 			.instantiate() as WildAnimal

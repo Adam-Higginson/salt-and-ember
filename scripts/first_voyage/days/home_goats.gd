@@ -20,6 +20,9 @@ var nanny: Goat
 var kid: GoatKid
 ## Whether something in the story is sending the player to the hives. Then she isn't in the way.
 var is_wanted_there: Callable = func() -> bool: return false
+## Kale has been put down for her and she is on her way to it. What is kept says she has had it,
+## so nobody who stops here loses it.
+var is_promised: bool = false
 
 ## The milking, and the kale it takes.
 var milking: Milking
@@ -46,6 +49,7 @@ func setup(world: Node, village: VillageDay) -> void:
 	patch = home.get_node(^"SeaKale") as MorningFind
 	nanny.fed.connect(_on_fed)
 	nanny.rising.connect(_on_rising)
+	nanny.longs_for = patch
 	village.settled.connect(place)
 	place()
 
@@ -56,7 +60,12 @@ func today() -> int:
 
 
 func is_fed() -> bool:
-	return Game.dialogue.value(FED) == today()
+	return Game.dialogue.value(FED) == today() and not is_promised
+
+
+func promise_her_supper() -> void:
+	is_promised = true
+	Game.dialogue.set_flag(FED, today())
 
 
 func is_milked() -> bool:
@@ -70,6 +79,7 @@ func let_her_go() -> void:
 
 ## Puts them where the clock says at once.
 func place() -> void:
+	is_promised = false
 	_are_down = _is_night()
 	nanny.is_obliging = is_fed() or is_milked()
 	for i: int in herd.size():
@@ -125,6 +135,7 @@ func _ground(mark: Node3D) -> Transform3D:
 
 
 func _on_fed() -> void:
+	is_promised = false
 	Game.dialogue.set_flag(FED, today())
 
 

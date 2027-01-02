@@ -985,7 +985,9 @@ func _wake() -> void:
 
 
 func _earned(item: StringName) -> void:
-	if _ready_to_play and morning:
+	# Most of what there is to pick up is only worth a line, which showing it off would wipe.
+	if _ready_to_play and morning \
+			and DialogueLibrary.find(&"supper_garden").has_section(item):
 		_prizes.append(item)
 
 

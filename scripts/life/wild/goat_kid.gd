@@ -7,6 +7,8 @@ extends Goat
 const STRAYS: float = 2.6
 ## How high her back is when she's down, and how far along it stands, in metres.
 const ON_TOP: Vector3 = Vector3(0.0, 0.62, -0.12)
+## How far into its look in the pail it knocks it, from 0 to 1.
+const PEEKS: float = 0.34
 const KING: Vector2 = Vector2(7.0, 16.0)
 
 @export var mother: Goat = null
@@ -20,12 +22,13 @@ func _ready() -> void:
 		mother.rising.connect(_hop_down)
 
 
-## Goes to [param place], looks at [param what] and butts it, doing [param then] as it hits.
-func visit(place: Vector3, what: Vector3, then: Callable) -> void:
+## Goes along [param way], puts its head in [param what] and knocks it, doing [param then] as it
+## does.
+func visit(way: PackedVector3Array, what: Vector3, then: Callable) -> void:
 	mood = Mood.HELD
-	walk_via(PackedVector3Array([place]), what - place, hurry_pace, func() -> void:
-		get_tree().create_timer(long(&"butt") * 0.47, false).timeout.connect(then)
-		act(&"butt", 0.0, func() -> void:
+	walk_via(way, what - way[-1], hurry_pace, func() -> void:
+		get_tree().create_timer(long(&"peek") * PEEKS, false).timeout.connect(then)
+		act(&"peek", 0.0, func() -> void:
 			mood = Mood.GRAZING
 			_bleat.call_out()
 			_next_thing()))

@@ -164,7 +164,7 @@ def graze(t):
     return stood({**o, **blink(t, .25, .66, .82)}, apart(k))
 def munch(t):
     # This is different. This is kale.
-    o = reach_down(.96); pull = max(0, wave(t, 4)) ** 2; o["Head"].update({"y": 10 * wave(t, 2) * pull, "p": 15 + 10 * pull, "r": 7 * wave(t, 2)}); o["Body"]["z"] = breath(t, 2)
+    o = reach_down(.96); o["Neck"]["p"] += 7; o["Neck"]["m"] = (.085, 0, -.04); pull = max(0, wave(t, 4)) ** 2; o["Head"].update({"y": 10 * wave(t, 2) * pull, "p": 15 + 10 * pull, "r": 7 * wave(t, 2)}); o["Body"]["z"] = breath(t, 2)
     o.update(ears(-10, 4 + 10 * wave(t, 4))); o.update(chew(t, 8, 1.35)); o["Tail"] = {"y": 26 * wave(t, 8), "p": 26}
     return stood({**o, **lids(.55)}, apart(.96))
 
@@ -215,6 +215,10 @@ def refuse(t):
     k = hold(t, .0, .14, .80, .98); say = hold(t, .30, .38, .58, .70); sh = math.sin(TAU * 16 * t) * say
     o = {"Body": {"m": (0, .020 * k, DOWN - .006 * k), "r": 5 * k, "z": (1.02, 1.05 + .03 * k, 1)}, **nose(6 * k + 7 * say, 56 * hold(t, .10, .24, .76, .94), 9 * k + sh), "Jaw": {"p": -23 * say - 2 * sh}, "Beard": {"p": 12 * say}, **ears(26 * k, 12 * k), **lids(.5 * k), "Tail": {"y": 16 * wave(t, 5) * k}}
     return lain(t, 1, o)
+def rock(t):
+    """Pushed again. She goes over a little, and comes back to where she was."""
+    k = bump(t, .0, .9); late = bump(t, .12, 1)
+    return lain(t, 1, {"Body": {"m": (0, -.055 * k, DOWN), "r": -9 * k, "z": (1.02, 1.05, 1)}, **nose(2 * late, 30 * late, 11 * late), **ears(20 * k, 6 + 10 * late), **lids(.5 * k), **chew(t, 1, .6), "Tail": {"y": 12 * wave(t, 2) * k}})
 def other_way(fn):
     """The same thing, done to her right."""
     def turned(t):
@@ -239,16 +243,22 @@ def hop(t):
 def skip(t):
     # Straight up off all four feet, a twist at the top, for no reason at all.
     d = hold(t, .0, .16, .20, .28); a_ = math.sin(math.pi * min(1, max(0, (t - .22) / .50))); a_ = max(0, a_); land = bump(t, .70, .94); twist = bump(t, .28, .68)
-    o = {"Body": {"m": (0, 0, -.06 * d + .30 * a_ - .055 * land), "y": 15 * twist, "r": 7 * twist}, "Hips": {"p": -9 * twist, "y": 16 * twist}, "Chest": {"p": 4 * twist, "y": -8 * twist}, **nose(-10 * twist + 7 * d, -24 * twist, -14 * twist), **ears(-4, 26 * a_ - 24 * land), "Tail": {"p": 44 * a_, "y": 26 * wave(t, 6)}, **lids(0)}
+    o = {"Body": {"m": (0, 0, -.06 * d + .30 * a_ - .055 * land), "y": 15 * twist, "r": 7 * twist}, "Hips": {"p": -9 * twist, "y": 16 * twist}, "Chest": {"p": 4 * twist, "y": -8 * twist}, **nose(-10 * twist + 7 * d, -24 * twist, -14 * twist), **ears(-4, 10 * a_ - 12 * land), "Tail": {"p": 44 * a_, "y": 26 * wave(t, 6)}, **lids(0)}
     z = .30 * a_; kick = bump(t, .34, .66)
-    return stood(o, {"Fore.L": (.04 * kick, .02 * kick, z, -34 * a_), "Fore.R": (.02 * kick, -.02 * kick, z, -40 * a_), "Hind.L": (-.10 * kick, .03 * kick, z + .05 * kick, -58 * a_), "Hind.R": (-.13 * kick, .02 * kick, z + .03 * kick, -50 * a_)})
+    return stood(o, {"Fore.L": (.05 * kick, .02 * kick, z + .05 * kick, -44 * a_), "Fore.R": (.02 * kick, -.02 * kick, z + .06 * kick, -52 * a_), "Hind.L": (-.16 * kick, .03 * kick, z + .06 * kick, -62 * a_), "Hind.R": (-.19 * kick, .02 * kick, z + .04 * kick, -54 * a_)})
+def peek(t):
+    # Right in, up to the ears. It rings. Up again with a dripping chin, to ask who did that.
+    k = hold(t, .0, .20, .52, .66); knock = bump(t, .28, .42); up = hold(t, .64, .72, .92, 1)
+    o = {"Body": {"m": (.03 * k + .03 * knock, 0, -.02 * k), "p": -6 * k}, "Chest": {"p": -10 * k}, "Neck": {"p": -30 * k - 8 * knock, "y": 12 * up}, "Head": {"p": -24 * k - 8 * knock + 8 * up, "r": 15 * up}, **ears(12 * knock - 8 * up, 8), "Tail": {"y": 30 * wave(t, 8), "p": 26}, **lids(.9 * bump(t, .28, .44))}
+    o["Jaw"] = {"p": -7 * bump(t, .68, .76) - 7 * bump(t, .78, .86)}
+    return stood(o, apart(.6 * k))
 def butt(t):
     # Head down, three steps' worth of meaning it, and a look at what happened.
-    back = hold(t, .0, .24, .32, .44); go = bump(t, .36, .58); look = hold(t, .66, .74, .90, 1)
-    o = {"Body": {"m": (-.06 * back + .10 * go, 0, -.02 * back), "p": 3 * back - 5 * go}, "Neck": {"p": -26 * back - 34 * go + 4 * look, "y": 10 * look}, "Head": {"p": -18 * back - 16 * go, "r": 16 * look}, **ears(26 * go - 10 * look, 8), "Tail": {"y": 30 * wave(t, 7) * (1 - go), "p": 26}, **lids(.9 * bump(t, .42, .52))}
+    back = hold(t, .0, .20, .36, .46); go = bump(t, .36, .58); look = hold(t, .66, .74, .90, 1)
+    o = {"Body": {"m": (-.06 * back + .10 * go, 0, -.02 * back), "p": 3 * back - 5 * go}, "Neck": {"p": -34 * back - 42 * go + 4 * look, "y": 10 * look}, "Head": {"p": -30 * back - 28 * go, "r": 16 * look}, **ears(26 * go - 10 * look, 8), "Tail": {"y": 30 * wave(t, 7) * (1 - go), "p": 26}, **lids(.9 * bump(t, .42, .52))}
     return stood(o, {"Fore.L": (.05 * go, 0, .04 * bump(t, .36, .48), 0), "Fore.R": (.03 * go, 0, 0, 0)})
-MOVES = (("stand", 6, stand), ("walk", .9333, walk), ("hurry", .5333, hurry), ("scatter", .4333, scatter), ("graze", 7, graze), ("munch", 2.4, munch), ("settle", 3, settle), ("lie", 7, lie), ("rise", 2.6, rise), ("bleat", 1.6, bleat), ("lean", 3, lean), ("lean_right", 3, other_way(lean)), ("refuse", 2.8, refuse), ("refuse_right", 2.8, other_way(refuse)), ("hop", .9, hop))
-MOVES += (("skip", .9, skip), ("butt", 1.5, butt)) if KID else (("milked", 4, milked), ("warn", 1.4, warn))
+MOVES = (("stand", 6, stand), ("walk", .9333, walk), ("hurry", .5333, hurry), ("scatter", .4333, scatter), ("graze", 7, graze), ("munch", 2.4, munch), ("settle", 3, settle), ("lie", 7, lie), ("rise", 2.6, rise), ("bleat", 1.6, bleat), ("lean", 3, lean), ("lean_right", 3, other_way(lean)), ("refuse", 2.8, refuse), ("refuse_right", 2.8, other_way(refuse)), ("hop", .9, hop), ("rock", .8, rock), ("rock_right", .8, other_way(rock)))
+MOVES += (("skip", .9, skip), ("butt", 1.5, butt), ("peek", 2.2, peek)) if KID else (("milked", 4, milked), ("warn", 1.4, warn))
 only = os.environ.get("ONLY")
 for n, sec, fn in MOVES:
     if not only or n in only.split(","): c.clip(n, sec, fn)

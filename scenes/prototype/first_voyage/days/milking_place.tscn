@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/first_voyage/days/goat_milking.gd" id="1_milking"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="2_model"]
 [ext_resource type="Script" path="res://scripts/audio/optional_sound_3d.gd" id="3_sound"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/udder.glb" id="4_udder"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/teat.glb" id="5_teat"]
 
 [sub_resource type="CylinderMesh" id="Milk"]
 top_radius = 0.08
@@ -28,14 +30,22 @@ gizmo_extents = 0.2
 [node name="Teats" type="Node3D" parent="."]
 
 [node name="Left" type="Marker3D" parent="Teats"]
-position = Vector3(0.27, 0.36, -0.14)
-rotation = Vector3(0, 2.75, 0)
+transform = Transform3D(-0.83076, -0.43837, 0.34303, -0.40519, 0.89879, 0.16731, -0.38166, 0.00000, -0.92430, 0.265, 0.395, -0.14)
 gizmo_extents = 0.05
 
+[node name="Teat" parent="Teats/Left" instance=ExtResource("5_teat")]
+position = Vector3(0, 0.034, 0)
+
 [node name="Right" type="Marker3D" parent="Teats"]
-position = Vector3(0.27, 0.36, -0.26)
-rotation = Vector3(0, 0.39, 0)
+transform = Transform3D(0.83130, -0.43837, 0.34171, 0.40545, 0.89879, 0.16666, -0.38019, 0.00000, 0.92491, 0.265, 0.395, -0.26)
 gizmo_extents = 0.05
+
+[node name="Teat" parent="Teats/Right" instance=ExtResource("5_teat")]
+position = Vector3(0, 0.034, 0)
+
+[node name="Udder" parent="." instance=ExtResource("4_udder")]
+visible = false
+position = Vector3(0.2, 0.52, -0.2)
 
 [node name="Pail" type="Node3D" parent="."]
 position = Vector3(0.28, 0, -0.2)
@@ -63,7 +73,51 @@ max_distance = 16.0
 script = ExtResource("3_sound")
 recording = "res://assets/third_party/elevenlabs/island_life/milk_froth.ogg"
 
+[node name="RingAgain" type="AudioStreamPlayer3D" parent="Pail"]
+volume_db = -8.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("3_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/milk_ring_again.ogg"
+
+[node name="FrothAgain" type="AudioStreamPlayer3D" parent="Pail"]
+volume_db = -8.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("3_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/milk_froth_again.ogg"
+
+[node name="Knock" type="AudioStreamPlayer3D" parent="Pail"]
+volume_db = -10.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("3_sound")
+recording = "res://assets/audio/combat/impactTin_medium_001.ogg"
+
+[node name="Slosh" type="AudioStreamPlayer3D" parent="Pail"]
+volume_db = 0.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("3_sound")
+recording = "res://assets/third_party/elevenlabs/flask/slosh_1.wav"
+
+[node name="Cork" type="AudioStreamPlayer3D" parent="Pail"]
+volume_db = 0.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("3_sound")
+recording = "res://assets/third_party/elevenlabs/flask/cork_home_1.wav"
+
+[node name="KidPath" type="Node3D" parent="."]
+editor_description = "The way the kid comes to see what is in the pail. The last is where it stands."
+
+[node name="Round" type="Marker3D" parent="KidPath"]
+position = Vector3(1.0, 0, 1.0)
+
+[node name="AtThePail" type="Marker3D" parent="KidPath"]
+position = Vector3(0.5, 0, 0.3)
+
 [node name="View" type="Camera3D" parent="."]
-position = Vector3(1.12, 1.2, 1.02)
-rotation = Vector3(-0.4449, 0.6598, 0)
-fov = 46.0
+position = Vector3(0.85, 1.0, 1.1)
+rotation = Vector3(-0.4733, 0.409, 0)
+fov = 43.0

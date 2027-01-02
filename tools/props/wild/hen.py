@@ -136,9 +136,9 @@ def scratch(t):
     def rake(a, b):
         k = (t - a) / (b - a)
         if not 0 <= k <= 1: return 0., 0., 0.
-        if k < .30: q = ease(k, 0, .30); return .11 * q, .050 * math.sin(math.pi * q * .5), 12 * q
-        if k < .58: q = ease(k, .30, .58); return .11 - .25 * q, .050 * (1 - ease(k, .30, .38)) + .012 * q, 12 - 34 * q
-        q = ease(k, .58, 1); return -.14 * (1 - q), .012 * (1 - q) + .05 * math.sin(math.pi * q), -22 * (1 - q)
+        if k < .30: q = ease(k, 0, .30); return .15 * q, .080 * math.sin(math.pi * q * .5), 12 * q
+        if k < .58: q = ease(k, .30, .58); return .15 - .30 * q, .080 * (1 - ease(k, .30, .38)) + .012 * q, 12 - 34 * q
+        q = ease(k, .58, 1); return -.15 * (1 - q), .012 * (1 - q) + .05 * math.sin(math.pi * q), -22 * (1 - q)
     l = [sum(v) for v in zip(rake(.10, .25), rake(.25, .40))]; r = rake(.44, .59); look = hold(t, .60, .72, .90, 1.0); busy = hold(t, .0, .10, .58, .66)
     lean = hold(t, .03, .10, .38, .42) - hold(t, .40, .45, .57, .62)
     o = dip(.16 * busy + .78 * look, 0, -.045 * lean); o["Body"]["r"] = 7 * lean; o["Body"]["z"] = breath(t, 2)

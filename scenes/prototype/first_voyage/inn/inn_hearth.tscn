@@ -108,11 +108,19 @@ script = ExtResource("6_sound")
 recording = "res://assets/third_party/elevenlabs/island_life/milk_pour.ogg"
 
 [node name="Sizzle" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
-volume_db = -10.0
+volume_db = 0.0
 unit_size = 2.0
 max_distance = 16.0
 script = ExtResource("6_sound")
 recording = "res://assets/third_party/elevenlabs/island_life/egg_sizzle.ogg"
+loop = true
+
+[node name="Simmer" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
+volume_db = -6.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/kitchen/simmer.ogg"
 loop = true
 
 [node name="Crack" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
@@ -147,3 +155,31 @@ fov = 40.0
 near = 0.02
 
 [editable path="Chair"]
+
+[node name="Bite" type="AudioStreamPlayer3D" parent="Cooking/Back"]
+volume_db = -4.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/egg_bite.ogg"
+
+[node name="Swallow" type="AudioStreamPlayer3D" parent="Cooking/Back"]
+volume_db = -2.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/flask/swallow_1.wav"
+
+[node name="Sigh" type="AudioStreamPlayer3D" parent="Cooking/Back"]
+volume_db = 0.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/flask/sigh_1.wav"
+
+[node name="Knock" type="AudioStreamPlayer3D" parent="Lantern"]
+volume_db = -10.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/audio/ui/brass.wav"

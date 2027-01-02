@@ -144,12 +144,18 @@ func _go_home() -> void:
 	for i: int in hens.size():
 		if hens[i] != first:
 			hens[i].be_led(_hearth.below(i))
-	first.be_led(_hearth.below(0), func() -> void:
-		var way: PackedVector3Array = _village.paths.route_in_world(
-				first.global_position, _home_gate())
-		way.append(_home_gate())
-		first.walk_via(way, Vector3.ZERO, first.hurry_pace * 0.75)
-		_flock.follow(first))
+	first.be_led(_hearth.below(0), _lead_home)
+	first.leads = _lead_home
+
+
+func _lead_home() -> void:
+	var first: Hen = hens[0]
+	var way: PackedVector3Array = _village.paths.route_in_world(
+			first.global_position, _home_gate())
+	way.append(_home_gate())
+	first.walk_via(way, Vector3.ZERO, first.hurry_pace * 0.75)
+	if not _flock.is_following():
+		_flock.follow(first)
 
 
 func _home_gate() -> Vector3:

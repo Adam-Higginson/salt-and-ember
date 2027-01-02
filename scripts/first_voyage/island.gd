@@ -383,6 +383,7 @@ func _process(delta: float) -> void:
 		return
 	home.show_carried()
 	notes.talking = inn_talk.is_talking()
+	notes.hands_full = _busy_with() != null
 	if home.jo.is_open():
 		notes.prompt.text = ""
 		notes.objective.text = ""
@@ -482,7 +483,7 @@ func _words_in_passing() -> void:
 	var word: PassingWord = PassingWord.new()
 	days.add_child(word)
 	word.setup(days.village, player)
-	word.add(&"Mara", ["The big one won’t be milked for nothing.", "Sea kale, by the hives. She’s soft on it."],
+	word.add(&"Mara", ["That big goat won’t be milked for nothing.", "Sea kale, by the hives. She’s soft on it."],
 			Vector2(7 * 60 + 45, 18 * 60),
 			func() -> bool: return _ready_to_play and not goats.is_fed() and not goats.is_milked())
 	word.add(&"Bea", ["If there’s an egg in my basket, have it.", "There’s a pan on the fire. Cook it low."],

@@ -22,7 +22,7 @@ const SITS: Vector2 = Vector2(3.0, 11.0)
 const GRUMBLES: float = 2.5
 ## Her breast and tail glow as she sleeps, brightest as she breathes out. How much, and how fast
 ## it comes up, a second.
-const GLOW: Vector2 = Vector2(0.55, 1.25)
+const GLOW: Vector2 = Vector2(0.10, 0.40)
 const KINDLES: float = 0.35
 const BREATHS: float = 2.5
 ## How far into [method glare] she shoves, in seconds.
@@ -40,6 +40,9 @@ var mood: Mood = Mood.POTTERING
 var wakeful: float = 0.0
 ## She sleeps with her cheek on whatever is to her left, and doesn't stir until it moves.
 var leans: bool = false
+
+## Where she is going, if she is the one in front: done again after a fright.
+var leads: Callable = Callable()
 
 var _home: Transform3D
 var _cross: float = 0.0
@@ -83,6 +86,7 @@ func potter_at_once() -> void:
 ## [param down], and then does [param then].
 func be_led(down: Vector3 = Vector3.INF, then: Callable = Callable()) -> void:
 	var was: Mood = mood
+	leads = Callable()
 	mood = Mood.LED
 	_sleeping = false
 	if was != Mood.ROOSTING or not down.is_finite():
@@ -163,9 +167,9 @@ func startle(from: Vector3) -> void:
 		woken.emit()
 		return
 	_cross = GRUMBLES
-	if not bolt(from, _random.randf_range(2.0, 3.4), _next_thing if mood == Mood.POTTERING \
-			else Callable()):
-		act(&"stand", 1.0, _next_thing if mood == Mood.POTTERING else Callable())
+	var after: Callable = _next_thing if mood == Mood.POTTERING else _lead_on
+	if not bolt(from, _random.randf_range(2.0, 3.4), after):
+		act(&"stand", 1.0, after)
 
 
 func _think(delta: float, at: Vector3, speed: float) -> void:
@@ -193,6 +197,13 @@ func _live(delta: float, at: Vector3, speed: float) -> void:
 		if not bolt(at, 0.9, _next_thing):
 			return
 		going = hurry_pace * 0.7
+
+
+# Over her fright. The others wait for whoever is in front, so she has to remember the way.
+func _lead_on() -> void:
+	act(&"stand", 1.0, func() -> void:
+		if mood == Mood.LED and leads.is_valid():
+			leads.call())
 
 
 # One thing after another, and mostly it's the ground that interests her.
