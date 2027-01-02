@@ -37,7 +37,7 @@ const GIVES_YOU: float = 14.0
 ## Nearer than this it goes its fastest, which is how many times the pace its run is drawn at: a
 ## little more than you can jog.
 const CLOSE: float = 2.8
-const FLAT_OUT: float = 1.45
+const FLAT_OUT: float = 1.6
 ## How fast it picks up or eases off, in metres a second each second, and slower than this you
 ## aren't coming yet, in metres a second.
 const PICKS_UP: float = 2.5
@@ -55,7 +55,10 @@ const CHATS: float = 8.0
 const KNOWS_YOU: float = 12.0
 const FORGETS: float = 16.0
 const CALLS_TO: float = 20.0
-const WAITING_CALLS: float = 9.0
+## Begging, how long it is before it asks again, in seconds.
+const ASKS: float = 20.0
+## A purr that is over dies away in this long, in seconds.
+const PURRS_OUT: float = 0.5
 ## How wide it goes round your legs, how far of the whole way round, and how high a fish lies.
 ## It gives it up when you have gone this far, in metres.
 const ROUND: float = 0.34
@@ -71,6 +74,7 @@ const TAIL_UP: Dictionary[StringName, StringName] = {&"walk": &"walk_proud", &"t
 ## Clear ground it wants in front of it when it goes off to eat, in metres.
 const ELBOW_ROOM: float = 0.8
 ## Something long, held crosswise.
+const ON_ITS_SIDE: Basis = Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1))
 const ACROSS: Basis = Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 
 ## How near you can come before it moves off, in metres. 0 is as near as you like.
@@ -78,7 +82,7 @@ const ACROSS: Basis = Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0
 ## What it eats.
 @export var appetite: Appetite = null
 ## How far in front of its feet its mouth comes down, in metres.
-@export var reach: float = 0.26
+@export var reach: float = 0.31
 ## Where its mouth is as it stands, from its feet, in metres.
 @export var mouth: Vector3 = Vector3(0.0, 0.235, 0.27)
 ## Where the top of its head is as it stands, between its ears.
@@ -102,7 +106,8 @@ var _waited: float = 0.0
 var _led_for: float = 0.0
 var _is_waiting_up: bool = false
 var _knows_you: bool = false
-var _till_call: float = 0.0
+var _asked: float = ASKS
+var _is_purring: bool = false
 # It is on its way to somebody who has asked, and hasn't sat down yet.
 var _is_called: bool = false
 # Whose legs it is going round, where they stood, and what it does after.
@@ -117,10 +122,12 @@ var _was_about: Mood = Mood.SETTLED
 var _fled_from: Vector3 = Vector3.ZERO
 
 @onready var _meow: WildVoice = $Meow
+@onready var _hail: WildVoice = $Hail
 @onready var _trill: WildVoice = $Trill
 @onready var _purr: WildVoice = $Purr
 @onready var _munch: WildVoice = $Munch
 @onready var _sleepy: WildVoice = $Sleepy
+@onready var _scrabble: WildVoice = $Scrabble
 
 
 func _ready() -> void:
@@ -161,7 +168,7 @@ func wait_for() -> void:
 	_leave()
 	mood = Mood.WAITING
 	_knows_you = false
-	_till_call = WAITING_CALLS
+	_hail.hold_for(_hail.gaps.y)
 	if _is_seated():
 		act(&"sit", INF)
 	else:
@@ -260,7 +267,7 @@ func eat_up(then: Callable) -> void:
 		_carried.reparent(get_parent(), false)
 		var spot: Vector3 = global_position + basis.z.slide(Vector3.UP).normalized() * reach
 		spot.y = Footing.under(self, spot) + LIES
-		_carried.global_transform = Transform3D(global_basis * ACROSS, spot)
+		_carried.global_transform = Transform3D(global_basis * ACROSS * ON_ITS_SIDE, spot)
 	_let_go_of_jaw()
 	_munch.call_out()
 	show_held(&"eat", func() -> void:
@@ -283,6 +290,7 @@ func go_round(you: Vector3, then: Callable) -> void:
 		return
 	way.insert(0, you + from)
 	_trill.call_out()
+	purr()
 	_legs = you
 	_after_legs = then
 	_is_rubbing = true
@@ -298,7 +306,7 @@ func trill() -> void:
 
 
 func purr() -> void:
-	_purr.call_out()
+	_is_purring = true
 
 
 func is_down() -> bool:
@@ -329,6 +337,7 @@ func startle(from: Vector3) -> void:
 	_leave()
 	_is_frightened = true
 	mood = Mood.MOVING_OFF
+	_scrabble.call_out(0.1)
 	act(&"startle", 0.0, func() -> void:
 		if not bolt(from, OFF * 1.6, _after_fright):
 			_after_fright())
@@ -352,6 +361,11 @@ func _think(delta: float, at: Vector3, speed: float) -> void:
 	_moved = maxf(_moved - delta, 0.0)
 	if _is_rubbing and at.distance_to(_legs) > LEFT_IT:
 		_leave_their_legs()
+	_asked += delta
+	if _is_purring and not _purr.playing:
+		_purr.call_out()
+	if mood == Mood.SETTLED and doing == SLEEPS and _sleepy.is_due(delta):
+		_sleepy.call_out()
 	_sniffed -= delta
 	if _sniffed <= 0.0:
 		_sniffed = SNIFFS
@@ -400,6 +414,7 @@ func _up_and(then: Callable) -> void:
 
 func _settle() -> void:
 	mood = Mood.SETTLED
+	_stop_purring()
 	_moved = MOVES_AGAIN
 	if doing == SLEEPS:
 		look_at_this(Vector3.ZERO, false)
@@ -418,9 +433,16 @@ func _next_thing() -> void:
 	var clip: StringName = doing
 	if _random.randf() < 0.35:
 		clip = SITS if doing != SITS else WASHES
-	if clip == BEGS:
+	if clip == BEGS and _asked > ASKS:
+		_asked = 0.0
 		_meow.call_out(0.3)
 	act(clip, long(clip, 4.0) * _random.randi_range(1, 2), _next_thing)
+
+
+func _stop_purring() -> void:
+	if _is_purring:
+		_is_purring = false
+		_purr.die_away(PURRS_OUT)
 
 
 func _leave() -> void:
@@ -434,6 +456,7 @@ func _leave() -> void:
 	_is_frightened = false
 	_is_called = false
 	_is_rubbing = false
+	_stop_purring()
 
 
 func _is_seated() -> bool:
@@ -502,16 +525,14 @@ func _turn_to(what: Vector3, then: Callable) -> void:
 # It greets you each time you come, and calls while you are anywhere about.
 func _watch_for(delta: float, at: Vector3) -> void:
 	var away: float = at.distance_to(global_position)
-	_till_call -= delta
-	if _till_call <= 0.0 and away < CALLS_TO:
-		_till_call = WAITING_CALLS
-		_meow.call_out()
+	if _hail.is_due(delta) and away < CALLS_TO:
+		_hail.call_out()
 	if away > FORGETS:
 		_knows_you = false
 	if _knows_you or away > KNOWS_YOU or is_resting():
 		return
 	_knows_you = true
-	_till_call = WAITING_CALLS
+	_hail.call_out()
 	_turn_to(at, func() -> void:
 		_trill.call_out()
 		act(&"greet", long(&"greet", 2.4) * 2.0, func() -> void: act(&"sit_down", 0.0,

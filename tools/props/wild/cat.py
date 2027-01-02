@@ -70,7 +70,7 @@ def stood(o, moves=None, fold=None):
     for n in LEGS:
         x, y, z, p = (moves or {}).get(n, (0, 0, 0, 0)); part_, k = n.split("."); a_ = math.radians(abs(p))
         if not fold: z = max(z, .045 * math.cos(a_) + (.085 if p < 0 else .04) * math.sin(a_) - .045)
-        feet.jointed(o, n, f"{part_}Low.{k}", f"{part_}Paw.{k}", (x, y, z), p, 0., 1 if part_ == "Fore" else -1)
+        feet.jointed(o, n, f"{part_}Low.{k}", f"{part_}Paw.{k}", (x, y, z), p, 0., 1 if part_ == "Fore" else -1, soft=.24)
     return o
 def lids(k): return {"Lid." + q: {"z": (1, max(.02, k), 1) if k > .03 else .01} for q in "LR"}
 def blink(t, *when): return lids(max(bump(t, v, v + .035) for v in when))
@@ -85,12 +85,13 @@ def stand(t):
     look = hold(t, .22, .28, .55, .64)
     return stood({"Body": {"m": (0, .004 * wave(t, 1), -.003), "z": breath(t, 3)}, **nose(2 * look, 26 * look - 12 * hold(t, .72, .78, .9, .98)), **ears(0, 0, 0, 22 * bump(t, .16, .20)), **tail((0, 0, 0, 6, 10), 9, t, 1), **blink(t, .12, .66)})
 def gait(t, when, duty, reach, lift):
+    """Its paws come up softly and go down softly, or a leg that was nearly straight would snap."""
     out = {}
     for n, at in zip(LEGS, when):
         k = (t - at) % 1
-        if k < duty: q = k / duty; out[n] = (reach * (1 - 2 * q), -.016 if n[-1] == "L" else .016, 0, -30 * ease(q, .76, 1)); continue
+        if k < duty: q = k / duty; out[n] = (reach * (1 - 2 * q), -.016 if n[-1] == "L" else .016, 0, -30 * ease(q, .60, 1)); continue
         q = (k - duty) / (1 - duty); e = q * q * (3 - 2 * q)
-        out[n] = (reach * (2 * e - 1), -.016 if n[-1] == "L" else .016, lift * math.sin(math.pi * q), -30 * (1 - ease(q, 0, .3)) - 16 * bump(q, .05, .7) + 10 * bump(q, .6, 1))
+        out[n] = (reach * (2 * e - 1), -.016 if n[-1] == "L" else .016, lift * math.sin(math.pi * q) ** 1.6, -30 * (1 - ease(q, 0, .75)) - 12 * bump(q, .05, .8) + 10 * bump(q, .6, 1))
     return out
 def proudly(move):
     """The same, with its tail straight up and a hook in the end: this way."""
@@ -112,13 +113,13 @@ def sit(t):
     o["Tail4"]["y"] += 16 * bump(t, .50, .58) + 12 * bump(t, .62, .70)
     return stood({**o, **ears(0, 0, 20 * bump(t, .26, .30)), **blink(t, .14, .64, .86)}, m)
 def trot(t, flag=None):
-    m = gait(t, (0, .5, .5, 0), .44, .140, .055)
-    o = {"Body": {"m": (0, 0, -.004 - .012 * math.cos(TAU * 2 * (t - .2)))}, "Hips": {"y": 3 * wave(t, 1), "p": 2 * wave(t, 2)}, "Chest": {"y": -3 * wave(t, 1)}, **nose(2 * wave(t, 2, .3)), **ears(4), **(flag or tail((40, 14, 8, 2, -14), 6, t, 1)), **lids(0)}
+    m = gait(t, (0, .5, .5, 0), .44, .139, .046)
+    o = {"Body": {"m": (0, 0, -.030 - .010 * math.cos(TAU * 2 * (t - .2)))}, "Hips": {"y": 3 * wave(t, 1), "p": 2 * wave(t, 2)}, "Chest": {"y": -3 * wave(t, 1)}, **nose(2 * wave(t, 2, .3)), **ears(4), **(flag or tail((40, 14, 8, 2, -14), 6, t, 1)), **lids(0)}
     return stood(o, m)
 def run(t, flag=None):
     # Gathered, then long, the back doing half the work.
-    m = gait(t, (.52, .62, 0, .08), .30, .215, .080); flex = wave(t, 1, .10)
-    o = {"Body": {"m": (0, 0, .004 + .022 * wave(t, 1, -.2)), "p": 7 * wave(t, 1, -.02)}, "Hips": {"p": -14 * flex}, "Chest": {"p": 10 * flex}, **nose(-6 * wave(t, 1, -.02)), **ears(34, 8), **(flag or tail((26, 4, 4, 6, 8), 5, t, 1)), **lids(0)}
+    m = gait(t, (.52, .62, 0, .08), .27, .165, .055); flex = wave(t, 1, .10)
+    o = {"Body": {"m": (0, 0, -.030 + .018 * wave(t, 1, -.2)), "p": 7 * wave(t, 1, -.02)}, "Hips": {"p": -14 * flex}, "Chest": {"p": 10 * flex}, **nose(-6 * wave(t, 1, -.02)), **ears(34, 8), **(flag or tail((26, 4, 4, 6, 8), 5, t, 1)), **lids(0)}
     return stood(o, m)
 def blend(a_, b_, k):
     """Between two (pose, feet), the paws lifting as they go."""
@@ -185,7 +186,7 @@ def rub(t):
     return stood(o, gait(2 * t, (.25, .75, 0, .5), .62, .088, .034))
 def greet(t):
     # There you are. On its feet, tail straight up with a hook in the end, treading the ground.
-    k = ease(t, .0, .12); q = wave(t, 3)
+    k = 1; q = wave(t, 3)
     o = {"Body": {"m": (.004 * q, .006 * q, .004 * k), "p": 2 * k}, **nose(14 * k, 7 * q, 9 * q), **ears(-8 * k), **tail((72 * k, 14 * k, 5 * k, 0, -34 * k), 9, t, 3), **lids(.30 * bump(t, .3, .6))}
     return stood(o, {"Fore.L": (0, 0, .024 * max(0, q) * k, -14 * max(0, q)), "Fore.R": (0, 0, .024 * max(0, -q) * k, -14 * max(0, -q))})
 def stroked(t):
@@ -196,7 +197,7 @@ def curled():
     """A loaf going round into a ring, nose on its tail."""
     o = {"Body": {"m": (-.02, 0, -.203), "r": 12, "z": (1.06, 1.04, 1)}, "Chest": {"y": 30, "p": -4}, "Hips": {"y": -36}, "Neck": {"y": 36, "p": -30}, "Head": {"y": 26, "p": -2, "r": 8}}
     o.update(tail()); o["_tail"] = ((52, 88, 128, 168, 205), 1)
-    return o, {"Fore.L": (-.060, .010, 0, 0), "Fore.R": (-.075, .060, 0, 0), "Hind.L": (.115, -.020, 0, 0), "Hind.R": (.105, .045, 0, 0)}
+    return o, {"Fore.L": (-.030, .010, 0, 0), "Fore.R": (-.045, .060, 0, 0), "Hind.L": (.115, -.020, 0, 0), "Hind.R": (.105, .045, 0, 0)}
 def curl_up(t):
     o, m = step_to(t, up_(), curled(), (.22, .36, .30, .44)); o["_tail"] = (o["_tail"][0], ease(t, 0, .30)); return stood({**o, **ears(4 * t), **lids(ease(t, .7, 1))}, m)
 def sleep(t):

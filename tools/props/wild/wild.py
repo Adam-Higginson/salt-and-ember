@@ -255,13 +255,16 @@ class Stance:
         pose[foot] = {"m": tuple(move), "p": pitch, "y": yaw, "r": roll}
         return pose
 
-    def jointed(self, pose, upper, lower, foot, move=(0, 0, 0), pitch=0., yaw=0., fold=1):
+    def jointed(self, pose, upper, lower, foot, move=(0, 0, 0), pitch=0., yaw=0., fold=1, soft=0.):
         """A leg of two bones down to a foot that hangs from the root. fold: 1 if its joint
-        points forward, -1 if back."""
+        points forward, -1 if back. soft: the last share of its length it only eases into, for
+        a leg that locks straight snaps when it bends again."""
         hip, knee, up = self.at[upper]; ankle = self.at[foot][0]; goal = ankle + world(move)
         turned, place = self.frame(pose, up)
         a, b = knee - hip, ankle - knee; now = goal - place(hip)
-        far = min(now.length, (a.length + b.length) * .9995); way = now.normalized()
+        whole = (a.length + b.length) * .9995; ease_in = whole * soft; far = min(now.length, whole)
+        if soft and now.length > whole - ease_in: far = whole - ease_in * math.exp(-(now.length - whole + ease_in) / ease_in)
+        way = now.normalized()
         ahead = world((fold, 0, 0)); ahead = (ahead - way * ahead.dot(way)).normalized()
         k = max(-1, min(1, (a.length ** 2 + far ** 2 - b.length ** 2) / (2 * a.length * far)))
         bent = way * a.length * k + ahead * a.length * math.sqrt(1 - k * k)

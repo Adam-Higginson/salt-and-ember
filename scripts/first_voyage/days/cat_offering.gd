@@ -27,6 +27,16 @@ const ALONG: float = 0.1
 const STROKE: float = 1.6
 ## How fast the hand goes with the head under it.
 const FOLLOWS: float = 12.0
+## How far round to the side the view goes while you are down, in degrees, for your own back hides
+## the cat, and how much clear room it wants there, in metres.
+const ASIDE: float = 62.0
+const ROOM: float = 3.0
+## How long the view goes with the cat as it sets off to show you something, in seconds.
+const SEES_IT_OFF: float = 2.5
+## Following it you walk straight at it, and your own back would hide it. So the view is kept
+## this far round from it, in degrees, while you come along, and this near, in metres.
+const PAST_YOU: float = 24.0
+const FOLLOWING: float = 12.0
 ## How thick what is in the hand is, in metres: a fish by the tail, a cat's head.
 const TAIL: float = 0.008
 const HEAD: float = 0.05
@@ -43,6 +53,9 @@ var _controls: int = 0
 var _hold: HandClasp = null
 var _shown: Node3D = null
 var _offered: Item = null
+# Which way the view looks while you are down. Nowhere, once you have turned it yourself.
+var _view: Vector3 = Vector3.ZERO
+var _seen_off: float = 0.0
 var _is_stroking: bool = false
 var _was_waiting: bool = false
 var _gone: float = 0.0
@@ -102,9 +115,10 @@ func take(event: InputEvent) -> void:
 
 
 # It sees what is in the bag well before you can hold it out, and stays for it.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _home == null or is_busy:
 		return
+	_see_it_off(delta)
 	_home.cat.is_hopeful = is_open.call() and not _home.is_fed() and away() < NEAR + 2.0 \
 			and _in_the_bag() != null
 
@@ -113,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	_gone += delta
 	if _hold != null:
 		_hold.amount = smoothstep(0.0, DOWN, _gone)
+	_look_from_the_side(delta)
 	var push: float = Input.get_vector(&"move_left", &"move_right", &"move_up",
 			&"move_down").length()
 	_is_let_go = _is_let_go or push < DEAD_ZONE * 0.5
@@ -160,6 +175,7 @@ func _get_down(to_stroke: bool) -> void:
 	_player.face_towards(cat.global_position)
 	var way: Vector3 = (cat.global_position - _player.global_position).slide(Vector3.UP)
 	global_transform = Transform3D(Basis.looking_at(way.normalized()), _player.global_position)
+	_view = _clear_side(way.normalized())
 	var body: CharacterModel = _body()
 	if body != null:
 		body.direct(CROUCH, &"loop", 0.0, DOWN)
@@ -244,6 +260,56 @@ func _get_up(lets_go: bool = true) -> void:
 	elif lets_go:
 		_home.sit_up_again(_was_waiting)
 	worth_keeping.emit()
+
+
+# It can set off any way, and the view may have been left looking another.
+func _see_it_off(delta: float) -> void:
+	var rig: CameraRig = _player.camera_rig
+	if _home.cat.mood != Cat.Mood.LEADING:
+		_seen_off = 0.0
+		return
+	if rig == null or away() > FOLLOWING:
+		return
+	var way: Vector3 = (_home.cat.global_position - _player.global_position).slide(Vector3.UP)
+	# On whichever side of you it is already.
+	var side: float = signf(angle_difference(CameraRig.yaw_along(way), rig.yaw))
+	var look: Vector3 = way.rotated(Vector3.UP, deg_to_rad(PAST_YOU) * (side if side else 1.0))
+	if _seen_off < SEES_IT_OFF:
+		_seen_off = SEES_IT_OFF if rig.is_steered() else _seen_off + delta
+		rig.ease_towards(look, delta)
+	elif _player.velocity.slide(Vector3.UP).normalized().dot(way.normalized()) > 0.5:
+		rig.follow_heading(look, delta)
+
+
+func _look_from_the_side(delta: float) -> void:
+	var rig: CameraRig = _player.camera_rig
+	if rig == null or _view == Vector3.ZERO:
+		return
+	if rig.is_steered():
+		_view = Vector3.ZERO
+	else:
+		rig.ease_towards(_view, delta)
+
+
+# To look along, so as to see past yourself to what is [param way]: the side with room for the
+# camera, or the nearer if they both have.
+func _clear_side(way: Vector3) -> Vector3:
+	var rig: CameraRig = _player.camera_rig
+	if rig == null:
+		return Vector3.ZERO
+	var best: Vector3 = Vector3.ZERO
+	var least: float = INF
+	var eyes: Vector3 = _player.global_position + Vector3.UP
+	for side: float in [ASIDE, -ASIDE]:
+		var look: Vector3 = way.rotated(Vector3.UP, deg_to_rad(side))
+		var turn: float = absf(angle_difference(rig.yaw, CameraRig.yaw_along(look)))
+		if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+				eyes, eyes - look * ROOM, 0xFFFFFFFF, [_player.get_rid()])).is_empty():
+			turn += PI
+		if turn < least:
+			least = turn
+			best = look
+	return best
 
 
 func _show_fish() -> void:

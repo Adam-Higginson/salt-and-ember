@@ -11,7 +11,7 @@ script = ExtResource("1_animal")
 appetite = ExtResource("4_appetite")
 pace = 0.27
 hurry_pace = 1.2
-bolt_pace = 2.9
+bolt_pace = 2.5
 turn_degrees = 420.0
 room = 0.2
 tilts = 0.6
@@ -42,6 +42,15 @@ carries = 22
 gaps = Vector2(14, 30)
 pitch_spread = 0.04
 
+[node name="Hail" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.3, 0.2)
+volume_db = -5.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_meow_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_meow_2.ogg"])
+carries = 32
+gaps = Vector2(7, 10)
+pitch_spread = 0.04
+
 [node name="Trill" type="AudioStreamPlayer3D" parent="."]
 position = Vector3(0, 0.3, 0.2)
 volume_db = -8.0
@@ -54,20 +63,20 @@ minds_hush = false
 
 [node name="Purr" type="AudioStreamPlayer3D" parent="."]
 position = Vector3(0, 0.25, 0.2)
-volume_db = -14.0
+volume_db = -8.0
 script = ExtResource("2_voice")
 recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_purr_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_purr_2.ogg"])
-carries = 5
+carries = 12
 gaps = Vector2(1, 2)
 pitch_spread = 0.04
 minds_hush = false
 
 [node name="Munch" type="AudioStreamPlayer3D" parent="."]
 position = Vector3(0, 0.1, 0.2)
-volume_db = -14.0
+volume_db = -9.0
 script = ExtResource("2_voice")
 recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_eat_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_eat_2.ogg"])
-carries = 6
+carries = 14
 gaps = Vector2(2, 4)
 pitch_spread = 0.04
 
@@ -76,6 +85,16 @@ position = Vector3(0, 0.1, 0.2)
 volume_db = -10.0
 script = ExtResource("2_voice")
 recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_sleepy_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_sleepy_2.ogg"])
-carries = 6
-gaps = Vector2(2, 4)
+carries = 10
+gaps = Vector2(6, 14)
 pitch_spread = 0.04
+
+[node name="Scrabble" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.05, 0)
+volume_db = -4.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_scrabble_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_scrabble_2.ogg"])
+carries = 12
+gaps = Vector2(1, 2)
+pitch_spread = 0.05
+minds_hush = false
