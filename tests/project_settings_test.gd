@@ -21,14 +21,15 @@ func test_the_audio_service_is_an_autoload_and_music_has_its_own_bus() -> void:
 	assert_int(AudioServer.get_bus_index(&"Music")).is_greater(0)
 
 
-func test_shadows_are_soft_medium_on_an_8192_atlas_and_the_picture_is_supersampled() -> void:
-	# Measured under the painted look (#449): Medium smooths the grainy Soft Low edge, the
-	# bigger atlas sharpens it, and 1.5x supersampling feeds the painted filter more pixels.
+func test_shadows_are_soft_low_on_a_4096_atlas_and_the_picture_is_supersampled() -> void:
+	# Medium on 8192 was a little smoother (#449). Chosen from pictures of both: this is 2.4 to 3.6 ms a
+	# frame quicker on an RTX 4090 at 4K (#1215). 1.5x supersampling feeds the painted filter
+	# more pixels.
 	assert_int(ProjectSettings.get_setting(
-			"rendering/lights_and_shadows/directional_shadow/size")).is_equal(8192)
+			"rendering/lights_and_shadows/directional_shadow/size")).is_equal(4096)
 	assert_int(ProjectSettings.get_setting(
 			"rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")).is_equal(
-			RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+			RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	assert_float(ProjectSettings.get_setting("rendering/scaling_3d/scale")).is_equal_approx(
 			1.5, 0.0001)
 	assert_int(ProjectSettings.get_setting("rendering/scaling_3d/mode", 0)).is_equal(
