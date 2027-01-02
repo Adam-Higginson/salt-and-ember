@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/people/islander_stop.gd" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/first_voyage/inn/supper_basket.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/inn/places.glb" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/first_voyage/days/watch_day.tscn" id="10_watch"]
 
 [node name="VillageDay" type="Node3D"]
 editor_description = "Everybody's timetable in First Voyage. Each resident is a node with a part of the day under it for each thing they do: drag one to move where they stand, change From to move when they set off. See docs/working-in-the-editor.md."
@@ -1185,10 +1186,20 @@ position = Vector3(32.00, 1.62, 12.00)
 script = ExtResource("5")
 links = Array[StringName]([&"AlongTheQuay5"])
 
+[node name="ShortOfTheQuayLamp" type="Marker3D" parent="Links"]
+position = Vector3(33.50, 1.60, 14.30)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay6"])
+
+[node name="RoundTheQuayLamp" type="Marker3D" parent="Links"]
+position = Vector3(34.60, 1.60, 15.75)
+script = ExtResource("5")
+links = Array[StringName]([&"ShortOfTheQuayLamp"])
+
 [node name="AlongTheQuay7" type="Marker3D" parent="Links"]
 position = Vector3(36.00, 1.60, 15.50)
 script = ExtResource("5")
-links = Array[StringName]([&"AlongTheQuay6"])
+links = Array[StringName]([&"RoundTheQuayLamp"])
 
 [node name="AlongTheQuay8" type="Marker3D" parent="Links"]
 position = Vector3(37.50, 1.60, 15.50)
@@ -1364,3 +1375,5 @@ links = Array[StringName]([&"ByTheGardenDoor3"])
 position = Vector3(25.50, 9.83, 31.50)
 script = ExtResource("5")
 links = Array[StringName]([&"ByTheGardenDoor4"])
+
+[node name="WatchDay" parent="." instance=ExtResource("10_watch")]

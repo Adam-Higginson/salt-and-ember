@@ -91,6 +91,13 @@ const SHOW_UNDER_DEGREES: float = 22.0
 const SHOW_EASE: float = 4.0
 ## How long it holds the view there, walking or not, unless they move it themselves.
 const SHOW_SECONDS: float = 1.6
+## The same for turning square to a doorway. It has to be done by the time they're in it.
+const THROUGH_EASE: float = 9.0
+const THROUGH_SECONDS: float = 0.45
+## Nearer square than this they're left as they are, and nearer side-on than this, in radians,
+## they look the way they're going.
+const SQUARE: float = 0.12
+const SIDE_ON: float = 0.45
 ## How long a shake takes to fade, in seconds per metre of shake.
 const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 
@@ -309,6 +316,8 @@ var _manual: float = 0.0
 
 var _showing: bool = false
 var _show_left: float = 0.0
+## Whether what it is turning to is a doorway.
+var _is_through: bool = false
 var _show_pace: float = SHOW_EASE
 var _show_to: Vector2 = Vector2.ZERO
 # How far past the usual upper limit it may be tilted after that, in degrees.
@@ -439,6 +448,32 @@ func show_point(point: Vector3, pace: float = SHOW_EASE, seconds: float = SHOW_S
 	_showing = true
 	_show_left = seconds
 	_show_pace = pace
+	_is_through = false
+	shows_made += 1
+	steered_since_shown = false
+
+
+## Turns the view to look along [param way], a flat line through a doorway, from whichever end is
+## nearer how they look now: the camera then fits through the opening behind them or before them.
+## The stick goes on meaning what it did, as with [method show_point]. Somebody who has just turned
+## the view keeps it.
+func look_through(way: Vector3) -> void:
+	var walker: Player3D = _target as Player3D
+	if walker == null or is_fixed or is_locked() or is_steered() or (_showing and not _is_through):
+		return
+	var turn: float = angle_difference(yaw, yaw_along(way))
+	if absf(absf(turn) - PI / 2.0) < SIDE_ON:
+		if way.dot(walker.travel) < 0.0:
+			turn = angle_difference(yaw, yaw_along(-way))
+	elif absf(turn) > PI / 2.0:
+		turn = angle_difference(yaw, yaw_along(-way))
+	if absf(turn) < SQUARE:
+		return
+	_show_to = Vector2(yaw + turn, pitch)
+	_showing = true
+	_show_left = THROUGH_SECONDS
+	_show_pace = THROUGH_EASE
+	_is_through = true
 	shows_made += 1
 	steered_since_shown = false
 

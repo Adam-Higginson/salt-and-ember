@@ -31,7 +31,8 @@ const DOWN_TO_IT: String = "_Down"
 const UP_AGAIN: String = "_Up"
 ## What people do sitting down. They stay in their seat to talk, where a job on the
 ## knees is got up from, and every one is sat down to and stood up from the same way (#1154).
-const SEATED: Array[StringName] = [&"Sitting_Idle", &"Sitting_Talking"]
+const SEATED: Array[StringName] = [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Eat",
+		&"Sitting_Drink", &"Bench_Drink", &"Write", &"Read_Letter", &"Mend_Net_Seated"]
 const SIT_DOWN: StringName = &"Sitting_Enter"
 const STAND_UP: StringName = &"Sitting_Exit"
 ## How many of their own lines go by before a quiet speaker moves again.
@@ -113,6 +114,8 @@ var _down_at: StringName = &"":
 		if crewmate != null:
 			crewmate.keeps_seat = job in SEATED
 var _own_move: int = -1
+## Which pose was [method play_once]'s.
+var _gesture: int = -1
 
 
 func _ready() -> void:
@@ -242,9 +245,10 @@ func is_down() -> bool:
 	return _down_at != &""
 
 
-## Whether they're in a seat, or getting into it.
+## Whether they're in a seat, or getting into it. Without a clip for sitting down they're simply in it.
 func is_seated() -> bool:
-	return _down_at in SEATED
+	return _down_at in SEATED \
+			or (idle_animation in SEATED and not _walking and not _directed)
 
 
 ## Has them down at it already, with no getting down: for somebody put there unseen.
@@ -258,7 +262,8 @@ func skip_getting_down() -> void:
 func start_standing(clip: StringName) -> void:
 	idle_animation = clip
 	_down_at = &""
-	if _directed and _pose_token == _own_move:
+	# A gesture goes too, or whatever they do next would only begin when it was over.
+	if _directed and (_pose_token == _own_move or _pose_token == _gesture):
 		release_pose()
 
 
@@ -266,7 +271,10 @@ func start_standing(clip: StringName) -> void:
 ## Returns how long it takes, in seconds, or 0 if the model hasn't got it.
 func play_once(clip: StringName) -> float:
 	if character != null:
-		return character.clip_length(clip) if direct(clip) else 0.0
+		if not direct(clip):
+			return 0.0
+		_gesture = _pose_token
+		return character.clip_length(clip)
 	if _animator == null or clip == &"" or not _animator.has_animation(clip):
 		return 0.0
 	_animator.play(clip, blend_seconds)
@@ -361,12 +369,17 @@ func _gets_down_or_up() -> bool:
 	if _mood == Mood.WALK:
 		_down_at = &""
 		return false
-	var stays: bool = _mood == Mood.IDLE or (is_seated() and idle_animation == _down_at)
+	var was_seated: bool = _down_at in SEATED
+	var stays: bool = _mood == Mood.IDLE or (was_seated and idle_animation in SEATED)
 	var job: StringName = idle_animation if stays else &""
 	if job == _down_at:
 		return false
-	var up: StringName = STAND_UP if is_seated() else StringName(String(_down_at) + UP_AGAIN)
-	var down: StringName = SIT_DOWN if job in SEATED else StringName(String(job) + DOWN_TO_IT)
+	if was_seated and job in SEATED:
+		# From one thing to another in the same seat: nobody stands up to do that.
+		_down_at = job
+		return false
+	var up: StringName = _own_or(_down_at, UP_AGAIN, STAND_UP)
+	var down: StringName = _own_or(job, DOWN_TO_IT, SIT_DOWN)
 	if character != null:
 		character.walks = false
 	if _down_at != &"":
@@ -379,6 +392,12 @@ func _gets_down_or_up() -> bool:
 		_own_move = _pose_token
 		return true
 	return false
+
+
+# The move a job has of its own for getting down to it or up, or the one everybody sits with.
+func _own_or(job: StringName, ending: String, seat: StringName) -> StringName:
+	var own: StringName = StringName(String(job) + ending)
+	return seat if job in SEATED and not _has(own) else own
 
 
 func _has(clip: StringName) -> bool:

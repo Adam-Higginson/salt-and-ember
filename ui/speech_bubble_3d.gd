@@ -100,7 +100,9 @@ func _process(_delta: float) -> void:
 		_panel.visible = showing
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if showing \
 				else SubViewport.UPDATE_DISABLED
-	_follow()
+	# [method say] puts it in its place before it shows.
+	if showing:
+		_follow()
 
 
 ## Shows [param words] beside [param anchor] (a marker at a speaker's head)

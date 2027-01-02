@@ -1,0 +1,224 @@
+# Wilf Ames, five weeks on the harbour watch and homesick. He's quick, starts again halfway and
+# reports too much. He'd hate anybody to know, and most of them do (home_ sections).
+
+~ start
+? home_twins_asleep
+-> late_evening
+? watch_evening and home_quay_heard
+-> heard
+? watch_evening and find_twins_flag
+-> speech
+? home_watch_sent and not talked.wilf.signal_seen
+-> signal_seen
+? home_watch_sent and talked.wilf.signal_seen and not talked.wilf.wave_back
+-> wave_back
+? talked.wilf >= 1 and wilf_has_more and not talked.wilf.home_1
+-> home_1
+? talked.wilf >= 3 and wilf_has_more and not talked.wilf.home_2
+-> home_2
+? talked.wilf >= 5 and wilf_has_more and not talked.wilf.home_3
+-> home_3
+? watch_evening
+-> evening
+? wilf_on_watch and watch_hour < 5
+-> watch_small_hours
+? wilf_on_watch and not watch_odd
+-> watch_night_2
+? wilf_on_watch
+-> watch_night
+? watch_hour < 12
+-> just_off
+? watch_hour >= 18
+-> evening
+? watch_hour >= 15
+-> practising
+-> afternoon
+
+~ watch_night
+wilf: Nothing to report! I mean, good evening. There's a cloud to the left, and I've logged it.
+- (Do you have to log clouds?) -> clouds
+- (Aren't you cold?) -> cold
+
+~ watch_night_2
+wilf: Shh. Sorry. I mean, you can talk. I was listening for the bell on the far buoy.
+- (Can you hear it?) -> hear_buoy
+- (What's it for?) -> buoy_for
+
+~ hear_buoy
+wilf: Just then! No. That was my buckle.
+-> END
+
+~ buoy_for
+wilf: So boats know where the rocks are in the dark. And so I know it's still there. That's two people it's for.
+-> END
+
+~ just_off
+wilf: I'm just off. Bram's got it now. I've told him about the clouds.
+- (Was he pleased?) -> off_pleased
+- (Sleep well.) -> off_sleep
+
+~ off_pleased
+wilf: He said, "All of them?" So I think so.
+-> END
+
+~ off_sleep
+wilf: I will. You get used to doing it in the daytime. You have to pretend the gulls are owls.
+-> END
+
+~ clouds
+wilf: I don't know. Nobody's said not to. I've done eleven since supper.
+-> END
+
+~ cold
+wilf: No. Well, a bit. Bram leaves the stove made up for me, so I only have to light it.
+-> END
+
+~ watch_small_hours
+wilf: Who's there? Oh, it's you. You shouldn't be up. I'm allowed, I'm on watch.
+- (What's it like at night?) -> at_night
+- (I'm going to bed.) -> to_bed
+
+~ at_night
+wilf: You can hear all the boats. They knock together very gently. I didn't know they'd do that.
+wilf: I used to go and check. Now I know which one's which.
+-> END
+
+~ to_bed
+wilf: Good. I'll write that down. No, I won't. Good night.
+-> END
+
+~ afternoon
+wilf: Morning! Afternoon. It's morning for me. I've only just got up.
+- (Where are you off to?) -> off_to
+- (Did you sleep?) -> did_sleep
+
+~ off_to
+wilf: Up to the field, and then the bells. Tess keeps the heel of the loaf for me. I never asked her to.
+-> END
+
+~ did_sleep
+wilf: Like a log. Ivo rang noon and I didn't stir, Bram says.
+-> END
+
+~ practising
+wilf: Watch this. That's "boat", and that's... no, wait, other arm. That's "boat".
+- (What was the first one?) -> first_one
+- (Very good!) -> very_good
+
+~ first_one
+wilf: I'm not sure. I'll ask Bram to go through it with me again. He doesn't mind.
+-> END
+
+~ very_good
+wilf: Is it? Bram says slower. I keep thinking that if I'm slow they'll stop looking.
+-> END
+
+~ evening
+wilf: I'm on at eight. Is my collar straight? It looks straight from here, but I can't really see it.
+- (It's straight.) -> straight
+- (Left a bit.) -> left_a_bit
+
+~ straight
+wilf: Thank you. The Commander never says anything if it isn't. She just looks at it.
+-> END
+
+~ left_a_bit
+wilf: There? Thank you. I'd have gone the whole night like that.
+-> END
+
+# Home, which he isn't missing at all.
+~ home_1
+wilf: I'm from Lowmoor. It's a harbour too, but there are that many people you have to walk sideways.
+- (Do you like it here?) -> like_here
+- (Is it far?) -> is_it_far
+
+~ like_here
+wilf: Yes! Yes, I've settled in. That's what I put in my letter. Settled.
+-> END
+
+~ is_it_far
+wilf: It felt it, on the oil boat. I was first in our family to get a posting, so they all came down to wave.
+-> END
+
+~ home_2
+wilf: Do people ever write to you? I've got one here I haven't finished. It's in the back of my signal book.
+- (What does it say?) -> what_say
+- (Who's it to?) -> who_to
+
+~ what_say
+wilf: "Dear all, the food is good and everybody is kind." And that's true. It's just that I've written it four times.
+-> END
+
+~ who_to
+wilf: My mum. She can't read, so my sister reads it out to everybody, and then they all know. So I have to be careful.
+-> END
+
+~ home_3
+wilf: It's the quiet, mostly. At home there was always somebody on the stairs.
+- (You could come and sit with us.) -> sit_with_us
+- (You can hear the boats, though.) -> hear_boats
+
+~ sit_with_us
+wilf: Could I? I wouldn't be in the way. I'd bring something.
+-> END
+
+~ hear_boats
+wilf: I can. I put that in the letter, just now, before you came. It's the first bit I haven't copied out of the last one.
+-> END
+
+# The Returners.
+~ signal_seen
+wilf: Did you see it? White arch on blue! I knew it straight away. Page forty, bottom corner.
+- (What did the page say?) -> page_say
+- (Did you signal?) -> did_signal
+
+~ page_say
+wilf: "Report at once. Do not answer." So we reported. At once! It took four minutes, but I'd never sent a real one before.
+-> END
+
+~ did_signal
+wilf: We did. My hands were shaking, but you can't tell that from a lamp.
+-> END
+
+~ wave_back
+wilf: Can I ask you something? If somebody waves at you, and the book says don't, what would you think the book was for?
+- (I'd wave anyway.) -> wave_anyway
+- (You could ask Bram.) -> ask_bram
+
+~ wave_anyway
+wilf: Yes. I think my mum would too.
+-> END
+
+~ ask_bram
+wilf: I did. He said, "That's a good question," and went out to look at the boats.
+-> END
+
+~ speech
+wilf: That's them! That's really them. I've only ever seen the picture.
+- (Come down and listen!) -> come_down
+- (What does your book say?) -> book_say
+
+~ come_down
+wilf: I can't, I'm meant to stay up here. Tell me what I miss.
+-> END
+
+~ book_say
+wilf: "Report at once. Do not answer." I've not reported yet. I want to hear what Vale says.
+-> END
+
+~ heard
+wilf: I've got to keep sending. Four long, three short... "White arch on blue." I've to say we've seen them.
+- (Who are you telling?) -> who_telling
+- (Did you hear what Vale said?) -> hear_vale
+
+~ who_telling
+wilf: The Admiralty. I've never met any of them. I just send it the way Bram showed me.
+-> END
+
+~ hear_vale
+wilf: All of it. I keep thinking, somebody's out there sending names, and our book says do not answer.
+-> END
+
+~ late_evening
+wilf: It's all right, I've got the watch. Go to sleep. I'll be here the whole time.
+- (Good night.) -> END

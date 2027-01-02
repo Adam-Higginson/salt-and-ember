@@ -1,0 +1,209 @@
+# What the garrison shares with each other and with the island, overheard in speech bubbles. Each
+# moment belongs to a DayMeeting in scenes/prototype/first_voyage/days/watch_day.tscn.
+# Cooldowns are in minutes by the clock: 4320 is three days.
+
+# ---- Sarr takes the harbour entries to Nell ----
+~ entries_rope [on entries] [cooldown 4320]
+sarr: Good morning, Nell. Yesterday's entries, if you would.
+nell: You've got Tom's boat in twice, love.
+sarr: I saw him come in twice.
+nell: He'd forgotten his hat. Wait there while I do this pot.
+
+~ entries_oil [on entries] [cooldown 4320]
+sarr: Six boats, and the oil.
+nell: Five. One of those was Otis on a raft.
+sarr: I have put "small craft".
+nell: Put "Otis". Hold on, love, somebody wants me.
+
+~ entries_people [on entries] [cooldown 4320]
+nell: Put it on the bar. Who's this, then, with no name?
+sarr: I did not know the name.
+nell: That's Len in a new coat. Give me a minute and I'll look at the rest.
+
+~ entries_early [on entries] [cooldown 4320]
+sarr: You will find a blank line at the top. I did not want to guess.
+nell: Before first bell? Leave it blank, love. I've got bread to see to.
+
+? home_watch_sent
+~ entries_ships [on entries] [cooldown 4320] [priority 1]
+sarr: There is a page for ships today. I thought that I should show you first.
+nell: Did you, now. Who reads it, after me?
+sarr: The Admiralty does.
+nell: Then you can wait while I read it properly.
+
+~ mended_thanks [on entries_mended] [cooldown 4320]
+nell: There. That's right now.
+sarr: Thank you. I shall copy it out.
+nell: You could just leave it with my writing on.
+
+~ mended_eat [on entries_mended] [cooldown 4320]
+nell: All done. Have you had anything hot today?
+sarr: I had breakfast at six.
+nell: That's not what I asked, love.
+
+~ mended_pencil [on entries_mended] [cooldown 4320]
+sarr: Is it all in order?
+nell: It is now. Same time tomorrow.
+
+~ mended_know [on entries_mended] [cooldown 4320]
+nell: One thing wrong, and it was only the spelling.
+sarr: I am getting better at it.
+nell: You are, love.
+
+? home_watch_sent
+~ mended_ships [on entries_mended] [cooldown 4320] [priority 1]
+nell: You've put down who came, and not what for.
+sarr: I put down what I saw. I hoped that you would notice.
+nell: I noticed.
+
+# ---- Bram and Tom at the net ----
+~ net_hold [on net] [cooldown 4320]
+fisherman: Hold that.
+tully: Got it.
+
+~ net_hole [on net] [cooldown 4320]
+tully: This is the same hole as last week.
+fisherman: It's next to it.
+
+~ net_early [on net] [cooldown 4320]
+tully: You were back early.
+fisherman: Was I out?
+tully: I couldn't say.
+
+~ net_supper [on net] [cooldown 4320]
+fisherman: Kit's doing the small net on his own.
+tully: I saw. He's pulling it snug.
+
+? home_watch_sent
+~ net_arch [on net] [cooldown 4320] [priority 1]
+tully: You'll have seen the flag.
+fisherman: I saw it.
+tully: Pass me that end.
+
+# ---- Bram teaches Wilf his signals ----
+~ lesson_slow [on lesson] [cooldown 4320]
+tully: Slower. There's somebody trying to read you.
+wilf: There's nobody there, Bram.
+tully: There might be one day. Again.
+
+~ lesson_boat [on lesson] [cooldown 4320]
+wilf: Boat. In. Trouble.
+tully: Good. What do you do next?
+wilf: Look and see if they answer.
+
+~ lesson_arms [on lesson] [cooldown 4320]
+tully: Arms straight. You're not hanging out washing.
+wilf: My sister used to say that.
+
+~ lesson_all_well [on lesson] [cooldown 4320]
+tully: Give me "all well".
+wilf: That's the long one.
+tully: It's worth learning properly. You'll want it the most.
+
+? home_watch_sent
+~ lesson_answer [on lesson] [cooldown 4320] [priority 1]
+wilf: What's the signal for answering?
+tully: You know that one.
+wilf: I know. I just wanted to do it once.
+
+~ lesson_done_good [on lesson_done] [cooldown 4320]
+tully: That's it. I could read that from Tom's boat.
+wilf: Really?
+tully: Really. Once more, and then we'll eat.
+
+~ lesson_done_arm [on lesson_done] [cooldown 4320]
+wilf: My arms have gone.
+tully: That means you were doing it right.
+
+~ lesson_done_watch [on lesson_done] [cooldown 4320]
+wilf: Do you think the Commander saw?
+tully: She sees most things. She'd say if it was wrong.
+
+~ lesson_done_years [on lesson_done] [cooldown 4320]
+wilf: How long did it take you?
+tully: I still have to think about "harbour".
+
+# ---- Bram and Wilf have their supper ----
+~ supper_crust [on supper] [cooldown 4320]
+wilf: You have the crust. I don't like them.
+tully: You told Tess you did.
+wilf: I like hers.
+
+~ supper_home [on supper] [cooldown 4320]
+tully: What does your mum put in hers?
+wilf: Barley. And there's always somebody's elbow in it.
+tully: I'll see what we've got by way of barley.
+
+~ supper_crust_again [on supper] [cooldown 4320]
+wilf: I saved you the end.
+tully: So you did. Thank you, Wilf.
+
+~ supper_quiet [on supper] [cooldown 4320]
+tully: You're quiet.
+wilf: I was listening to the stairs. There aren't any.
+tully: No. Have some more.
+
+? home_watch_sent
+~ supper_question [on supper] [cooldown 4320] [priority 1]
+wilf: Why mustn't we answer them?
+tully: I asked that, my first spring.
+wilf: What did they say?
+tully: Eat up, lad.
+
+# ---- Tess keeps the heel of the loaf for Wilf ----
+~ bread_heel [on bread] [cooldown 4320]
+tess: There you are, love. It's under the cloth.
+wilf: You didn't have to.
+tess: I know I didn't.
+
+~ bread_thin [on bread] [cooldown 4320]
+tess: Did you sleep?
+wilf: Yes. Most of it.
+tess: Then eat that while I'm looking.
+
+~ bread_beans [on bread] [cooldown 4320]
+wilf: Can I carry anything?
+tess: You can mind that basket, love. And eat your bread.
+
+~ bread_letter [on bread] [cooldown 4320]
+tess: Have you written to your mum?
+wilf: I've nearly finished it.
+tess: Put in that somebody's feeding you.
+
+# ---- Ivo teaches Wilf which bell is which ----
+~ bells_two [on bells] [cooldown 4320]
+bell_ringer: One for the end of the day, and one for the turn of the tide. Which is the low one?
+wilf: The tide?
+bell_ringer: The tide. You're getting it.
+
+~ bells_listen [on bells] [cooldown 4320]
+wilf: I had them the right way round last night. I was lying there listening.
+bell_ringer: That's the best place to learn them.
+
+~ bells_rope [on bells] [cooldown 4320]
+bell_ringer: Put your hand on the rope. Don't pull it. Feel how long it goes on for.
+wilf: It's still going.
+
+~ bells_home [on bells] [cooldown 4320]
+wilf: We had nine bells at home, and nobody listened to any of them.
+bell_ringer: I've only the two. People listen to both.
+
+# ---- Otis has borrowed a signal flag ----
+~ otis_cape [on otis] [cooldown 4320]
+tully: That's a fine cape, Otis.
+otis: It isn't a flag.
+tully: I never said it was.
+
+~ otis_back [on otis] [cooldown 4320]
+otis: Are you counting your flags today?
+tully: Not till supper.
+otis: All right.
+
+~ otis_raft [on otis] [cooldown 4320]
+otis: I'm a ship.
+tully: So I see. I won't write you down.
+
+~ otis_watch [on otis] [cooldown 4320]
+tully: Which one are you today?
+otis: The blue one. It means help.
+tully: Not if you're smiling, it doesn't.

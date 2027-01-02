@@ -94,6 +94,7 @@ func _physics_process(delta: float) -> void:
 			_missing[i] = maxf(_missing[i] - delta, 0.01) if _missing[i] > 0.0 else 0.0
 		return
 	_feed(delta)
+	var centre: Vector3 = _centre()
 	for i: int in count:
 		if i in _held:
 			continue
@@ -102,7 +103,7 @@ func _physics_process(delta: float) -> void:
 			if _missing[i] <= 0.0:
 				_at[i] = cove.to_global(Vector3(home.x, 0.0, cove.reach - SAFE_SHORT))
 			continue
-		_swim(i, delta)
+		_swim(i, centre, delta)
 	_draw()
 
 
@@ -223,8 +224,8 @@ func _centre() -> Vector3:
 			home.y + sin(_time * 0.28) * roam.y))
 
 
-func _swim(i: int, delta: float) -> void:
-	var goal: Vector3 = _centre() + _places[i]
+func _swim(i: int, centre: Vector3, delta: float) -> void:
+	var goal: Vector3 = centre + _places[i]
 	var pace: float = CRUISE
 	if _fright[i] > 0.0:
 		_fright[i] -= delta

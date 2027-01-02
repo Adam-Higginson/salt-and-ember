@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Person" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/person.gd" id="1_person"]
+
+[resource]
+script = ExtResource("1_person")
+id = &"sarr"
+display_name = "Commander Sarr"
+role = "commander of the Watch"
+color = Color(0.24, 0.33, 0.52, 1)
+voice_pitch = 0.94
+reaction_voice = 2

@@ -22,6 +22,8 @@ var clock: VoyageClock = VoyageClock.new()
 var opening_step: Callable
 var sky: VoyageSky = VoyageSky.new()
 var village: VillageDay
+## The harbour garrison's own part of the day.
+var watch: WatchDay
 ## What the days have put in the journal.
 var pages: DayPages = DayPages.new()
 var life: DayLife = DayLife.new()
@@ -53,6 +55,9 @@ func setup(world: ReefWaters, notes: Notes, supplies: Supplies, rowing: DayRowin
 		(village.get_node("Rest/HutBed") as Node3D).global_position = bed.global_position
 	village.setup(world, clock)
 	story.setup(clock, village)
+	watch = village.get_node(^"WatchDay") as WatchDay
+	watch.setup(world, village, clock)
+	watch.signals.sent.connect(worth_keeping.emit)
 	add_child(lamps)
 	lamps.setup(world, sky, village, clock)
 	add_child(life)
@@ -90,6 +95,12 @@ func is_clem_at_the_cove() -> bool:
 	return mate.along or village.is_at_work(RowingMate.WHO)
 
 
+## The arch on the blue pennant has been picked out through the glass: the garrison has seen it too.
+func see_the_arch() -> void:
+	if watch.is_here() and watch.signals.sight():
+		worth_keeping.emit()
+
+
 ## Puts what the days remember into [param book], for it to keep with everything else.
 func pack(book: Logbook) -> void:
 	var kept: Dictionary = clock.to_dict()
@@ -97,6 +108,7 @@ func pack(book: Logbook) -> void:
 	kept["clem_along"] = mate.along
 	kept["pages"] = pages.to_array()
 	book.sections[SECTION] = kept
+	book.sections[WatchDay.SECTION] = watch.pack()
 
 
 ## Has it all back, before the boat is. A voyage kept before there were days had Clem with the
@@ -109,6 +121,7 @@ func unpack(book: Logbook, course: Dictionary) -> void:
 	life.restore(pages.written.has(DayPages.FISH), pages.written.has(DayPages.FOLLOWED))
 	var out: bool = course.get("aboard", false) or course.get("island_mooring", false)
 	var along: Variant = kept.get("clem_along", true)
+	watch.unpack(book.section(WatchDay.SECTION))
 	village.recall_everybody()
 	mate.along = out and along is bool and along
 	village.settle()

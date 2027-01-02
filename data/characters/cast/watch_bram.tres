@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="CharacterParts" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="1"]
+[ext_resource type="Resource" path="res://data/art/styles/jo.tres" id="style"]
+
+[resource]
+script = ExtResource("1")
+quiet_idle = true
+surface_gloss = 0.2
+whole_style = ExtResource("style")
+idle_pitch = 2.0
+speech_opening = 0.7
+idle_left_arm = Vector3(24, 3, 18)
+idle_right_arm = Vector3(24, 9, 26)
+idle_turn = Vector2(4, 1)
+left_arm_room = Dictionary[StringName, Vector3]({
+&"Walk": Vector3(3, 0, 0),
+&"React_Hit": Vector3(0, 24, 0)
+})
+sole_depth = 0.032
+whole = "res://assets/third_party/characters/watch_bram/watch_bram.glb"
+whole_clips = Dictionary[StringName, String]({
+&"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
+&"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
+&"Talk_with_Hands_Open": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
+&"Talk_with_Left_Hand_on_Hip": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
+&"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Flinch.glb",
+&"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Duck.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Hit_close.glb",
+&"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Wow.glb",
+&"Bench_Drink": "res://assets/third_party/characters/watch/clips/bram/Bench_Drink.glb",
+&"Bench_Drink_Down": "res://assets/third_party/characters/watch/clips/bram/Bench_Drink_Down.glb",
+&"Bench_Drink_Up": "res://assets/third_party/characters/watch/clips/bram/Bench_Drink_Up.glb",
+&"Carry_Crate": "res://assets/third_party/characters/watch/clips/bram/Carry_Crate.glb",
+&"Carry_Crate_Down": "res://assets/third_party/characters/watch/clips/bram/Carry_Crate_Down.glb",
+&"Carry_Crate_Up": "res://assets/third_party/characters/watch/clips/bram/Carry_Crate_Up.glb",
+&"Flag_Signal": "res://assets/third_party/characters/watch/clips/bram/Flag_Signal.glb",
+&"Flag_Signal_Down": "res://assets/third_party/characters/watch/clips/bram/Flag_Signal_Down.glb",
+&"Flag_Signal_Up": "res://assets/third_party/characters/watch/clips/bram/Flag_Signal_Up.glb",
+&"Lamp_Oil": "res://assets/third_party/characters/watch/clips/bram/Lamp_Oil.glb",
+&"Lamp_Oil_Down": "res://assets/third_party/characters/watch/clips/bram/Lamp_Oil_Down.glb",
+&"Lamp_Oil_Up": "res://assets/third_party/characters/watch/clips/bram/Lamp_Oil_Up.glb",
+&"Lamp_Signal": "res://assets/third_party/characters/watch/clips/bram/Lamp_Signal.glb",
+&"Lamp_Signal_Down": "res://assets/third_party/characters/watch/clips/bram/Lamp_Signal_Down.glb",
+&"Lamp_Signal_Up": "res://assets/third_party/characters/watch/clips/bram/Lamp_Signal_Up.glb",
+&"Mend_Net_Seated": "res://assets/third_party/characters/watch/clips/bram/Mend_Net_Seated.glb",
+&"Mend_Net_Seated_Down": "res://assets/third_party/characters/watch/clips/bram/Mend_Net_Seated_Down.glb",
+&"Mend_Net_Seated_Up": "res://assets/third_party/characters/watch/clips/bram/Mend_Net_Seated_Up.glb",
+&"Rail_Lean": "res://assets/third_party/characters/watch/clips/bram/Rail_Lean.glb",
+&"Rail_Lean_Down": "res://assets/third_party/characters/watch/clips/bram/Rail_Lean_Down.glb",
+&"Rail_Lean_Up": "res://assets/third_party/characters/watch/clips/bram/Rail_Lean_Up.glb",
+&"Receive": "res://assets/third_party/characters/watch/clips/bram/Receive.glb",
+&"Report": "res://assets/third_party/characters/watch/clips/bram/Report.glb",
+&"Salute": "res://assets/third_party/characters/watch/clips/bram/Salute.glb",
+&"Sitting_Drink": "res://assets/third_party/characters/watch/clips/bram/Sitting_Drink.glb",
+&"Sitting_Drink_Down": "res://assets/third_party/characters/watch/clips/bram/Sitting_Drink_Down.glb",
+&"Sitting_Drink_Up": "res://assets/third_party/characters/watch/clips/bram/Sitting_Drink_Up.glb",
+&"Sitting_Eat": "res://assets/third_party/characters/watch/clips/bram/Sitting_Eat.glb",
+&"Sitting_Eat_Down": "res://assets/third_party/characters/watch/clips/bram/Sitting_Eat_Down.glb",
+&"Sitting_Eat_Up": "res://assets/third_party/characters/watch/clips/bram/Sitting_Eat_Up.glb",
+&"Sitting_Enter": "res://assets/third_party/characters/watch/clips/bram/Sitting_Enter.glb",
+&"Sitting_Exit": "res://assets/third_party/characters/watch/clips/bram/Sitting_Exit.glb",
+&"Sitting_Idle": "res://assets/third_party/characters/watch/clips/bram/Sitting_Idle.glb",
+&"Sitting_Talking": "res://assets/third_party/characters/watch/clips/bram/Sitting_Talking.glb",
+&"Sleep": "res://assets/third_party/characters/watch/clips/bram/Sleep.glb",
+&"Sleep_Down": "res://assets/third_party/characters/watch/clips/bram/Sleep_Down.glb",
+&"Sleep_Up": "res://assets/third_party/characters/watch/clips/bram/Sleep_Up.glb",
+&"Spyglass": "res://assets/third_party/characters/watch/clips/bram/Spyglass.glb",
+&"Spyglass_Down": "res://assets/third_party/characters/watch/clips/bram/Spyglass_Down.glb",
+&"Spyglass_Up": "res://assets/third_party/characters/watch/clips/bram/Spyglass_Up.glb",
+&"Stir_Pot": "res://assets/third_party/characters/watch/clips/bram/Stir_Pot.glb",
+&"Stir_Pot_Down": "res://assets/third_party/characters/watch/clips/bram/Stir_Pot_Down.glb",
+&"Stir_Pot_Up": "res://assets/third_party/characters/watch/clips/bram/Stir_Pot_Up.glb",
+&"Telescope": "res://assets/third_party/characters/watch/clips/bram/Telescope.glb",
+&"Telescope_Down": "res://assets/third_party/characters/watch/clips/bram/Telescope_Down.glb",
+&"Telescope_Up": "res://assets/third_party/characters/watch/clips/bram/Telescope_Up.glb",
+&"Warm_Hands": "res://assets/third_party/characters/watch/clips/bram/Warm_Hands.glb",
+&"Warm_Hands_Down": "res://assets/third_party/characters/watch/clips/bram/Warm_Hands_Down.glb",
+&"Warm_Hands_Up": "res://assets/third_party/characters/watch/clips/bram/Warm_Hands_Up.glb",
+&"Write": "res://assets/third_party/characters/watch/clips/bram/Write.glb",
+&"Write_Down": "res://assets/third_party/characters/watch/clips/bram/Write_Down.glb",
+&"Write_Up": "res://assets/third_party/characters/watch/clips/bram/Write_Up.glb"
+})
+whole_clip_names = Dictionary[StringName, String]({
+&"Idle": "Long_Breathe_and_Look_Around"
+})

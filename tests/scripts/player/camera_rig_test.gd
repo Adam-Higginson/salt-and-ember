@@ -25,6 +25,29 @@ func test_guide_only_assists_a_moving_player_and_respects_manual_orbit() -> void
 	runner.simulate_action_release("move_up")
 
 
+func test_the_view_squares_up_to_a_doorway_and_the_stick_still_means_what_it_did() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var going: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, rig.yaw)
+	var way: Vector3 = going.rotated(Vector3.UP, deg_to_rad(35.0))
+	runner.simulate_action_press("move_up")
+	await physics_ticks(runner, 12)
+	rig.look_through(-way)
+	await physics_ticks(runner, 40)
+	# Whichever way the line was given, they look the way through it that they half were already.
+	var looks: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, rig.yaw)
+	assert_float(looks.angle_to(way)).is_less(0.05)
+	assert_float(player.travel.normalized().angle_to(going)).is_less(0.05)
+	rig.orbit(60.0, 0.0)
+	var chosen: float = rig.yaw
+	rig.look_through(way)
+	await physics_ticks(runner, 10)
+	assert_float(rig.yaw).is_equal_approx(chosen, 0.02)
+	runner.simulate_action_release("move_up")
+
+
 func test_sprint_opens_the_view_then_restores_it() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)
