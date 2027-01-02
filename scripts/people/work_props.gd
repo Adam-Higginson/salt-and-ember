@@ -21,6 +21,8 @@ class Thing:
 	var in_hand: Node3D
 	var lying: Node3D
 	var seen: float = 0.0
+	## Where they stood when it was put down.
+	var laid: Transform3D
 
 
 var _things: Array[Thing] = []
@@ -62,7 +64,9 @@ func _process(delta: float) -> void:
 			thing.seen = move_toward(thing.seen, 1.0 if lies else 0.0, delta / FADE)
 		if thing.lying != null:
 			if lies and not thing.lying.visible:
-				_lay(thing, prop)
+				_lay(thing)
+			if lies:
+				thing.lying.global_transform = thing.laid * prop.lies_now(clip, seconds)
 			thing.lying.visible = not holds and thing.seen > 0.0
 			_fade(thing.lying, 1.0 - thing.seen)
 
@@ -122,9 +126,8 @@ func _copy(model: String) -> Node3D:
 
 
 # It stays where it was put, whatever they do next.
-func _lay(thing: Thing, prop: WorkProp) -> void:
-	var at: Transform3D = (get_parent() as Node3D).global_transform
-	thing.lying.global_transform = at * prop.lies_at
+func _lay(thing: Thing) -> void:
+	thing.laid = (get_parent() as Node3D).global_transform
 
 
 func _fade(what: Node3D, gone: float) -> void:

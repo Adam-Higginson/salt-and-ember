@@ -97,7 +97,7 @@ LEFT_ON = (30, 0)
 TIPS = 20
 # Where the cap is as it goes from hand to hand, before her with its hollow away from her. Of some eighty
 # thousand ways tried, the one easiest on both her wrists that turns the cap least on its way to the peg.
-PASSED = Matrix(((-.0369, -.2352, .9713, -.0683), (-.2989, .9300, .2138, -.3543), (-.9536, -.2824, -.1046, 1.115), (0, 0, 0, 1)))
+PASSED = Matrix(((-.0369, -.2352, .9713, -.0683), (-.2989, .9300, .2138, -.3703), (-.9536, -.2824, -.1046, 1.115), (0, 0, 0, 1)))
 
 
 # How she has it at her hip.

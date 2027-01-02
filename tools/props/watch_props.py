@@ -160,8 +160,9 @@ def lap_net():
     feet, Z ahead of him; the clip Mend_Net_Seated works on its near edge."""
     across, down = 15, 26
     # Over the lap, off the knees, and in a heap at his boots: (ahead, up).
-    way = kit.curve([Vector((-.17, 0, .565)), Vector((-.10, 0, .585)), Vector((.0, 0, .580)), Vector((.075, 0, .545)), Vector((.125, 0, .44)),
-                     Vector((.150, 0, .28)), Vector((.170, 0, .12)), Vector((.235, 0, .035)), Vector((.33, 0, .03)), Vector((.40, 0, .02))], 4)
+    # As high as his thighs really are (they slope up to his lap), and clear of his belly.
+    way = kit.curve([Vector((-.115, 0, .722)), Vector((-.08, 0, .694)), Vector((-.03, 0, .668)), Vector((.02, 0, .642)), Vector((.07, 0, .602)), Vector((.118, 0, .548)),
+                     Vector((.158, 0, .44)), Vector((.165, 0, .28)), Vector((.175, 0, .12)), Vector((.235, 0, .035)), Vector((.33, 0, .03)), Vector((.40, 0, .02))], 4)
     spots = []
     for r in range(down):
         t = r / (down - 1) * (len(way) - 1)
@@ -169,9 +170,10 @@ def lap_net():
         row = []
         for c in range(across):
             x = (c / (across - 1) - .5) * (.44 + .10 * r / down) + R.uniform(-.006, .006)
-            legs = max(0, 1 - ((abs(x) - .13) / .10) ** 2)
+            # Flat over both legs, sunk a little between them, and over their outsides at the edges.
+            legs = min(1, abs(x) / .05) ** 2 if abs(x) < .05 else max(0, 1 - max(0, abs(x) - .235) / .05)
             over = 1 if p.z > .5 else max(0, (p.z - .2) / .3)
-            sag = -.055 * over * (1 - legs) if abs(x) < .13 else -.10 * over * (1 - legs)
+            sag = -.045 * over * (1 - legs) if abs(x) < .13 else -.10 * over * (1 - legs)
             row.append((x, max(.012, p.z + sag + R.uniform(-.004, .004)), p.x + R.uniform(-.008, .008)))
         spots.append(row)
     cords = []

@@ -341,9 +341,15 @@ def Read_Letter(b):
         up, low = held(s, *high), held(s, *sunk)
         a.hand(s, 0, up).hand(s, 5.0, up).hand(s, 5.9, low).hand(s, 7.4, low).hand(s, 8.4, up)
     chair(a)
-    # It lies with its near half out over the table's edge, and is taken there from both sides at once: the one
-    # hand can't come to it later, or it comes through the paper.
-    down, up = 2.0, 2.0
+    # It lies well in on the table, clear of her as she sits and gets up. Her right hand draws it back until its near
+    # half is out over the edge (watch_things.gd, HEAPS), and it is taken there from both sides at once: the one hand
+    # can't come to it later, or it comes through the paper.
+    down, up = 2.9, 3.4
+
+    def flat(ahead, over=0.0):
+        return a.palm(R, (-.020, ahead, TABLE + .012 + over), (.30, 1, -.27), (0, -.27, -1), (-.8, -.9, .2), grip(b, R, "flat"), off=.001)
+    near, far = EDGE + .035, EDGE + .180
+    clear = a.wrist(R, (-.165, EDGE - .05, TABLE + .10), (.45, 1, -.2), (.3, 0, -1), (-.8, -.9, -.2), grip(b, R, "draped"))
     lying, rising = ((0, EDGE - .030, TABLE + .034), 82), ((0, EDGE + .045, .93), 62)
 
     def beside(s):
@@ -351,12 +357,14 @@ def Read_Letter(b):
         return held(s, (.085 if s == L else -.085, ahead, high_), tip)
     way, off = {R: [], L: []}, {R: [], L: []}
     for s, late in ((R, 0), (L, .06)):
-        for t, hold in ((.95, beside(s)), (1.12, held(s, *lying)), (1.50, held(s, *rising))):
+        for t, hold in ((1.93, beside(s)), (2.10, held(s, *lying)), (2.46, held(s, *rising))):
             way[s].append(((t - late) / (down - late - .04), hold))
         late = .05 if s == L else 0
         for t, hold in ((.34, held(s, *rising)), (.58, held(s, *lying)), (.70, beside(s))):
             off[s].append(((t - late) / up, hold))
-    return with_ends(b, a, down, up, seat=True, via=way, away=off, held=[(HELD + "letter.glb", R, "letter", 1.12 / down, .58 / up)])
+    way[R] = [(t / (down - .04), hold) for t, hold in ((1.02, flat(far, .03)), (1.10, flat(far)), (1.48, flat(near)), (1.68, clear))] + way[R]
+    off[R] += [(t / up, hold) for t, hold in ((.90, clear), (1.12, flat(near)), (1.18, flat(near)), (1.55, flat(far)), (1.64, flat(far, .03)))]
+    return with_ends(b, a, down, up, seat=True, via=way, away=off, held=[(HELD + "letter.glb", R, "letter", 2.10 / down, .58 / up)])
 
 
 @clip("bram")
@@ -387,4 +395,26 @@ def Mend_Net_Seated(b):
     a.suit(R, needle)
     a.stage.append((HELD + "lap_net.glb", mark((0, 0, 0), (0, 0, 1), (0, 1, 0))))
     chair(a, bench=True)
-    return with_ends(b, a, 1.5, 1.2, seat=True, held=[(ROOT + "/assets/placeholder/households/netting_needle.glb", R, "needle", .55, .4, dict(turned=NEEDLE))])
+    # The needle lives in his belt. The net is a heap at his boots until he draws it up over his knees with both
+    # hands, and is pushed off them again before he gets up (watch_things.gd, HEAPS).
+    belt = a.wrist(R, (-.245, -.16, .70), (.25, .35, -.9), (.9, -.1, .1), (-.8, -.8, -.1), needle)
+
+    def knees(s, ahead, up):
+        return a.wrist(s, side(s, .135, ahead, up), side(s, -.15, .75, -.65), (0, -.4, -1), side(s, .9, -.6, -.2), grip(b, s, "draped"))
+    down, up = 2.9, 2.1
+    way = {s: [(.17, knees(s, .20, .585)), (.24, knees(s, .20, .575)), (.42, knees(s, .09, .69))] for s in (L, R)}
+    off = {s: [(.30, knees(s, .08, .69)), (.44, knees(s, .165, .625))] for s in (L, R)}
+    way[R] += [(.62, belt), (.66, belt)]
+    off[R] = [(.13, belt), (.17, belt)] + off[R]
+    to, a, off_ = with_ends(b, a, down, up, seat=True, via=way, away=off, held=[(ROOT + "/assets/placeholder/households/netting_needle.glb", R, "needle", .64, .15, dict(turned=NEEDLE))])
+    # Down to it, and back up with it.
+    t = to.length - down
+    to.keys["body"], to.keys["back"], to.keys["head"] = ([q for q in to.keys[k] if q[0] <= t + .1] for k in ("body", "back", "head"))
+    sat, back = seated(b)
+    to.body(t + .15, **dict(sat, pitch=4)).body(t + .60, **dict(sat, pitch=17)).body(t + 1.35, **sat).body(to.length, **sat)
+    to.back(t + .15, bend=18).back(t + .58, bend=33, turn=0).back(t + .75, bend=33).back(t + 1.4, bend=17).back(to.length, bend=24, turn=-2)
+    to.head(t + .55, nod=18).head(t + 1.3, nod=20).head(t + 1.85, nod=16, yaw=-9).head(to.length, nod=27, tilt=3, yaw=4)
+    for k in ("body", "back"):
+        off_.keys[k] = [q for q in off_.keys[k] if q[0] < .1 or q[0] > 1.3]
+    off_.body(.80, **dict(sat, pitch=14)).back(.30, bend=24, turn=-1).back(.86, bend=34, turn=0)
+    return [to, a, off_]

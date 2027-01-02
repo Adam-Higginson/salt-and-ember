@@ -68,7 +68,7 @@ held = Dictionary[StringName, Vector2]({
 &"Carry_Crate_Down": Vector2(1.125, 1000000),
 &"Carry_Crate_Up": Vector2(-1, 1.32)
 })
-lies_at = Transform3D(-1.0000519, -1.12354755e-05, -0.0003321712, 3.354624e-06, 0.9999998, 0.0010783337, 0.00033880345, 0.0010548532, -1.0000414, 0.0005554557, 0.21380916, -0.45015246)
+lies_at = Transform3D(-1.0000519, -5.3338706e-05, -0.00034812046, -4.04343e-05, 0.99998385, 0.005773749, 0.0003545278, 0.0057500936, -1.0000253, 0.0005904734, 0.21594, -0.4606638)
 lies = Dictionary[StringName, Vector2]({
 &"Carry_Crate_Down": Vector2(-1, 1.125),
 &"Carry_Crate_Up": Vector2(1.32, 1000000)
@@ -129,13 +129,8 @@ bone = &"RightHand"
 held_at = Transform3D(-0.0163, 0.375, -0.9269, -0.2864, -0.8899, -0.355, -0.958, 0.2596, 0.1219, 0.0585, 0.1542, 0.0547)
 held = Dictionary[StringName, Vector2]({
 &"Mend_Net_Seated": Vector2(-1, 1000000),
-&"Mend_Net_Seated_Down": Vector2(2.275, 1000000),
-&"Mend_Net_Seated_Up": Vector2(-1, 0.48)
-})
-lies_at = Transform3D(0.3454174, 0.09087452, 0.93405485, 0.51981694, 0.81015915, -0.2710545, -0.7813654, 0.57907104, 0.23259267, 0.032225206, 0.70214343, 0.025736824)
-lies = Dictionary[StringName, Vector2]({
-&"Mend_Net_Seated_Down": Vector2(-1, 2.275),
-&"Mend_Net_Seated_Up": Vector2(0.48, 1000000)
+&"Mend_Net_Seated_Down": Vector2(3.306, 1000000),
+&"Mend_Net_Seated_Up": Vector2(-1, 0.315)
 })
 
 [sub_resource type="Resource" id="Resource_w5kry"]
@@ -180,11 +175,18 @@ lies = Dictionary[StringName, Vector2]({
 [sub_resource type="Resource" id="Resource_nrgwp"]
 script = ExtResource("2_3mgon")
 model = "res://assets/placeholder/watch_props/lap_net.glb"
+lies_at = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 lies = Dictionary[StringName, Vector2]({
 &"Mend_Net_Seated": Vector2(-1, 1000000),
 &"Mend_Net_Seated_Down": Vector2(-1, 1000000),
 &"Mend_Net_Seated_Up": Vector2(-1, 1000000)
 })
+heap = Transform3D(-1, 0, 0, 0, 0.06, 0, 0, 0, -0.8, 0, 0.004, -0.39)
+comes = Dictionary[StringName, Vector2]({
+&"Mend_Net_Seated_Down": Vector2(2.05, 2.78),
+&"Mend_Net_Seated_Up": Vector2(1.1, 0.48)
+})
+lifted = 0.045
 
 [resource]
 script = ExtResource("1_7ptq5")

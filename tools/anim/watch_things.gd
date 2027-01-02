@@ -9,7 +9,15 @@ extends Node3D
 const WHO: Array[String] = ["bram", "sarr", "wilf"]
 const LATER: float = 1.0e6
 ## Taken from a pocket or the belt, so never seen lying anywhere.
-const FROM_A_POCKET: PackedStringArray = ["spyglass", "rag", "flag", "compass", "ladle", "watch_cap", "log_book"]
+const FROM_A_POCKET: PackedStringArray = ["spyglass", "rag", "flag", "compass", "ladle", "watch_cap", "log_book", "netting_needle"]
+## Out of the way but for when it's in use: the net in a heap on the floor, the letter in on the table. When
+## it's there and when it's in its place, in seconds into the first clip and the last, and how it lies there.
+const HEAPS: Dictionary[String, Array] = {
+	"Mend_Net_Seated": [Vector2(2.05, 2.78), Vector2(1.10, 0.48),
+			Transform3D(Vector3(-1, 0, 0), Vector3(0, 0.06, 0), Vector3(0, 0, -0.8), Vector3(0, 0.004, -0.39)), 0.045],
+	"Read_Letter": [Vector2(2.26, 2.62), Vector2(1.54, 1.19),
+			Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(0, 0.765, -0.265)), 0.0],
+}
 ## Done with the thing in hand from the first frame to the last, so it never lies anywhere either.
 const NEVER_PUT_DOWN: PackedStringArray = ["Bench_Drink"]
 const OUT: String = "res://data/characters/props/watch_%s.tres"
@@ -74,8 +82,10 @@ func _go() -> void:
 			var when: Vector2 = prop.held[StringName(job + "_Down")]
 			prop.lies_at = await _hand(person, StringName(job + "_Down"), when.x, prop)
 			print(who, " ", key, " lies at ", prop.lies_at.origin)
+			_heap(prop, job)
 		for stays: Array in [["Sitting_Eat", "stew.glb", Transform3D(Basis.IDENTITY, Vector3(0, 0.752, -0.305))],
-				["Mend_Net_Seated", "lap_net.glb", Transform3D.IDENTITY],
+				# Its own ahead is +Z, and theirs is -Z.
+				["Mend_Net_Seated", "lap_net.glb", Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD), Vector3.ZERO)],
 				# The others write at the desk, which has a ledger and ink of its own.
 				["Write", "writing.glb", Transform3D(Basis.IDENTITY, Vector3(0, 0.752, 0))]]:
 			var job: String = stays[0]
@@ -86,6 +96,7 @@ func _go() -> void:
 			still.lies_at = stays[2]
 			for ending: String in ["_Down", "", "_Up"]:
 				still.lies[StringName(job + ending)] = Vector2(-1.0, LATER)
+			_heap(still, job)
 			made.things.append(still)
 		print(who, " saved ", _save(made, OUT % who))
 		heights[who] = await _lying(person)
@@ -115,6 +126,16 @@ func _save(made: WorkPropSet, path: String) -> Error:
 	file.store_string(text)
 	file.close()
 	return error
+
+
+func _heap(prop: WorkProp, job: String) -> void:
+	if not HEAPS.has(job):
+		return
+	var heap: Array = HEAPS[job]
+	prop.comes[StringName(job + "_Down")] = heap[0]
+	prop.comes[StringName(job + "_Up")] = heap[1]
+	prop.heap = heap[2]
+	prop.lifted = heap[3]
 
 
 func _is_pocketed(model: String) -> bool:

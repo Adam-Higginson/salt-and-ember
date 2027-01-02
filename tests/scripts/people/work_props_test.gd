@@ -21,3 +21,16 @@ func test_every_thing_has_a_model_and_a_moment() -> void:
 				var span: Vector2 = prop.held[clip]
 				assert_bool(prop.is_held(clip, span.x + 0.01)).is_true()
 				assert_bool(prop.is_held(&"Idle", span.x + 0.01)).is_false()
+
+
+func test_something_drawn_into_its_place_is_out_of_the_way_before_and_after() -> void:
+	var prop: WorkProp = WorkProp.new()
+	prop.lies_at = Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0))
+	prop.heap = Transform3D(Basis.from_scale(Vector3(1.0, 0.1, 1.0)), Vector3(0, 0, -0.3))
+	prop.lifted = 0.1
+	prop.comes = {&"Work_Down": Vector2(1.0, 2.0), &"Work_Up": Vector2(2.0, 1.0)}
+	assert_bool(prop.lies_now(&"Work_Down", 0.5).is_equal_approx(prop.heap)).is_true()
+	assert_bool(prop.lies_now(&"Work_Down", 2.5).is_equal_approx(prop.lies_at)).is_true()
+	assert_bool(prop.lies_now(&"Work", 0.0).is_equal_approx(prop.lies_at)).is_true()
+	assert_bool(prop.lies_now(&"Work_Up", 0.5).is_equal_approx(prop.lies_at)).is_true()
+	assert_bool(prop.lies_now(&"Work_Up", 2.5).is_equal_approx(prop.heap)).is_true()

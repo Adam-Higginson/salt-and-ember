@@ -171,7 +171,7 @@ def _stooped(a, target):
 def Telescope(b):
     n = pick(9.6, 9.0, 7.8)
     a = Act(b, "Telescope", n, True, breaths=3, deep=.35)
-    _stooped(a, (0, EYEPIECE[0] - .012, EYEPIECE[1]))
+    _stooped(a, (0, EYEPIECE[0] - pick(.012, .012, .018), EYEPIECE[1]))
     miss = rides(a, 0, "Head", face(b)["eye"]).x
     body, back = dict(a.keys["body"][0][1], left=-miss), dict(a.keys["back"][0][1])
     a.keys["body"], a.keys["back"] = [(0, body)], [(0, back)]
@@ -209,12 +209,12 @@ def Rail_Lean(b):
     a = Act(b, "Rail_Lean", n, True, breaths=pick(3, 3, 3), deep=pick(1.7, 1.3, 1.6))
     if is_("bram"):
         # On his forearms, one boot forward, his hands loose together out over the drop.
-        a.body(0, ahead=-.045, up=-.035, pitch=17, left=.01, roll=1).back(0, bend=27).head(0, nod=-2, yaw=6, tilt=2)
+        a.body(0, ahead=-.045, up=-.022, pitch=17, left=.01, roll=1).back(0, bend=27).head(0, nod=-2, yaw=6, tilt=2)
         a.body(4.2, left=-.012, roll=-1, ahead=-.043).body(8.0, left=.012, roll=1)
         a.back(4.4, bend=28, side=-1).back(8.3, bend=26, side=1)
         a.head(2.8, yaw=16, nod=-1).head(4.0, yaw=15, nod=-1).head(6.6, yaw=-15, nod=1, tilt=-2).head(8.2, yaw=-12, nod=4).head(9.4, yaw=2, nod=-1, tilt=2)
         a.feet(0, dict(ahead=.07, left=.02, yaw=6), dict(ahead=-.12, left=-.03, yaw=-8))
-        over = RAIL_TOP + .046
+        over = RAIL_TOP + .072
         a.hand(R, 0, a.wrist(R, (-.085, RAIL + .125, over), (.72, .62, -.30), (-.05, -.35, -1), (-1, -.9, .15), grip(b, R, "draped")))
         a.hand(L, 0, a.wrist(L, (.095, RAIL + .125, over + .012), (-.80, .52, -.18), (.05, -.3, -1), (1, -.9, .15), grip(b, L, "draped")))
     elif is_("sarr"):
@@ -240,7 +240,7 @@ def Rail_Lean(b):
     way = {}
     if is_("bram"):
         # The palm turns over on the way, not on arriving.
-        way = {s: [(.5, a.wrist(s, side(s, .24, .27, .98), side(s, -.35, .7, -.6), side(s, -.65, -.15, -.7), side(s, 1, -.6, 0), grip(b, s, "draped")))] for s in (L, R)}
+        way = {s: [(.5, a.wrist(s, side(s, .24, .22, 1.16), side(s, -.35, .7, -.6), side(s, -.65, -.15, -.7), side(s, 1, -.6, 0), grip(b, s, "draped")))] for s in (L, R)}
     made = with_ends(b, a, pick(1.6, 1.1, .8), pick(1.5, 1.0, .75), via=way, away=way)
     if is_("bram"):
         # Each boot is picked up to where it goes.
@@ -407,6 +407,14 @@ def Flag_Signal(b):
 
 
 # ---------------------------------------------------------------- a crate
+# How each of them is when the crate is on the floor: how far ahead it stands, and their squat.
+LIFTS = {
+    "bram": dict(floor=.46, up=-.60, ahead=-.21, pitch=47, bend=25, nod=8, knees=.35, toes=8),
+    "sarr": dict(floor=.46, up=-.65, ahead=-.25, pitch=51, bend=28, nod=8, knees=.60, toes=14),
+    "wilf": dict(floor=.45, up=-.66, ahead=-.24, pitch=50, bend=27, nod=8, knees=.35, toes=8),
+}
+
+
 @clip()
 def Carry_Crate(b):
     n = pick(5.2, 5.0, 4.4)
@@ -434,21 +442,26 @@ def Carry_Crate(b):
         """Down to it, hold of it, and up by the legs; or the other way about."""
         e = Act(b, name, much)
         # Stood on its runners, which leave room for the hands.
-        floor = Vector((0, pick(.45, .42, .44), -CRATE["runner"][2]))
-        knee = Vector((0, pick(.41, .40, .42), pick(.66, .70, .72)))
+        low = LIFTS[b.who]
+        floor = Vector((0, low["floor"], -CRATE["runner"][2]))
+        knee = Vector((0, pick(.46, .55, .45), pick(.66, .72, .72)))
         q = (lambda share: much * share) if up else (lambda share: much * (1 - share))
         keys = [(0, {}, {}, {}), (.18, dict(up=-.12, ahead=-.08, pitch=18), dict(bend=14), dict(nod=18)),
-                (.38, dict(up=pick(-.55, -.56, -.60), ahead=pick(-.21, -.25, -.26), pitch=pick(59, 62, 62)), dict(bend=pick(34, 36, 36)), dict(nod=26)),
-                (.49, dict(up=pick(-.55, -.56, -.60), ahead=pick(-.21, -.25, -.26), pitch=pick(59, 62, 62)), dict(bend=pick(35, 37, 37)), dict(nod=22)),
-                (.68, dict(up=-.31, ahead=-.15, pitch=34), dict(bend=24), dict(nod=12)),
+                (.38, dict(up=low["up"], ahead=low["ahead"], pitch=low["pitch"]), dict(bend=low["bend"]), dict(nod=low["nod"])),
+                (.49, dict(up=low["up"], ahead=low["ahead"], pitch=low["pitch"]), dict(bend=low["bend"]), dict(nod=low["nod"] - 3)),
+                (.68, dict(up=-.33, ahead=pick(-.17, -.23, -.17), pitch=pick(25, 38, 25)), dict(bend=pick(14, 18, 14)), dict(nod=6)),
+                (.79, dict(up=-.14, ahead=-.085, pitch=10), dict(bend=5), dict(nod=6)),
                 (.88, dict(up=-.01, ahead=-.025, pitch=-5), dict(bend=-5), dict(nod=6)), (1, *[first[k] for k in ("body", "back", "head")])]
         for share, body, back, head in sorted(keys, key=lambda k: q(k[0])):
             e.body(q(share), **dict(rig.BODY, **body)).back(q(share), **dict(rig.BACK, **back)).head(q(share), **dict(rig.HEAD, **head))
-        feet = {L: dict(rig.FOOT, kl=.35, yaw=8), R: dict(rig.FOOT, kl=-.35, yaw=-8)}
+        feet = {L: dict(rig.FOOT, kl=low["knees"], yaw=low["toes"]), R: dict(rig.FOOT, kl=-low["knees"], yaw=-low["toes"])}
         for s in (L, R):
             e.hand(s, q(0), e.start(s))
-            reach = e.wrist(s, side(s, .30, .27, .66), (-.25 if s == L else .25, .6, -.8), (-1 if s == L else 1, 0, .2), side(s, .9, -.7, 0), grip(b, s, "draped"))
+            reach = e.wrist(s, side(s, pick(.30, .345, .30), .27, .66), (-.25 if s == L else .25, .6, -.8), (-1 if s == L else 1, 0, .2), side(s, .9, -.7, 0), grip(b, s, "draped"))
             e.hand(s, q(.27), reach)
+            if is_("sarr"):
+                # Straight in from the side, so that her cuff clears the crate's edge.
+                e.hand(s, q(.36), under(s, floor + Vector(side(s, .06, 0, 0))))
             for share, at in ((.41, floor), (.50, floor), (.68, knee), (.90, mid), (1, mid)):
                 e.hand(s, q(share), under(s, at))
         e.stage = a.stage
@@ -570,6 +583,9 @@ def Report(b):
     a.hand(L, 3.30, over(a, L, book))
     away = over(a, L, book, -.050, -.035)
     a.hand(L, pick(3.62, 3.52, 3.46), away.but(fingers=grip(b, L, "flat").fingers())).hand(L, end - pick(.25, .25, .35), a.start(L))
+    if is_("wilf"):
+        # Round the satchel on the way down, not through it.
+        a.hand(L, 3.86, a.wrist(L, (.335, .13, .97), (-.05, .55, -.85), (-1, 0, -.1), (.9, -.8, -.2), grip(b, L, "draped")))
     a.holds(BOOK, L, book, since=out_ + .06, until=GIVEN + .04)
     a.hand(R, 0, a.start(R))
     if is_("bram"):

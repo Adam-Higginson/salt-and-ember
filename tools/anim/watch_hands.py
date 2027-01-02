@@ -590,9 +590,10 @@ def rise(a, t0):
     down, back = seated(a.b)
     low, gone = down["up"], pick(1.9, 1.5, 1.05)
     a.body(t0, **dict(rig.BODY, **down)).back(t0, **dict(rig.BACK, **back))
-    a.body(t0 + gone * .26, **dict(down, ahead=down["ahead"] + .05, pitch=pick(20, 16, 19))).body(t0 + gone * .40, up=low * .93, ahead=-.12, pitch=pick(31, 25, 29))
-    a.body(t0 + gone * .68, up=low * .30, ahead=-.01, pitch=pick(17, 12, 13)).body(t0 + gone * .92, up=pick(-.012, -.004, 0), ahead=.012, pitch=2).body(t0 + gone * 1.14, up=0, ahead=0, pitch=0)
-    a.back(t0 + gone * .30, bend=pick(30, 16, 19)).back(t0 + gone * .62, bend=pick(24, 11, 12)).back(t0 + gone, bend=pick(3, 0, -3)).back(t0 + gone * 1.2, bend=0)
+    # Up more than forward, and straight again early: a table's edge is a hand's breadth ahead of them.
+    a.body(t0 + gone * .26, **dict(down, ahead=down["ahead"] + pick(.02, .04, .05), pitch=pick(16, 15, 19))).body(t0 + gone * .42, up=low * .90, ahead=pick(-.20, -.15, -.13), pitch=pick(25, 21, 27))
+    a.body(t0 + gone * .68, up=low * .34, ahead=pick(-.105, -.065, -.03), pitch=pick(12, 9, 11)).body(t0 + gone * .92, up=pick(-.018, -.006, 0), ahead=pick(-.03, -.015, .0), pitch=pick(3, 2, 2)).body(t0 + gone * 1.14, up=0, ahead=0, pitch=0)
+    a.back(t0 + gone * .30, bend=pick(24, 12, 17)).back(t0 + gone * .62, bend=pick(15, 7, 10)).back(t0 + gone, bend=pick(2, 0, -3)).back(t0 + gone * 1.2, bend=0)
     a.head(t0, nod=pick(2, 0, 0)).head(t0 + gone * .34, nod=pick(16, 8, 9)).head(t0 + gone * .95, nod=0, yaw=0, tilt=0)
     return t0 + gone * 1.25
 
