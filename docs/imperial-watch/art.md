@@ -12,7 +12,7 @@ part with
 |---|---|
 | The house, with a cabin for Sarr and a bunk room | Adam approved the drawing, 1 January 2027 |
 | The three uniforms, faces and builds | Made from the pictures in Adam's brief; Adam approved the finished models from in-game pictures, 2 January 2027 |
-| The clips | On hold, 2 January 2027: Adam is trying Kimodo animation on another branch. The reviewer's fourth round passed every changed clip except Bram's `Sleep_Up` |
+| The clips | Accepted as they are by Adam for the merge, 2 January 2027; Kimodo versions may replace them from another branch. The reviewer's fourth round passed every changed clip except Bram's `Sleep_Up` |
 | The house, its furniture and the work props | The art reviewer would ship them; Adam hasn't said |
 
 ## Private art it uses
