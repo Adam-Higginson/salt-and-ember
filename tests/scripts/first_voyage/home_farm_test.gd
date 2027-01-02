@@ -54,6 +54,14 @@ func test_a_day_with_the_goats_and_an_evening_at_the_fire() -> void:
 	assert_int(Belongings.carried(me, &"sea_kale")).is_equal(1)
 	assert_bool(_is_there(run, goats.patch)).is_false()
 
+	# Lying in the way, she isn't a wall to be climbed by walking into her.
+	assert_bool(goats.nanny.is_lying()).is_true()
+	var beside: Vector3 = goats.nanny.global_position + goats.nanny.global_basis.x * 0.72
+	me.global_position = beside + Vector3.UP * 0.05
+	await physics_ticks(runner, 20)
+	assert_vector(me.shore.mantle_offset(goats.nanny.global_position - me.global_position)) \
+			.is_equal(Vector3.ZERO)
+
 	# Fed today, she waits to be milked, and still does after loading.
 	assert_bool(goats.nanny.mood == Goat.Mood.WAITING).is_false()
 	Belongings.take(me, &"sea_kale")

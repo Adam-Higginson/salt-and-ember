@@ -16,8 +16,6 @@ signal rising
 enum Mood { GRAZING, GOING_TO_LIE, LYING, GETTING_UP, GOING_TO_EAT, EATING, WAITING, HELD, ASLEEP }
 
 ## How near you are when you are pushing her, in metres, and for how long before she minds.
-## How near somebody has to come down to make her jump, in metres.
-const UNDERFOOT: float = 1.2
 const TOUCH: float = 0.75
 const MINDS_AFTER: float = 0.25
 ## How long between one objection and the next, in seconds.
@@ -144,11 +142,12 @@ func is_lying() -> bool:
 	return mood in [Mood.LYING, Mood.ASLEEP]
 
 
-## A noise only makes her look round, and so does somebody jumping about, unless it's on top of
-## her. It takes a blade, or something thrown.
+## A noise only makes her look round, and so does somebody jumping about: running up against her
+## is a small landing too, and she is not to be moved by that. It takes a blade, or something
+## thrown.
 func alarmed(kind: Commotion.Kind, at: Vector3, metres: float) -> void:
 	var near: float = at.distance_to(global_position)
-	if kind == Commotion.Kind.HEARD or (kind == Commotion.Kind.LANDING and near > UNDERFOOT):
+	if kind in [Commotion.Kind.HEARD, Commotion.Kind.LANDING]:
 		if near <= metres and mood != Mood.ASLEEP:
 			look_at_this(at + Vector3.UP)
 		return
