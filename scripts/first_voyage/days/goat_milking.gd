@@ -39,6 +39,9 @@ const THICK: float = 0.016
 ## How far to each side and ahead of the seat the boots are, in metres.
 const BOOTS: Vector2 = Vector2(0.22, 0.32)
 
+## Whether there is anything to be done about her yet.
+var is_open: Callable = func() -> bool: return true
+
 var _goats: HomeGoats
 var _player: Player3D
 var _notes: Notes
@@ -59,9 +62,6 @@ var _is_off: bool = false
 var _kid_came: bool = false
 var _letting_go: bool = false
 var _hinted_on: int = -1
-
-## Whether there is anything to be done about her yet.
-var is_open: Callable = func() -> bool: return true
 
 @onready var _seat: Marker3D = $Seat
 @onready var _view: Camera3D = $View
