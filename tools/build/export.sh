@@ -179,17 +179,19 @@ while IFS= read -r extension; do
 	fi
 done < <(find addons -name "*.gdextension")
 driver="$(pwd)/tools/build/smoke.gd"
+# The driver gives up by itself and says where it stalled. The frame limit is only
+# for a driver that never started.
 status=0
 (cd "$smoke" && APPDATA="$scratch" XDG_DATA_HOME="$scratch" "$GODOT" --headless \
-	--main-pack SaltAndEmber.pck --script "$driver" --quit-after 7200 \
+	--main-pack SaltAndEmber.pck --script "$driver" --quit-after 200000 \
 	> ../smoke.log 2>&1) || status=$?
 rm -rf "$scratch" "$smoke"
 # Require positive evidence of reaching play, including when Godot exits early
-# with status zero. The usual resources-still-in-use message is shutdown noise,
-# and the DLSS addon has no library for Linux, where CI runs this Windows pack.
-if (( status != 0 )) || ! grep -Fxq "Reached the opening conversation" builds/smoke.log ||
-	grep -E "ERROR|Parse Error" builds/smoke.log | grep -v "resources still in use at exit" |
-	grep -vE "^ERROR: .*GDExtension .*latency_upscaling\.gdextension|^ERROR: Error loading extension: 'res://addons/latency_upscaling/"; then
+# with status zero.
+errors="$(bash tools/build/smoke_errors.sh builds/smoke.log)"
+if (( status != 0 )) || [ -n "$errors" ] ||
+	! grep -Exq $'Reached play in the first voyage\r?' builds/smoke.log; then
+	echo "$errors" >&2
 	echo "error: exported game failed the New Game check (exit $status)." >&2
 	cat builds/smoke.log >&2
 	exit 1
