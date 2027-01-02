@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "character", "watch"))
 import watch_bunk  # noqa: E402,F401
 import watch_cap  # noqa: E402,F401
 import watch_duty  # noqa: E402,F401
+import watch_kimodo  # noqa: E402,F401
 import watch_seat  # noqa: E402,F401
 import watch_rig as rig  # noqa: E402
 from watch_act import save_seats, seats, sheet  # noqa: E402
