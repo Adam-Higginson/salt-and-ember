@@ -266,6 +266,29 @@ func test_the_cap_is_on_its_peg_whenever_sarr_is_at_home() -> void:
 		assert_bool(cap.is_carried()).override_failure_message("At %d" % minute).is_equal(out)
 
 
+func test_out_of_bed_the_boots_belong_on_the_floor_and_not_where_the_body_is() -> void:
+	_run.days.go_to(2 * 60)
+	await physics_ticks_here(3)
+	var bram: VillageDay.Resident = _run.days.village.residents[&"Bram"]
+	var model: CharacterModel = bram.routine.animator.character
+	var rest: BedRest = bram.body.get_node(^"BedRest") as BedRest
+	var high: float = bram.body.global_position.y
+	rest.get_up(&"Idle")
+	var carried: bool = false
+	for tick: int in 900:
+		await physics_ticks_here(1)
+		if not is_instance_valid(rest) or rest.is_queued_for_deletion():
+			break
+		if model != null and bram.body.global_position.y < high - 0.1:
+			carried = carried or model.floor_below > 0.05
+	assert_bool(is_instance_valid(rest) and not rest.is_queued_for_deletion()).is_false()
+	assert_float(bram.body.global_position.y).is_less(high - 0.3)
+	# The real bodies aren't in every copy of the game.
+	if model != null:
+		assert_bool(carried).is_true()
+		assert_float(model.floor_below).is_equal(0.0)
+
+
 func test_nobody_asleep_is_woken_to_talk() -> void:
 	_run.days.go_to(2 * 60)
 	await physics_ticks_here(3)

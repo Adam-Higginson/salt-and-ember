@@ -82,6 +82,7 @@ func _physics_process(delta: float) -> void:
 	if part == Part.GETTING_IN and _gone < TURNS:
 		from = _between(_came, _beside, smoothstep(0.0, TURNS, _gone))
 	_who.global_transform = _between(from, _bed, over)
+	_over_floor(_who.global_position.y - _beside.origin.y)
 	if _gone < _seconds:
 		return
 	if part == Part.GETTING_IN:
@@ -108,6 +109,7 @@ func leave_at_once() -> void:
 	_who.keeps_seat = false
 	_who.asleep = false
 	_who.global_transform = _beside
+	_over_floor(0.0)
 	_walker.follow_ground = true
 	if part != Part.GETTING_UP:
 		_animator.start_standing(&"Idle")
@@ -132,8 +134,15 @@ func _begin(what: Part, clip: StringName) -> void:
 func _sleep() -> void:
 	part = Part.ASLEEP
 	_who.global_transform = _bed
+	_over_floor(0.0)
 	_cover(BunkBlanket.Lies.DRAWN_UP)
 	_shut_eyes(true)
+
+
+## Their boots belong on the floor, [param height] metres under them, and not where the body is.
+func _over_floor(height: float) -> void:
+	if _animator.character != null:
+		_animator.character.floor_below = maxf(height, 0.0)
 
 
 func _shut_eyes(shut: bool) -> void:

@@ -169,6 +169,7 @@ class Raised(Bed):
     def __init__(self, b, name, take, when, down, rises):
         super().__init__(b, name, when[-1][0])
         self.take, self.when, self.down, self.rises = take, Track([(t, {"s": s}) for t, s in when], {"s": 0}, when[-1][0], False), down, rises
+        self.when_ends, self.time = when[-1][0], None
         whole = getting_in(b, 4.6).ease()
         self.lies = Said.of(b, whole.pose(whole.length))
         self.stood = Said.of(b, b.solve(Act_still(b)))
@@ -192,6 +193,12 @@ class Raised(Bed):
         # A take may lie aslant: along the bunk to begin with, and its own way by the time they sit.
         y = Quaternion((0, 0, 1), self.aslant * (1 - smooth(*self.pivots, t)))
         q = {n: y @ k.turn(m, s) @ b.turn0[n] for n, m in TORSO.items()}
+        # A head comes round more slowly than the take throws it.
+        for n in ("neck", "Head"):
+            every = [k.turn(TORSO[n], self.s(min(max(t + d * .05, 0), self.when_ends))) for d in range(-5, 6)]
+            every = [near(x, every[5]) for x in every]
+            mean = sum((Vector((x.w, x.x, x.y, x.z)) * math.exp(-(d / 2.5) ** 2) for d, x in zip(range(-5, 6), every)), Vector((0, 0, 0, 0)))
+            q[n] = y @ Quaternion(mean).normalized() @ b.turn0[n]
         mine = lambda w: b.stands["Hips"] + (k.place("Hips", w) - Vector(k.at["Hips"][-1])) * self.size  # noqa: E731
         # Kimodo's bed is not ours: from where each lies, sits and stands to where ours do.
         sat = smooth(*self.rises[:2], t)
@@ -210,8 +217,11 @@ class Raised(Bed):
             facing = y @ k.turn(side + "Foot", s) @ b.turn0[side + "Foot"]
             # Over the bed a boot is never higher than a bent knee would have it: nothing holds it up there.
             over_bed = smooth(.20, .42, foot.y)
-            low = SEAT + .115
+            low = SEAT + (.115 if side == sides()[0] else .100)
             foot.z -= over_bed * max(0, foot.z - low) * .9
+            # Lying on their side the upper leg is bent at the knee, as anybody's is.
+            if side == sides()[0]:
+                foot = a + (foot - a) * (1 - .075 * smooth(1.05, 1.45, t) * (1 - smooth(2.0, 2.5, t)))
             # A boot comes down where they will be standing, and stays there.
             on = smooth(*self.down[side], t)
             there, flat, _ = self.stood.legs[side]
@@ -239,7 +249,18 @@ class Raised(Bed):
             said.hands[side] = self.planted(side, t, said.hands[side])
         wakes, done = self.wakes, self.done
         said = self.lies.mixed(said, smooth(*wakes[:2], t), smooth(*wakes[2:], t))
-        return said.mixed(self.stood, smooth(*done, t), smooth(done[0] - .25, done[1], t))
+        said = said.mixed(self.stood, smooth(*done, t), smooth(done[0] - .25, done[1], t))
+        # On their feet they are no higher than both legs reach, and come up to that gently.
+        if t > self.rises[1]:
+            for side in (L, R):
+                hip = lambda w: w.hips + w.q["Hips"] @ (b.head[side + "UpLeg"] - b.head["Hips"])  # noqa: E731, B023
+                b = self.b
+                most = (self.stood.legs[side][0] - hip(self.stood)).length
+                out = hip(said) - said.legs[side][0]
+                top = math.sqrt(max(most * most - out.x ** 2 - out.y ** 2, 0))
+                over = (out.z - top) / .008
+                said.hips.z -= .008 * (math.log1p(math.exp(min(over, 40))) if over < 40 else over) * (1 - smooth(4.75, 5.05, t))
+        return said
 
     pivots = (1.7, 3.1)
     wakes, done = (.15, 1.15, .25, 1.2), (4.4, 5.05)
@@ -265,15 +286,20 @@ class Raised(Bed):
         w = next(w for w in warn if w[0] == side)
         elbow = now["Spine"].inverted() @ now[side + "ForeArm"] @ self.b.head[side + "ForeArm"]
         inside = max(0, .20 - abs(elbow.x)) * 400 if elbow.y > -.16 else 0
-        return (max(0, w[1] - 45) / 4) ** 2 + (max(0, w[2] - 60) / 5) ** 2 + w[3] * 1500 + inside
+        return (max(0, w[1] - 45) / 3) ** 2 + (max(0, w[2] - 55) / 4) ** 2 + w[3] * 1500 + inside
 
-    def easiest(self, side, makes, times, step=15):
+    def easiest(self, side, makes, times, step=15, after=None):
         """Of the ways a hand could lie ([makes]: each says the hold at a time), the one the arm finds easiest over all
         of [times], with the elbow free to travel, but not to jump. Gives back the hold as it goes with time."""
         best = None
         ways = list(range(-120, 121, step))
         for make in makes:
             costs = [[self.cost(side, self.swung(side, make(t), t, d), t) for d in ways] for t in times]
+            if after:
+                # And on the way there from the last hold.
+                for i, d in enumerate(ways):
+                    for u, t in ((.25, 2.03), (.5, 2.1), (.75, 2.17)):
+                        costs[0][i] += self.cost(side, met(after(t), self.swung(side, make(t), t, d), u), t)
             # The cheapest way through them all.
             run, back = list(costs[0]), []
             for row in costs[1:]:
@@ -291,26 +317,32 @@ class Raised(Bed):
         swing = Track([(t, {"d": d}) for t, d in zip(times, swings)], {"d": 0}, self.length, False)
         return lambda t: self.swung(side, make(t), t, swing.at(min(max(t, times[0]), times[-1]))["d"])
 
-    def thigh(self, side, times, rest):
-        """A hand on its own thigh, wherever that is."""
-        def lies(back, inward):
-            kept = {}
+    def thigh(self, side, times, rest, backs):
+        """A hand on its own knee: laid there once, its fingers closed on it, and going where the leg goes."""
+        leg = side + "UpLeg"
+
+        def legs(t):
+            mine, self.plants = self.plants, {L: [], R: []}
+            now = built(self.b, self.wholly(t))[leg]
+            self.plants = mine
+            return now
+
+        def rides(hold):
+            kept, was = {}, legs(rest).inverted()
 
             def there(t):
-                # It is laid on the cloth only while it rests there. Coming and going it keeps with the thigh.
-                f = round(t * FPS)
+                f = round(t * 960)
                 if f not in kept:
-                    mine, self.plants = self.plants, {L: [], R: []}
-                    rests = min(max(f / FPS, rest[0]), rest[1])
-                    kept[f] = hold = on_thigh(self, side, rests, back=back, inward=inward)
-                    if rests != f / FPS:
-                        leg = side + "UpLeg"
-                        by = built(self.b, self.wholly(f / FPS))[leg] @ built(self.b, self.wholly(rests))[leg].inverted()
-                        kept[f] = hold.but(at=by @ hold.at, pole=by.to_3x3() @ hold.pole)
-                    self.plants = mine
+                    by = legs(f / 960) @ was
+                    kept[f] = hold.but(at=by @ hold.at, pole=by.to_3x3() @ hold.pole)
                 return kept[f]
             return there
-        return self.easiest(side, [lies(back, inward) for back in (.05, .09, .13) for inward in (.25, .6, 1.0)], times)
+
+        mine, self.plants = self.plants, {L: [], R: []}
+        ways = [rides(on_thigh(self, side, rest, back=back, inward=inward)) for back in backs for inward in (-.1, .2, .5, .8)]
+        lap = self.easiest(side, ways, times)
+        self.plants = mine
+        return lap
 
     def planted(self, side, t, hold):
         """The hand as the take has it, or where it is put: [plants] is (from, there, until, gone, hold)."""
@@ -368,7 +400,24 @@ class Raised(Bed):
             print("SAY", b.who, side, "elbow swings", np.round(np.degrees(eased[::6])), "most in a frame", round(float(np.degrees(np.abs(np.diff(eased)).max())), 1), flush=True)
             self.poles[side] = [Matrix.Rotation(float(x), 3, new) @ ref for x, (ref, new) in zip(eased, refs)]
 
+    def pace(self, points):
+        """The same move at another pace: [points] are (second of the clip, second of the move)."""
+        x, y = (np.array(v, float) for v in zip(*points))
+        h, d = np.diff(x), np.diff(y) / np.diff(x)
+        m = np.zeros(len(x))
+        for i in range(1, len(x) - 1):
+            a, b = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            m[i] = (a + b) / (a / d[i - 1] + b / d[i])
+        m[0], m[-1] = d[0], d[-1]
+
+        def at(t):
+            i = int(np.clip(np.searchsorted(x, t, "right") - 1, 0, len(h) - 1))
+            u = min(max((t - x[i]) / h[i], 0), 1)
+            return float(y[i] * (1 + 2 * u) * (1 - u) ** 2 + m[i] * h[i] * u * (1 - u) ** 2 + y[i + 1] * u * u * (3 - 2 * u) + m[i + 1] * h[i] * u * u * (u - 1))
+        self.time, self.length = at, points[-1][0]
+
     def pose(self, t, warn=None):
+        t = self.time(t) if self.time else t
         said = self.wholly(t)
         for side, poles in self.poles.items():
             i = min(max(t * FPS, 0), len(poles) - 1)
@@ -397,17 +446,22 @@ def Sleep_Up_Kimodo(b):
     l, r = sides()
     # Propped on the elbow with the forearm along the mattress, then up off that hand set by the edge. Which way
     # the fingers point is left to the arm.
-    def lying(x, y, among):
+    def lying(x, y, among, tilts=(0,)):
         for d in among:
-            way_ = (math.cos(math.radians(d)), math.sin(math.radians(d)), 0)
-            hold = a.palm(r, over((x, y, SEAT + .010)), over(way_), over((0, 0, -1)), over((-.6, -.6, -.1)), grip(b, r, "flat"))
-            yield lambda t, hold=hold: hold
-    first = a.easiest(r, list(lying(-.06, -.37, range(0, 61, 15))), (1.4, 1.7, 2.0))
-    then = a.easiest(r, [h for x in (-.60, -.52, -.45, -.38) for h in lying(x, -.365, range(45, 151, 15))], (2.2, 2.5, 2.8, 3.0))
-    laps = {s: a.thigh(s, (3.3, 3.5, 3.7, 3.9, 4.1, 4.3), (3.3, 4.0)) for s in (l, r)}
-    a.plants[r] = [(1.05, 1.5, 1.9, 2.3, first), (1.9, 2.3, 2.8, 3.3, then), (2.75, 3.3, 3.95, 4.75, laps[r])]
-    a.plants[l] = [(2.6, 3.2, 4.0, 4.8, laps[l])]
+            for tilt in tilts:
+                # Tilted, the heel of the hand is down and the knuckles a little up, the fingers curling to the cloth.
+                c, up = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+                along = Vector((math.cos(math.radians(d)), math.sin(math.radians(d)), 0))
+                hold = a.palm(r, over((x, y, SEAT + .010 + .03 * up)), over((*(along * c).xy, up)), over((*(along * up).xy, -c)), over((-.6, -.6, -.1)), grip(b, r, "draped" if tilt else "flat"))
+                yield lambda t, hold=hold: hold
+    first = a.easiest(r, [h for y in (-.37, -.41) for h in lying(-.06, y, range(0, 61, 15), (7,))], (1.4, 1.7, 2.0))
+    then = a.easiest(r, [h for x in (-.64, -.56, -.48, -.40) for y in (-.38, -.44) for h in lying(x, y, range(15, 196, 20), (7,))], (2.3, 2.6, 2.9), step=20, after=first)
+    laps = {s: a.thigh(s, (3.3, 3.6, 3.9, 4.2), 3.6, backs) for s, backs in ((l, (.06, .10)), (r, (.02, .05)))}
+    a.plants[r] = [(1.05, 1.5, 1.9, 2.3, first), (1.9, 2.3, 2.8, 3.35, then), (2.75, 3.35, 4.2, 4.85, laps[r])]
+    a.plants[l] = [(2.6, 3.2, 4.15, 4.85, laps[l])]
     a.steady()
+    # He doesn't lie waiting on his side, and he is a heavy old man to get upright.
+    a.pace([(0, 0), (1.3, 1.3), (1.52, 1.88), (2.05, 2.35), (2.8, 3.05), (3.2, 3.4), (3.95, 4.05), (4.35, 4.25), (5.0, 4.68), (5.45, 5.05)])
     if "WATCH_SAY" in os.environ:
         was = None
         for f in range(round(a.length * FPS) + 1):
