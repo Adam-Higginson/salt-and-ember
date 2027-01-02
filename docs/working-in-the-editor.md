@@ -1161,7 +1161,7 @@ Animals you drag in, in `scenes/wildlife/`. The home island's are in `scenes/pro
 
 - **Hens:** drag in `hen.tscn` and give it a **Yard**: a node with a few markers under it. She potters within **Wanders** of each. Bea's are under **BeasHens** in `home_wildlife.tscn`: **Yard** is by day and **Quay** is outside the inn.
 - **Goats:** drag in `goat.tscn` and give it a **Pasture** the same way. **Appetite** is what she'll leave everything for. `goat_kid.tscn` needs a **Mother**. The home island's are under **HeadlandGoats**: **AcrossThePath** is where the big one lies in your way (its blue arrow is where she faces) and **Beds** are where they sleep.
-- **The milking place and the kale** are in **HeadlandGoats** too. Move **Milking** to move the stool, pail and goat together. **SeaKale** is a find that comes back: **Mornings** is how many until the next.
+- **The milking place and the kale** are in **HeadlandGoats** too. Move **Milking** to move the stool, pail and goat together. Inside `milking_place.tscn`, **KidPath** is the way the kid comes round to look in the pail (drag its markers), and **View** is the camera. **SeaKale** is a find that comes back: **Mornings** is how many until the next.
 
 ### Things to smash (#1209)
 
