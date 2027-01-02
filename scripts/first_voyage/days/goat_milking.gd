@@ -148,8 +148,8 @@ func use() -> void:
 		_player.face_towards(at)
 		var supper: Smell = Smell.lay(get_parent(), at, ItemInstance.new(KALE))
 		supper.shows = false
-		# It counts as eaten from here, so it isn’t kept as something lying about.
-		supper.get_parent().remove_from_group(Pickup3D.GROUP)
+		# It counts as eaten from here, so you can’t have it back.
+		(supper.get_parent() as Pickup3D).give_away()
 		_goats.promise_her_supper(supper)
 		worth_keeping.emit()
 

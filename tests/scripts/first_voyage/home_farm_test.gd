@@ -89,6 +89,11 @@ func test_a_day_with_the_goats_and_an_evening_at_the_fire() -> void:
 	goats.milking.use()
 	assert_int(Belongings.carried(me, &"sea_kale")).is_zero()
 	assert_bool(goats.is_fed()).is_false()
+	# It is hers now: nobody keeps the kale and has the milk too.
+	var laid: Array[Node] = goats.milking.get_parent().get_children().filter(
+			func(child: Node) -> bool: return child is Pickup3D)
+	assert_int(laid.size()).is_equal(1)
+	assert_bool((laid[0].get_node(^"Interactable") as Interactable3D).enabled).is_false()
 	run._save()
 	run._load_checkpoint()
 	goats.place()
