@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FurredStyle" format=3]
+
+[ext_resource type="Script" uid="uid://ci53m55jmcely" path="res://scripts/art/furred_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+maps = Dictionary[StringName, String]({
+&"cat_coat": "res://assets/third_party/tripo/harbour_cat/cat_coat.png",
+&"cat_form": "res://assets/third_party/tripo/harbour_cat/cat_form.png"
+})
+layers = 10
+fur_length = 0.0105
+covered = false
+brush_strength = 0.22
+outline = false

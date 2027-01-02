@@ -51,6 +51,20 @@ for i in range(4, -1, -1): w[f"Tail{i}"] = tail * soft(along, i - .35, i + .35) 
 for n, m in (("Fore", front), ("Hind", ~front)):
     for k, q in (("L", L), ("R", R)): w[f"{n}Paw.{k}"] = paw * m * q; w[f"{n}Low.{k}"] = low * m * q; w[f"{n}.{k}"] = leg * m * q
 c.weigh({**w, "Chest": chest, "Hips": hips})
+# Its coat: back from the nose, down the chest and legs, out along the tail. Deep at the cheeks, the bib,
+# the breeches and the tail, velvet on the face and paws, and none at all on its eyes and nose.
+def unit(v): return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
+def over(a, b, k): return a * (1 - k[:, None]) + b * k[:, None]
+NOSE = np.array([f[head > .9].max(), 0, .530]); EYES = np.stack([np.full(len(f), .440), .060 * np.sign(s), np.full(len(f), .560)], 1)
+eye = np.linalg.norm((c.at - EYES) / (.050, .040, .036), axis=1); snout = np.linalg.norm(c.at - NOSE, axis=1); hue = c.paint()
+green = (hue[:, 1] > hue[:, 0] * 1.10) | (hue.max(1) < .17)
+bare = np.maximum((1 - soft(eye, .8, 1.05)) * (head > .5), (1 - soft(snout, .010, .020))); bare = np.maximum(bare, green * (head > .5))
+lies = np.tile([-1., 0, -.30], (len(f), 1)); lies = over(lies, np.array([-.25, 0, -1.]), soft(f, .17, .27) * (1 - head)); lies = over(lies, np.array([-.30, 0, -1.]), leg)
+lies = over(lies, seg[near] / np.linalg.norm(seg[near], axis=1)[:, None], tail); lies = over(lies, unit(c.at - NOSE), head); lies = unit(over(lies, np.array([-.2, 0, 1.]), ear))
+long = .52 + .24 * soft(f, .18, .28) * soft(u, .22, .30) * (1 - head) + .25 * (1 - soft(f, -.10, .0)) * (1 - tail) * soft(u, .12, .2) + .30 * tail + .15 * (1 - soft(u, .20, .25)) * (1 - leg)
+long = long * (1 - .78 * head) + head * (.50 * soft(snout, .07, .20) + .35 * soft(side, .07, .12) * (1 - soft(u, .50, .56))) * .8
+long = long * (1 - .55 * leg * (1 - soft(u, .10, .20))) * (1 - .8 * paw * (1 - tail)) * (1 - .72 * ear) * soft(eye, 1.0, 1.7) * soft(snout, .016, .06) * (1 - bare)
+c.furred("cat", os.path.splitext(GLB)[0] + "_fur.npz", lies, np.clip(long, 0, 1), np.clip(bare, 0, 1))
 c.lids((.440, .060, .553), (.90, .44, .08), .033, .027, ("3a2a2a", "7a6258", "8a6f60"), .007)
 
 feet = Stance(c); LEGS = ("Fore.L", "Fore.R", "Hind.L", "Hind.R")

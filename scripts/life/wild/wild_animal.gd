@@ -193,6 +193,7 @@ func _take(model: Node3D) -> void:
 		_gaze = WildGaze.new()
 		_gaze.name = "Gaze"
 		skeletons[0].add_child(_gaze)
+	_thin_coat(model, skeletons)
 	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var drawn: MeshInstance3D = part as MeshInstance3D
 		drawn.visibility_range_end = ASLEEP + 20.0
@@ -215,6 +216,24 @@ func _take(model: Node3D) -> void:
 			if is_vertex_painted and styled != null and paint != null \
 					and paint.albedo_texture == null:
 				styled.set_shader_parameter(&"point_painted", true)
+
+
+# A coat of fur is grown in fewer layers from further off.
+func _thin_coat(model: Node3D, skeletons: Array[Node]) -> void:
+	if skeletons.is_empty():
+		return
+	var detail: CreatureDetail = null
+	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var drawn: MeshInstance3D = part as MeshInstance3D
+		for surface: int in drawn.mesh.get_surface_count():
+			var coat: Material = drawn.get_active_material(surface)
+			if not FurredStyle.is_fur(coat):
+				continue
+			if detail == null:
+				detail = CreatureDetail.new()
+				detail.name = "Coat"
+				skeletons[0].add_child(detail)
+			detail.look_after(coat as ShaderMaterial)
 
 
 func _play(clip: StringName, blend: float = 0.16, pace: float = 1.0) -> void:

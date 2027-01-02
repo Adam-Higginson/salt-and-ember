@@ -67,6 +67,9 @@ for k, m in (("L", 1), ("R", -1)):
     for i in range(6):
         for j in range(16): 
             a = i * 17 + j; faces.append((a, a + 1, a + 18, a + 17))
+    # Ahead is the way they face, or the game leaves one out.
+    q = [np.array(pts[i], float) for i in faces[len(faces) // 2]]
+    if np.cross(q[1] - q[0], q[3] - q[0])[0] < 0: faces = [tuple(reversed(f)) for f in faces]
     c.sheet("Lid" + k, {"Lid." + k: [1] * len(pts)}, pts, faces, col)
 
 # Its beak was made shut, and hangs over its chin. Under the hook there is a mouth and a lower half
