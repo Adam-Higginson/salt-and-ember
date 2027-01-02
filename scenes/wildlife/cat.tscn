@@ -65,7 +65,16 @@ minds_hush = false
 position = Vector3(0, 0.1, 0.2)
 volume_db = -14.0
 script = ExtResource("2_voice")
-recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_eat.ogg"])
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_eat_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_eat_2.ogg"])
+carries = 6
+gaps = Vector2(2, 4)
+pitch_spread = 0.04
+
+[node name="Sleepy" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.1, 0.2)
+volume_db = -10.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_sleepy_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_sleepy_2.ogg"])
 carries = 6
 gaps = Vector2(2, 4)
 pitch_spread = 0.04

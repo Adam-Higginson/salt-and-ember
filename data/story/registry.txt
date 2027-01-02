@@ -191,6 +191,11 @@ flag home_goat_milked_day The morning she last gave you milk (#1239): one bottle
 flag home_cat_fed_day The last morning you gave the harbour cat a fish (#1240).
 flag home_cat_met You have stroked the harbour cat while it waited for you of an evening (#1240).
 flag home_cat_walked_day The last evening the harbour cat walked you home to the hut (#1240).
+flag home_cat_tom_bucket Tom has said the bait is there for the cat (#1240).
+flag home_cat_tom_once Tom has said one fish won't do it.
+flag home_cat_nell_winters Nell has said the cat never took a fish from her hand.
+flag home_cat_clem_step Clem has said the cat is waiting by Nell's step.
+flag home_cat_nell_step Nell has said the cat waited by her step.
 flag home_cat_shown The harbour cat has led you to the step by Nell's door (#1240).
 flag home_cat_trust On how many different days you have fed the harbour cat (#1240): three, and it has chosen you.
 flag home_inn_milk_made You have made honeyed milk at the inn's fire (#1239).

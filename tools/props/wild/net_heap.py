@@ -28,6 +28,10 @@ def add(name, made_of, parts):
     for p, f, c in parts: F += [tuple(len(P) + v for v in q) for q in f]; P += p; C += c
     me = bpy.data.meshes.new(name); me.from_pydata([tuple(p) for p in P], [], F); b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free(); me.shade_smooth()
     layer = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT"); layer.data.foreach_set("color", np.hstack([np.clip(C, 0, 1), np.ones((len(C), 1))]).ravel().astype(np.float32)); me.color_attributes.active_color = layer
+    # The prop shader paints by where each point is, which it reads from these. Without them it is black.
+    at = np.array([me.vertices[l.vertex_index].co for l in me.loops])
+    me.uv_layers.new(name="Place").data.foreach_set("uv", at[:, :2].ravel())
+    me.uv_layers.new(name="Height").data.foreach_set("uv", np.stack([at[:, 2], np.zeros(len(at))], 1).ravel())
     m = bpy.data.materials.get(made_of) or bpy.data.materials.new(made_of); me.materials.append(m); ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob); return ob
 
 

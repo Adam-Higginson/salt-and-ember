@@ -6,6 +6,9 @@ extends Node
 ## Where it is is never saved: the clock says, and whether it walked them home tonight
 ## ([constant WALKED]).
 
+## It has been kind to long enough: it has chosen them.
+signal chose_them
+
 const Offering = preload("res://scripts/first_voyage/days/cat_offering.gd")
 const MorningFind = preload("res://scripts/first_voyage/days/morning_find.gd")
 const FED: StringName = &"home_cat_fed_day"
@@ -86,8 +89,11 @@ func is_waiting() -> bool:
 
 ## A fish is its own, and so is the day.
 func count() -> void:
+	var was_won: bool = trust.is_won()
 	trust.be_kind(today())
 	_know_them()
+	if trust.is_won() and not was_won:
+		chose_them.emit()
 
 
 ## What it does about a fish it has just finished, which says how far they have got.
@@ -105,6 +111,16 @@ func thank() -> void:
 ## Whether it has shown them the step already, once and for all.
 func is_shown() -> bool:
 	return Game.dialogue.is_set(SHOWN)
+
+
+## Whether it has chosen them and hasn't once been met on the step.
+func is_longed_for() -> bool:
+	return trust.is_won() and not Game.dialogue.is_set(MET)
+
+
+## Whether it has had an evening there without them since.
+func has_waited() -> bool:
+	return Game.dialogue.value(FED) < today()
 
 
 ## Stroked. If it [param was_waiting] up for them, that is what it was waiting for.

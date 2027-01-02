@@ -13,6 +13,8 @@ signal fish_seen
 signal fish_followed
 ## The echo wren has got the tower bell right, with the player listening.
 signal wren_got_it
+## The harbour cat has chosen them.
+signal cat_chose_them
 
 const HomeHens = preload("res://scripts/first_voyage/days/home_hens.gd")
 const HomeGoats = preload("res://scripts/first_voyage/days/home_goats.gd")
@@ -188,6 +190,7 @@ func keep_goats(is_wanted: Callable) -> void:
 ## The harbour cat has the whole quay, and in the end the twins.
 func keep_cat(player: Player3D) -> void:
 	add_child(cat)
+	cat.chose_them.connect(cat_chose_them.emit)
 	cat.setup(_world, _village, player)
 
 

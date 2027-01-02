@@ -74,11 +74,16 @@ var _is_waiting_up: bool = false
 var _knows_you: bool = false
 var _carried: Node3D = null
 var _jaw: BoneAttachment3D = null
+# What a fright broke into, and where. A second one on top of it is the same fright.
+var _is_frightened: bool = false
+var _was_about: Mood = Mood.SETTLED
+var _fled_from: Vector3 = Vector3.ZERO
 
 @onready var _meow: WildVoice = $Meow
 @onready var _trill: WildVoice = $Trill
 @onready var _purr: WildVoice = $Purr
 @onready var _munch: WildVoice = $Munch
+@onready var _sleepy: WildVoice = $Sleepy
 
 
 func _ready() -> void:
@@ -242,10 +247,6 @@ func purr() -> void:
 	_purr.call_out()
 
 
-func munch() -> void:
-	_munch.call_out()
-
-
 func is_down() -> bool:
 	return mood in [Mood.SETTLED, Mood.WAITING, Mood.HELD]
 
@@ -268,19 +269,25 @@ func alarmed(kind: Commotion.Kind, at: Vector3, metres: float) -> void:
 func startle(from: Vector3) -> void:
 	if mood == Mood.HELD or is_hopping():
 		return
-	var was: Mood = mood
+	if not _is_frightened:
+		_was_about = mood
+		_fled_from = global_position
 	_leave()
+	_is_frightened = true
 	mood = Mood.MOVING_OFF
 	act(&"startle", 0.0, func() -> void:
-		if not bolt(from, OFF * 1.6, _after_fright.bind(was)):
-			_after_fright(was))
+		if not bolt(from, OFF * 1.6, _after_fright):
+			_after_fright())
 
 
 # It goes on with what it had in mind, rather than forgetting it for the day.
-func _after_fright(was: Mood) -> void:
-	if was == Mood.LEADING and not _way.is_empty():
+func _after_fright() -> void:
+	_is_frightened = false
+	if _was_about == Mood.LEADING and not _way.is_empty():
+		# By the way it knows, which it ran off.
+		_way.insert(0, _fled_from)
 		_lead_on()
-	elif was == Mood.WAITING:
+	elif _was_about == Mood.WAITING:
 		_go_back(wait_for)
 	else:
 		_go_back(_settle)
@@ -340,6 +347,7 @@ func _settle() -> void:
 	_moved = MOVES_AGAIN
 	if doing == SLEEPS:
 		look_at_this(Vector3.ZERO, false)
+		_sleepy.call_out()
 		act(&"curl_up", 0.0, func() -> void: act(&"sleep", INF))
 	else:
 		act(&"sit_down", 0.0, _next_thing)
@@ -365,6 +373,7 @@ func _leave() -> void:
 	_let_go_of_jaw()
 	_meal = null
 	_is_waiting_up = false
+	_is_frightened = false
 
 
 # As much of the way round as it can get before something is in it.
