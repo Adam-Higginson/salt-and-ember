@@ -1138,6 +1138,10 @@ transform = Transform3D(-0.19906044, 0.5788213, -0.79078496, 0, 0.80693394, 0.59
 light_color = Color(1, 0.8745098, 0.6117647, 1)
 light_energy = 2.15
 shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 200.0
+distance_fade_shadow = 16.0
+distance_fade_length = 8.0
 spot_range = 6.0
 spot_angle = 14.0
 
