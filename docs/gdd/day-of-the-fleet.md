@@ -1,6 +1,6 @@
 # The day the ships came
 
-A fresh game follows the Returners. Older evening saves and individual rehearsal scenes keep their original routes. The numbered scenes describe the design target. The test for the first ten minutes is whether a player can tell us who wants to leave, who wants them to stay, and why the ships matter, before meeting a single recruiter.
+The original route follows the Returners. A new game now opens First Voyage (#1201), and how much of this story it keeps is open. Older evening saves and individual rehearsal scenes keep their original routes. The numbered scenes describe the design target. The test for the first ten minutes is whether a player can tell us who wants to leave, who wants them to stay, and why the ships matter, before meeting a single recruiter.
 
 ## Six households
 

@@ -1,6 +1,6 @@
 # A whole day at home (First Voyage)
 
-**Built** in the First Voyage island only, December 2026. The campaign still has its own four-part day.
+**Built** in the First Voyage island only, December 2026. A new game opens here (#1201). The original route, which this page calls the campaign, still has its own four-part day.
 
 ## What the day is for
 

@@ -110,14 +110,14 @@ The music (the mix, the memory melody) and the look: lanterns, lighting, particl
 
 ## [The opening as intended: the Unmooring](unmooring.md)
 
-The new opening: rowing out to the chain, it breaks, the Grave of the Lanterns, the ship. Scene by scene, with what is built (#227 to #232). Large.
+The original route, still to be joined to First Voyage: rowing out to the chain, it breaks, the Grave of the Lanterns, the ship. Scene by scene, with what is built (#227 to #232). Large.
 
 - The opening as intended (partly built)
   - The Unmooring (planned, #227 to #232; #227, #228, #230 and #231 built as greyboxes)
 
 ## [A whole day at home (First Voyage)](whole-day-at-home.md)
 
-Day and night on the First Voyage island: the clock, resting, everybody's timetable and where they sleep, what comes out after dark, and how the story borrows an hour. Built there only.
+Day and night on the First Voyage island: the clock, resting, everybody's timetable and where they sleep, what comes out after dark, and how the story borrows an hour. Built there only. A new game opens here (#1201).
 
 - What the day is for
 - Time
@@ -142,7 +142,7 @@ The harbour garrison (built): Commander Sarr, Bram and Wilf, their watches and r
 
 ## [The day the ships came](day-of-the-fleet.md)
 
-Planned opening. The twins spot the Returners and help the village prepare before the Fleet lands.
+The original route's story, no longer what a new game plays. The twins spot the Returners and help the village prepare before the Fleet lands.
 
 - Six households
 - From the lookout to the landing
@@ -172,10 +172,11 @@ The lantern spirit's body, eyes, flame and glass: how he shows feeling at each d
 
 ## [MVP, out of scope, open questions, roadmap](mvp-and-roadmap.md)
 
-The Prologue MVP as a list of beats (what is in), what is out of scope, the open design questions and the future roadmap.
+The MVP from First Voyage to the first shore (what is built and what is not joined yet), what comes next, what is out of scope, the open design questions and the future roadmap.
 
-- MVP: the Prologue
-  - Prototype first
+- MVP: First Voyage to the first shore
+  - What comes next
+  - Already in the game, once listed as out of scope
 - Out of scope for the MVP
 - Open questions
 - Future roadmap

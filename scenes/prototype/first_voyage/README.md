@@ -241,7 +241,7 @@ Quitting at the table returns to the last kitchen checkpoint.
 
 ## Standalone island
 
-Open this worktree’s project in Godot 4.7. Open `scenes/prototype/first_voyage/island.tscn` and run the current scene. Running the project opens the regular game.
+Open this worktree’s project in Godot 4.7. Open `scenes/prototype/first_voyage/island.tscn` and run the current scene. Running the project opens the title, where New Game plays First Voyage in the normal voyage slots.
 
 1. At the summit use the spyglass or head straight downhill. Go through the wood gate and follow the twins’ flags through the trees to the hut above the waterfall. Take the path down from the hut, cross the bridge and go down the stone stair to the beach. There is no timer.
 2. Walk onto the west jetty and inspect the boat, with or without Clem. The book icon should flash. Read the new spread using the journal action.
