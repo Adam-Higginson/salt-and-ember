@@ -97,6 +97,10 @@ func flame_burning() -> float:
 	return burning
 
 
+func across() -> float:
+	return 2.0 * light_range if lit else super()
+
+
 func _show_flame() -> void:
 	_light.visible = lit
 	_light.level = _level

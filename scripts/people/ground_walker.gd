@@ -40,6 +40,8 @@ const LAST_STEPS: float = 0.6
 const GIVES_UP: float = 1.0
 ## And how far up or down the ground there may be, in metres: no stepping aside off a jetty.
 const DROP: float = 0.5
+## How often they look whether somebody is in the way, in seconds.
+const ROUND_LOOKS: float = 0.1
 ## How many things in the way a look down for something walkable passes
 ## through (a rail, someone else) before giving up.
 const LOOKS: int = 4
@@ -54,6 +56,11 @@ const STONE_FALL: float = 1.2
 ## How often somebody standing still makes sure of the ground under them, in seconds: it can be
 ## reshaped, or a deck laid over it.
 const FOOTING: float = 0.25
+## The same for somebody walking where nobody can see them: short enough that, even at a run up a
+## steep deck, they never climb more than [constant STEP_UP] between looks.
+const UNSEEN_FOOTING: float = 0.1
+## Room for somebody, and for the shadow they throw, in metres.
+const TALL: float = 5.0
 
 ## Whether to keep their feet on the island's ground.
 @export var follow_ground: bool = true
@@ -66,6 +73,9 @@ var _terrain: Terrain3D = null
 var _rounding: Node3D = null
 ## Seconds they have been giving ground without a break.
 var _giving: float = 0.0
+var _round_in: float = 0.0
+## Who was near enough to brush past at the last look, by instance id: they may be gone by now.
+var _near: PackedInt64Array = []
 ## How far a path's stones hold them above the ground just now.
 var _lift: float = 0.0
 ## Where they were last stood on the ground, for good, and how long until they look again.
@@ -81,15 +91,31 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	# A cutscene's or a guide's way is laid out by hand: they keep to it.
+	_round_in -= delta
 	if steps_round and is_walking and _moving and not is_leading \
 			and not _crewmate.get(&"directed"):
-		_step_round()
+		if _round_in <= 0.0:
+			# Over in half a pace, and it means asking where everybody is.
+			_round_in = ROUND_LOOKS
+			_step_round()
+			_see_who_is_near()
+		# Every tick, or they'd edge aside in jerks.
 		_give_ground(delta)
 	_level_the_way()
 	super(delta)
 	_look_in -= delta
-	if is_walking or _look_in <= 0.0 or _crewmate == null or _crewmate.global_position != _stood:
-		_put_on_ground()
+	if _crewmate == null:
+		return
+	# Where nobody can see, a stone is stepped onto outright: they ease up it a tick at a time.
+	var is_unseen: bool = is_walking and not _is_seen()
+	if _look_in <= 0.0 or (not is_unseen if is_walking else _crewmate.global_position != _stood):
+		_put_on_ground(is_unseen)
+
+
+# Walking where nobody can see, their feet needn't find the ground at every step (#1215). Somebody
+# in a staged moment always does: it can cut to them at any frame.
+func _is_seen() -> bool:
+	return _crewmate.get(&"directed") or InSight.share(_crewmate, _crewmate.global_position, TALL) > 0.0
 
 
 ## Sets off for [param target] (a mark), to stand on it facing the way its -Z
@@ -154,6 +180,16 @@ func _step_round() -> void:
 		return
 
 
+# Anybody they could be shoulder to shoulder with before the next look.
+func _see_who_is_near() -> void:
+	_near.clear()
+	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
+		var other: Crewmate = node.get_parent() as Crewmate
+		if other != null and other != _crewmate \
+				and _flat(other.global_position - _crewmate.global_position).length() < ROUND_FROM:
+			_near.append(other.get_instance_id())
+
+
 # Paths that cross at an angle, or a gap with no room to step round: they edge past each other
 # rather than through.
 func _give_ground(delta: float) -> void:
@@ -165,9 +201,9 @@ func _edge_past(delta: float) -> bool:
 	var here: Vector3 = _crewmate.global_position
 	if _next == _path.size() - 1 and _flat(_path[_next] - here).length() < LAST_STEPS:
 		return false
-	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
-		var other: Crewmate = node.get_parent() as Crewmate
-		if other == null or other == _crewmate or not other.is_present() or other.asleep:
+	for id: int in _near:
+		var other: Crewmate = instance_from_id(id) as Crewmate
+		if other == null or not other.is_present() or other.asleep:
 			continue
 		var apart: Vector3 = _flat(here - other.global_position)
 		var gap: float = apart.length()
@@ -276,9 +312,12 @@ func _ground_height(point: Vector3) -> float:
 func _level_the_way() -> void:
 	if _crewmate == null or not follow_ground or not is_walking:
 		return
+	var height: float = _crewmate.global_position.y
+	# Level already, as far as the next mark and the last.
+	if _next < _path.size() and _path[_next].y == height and _path[-1].y == height:
+		return
 	if is_nan(_ground_height(_crewmate.global_position)):
 		return
-	var height: float = _crewmate.global_position.y
 	for i: int in range(_next, _path.size()):
 		_path[i].y = height
 
@@ -298,7 +337,8 @@ func _put_on_ground(at_once: bool = false) -> void:
 	_crewmate.global_position.y = here.y + _lift
 	_stood = _crewmate.global_position if is_equal_approx(_lift, wanted) else Vector3.INF
 	# Not all of them in the same step.
-	_look_in = FOOTING * (0.8 + 0.004 * (get_instance_id() % 100))
+	_look_in = (UNSEEN_FOOTING if is_walking else FOOTING) \
+			* (0.8 + 0.004 * (get_instance_id() % 100))
 
 
 # How far above [param ground] (a place on it, in the world) a path's stones

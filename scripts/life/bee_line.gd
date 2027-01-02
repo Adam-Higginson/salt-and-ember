@@ -94,7 +94,7 @@ func _process(delta: float) -> void:
 			and viewer.global_position.distance_to(global_position) > REACH + length():
 		return
 	# Drawn in whole lines: a little late where they are specks, and not at all out of sight.
-	var seen: float = InSight.share(self, global_transform * _middle, _across)
+	var seen: float = InSight.share(self, global_transform * _middle, _across, 0.0)
 	_unplaced += delta
 	if seen <= 0.0 or (is_finite(seen) and _unplaced < InSight.SMALL_GAP):
 		return
@@ -132,7 +132,7 @@ func bee_at(index: int, time: float) -> Vector3:
 	var along: float = fposmod(_starts[index] + time * speed / far, 1.0)
 	if not is_outward(index):
 		along = 1.0 - along
-	return _on_line(along, _sides[index], _beats[index], time)
+	return _on_line(along, far, _sides[index], _beats[index], time, speed)[0]
 
 
 ## Whether bee [param index] is on her way out, rather than home.
@@ -140,8 +140,10 @@ func is_outward(index: int) -> bool:
 	return index % 2 == 0
 
 
-func _on_line(along: float, side: Vector2, beat: float, time: float) -> Vector3:
-	var far: float = length()
+# Where a bee [param along] a line [param far] metres long is, and how far and which way she goes
+# in [constant STEP] seconds, both in this node's own space. [param pace] is below 0 coming home.
+func _on_line(along: float, far: float, side: Vector2, beat: float, time: float,
+		pace: float) -> PackedVector3Array:
 	var at: Vector3 = curve.sample_baked(along * far, true)
 	# At the hive's door they all squeeze through the same slot.
 	var loose: float = smoothstep(0.0, 1.2, along * far)
@@ -150,7 +152,11 @@ func _on_line(along: float, side: Vector2, beat: float, time: float) -> Vector3:
 	var across: Vector3 = ahead.cross(Vector3.UP).normalized()
 	var sway: Vector2 = side * spread + Vector2(
 			0.16 * sin(time * 2.3 + beat), 0.12 * sin(time * 3.7 + beat * 1.7))
-	return at + (across * sway.x + Vector3.UP * sway.y) * loose
+	var swaying: Vector2 = Vector2(0.16 * 2.3 * cos(time * 2.3 + beat),
+			0.12 * 3.7 * cos(time * 3.7 + beat * 1.7))
+	return [at + (across * sway.x + Vector3.UP * sway.y) * loose,
+			(ahead.normalized() * pace
+			+ (across * swaying.x + Vector3.UP * swaying.y) * loose) * STEP]
 
 
 # How many are flying: all of them in the editor, where you're drawing the line.
@@ -213,20 +219,23 @@ func _build() -> void:
 
 
 func _place() -> void:
-	if curve == null or length() <= 0.1:
+	var far: float = length()
+	if far <= 0.1:
 		_swarm.multimesh.visible_instance_count = 0
 		return
 	# The flying ones are drawn last, so the ones still at home cost nothing.
 	var out: int = mini(ceili(_out_now()), flying)
 	_swarm.multimesh.visible_instance_count = foraging + SENT + out
 	for i: int in out:
-		var at: Vector3 = bee_at(i, _time)
-		var way: Vector3 = bee_at(i, _time + STEP) - at
+		var gone: float = fposmod(_starts[i] + _time * speed / far, 1.0)
+		var outward: bool = is_outward(i)
+		var flight: PackedVector3Array = _on_line(gone if outward else 1.0 - gone, far,
+				_sides[i], _beats[i], _time, speed if outward else -speed)
 		# Small at the door and at the flowers, where she turns round.
-		var along: float = fposmod(_starts[i] + _time * speed / length(), 1.0) * length()
-		var shown: float = smoothstep(0.0, 0.35, along) * smoothstep(0.0, 0.35, length() - along)
+		var along: float = gone * far
+		var shown: float = smoothstep(0.0, 0.35, along) * smoothstep(0.0, 0.35, far - along)
 		shown *= clampf(_out_now() - float(i), 0.0, 1.0)
-		_draw_bee(foraging + SENT + i, at, way, shown, _beats[i], not is_outward(i))
+		_draw_bee(foraging + SENT + i, flight[0], flight[1], shown, _beats[i], not outward)
 	for i: int in foraging:
 		var beat: float = _beats[flying + i]
 		var at: Vector3 = _wander(beat, _time)
@@ -234,14 +243,13 @@ func _place() -> void:
 	for i: int in SENT:
 		var gone: float = _sent_for * speed * 1.25 - i * SENT_GAP
 		var index: int = foraging + i
-		if _sent_for < 0.0 or gone <= 0.0 or gone >= length():
+		if _sent_for < 0.0 or gone <= 0.0 or gone >= far:
 			_draw_bee(index, Vector3.ZERO, Vector3.RIGHT, 0.0, 0.0, false)
 			continue
 		var beat: float = _beats[flying + index]
 		var side: Vector2 = Vector2(sin(beat), cos(beat)) * 0.6
-		var at: Vector3 = _on_line(gone / length(), side, beat, _time)
-		var next: Vector3 = _on_line(minf((gone + 0.15) / length(), 1.0), side, beat, _time + STEP)
-		_draw_bee(index, at, (next - at).normalized() * speed * STEP,
+		var flight: PackedVector3Array = _on_line(gone / far, far, side, beat, _time, speed)
+		_draw_bee(index, flight[0], flight[1].normalized() * speed * STEP,
 				1.4 * smoothstep(0.0, 0.3, gone), beat, false)
 
 

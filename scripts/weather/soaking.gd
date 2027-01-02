@@ -179,10 +179,13 @@ func _look_around() -> void:
 	var tree: SceneTree = get_tree()
 	var weather: Weather = tree.get_first_node_in_group(Weather.GROUP) as Weather
 	_rain = weather.intensity if weather != null else 0.0
-	var head: Vector3 = _where() + Vector3.UP * HEAD_HEIGHT
-	_under_roof = ShelterZone.any_covers(tree, head)
 	if body != null and body.is_visible_in_tree() and _is_near():
 		wade(Traces.water_over(body))
+	# Dry, on a dry day, a roof or a fire makes no odds.
+	if _rain <= 0.0 and _is_dry():
+		return
+	var head: Vector3 = _where() + Vector3.UP * HEAD_HEIGHT
+	_under_roof = ShelterZone.any_covers(tree, head)
 	_by_fire = false
 	for hearth: Node in tree.get_nodes_in_group(HEARTHS):
 		var spot: Node3D = hearth as Node3D

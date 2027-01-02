@@ -27,6 +27,7 @@ extends Node
 ##   --steps <n>            the most physics steps a frame may take (the project's by default).
 ##                          1 stops a slow frame from making the next one slower
 ##   --deep <n>             how many levels down to look (3 by default)
+##   --listed <n>           how many of the dearest to name each time (20 by default)
 ##   --picture <file>       saves what was on screen, to check the view that was timed
 ##
 ## The player's settings and voyages are left alone: it keeps its own voyage, and deletes it.
@@ -40,7 +41,6 @@ const TURNS: int = 90
 const EACH: int = 12
 ## How many of the dearest parts are looked into at each level.
 const OPENED: int = 7
-const LISTED: int = 20
 ## How far the player may settle from the spot, in metres, and still be standing on it.
 const STRAYED: float = 4.0
 ## Where each place is: the marker in the village's day that the player stands at.
@@ -439,7 +439,7 @@ func _say(title: String, book: Dictionary[String, int]) -> void:
 		names.append(named)
 	names.sort_custom(func(a: String, b: String) -> bool: return book[a] > book[b])
 	print("FRAMES %s: %.2f ms a frame" % [title, total / 1000.0 / FRAMES])
-	for named: String in names.slice(0, LISTED):
+	for named: String in names.slice(0, _option("--listed", "20").to_int()):
 		print("FRAMES   %6.2f ms  %s" % [book[named] / 1000.0 / FRAMES, named])
 
 

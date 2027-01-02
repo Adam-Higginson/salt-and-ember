@@ -30,6 +30,8 @@ extends Node3D
 @export var most_sideways_degrees: float = 90.0
 
 var _time: float = 0.0
+# How long since it was last moved, in seconds.
+var _still_for: float = 0.0
 var _rest: Basis = Basis.IDENTITY
 ## Extra swing from a knock (a bell rung, say), dying away, in radians.
 var _kick: float = 0.0
@@ -47,7 +49,18 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	_kick = move_toward(_kick, 0.0, _kick * 0.6 * delta + 0.002 * delta)
+	# Out of sight it hangs still, and far off it moves fewer times a second (#1215).
+	_still_for += delta
+	var seen: float = InSight.share(self, global_position, across())
+	if seen <= 0.0 or _still_for < InSight.gap(seen):
+		return
+	_still_for = 0.0
 	_swing_to(_time)
+
+
+## How much room its swinging shows in, in metres: itself, and any light it throws.
+func across() -> float:
+	return 2.0
 
 
 ## Knocks it into a bigger swing, [param degrees] wide, that dies away over a

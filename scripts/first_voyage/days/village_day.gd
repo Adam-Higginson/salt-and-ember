@@ -40,6 +40,8 @@ const ON_THE_STEP: float = 0.5
 const HELD_UP: float = 3.0
 const IN_THE_WAY: float = 1.6
 const EXCUSE_ME: String = "Mind if I get by?"
+## Each of them is seen to once in this many ticks.
+const TURNS: int = 4
 
 
 ## One resident, and how they're getting on.
@@ -69,6 +71,8 @@ class Resident:
 	var posted: bool = false
 	## Who has asked them to stay as they are for a moment.
 	var held_by: Array[Object] = []
+	## Seconds since they were last seen to.
+	var unminded: float = 0.0
 
 
 var clock: VoyageClock
@@ -79,6 +83,7 @@ var bell: DayBell = DayBell.new()
 
 var _world: Node3D
 var _last_minute: float = -1.0
+var _turn: int = 0
 
 @onready var _links: Node3D = $Links
 
@@ -103,9 +108,17 @@ func setup(world: Node3D, time: VoyageClock) -> void:
 func _physics_process(delta: float) -> void:
 	if clock == null:
 		return
+	# A few of them each tick, by turns: what they wait for is counted in seconds.
+	_turn += 1
+	var place: int = _turn
 	for who: Resident in residents.values():
-		_mind(who, delta)
-		_say_if_held_up(who, delta)
+		who.unminded += delta
+		place += 1
+		if place % TURNS != 0:
+			continue
+		_mind(who, who.unminded)
+		_say_if_held_up(who, who.unminded)
+		who.unminded = 0.0
 	_ring_the_hours()
 
 

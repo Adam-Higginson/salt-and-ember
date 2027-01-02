@@ -27,6 +27,9 @@ signal blade_out
 ## follows the strokes (a shoal startling).
 signal stroked
 
+## How long it may go without riding the waves when nobody can see it, in seconds.
+const MOORED_GAP: float = 0.25
+
 ## The current that can carry the boat away. Optional.
 @export var current: SeaCurrent
 ## Whether the stick rows it. Off, it drifts and glides.
@@ -94,6 +97,7 @@ var _moving: bool = false
 ## Whether the stick is rowing.
 var _stroking: bool = false
 var _sea: Sea = null
+var _unridden: float = 0.0
 var _catch_player: AudioStreamPlayer3D = null
 ## The oars' swing and dip as shown, in radians.
 var _oar_angle: float = 0.0
@@ -117,8 +121,20 @@ func _physics_process(delta: float) -> void:
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	# Forward on the stick is up, which get_vector gives as negative y.
 	row(-input.y, input.x, delta)
+	# Moored with nobody looking, it needn't be on top of every wave (#1215).
+	_unridden += delta
+	if _unridden < MOORED_GAP and _is_left_alone():
+		return
+	_unridden = 0.0
 	ride()
 	_pose_oars()
+
+
+# Nobody aboard, not going anywhere, and out of sight.
+func _is_left_alone() -> bool:
+	return not controls_enabled and not _moving and velocity.length_squared() < 0.0001 \
+			and (current == null or current.takeover <= 0.0) \
+			and InSight.share(self, global_position, half_size.length() * 2.0 + 2.0) <= 0.0
 
 
 ## One tick of rowing: [param pull] from -1 (backing water) to 1 (rowing
