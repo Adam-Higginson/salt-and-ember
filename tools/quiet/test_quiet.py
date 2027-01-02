@@ -39,6 +39,11 @@ class ChoiceTest(unittest.TestCase):
         with on("nt", QUIET="0"):
             self.assertEqual(self.GAME, quiet.command(self.GAME))
 
+    def test_only_a_speed_measurement_waits_for_the_graphics_card(self):
+        self.assertTrue(quiet.measures(["godot", "--path", ".", "res://tools/perf/tour.tscn", "--", "--seconds", "9"]))
+        self.assertFalse(quiet.measures(["godot", "--path", ".", "res://scenes/main.tscn"]))
+        self.assertFalse(quiet.measures(["godot", "res://tools/live/live.tscn", "--", "res://tools/perf/tour.tscn"]))
+
     def test_other_systems_start_godot_as_they_did(self):
         with on("posix"):
             self.assertEqual(self.GAME, quiet.command(self.GAME))

@@ -43,7 +43,7 @@ Before making, downloading or paying for a model, search the [local model dictio
 
 ## Meshy and Tripo (3D models)
 We pay for two generation services. **For both: credits are real money.** Before any paid step, say what it is and what it costs, and wait for the user's go-ahead. Generated files go under `assets/third_party/`, which is gitignored: never commit them. Checking Meshy's balance is free (`meshy balance get`); do that rather than guessing whether there is money to spend.
-- **Meshy** is a paid subscription for crew and creature models. Costs in credits: a picture 9, an edit 12, a model 15, a rig 5, an animation 3. Show the concept picture and get it approved before making the model. Files go in `assets/third_party/meshy/<name>/`. The recipe and gotchas are in `.claude/skills/art-assets/SKILL.md` and `docs/meshy.md`.
+- **Meshy** is a paid subscription for crew and creature models. Costs in credits: a picture 9, an edit 12, a model 15, a rig 5. We don't buy its animations (see "Characters"). Show the concept picture and get it approved before making the model. Files go in `assets/third_party/meshy/<name>/`. The recipe and gotchas are in `.claude/skills/art-assets/SKILL.md` and `docs/meshy.md`.
 - **Tripo** means the user's **Tripo Studio** account, always: the `tripo-studio` MCP server (tools named `mcp__tripo-studio__*`). **Never use the `tripo` server** (`mcp__tripo__*`): it bills a separate developer account that the user doesn't keep credit in, so its balance of 0 says nothing about whether there is money to spend. Studio spends the user's Studio credits. Its tools can't show the balance or cap the spending, so say that instead of guessing. They can't confirm what a step will cost either: give the credit rule in the tool's description if there is one, or say the cost is unknown, and still wait for the go-ahead. The steps are `tripo_text_to_model` or `tripo_image_to_model`, then `tripo_get_model_task` until it finishes, then `tripo_export_model`, `tripo_get_model_task` again for its `export_id`, and `tripo_get_model_export` for the download link. Files go in `assets/third_party/tripo/<name>/`, never anywhere else in `assets/`, which would commit them to a public repo.
 
 ## Reading the docs
@@ -89,6 +89,7 @@ quitting there and how it is kept, or why nothing needs keeping. The steps are i
 - The PR's test steps include saving partway, loading, and finishing.
 
 ## Characters
+- **New movement is made with Kimodo (free, from words, on this PC) or by hand in Blender** (Adam, 2 January 2027). Never buy a motion clip, from Meshy or anywhere else. Kimodo does whole bodies, not fingers or faces. Read `docs/kimodo.md` first; the tool is `py tools/kimodo/moves.py`.
 - **Any change to how a body moves** follows `.claude/skills/animation-artist/SKILL.md`, whatever the task is about: measured on every frame (`py tools/anim/motion.py check NAME CLIP`), looked at, and scored against `believable.md` beside it. Clean numbers alone don't pass it.
 - A person's body and moving face are built by one command from a recipe: `python tools/character/character.py build <name>` reads `data/characters/recipes/<name>.json`. The fields, options and fault list are in `docs/characters.md`; the step-by-step is the `character-artist` skill (`.claude/skills/character-artist/SKILL.md`). A new body clip for an approved character goes through `python tools/character/clip.py` (`add`, `watch`, `approve`); the step-by-step is the `animation-artist` skill (`.claude/skills/animation-artist/SKILL.md`).
 - A build only ever makes a numbered candidate. **Never run `approve --replace`, or point a scene or `Person` at a new model, without the user's say-so.**
@@ -140,7 +141,7 @@ Work matures from experimentation through creative refinement and stabilisation 
 ## Workflow
 - After changing scripts, run the project headless to catch script errors:
   `C:/Godot/godot_console.exe --headless --path . --quit-after 300`
-- **Heavy jobs take turns.** An import, or a test run over several copies of Godot, waits for any other to finish (`tools/turn/turn.py`), because several at once all crawl. Import with `py tools/art/art.py import`, never by calling Godot with `--import` yourself, and run both in the background, since the wait can outlast a command's time limit. `py tools/turn/turn.py status` says whose turn it is.
+- **Heavy jobs take turns.** An import, or a test run over several copies of Godot, waits for any other to finish (`tools/turn/turn.py`), because several at once all crawl. The graphics card has its own turn, which Kimodo, filming (`motion.py`, `cut.py`) and speed measuring (`tools/perf/`, run through `tools/quiet/godot.py`) take by themselves. Import with `py tools/art/art.py import`, never by calling Godot with `--import` yourself, and run both in the background, since the wait can outlast a command's time limit. `py tools/turn/turn.py status` says whose turn it is.
 - Commit after each working step with a clear message.
 - Ask before adding plugins or changing project settings.
 - When you hand work over, tell the user:

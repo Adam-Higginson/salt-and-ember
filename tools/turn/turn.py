@@ -1,13 +1,20 @@
 """Heavy jobs take turns, so they don't all crawl at once.
 
     py tools/turn/turn.py -- C:/Godot/godot_console.exe --headless --path . --import
-    py tools/turn/turn.py status      # whose turn it is
+    py tools/turn/turn.py --card -- COMMAND     # the graphics card's turn instead
+    py tools/turn/turn.py status                # whose turn it is, for each
 
 An import, or a test run split over several Godots, uses most of the computer.
 Three at once each took many times longer than one. So each waits here until
 the one before it has finished, in any worktree of this repo. `art.py import`
 and `run_tests.sh` do this by themselves. A quick run of one suite uses about
 one core, and doesn't wait.
+
+The graphics card has a turn of its own (CARD): Kimodo fills nearly all of it, and
+filming or measuring beside another job is slow, or measures the wrong thing. Those tools
+take it by themselves. It doesn't wait for an import, nor an import for it. A live game,
+the editor and a screenshot take neither turn. Never ask for one turn while holding the
+other: two jobs could then wait for each other.
 
 Waiting can outlast the time limit on a command: run it in the background.
 
@@ -26,13 +33,20 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "heavy-job"
+CARD = "graphics-card"
+# What says, to this process and all it starts, that it has the turn already.
 HELD = "TURN_HELD"
+HOLDS = {NAME: HELD, CARD: "CARD_TURN_HELD"}
 PATIENCE = 45 * 60.0
 # Seconds between tries, and between reminders that it is still waiting.
 TRY_EVERY = 1.0
 SAY_EVERY = 60.0
-# The open lock file, while this process has the turn.
-_lock = None
+# The open lock file of each turn this process has.
+_locks = {}
+
+
+class Late(Exception):
+    """The turn never came, for a job that is no use without it."""
 
 
 def place():
@@ -45,9 +59,9 @@ def place():
         return tempfile.gettempdir()
 
 
-def waits():
+def waits(queue=NAME):
     """Whether jobs here take turns. Not inside one that already has its turn."""
-    return not (os.environ.get(HELD) or os.environ.get("CI") or os.environ.get("TURN") == "0")
+    return not (os.environ.get(HOLDS[queue]) or os.environ.get("CI") or os.environ.get("TURN") == "0")
 
 
 def _say(words):
@@ -68,10 +82,10 @@ def _try(handle):
         return False
 
 
-def holder(where):
+def holder(where, queue=NAME):
     """Who has the turn, in words."""
     try:
-        with open(os.path.join(where, NAME + ".json"), encoding="utf-8") as told:
+        with open(os.path.join(where, queue + ".json"), encoding="utf-8") as told:
             who = json.load(told)
         return "%s in %s, for %d min" % (who["what"], who["folder"],
                                          (time.time() - who["since"]) / 60)
@@ -80,54 +94,57 @@ def holder(where):
 
 
 @contextlib.contextmanager
-def take(what, patience=PATIENCE, where=None):
-    """Waits for the turn, and keeps it for as long as the `with` lasts."""
-    if not waits():
+def take(what, patience=PATIENCE, where=None, queue=NAME, firm=False):
+    """Waits for the turn, and keeps it for as long as the `with` lasts. After [patience] it goes
+    ahead without, or raises Late if [firm]."""
+    if not waits(queue):
         yield
         return
     where = where or place()
     try:
-        handle = open(os.path.join(where, NAME + ".lock"), "a+b")
+        handle = open(os.path.join(where, queue + ".lock"), "a+b")
     except OSError as why:
         _say("can't take turns here (%s), so going ahead" % why)
         yield
         return
-    global _lock
+    awaited = "the graphics card, which is with " if queue == CARD else ""
     with handle:
         began = said = time.monotonic()
         mine = _try(handle)
         if not mine:
-            _say("waiting for %s" % holder(where))
+            _say("waiting for %s%s" % (awaited, holder(where, queue)))
         while not mine and time.monotonic() - began < patience:
             time.sleep(TRY_EVERY)
             mine = _try(handle)
             if not mine and time.monotonic() - said > SAY_EVERY:
                 said = time.monotonic()
-                _say("still waiting for %s" % holder(where))
+                _say("still waiting for %s%s" % (awaited, holder(where, queue)))
         if mine:
             with contextlib.suppress(OSError):
-                with open(os.path.join(where, NAME + ".json"), "w", encoding="utf-8") as tell:
+                with open(os.path.join(where, queue + ".json"), "w", encoding="utf-8") as tell:
                     json.dump({"what": what, "folder": os.getcwd(), "since": time.time()}, tell)
+        elif firm:
+            raise Late("waited %d min for %s%s" % (patience / 60, awaited, holder(where, queue)))
         else:
             _say("waited %d min, so going ahead anyway" % (patience / 60))
-        os.environ[HELD] = "1"
-        _lock = handle
+        os.environ[HOLDS[queue]] = "1"
+        _locks[queue] = handle
         try:
             # Closing the file gives the turn up.
             yield
         finally:
-            _lock = None
-            del os.environ[HELD]
+            del _locks[queue]
+            del os.environ[HOLDS[queue]]
 
 
-def run(command):
+def run(command, queue=NAME):
     """Runs the command, and stops it if this process is stopped. Its exit code."""
     around = dict(os.environ)
     # Whatever it starts must not ask for a turn again, even when none was taken.
-    around[HELD] = "1"
+    around[HOLDS[queue]] = "1"
     if os.name != "nt":
         # There the job shares the lock, so the turn lasts as long as it does.
-        kept = [_lock.fileno()] if _lock else []
+        kept = [lock.fileno() for lock in _locks.values()]
         return subprocess.run(command, env=around, pass_fds=kept).returncode
     sys.path.insert(0, os.path.join(os.path.dirname(HERE), "quiet"))
     import godot as quiet
@@ -151,11 +168,11 @@ def words(command):
     return [sys.executable, os.path.abspath(__file__), "--"] + list(command)
 
 
-def status(where=None):
+def status(where=None, queue=NAME):
     where = where or place()
     try:
-        with open(os.path.join(where, NAME + ".lock"), "a+b") as handle:
-            return "nobody has the turn" if _try(handle) else "the turn is with " + holder(where)
+        with open(os.path.join(where, queue + ".lock"), "a+b") as handle:
+            return "nobody has the turn" if _try(handle) else "the turn is with " + holder(where, queue)
     except OSError as why:
         return "can't tell: %s" % why
 
@@ -168,15 +185,18 @@ def _name(command):
 
 def main(asked):
     if asked == ["status"]:
-        print(status())
+        print("imports and big test runs: " + status())
+        print("the graphics card: " + status(queue=CARD))
         return 0
+    queue = CARD if asked[:1] == ["--card"] else NAME
+    asked = asked[1:] if queue == CARD else asked
     if len(asked) < 2 or asked[0] != "--":
         print(__doc__)
         return 2
     command = asked[1:]
-    with take(_name(command)):
+    with take(_name(command), queue=queue):
         try:
-            return run(command)
+            return run(command, queue)
         except FileNotFoundError:
             _say("there is no %s" % command[0])
             return 127

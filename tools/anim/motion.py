@@ -29,6 +29,7 @@ is a sign of stiff or careless movement, for your eye: no number can say a move 
 What each one means, and what to do, is in the animation-artist skill.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -44,7 +45,9 @@ import hand_skin  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quiet"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "turn"))
 import godot as quiet  # noqa: E402
+import turn as turns  # noqa: E402
 
 GODOT = os.environ.get("GODOT", "C:/Godot/godot_console.exe")
 BLENDER = os.environ.get("BLENDER", "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe")
@@ -569,9 +572,12 @@ def misread(name, wanted=()):
 
 
 def godot(words, seconds):
+    # Filming draws, so it waits for the graphics card. Reading poses doesn't.
+    card = contextlib.nullcontext() if "--headless" in words else turns.take("filming a clip", queue=turns.CARD)
     try:
-        done = subprocess.run(quiet.command([GODOT, "--path", "."] + words), cwd=ROOT, capture_output=True, text=True,
-                              errors="replace", timeout=seconds)
+        with card:
+            done = subprocess.run(quiet.command([GODOT, "--path", "."] + words), cwd=ROOT, capture_output=True,
+                                  text=True, errors="replace", timeout=seconds)
     except subprocess.TimeoutExpired:
         raise Stop("Godot did not finish in %d s" % seconds)
     if done.returncode != 0:
