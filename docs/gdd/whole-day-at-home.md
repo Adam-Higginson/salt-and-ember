@@ -85,6 +85,9 @@ The gulls go out to roost and the bees go home; crickets and the owls take over.
 
 Each thing learnt is a page of its own, in the order it was learnt: the boat, resting, the lantern fish, where they went. The book opens at the newest, and the boat's page isn't there until you have looked in the boat.
 
+## The animals
+Bea's ember hens, the headland goats and the harbour cat have days of their own. The cat belongs to nobody. It begs by Tom's nets at first light and again in the afternoon, sleeps in the sun on the quay, and sleeps the night in the nets. Come with empty hands and it moves off and turns its back. Hold out fish, or the pinch from Tom's bucket, on three different days and it comes nearer each time, and then it has chosen you: from that evening it waits by Nell's step. Stroke it there and it leads you home, calling and looking back, and sleeps by your hut. Nobody asks for any of it, and nothing is lost by never trying.
+
 ## The story
 
 Something ready to happen waits, night after night, for the player to choose it. While it runs it has the hour and the people it needs, then gives the day back.

@@ -20,6 +20,8 @@ const DRAWN_ON: int = 1 << 7
 const RUNNING: float = 5.0
 ## Beyond this many metres from you its body holds still, to save work.
 const ASLEEP: float = 62.0
+## How far in from its outline a bright [member edge] reaches.
+const EDGE_WIDE: float = 0.4
 ## How often its mind gets a turn while its body holds still, in seconds.
 const DOZING: float = 0.1
 ## How often an animal with nothing going on gets a turn, in full view, in seconds. Its clip and
@@ -54,6 +56,9 @@ const BODY: NodePath = ^"Body"
 ## Multiplies its colours: takes the glare off painted ones in the low sun, or the red out of
 ## one the painted style makes too bright.
 @export var shade: Color = Color.WHITE
+## How brightly its edge catches the light, for something small that has to be found against the
+## ground. 0 leaves it as everybody's is.
+@export_range(0.0, 1.5, 0.05) var edge: float = 0.0
 
 ## Whether these are its hours. Until somebody says what time it is, they are.
 var is_up: bool = true
@@ -188,11 +193,12 @@ func _take(model: Node3D) -> void:
 		_gaze = WildGaze.new()
 		_gaze.name = "Gaze"
 		skeletons[0].add_child(_gaze)
+	_thin_coat(model, skeletons)
 	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var drawn: MeshInstance3D = part as MeshInstance3D
 		drawn.visibility_range_end = ASLEEP + 20.0
 		drawn.layers = DRAWN_ON
-		if not is_vertex_painted and shade == Color.WHITE:
+		if not is_vertex_painted and shade == Color.WHITE and edge <= 0.0:
 			continue
 		for surface: int in drawn.mesh.get_surface_count():
 			var paint: StandardMaterial3D = \
@@ -204,9 +210,35 @@ func _take(model: Node3D) -> void:
 			var styled: ShaderMaterial = drawn.get_active_material(surface) as ShaderMaterial
 			if styled != null and shade != Color.WHITE:
 				styled.set_shader_parameter(&"base_tint", shade)
+			if styled != null and edge > 0.0:
+				styled.set_shader_parameter(&"rim_strength", edge)
+				styled.set_shader_parameter(&"rim_width", EDGE_WIDE)
 			if is_vertex_painted and styled != null and paint != null \
 					and paint.albedo_texture == null:
 				styled.set_shader_parameter(&"point_painted", true)
+
+
+# A coat of fur is grown in fewer layers from further off.
+func _thin_coat(model: Node3D, skeletons: Array[Node]) -> void:
+	if skeletons.is_empty():
+		return
+	var detail: CreatureDetail = null
+	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var drawn: MeshInstance3D = part as MeshInstance3D
+		for surface: int in drawn.mesh.get_surface_count():
+			var coat: Material = drawn.get_active_material(surface)
+			if not FurredStyle.is_fur(coat):
+				continue
+			if detail == null:
+				detail = CreatureDetail.new()
+				detail.name = "Coat"
+				skeletons[0].add_child(detail)
+			var skin: ShaderMaterial = coat as ShaderMaterial
+			detail.look_after(skin)
+			if edge > 0.0:
+				# Fur has its own name for it.
+				for layer: ShaderMaterial in [skin] + FurredStyle.layers_of(skin):
+					layer.set_shader_parameter(&"edge_glow", edge)
 
 
 func _play(clip: StringName, blend: float = 0.16, pace: float = 1.0) -> void:

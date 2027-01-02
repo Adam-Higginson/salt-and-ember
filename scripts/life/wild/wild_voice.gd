@@ -32,6 +32,9 @@ var _wait: float = 0.0
 var _opens_in: float = -1.0
 var _pitch: float = 1.0
 var _loud: float = 0.0
+# How much of it is left as it dies away, and how long that takes, in seconds.
+var _left: float = 1.0
+var _dies_in: float = 0.0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 @onready var _animal: WildAnimal = _owner_of(self)
@@ -62,6 +65,11 @@ func _physics_process(delta: float) -> void:
 		if _opens_in < 0.0:
 			_sound()
 	if playing:
+		if _dies_in > 0.0:
+			_left -= delta / _dies_in
+			if _left <= 0.0:
+				cut_off()
+				return
 		_mix()
 	elif _opens_in < 0.0:
 		set_physics_process(false)
@@ -102,6 +110,12 @@ func cut_off() -> void:
 	stop()
 
 
+## Dies away over [param seconds].
+func die_away(seconds: float) -> void:
+	_opens_in = -1.0
+	_dies_in = seconds
+
+
 ## How quiet its place has gone.
 func quiet() -> float:
 	return Hush.at(get_tree(), global_position) if is_inside_tree() else 0.0
@@ -113,6 +127,8 @@ func _sound() -> void:
 	if _takes.is_empty():
 		return
 	stream = _takes[_random.randi() % _takes.size()]
+	_left = 1.0
+	_dies_in = 0.0
 	pitch_scale = _pitch * (1.0 + _random.randf_range(-pitch_spread, pitch_spread))
 	_mix()
 	play()
@@ -121,7 +137,7 @@ func _sound() -> void:
 func _mix() -> void:
 	var left: float = AmbienceZone.gain_for(get_tree(), [name, layer]) \
 			* AmbienceZone.quiet_factor(get_tree())
-	volume_db = _loud + linear_to_db(maxf(left, 0.0001)) \
+	volume_db = _loud + linear_to_db(maxf(left * _left, 0.0001)) \
 			+ (Indoors.WALLS_DB if Indoors.shut_out(self) else 0.0)
 
 

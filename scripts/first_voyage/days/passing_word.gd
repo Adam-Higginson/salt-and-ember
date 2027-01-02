@@ -16,6 +16,8 @@ class Word:
 	## Between these, in minutes since midnight.
 	var hours: Vector2 = Vector2(0, 1440)
 	var said_on: int = -1
+	## The story flag that keeps it from ever being said again, or none for one that may be.
+	var once: StringName
 
 
 var _words: Array[Word] = []
@@ -29,13 +31,16 @@ func setup(village: VillageDay, player: Player3D) -> void:
 	_player = player
 
 
-## [param who] says [param words], one bubble after another, while [param when] holds.
-func add(who: StringName, words: PackedStringArray, hours: Vector2, when: Callable) -> void:
+## [param who] says [param words], one bubble after another, while [param when] holds. With the
+## flag [param once], it is said once and for all.
+func add(who: StringName, words: PackedStringArray, hours: Vector2, when: Callable,
+		once: StringName = &"") -> void:
 	var word: Word = Word.new()
 	word.who = who
 	word.words = words
 	word.hours = hours
 	word.when = when
+	word.once = once
 	_words.append(word)
 
 
@@ -48,8 +53,11 @@ func _physics_process(delta: float) -> void:
 	var now: float = _village.clock.now()
 	for word: Word in _words:
 		if word.said_on != today and now >= word.hours.x and now < word.hours.y \
+				and not (word.once != &"" and Game.dialogue.is_set(word.once)) \
 				and _is_by(word.who) and word.when.call():
 			word.said_on = today
+			if word.once != &"":
+				Game.dialogue.set_flag(word.once)
 			_say(word)
 			return
 

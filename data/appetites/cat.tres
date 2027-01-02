@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Appetite" format=3 uid="uid://cn4mqx6r7a4yg"]
+
+[ext_resource type="Script" uid="uid://cncneco87567g" path="res://scripts/senses/appetite.gd" id="1_appetite"]
+[ext_resource type="Script" uid="uid://bb8o3btsxl53p" path="res://scripts/senses/temptation.gd" id="2_temptation"]
+[ext_resource type="Resource" uid="uid://ioephsl76a52" path="res://data/items/bait_pinch.tres" id="3_bait_pinch"]
+[ext_resource type="Resource" uid="uid://dwdruxijwtxmu" path="res://data/items/herring.tres" id="4_herring"]
+[ext_resource type="Resource" uid="uid://n3xmlmubtfi6" path="res://data/items/mackerel.tres" id="5_mackerel"]
+
+[sub_resource type="Resource" id="Temptation_bait_pinch"]
+script = ExtResource("2_temptation")
+food = ExtResource("3_bait_pinch")
+seconds = 3.0
+
+[sub_resource type="Resource" id="Temptation_herring"]
+script = ExtResource("2_temptation")
+food = ExtResource("4_herring")
+seconds = 3.0
+
+[sub_resource type="Resource" id="Temptation_mackerel"]
+script = ExtResource("2_temptation")
+food = ExtResource("5_mackerel")
+seconds = 3.0
+
+[resource]
+script = ExtResource("1_appetite")
+tempted_by = Array[ExtResource("2_temptation")]([SubResource("Temptation_bait_pinch"), SubResource("Temptation_herring"), SubResource("Temptation_mackerel")])
+nose = 2.0
+waits_seconds = 0.6

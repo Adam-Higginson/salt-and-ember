@@ -68,6 +68,7 @@ func setup(world: ReefWaters, notes: Notes, supplies: Supplies, rowing: DayRowin
 	life.fish_seen.connect(_write.bind(DayPages.FISH))
 	life.fish_followed.connect(_write.bind(DayPages.FOLLOWED))
 	life.wren_got_it.connect(_write.bind(DayPages.WREN))
+	life.cat_chose_them.connect(_write.bind(DayPages.CAT))
 	add_child(mate)
 	mate.setup(world, village, rowing)
 	add_child(rest)

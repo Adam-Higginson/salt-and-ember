@@ -25,6 +25,7 @@ const RESTED: StringName = &"rested"
 const FISH: StringName = &"fish"
 const FOLLOWED: StringName = &"followed"
 const WREN: StringName = &"echo_wren"
+const CAT: StringName = &"harbour_cat"
 const FLOWERS := &"bay_flowers"
 const INN_MILK: StringName = &"honeyed_milk"
 const INN_EGGS: StringName = &"ember_eggs"
@@ -77,6 +78,7 @@ const WORDS: Dictionary[StringName, String] = {
 	FISH: "Lantern fish!\n\nThey come up by the jetty\nonce the lamps are lit. They\ndon’t mind me if I swim\ngently. I think they want\nto show me something.",
 	FOLLOWED: "Where they went\n\nI swam after the lantern\nfish, right out and down,\nto stone lanterns on the\nsea bed. Who would light\na lantern down there?",
 	WREN: "It’s doing the bell!\n\nThe little rust-red bird\nby the tower listens to\nevery peal. Now it’s got\nall the notes. It sings\nbest if I stand still.",
+	CAT: "The harbour cat\n\nThree fish on three days!\nI think it’s ours now, or\nwe’re its. If I were a cat\nI’d wait on Nell’s step\nwhen the lamps come on.\nWe should go and look.",
 }
 ## Drawn recipes, words and all (#1239). They go at the back, after everything that happened.
 const RECIPES: Dictionary[StringName, Recipe] = {
@@ -92,6 +94,7 @@ const SPREADS: Dictionary[StringName, String] = {
 	FISH: "res://assets/first_voyage/lantern_fish.png",
 	FOLLOWED: "res://assets/first_voyage/drowned_lanterns.png",
 	WREN: "res://assets/first_voyage/echo_wren.png",
+	CAT: "res://assets/first_voyage/harbour_cat.png",
 }
 ## Pages about the boat's voyage, written on the leaf beside her.
 const BY_THE_BOAT: Array[StringName] = [AFLOAT, SHOAL, LENS, SPYGLASS]

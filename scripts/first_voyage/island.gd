@@ -20,6 +20,7 @@ const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
 const Chore = preload("res://scripts/first_voyage/days/chore.gd")
+const HomeCat = preload("res://scripts/first_voyage/days/home_cat.gd")
 const PassingWord = preload("res://scripts/first_voyage/days/passing_word.gd")
 const RecipeNotes = preload("res://scripts/reading/recipe_notes.gd")
 const HomeGoats = preload("res://scripts/first_voyage/days/home_goats.gd")
@@ -167,6 +168,9 @@ func _ready() -> void:
 	goats.milking.setup(player, notes, goats)
 	goats.patch.join(home.finds)
 	_take_on(goats.milking)
+	days.life.keep_cat(player)
+	days.life.cat.bucket.join(home.finds)
+	_take_on(days.life.cat.offering)
 	hearth.egg.join(home.finds)
 	hearth.cooking.setup(player, notes, _who_might_eat, func() -> Array[Hen]: return hearth.hens)
 	_take_on(hearth.cooking)
@@ -487,6 +491,7 @@ func _has_errands() -> bool:
 func _words_in_passing() -> void:
 	var goats: HomeGoats = days.life.goats
 	goats.milking.is_open = _has_errands
+	days.life.cat.offering.is_open = _has_errands
 	var word: PassingWord = PassingWord.new()
 	days.add_child(word)
 	word.setup(days.village, player)
@@ -497,6 +502,32 @@ func _words_in_passing() -> void:
 			Vector2(17 * 60 + 30, 20 * 60 + 20),
 			func() -> bool: return _has_errands() \
 					and not Game.dialogue.is_set(&"home_inn_eggs_made"))
+	_words_about_the_cat(word)
+
+
+# Each once and for all, as it gets to know them.
+func _words_about_the_cat(word: PassingWord) -> void:
+	var home: HomeCat = days.life.cat
+	word.add(&"Tom", ["Pinch of bait in the bucket. Help yourself.",
+			"The cat won’t take it from me. Might from you."], Vector2(5 * 60 + 30, 18 * 60 + 30),
+			func() -> bool: return _has_errands() and home.trust.count() == 0,
+			&"home_cat_tom_bucket")
+	word.add(&"Tom", ["Took it off you, did he? Once is just a fish.",
+			"Come again another day."], Vector2(5 * 60 + 30, 18 * 60 + 30),
+			func() -> bool: return _has_errands() and home.trust.count() in [1, 2],
+			&"home_cat_tom_once")
+	word.add(&"Nell", ["Eleven winters I’ve fed that cat.", "And never once from my hand. It took yours?"],
+			Vector2(7 * 60 + 54, 17 * 60),
+			func() -> bool: return _has_errands() and home.trust.count() == 2,
+			&"home_cat_nell_winters")
+	word.add(&"Clem", ["There’s somebody sitting by Nell’s step.", "Stripy. I think it’s waiting for you."],
+			Vector2(17 * 60 + 30, 20 * 60 + 10),
+			func() -> bool: return _has_errands() and home.is_longed_for(),
+			&"home_cat_clem_step")
+	word.add(&"Nell", ["Somebody sat by my step till all hours.", "It wasn’t me it wanted."],
+			Vector2(7 * 60 + 54, 17 * 60),
+			func() -> bool: return _has_errands() and home.is_longed_for() and home.has_waited(),
+			&"home_cat_nell_step")
 
 
 # The two who are about the inn and hungry.

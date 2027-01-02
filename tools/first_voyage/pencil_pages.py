@@ -95,7 +95,8 @@ VIEWS = [("jetty", (300, 90, 960, 720), "rested", 0.0),
          ("fish", (700, 80, 1280, 700), "lantern_fish", 1.0),
          ("lantern", (420, 0, 1130, 700), "drowned_lanterns", 0.6),
          ("rope", (250, 20, 950, 700), "oak_rope", 0.0),
-         ("wren", (480, 60, 1240, 790), "echo_wren", 0.0)]
+         ("wren", (480, 60, 1240, 790), "echo_wren", 0.0),
+         ("cat", (500, 70, 1210, 805), "harbour_cat", 0.8)]
 
 
 if __name__ == "__main__":

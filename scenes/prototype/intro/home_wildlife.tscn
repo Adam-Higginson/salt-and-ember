@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="AudioStream" path="res://assets/audio/combat/cloth1.ogg" id="rustle"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/owl.tscn" id="1_owl"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/echo_wren.tscn" id="2_wren"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/listening_seat.tscn" id="3_seat"]
@@ -16,6 +17,28 @@
 [ext_resource type="Resource" path="res://data/items/sea_kale.tres" id="14_kale"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/wild/kale_clump.glb" id="15_clump"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/wild/kale_cut.glb" id="16_cut"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/cat.tscn" id="17_cat"]
+[ext_resource type="Script" path="res://scripts/life/wild/daily_round.gd" id="18_round"]
+[ext_resource type="Script" path="res://scripts/life/wild/round_stop.gd" id="19_stop"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/cat_offering.gd" id="20_offering"]
+[ext_resource type="Resource" path="res://data/items/bait_pinch.tres" id="21_bait"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/bait_strip.glb" id="22_pinch"]
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="23_painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/net_heap.glb" id="24_nets"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="25_lamp"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="26_iron"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_nets"]
+height = 0.28
+radius = 0.36
+
+[sub_resource type="BoxMesh" id="BracketArm"]
+material = ExtResource("26_iron")
+size = Vector3(0.035, 0.035, 0.42)
+
+[sub_resource type="BoxMesh" id="BracketPlate"]
+material = ExtResource("26_iron")
+size = Vector3(0.09, 0.26, 0.025)
 
 [sub_resource type="CapsuleShape3D" id="SnagShape"]
 radius = 0.24
@@ -341,6 +364,147 @@ position = Vector3(17.8, 28.8, 96.8)
 pasture = NodePath("../Pasture")
 mother = NodePath("../Nanny")
 
+[node name="HarbourCat" type="Node3D" parent="."]
+editor_description = "The harbour cat (#1240). Drag the stops under Round to change where it spends its day, and set the hour it goes there. UnderTheLamp is where it waits once it has chosen the twins, ByTheHut where it sleeps after walking them home, and WayToTheHut the last of the way there, in order."
+
+[node name="Cat" parent="HarbourCat" instance=ExtResource("17_cat")]
+transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 39.0, 1.6, 14.9)
+
+[node name="Round" type="Node3D" parent="HarbourCat"]
+script = ExtResource("18_round")
+
+[node name="BesideTom" type="Marker3D" parent="HarbourCat/Round"]
+transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 39.0, 1.6, 14.9)
+gizmo_extents = 0.25
+script = ExtResource("19_stop")
+from = 5.0
+doing = &"beg"
+
+[node name="InTheSun" type="Marker3D" parent="HarbourCat/Round"]
+transform = Transform3D(0.8000, 0, 0.6000, 0, 1, 0, -0.6000, 0, 0.8000, 27.6, 1.62, 8.3)
+gizmo_extents = 0.25
+script = ExtResource("19_stop")
+from = 9.0
+doing = &"groom"
+
+[node name="WatchingTheWater" type="Marker3D" parent="HarbourCat/Round"]
+transform = Transform3D(-0.6766, 0, 0.7363, 0, 1, 0, -0.7363, 0, -0.6766, 40.2, 1.6, 14.7)
+gizmo_extents = 0.25
+script = ExtResource("19_stop")
+from = 16.0
+doing = &"sit"
+
+[node name="InTheNets" type="Marker3D" parent="HarbourCat/Round"]
+transform = Transform3D(-0.9536, 0, -0.3011, 0, 1, 0, 0.3011, 0, -0.9536, 36.5, 1.6, 15.2)
+gizmo_extents = 0.25
+script = ExtResource("19_stop")
+from = 21.0
+doing = &"sleep"
+
+[node name="Nets" type="Node3D" parent="HarbourCat"]
+position = Vector3(36.5, 1.6, 15.2)
+script = ExtResource("23_painted")
+model = ExtResource("24_nets")
+
+[node name="Floor" type="StaticBody3D" parent="HarbourCat/Nets" groups=["walkable"]]
+editor_description = "The floor of the hollow, which the cat lies on."
+position = Vector3(0, -0.04, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="HarbourCat/Nets/Floor"]
+shape = SubResource("CylinderShape3D_nets")
+
+[node name="StepLamp" type="Node3D" parent="HarbourCat"]
+editor_description = "The lamp by Nell's door, which the cat waits under. It is lit and put out with all the others."
+transform = Transform3D(-0.864, 0, -0.503, 0, 1, 0, 0.503, 0, -0.864, -22.93, 16.95, 33.87)
+
+[node name="Plate" type="MeshInstance3D" parent="HarbourCat/StepLamp"]
+mesh = SubResource("BracketPlate")
+
+[node name="Arm" type="MeshInstance3D" parent="HarbourCat/StepLamp"]
+position = Vector3(0, 0.08, 0.2)
+mesh = SubResource("BracketArm")
+
+[node name="Lantern" parent="HarbourCat/StepLamp" instance=ExtResource("25_lamp")]
+position = Vector3(0, 0.07, 0.38)
+
+[node name="OnTheCat" type="OmniLight3D" parent="HarbourCat/StepLamp/Lantern/Light"]
+editor_description = "What the lamp throws on the ground where the cat waits. It goes on and off with the flame."
+position = Vector3(0.236, -1.85, 2.45)
+light_color = Color(1, 0.76, 0.46, 1)
+light_energy = 0.56
+omni_range = 2.5
+
+[node name="UnderTheLamp" type="Marker3D" parent="HarbourCat"]
+transform = Transform3D(-0.8645, 0, -0.5026, 0, 1, 0, 0.5026, 0, -0.8645, -24.35, 14.3, 31.9)
+gizmo_extents = 0.25
+
+[node name="ByTheHut" type="Marker3D" parent="HarbourCat"]
+transform = Transform3D(-0.8240, 0, 0.5665, 0, 1, 0, -0.5665, 0, -0.8240, -55.90, 15.40, 114.40)
+gizmo_extents = 0.25
+
+[node name="WayToTheHut" type="Node3D" parent="HarbourCat"]
+
+[node name="Mark1" type="Marker3D" parent="HarbourCat/WayToTheHut"]
+position = Vector3(-52.62, 11.61, 104.29)
+gizmo_extents = 0.2
+
+[node name="Mark2" type="Marker3D" parent="HarbourCat/WayToTheHut"]
+position = Vector3(-54.77, 12.99, 107.24)
+gizmo_extents = 0.2
+
+[node name="Mark3" type="Marker3D" parent="HarbourCat/WayToTheHut"]
+position = Vector3(-56.49, 13.99, 109.77)
+gizmo_extents = 0.2
+
+[node name="Mark4" type="Marker3D" parent="HarbourCat/WayToTheHut"]
+position = Vector3(-56.55, 14.40, 111.55)
+gizmo_extents = 0.25
+
+[node name="Mark5" type="Marker3D" parent="HarbourCat/WayToTheHut"]
+position = Vector3(-55.95, 15.40, 113.45)
+gizmo_extents = 0.25
+
+[node name="Bucket" type="Node3D" parent="HarbourCat"]
+editor_description = "Tom's bait bucket: a pinch for the taking every morning."
+position = Vector3(40.3, 1.6, 16.5)
+script = ExtResource("13_patch")
+id = "toms_bait"
+item = ExtResource("21_bait")
+action = "Take a pinch of bait"
+words = "A pinch of bait. It smells of low tide."
+model = ExtResource("22_pinch")
+place = Vector3(0, 0.2, 0)
+
+[node name="Pail" type="Node3D" parent="HarbourCat/Bucket"]
+script = ExtResource("6_model")
+path = "res://assets/third_party/tripo/den_bucket/model.glb"
+fit_size = Vector3(0.28, 0.24, 0.3)
+
+[node name="Offering" type="Node3D" parent="HarbourCat"]
+script = ExtResource("20_offering")
+
+[node name="CatSpot" type="Marker3D" parent="HarbourCat/Offering"]
+position = Vector3(0.08, 0, -0.73)
+gizmo_extents = 0.15
+
+[node name="Rustle" type="AudioStreamPlayer3D" parent="HarbourCat/Offering"]
+position = Vector3(0, 0.6, 0)
+stream = ExtResource("rustle")
+volume_db = -19.0
+
+[node name="StrokeSpot" type="Marker3D" parent="HarbourCat/Offering"]
+position = Vector3(0.12, 0, -0.5)
+gizmo_extents = 0.15
+
+[node name="Fish" type="Marker3D" parent="HarbourCat/Offering"]
+position = Vector3(0.12, 0.5, -0.38)
+gizmo_extents = 0.08
+
+[node name="Palm" type="Marker3D" parent="HarbourCat/Offering"]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, 0.1, 0.44, -0.4)
+gizmo_extents = 0.08
+
+[editable path="HarbourCat/StepLamp/Lantern"]
 [editable path="Owl"]
 [editable path="FarOwl"]
 [editable path="EchoWren"]

@@ -69,7 +69,10 @@ class Painted(Creature):
                     pts.append(tuple(q + way * (swell * (1 - r ** 3) + .0006))); col.append(hexed(colours[0] if r > .75 and z < -.37 * high else colours[1] if z > .44 * high else colours[2]))
             for i in range(5):
                 for j in range(16):
-                    q = i * 17 + j; f = (q, q + 1, q + 18, q + 17); faces.append(f if m < 0 else tuple(reversed(f)))
+                    q = i * 17 + j; f = (q, q + 1, q + 18, q + 17); faces.append(f)
+            # Outwards, or the game leaves it out.
+            p = np.array(pts); q = faces[40]; out = np.cross(p[q[1]] - p[q[0]], p[q[3]] - p[q[0]]) @ way
+            if out < 0: faces = [tuple(reversed(f)) for f in faces]
             self.sheet("Lid" + k, {"Lid." + k: [1] * len(pts)}, pts, faces, col)
 
     def _open_beak(self, gape):
@@ -104,6 +107,15 @@ class Painted(Creature):
         for name, w in got.items():
             g = self.skin.vertex_groups.new(name=name)
             for i in np.nonzero(w > .01)[0]: g.add([int(i)], float(w[i]), "REPLACE")
+
+    def furred(self, name, out, lies, long, bare):
+        """Gives the skin a coat (FurredStyle). lies: which way the fur lies at each point, in (forward,
+        left, up); long: how long it is there, 0 to 1; bare: 1 where it is wet skin or an eye. Writes what
+        fur.py draws the pictures from, which go by name in the style's Maps."""
+        me = self.skin.data; me.calc_loop_triangles(); uv = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get("uv", uv)
+        at = np.array([(t.vertices[:], t.loops[:]) for t in me.loop_triangles]); v, q = at[:, 0], at[:, 1]
+        np.savez(out, uv=uv.reshape(-1, 2)[q], at=(self.at * self.scale)[v], lies=np.asarray(lies, float)[v], long=np.asarray(long, float)[v], bare=np.asarray(bare, float)[v])
+        me.materials[0].name = "Fur " + name
 
     def sheet(self, name, bones, points, faces, colours, rough=.85):
         """A loose painted part. bones: {bone: weight per point}."""
@@ -255,13 +267,16 @@ class Stance:
         pose[foot] = {"m": tuple(move), "p": pitch, "y": yaw, "r": roll}
         return pose
 
-    def jointed(self, pose, upper, lower, foot, move=(0, 0, 0), pitch=0., yaw=0., fold=1):
+    def jointed(self, pose, upper, lower, foot, move=(0, 0, 0), pitch=0., yaw=0., fold=1, soft=0.):
         """A leg of two bones down to a foot that hangs from the root. fold: 1 if its joint
-        points forward, -1 if back."""
+        points forward, -1 if back. soft: the last share of its length it only eases into, for
+        a leg that locks straight snaps when it bends again."""
         hip, knee, up = self.at[upper]; ankle = self.at[foot][0]; goal = ankle + world(move)
         turned, place = self.frame(pose, up)
         a, b = knee - hip, ankle - knee; now = goal - place(hip)
-        far = min(now.length, (a.length + b.length) * .9995); way = now.normalized()
+        whole = (a.length + b.length) * .9995; ease_in = whole * soft; far = min(now.length, whole)
+        if soft and now.length > whole - ease_in: far = whole - ease_in * math.exp(-(now.length - whole + ease_in) / ease_in)
+        way = now.normalized()
         ahead = world((fold, 0, 0)); ahead = (ahead - way * ahead.dot(way)).normalized()
         k = max(-1, min(1, (a.length ** 2 + far ** 2 - b.length ** 2) / (2 * a.length * far)))
         bent = way * a.length * k + ahead * a.length * math.sqrt(1 - k * k)

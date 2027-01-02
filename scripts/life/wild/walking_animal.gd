@@ -76,7 +76,8 @@ func walk_via(points: PackedVector3Array, facing: Vector3 = Vector3.ZERO, speed:
 	_stop_short()
 	_route = points
 	_ends_facing = facing
-	_is_turning = not points.is_empty()
+	# With nowhere to go it still turns, and still gets there.
+	_is_turning = true
 	going = speed if speed > 0.0 else pace
 	_then = then
 
@@ -144,7 +145,11 @@ func bolt(from: Vector3, metres: float, then: Callable = Callable()) -> bool:
 
 ## Whether nothing solid, no drop and no bank is in a straight line from it to [param to].
 func can_walk_to(to: Vector3) -> bool:
-	var here: Vector3 = global_position
+	return can_walk_between(global_position, to)
+
+
+## The same, from [param here].
+func can_walk_between(here: Vector3, to: Vector3) -> bool:
 	to.y = here.y
 	var steps: int = maxi(ceili(here.distance_to(to) / 0.5), 1)
 	var was: float = here.y

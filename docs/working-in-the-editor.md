@@ -1162,6 +1162,9 @@ Animals you drag in, in `scenes/wildlife/`. The home island's are in `scenes/pro
 - **Hens:** drag in `hen.tscn` and give it a **Yard**: a node with a few markers under it. She potters within **Wanders** of each. Bea's are under **BeasHens** in `home_wildlife.tscn`: **Yard** is by day and **Quay** is outside the inn.
 - **Goats:** drag in `goat.tscn` and give it a **Pasture** the same way. **Appetite** is what she'll leave everything for. `goat_kid.tscn` needs a **Mother**. The home island's are under **HeadlandGoats**: **AcrossThePath** is where the big one lies in your way (its blue arrow is where she faces) and **Beds** are where they sleep.
 - **The milking place and the kale** are in **HeadlandGoats** too. Move **Milking** to move the stool, pail and goat together. Inside `milking_place.tscn`, **KidPath** is the way the kid comes round to look in the pail (drag its markers), and **View** is the camera. **SeaKale** is a find that comes back: **Mornings** is how many until the next.
+- **The harbour cat** is under **HarbourCat** in `home_wildlife.tscn`. Open **Round**: each marker is a place in its day. Move one to move the place (the blue arrow is where it faces), change **From** for the hour and **Doing** for what it does there (`beg`, `groom`, `sit`, `sleep`). Duplicate one for another stop. Put markers under a stop and it uses a different one each day.
+- **Where it waits and where it sleeps:** **UnderTheLamp** is the step it waits on of an evening, **ByTheHut** its bed by the twins' hut, and **WayToTheHut** the last of the way there. **Offering** is the kid's crouch: **CatSpot** and **StrokeSpot** are where the cat stands for it, and **Fish** and **Palm** where the hand goes.
+- **Another animal with a day:** give it a **Round** like the cat's. Its script still has to ask the clock: see `docs/gdd/architecture.md`, "Animals".
 
 ### Things to smash (#1209)
 
@@ -1237,7 +1240,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 ## Known limits (4 December 2026)
 
 - **The Gullet** has a practice scene, `scenes/prototype/great_mooring/gullet_trial.tscn` (F6). On its root, **From Part** starts at part 2 or 3 and **Wakes Slowly** turns the long waking off. It is built in code when it runs, so the editor shows an empty room. In the whole dungeon, open `expedition.tscn` and set **Preview** to `swallow` (the well above it) or `gullet` (the cistern).
-- **Animals:** every scene must be open to the sky, since a bird flies between perches without looking for a roof. The bay's frogs, crabs and kingfisher are still placed by code. The storm sends in only what is under `Wildlife`.
+- **Animals:** the cat walks the village's own paths, so a stop put far from any path may be walked to in a straight line, through whatever is there. Every scene must be open to the sky, since a bird flies between perches without looking for a roof. The bay's frogs, crabs and kingfisher are still placed by code. The storm sends in only what is under `Wildlife`.
 - **Things to smash** are only on the test beach and in the Great Mooring so far (open `scenes/prototype/great_mooring/stores.tscn` to move the ones down there; positions are the island's own), and only the knife and the clawshot break them: they can't be lifted or thrown yet. The barrel and crate look the same as the ordinary `barrel.tscn` and `crate.tscn`, which don't break, so don't mix the two in one place. Putting them back after a night's sleep is written (`Breakable.mend_all`), but no bed calls it yet.
 
 - **Starback** requires the private art pack. Preview bypasses range and the wait,

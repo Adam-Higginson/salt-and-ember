@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ixg6sjv26w5d"]
 
 [ext_resource type="Script" uid="uid://f6bm0nht18h1" path="res://scripts/props/painted_model.gd" id="1"]
-[ext_resource type="PackedScene" uid="uid://ya6x26qy7dd2" path="res://assets/placeholder/goods/bait_pinch.glb" id="2"]
+[ext_resource type="PackedScene" uid="uid://dljh26iwogqd1" path="res://assets/placeholder/wild/bait_strip.glb" id="2"]
 
 [node name="BaitPinch" type="Node3D"]
 script = ExtResource("1")

@@ -136,7 +136,7 @@ static func radius_of(parent: Node3D, what: ItemInstance) -> float:
 		model.name = named
 		parent.add_child(model)
 	model.show()
-	var size: Vector3 = _solid_size(_bounds(model))
+	var size: Vector3 = _solid_size(bounds(model))
 	model.hide()
 	return minf((size.x + size.y + size.z) / 6.0, MOST_RADIUS)
 
@@ -169,7 +169,7 @@ func _ready() -> void:
 	physics_material_override = skin
 	_model = Smell.show_food(item)
 	add_child(_model)
-	var box: AABB = _bounds(_model)
+	var box: AABB = bounds(_model)
 	_model.position = -box.get_center()
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	if how.rolls:
@@ -271,7 +271,8 @@ func _lie() -> void:
 			add_collision_exception_with(node)
 
 
-static func _bounds(root: Node3D) -> AABB:
+## The box round everything seen in [param root], in its parent's space.
+static func bounds(root: Node3D) -> AABB:
 	var box: AABB = AABB()
 	var home: Transform3D = root.get_parent_node_3d().global_transform.affine_inverse()
 	for node: Node in root.find_children("*", "VisualInstance3D", true, false):
