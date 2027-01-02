@@ -100,8 +100,12 @@ const BITES: float = 0.5
 var mood: Mood = Mood.SETTLED
 ## Something it wants is in your bag, and it knows. It doesn't move off.
 var is_hopeful: bool = false
-## It has eaten, and only sniffs at more.
-var is_full: bool = false
+## It has eaten, and only sniffs at more. Hungry again, it thinks again about what it left.
+var is_full: bool = false:
+	set(value):
+		if is_full and not value:
+			_turned_down.clear()
+		is_full = value
 ## What it is doing here, one of the things it can be told.
 var doing: StringName = SITS
 

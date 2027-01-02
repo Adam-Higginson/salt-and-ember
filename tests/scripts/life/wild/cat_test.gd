@@ -209,6 +209,16 @@ func test_food_it_chose_is_never_left_where_nobody_can_have_it() -> void:
 	assert_int(gone[0]).is_equal(1)
 
 
+func test_hungry_again_it_wants_what_it_left() -> void:
+	var cat: Cat = _cat()
+	var smell: Smell = _food_for(cat)
+	cat.is_full = true
+	cat._eat()
+	assert_array(cat._turned_down).contains([smell.get_instance_id()])
+	cat.is_full = false
+	assert_array(cat._turned_down).is_empty()
+
+
 func test_woken_it_goes_back_to_its_bed() -> void:
 	var cat: Cat = _cat()
 	cat.be_at(Cat.SLEEPS, _at(Vector3.ZERO))
