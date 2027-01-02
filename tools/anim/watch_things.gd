@@ -15,8 +15,8 @@ const FROM_A_POCKET: PackedStringArray = ["spyglass", "rag", "flag", "compass", 
 const HEAPS: Dictionary[String, Array] = {
 	"Mend_Net_Seated": [Vector2(2.05, 2.78), Vector2(1.10, 0.48),
 			Transform3D(Vector3(-1, 0, 0), Vector3(0, 0.06, 0), Vector3(0, 0, -0.8), Vector3(0, 0.004, -0.39)), 0.045],
-	"Read_Letter": [Vector2(2.26, 2.62), Vector2(1.54, 1.19),
-			Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(0, 0.765, -0.265)), 0.0],
+	"Read_Letter": [Vector2(2.55, 2.93), Vector2(1.80, 1.44),
+			Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(0, 0.775, -0.265)), 0.0],
 }
 ## Done with the thing in hand from the first frame to the last, so it never lies anywhere either.
 const NEVER_PUT_DOWN: PackedStringArray = ["Bench_Drink"]

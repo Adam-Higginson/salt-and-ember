@@ -341,30 +341,35 @@ def Read_Letter(b):
         up, low = held(s, *high), held(s, *sunk)
         a.hand(s, 0, up).hand(s, 5.0, up).hand(s, 5.9, low).hand(s, 7.4, low).hand(s, 8.4, up)
     chair(a)
-    # It lies well in on the table, clear of her as she sits and gets up. Her right hand draws it back until its near
-    # half is out over the edge (watch_things.gd, HEAPS), and it is taken there from both sides at once: the one hand
-    # can't come to it later, or it comes through the paper.
-    down, up = 2.9, 3.4
+    # It lies well in on the table, clear of her as she sits and gets up. Her right palm, on top of it all the way,
+    # draws it back until half is out over the edge (watch_things.gd, HEAPS). Her left hand takes that half from the
+    # side before the palm lets go, and the right comes round to the other side. Only then is it lifted.
+    down, up = 3.55, 4.0
+    there, taken, laid, left = EDGE + .125, 2.80, .58, 1.44
+    here = EDGE - .050
 
-    def flat(ahead, over=0.0):
-        return a.palm(R, (-.020, ahead, TABLE + .012 + over), (.30, 1, -.27), (0, -.27, -1), (-.8, -.9, .2), grip(b, R, "flat"), off=.001)
-    near, far = EDGE + .035, EDGE + .180
-    clear = a.wrist(R, (-.165, EDGE - .05, TABLE + .10), (.45, 1, -.2), (.3, 0, -1), (-.8, -.9, -.2), grip(b, R, "draped"))
-    lying, rising = ((0, EDGE - .030, TABLE + .034), 82), ((0, EDGE + .045, .93), 62)
+    def flat(centre, over=0.0):
+        return a.palm(R, (-.020, centre + .055, TABLE + .028 + over), (.30, 1, -.20), (0, -.20, -1), (-.8, -.9, .2), grip(b, R, "flat"), off=.001)
+    clear = a.wrist(R, (-.185, EDGE - .05, TABLE + .09), (.45, 1, -.2), (.3, 0, -1), (-.8, -.9, -.2), grip(b, R, "draped"))
+    lying, rising = ((0, here, TABLE + .022), 90), ((0, EDGE + .045, .93), 62)
 
     def beside(s):
         (_, ahead, high_), tip = lying
         return held(s, (.085 if s == L else -.085, ahead, high_), tip)
     way, off = {R: [], L: []}, {R: [], L: []}
-    for s, late in ((R, 0), (L, .06)):
-        for t, hold in ((1.93, beside(s)), (2.10, held(s, *lying)), (2.46, held(s, *rising))):
-            way[s].append(((t - late) / (down - late - .04), hold))
-        late = .05 if s == L else 0
-        for t, hold in ((.34, held(s, *rising)), (.58, held(s, *lying)), (.70, beside(s))):
-            off[s].append(((t - late) / up, hold))
-    way[R] = [(t / (down - .04), hold) for t, hold in ((1.02, flat(far, .03)), (1.10, flat(far)), (1.48, flat(near)), (1.68, clear))] + way[R]
-    off[R] += [(t / up, hold) for t, hold in ((.90, clear), (1.12, flat(near)), (1.18, flat(near)), (1.55, flat(far)), (1.64, flat(far, .03)))]
-    return with_ends(b, a, down, up, seat=True, via=way, away=off, held=[(HELD + "letter.glb", R, "letter", 2.10 / down, .58 / up)])
+
+    def put(where, much, late, s, keys):
+        where[s] = [((t - late) / (much - late), hold) for t, hold in keys]
+    # Out past its side before the hand turns over, and only then down and in under it.
+    under = held(L, (0, here, TABLE + .018), 90)
+    wide = held(R, (-.165, here - .01, TABLE + .063), 90)
+    put(way, down - .04, 0, R, [(1.30, flat(there, .04)), (1.40, flat(there)), (1.78, flat(here)), (2.02, flat(here)), (2.12, flat(here, .05)),
+                                (2.26, clear), (2.46, wide), (2.63, beside(R)), (taken, held(R, *lying)), (3.18, held(R, *rising))])
+    put(way, down - .04, .06, L, [(1.72, beside(L)), (1.96, held(L, *lying)), (taken, held(L, *lying)), (3.18, held(L, *rising))])
+    put(off, up, 0, R, [(.30, held(R, *rising)), (laid, held(R, *lying)), (.75, beside(R)), (.92, wide), (1.12, clear), (1.26, flat(here, .05)),
+                        (1.36, flat(here)), (left, flat(here)), (1.80, flat(there)), (1.90, flat(there, .04))])
+    put(off, up + .05, .05, L, [(.30, held(L, *rising)), (laid - .03, under), (1.38, under), (1.60, beside(L))])
+    return with_ends(b, a, down, up, seat=True, via=way, away=off, held=[(HELD + "letter.glb", R, "letter", taken / down, laid / up)])
 
 
 @clip("bram")
