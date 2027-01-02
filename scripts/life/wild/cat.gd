@@ -76,6 +76,8 @@ const ELBOW_ROOM: float = 0.8
 ## Something long, held crosswise.
 const ON_ITS_SIDE: Basis = Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1))
 const ACROSS: Basis = Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
+## How much of what it carries is above its jaw, as a share of how deep that is.
+const BITES: float = 0.5
 
 ## How near you can come before it moves off, in metres. 0 is as near as you like.
 @export var shy: float = 1.5
@@ -84,7 +86,7 @@ const ACROSS: Basis = Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0
 ## How far in front of its feet its mouth comes down, in metres.
 @export var reach: float = 0.31
 ## Where its mouth is as it stands, from its feet, in metres.
-@export var mouth: Vector3 = Vector3(0.0, 0.235, 0.27)
+@export var mouth: Vector3 = Vector3(0.0, 0.342, 0.352)
 ## Where the top of its head is as it stands, between its ears.
 @export var crown: Vector3 = Vector3(0.0, 0.36, 0.12)
 
@@ -240,14 +242,14 @@ func carry(what: Node3D) -> void:
 	var rigs: Array[Node] = find_children("*", "Skeleton3D", true, false)
 	if rigs.is_empty():
 		what.reparent(self, false)
-		what.transform = Transform3D(ACROSS, mouth)
+		what.transform = _held(what)
 		return
 	var rig: Skeleton3D = rigs[0] as Skeleton3D
 	_jaw = BoneAttachment3D.new()
 	_jaw.bone_name = "Head"
 	rig.add_child(_jaw)
 	what.reparent(_jaw, false)
-	what.transform = _head_at_rest(rig).affine_inverse() * Transform3D(ACROSS, mouth)
+	what.transform = _head_at_rest(rig).affine_inverse() * _held(what)
 
 
 ## The top of its head, in the world, whatever its head is doing.
@@ -501,6 +503,13 @@ func _ring(you: Vector3, from: Vector3) -> PackedVector3Array:
 func _head_at_rest(rig: Skeleton3D) -> Transform3D:
 	return (global_transform.affine_inverse() * rig.global_transform
 			* rig.get_bone_global_rest(rig.find_bone("Head")))
+
+
+# Crosswise, and by the middle, for an item stands on its own origin: clear of the eyes.
+func _held(what: Node3D) -> Transform3D:
+	what.transform = Transform3D.IDENTITY
+	var deep: AABB = ThrownFood.bounds(what)
+	return Transform3D(ACROSS, mouth + Vector3.DOWN * (deep.end.y - deep.size.y * BITES))
 
 
 func _let_go_of_jaw() -> void:
