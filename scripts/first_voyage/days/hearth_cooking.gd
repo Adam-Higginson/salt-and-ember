@@ -44,7 +44,7 @@ const THANKS: Dictionary[StringName, Dictionary] = {
 
 var session: Session
 
-var _ready_again: int = 0
+var _has_just_finished: bool = false
 var _player: Player3D
 var _notes: Notes
 var _people: Callable
@@ -125,12 +125,12 @@ func away() -> float:
 
 
 func use() -> void:
-	# One press too many at the pan shouldn’t give the dish away.
-	if Time.get_ticks_msec() < _ready_again:
-		return
 	var dish: Recipe = _carried_dish()
 	if dish == null:
 		_start_if_there_is_room(_can_make())
+		return
+	# One press too many at the pan shouldn’t give the dish away.
+	if _has_just_finished:
 		return
 	var who: Crewmate = _somebody_near()
 	if who != null:
@@ -497,7 +497,8 @@ func _lift_off() -> void:
 
 # Puts everything back and gives them their hands.
 func _finish() -> void:
-	_ready_again = Time.get_ticks_msec() + 600
+	_has_just_finished = true
+	get_tree().create_timer(0.6, false).timeout.connect(func() -> void: _has_just_finished = false)
 	_is_ending = true
 	_is_ready_for_more = false
 	set_process(false)

@@ -161,6 +161,11 @@ func _give_and_hear(runner: GdUnitSceneRunner, run: IslandRun, who: StringName, 
 	run.player.global_position = body.global_position + Vector3(0.9, 0, 0)
 	await physics_ticks(runner, 3)
 	assert_str(fire.prompt()).contains(body.person.display_name)
+	# A press straight after cooking is taken for one too many, and keeps the dish.
+	if fire._has_just_finished:
+		fire.use()
+		assert_int(Belongings.carried(run.player, item)).is_equal(1)
+		await _until(runner, func() -> bool: return not fire._has_just_finished)
 	fire.use()
 	assert_int(Belongings.carried(run.player, item)).is_zero()
 	assert_bool(body.head.is_busy()).is_true()

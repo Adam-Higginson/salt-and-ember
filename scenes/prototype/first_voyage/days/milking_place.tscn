@@ -103,6 +103,7 @@ recording = "res://assets/third_party/elevenlabs/flask/slosh_1.wav"
 
 [node name="Cork" type="AudioStreamPlayer3D" parent="Pail"]
 volume_db = 8.0
+max_db = 8.0
 unit_size = 2.0
 max_distance = 16.0
 script = ExtResource("3_sound")
@@ -121,6 +122,6 @@ position = Vector3(1.15, 0, 0.25)
 position = Vector3(0.4, 0, 0.24)
 
 [node name="View" type="Camera3D" parent="."]
-position = Vector3(0.8, 1.05, 1.25)
-rotation = Vector3(-0.45, 0.48, 0)
-fov = 45.0
+position = Vector3(0.95, 1.0, 1.0)
+rotation = Vector3(-0.45, 0.56, 0)
+fov = 48.0
