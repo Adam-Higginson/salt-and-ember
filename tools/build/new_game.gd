@@ -1,12 +1,16 @@
 extends Node
 ## Drive the packaged opening from outside the pack. No test code ships with the game.
 
+## Seconds of play allowed to reach the beach, loading included.
+const PATIENCE: float = 240.0
+const Watch = preload("res://scripts/first_voyage/lantern_watch.gd")
+
 var _stage: String = "boot"
 
 
 func _ready() -> void:
 	var tree: SceneTree = get_tree()
-	tree.create_timer(120.0).timeout.connect(_timeout)
+	tree.create_timer(PATIENCE).timeout.connect(_timeout)
 	# Check the actual pack before the public fallback can hide a missing mix.
 	for id: String in FoleyPreview.MIXES:
 		var mix: AudioStream = FoleyPreview.recording(id)
@@ -38,22 +42,32 @@ func _ready() -> void:
 	while not title.choice.is_open():
 		await tree.process_frame
 	title.choice.choose(PlayerLook.Body.BOY)
-	_stage = "the legend"
-	while flow.overture == null or flow.overture.part != &"legend":
+	_stage = "loading the first voyage"
+	while flow.current != &"first_voyage" or not flow.scene is Watch:
 		await tree.process_frame
-	_stage = "making the island"
-	while not flow.scene is HomeWaters:
+	var film: Watch = flow.scene as Watch
+	_stage = "the opening film"
+	film.cards.skip()
+	# The player's first control: the spyglass.
+	while not film.looking:
 		await tree.process_frame
-	var home: HomeWaters = flow.scene as HomeWaters
-	flow.overture.skip()
-	_stage = "opening conversation"
-	await home.title.started
-	await tree.physics_frame
-	if not home.walk.conversation.is_active():
-		push_error("New Game did not reach the opening conversation")
-		tree.quit(1)
-		return
-	print("Reached the opening conversation")
+	_stage = "the lantern going over the reef"
+	film._lower()
+	var voyage: Watch.Morning = film.voyage as Watch.Morning
+	while not voyage.shoal.glass.current:
+		await tree.process_frame
+	var skip: InputEventAction = InputEventAction.new()
+	skip.action = &"skip_cutscene"
+	skip.pressed = true
+	film._input(skip)
+	_stage = "the twins' talk in the den"
+	while not voyage._ready_to_play:
+		if film.departure.talk.choices_waiting() > 0:
+			film.departure.talk.press()
+		elif film.departure.talk.is_cutscene():
+			film.departure.talk.skip()
+		await tree.process_frame
+	print("Reached play in the first voyage")
 	tree.quit()
 
 
