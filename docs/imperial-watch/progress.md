@@ -28,7 +28,9 @@ Tripo Studio models and ElevenLabs sounds are approved. Merge without a playtest
 | Reviews, round 2 | design SHIP; feel (camera caught in doorways), art (orange inside doors) and animation (ten clips) NOT YET; all fixed |
 | Reviews, round 3 | design, feel and art SHIP; animation NOT YET (Wilf's jacket tug, Sarr's cap), both redone since with the telescope, crate lift, letter, net and rising from tables, code SHIP in its second round, to be asked again on the final commit |
 | Reviews, round 4 (animation only, allowed by Adam) | NOT YET for one clip: Bram's `Sleep_Up`, 1.07 to 2.00 s, both legs held up with no hand pushing. It wants a roll to the side and a push off the arm. Adam chose to merge with it as it is and try Kimodo on another branch |
-| PR | Adam-Higginson/salt-and-ember#1247, open; Codex's findings so far fixed. Main merged three times: people look who is near ten times a second and edge past on every tick |
+| Bram's `Sleep_Up` from a Kimodo take (2 January 2027) | In the game. Animation reviewer: SHIP, second round; Adam approved it from the before and after film. Made by `tools/anim/watch_kimodo.py` from a take kept in the private art (`kimodo/watch/`), which rebuilds it exactly |
+| Boots held up while a bed carries the body | Fixed and merged, #1255 |
+| PR | Adam-Higginson/salt-and-ember#1247, merged 2 January 2027; Codex's findings so far fixed. Main merged three times: people look who is near ten times a second and edge past on every tick |
 | Whole day after the merge | 25 game hours traced: three reliefs, seven meetings, the post never empty. One fault, Sarr through the quay lamp when stepping round Otis about 10:20: the quay path now bends round both |
 | Known small faults | Sarr's cap goes up to 4 cm into the sleeve's cuff; Bram's net runs just ahead of the hands for a tenth of a second; thumbs sink about 1 cm into the letter's edge |
 
