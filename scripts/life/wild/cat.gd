@@ -454,26 +454,49 @@ func _lead_on() -> void:
 		led.emit())
 
 
-# [param way] kept to one side of, the one that has more room, all along it.
+# [param way] kept to one side of, the one that has more room, wherever its whole width fits.
 func _beside(way: PackedVector3Array) -> PackedVector3Array:
-	var best: PackedVector3Array = way.duplicate()
+	var best: PackedVector3Array = way
 	var most: int = 0
 	for side: float in [1.0, -1.0]:
 		var shifted: PackedVector3Array = way.duplicate()
-		var fitted: int = 0
 		for i: int in way.size():
 			var along: Vector3 = way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]
 			var out: Vector3 = along.slide(Vector3.UP).normalized().cross(Vector3.UP) * side
 			for far: float in [TO_ONE_SIDE, TO_ONE_SIDE * 0.65]:
-				var to: Vector3 = way[i] + out * far
-				if can_walk_between(way[i], to):
-					shifted[i] = to
-					fitted += 1
+				if _fits_between(way[i], way[i] + out * far):
+					shifted[i] = way[i] + out * far
+					shifted[i].y = Footing.under(self, shifted[i])
 					break
+		_put_back_what_does_not_fit(shifted, way)
+		var fitted: int = 0
+		for i: int in way.size():
+			fitted += int(shifted[i] != way[i])
 		if fitted > most:
 			most = fitted
 			best = shifted
-	return best
+	return best.duplicate()
+
+
+# Each stretch has to be clear too, not only its ends, and so does the step back onto the way.
+func _put_back_what_does_not_fit(shifted: PackedVector3Array, way: PackedVector3Array) -> void:
+	var is_settled: bool = false
+	while not is_settled:
+		is_settled = true
+		for i: int in way.size():
+			var from: Vector3 = shifted[i - 1] if i > 0 else global_position
+			var is_moved: bool = shifted[i] != way[i] or (i > 0 and from != way[i - 1])
+			if is_moved and not _fits_between(from, shifted[i]):
+				shifted[i] = way[i]
+				if i > 0:
+					shifted[i - 1] = way[i - 1]
+				is_settled = false
+
+
+func _fits_between(from: Vector3, to: Vector3) -> bool:
+	var half: Vector3 = (to - from).slide(Vector3.UP).normalized().cross(Vector3.UP) * room
+	return can_walk_between(from, to) and can_walk_between(from + half, to + half) \
+			and can_walk_between(from - half, to - half)
 
 
 # Ahead of you, at your pace. It stops and looks back when you drop behind.
