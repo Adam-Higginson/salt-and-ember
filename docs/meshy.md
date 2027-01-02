@@ -16,11 +16,10 @@ How the heron captain was made (#139), so the rest of the crew can follow. Meshy
    ```bash
    meshy rigging create --input-task-id MODEL_TASK --height-meters 1.9 --async --format json --no-update-check
    ```
-4. **Animations** (3 credits each, up to 10 in one file) from Meshy's library. Look them up for free with `meshy animation-catalog list --search talk`; each has a preview GIF to watch first. Film the candidates on the character in Godot before choosing: a move that looks fine on Meshy's mannequin can look wrong on a bird in a coat.
+4. **Animations: we don't buy these for people any more** (Adam, 2 January 2027). New movement is made with Kimodo ([kimodo.md](kimodo.md)) or in Blender. How the ones we have were made: 3 credits each, up to 10 in one file, from Meshy's library. Look them up for free with `meshy animation-catalog list --search talk`; each has a preview GIF to watch first. Film the candidates on the character in Godot before choosing: a move that looks fine on Meshy's mannequin can look wrong on a bird in a coat.
    ```bash
    meshy animate create --rig-task-id RIG_TASK --action-ids 309,313,47,336 --async --format json --no-update-check
    ```
-   A move the library hasn't got can be made from words (text-to-motion, about 10 credits).
 
 Wait on each task with `meshy <kind> wait ID`, then fetch it with `meshy <kind> get ID -o <folder>` (`meshy download --resource rigging|animate ...` for a rig's or an animation's own files).
 
@@ -151,6 +150,8 @@ Notes:
 The boy and girl (about 11, rigged at 1.45 m) were first dressed in separate fitted layers (shirt, trousers, boots). Fitted layers never sat right on a kid's body: they crumpled, poked through each other and showed holes. **Whole clothed models beat fitted layers for Meshy.** Each kid's everyday outfit is now one model made from a turnaround picture of the kid already dressed (`kid_boy_everyday`, `kid_girl_everyday`): image-to-3D with smart topology (`meshy-t2.5`, 12,000 triangles), `meshy-n1` at 2K, A-pose (15 credits), then a rig at 1.45 m (5). It shares the body's Meshy rig, retargeted on import with `tools/meshy/retarget_import.py meshy`, so the same clips play. `CharacterOutfit.model` points at it; the layers stay as the fallback when the art is missing. The sea coat is still layers (known issue: dark holes in the coat).
 
 ## Meshy motion clips, and the Animation Lab (#286)
+
+**History: don't buy more of these.** New movement is made with Kimodo ([kimodo.md](kimodo.md)) or in Blender. This is how the ones we have were made, and how to rebuild them.
 
 Meshy's text-to-motion makes a clip from a sentence, in two modes: **prime** (an FBX on an SMPL-style skeleton: `Pelvis`, `Spine1..3`, `L_Collar`, `L_Shoulder`, `L_Hip`...) and **swift** (a BVH on a Mixamo-style one: `Hips`, `Spine1`, `Chest`, `LeftArm`, `LeftLeg` for the thigh...). To put one on the kids:
 
