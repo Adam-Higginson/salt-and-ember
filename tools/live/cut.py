@@ -18,7 +18,9 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quiet"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "turn"))
 import godot as quiet  # noqa: E402
+import turn  # noqa: E402
 
 GODOT = os.environ.get("GODOT", r"C:\Godot\godot.exe")
 
@@ -146,8 +148,9 @@ def main():
         if track_at:
             command += ["--track", track_at]
         command += ["--read", str(args.read)]
-        ran = subprocess.run(quiet.command(command, args.show), capture_output=True, text=True, errors="replace",
-                             timeout=900)
+        with turn.take("recording a cut", queue=turn.CARD):
+            ran = subprocess.run(quiet.command(command, args.show), capture_output=True, text=True,
+                                 errors="replace", timeout=900)
         found = re.search(r"^CUT (\d+) (\d+) (\S+) (\d+)", ran.stdout, re.M)
         if not found or not os.path.exists(whole):
             why = [line for line in (ran.stdout + ran.stderr).splitlines()

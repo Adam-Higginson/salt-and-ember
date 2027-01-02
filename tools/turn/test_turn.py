@@ -21,7 +21,7 @@ JOB = """
 import sys, time
 sys.path.insert(0, sys.argv[1])
 import turn
-with turn.take("an import", where=sys.argv[2]):
+with turn.take("an import", where=sys.argv[2], queue=sys.argv[4]):
     print("started", flush=True)
     time.sleep(float(sys.argv[3]))
 """
@@ -42,8 +42,8 @@ class TurnTest(unittest.TestCase):
         quick.start()
         self.addCleanup(quick.stop)
 
-    def _other(self, seconds):
-        job = subprocess.Popen([sys.executable, "-c", JOB, HERE, self.where, str(seconds)],
+    def _other(self, seconds, queue=turn.NAME):
+        job = subprocess.Popen([sys.executable, "-c", JOB, HERE, self.where, str(seconds), queue],
                                stdout=subprocess.PIPE, text=True)
         self.addCleanup(job.stdout.close)
         self.addCleanup(job.wait)
@@ -77,6 +77,22 @@ class TurnTest(unittest.TestCase):
     def test_it_never_waits_for_ever(self):
         self._other(60.0)
         self.assertIn("anyway", self._take(patience=0.2))
+
+    def test_the_graphics_card_has_a_turn_of_its_own(self):
+        self._other(60.0, turn.CARD)
+        self.assertEqual(self._take(patience=0.0), "")
+        self.assertIn("an import", turn.status(self.where, turn.CARD))
+        with turn.take("a test run", where=self.where):
+            self.assertTrue(turn.waits(turn.CARD))
+
+    def test_a_job_that_needs_its_turn_stops_rather_than_go_without(self):
+        self._other(60.0, turn.CARD)
+        said = io.StringIO()
+        with self.assertRaises(turn.Late) as late, contextlib.redirect_stderr(said):
+            with turn.take("Kimodo takes", patience=0.2, where=self.where, queue=turn.CARD, firm=True):
+                self.fail("it went ahead")
+        self.assertIn("graphics card, which is with an import", str(late.exception))
+        self.assertTrue(turn.waits(turn.CARD))
 
     def test_a_job_inside_a_turn_does_not_wait_for_itself(self):
         with turn.take("a test run", where=self.where):

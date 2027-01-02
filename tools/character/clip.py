@@ -10,7 +10,8 @@
 the clip as a GLB retargeted onto the game's skeleton, a parts file (the approved character
 with the clip added, for watching), checks.json (does it play on this skeleton, does it move,
 how long, does its last pose match its first for a loop, do planted feet slide) and
-evidence/sheet.png, the character in the clip across its length. SOURCE is a Meshy
+evidence/sheet.png, the character in the clip across its length. SOURCE is the GLB that
+tools/kimodo/moves.py made for this person (--kind=motion_bvh), or one of the older kinds: a Meshy
 text-to-motion file (.fbx prime, .bvh swift: Blender turns it into a GLB) or a GLB already on
 a Meshy rig (a bought library clip; --kind=meshy, the default for a GLB) or on another
 skeleton (--kind=meshy_fingers|motion_smpl|motion_bvh|ual). CLIP is the name the game asks for ("Pull_Rope").

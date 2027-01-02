@@ -316,6 +316,11 @@ def stay_while(game, path):
     return game.returncode
 
 
+def measures(words):
+    """Whether this times the game, which another job on the graphics card would spoil."""
+    return any("tools/perf/" in word.replace("\\", "/") for word in engine_words(words))
+
+
 def main(words):
     show = bool(words) and words[0] == "--show"
     if show:
@@ -330,6 +335,19 @@ def main(words):
         return 2
     if words[0].startswith("-") or words[0].startswith("res://"):
         words = [os.environ.get("GODOT", GODOT)] + words
+    if not measures(words):
+        return play(words, show, path)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "turn"))
+    import turn
+    try:
+        with turn.take("measuring the speed", queue=turn.CARD, firm=True):
+            return play(words, show, path)
+    except turn.Late as late:
+        print("quiet: not measured: %s" % late, file=sys.stderr)
+        return 1
+
+
+def play(words, show, path):
     try:
         game = start(words, show)
     except FileNotFoundError:

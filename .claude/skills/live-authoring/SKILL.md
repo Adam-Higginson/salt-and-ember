@@ -298,13 +298,12 @@ nothing with it — move a bench and whoever sits on it stays put.
 
 **Staging.** Needs no special command: move the mark under `CinematicMarks`
 with `prop` and replay the shot. Both children have 28 clips; the film uses
-about five. For a movement outside those, look before you spend: a clip
-already in `assets/third_party/meshy/` costs nothing, and a bought library
-clip is cheaper than generating one. The `animation-artist` skill
+about five. For a movement outside those, look at the clips we have in
+`assets/third_party/` first, then make one with Kimodo or in Blender: both are
+free, and we don't buy movement. The `animation-artist` skill
 (`.claude/skills/animation-artist/SKILL.md`) has the sources and the steps.
-**Only a step that actually spends credits needs Adam's explicit go-ahead —
-say which step and what it costs before it.** Don't stop for approval you
-don't need, and never spend without it.
+Don't stop for approval you don't need, but anything that spends credits (a
+model, a picture) still needs Adam's explicit go-ahead first.
 
 **Dialogue.** `talk` plays any conversation in the current scene, steps
 through it, chooses replies, or enters a branch with flags set. It runs on a

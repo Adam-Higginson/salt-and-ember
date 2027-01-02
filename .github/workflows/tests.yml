@@ -46,71 +46,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The user's workspace commands (#344). It needs only Git and bash.
-      - name: Test the studio commands
-        run: bash tools/studio/test_studio.sh
+      - name: Get what the tool tests need
+        run: python3 -m pip install --quiet "numpy>=1.26" "Pillow>=10"
 
-      # Which errors fail a build's New Game check. It needs only bash.
-      - name: Test the build check's error filter
-        run: bash tools/build/test_smoke_errors.sh
-
-      # The approval rules of the character tool (#422): a made-up store, no Blender or art.
-      - name: Test the character approval rules
-        run: python3 tools/character/test_approve.py
-
-      - name: Test the clip approval rules
-        run: python3 tools/character/test_clip.py
-
-      # What counts as a glitch in a movement (#1006), on made-up movement.
-      - name: Test the motion checks
-        run: |
-          python3 -m pip install --quiet "numpy>=1.26" "Pillow>=10"
-          python3 tools/anim/test_motion.py
-
-      # Blinks that scowl and mouths that tear (#1006), on a made-up face.
-      - name: Test the face shape checks
-        run: python3 tools/character/test_face_shapes.py
-
-      # Tools open the game out of sight (#1178). The hiding itself is Windows only.
-      - name: Test the hidden launcher
-        run: |
-          python3 tools/quiet/test_quiet.py
-          python3 tools/godot_ai/test_run_options.py
-
-      - name: Test the live game client
-        run: python3 tools/live/test_live.py
-
-      # What may be deleted. The runner has no ffmpeg, so the one real conversion is skipped.
-      - name: Test the tidying rules
-        run: python3 tools/live/test_tidy.py
-
-      - name: Test the art link rules
-        run: python3 tools/art/test_art.py
-
-      - name: Test that heavy jobs take turns
-        run: python3 tools/turn/test_turn.py
-
-      - name: Test the render loop
-        run: python3 tools/render_loop/test_render_loop.py
-
-      # Director Mode's tools: a stand-in Codex, so this never calls the real one.
-      - name: Test the director tools
-        run: python3 tools/director/test_director.py
-
-      # The temporal review: AVIs the test builds itself, so no Godot and no recording.
-      # Pillow draws the labelled contact sheets, and is the only thing here that is not
-      # already on the runner.
-      - name: Get Pillow, for the contact sheets
-        run: python3 -m pip install --quiet "Pillow>=10"
-
-      - name: Test the footage tools
-        run: python3 tools/director/test_footage.py
-
-      - name: Test the sharing out of the suites
-        run: python3 tools/ci/test_suite_times.py
-
-      - name: Test which changes skip the game's tests
-        run: python3 tools/ci/test_game_tests_needed.py
+      # Every tools/**/test_*.py and test_*.sh, found by name: a new one needs no line here.
+      - name: Test the tools
+        run: python3 tools/ci/tool_tests.py
 
   # Whether the game's own tests could come out differently. A pull request that
   # only changes Python tools or guidance skips the jobs below; the Tools job

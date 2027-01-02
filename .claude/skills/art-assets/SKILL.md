@@ -26,7 +26,7 @@ The rules in CLAUDE.md still hold: `assets/third_party/` is gitignored and never
 
 ## Meshy (3D models)
 - We have a paid Meshy subscription (about 1,100 credits a month, reset monthly) for generating crew and creature models. The Meshy CLI (`meshy`, npm `meshy-cli` 0.8) is installed and signed in, and the `meshy-3d-generation` skill drives it.
-- Credits are real money: before any paid step, say what it is and what it costs (a picture 9, an edit 12, a model 15, a rig 5, an animation 3), and wait for the user's go-ahead. Show the concept picture and get it approved before making the model.
+- Credits are real money: before any paid step, say what it is and what it costs (a picture 9, an edit 12, a model 15, a rig 5), and wait for the user's go-ahead. Show the concept picture and get it approved before making the model.
 - Generated files go in `assets/third_party/meshy/<name>/`, gitignored: never commit them. The greybox stays as the fallback.
 - `ThirdPartyModel` loads models directly from their imported files. Rigged characters can use a stylised material.
 - The recipe, the prompts that worked and the gotchas (scale the node, never `fit_size`; turn it 180 degrees) are in `docs/meshy.md`.
