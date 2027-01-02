@@ -347,6 +347,11 @@ func is_down() -> bool:
 	return mood in [Mood.SETTLED, Mood.WAITING, Mood.HELD]
 
 
+## Whether there is food it has chosen, or it is looking at some.
+func is_at_food() -> bool:
+	return _is_its_own or mood in [Mood.EATING, Mood.GOING_TO_EAT]
+
+
 ## Whether it has stopped somewhere on the way and is looking back for you.
 func is_waiting_up() -> bool:
 	return mood == Mood.LEADING and _is_waiting_up
@@ -387,6 +392,7 @@ func _after_fright() -> void:
 	if _is_its_own and _is_still_there():
 		_go_to_eat()
 		return
+	_is_its_own = false
 	if _errand == Mood.SETTLED:
 		_go_back()
 		return
@@ -567,7 +573,10 @@ func _let_go_of_jaw() -> void:
 func _go_back() -> void:
 	_errand = Mood.GOING
 	_way = PackedVector3Array([_place.origin])
-	_go_on()
+	if _is_seated():
+		act(&"get_up", 0.0, _go_on)
+	else:
+		_go_on()
 
 
 func _go_on() -> void:
@@ -724,6 +733,7 @@ func _try_the_air(you: Vector3) -> void:
 
 func _go_to_eat() -> void:
 	if not _is_still_there():
+		_is_its_own = false
 		_settle()
 		return
 	mood = Mood.GOING_TO_EAT
@@ -743,6 +753,7 @@ func _go_to_eat() -> void:
 
 func _eat() -> void:
 	if not _is_still_there():
+		_is_its_own = false
 		_settle()
 		return
 	mood = Mood.EATING

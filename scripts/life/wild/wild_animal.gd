@@ -233,7 +233,12 @@ func _thin_coat(model: Node3D, skeletons: Array[Node]) -> void:
 				detail = CreatureDetail.new()
 				detail.name = "Coat"
 				skeletons[0].add_child(detail)
-			detail.look_after(coat as ShaderMaterial)
+			var skin: ShaderMaterial = coat as ShaderMaterial
+			detail.look_after(skin)
+			if edge > 0.0:
+				# Fur has its own name for it.
+				for layer: ShaderMaterial in [skin] + FurredStyle.layers_of(skin):
+					layer.set_shader_parameter(&"edge_glow", edge)
 
 
 func _play(clip: StringName, blend: float = 0.16, pace: float = 1.0) -> void:

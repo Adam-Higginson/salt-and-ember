@@ -172,8 +172,7 @@ func _process(_delta: float) -> void:
 	if _village == null or cat.mood == Cat.Mood.HELD:
 		return
 	# Once it has eaten and made up its mind, or as soon as a voyage left in between is taken up.
-	if not _has_told and trust.is_won() \
-			and not cat.mood in [Cat.Mood.EATING, Cat.Mood.GOING_TO_EAT]:
+	if not _has_told and trust.is_won() and not cat.is_at_food():
 		_has_told = true
 		chose_them.emit()
 	if _is_showing:
@@ -183,7 +182,7 @@ func _process(_delta: float) -> void:
 			and Game.dialogue.value(WALKED) != today():
 		_has_left = today()
 	var wanted: StringName = _wanted()
-	if wanted == _where or cat.mood in [Cat.Mood.EATING, Cat.Mood.GOING_TO_EAT]:
+	if wanted == _where or cat.is_at_food():
 		return
 	var from: StringName = _where
 	_where = wanted

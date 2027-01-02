@@ -1,6 +1,7 @@
 """The harbour cat. It belongs to nobody, and everything it thinks is in its tail.
 
-blender -b --factory-startup --python cat.py -- <unpacked.glb> <out.glb> <out.blend>"""
+blender -b --factory-startup --python cat.py -- <unpacked.glb> <out.glb> <out.blend>
+Then draw its fur again: py fur.py <out>_fur.npz <folder>/cat"""
 import math, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wild import *
@@ -63,9 +64,9 @@ lies = np.tile([-1., 0, -.30], (len(f), 1)); lies = over(lies, np.array([-.25, 0
 lies = over(lies, seg[near] / np.linalg.norm(seg[near], axis=1)[:, None], tail); lies = over(lies, unit(c.at - NOSE), head); lies = unit(over(lies, np.array([-.2, 0, 1.]), ear))
 long = .52 + .24 * soft(f, .18, .28) * soft(u, .22, .30) * (1 - head) + .25 * (1 - soft(f, -.10, .0)) * (1 - tail) * soft(u, .12, .2) + .30 * tail + .15 * (1 - soft(u, .20, .25)) * (1 - leg)
 long = long * (1 - .78 * head) + head * (.50 * soft(snout, .07, .20) + .35 * soft(side, .07, .12) * (1 - soft(u, .50, .56))) * .8
-long = long * (1 - .55 * leg * (1 - soft(u, .10, .20))) * (1 - .8 * paw * (1 - tail)) * (1 - .72 * ear) * soft(eye, 1.0, 1.7) * soft(snout, .016, .06) * (1 - bare)
+long = long * (1 - .55 * leg * (1 - soft(u, .10, .20))) * (1 - .1 * paw * (1 - tail)) * (1 - .72 * ear) * soft(eye, 1.0, 1.7) * soft(snout, .016, .06) * (1 - bare)
 c.furred("cat", os.path.splitext(GLB)[0] + "_fur.npz", lies, np.clip(long, 0, 1), np.clip(bare, 0, 1))
-c.lids((.440, .060, .553), (.90, .44, .08), .033, .027, ("3a2a2a", "7a6258", "8a6f60"), .007)
+c.lids((.440, .060, .553), (.90, .44, .08), .033, .027, ("3a2a2a", "946d5c", "9c7562"), .007)
 
 feet = Stance(c); LEGS = ("Fore.L", "Fore.R", "Hind.L", "Hind.R")
 FLOOR = (.060, .056, .053, .050, .046)

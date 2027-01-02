@@ -1,6 +1,6 @@
 """Draws the two pictures an animal's fur is grown from (FurredStyle, #1146), out of what Painted.furred wrote.
 
-py tools/props/wild/fur.py <name>_fur.npz <folder>/<name> [--size 2048] [--lock 0.0016]
+py tools/props/wild/fur.py <name>_fur.npz <folder>/<name> [--size 2048] [--lock 0.0020]
 
 NAME_coat: which way the fur lies along the skin (red, green), how long it is (blue), how tall each lock
 stands (alpha). NAME_form: the small shapes of it (red, green), shade (blue), bare skin (alpha)."""
@@ -41,7 +41,7 @@ def locks(at, lies, lock, seed=5):
 
 
 def main():
-    ask = argparse.ArgumentParser(); ask.add_argument("source"); ask.add_argument("out"); ask.add_argument("--size", type=int, default=2048); ask.add_argument("--lock", type=float, default=.0016)
+    ask = argparse.ArgumentParser(); ask.add_argument("source"); ask.add_argument("out"); ask.add_argument("--size", type=int, default=2048); ask.add_argument("--lock", type=float, default=.0020)
     o = ask.parse_args(); d = np.load(o.source); n = o.size
     own, share = spread(d["uv"], n)
     far, (r, k) = distance_transform_edt(own < 0, return_indices=True)
