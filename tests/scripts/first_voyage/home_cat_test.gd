@@ -68,6 +68,13 @@ func test_it_chooses_them_and_sees_them_home() -> void:
 		assert_bool(home.is_fed()).is_true()
 		if morning < HomeCat.NEEDED - 1:
 			assert_bool(home.trust.is_won()).is_false()
+		if morning == 0:
+			# Up all night, and it is hungry again all the same.
+			assert_bool(home.cat.is_full).is_true()
+			run.days.clock.restore({"total": run.days.clock.total + VoyageClock.DAY})
+			home._process(0.0)
+			assert_bool(home.cat.is_full).is_false()
+		elif morning < HomeCat.NEEDED - 1:
 			_sleep(run)
 	# What they write of it waits until it has eaten, or until a voyage left first is taken up.
 	home._process(0.0)

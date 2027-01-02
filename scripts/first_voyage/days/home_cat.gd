@@ -58,6 +58,8 @@ var _where: StringName = &""
 var _is_showing: bool = false
 var _has_told: bool = false
 var _has_left: int = -1
+# The day it was last told how hungry it is.
+var _knows_day: int = -1
 
 
 func setup(world: Node, village: VillageDay, player: Player3D) -> void:
@@ -171,6 +173,9 @@ func place() -> void:
 func _process(_delta: float) -> void:
 	if _village == null or cat.mood == Cat.Mood.HELD:
 		return
+	# A new morning, and it is hungry again.
+	if _knows_day != today():
+		_know_them()
 	# Once it has eaten and made up its mind, or as soon as a voyage left in between is taken up.
 	if not _has_told and trust.is_won() and not cat.is_at_food():
 		_has_told = true
@@ -217,6 +222,7 @@ func _hour() -> float:
 
 
 func _know_them() -> void:
+	_knows_day = today()
 	cat.shy = SHY[mini(trust.count(), SHY.size() - 1)]
 	cat.is_full = is_fed()
 

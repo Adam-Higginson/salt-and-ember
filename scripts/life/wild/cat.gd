@@ -375,6 +375,7 @@ func startle(from: Vector3) -> void:
 		if mood in [Mood.GOING, Mood.LEADING] and is_walking():
 			_way = _route.slice(_leg)
 	var meal: Smell = _meal if _is_its_own else null
+	_is_its_own = false
 	_leave()
 	_meal = meal
 	_is_its_own = meal != null
@@ -503,6 +504,9 @@ func _leave() -> void:
 	_carried = null
 	_let_go_of_jaw()
 	_lays_in = 0.0
+	# Nobody else can have what it has chosen, so it is never left lying there.
+	if _is_its_own and _is_still_there():
+		_meal.take()
 	_meal = null
 	_is_its_own = false
 	_is_waiting_up = false

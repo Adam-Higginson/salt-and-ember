@@ -189,17 +189,24 @@ func test_it_eats_the_one_it_chose_though_that_made_it_full_and_it_had_a_fright(
 	var eaten: Array[int] = [0]
 	cat.chose.connect(func(_what: ItemInstance) -> void: cat.is_full = true)
 	cat.ate.connect(func(_what: ItemInstance) -> void: eaten[0] += 1)
-	var smell: Smell = Smell.new()
-	auto_free(smell)
-	add_child(smell)
-	smell.item = ItemInstance.new(load("res://data/items/herring.tres") as Item)
-	smell.global_position = Vector3(0, 0, 3)
-	cat._meal = smell
+	_food_for(cat)
 	cat._go_to_eat()
 	_live(cat, 0.3, Vector3(0, 0, -30))
 	cat.startle(cat.global_position + Vector3.RIGHT)
 	_live(cat, 20.0, Vector3(0, 0, -30))
 	assert_int(eaten[0]).is_equal(1)
+
+
+func test_food_it_chose_is_never_left_where_nobody_can_have_it() -> void:
+	var cat: Cat = _cat()
+	var smell: Smell = _food_for(cat)
+	var gone: Array[int] = [0]
+	smell.taken.connect(func() -> void: gone[0] += 1)
+	cat._go_to_eat()
+	cat.startle(cat.global_position + Vector3.RIGHT)
+	assert_int(gone[0]).is_equal(0)
+	cat.be_at(Cat.SITS, _at(Vector3.ZERO))
+	assert_int(gone[0]).is_equal(1)
 
 
 func test_woken_it_goes_back_to_its_bed() -> void:
@@ -209,6 +216,16 @@ func test_woken_it_goes_back_to_its_bed() -> void:
 	_live(cat, 25.0, Vector3(0, 0, -30))
 	assert_int(cat.mood).is_equal(Cat.Mood.SETTLED)
 	assert_float(cat.global_position.length()).is_less(0.3)
+
+
+func _food_for(cat: Cat) -> Smell:
+	var smell: Smell = Smell.new()
+	auto_free(smell)
+	add_child(smell)
+	smell.item = ItemInstance.new(load("res://data/items/herring.tres") as Item)
+	smell.global_position = Vector3(0, 0, 3)
+	cat._meal = smell
+	return smell
 
 
 func _cat() -> Cat:
