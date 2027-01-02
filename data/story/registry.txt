@@ -276,3 +276,18 @@ fact holds.* The player has that item on the toolbar: holds.herbs.
 # ---- Scenes whose saved meshes are ours --------------------------------------
 own_mesh res://scenes/prototype/deck/upper_deck.tscn The pointed bow's planking and deck, built from code for the greybox deck (#90), not from any pack.
 own_mesh res://assets/placeholder/shrine_wood/woodland_floor.tscn Original roots, moss, twigs and leaf meshes generated from terrain heights (#664).
+
+# ---- The harbour garrison ---------------------------------------------------
+flag home_watch_seen The Watch has seen the Returners' white arch.
+flag home_watch_sent The Watch has reported it with the signal lamp.
+fact sarr_on_watch Sarr holds the watch house's post.
+fact tully_on_watch Bram holds the watch house's post.
+fact wilf_on_watch Wilf holds the watch house's post.
+fact sarr_has_more Sarr has let nothing more out yet today.
+fact tully_has_more Bram has let nothing more out yet today.
+fact wilf_has_more Wilf has let nothing more out yet today.
+fact watch_odd 1 on every other day, so an ordinary day's talk isn't always the same.
+fact watch_hour The hour by the garrison's clock, 0 to 23.
+fact watch_late How many minutes late the relief is, or 0.
+fact watch_days Days since the Watch saw the arch.
+fact watch_evening It is the campaign's last evening, which has no clock.

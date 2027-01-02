@@ -41,7 +41,31 @@ Everything that depends on where they are is a marker in `village_day.tscn`:
 - `needle_and_net.tscn` is the building. Its models come from `tools/props/needle_and_net.py`. `setup(world)` opens the hill for it, cuts the gully and lowers the rock off the quay, on the loaded island only: nothing is saved into the terrain, and the campaign never has it.
 - `RoomFloor` tells walkers which floor they're on, as the terrain under the house can't.
 - **Sitting down:** give a block a `Sitting_Idle` or `Sitting_Talking` clip and put its marker on the stool, facing the table. They sit when they arrive, stay seated through a talk, and stand up to leave; after a time jump or a load they are already seated. Only Kit, Fern and Bea have the clips. `tools/anim/seat_clips.py` makes them for somebody else.
+- **Talking:** `ResidentTalk.offer(who, body, tree, allowed, section)` gives anybody in the timetable a proper conversation. `InnTalk` is one, and the garrison are added to it, so there is one dialogue box.
 - `_load_checkpoint` settles the village again after the flags are back, because story schedules move people as their flags return.
+
+## The harbour garrison (`scripts/watch`, `watch_day.tscn`)
+
+Sarr, Bram and Wilf live in a room you can walk into, so they have no `DayDoor`: they lie down in bunks and sit on stools. `watch_day.tscn` is instanced in `village_day.tscn`. With no `Island/WatchHouse` in the world they aren't there at all.
+
+| Script | Job |
+|---|---|
+| `watch_day.gd` | Sets the rest up, answers the dialogue's facts (`sarr_on_watch`, `tully_on_watch`, `watch_hour`, ...), the murmur from a bunk, and the save section `"watch"`. |
+| `watch_relief.gd` | Who has the post. On duty is the clock's answer (`on_duty()`); `holder` is who really has it, and only changes when the log has gone across. `holder` isn't saved: after a load or a jump it is whoever is on duty. |
+| `watch_signal.gd` | The white arch: who goes to the lamp, once. Flags `home_watch_seen` and `home_watch_sent`. |
+| `watch_evening.gd` | The campaign instead, which has no clock: what the three do comes from the story's flags. |
+| `../../people/bed_rest.gd` | Into a bunk, asleep, and out again. |
+| `../../people/meetings/` | `DayMeeting`s: something two residents share. `DayMeetings` runs them, `Exchange` is the lines. |
+
+What a `DayPlan` and `DayBlock` can also do now:
+
+- `DayPlan.house` is a building with `Marks/`. `DayBlock.mark` and `HouseStop.mark` put a part of the day, or a stop on a round, at one of them, so the house can move. If the building isn't in the world, the plan is left out.
+- `DayBlock.lies_on` is the mark on the mattress; `mark` is then where they stand beside it.
+- `DayBlock.post` is a place somebody may not leave until they're relieved (`VillageDay.post`). The old guard's next part starts on the hour; the relief's own part starts earlier, by the time it takes to walk there.
+
+`VillageDay` has a light touch for anything that wants two people still without borrowing them: `hold`, `release`, `stand_at`, `has_come`. A startle, a talk or a story still gets through. `taken(who)` says when a story has had somebody.
+
+Tests stand in for the house with `WatchHouseStandIn` when the real one isn't there.
 
 ## For the story
 

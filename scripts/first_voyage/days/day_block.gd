@@ -22,6 +22,13 @@ extends Marker3D
 @export var clip: StringName = &""
 ## A round of stops the island has already, from the world: "Islanders/Neighbours/KitRound".
 @export var round_path: String = ""
+## Instead of where this marker is, a mark in the plan's [member DayPlan.house]: "Table1".
+@export var mark: String = ""
+## The house's mark on the mattress they sleep on, for a block whose own mark is beside the bed.
+@export var lies_on: String = ""
+## They keep a watch here. When the next block comes round they don't go to it until somebody has
+## taken over from them (see [WatchRelief]).
+@export var post: bool = false
 ## Bells to ring on getting here or at the hour, for whoever has the rope: "07:00, 12:00".
 @export var bells: String = ""
 

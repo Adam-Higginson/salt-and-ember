@@ -2230,3 +2230,17 @@ func _model_with_hands() -> CharacterModel:
 func _bent(model: CharacterModel, joint: int) -> float:
 	return model.skeleton.get_bone_pose_rotation(joint).angle_to(Quaternion.IDENTITY)
 
+
+
+func test_a_clip_made_on_their_own_hands_keeps_its_grip() -> void:
+	var clips: String = "res://assets/third_party/characters/"
+	assert_bool(CharacterModel.is_own_handed(clips + "watch/clips/bram/Write.glb")).is_true()
+	assert_bool(CharacterModel.is_own_handed(clips + "nell/clips/approved/Idle.glb")).is_true()
+	assert_bool(CharacterModel.is_own_handed(clips + "watch_bram/Talk.glb")).is_false()
+
+
+func test_a_mug_on_the_bench_is_not_taken_for_the_twins_leaning_together() -> void:
+	for clip: String in ["Bench_Drink", "Bench_Drink_Down", "Bench_Drink_Up"] as Array[String]:
+		assert_bool(CharacterModel._is_twins_bench(clip)).is_false()
+	for clip: String in ["Bench_Nudge", "Bench_Breath"] as Array[String]:
+		assert_bool(CharacterModel._is_twins_bench(clip)).is_true()

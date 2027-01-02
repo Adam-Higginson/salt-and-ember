@@ -225,3 +225,9 @@ ElevenLabs sound effects (elevenlabs.io, eleven_text_to_sound_v2) and earlier
 private chain recordings. The original takes and mixes stay in the private
 library under the ElevenLabs terms. Public fallback effects were synthesised
 for Salt and Ember, including the chain sounds made with tools/audio/chainkeeper.py.
+
+The Imperial Watch (Sarr, Bram and Wilf), Sarr's cap, Wilf's satchel and the watch house's
+signal lamp were generated with Tripo Studio, then finished and rigged for Salt and Ember.
+The watch's signal shutter, flag, quill, net and snore (assets/third_party/elevenlabs/watch/)
+were generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, under a commercial
+licence, then cut and levelled. All are kept in the private art library.

@@ -125,13 +125,13 @@ func test_both_grass_layers_keep_the_jetty_steps_clear() -> void:
 
 
 func test_a_new_path_shortens_the_verge_but_keeps_the_outer_meadow() -> void:
-	var cell: Vector2i = Vector2i(0, 3)
+	var cell: Vector2i = Vector2i(5, 3)
 	var before_path: Dictionary[Vector3, float] = {}
 	for tuft: Transform3D in _grass.growth(cell).blades:
 		before_path[tuft.origin] = tuft.basis.y.length()
 	var path: IslandPath = auto_free(IslandPath.new())
 	path.curve = Curve3D.new()
-	for x: float in [-1.0, 9.0]:
+	for x: float in [39.0, 49.0]:
 		path.curve.add_point(Vector3(x, _height(x, 28.0), 28.0))
 	_island.add_child(path)
 	var shorter: int = 0

@@ -86,6 +86,21 @@ func said(remark: Remark, now: float) -> void:
 	_last = remark.key
 
 
+## What was said and when, for a save that should remember it.
+func to_dict() -> Dictionary:
+	var data: Dictionary = {}
+	for key: String in _said_at:
+		data[key] = _said_at[key]
+	return data
+
+
+func restore(data: Dictionary) -> void:
+	_said_at.clear()
+	_last = ""
+	for key: Variant in data:
+		_said_at[str(key)] = str(data[key]).to_float()
+
+
 func _fitting(remarks: Array[Remark], speakers: Dictionary[StringName, Vector3],
 		state: DialogueState, now: float, moment: StringName, allow_last: bool) -> Array[Remark]:
 	var fits: Array[Remark] = []

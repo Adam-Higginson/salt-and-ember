@@ -1,0 +1,233 @@
+# Bram Tully, nineteen years on the harbour watch. Slow and neighbourly: the work in his hands, and
+# other people's families. The letter under his mug is his own business, a little at a time (seal_).
+
+~ start
+? home_twins_asleep
+-> late_evening
+? watch_evening and home_quay_heard
+-> heard
+? watch_evening and find_twins_flag
+-> speech
+? home_watch_sent and not talked.tully.signal_seen
+-> signal_seen
+? talked.tully >= 2 and tully_has_more and not talked.tully.seal_1
+-> seal_1
+? talked.tully >= 4 and tully_has_more and not talked.tully.seal_2
+-> seal_2
+? talked.tully >= 6 and tully_has_more and not talked.tully.seal_3
+-> seal_3
+? watch_evening
+-> evening
+? tully_on_watch and watch_hour < 7
+-> watch_early
+? tully_on_watch and home_watch_sent and watch_odd
+-> watch_quiet
+? tully_on_watch and home_watch_sent
+-> watch_quiet_2
+? tully_on_watch and not watch_odd
+-> watch_morning_2
+? tully_on_watch
+-> watch_morning
+? watch_hour < 4
+-> first_mug
+? watch_hour >= 17
+-> evening
+? watch_hour >= 15
+-> lesson
+-> nets
+
+~ watch_early
+tully: You're up before the gulls. Come in by the stove, there's no sense in both of us having cold feet.
+- (Is anybody out yet?) -> first_boats
+- (I couldn't sleep.) -> couldnt_sleep
+
+~ first_boats
+tully: I might have seen a boat go by. I was seeing to the kettle.
+tully: The fish don't wait for a bell, and Tom's lot have to eat.
+-> END
+
+~ couldnt_sleep
+tully: No. It's a good hour to be awake in, if you've company. Stay till it's light.
+-> END
+
+~ watch_morning
+tully: Morning. Sea's being very well behaved. How's your Nell?
+- (Busy.) -> busy
+- (She's well.) -> well
+
+~ watch_morning_2
+tully: There you are. I've been watching that gull walk up and down the rail like it's on the payroll.
+- (What's it called?) -> gull_name
+- (Is that all that's happened?) -> gull_all
+
+~ gull_name
+tully: I've not liked to ask.
+-> END
+
+~ gull_all
+tully: It is. That's a good morning, in this job.
+-> END
+
+~ watch_quiet_2
+tully: I've trimmed the lamp. It didn't need it.
+- (Why did you, then?) -> quiet_lamp
+- (It looks very smart.) -> quiet_smart
+
+~ quiet_lamp
+tully: Well. If they did turn in, you'd want them to see where to put their feet.
+-> END
+
+~ quiet_smart
+tully: Doesn't it? Don't tell Wilf. He'll want to do it every day.
+-> END
+
+~ watch_quiet
+tully: Morning. Sit, if you like. I'm only looking.
+- (At where the arch was?) -> quiet_arch
+- (I'll sit a bit.) -> quiet_sit
+
+~ quiet_arch
+tully: Thereabouts. Nineteen springs, and it's the first time I've caught myself hoping they'd turn in.
+-> END
+
+~ quiet_sit
+tully: Good. Two's better, for looking.
+-> END
+
+~ first_mug
+tully: Let me get this mug down me, little one, and then I'm on. Wilf'll be counting the minutes.
+- (Is he tired?) -> mug_tired
+- (I'll let you drink it.) -> mug_drink
+
+~ mug_tired
+tully: He'd say not. I go out a bit before the hour, and we neither of us mention it.
+-> END
+
+~ mug_drink
+tully: There's a good soul.
+-> END
+
+~ busy
+tully: She was busy the day I got here. She asked me to hold one end of a table, and that was that.
+-> END
+
+~ well
+tully: Good. Tell her I've not forgotten her shutter. I'll bring the oil down with me.
+-> END
+
+~ nets
+tully: Sit down, if you like. Tom and me can go a whole afternoon and not say ten words.
+- (Who taught you to mend nets?) -> taught
+- (I'll just watch.) -> watch
+
+~ taught
+tully: Tom did. I'd been here a week, and he handed me the end of one without asking.
+tully: I taught his Kit to swim, after. That seemed fair.
+-> END
+
+~ watch
+tully: That's how I learned. In, round, and pull it down snug. Not tight.
+-> END
+
+~ lesson
+tully: I'm giving Wilf his signals today. He's got quick arms. I'm only trying to slow them down.
+- (Is it hard?) -> hard
+- (Can I learn it?) -> learn
+
+~ hard
+tully: It isn't hard. You've to believe there's somebody at the other end, reading it. That takes a while.
+-> END
+
+~ learn
+tully: Stand over there and copy Wilf. He'll like having somebody to be ahead of.
+-> END
+
+~ evening
+tully: Evening. I'm off watch. I generally sit here until the tea's gone cold.
+- (Do you miss home?) -> miss
+- (Good evening.) -> good_evening
+
+~ miss
+tully: They sent me for two years. That was nineteen years ago.
+tully: I know whose boots those are on the path without looking up. I'd call that home.
+-> END
+
+~ good_evening
+tully: It is, isn't it? Mind how you go.
+-> END
+
+# The letter he hasn't opened.
+~ seal_1
+tully: If you're ever in the house, don't lift the mug by my bed, would you? It's keeping my place.
+- (There's a letter under it.) -> seal_letter
+- (All right.) -> seal_right
+
+~ seal_letter
+tully: There is. It's been there a while. It makes a good mat.
+-> END
+
+~ seal_right
+tully: Thank you. So, what have you two been up to?
+-> END
+
+~ seal_2
+tully: That letter's still under my mug. It's got the Admiralty's seal on. Good wax, they use.
+- (Aren't you going to open it?) -> seal_open
+- (I didn't look at it.) -> seal_look
+
+~ seal_open
+tully: I will. Tom needs a hand with his big net first, and there's the roof to see to before the weather turns.
+-> END
+
+~ seal_look
+tully: No harm in it. I look at it myself, most evenings.
+-> END
+
+~ seal_3
+tully: When I came here, they said somebody would write and tell me when I could go back.
+- (Is that what it says?) -> seal_says
+- (Do you want to go back?) -> seal_want
+
+~ seal_says
+tully: I expect so. I've never been in a hurry to find out.
+-> END
+
+~ seal_want
+tully: Kit's little net needs finishing. Ask me when it's done.
+-> END
+
+# The Returners.
+~ signal_seen
+tully: So that arch is out there again. Every spring, near enough, for nineteen years.
+- (Do you know them?) -> know_them
+- (Have you got an arch too?) -> same_gate
+
+~ know_them
+tully: I know who sailed with them from here. Tom's brother was one. I held the lamp for him to load by.
+-> END
+
+~ same_gate
+tully: On my badge? You've sharp eyes. It's the same gate.
+tully: I don't bring it up. Folk have to live beside each other.
+-> END
+
+~ speech
+tully: Hush a minute, there's a good soul. I want to hear this.
+- (All right.) -> END
+
+~ heard
+tully: Names. All night long, Vale said.
+- (Are you all right?) -> all_right
+- (Do you think it's true?) -> is_it_true
+
+~ all_right
+tully: I was thinking about Tom. I'll go and sit with him in a bit. We needn't say anything.
+-> END
+
+~ is_it_true
+tully: I think Vale wrote down what Vale saw. I'd not want to be the one who has to answer it.
+-> END
+
+~ late_evening
+tully: It's late, little one. Go on home.
+- (Good night.) -> END
