@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/life/wild/goat_kid.gd" id="1_animal"]
+[ext_resource type="Script" path="res://scripts/life/wild/wild_voice.gd" id="2_voice"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="3_model"]
+
+[node name="GoatKid" type="Node3D"]
+editor_description = "A goat's kid (#1239). Give it a Mother: it stays by her, and when she lies down it stands on her."
+script = ExtResource("1_animal")
+pace = 0.26
+hurry_pace = 0.82
+bolt_pace = 2.16
+turn_degrees = 360.0
+room = 0.3
+tilts = 0.7
+length = 0.35
+nerve = 3.5
+reach = 0.38
+round_clips = Array[StringName]([&"stand", &"walk", &"hurry", &"scatter", &"graze", &"munch", &"lie", &"skip"])
+is_vertex_painted = true
+turns_head = true
+foot = 5
+stride = 0.16
+tall = 0.56
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("3_model")
+path = "res://assets/third_party/tripo/cliff_goat/kid.glb"
+keep_placement = true
+
+[node name="Bleat" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.45, 0.25)
+volume_db = -8.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/kid_bleat_1.ogg", "res://assets/third_party/elevenlabs/island_life/kid_bleat_2.ogg"])
+carries = 26
+gaps = Vector2(12, 30)
+pitch_spread = 0.04
+
+[node name="Chew" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.4, 0.25)
+volume_db = -18.0
+script = ExtResource("2_voice")
+recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/kid_chew_1.ogg", "res://assets/third_party/elevenlabs/island_life/kid_chew_2.ogg"])
+carries = 6
+gaps = Vector2(4, 9)
+pitch_spread = 0.04

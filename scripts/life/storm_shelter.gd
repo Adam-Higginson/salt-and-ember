@@ -34,7 +34,8 @@ func shelter(under: bool) -> void:
 	if under == is_sheltering:
 		return
 	is_sheltering = under
-	for child: Node in get_children():
+	# However deep: a flock or a herd has a place of its own.
+	for child: Node in find_children("*", "", true, false):
 		if child is WildAnimal or child is FishingGulls:
 			(child as Node3D).visible = not under
 			child.process_mode = PROCESS_MODE_DISABLED if under else PROCESS_MODE_INHERIT

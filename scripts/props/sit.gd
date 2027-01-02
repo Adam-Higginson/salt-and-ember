@@ -48,6 +48,9 @@ signal stood
 ## The flag that closes this seat once it's set. Empty for one that never closes.
 @export var closed_by: StringName = &"home_first_watch"
 
+## What a seat that keeps the camera free turns it to, like a fire. Empty looks out ahead and up.
+@export var faces: Node3D = null
+
 ## How long it says which button gets you up, in seconds.
 const TELLS: float = 4.0
 ## What a seat to listen in turns the view to: this far out from it and this far up, in metres.
@@ -157,11 +160,16 @@ static func at(player: Player3D) -> Sit:
 			return seat
 		if not player.controls_enabled or not player.is_on_floor() or seat.prompt().is_empty():
 			continue
-		var away: float = player.global_position.distance_to(seat._seat.global_position)
+		var away: float = seat.away_from(player)
 		if away < AT_HAND and (nearest == null
-				or away < player.global_position.distance_to(nearest._seat.global_position)):
+				or away < nearest.away_from(player)):
 			nearest = seat
 	return nearest
+
+
+## How far [param player] is from where you sit, in metres.
+func away_from(player: Player3D) -> float:
+	return player.global_position.distance_to(_seat.global_position)
 
 
 ## What Interact does here now: sits you down or, for a little while after that, gets you up.
@@ -234,8 +242,9 @@ func stand_up() -> void:
 
 # Eases the view round to what the seat looks out on. Moving the view takes it back.
 func _look_out(player: Player3D) -> void:
-	player.camera_rig.show_point(_seat.global_position - _seat.global_basis.z * VIEW_OFF
-			+ Vector3.UP * VIEW_UP, VIEW_PACE, VIEW_SECONDS)
+	var at: Vector3 = faces.global_position if faces != null else \
+			_seat.global_position - _seat.global_basis.z * VIEW_OFF + Vector3.UP * VIEW_UP
+	player.camera_rig.show_point(at, VIEW_PACE, VIEW_SECONDS)
 
 
 func _is_closed() -> bool:

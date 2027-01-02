@@ -235,13 +235,21 @@ func test_a_storm_sends_them_in_and_silences_the_wood() -> void:
 	auto_free(shelter)
 	var owl: Owl = (load("res://scenes/wildlife/owl.tscn") as PackedScene).instantiate() as Owl
 	shelter.add_child(owl)
+	# A herd has a place of its own, so its animals are further down.
+	var herd: Node3D = Node3D.new()
+	shelter.add_child(herd)
+	var hen: Hen = (load("res://scenes/wildlife/hen.tscn") as PackedScene).instantiate() as Hen
+	herd.add_child(hen)
 	add_child(shelter)
 
 	shelter.shelter(true)
 	assert_bool(owl.is_present()).is_false()
+	assert_bool(hen.is_present()).is_false()
+	assert_bool(hen.can_process()).is_false()
 	assert_float(hush.amount).is_equal(1.0)
 	shelter.shelter(false)
 	assert_bool(owl.is_present()).is_true()
+	assert_bool(hen.is_present()).is_true()
 	# It doesn't all start again at once.
 	assert_float(hush.amount).is_equal(1.0)
 	for tick: int in int((hush.settles_in + 1.0) / STEP):

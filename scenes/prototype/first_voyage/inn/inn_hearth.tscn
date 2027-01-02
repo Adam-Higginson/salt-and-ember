@@ -1,0 +1,186 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/inn/inn_hearth.gd" id="1_hearth"]
+[ext_resource type="PackedScene" path="res://scenes/props/leaned_lantern.tscn" id="2_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/listening_seat.tscn" id="3_sit"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/hearth_cooking.gd" id="4_cooking"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/morning_find.gd" id="5_find"]
+[ext_resource type="Script" path="res://scripts/audio/optional_sound_3d.gd" id="6_sound"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/hearth_pan.glb" id="7_pan"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/hearth_trivet.glb" id="8_trivet"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/egg_nest.glb" id="9_nest"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/ember_egg.glb" id="10_egg"]
+[ext_resource type="Resource" path="res://data/items/ember_egg.tres" id="11_egg"]
+
+[sub_resource type="CylinderMesh" id="Surface"]
+top_radius = 0.113
+bottom_radius = 0.113
+height = 0.003
+radial_segments = 32
+
+[node name="InnHearth" type="Node3D"]
+editor_description = "Bea's hens at the Needle & Net's fire (#1239), in the inn's own space. Drag the markers under Roosts to move where they sleep: a hen faces along a marker's +Z, which is its blue arrow. The last one sleeps against the lantern, which stands on her left."
+script = ExtResource("1_hearth")
+
+[node name="Roosts" type="Node3D" parent="."]
+
+[node name="First" type="Marker3D" parent="Roosts"]
+position = Vector3(-2.93, 0.18, 1.5)
+rotation = Vector3(0, 1.4, 0)
+gizmo_extents = 0.15
+
+[node name="Second" type="Marker3D" parent="Roosts"]
+position = Vector3(-2.93, 0.18, 1.79)
+rotation = Vector3(0, 1.72, 0)
+gizmo_extents = 0.15
+
+[node name="Leaner" type="Marker3D" parent="Roosts"]
+position = Vector3(-2.92, 0.18, 2.225)
+rotation = Vector3(0, 1.5, 0)
+gizmo_extents = 0.15
+
+[node name="Lantern" parent="." instance=ExtResource("2_lantern")]
+position = Vector3(-2.9, 0.18, 2.04)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="Chair" parent="." node_paths=PackedStringArray("faces") instance=ExtResource("3_sit")]
+position = Vector3(-2.62, 0.008, 0.84)
+prompt_text = "Sit by the fire"
+faces = NodePath("../LookHere")
+
+[node name="Seat" parent="Chair" index="0"]
+position = Vector3(-0.08, 0.07, 0.46)
+rotation = Vector3(0, 2.9, 0)
+
+[node name="LookHere" type="Marker3D" parent="."]
+editor_description = "What the camera turns to when you sit by the fire."
+position = Vector3(-3.1, 1.0, 3.2)
+gizmo_extents = 0.15
+
+[node name="StandUp" type="Marker3D" parent="."]
+position = Vector3(-2.35, 0.05, 1.66)
+gizmo_extents = 0.15
+
+[node name="ByTheBoots" type="Marker3D" parent="."]
+position = Vector3(-2.44, 0, 1.8)
+rotation = Vector3(0, 1.9, 0)
+gizmo_extents = 0.15
+
+[node name="Egg" type="Node3D" parent="."]
+editor_description = "The basket Bea's hens lay in. An egg is in it until you take it, then again two mornings later."
+position = Vector3(-2.52, 0.01, 2.62)
+script = ExtResource("5_find")
+id = "ember_hen_egg"
+item = ExtResource("11_egg")
+action = "Take the egg"
+words = "An egg, and it’s hot. Nobody’s cooked it."
+model = ExtResource("10_egg")
+left_behind = ExtResource("9_nest")
+place = Vector3(0.01, 0.03, 0.01)
+mornings = 2
+on_the_ground = false
+
+[node name="Cooking" type="Node3D" parent="."]
+editor_description = "Cooking at the inn's fire. Pan is where it cooks, on the trivet. Out is where it is held to be filled, Stand where the player stands (facing its -Z), Back where they step back to have it, and the two cameras are for cooking and for having what you made."
+script = ExtResource("4_cooking")
+
+[node name="Trivet" parent="Cooking" instance=ExtResource("8_trivet")]
+position = Vector3(-3.2, 0.43, 2.02)
+
+[node name="Pan" type="Node3D" parent="Cooking"]
+transform = Transform3D(0.906308, 0, 0.422618, 0, 1, 0, -0.422618, 0, 0.906308, -3.07, 0.538, 2.02)
+
+[node name="Model" parent="Cooking/Pan" instance=ExtResource("7_pan")]
+
+[node name="Grip" type="Marker3D" parent="Cooking/Pan"]
+transform = Transform3D(0, -1, 0, 0.707107, 0, -0.707107, 0.707107, 0, 0.707107, 0.47, 0.111, 0)
+gizmo_extents = 0.05
+
+[node name="Surface" type="MeshInstance3D" parent="Cooking/Pan"]
+position = Vector3(0, 0.032, 0)
+mesh = SubResource("Surface")
+
+[node name="Pouring" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
+volume_db = -6.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/milk_pour.ogg"
+
+[node name="Sizzle" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
+volume_db = 0.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/egg_sizzle.ogg"
+loop = true
+
+[node name="Simmer" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
+volume_db = -6.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/kitchen/simmer.ogg"
+loop = true
+
+[node name="Crack" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
+volume_db = -6.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/egg_crack.ogg"
+
+[node name="Out" type="Marker3D" parent="Cooking"]
+transform = Transform3D(0.906308, 0, 0.422618, 0, 1, 0, -0.422618, 0, 0.906308, -2.77, 0.62, 2.02)
+gizmo_extents = 0.1
+
+[node name="Stand" type="Marker3D" parent="Cooking"]
+position = Vector3(-2.33, 0.05, 2.02)
+rotation = Vector3(0, 1.5707964, 0)
+gizmo_extents = 0.15
+
+[node name="Back" type="Marker3D" parent="Cooking"]
+position = Vector3(-1.95, 0.05, 2.02)
+rotation = Vector3(0, 1.5707964, 0)
+gizmo_extents = 0.15
+
+[node name="View" type="Camera3D" parent="Cooking"]
+transform = Transform3D(0.68536, -0.36656, 0.62922, 0.00000, 0.86407, 0.50337, -0.72820, -0.34499, 0.59220, -2.00000, 1.30000, 2.75000)
+fov = 46.0
+near = 0.02
+
+[node name="FaceView" type="Camera3D" parent="Cooking"]
+transform = Transform3D(0.56731, 0.07504, -0.82008, -0.00000, 0.99584, 0.09112, 0.82351, -0.05169, 0.56495, -2.85000, 1.20000, 2.62000)
+fov = 40.0
+near = 0.02
+
+[editable path="Chair"]
+
+[node name="Bite" type="AudioStreamPlayer3D" parent="Cooking/Back"]
+volume_db = -4.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/egg_bite.ogg"
+
+[node name="Swallow" type="AudioStreamPlayer3D" parent="Cooking/Back"]
+volume_db = -2.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/flask/swallow_1.wav"
+
+[node name="Sigh" type="AudioStreamPlayer3D" parent="Cooking/Back"]
+volume_db = 0.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/flask/sigh_1.wav"
+
+[node name="Knock" type="AudioStreamPlayer3D" parent="Lantern"]
+volume_db = 4.0
+max_db = 4.0
+unit_size = 2.0
+max_distance = 16.0
+script = ExtResource("6_sound")
+recording = "res://assets/audio/ui/brass.wav"

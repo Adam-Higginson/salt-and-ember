@@ -26,6 +26,8 @@ class Source:
 	var prompt: String
 	var words: String
 	var comes_back: bool
+	## How many mornings that takes.
+	var mornings: int = MORNINGS
 	var shown: Node3D
 	var wet: bool = false
 
@@ -122,7 +124,7 @@ func add_source(extra: Source) -> void:
 func is_there(source: Source) -> bool:
 	if not _taken.has(source.id):
 		return true
-	return source.comes_back and _days.morning_day() - _taken[source.id] >= MORNINGS
+	return source.comes_back and _days.morning_day() - _taken[source.id] >= source.mornings
 
 
 func refresh() -> void:

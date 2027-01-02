@@ -211,7 +211,7 @@ func test_off_a_high_stone_unseen_they_are_down_by_the_next_look() -> void:
 	for tick: int in 300:
 		await physics_ticks(runner, 1)
 		highest = maxf(highest, _person.global_position.y)
-		if _person.global_position.z < START.z - 1.8 - 0.25 - GroundWalker.STONE_REACH:
+		if _person.global_position.z < START.z - 1.8 - 0.25 - Footing.STONE_REACH:
 			break
 	assert_float(highest).is_greater(0.25)
 	await physics_ticks(runner, ceili(GroundWalker.UNSEEN_FOOTING * 1.2 * 60.0) + 2)

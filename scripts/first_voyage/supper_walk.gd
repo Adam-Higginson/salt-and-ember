@@ -505,7 +505,8 @@ func _physics_process(delta: float) -> void:
 		_play_by_the_water()
 		# A swimmer needs both hands. Wait for solid footing, including after a dive.
 		if not _prizes.is_empty() and not _presenting and not talk.is_active() \
-				and not supplies.mixing and not grapple.is_busy() and not _aboard() \
+				and not supplies.mixing and _busy_with() == null and not grapple.is_busy() \
+				and not _aboard() \
 				and not world.swimmer.is_swimming() and player.is_on_floor():
 			var prize: StringName = _prizes.pop_front()
 			_save()
@@ -775,6 +776,10 @@ func _by_bed() -> bool:
 	return player.global_position.distance_to(_room.to_global(Vector3(-2.07, 3.63, -2.39))) < 1.55
 
 
+func _has_errands() -> bool:
+	return super() and morning
+
+
 func _action() -> String:
 	if _ready_to_play and wood.active():
 		return ""
@@ -984,7 +989,9 @@ func _wake() -> void:
 
 
 func _earned(item: StringName) -> void:
-	if _ready_to_play and morning:
+	# Most of what there is to pick up is only worth a line, which showing it off would wipe.
+	if _ready_to_play and morning \
+			and DialogueLibrary.find(&"supper_garden").has_section(item):
 		_prizes.append(item)
 
 

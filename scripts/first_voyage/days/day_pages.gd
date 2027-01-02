@@ -26,6 +26,8 @@ const FISH: StringName = &"fish"
 const FOLLOWED: StringName = &"followed"
 const WREN: StringName = &"echo_wren"
 const FLOWERS := &"bay_flowers"
+const INN_MILK: StringName = &"honeyed_milk"
+const INN_EGGS: StringName = &"ember_eggs"
 const SMOKE := &"bay_smoke"
 const NET := &"bay_net"
 const STICK := &"bay_stick"
@@ -76,6 +78,11 @@ const WORDS: Dictionary[StringName, String] = {
 	FOLLOWED: "Where they went\n\nI swam after the lantern\nfish, right out and down,\nto stone lanterns on the\nsea bed. Who would light\na lantern down there?",
 	WREN: "It’s doing the bell!\n\nThe little rust-red bird\nby the tower listens to\nevery peal. Now it’s got\nall the notes. It sings\nbest if I stand still.",
 }
+## Drawn recipes, words and all (#1239). They go at the back, after everything that happened.
+const RECIPES: Dictionary[StringName, Recipe] = {
+	INN_MILK: preload("res://data/recipes/honeyed_milk.tres"),
+	INN_EGGS: preload("res://data/recipes/ember_eggs.tres"),
+}
 const BOAT_SPREAD: String = "res://assets/first_voyage/boat.png"
 const PLAIN_SPREAD: String = "res://assets/first_voyage/plain.png"
 ## Spreads with a drawing of their own.
@@ -95,7 +102,7 @@ var written: Array[StringName] = []
 
 ## Whether it is new.
 func write(page: StringName) -> bool:
-	if written.has(page) or not WORDS.has(page):
+	if written.has(page) or not (WORDS.has(page) or RECIPES.has(page)):
 		return false
 	written.append(page)
 	return true
@@ -105,13 +112,27 @@ func write(page: StringName) -> bool:
 ## her empty page isn't a page of its own.
 func to_read() -> Array[StringName]:
 	var found: Array[StringName] = []
+	var recipes: Array[StringName] = []
 	for page: StringName in written:
-		if page != BOAT or not _is_begun():
+		if RECIPES.has(page):
+			recipes.append(page)
+		elif page != BOAT or not _is_begun():
 			found.append(page)
+	found.append_array(recipes)
 	return found
 
 
+## Whether a recipe at the back hasn't been looked at.
+static func has_new_recipe() -> bool:
+	for page: StringName in RECIPES:
+		if Game.dialogue.is_set(RECIPES[page].unread_flag):
+			return true
+	return false
+
+
 func spread(page: StringName) -> String:
+	if RECIPES.has(page):
+		return RECIPES[page].spread.resource_path
 	if page in LEADS or page in [CHART, ROCKS, BRASS, REPAIRS, TIDEGLASS]:
 		return PLAIN_SPREAD
 	if page in [FLOWERS, SMOKE, NET, BAIT, STICK, LUNCH, ARCH, MORNING, FINDS, SUPPER, TESS, THYME, HOMEWARD, KNIFE, GRAN, SONG, OUTING, HIDEOUT]:

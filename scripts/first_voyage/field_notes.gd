@@ -20,6 +20,10 @@ var variations: Array[StringName] = []
 var stock_unread: bool = false
 var objective: Label
 var _slip: ObjectiveSlip
+## The rest of what is on the screen, which makes room for what is written here.
+var hud: Hud3D
+## Whether they are in the middle of a job that takes both hands.
+var hands_full: bool = false
 var _last_goal: String = ""
 ## Local instructions temporarily take the place of a longer job.
 var checklist: QuestNote
@@ -88,6 +92,10 @@ func read_pages(written: DayPages, when: String, shelf: String = "") -> void:
 	if not shelf.is_empty():
 		_pages.append(&"shelf")
 	_open = _pages.size() - 1
+	# At the newest, wherever in the book that is.
+	if shelf.is_empty() and not written.written.is_empty():
+		var newest: int = _pages.find(written.written[-1])
+		_open = newest if newest >= 0 else _open
 	turn(0)
 	badge.hide()
 
@@ -110,7 +118,9 @@ func turn(by: int) -> void:
 	page.texture = load(spread) as Texture2D
 	_addition.position = BY_THE_BOAT if spread == DayPages.BOAT_SPREAD else ON_ITS_OWN
 	_addition.add_theme_font_size_override("font_size", 33 if leaf == DayPages.LUNCH else 39)
-	_addition.text = _shelf if _pages[_open] == &"shelf" else DayPages.WORDS[_pages[_open]]
+	_addition.text = _shelf if leaf == &"shelf" else DayPages.WORDS.get(leaf, "")
+	if DayPages.RECIPES.has(leaf):
+		Game.dialogue.set_flag(DayPages.RECIPES[leaf].unread_flag, 0)
 	if leaf == DayPages.LUNCH:
 		var broth := preload("res://data/recipes/grans_broth.tres")
 		_sketch.texture = broth.spread
@@ -143,7 +153,13 @@ func tell(words: String, seconds: float = 4.0) -> void:
 	note.text = words
 
 
-func use_hud(hud: Hud3D) -> void:
+## Whether something is still being said.
+func is_telling() -> bool:
+	return _timer > 0.0
+
+
+func use_hud(with: Hud3D) -> void:
+	hud = with
 	_slip = ObjectiveSlip.new()
 	hud.add_child(_slip)
 	hud.objective_wanted.connect(_slip.remind)
@@ -151,7 +167,8 @@ func use_hud(hud: Hud3D) -> void:
 
 
 func _process(delta: float) -> void:
-	recipe_badge.visible = stock_unread and not talking and not page.visible
+	recipe_badge.visible = (stock_unread or DayPages.has_new_recipe()) and not talking \
+			and not page.visible and not hands_full
 	recipe_badge.position = JournalNews.PLACE + (JournalNews.STEP if badge.visible else Vector2.ZERO)
 	if not talking:
 		_timer = maxf(_timer - delta, 0.0)
@@ -174,6 +191,9 @@ func _process(delta: float) -> void:
 			_slip.show_note(next, finished)
 		_slip.step(visible and exploring and (current != null or not _last_goal.is_empty()), delta)
 	prompt.visible = not page.visible and not talking
+	if hud != null:
+		hud.hides_toolbar = hands_full
+		hud.hides_held_name = prompt.visible and not prompt.text.is_empty()
 	_turning.text = "%s%s%s" % ["◂   " if _open > 0 else "", _when,
 			"   ▸" if _open < _pages.size() - 1 else ""]
 

@@ -1159,6 +1159,10 @@ Animals you drag in, in `scenes/wildlife/`. The home island's are in `scenes/pro
 - **A place that goes quiet when you're loud:** drag `hush.tscn` under an `AmbienceZone`, and tick **Living** on each sound there that something alive makes.
 - **A seat for listening:** `listening_seat.tscn`. Drag it in and turn it so its blue arrow points away from what there is to hear. Walk up to it in First Voyage and **Sit and listen** appears. Leave 2 m clear behind it for the camera. For an owl to come close while you sit, put one of its perches 3 to 5 m in front of the seat (the home island uses **OwlSnag**, a broken trunk).
 
+- **Hens:** drag in `hen.tscn` and give it a **Yard**: a node with a few markers under it. She potters within **Wanders** of each. Bea's are under **BeasHens** in `home_wildlife.tscn`: **Yard** is by day and **Quay** is outside the inn.
+- **Goats:** drag in `goat.tscn` and give it a **Pasture** the same way. **Appetite** is what she'll leave everything for. `goat_kid.tscn` needs a **Mother**. The home island's are under **HeadlandGoats**: **AcrossThePath** is where the big one lies in your way (its blue arrow is where she faces) and **Beds** are where they sleep.
+- **The milking place and the kale** are in **HeadlandGoats** too. Move **Milking** to move the stool, pail and goat together. Inside `milking_place.tscn`, **KidPath** is the way the kid comes round to look in the pail (drag its markers), and **View** is the camera. **SeaKale** is a find that comes back: **Mornings** is how many until the next.
+
 ### Things to smash (#1209)
 
 Pots, barrels and crates that a cut of the knife breaks. They're in `scenes/props/breakables/`: three pots (`pot_blue_wave`, `pot_ochre_rope`, `pot_cream_fish`), `barrel` and `crate`.

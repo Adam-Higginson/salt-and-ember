@@ -195,7 +195,7 @@ func mantle_offset(direction: Vector3) -> Vector3:
 			player.collision_mask, [player.get_rid()])
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var edge: Dictionary = space.intersect_ray(ray)
-	if edge.is_empty() or edge.collider is CharacterBody3D or edge.collider is RigidBody3D:
+	if edge.is_empty() or not _is_a_ledge(edge):
 		return Vector3.ZERO
 	var point: Vector3 = edge.position
 	var rise: float = point.y - here.y
@@ -206,7 +206,7 @@ func mantle_offset(direction: Vector3) -> Vector3:
 	ray.from = destination + Vector3.UP * (mantle_height + 0.08)
 	ray.to = destination - Vector3.UP * 0.16
 	var top: Dictionary = space.intersect_ray(ray)
-	if top.is_empty() or top.collider is CharacterBody3D or top.collider is RigidBody3D:
+	if top.is_empty() or not _is_a_ledge(top):
 		return Vector3.ZERO
 	var normal: Vector3 = top.normal
 	var landing: Vector3 = top.position
@@ -220,6 +220,12 @@ func mantle_offset(direction: Vector3) -> Vector3:
 	if player.test_move(start, up) or player.test_move(start.translated(up), across):
 		return Vector3.ZERO
 	return up + across
+
+
+# Nobody, and nothing alive or loose, is climbed by walking into it.
+func _is_a_ledge(hit: Dictionary) -> bool:
+	var body: Node = hit.collider
+	return not (body is CharacterBody3D or body is RigidBody3D or body.get_parent() is WildAnimal)
 
 
 ## Test the passing wave for footsteps only. The safety limit stays at mean sea level.

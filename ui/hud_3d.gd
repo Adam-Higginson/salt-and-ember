@@ -34,6 +34,18 @@ var presence: HudPresence = HudPresence.new()
 
 ## Holds back the hint about showing the toolbar, while something is hunting you.
 var hint_held: bool = false
+## Whether the toolbar is put away, because both hands are busy.
+var hides_toolbar: bool = false:
+	set(value):
+		if hides_toolbar != value:
+			hides_toolbar = value
+			_refresh_play_parts()
+## Whether the name of what is held gives way, because something else is written there.
+var hides_held_name: bool = false:
+	set(value):
+		if hides_held_name != value:
+			hides_held_name = value
+			_refresh_play_parts()
 ## Steering keeps the walking player still but doesn't use the toolbar.
 var rowing: bool = false
 
@@ -275,8 +287,8 @@ func show_breath_afloat(shown: bool) -> void:
 
 func _refresh_play_parts() -> void:
 	var shown: bool = wants_play_parts()
-	_toolbar.visible = shown
-	_held_item.visible = shown
+	_toolbar.visible = shown and not hides_toolbar
+	_held_item.visible = shown and not hides_held_name and not hides_toolbar
 	_stamina_ring.visible = shown
 	_action_prompt.visible = shown
 

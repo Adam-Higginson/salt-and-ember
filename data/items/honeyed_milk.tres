@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"honeyed_milk"
+display_name = "Honeyed Milk"
+lore = "Goat’s milk and meadow honey, warmed at the inn’s fire."
+color = Color(0.99, 0.92, 0.74, 1)
+model_path = "res://assets/placeholder/wild/honeyed_milk.glb"
+model_size = Vector3(0.14, 0.14, 0.14)
+hold_up_path = "res://assets/placeholder/wild/honeyed_milk.glb"
+hold_up_size = Vector3(0.26, 0.26, 0.26)
+hold_up_turn_degrees = 0.0
+liquid = true
+throwable = false

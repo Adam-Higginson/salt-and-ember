@@ -124,6 +124,7 @@ func begin_walk() -> void:
 
 # Install the interactions before the first journal entry triggers autosave.
 func _offer_resume() -> void:
+	notes.hud = _hud
 	if book.campaign:
 		notes.use_hud(_hud)
 	wood.guard_net(lunch, home.finds)

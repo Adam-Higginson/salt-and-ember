@@ -5,7 +5,7 @@ extends AudioStreamPlayer3D
 ## don't have). It never starts by itself: whoever owns it plays it.
 
 ## The recording to play, if it's there.
-@export_file("*.ogg") var recording: String = ""
+@export_file("*.ogg", "*.wav") var recording: String = ""
 ## Whether it plays round and round once it has started.
 @export var loop: bool = false
 
@@ -13,7 +13,6 @@ extends AudioStreamPlayer3D
 func _ready() -> void:
 	if recording.is_empty() or not ResourceLoader.exists(recording):
 		return
-	var loaded: AudioStreamOggVorbis = load(recording) as AudioStreamOggVorbis
-	if loaded != null:
-		loaded.loop = loop
-		stream = loaded
+	stream = load(recording) as AudioStream
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = loop

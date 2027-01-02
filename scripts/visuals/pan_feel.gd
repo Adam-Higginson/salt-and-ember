@@ -29,6 +29,8 @@ const BUBBLE_HEIGHT: float = 0.3
 @export var chime_db: float = 0.0
 ## How bright the golden glow gets, at the top of its pulse.
 @export var glow_energy: float = 1.6
+## How high over the pan the bubble's tail points: lower where something hangs above it.
+@export var bubble_height: float = BUBBLE_HEIGHT
 ## Off for a pot with a steam of its own.
 @export var steams: bool = true
 
@@ -69,7 +71,7 @@ func _ready() -> void:
 	_chime.volume_db = chime_db
 	_bubble_anchor = Node3D.new()
 	_bubble_anchor.name = "BubbleAnchor"
-	_bubble_anchor.position = Vector3.UP * BUBBLE_HEIGHT
+	_bubble_anchor.position = Vector3.UP * bubble_height
 	add_child(_bubble_anchor)
 	_bubble = SpeechBubble3D.new()
 	_bubble.name = "Bubble"

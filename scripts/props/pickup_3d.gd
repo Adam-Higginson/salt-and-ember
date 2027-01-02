@@ -85,6 +85,13 @@ func prompt(_player: Player3D) -> String:
 	return "Pick up %s %s" % [item.item.display_name, "★".repeat(item.quality)]
 
 
+## Makes it somebody else's: it still lies here, but it can't be picked up again, and it
+## isn't saved as something lying about.
+func give_away() -> void:
+	remove_from_group(GROUP)
+	_interactable.enabled = false
+
+
 ## Puts it on [param player]'s toolbar and takes it off the ground. Returns
 ## whether it fitted.
 func pick_up(player: Player3D) -> bool:

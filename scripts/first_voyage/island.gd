@@ -14,9 +14,15 @@ const Inn = preload("res://scripts/first_voyage/inn/needle_and_net.gd")
 const InnTalk = preload("res://scripts/first_voyage/inn/inn_talk.gd")
 const INN: PackedScene = preload(
 		"res://scenes/prototype/first_voyage/inn/needle_and_net.tscn")
+const InnHearth = preload("res://scripts/first_voyage/inn/inn_hearth.gd")
+const HEARTH: PackedScene = preload("res://scenes/prototype/first_voyage/inn/inn_hearth.tscn")
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
+const Chore = preload("res://scripts/first_voyage/days/chore.gd")
+const PassingWord = preload("res://scripts/first_voyage/days/passing_word.gd")
+const RecipeNotes = preload("res://scripts/reading/recipe_notes.gd")
+const HomeGoats = preload("res://scripts/first_voyage/days/home_goats.gd")
 const Mill = preload("res://scripts/first_voyage/mill.gd")
 const Beach = preload("res://scripts/first_voyage/beach.gd")
 const Rings = preload("res://scripts/first_voyage/golden_rings.gd")
@@ -40,6 +46,7 @@ var gull: GullIsland = GullIsland.new()
 var hut: Hut = Hut.new()
 var inn: Inn
 var inn_talk: InnTalk = InnTalk.new()
+var hearth: InnHearth
 var rowing: DayRowing
 var hull: VoyageHullRepair
 var _rings: Rings
@@ -56,6 +63,7 @@ var shore: Beach = Beach.new()
 ## Finds, what they do to the hut, Clem up there, and Jo.
 var home: HomeShelf = HomeShelf.new()
 var days: VoyageDays = VoyageDays.new()
+var _chores: Array[Chore] = []
 var _suggestion: int = 0
 var _wide_zoom: float = -1.0
 var _cove_view: Marker3D
@@ -150,6 +158,20 @@ func _ready() -> void:
 	world.add_child(inn_talk)
 	inn_talk.setup(world, days, inn.public_floor)
 	days.watch.talk_through(inn_talk)
+	hearth = HEARTH.instantiate() as InnHearth
+	inn.add_child(hearth)
+	days.life.keep_hens(hearth)
+	days.life.keep_goats(func() -> bool:
+		return book.boat_leaks.call() and book.leak_seen.call() and "wax" not in book.stores)
+	var goats: HomeGoats = days.life.goats
+	goats.milking.setup(player, notes, goats)
+	goats.patch.join(home.finds)
+	_take_on(goats.milking)
+	hearth.egg.join(home.finds)
+	hearth.cooking.setup(player, notes, _who_might_eat, func() -> Array[Hen]: return hearth.hens)
+	_take_on(hearth.cooking)
+	hearth.cooking.learned.connect(_write_recipe)
+	_words_in_passing()
 	home.days.follow(days)
 	var trail: Trail = Trail.new()
 	world.add_child(trail)
@@ -361,6 +383,7 @@ func _process(delta: float) -> void:
 		return
 	home.show_carried()
 	notes.talking = inn_talk.is_talking()
+	notes.hands_full = _busy_with() != null
 	if home.jo.is_open():
 		notes.prompt.text = ""
 		notes.objective.text = ""
@@ -374,7 +397,8 @@ func _process(delta: float) -> void:
 	notes.prompt.modulate.a = 1.0
 	_swimming_for = _swimming_for + delta if world.swimmer.is_swimming() else 0.0
 	notes.objective.text = _goal()
-	notes.badge.visible = book.unread and not notes.page.visible and notes.lens == null
+	notes.badge.visible = book.unread and not notes.page.visible and not notes.hands_full \
+			and notes.lens == null
 	if not _aboard() and player.global_position.distance_to(LOOKOUT) < 4.0:
 		if _from_glass and not notes.page.visible and notes.lens == null:
 			notes.prompt.text = ""
@@ -382,12 +406,16 @@ func _process(delta: float) -> void:
 		if not _discovered() and not book.lens_found and not days.pages.written.has(DayPages.OUTING):
 			notes.objective.text = "Find our hut through the wood gate"
 	if not player.controls_enabled and not _aboard() and notes.lens == null \
-			and not supplies.mixing and not days.rest.is_busy and not world.swimmer.is_swimming() \
+			and not supplies.mixing and _busy_with() == null and not days.rest.is_busy \
+			and not world.swimmer.is_swimming() \
 			and _seat_action().is_empty():
 		notes.prompt.text = ""
 		return
 	if supplies.mixing:
 		notes.prompt.text = supplies.stir_prompt()
+		return
+	if _busy_with() != null:
+		notes.prompt.text = _busy_with().busy_prompt()
 		return
 	if days.rest.is_busy:
 		notes.prompt.text = days.rest.choosing_prompt()
@@ -414,8 +442,10 @@ func _action() -> String:
 		return "Lift the lens from the brass frame"
 	if days.rest.is_on_the_spot():
 		return days.rest.prompt()
-	if not inn_talk.prompt().is_empty():
+	if not inn_talk.prompt().is_empty() and not hearth.cooking.is_offering():
 		return inn_talk.prompt()
+	if _chore_here() != null:
+		return _chore_here().prompt()
 	if not hut.prompt().is_empty():
 		return hut.prompt()
 	if not _home_action().is_empty():
@@ -432,10 +462,77 @@ func _action() -> String:
 	return source if not source.is_empty() else days.rest.prompt()
 
 
+# A job to offer, and to hold the clock for while it's being done.
+func _take_on(chore: Chore) -> void:
+	_chores.append(chore)
+	days.chores.append(chore)
+	chore.picked_up.connect(home.finds.picked_up.emit)
+	chore.worth_keeping.connect(_save)
+
+
+func _write_recipe(recipe: Recipe) -> void:
+	Game.dialogue.set_flag(recipe.learned_by)
+	RecipeNotes.changed(Game.dialogue, recipe.learned_by)
+	if days.pages.write(recipe.id):
+		Game.dialogue.set_flag(recipe.unread_flag)
+		notes.recipe_badge.flash()
+
+
+# Whether the animals and the inn’s fire are yours to see to yet, so whether to speak of them.
+func _has_errands() -> bool:
+	return _ready_to_play
+
+
+# Who knows about the goats and the eggs, and says so as you go by.
+func _words_in_passing() -> void:
+	var goats: HomeGoats = days.life.goats
+	goats.milking.is_open = _has_errands
+	var word: PassingWord = PassingWord.new()
+	days.add_child(word)
+	word.setup(days.village, player)
+	word.add(&"Mara", ["That big goat won’t be milked for nothing.", "Sea kale, by the hives. She’s soft on it."],
+			Vector2(7 * 60 + 45, 18 * 60),
+			func() -> bool: return _has_errands() and not goats.is_fed() and not goats.is_milked())
+	word.add(&"Bea", ["If there’s an egg in my basket, have it.", "There’s a pan on the fire. Cook it low."],
+			Vector2(17 * 60 + 30, 20 * 60 + 20),
+			func() -> bool: return _has_errands() \
+					and not Game.dialogue.is_set(&"home_inn_eggs_made"))
+
+
+# The two who are about the inn and hungry.
+func _who_might_eat() -> Array[Crewmate]:
+	var here: Array[Crewmate] = []
+	for who: StringName in hearth.cooking.THANKS:
+		var one: Crewmate = days.village.residents[who].body
+		if days.village.is_about(who) and one.is_present():
+			here.append(one)
+	return here
+
+
+# What has their hands full, or null.
+func _busy_with() -> Chore:
+	for chore: Chore in _chores:
+		if chore.is_busy:
+			return chore
+	return null
+
+
+func _chore_here() -> Chore:
+	for chore: Chore in _chores:
+		if not chore.prompt().is_empty():
+			return chore
+	return null
+
+
 # The listening seat they are at or in, if any.
 func _seat_action() -> String:
 	var seat: Sit = Sit.at(player)
-	return seat.says() if seat != null else ""
+	if seat == null:
+		return ""
+	var chore: Chore = _chore_here()
+	if not seat.is_sitting() and chore != null and chore.away() < seat.away_from(player):
+		return ""
+	return seat.says()
 
 
 # What the finds and the hut offer. Never in the way of the boat: the voyage comes first.
@@ -470,6 +567,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if supplies.mixing:
 		supplies.stir(event)
+	elif _busy_with() != null:
+		_busy_with().take(event)
 	elif event.is_action_pressed("interact") and not _from_glass and not _action().is_empty():
 		_use()
 	elif event.is_action_pressed("quick_save"):
@@ -510,8 +609,10 @@ func _use() -> void:
 		_record_discovery()
 	elif days.rest.is_on_the_spot():
 		days.rest.use()
-	elif not inn_talk.prompt().is_empty():
+	elif not inn_talk.prompt().is_empty() and not hearth.cooking.is_offering():
 		inn_talk.use()
+	elif _chore_here() != null:
+		_chore_here().use()
 	elif not hut.prompt().is_empty():
 		hut.use()
 	elif not _home_action().is_empty():
@@ -564,6 +665,8 @@ func where() -> StringName:
 
 
 func why_not() -> String:
+	if _busy_with() != null:
+		return HomeKeeper.NOT_NOW
 	if not _ready_to_play or (book.campaign and not VoyageSlots.being_played):
 		return HomeKeeper.NOT_NOW
 	return ""

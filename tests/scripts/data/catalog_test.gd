@@ -4,6 +4,8 @@ extends GameTestSuite
 ## (docs/gdd/crew-cooking-storage.md) and the old MVP menu section, so if
 ## either changes, update both deliberately.
 
+const ITEMS: String = "res://data/items"
+
 ## Items with no reaction producing them: what the shop and the kitchen provide.
 const RAW: Array[String] = [
 	"lettuce", "tomato", "onion", "bread", "cheese", "chopping_board", "plate", "herring",
@@ -19,26 +21,28 @@ func before_test() -> void:
 
 # --- Contents -------------------------------------------------------------
 
-func test_catalog_has_the_mvp_items() -> void:
-	var ids: Array[StringName] = []
-	for item: Item in _catalog.items:
-		ids.append(item.id)
-	assert_array(ids).contains_exactly_in_any_order([
-		&"lettuce", &"tomato", &"onion", &"bread", &"cheese",
-		&"chopped_lettuce", &"sliced_tomato", &"diced_tomato",
-		&"garden_salad", &"tomato_soup", &"grilled_cheese",
-		&"chopping_board", &"plate", &"herring", &"herring_fillet", &"frying_pan",
-		&"pan_fried_herring", &"saucepan", &"bowl", &"rainwater", &"boiling_water",
-		&"chopped_onion", &"mackerel", &"mackerel_fillet", &"pan_fried_mackerel",
-		&"crab_meat", &"pan_seared_crab", &"chilli", &"chopped_chilli", &"spicy_tomato_soup",
-		&"fish_stock", &"family_stew", &"thyme", &"parsley", &"bean_shoots", &"old_woodland_key",
-		&"milk", &"chocolate", &"hot_chocolate",
-		&"lamp", &"brass_lantern", &"spice_packet", &"heather",
-		&"captains_key", &"firewood",
-		&"bay_coin", &"crab_button", &"wax", &"meadow_honey", &"pitch", &"resin",
-		&"blackberries", &"sea_glass", &"amber_bee", &"glass_float", &"bait_pinch",
-		&"brass_compass", &"tide_glass", &"moon_shell", &"tide_shell",
-	])
+func test_every_item_comes_back_from_a_save_as_itself() -> void:
+	# A save keeps only an item's id. One whose id finds nothing, or finds another
+	# item, is lost or swapped the first time anybody loads.
+	var every: Array[Item] = _catalog.items.duplicate()
+	for file: String in DirAccess.get_files_at(ITEMS):
+		var path: String = ITEMS.path_join(file.trim_suffix(".remap"))
+		if path.ends_with(".tres") and not every.has(load(path) as Item):
+			every.append(load(path) as Item)
+	assert_array(every).is_not_empty()
+	for item: Item in every:
+		assert_object(item).is_not_null()
+		var back: ItemInstance = ItemInstance.from_dict({"id": String(item.id)})
+		assert_bool(back != null and back.item == item).override_failure_message(
+				"%s is saved as '%s', which doesn't load as the same item"
+				% [item.resource_path, item.id]).is_true()
+
+
+func test_recipes_only_make_and_use_catalog_items() -> void:
+	for recipe: Recipe in _catalog.recipes:
+		assert_bool(recipe.dish != null and _catalog.items.has(recipe.dish)) \
+				.override_failure_message("%s makes something that isn't in the catalog"
+				% recipe.resource_path).is_true()
 
 
 func test_cut_is_an_instant_element() -> void:
@@ -113,6 +117,7 @@ func test_storage_kinds_match_design_doc() -> void:
 		&"diced_tomato", &"garden_salad", &"grilled_cheese", &"herring", &"herring_fillet",
 		&"pan_fried_herring", &"chopped_onion", &"mackerel", &"mackerel_fillet",
 		&"pan_fried_mackerel", &"crab_meat", &"pan_seared_crab", &"chopped_chilli",
+		&"ember_egg",
 	]
 	var cupboard: Array[StringName] = [&"onion", &"bread", &"chilli", &"meadow_honey"]
 	for item: Item in _catalog.items:

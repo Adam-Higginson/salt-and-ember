@@ -67,6 +67,17 @@ What a `DayPlan` and `DayBlock` can also do now:
 
 Tests stand in for the house with `WatchHouseStandIn` when the real one isn't there.
 
+## The animals and the fire (#1239)
+
+| Script | Job |
+|---|---|
+| `home_hens.gd`, `home_goats.gd` | Where they are by the clock. Never saved: `place()` works it out. That the goat was fed or milked today is a flag holding the morning. |
+| `chore.gd` | Something for your hands that takes over the picture: `goat_milking.gd` and `hearth_cooking.gd`. `island.gd` offers it, gives it every button and lets nobody save until it is done. Say how far off it is with `away()`, or a chair beside it takes its button. |
+| `morning_find.gd` | Something put out again some mornings later: sea kale, the egg in the basket. Kept with the island's finds. |
+| `passing_word.gd` | A line an islander says once a morning as you go by, while it is still of use. |
+
+A dish cooked at the inn goes on the recipe pages at the back of the journal (`DayPages.RECIPES`) and flashes the pot icon the first time.
+
 ## For the story
 
 ```gdscript

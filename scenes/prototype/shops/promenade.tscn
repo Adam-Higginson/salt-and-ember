@@ -105,6 +105,7 @@ script = ExtResource("735_ground")
 
 [node name="Walkway" parent="." type="StaticBody3D" groups=["walkable"]]
 position = Vector3(0, 0, 0)
+metadata/step_surface = "stone"
 
 [node name="Deck" type="CollisionPolygon3D" parent="Walkway"]
 position = Vector3(0, -1.75, 0)
