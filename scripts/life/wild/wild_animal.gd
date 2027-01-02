@@ -14,6 +14,9 @@ extends Node3D
 ##
 ## It knows nothing of which island it is on. What it remembers is a story flag, never [Kept].
 
+## The layer animals are drawn on, the 8th. The moss, dirt and wear laid on the ground paint only
+## the 1st, and would colour any animal that stood in them.
+const DRAWN_ON: int = 1 << 7
 const RUNNING: float = 5.0
 ## Beyond this many metres from you its body holds still, to save work.
 const ASLEEP: float = 62.0
@@ -188,6 +191,7 @@ func _take(model: Node3D) -> void:
 	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var drawn: MeshInstance3D = part as MeshInstance3D
 		drawn.visibility_range_end = ASLEEP + 20.0
+		drawn.layers = DRAWN_ON
 		if not is_vertex_painted and shade == Color.WHITE:
 			continue
 		for surface: int in drawn.mesh.get_surface_count():

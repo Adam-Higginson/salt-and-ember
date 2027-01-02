@@ -141,8 +141,9 @@ func use() -> void:
 		var at: Vector3 = _player.global_position + to_her * 0.7
 		at.y = Footing.under(self, at)
 		_player.face_towards(at)
-		Smell.lay(get_parent(), at, ItemInstance.new(KALE)).shows = false
-		_goats.promise_her_supper()
+		var supper: Smell = Smell.lay(get_parent(), at, ItemInstance.new(KALE))
+		supper.shows = false
+		_goats.promise_her_supper(supper)
 		worth_keeping.emit()
 
 

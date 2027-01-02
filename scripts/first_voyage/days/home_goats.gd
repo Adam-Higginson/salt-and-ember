@@ -28,6 +28,7 @@ var is_promised: bool = false
 var milking: Milking
 var patch: MorningFind
 
+var _supper: Node = null
 var _village: VillageDay
 var _beds: Node3D
 var _across: Marker3D
@@ -63,8 +64,9 @@ func is_fed() -> bool:
 	return Game.dialogue.value(FED) == today() and not is_promised
 
 
-func promise_her_supper() -> void:
+func promise_her_supper(supper: Node) -> void:
 	is_promised = true
+	_supper = supper
 	Game.dialogue.set_flag(FED, today())
 
 
@@ -96,6 +98,9 @@ func place() -> void:
 func _process(_delta: float) -> void:
 	if _village == null:
 		return
+	# Something else had it before she got there. You still fed her.
+	if is_promised and not is_instance_valid(_supper) and nanny.mood == Goat.Mood.GRAZING:
+		_on_fed()
 	if _is_night() != _are_down:
 		_are_down = not _are_down
 		nanny.is_obliging = is_fed() or is_milked()
@@ -108,7 +113,7 @@ func _process(_delta: float) -> void:
 		nanny.graze()
 	elif nanny.mood == Goat.Mood.GRAZING and _should_lie():
 		nanny.lie_across(_ground(_across))
-	elif nanny.mood == Goat.Mood.GRAZING and not nanny.is_walking() and _should_wait():
+	elif nanny.mood == Goat.Mood.GRAZING and _should_wait():
 		nanny.wait_at(_ground(milking))
 
 
