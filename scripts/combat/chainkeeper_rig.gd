@@ -4,6 +4,8 @@ extends Node3D
 
 const MODEL: PackedScene = preload("res://assets/placeholder/chainkeeper/chainkeeper.glb")
 const HD: String = "res://assets/third_party/tripo/chainkeeper/hunt.glb"
+## Its spin, its turns and its jump, with its feet on the ground (#1180).
+const FOOTWORK: String = "res://assets/third_party/tripo/chainkeeper/footwork.glb"
 const Line = preload("res://scripts/combat/chain_line.gd")
 
 var moves: AnimationPlayer
@@ -30,6 +32,8 @@ func _ready() -> void:
 	_model = source.instantiate() as Node3D
 	add_child(_model)
 	moves = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if source != MODEL:
+		ClipUpdate.over(moves, FOOTWORK)
 	moves.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	hook = _model.find_child("Hook", true, false) as Node3D
 	_grip = hook.transform

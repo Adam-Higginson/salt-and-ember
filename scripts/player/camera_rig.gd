@@ -47,11 +47,19 @@ const ROOF_METRES: float = 2.5
 ## A lift that can't reach the comfort length is still taken if it gets the
 ## camera this far out, in metres.
 const LIFT_WORTH: float = 0.7
+## Something as solid and as tall as a wall that the camera looks past, not one it stops at: a
+## giant you can slip behind. He thins while he stands between you and it.
+const LOOKED_PAST: StringName = &"camera_looks_past"
+## How near the line of sight he must be, and how thin he goes.
+const GIANT_ROOM: float = 1.5
+const GIANT_THINS: float = 0.72
 ## How far above a person's feet the camera can still be inside them, in metres.
 const PERSON_TALL: float = 2.1
 ## How long the player takes to go, or come back, when the camera is up against
 ## them, and how far it must back off first, past [member fade_start].
 const STEP_ASIDE_SECONDS: float = 0.12
+## What the player has in their hands that isn't part of them, and goes when they do.
+const IN_HAND: StringName = &"in_players_hands"
 const STEP_ASIDE_METRES: float = 0.05
 ## The lantern spirit goes when the camera is this near him, and is back once it
 ## is this far off, in metres. He glows: up against the lens he lights it all.
@@ -127,6 +135,9 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## metres: all the way, however long the camera stays there, because a head left
 ## half faded shows its teeth and the backs of its eyes.
 @export var fade_start: float = 0.45
+## The player goes, and comes back, between one frame and the next. For small rooms, where
+## the camera passes close so often that a half gone head is seen from the inside.
+@export var cuts_aside: bool = false
 ## Seconds to glide between the free camera and a zone's fixed shot.
 @export var blend_seconds: float = 0.6
 ## The closest the free camera zooms in, in metres from the player.
@@ -176,6 +187,9 @@ var look_up: float = 0.0:
 var head_tilt: float = 0.0
 ## How much further back than usual the camera sits, in metres.
 var stand_back: float = 0.0
+## Whether it goes up over whatever is in its way. Off while you hang by a wall with
+## something to look at, where that would be a view of the top of your head.
+var climbs: bool = true
 ## How far the camera's pivot is held at [member ride_anchor] instead of going with the
 ## player, 0 to 1, and how much further back it sits meanwhile. A rope swing sets them, so
 ## you see yourself swing away and back, and eases them to 0.
@@ -185,6 +199,8 @@ var ride_back: float = 0.0
 ## The same for the throwing arm (#1142), which has its own so that neither eases the
 ## other's aim away. See [method over_shoulder].
 var throw_shoulder: float = 0.0
+## And a fight's, to hold the view where it is for a moment after a pull.
+var held_shoulder: float = 0.0
 
 ## Left/right turn in radians. 0 looks along -Z (Godot's forward).
 var yaw: float:
@@ -400,7 +416,7 @@ func next_zoom() -> float:
 
 ## How far in over the shoulder the camera is, 0 to 1, for whatever is aiming.
 func over_shoulder() -> float:
-	return maxf(shoulder, throw_shoulder)
+	return maxf(maxf(shoulder, throw_shoulder), held_shoulder)
 
 
 ## Turns the camera by [param yaw_degrees] (positive turns left) and tilts it by
@@ -512,6 +528,13 @@ func follow_heading(direction: Vector3, delta: float) -> void:
 	yaw += clampf(turn * 2.2, -1.6, 1.6) * delta
 
 
+## Eases round to look along [param direction], standing or moving, until the player turns it.
+func ease_towards(direction: Vector3, delta: float) -> void:
+	if _manual > 0.0 or is_fixed or is_locked() or _target == null:
+		return
+	yaw += clampf(angle_difference(yaw, yaw_along(direction)) * 5.0, -2.6, 2.6) * delta
+
+
 ## Starts gliding to [param zone]'s fixed shot. Called by the zone when the
 ## player walks in.
 func enter_zone(zone: CameraZone) -> void:
@@ -550,6 +573,15 @@ func hold_shot(shot: Node3D, cut: bool = false, first_person: bool = false) -> v
 ## one moved while the game is held.
 func reframe() -> void:
 	_place_camera(true)
+
+
+## Lets the camera back away through [param body], or not any more. Whoever asks for it has to make
+## what it looks like give way.
+func see_through(body: CollisionObject3D, yes: bool) -> void:
+	if yes:
+		_arm.add_excluded_object(body.get_rid())
+	else:
+		_arm.remove_excluded_object(body.get_rid())
 
 
 ## Takes a ride's hold and pull-back off at once, the distance already eased out too, for
@@ -788,7 +820,7 @@ func _unseen() -> Array[RID]:
 func _update_lift(delta: float) -> void:
 	# Shots and the lock-on camera are framed their own way.
 	var goal: float = 0.0 if is_fixed or is_locked() else _lift_goal()
-	if over_shoulder() > 0.1:
+	if over_shoulder() > 0.1 or not climbs:
 		# Rising would take the aim off what they're looking at.
 		goal = -1.0
 	var ease_rate: float = lift_rise_ease if goal > _lift else lift_fall_ease
@@ -884,7 +916,8 @@ func _clear_length(lifted: float) -> float:
 
 # Keeps people out of the arm's way, taking in anyone who has turned up.
 func _pass_through_people() -> void:
-	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP) \
+			+ get_tree().get_nodes_in_group(LOOKED_PAST):
 		var body: CollisionObject3D = node as CollisionObject3D
 		if body != null and not _people.has(body.get_rid()):
 			_people.append(body.get_rid())
@@ -908,9 +941,13 @@ func _fade_near() -> void:
 		var eye: Vector3 = _free_spot.global_position
 		var amount: float = _step_aside(eye.distance_to(global_position)) * shown
 		amount = maxf(amount, near_face)
+		if cuts_aside:
+			amount = roundf(amount)
 		# The body, and what's carried, so nothing is left hanging in the air.
 		_want_faded(wanted, _target.get_node_or_null(^"Model"), amount)
 		_want_faded(wanted, _target.get_node_or_null(^"CarriedStack"), amount)
+		for held: Node in get_tree().get_nodes_in_group(IN_HAND):
+			_want_faded(wanted, held, amount)
 		var spirit: LanternSpirit = _target.get_node_or_null(^"LanternSpirit") as LanternSpirit
 		if spirit != null:
 			_want_faded(wanted, spirit.get_node_or_null(^"Body"), _spirit_aside(spirit, eye) * shown)
@@ -920,6 +957,11 @@ func _fade_near() -> void:
 				# Their body only: what they're saying stays readable.
 				_want_faded(wanted, person.get_node_or_null(^"Model"),
 						_person_aside(person, eye) * shown)
+		for node: Node in get_tree().get_nodes_in_group(LOOKED_PAST):
+			var giant: Node3D = node as Node3D
+			if giant != null:
+				_want_faded(wanted, giant, GIANT_THINS * shown
+						* _ease_aside(giant, _is_giant_between(giant, eye)))
 	for id: int in _faded.keys():
 		if not wanted.has(id):
 			_give_back(id)
@@ -935,6 +977,9 @@ func _fade_near() -> void:
 func _step_aside(distance: float) -> float:
 	var limit: float = fade_start + (STEP_ASIDE_METRES if _gone > 0.0 else 0.0)
 	var goal: float = 1.0 if distance < limit else 0.0
+	if cuts_aside:
+		_gone = goal
+		return _gone
 	_gone = move_toward(_gone, goal, get_process_delta_time() / STEP_ASIDE_SECONDS)
 	return _gone
 
@@ -986,6 +1031,15 @@ func _person_in_the_way(person: Node3D, eye: Vector3) -> float:
 		var aside: float = absf((them - head).cross(line / length))
 		amount = maxf(amount, fade_amount(aside, PERSON_CLEAR, PERSON_BLOCKING))
 	return amount
+
+
+func _is_giant_between(giant: Node3D, eye: Vector3) -> bool:
+	var at: Vector2 = Vector2(giant.global_position.x, giant.global_position.z)
+	var from: Vector2 = Vector2(eye.x, eye.z)
+	var to: Vector2 = Vector2(global_position.x, global_position.z)
+	var near: Vector2 = Geometry2D.get_closest_point_to_segment(at, from, to)
+	# Not when it is the player's own end he is nearest: that is only standing close.
+	return at.distance_to(near) < GIANT_ROOM and near.distance_to(to) > 0.35
 
 
 func _want_faded(wanted: Dictionary[int, float], root: Node, amount: float) -> void:

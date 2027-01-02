@@ -15,6 +15,7 @@ enum Mode {
 }
 
 ## The real models, and the greybox ones that stand in when the art isn't there.
+const PUFF: Shader = preload("res://scripts/combat/briar_puff.gdshader")
 const GUN_ART: String = "res://assets/third_party/tripo/chain_launcher/launcher.glb"
 const HOOK_ART: String = "res://assets/third_party/tripo/chain_launcher/launcher_hook.glb"
 const GUN: PackedScene = preload("res://assets/placeholder/tools/launcher.glb")
@@ -29,7 +30,7 @@ const EYE: float = 0.10
 const OUT_SAG: float = 0.10
 const BACK_SAG: float = 0.17
 const GLOW: Color = Color(0.34, 0.24, 0.18)
-const STEAM: Color = Color(1.0, 0.97, 0.92, 0.55)
+const STEAM: Color = Color(0.95, 0.94, 0.96, 0.42)
 const SPARK: Color = Color("ff8a2a")
 const FLASH: float = 1.3
 
@@ -69,12 +70,17 @@ func _init() -> void:
 func _ready() -> void:
 	_gun = model_of(GUN_ART, GUN)
 	add_child(_gun)
+	_gun.add_to_group(CameraRig.IN_HAND)
 	_hook = model_of(HOOK_ART, HOOK)
 	_hook.top_level = true
 	add_child(_hook)
 	_chain = RopeLine.chain()
 	add_child(_chain)
-	_steam = _puff(18, 0.55, 0.16, STEAM)
+	_steam = _puff(9, 0.6, 0.3, STEAM)
+	# The same painted puffs as everywhere else, not soft grey balls.
+	var painted: ShaderMaterial = ShaderMaterial.new()
+	painted.shader = PUFF
+	(_steam.mesh as QuadMesh).material = painted
 	_steam.spread = 16.0
 	_steam.initial_velocity_min = 1.5
 	_steam.initial_velocity_max = 5.5
@@ -212,6 +218,12 @@ func place(at: Transform3D, floor_at: float) -> void:
 	var away: bool = mode != Mode.HOME
 	_chain.visible = away and visible
 	_hook.visible = visible
+	# In the muzzle it goes when the launcher does. Out in the world it stays to be seen.
+	if away == _hook.is_in_group(CameraRig.IN_HAND):
+		if away:
+			_hook.remove_from_group(CameraRig.IN_HAND)
+		else:
+			_hook.add_to_group(CameraRig.IN_HAND)
 	if not away:
 		_hook.global_transform = global_transform * Transform3D(Basis.IDENTITY, SEAT)
 		return

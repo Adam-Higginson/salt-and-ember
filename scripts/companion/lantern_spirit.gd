@@ -124,6 +124,8 @@ var warmth: float = 1.0:
 ## usual weakest, [member min_warmth]. The ship's dark start holds him a
 ## little above it, so giving the stove his flame can take him lower.
 var low_warmth: float = -1.0
+## Someone else has put his flame out for a moment, so he has nothing to say about it.
+var is_snuffed: bool = false
 
 ## What his light is saying about a fight (see [method set_mood]).
 var mood: Mood:
@@ -620,7 +622,7 @@ func _cool(delta: float) -> void:
 		return
 	warmth -= warmth_per_minute * delta / 60.0
 	_apply_warmth()
-	if warmth < 0.4 and not _said_dim:
+	if warmth < 0.4 and not _said_dim and not is_snuffed:
 		_said_dim = true
 		tell(&"dim")
 

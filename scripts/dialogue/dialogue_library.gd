@@ -16,7 +16,7 @@ const ENDING: String = ".dlg"
 const REMARK_FILES: Array[StringName] = [&"ambient", &"moments", &"home_waters", &"home_ambient",
 		&"home_errand", &"home_night", &"fights", &"chain_tug",
 		&"home_greetings", &"home_company", &"lost_ship_talk", &"reactions",
-		&"watch_talk", &"watch_meetings"]
+		&"gullet", &"watch_talk", &"watch_meetings"]
 
 static var _trees: Dictionary[StringName, DialogueTree] = {}
 static var _remarks: Dictionary[StringName, Array] = {}

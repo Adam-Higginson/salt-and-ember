@@ -37,6 +37,9 @@ The crab pot, gold ring and the notes beside them in the journal
 (assets/journal/supper_pots.png) were made with ElevenLabs (elevenlabs.io) and
 set into our own page.
 
+The Gullet in the journal (assets/journal/he_who_sleeps_beneath.png) was painted with
+OpenAI's image tool from our own concept pictures.
+
 The faces of the twins and the islanders were made with VRoid Studio
 (vroid.com, pixiv Inc.).
 
@@ -56,6 +59,14 @@ Audio made on the ElevenLabs paid plan (elevenlabs.io), under its commercial lic
   The player's knife, pan and dodge (eleven_text_to_sound_v2, mixed with original
   instrumental layers) and their hurt cries (eleven_text_to_sound_v3). Kept out of the
   public repository.
+The Great Mooring's machines, water and air (seventeen edited
+  eleven_text_to_sound_v3 recordings, elevenlabs.io, 30 December 2026) were made on
+  the ElevenLabs paid plan, under its commercial licence. Kept in the private art
+  pack; public builds use bundled effects.
+The Gullet, under the Great Mooring (sixteen edited eleven_text_to_sound_v3
+  recordings, elevenlabs.io, 1 January 2027) was made on the ElevenLabs paid plan,
+  under its commercial licence. Kept in the private art pack; public builds use
+  bundled effects.
 Rockclaw uses six edited ElevenLabs Sound Effects v2 mixes (elevenlabs.io),
   with original synthesised impacts. Recordings are kept in the private art pack.
 The chain launchers use three edited ElevenLabs Sound Effects v2 mixes
@@ -186,6 +197,18 @@ swallow and the breath after) was edited from sounds generated with ElevenLabs
 (elevenlabs.io), eleven_text_to_sound_v3, under a commercial licence. The warmth in it is
 an original synthesised chord. Not CC0: kept out of the public repository.
 
+The Great Mooring's guardian mask, keeper's clawshot, mill lanterns, valves,
+oak columns, basalt, ferns, pillar bases, waterwheel parts, walkways, arches,
+gate hardware, masonry, roots, workshop furniture, fishing supplies, crates,
+barrels, pressure plates, chain links and jaws were generated with Tripo Studio.
+The capstan, the broken anchor, the ring mounts and the shutter clasp there too.
+So were the vault's moving block, the Maw's plugs, and the stone arches, shrine niche
+and fallen stones of its passages.
+The Gullet, the plates of stone on its face and the pillars round it were generated with
+Tripo Studio from our own pictures, then cut apart, rigged and animated for Salt and Ember.
+Mill Hall also uses a complete Tripo Studio wheel, bearing piers, timber flume,
+gallery bays, cavern ledges, arched doors and entrance bridge.
+
 The honey mushrooms at Stumpback’s roots were generated with Tripo Studio.
 The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
 The three clay pots to smash were generated with Tripo Studio from our own paintings, and
@@ -225,6 +248,11 @@ ElevenLabs sound effects (elevenlabs.io, eleven_text_to_sound_v2) and earlier
 private chain recordings. The original takes and mixes stay in the private
 library under the ElevenLabs terms. Public fallback effects were synthesised
 for Salt and Ember, including the chain sounds made with tools/audio/chainkeeper.py.
+
+The Great Mooring's Bristleback, Wickwing and Guttergob were generated from
+original concepts with Tripo Studio, then rigged and animated in Blender.
+Their twelve creature effects were generated with ElevenLabs Sound Effects v2.
+Models and sounds are kept in the private art library.
 
 The Imperial Watch (Sarr, Bram and Wilf), Sarr's cap, Wilf's satchel and the watch house's
 signal lamp were generated with Tripo Studio, then finished and rigged for Salt and Ember.

@@ -88,6 +88,7 @@ flag home_supper_split You know what the stew wants besides the thyme (#1036).
 flag home_clem_off Clem has gone for the spice while you see to Tom's pots (#1036).
 flag home_clem_led Clem has led you down as far as Tom's (#1062).
 flag home_crab_shown Clem has told you about the crab on Jo's crate (#1036).
+flag home_opened_mooring_chest The chest by the pool in the Great Mooring has been opened.
 flag home_passage_found Looked in the chest with the passage money.
 flag home_supper_thyme Picked thyme for Nell.
 flag home_supper_money You have Nell's two coins towards the spice (#908, #1029, #1036).
@@ -169,6 +170,9 @@ flag home_unread_chain The note about the chain is new.
 flag home_winded You have run until you had no breath left (#1182).
 flag home_page_breath Where the journal’s note about running out of breath sits.
 flag home_unread_breath The note about running out of breath is new.
+flag home_gullet_gone You have sent away what sleeps under the Great Mooring (#1180).
+flag home_page_gullet Where the journal’s drawing of what sleeps under the Mooring sits.
+flag home_unread_gullet The drawing of what sleeps under the Mooring is new.
 flag home_bells The sundown bells have been rung.
 flag home_stew The stew is made and your twin has taken it.
 flag home_rowed_out You have got into the boat and set off from the jetty.

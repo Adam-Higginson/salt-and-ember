@@ -40,6 +40,24 @@ func test_being_hurt_frees_you() -> void:
 	assert_int(_hook.state).is_not_equal(Grapple.State.PULLING)
 
 
+func test_a_blow_while_the_chain_is_out_is_over_once_it_lifts_you() -> void:
+	await _start(FAR_OUT)
+	var caught: HookCatch = HookCatch.new()
+	caught.kind = HookCatch.Kind.LAND
+	caught.point = Vector3(12, 1, 2)
+	caught.goal = Vector3(12, 0, 2)
+	assert_bool(_hook.fire_at(caught)).is_true()
+	# Nothing else counts it down while the hook has you.
+	await _until(func() -> bool:
+		if _hook.state == Grapple.State.OUT:
+			_player.knock_back(Vector3.RIGHT, 5.0)
+		return _hook.state == Grapple.State.PULLING)
+
+	assert_bool(_player.is_stumbling()).is_false()
+	await _until_down()
+	_is_free()
+
+
 func test_being_moved_away_frees_you() -> void:
 	await _start_pulling()
 

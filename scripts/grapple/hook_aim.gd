@@ -68,6 +68,8 @@ func find(eye: Transform3D) -> HookCatch:
 	small.append_array(_line_spots())
 	small.append_array(_fish())
 	small.append_array(_grips())
+	small.append_array(_loose_ends())
+	small.append_array(_heavy_rings())
 	for spot: HookCatch in small:
 		var off: float = maxf(0.0, _off(eye, spot.point) - spot.help - moving_help)
 		if off < least and _is_clear(spot.point):
@@ -76,10 +78,14 @@ func find(eye: Transform3D) -> HookCatch:
 	if best != null and least < SMALL_FIRST:
 		return best
 	var straight: Dictionary = _sight(eye, 0.0, 0.0)
-	if _holds(straight):
+	# A pot is small, and the help would slide you off it to what's behind.
+	var is_at_pot: bool = not straight.is_empty() and straight["collider"] is Breakable
+	if not is_at_pot and _holds(straight):
 		return _plan(straight)
 	if best != null:
 		return best
+	if is_at_pot:
+		return _miss(eye, straight)
 	var off_by: float = HELP_STEP
 	while off_by <= HELP:
 		for i: int in 8:
@@ -150,6 +156,8 @@ func _plan(hit: Dictionary) -> HookCatch:
 		return grip.caught(_player)
 	var caught: HookCatch = HookCatch.new()
 	caught.point = hit["position"]
+	var body: Object = hit["collider"]
+	caught.heavy = body as HeavyBlock
 	var face: Vector3 = hit["normal"]
 	if face.y > STANDING and _has_room(caught.point):
 		caught.kind = HookCatch.Kind.LAND
@@ -236,6 +244,39 @@ func _grips() -> Array[HookCatch]:
 		var grip: Grip = node as Grip
 		if grip != null and grip.is_visible_in_tree() and _is_in_reach(grip.ring()):
 			found.append(grip.caught(_player))
+	return found
+
+
+func _loose_ends() -> Array[HookCatch]:
+	var found: Array[HookCatch] = []
+	for node: Node in _player.get_tree().get_nodes_in_group(LooseEnd.GROUP):
+		var loose: LooseEnd = node as LooseEnd
+		if loose == null or not loose.is_loose() or not _is_in_reach(loose.global_position):
+			continue
+		var caught: HookCatch = HookCatch.new()
+		caught.kind = HookCatch.Kind.TUG
+		caught.loose = loose
+		caught.point = loose.global_position
+		caught.help = loose.help
+		found.append(caught)
+	return found
+
+
+func _heavy_rings() -> Array[HookCatch]:
+	var found: Array[HookCatch] = []
+	for node: Node in _player.get_tree().get_nodes_in_group(HeavyBlock.GROUP):
+		var heavy: HeavyBlock = node as HeavyBlock
+		if heavy == null or heavy.help < 0.0 or not heavy.can_be_hooked():
+			continue
+		for ring: Transform3D in heavy.rings:
+			var caught: HookCatch = HookCatch.new()
+			caught.kind = HookCatch.Kind.HEAVE
+			caught.heavy = heavy
+			caught.point = heavy.to_global(ring.origin)
+			caught.out = (heavy.global_basis * ring.basis.z).slide(Vector3.UP).normalized()
+			caught.help = heavy.help
+			if _is_in_reach(caught.point):
+				found.append(caught)
 	return found
 
 
