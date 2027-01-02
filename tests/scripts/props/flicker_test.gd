@@ -36,6 +36,17 @@ func test_changes_its_light_as_time_passes() -> void:
 	assert_bool(changed).is_true()
 
 
+func test_put_out_it_rests_and_relit_it_burns_as_it_should_at_once() -> void:
+	var fire: Flicker = _new_flicker(2.0, 0.0)
+	add_child(fire)
+	fire.hide()
+	fire.base_energy = 5.0
+	fire._process(0.1)
+	assert_float(fire.light_energy).is_equal_approx(2.0, 0.0001)
+	fire.show()
+	assert_float(fire.light_energy).is_equal_approx(5.0, 0.0001)
+
+
 func _new_flicker(base: float, amount: float) -> Flicker:
 	var fire: Flicker = Flicker.new()
 	fire.base_energy = base

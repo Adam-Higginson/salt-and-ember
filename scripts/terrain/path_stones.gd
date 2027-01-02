@@ -63,13 +63,18 @@ class Slab:
 ## Highest visible slab near the floor. The same shape is shared by all its instances.
 static func top_at(tree: SceneTree, point: Vector3, across: Vector3 = Vector3.ZERO) -> float:
 	var top: float = -INF
+	var points: PackedVector3Array = [point]
+	if not across.is_zero_approx():
+		points = [point, point - across, point + across]
 	for node: Node in tree.get_nodes_in_group(&"path_slabs"):
 		var stones: PathStones = node as PathStones
-		if stones != null and stones.is_visible_in_tree():
-			top = maxf(top, stones._height_at(point))
-			if not across.is_zero_approx():
-				top = maxf(top, stones._height_at(point - across))
-				top = maxf(top, stones._height_at(point + across))
+		if stones == null:
+			continue
+		for at: Vector3 in points:
+			# Hardly anywhere has stones, so that's asked before anything dearer (#1215).
+			if stones._cells.has(Vector2i(floori(at.x), floori(at.z))) \
+					and stones.is_visible_in_tree():
+				top = maxf(top, stones._height_at(at))
 	return top
 
 

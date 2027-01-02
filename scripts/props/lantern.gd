@@ -102,8 +102,9 @@ func across() -> float:
 
 
 func _show_flame() -> void:
-	_light.visible = lit
+	# Before it's shown, so that it never comes on at the brightness it went out at.
 	_light.level = _level
+	_light.visible = lit
 	_glass.set_instance_shader_parameter(&"burning", _level)
 
 
