@@ -121,6 +121,15 @@ position = Vector3(1.15, 0, 0.25)
 [node name="AtThePail" type="Marker3D" parent="KidPath"]
 position = Vector3(0.4, 0, 0.24)
 
+[node name="KidWayOut" type="Node3D" parent="."]
+editor_description = "Where the kid goes first if it starts on the camera's side or beyond its mother: round behind the camera."
+
+[node name="Ahead" type="Marker3D" parent="KidWayOut"]
+position = Vector3(-0.9, 0, 1.9)
+
+[node name="BehindTheCamera" type="Marker3D" parent="KidWayOut"]
+position = Vector3(1.9, 0, 2.2)
+
 [node name="View" type="Camera3D" parent="."]
 position = Vector3(0.85, 1.0, 1.1)
 rotation = Vector3(-0.44, 0.49, 0)

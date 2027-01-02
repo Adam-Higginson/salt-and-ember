@@ -79,6 +79,7 @@ var _hinted_on: int = -1
 @onready var _slosh: OptionalSound3D = $Pail/Slosh
 @onready var _cork: OptionalSound3D = $Pail/Cork
 @onready var _kid_path: Node3D = $KidPath
+@onready var _kid_way_out: Node3D = $KidWayOut
 
 
 func _ready() -> void:
@@ -332,12 +333,15 @@ func _let_the_kid_see() -> void:
 	var kid: GoatKid = _goats.kid
 	if kid == null or kid.is_on_top:
 		return
-	# Round the outside, and not through its mother.
 	var way: PackedVector3Array = []
-	for mark: Node in _kid_path.get_children():
-		var at: Vector3 = (mark as Node3D).global_position
-		at.y = Footing.under(self, at)
-		way.append(at)
+	var from: Vector3 = to_local(kid.global_position)
+	if from.x < 1.2 and from.z > -1.0:
+		# Not through its mother, and not under the camera.
+		var out: Array[Node] = _kid_way_out.get_children()
+		if from.x > 0.85 or from.z > 1.2:
+			out.pop_front()
+		way = _add_marks(way, out)
+	way = _add_marks(way, _kid_path.get_children())
 	kid.visit(way, _pail.global_position, func() -> void:
 		if not is_busy or _letting_go:
 			return
@@ -348,6 +352,14 @@ func _let_the_kid_see() -> void:
 		var rock: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 		for lean: float in [-0.20, 0.12, -0.06, 0.0]:
 			rock.tween_property(_pail, "rotation:x", lean, 0.13))
+
+
+func _add_marks(way: PackedVector3Array, marks: Array[Node]) -> PackedVector3Array:
+	for mark: Node in marks:
+		var at: Vector3 = (mark as Node3D).global_position
+		at.y = Footing.under(self, at)
+		way.append(at)
+	return way
 
 
 func _fill_the_bottle() -> void:
