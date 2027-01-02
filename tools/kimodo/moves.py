@@ -273,6 +273,9 @@ def fit(take, clip, names, first, last, loop=False, was=None, pin=True, film=Tru
     take = re.sub(r"\.(bvh|npz)$", "", os.path.abspath(take)).replace("\\", "/")
     if not clips.CLIP_NAME.match(clip):
         raise C.Stop("a clip's name is letters, digits and underscores, starting with a letter: %r" % clip)
+    if clip == "Idle":
+        # It is pinned from how they stand, which is their Idle, and the game restyles some people's Idle as it loads.
+        raise C.Stop("fit it as Trial_Idle (--was=Idle to compare), then offer that file as Idle with clip.py add")
     for ending in (".bvh", ".npz"):
         if not os.path.isfile(take + ending):
             raise C.Stop("no such take: %s" % (take + ending))

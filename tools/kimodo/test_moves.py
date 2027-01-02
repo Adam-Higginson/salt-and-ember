@@ -106,6 +106,10 @@ class Fit(KimodoTest):
             names = clips.read_block(moves.before(CAST, "Jump", "Idle"), "whole_clip_names")
             self.assertEqual(names.get("Jump"), listed)
 
+    def test_an_idle_is_fitted_under_another_name(self):
+        with self.assertRaisesRegex(C.Stop, "Trial_Idle"):
+            moves.fit("take_00", "Idle", ["ada"], 0, 60)
+
     def test_a_clip_is_put_in_ready_for_the_games_skeleton(self):
         source = os.path.join(self.work, "raw.glb")
         clips.write_text(source, "new")

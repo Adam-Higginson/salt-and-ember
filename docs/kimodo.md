@@ -50,6 +50,7 @@ What `fit` makes is a trial. Nothing in the game plays it, no cast file changes,
 | `NO FEET` | No foot is down in that part | `--no-pin` |
 | `WRONG AXES` | Not a Kimodo SOMA take, or a body with other bones | Use the SOMA model and a person from `data/characters/cast` |
 | Godot hangs or can't play a clip | The checkout changed under it (a pull), so its list of scripts is old | `py tools/art/art.py import`, then again |
+| It won't fit a clip called `Idle` | It uses their `Idle` to see how they stand, and the game restyles some people's | Fit it as `Trial_Idle`, then `clip.py add NAME Idle` with that file |
 | It waits for graphics memory, or stops for want of it | Something else has the card: often a live game or an editor | It names the program. Ask before closing anything you didn't start |
 | A snap as the clip starts in the game | Takes don't start from our standing pose | Ease in from it, in Blender or with `blend_seconds` |
 
