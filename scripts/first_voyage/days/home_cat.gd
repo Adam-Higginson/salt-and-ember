@@ -154,6 +154,7 @@ func sit_up_again(was_waiting: bool) -> void:
 func place() -> void:
 	_is_showing = false
 	_has_told = false
+	_has_left = -1
 	_know_them()
 	_where = _wanted()
 	match _where:
@@ -231,7 +232,8 @@ func _show_the_step() -> void:
 	Game.dialogue.set_flag(SHOWN)
 	_is_showing = true
 	_where = AT_THE_STEP
-	cat.led.connect(_on_shown, CONNECT_ONE_SHOT)
+	if not cat.led.is_connected(_on_shown):
+		cat.led.connect(_on_shown, CONNECT_ONE_SHOT)
 	cat.lead(_way_to(_step), _ground(_step), Cat.SITS)
 
 

@@ -109,8 +109,14 @@ var _place: Transform3D
 var _moved: float = 0.0
 var _sniffed: float = 0.0
 var _meal: Smell = null
+# It has chosen that one, and it is nobody else's now.
+var _is_its_own: bool = false
 var _turned_down: Array[int] = []
+# Where it was last told to be, and so what it goes back to after a fright: on its way there
+# (GOING or LEADING) or there already (SETTLED), the rest of the way, and what it does then.
+var _errand: Mood = Mood.SETTLED
 var _way: PackedVector3Array = []
+var _then_there: Callable = Callable()
 var _waited: float = 0.0
 var _led_for: float = 0.0
 var _is_waiting_up: bool = false
@@ -126,9 +132,8 @@ var _legs: Vector3 = Vector3.ZERO
 var _after_legs: Callable = Callable()
 var _carried: Node3D = null
 var _jaw: BoneAttachment3D = null
-# What a fright broke into, and where. A second one on top of it is the same fright.
+# Where a fright found it. A second one on top of it is the same fright.
 var _is_frightened: bool = false
-var _was_about: Mood = Mood.SETTLED
 var _fled_from: Vector3 = Vector3.ZERO
 
 @onready var _meow: WildVoice = $Meow
@@ -143,6 +148,7 @@ var _fled_from: Vector3 = Vector3.ZERO
 func _ready() -> void:
 	super()
 	_place = global_transform
+	_then_there = _settle
 	_settle()
 
 
@@ -153,11 +159,11 @@ func go_and(what: StringName, place: Transform3D, way: PackedVector3Array = [],
 	doing = what
 	_place = place
 	_leave()
-	var points: PackedVector3Array = way.duplicate()
-	points.append(place.origin)
-	_up_and(func() -> void:
-		mood = Mood.GOING
-		walk_via(points, place.basis.z, hurry_pace, then if then.is_valid() else _settle))
+	_errand = Mood.GOING
+	_then_there = then if then.is_valid() else _settle
+	_way = way.duplicate()
+	_way.append(place.origin)
+	_up_and(_go_on)
 
 
 ## Is at [param place] at once, doing [param what].
@@ -165,6 +171,8 @@ func be_at(what: StringName, place: Transform3D) -> void:
 	doing = what
 	_place = place
 	_leave()
+	_errand = Mood.SETTLED
+	_then_there = _settle
 	stand_at(place, what)
 	mood = Mood.SETTLED
 	if what == SLEEPS:
@@ -176,6 +184,8 @@ func be_at(what: StringName, place: Transform3D) -> void:
 ## Sits at its place, facing along it, until somebody it knows comes.
 func wait_for() -> void:
 	_leave()
+	_errand = Mood.SETTLED
+	_then_there = wait_for
 	mood = Mood.WAITING
 	_knows_you = false
 	_hail.hold_for(_hail.gaps.y)
@@ -191,11 +201,13 @@ func lead(way: PackedVector3Array, place: Transform3D, what: StringName) -> void
 	doing = what
 	_place = place
 	_leave()
+	_errand = Mood.LEADING
+	_then_there = _settle
 	_way = _beside(way)
 	_way.append(place.origin)
 	_waited = 0.0
 	_trill.call_out()
-	_up_and(_lead_on)
+	_up_and(_go_on)
 
 
 ## Keeps still, facing [param you], doing [param clip] round and round, until [method let_go].
@@ -237,11 +249,15 @@ func take_it_away(from: Vector3, then: Callable) -> void:
 	then.call()
 
 
-## Back to what it was doing, where it is.
+## Back to what it was doing, where it is, unless that was sleeping: it has a bed for that.
 func let_go() -> void:
 	if mood in [Mood.HELD, Mood.EATING] or _is_called:
 		_is_called = false
-		_settle()
+		if doing == SLEEPS and global_position.distance_to(_place.origin) > ELBOW_ROOM:
+			_stop_purring()
+			_go_back()
+		else:
+			_settle()
 
 
 ## Has [param what] crosswise in its mouth, until [method put_down].
@@ -350,9 +366,13 @@ func startle(from: Vector3) -> void:
 	if mood == Mood.HELD or is_hopping():
 		return
 	if not _is_frightened:
-		_was_about = mood
 		_fled_from = global_position
+		if mood in [Mood.GOING, Mood.LEADING] and is_walking():
+			_way = _route.slice(_leg)
+	var meal: Smell = _meal if _is_its_own else null
 	_leave()
+	_meal = meal
+	_is_its_own = meal != null
 	_is_frightened = true
 	mood = Mood.MOVING_OFF
 	_scrabble.call_out(0.1)
@@ -364,14 +384,17 @@ func startle(from: Vector3) -> void:
 # It goes on with what it had in mind, rather than forgetting it for the day.
 func _after_fright() -> void:
 	_is_frightened = false
-	if _was_about == Mood.LEADING and not _way.is_empty():
-		# By the way it knows, which it ran off.
-		_way.insert(0, _fled_from)
-		_lead_on()
-	elif _was_about == Mood.WAITING:
-		_go_back(wait_for)
-	else:
-		_go_back(_settle)
+	if _is_its_own and _is_still_there():
+		_go_to_eat()
+		return
+	if _errand == Mood.SETTLED:
+		_go_back()
+		return
+	if _way.is_empty():
+		_way.append(_place.origin)
+	# By the way it knows, which it ran off.
+	_way.insert(0, _fled_from)
+	_go_on()
 
 
 func _think(delta: float, at: Vector3, speed: float) -> void:
@@ -475,6 +498,7 @@ func _leave() -> void:
 	_let_go_of_jaw()
 	_lays_in = 0.0
 	_meal = null
+	_is_its_own = false
 	_is_waiting_up = false
 	_is_frightened = false
 	_is_called = false
@@ -539,9 +563,21 @@ func _let_go_of_jaw() -> void:
 		_jaw = null
 
 
-func _go_back(then: Callable) -> void:
-	mood = Mood.MOVING_OFF
-	walk_via(PackedVector3Array([_place.origin]), _place.basis.z, pace * 1.3, then)
+# To the place it was told, and on with what it does there.
+func _go_back() -> void:
+	_errand = Mood.GOING
+	_way = PackedVector3Array([_place.origin])
+	_go_on()
+
+
+func _go_on() -> void:
+	if _errand == Mood.LEADING:
+		_lead_on()
+		return
+	mood = Mood.GOING
+	walk_via(_way, _place.basis.z, hurry_pace, func() -> void:
+		_errand = Mood.SETTLED
+		_then_there.call())
 
 
 func _turn_to(what: Vector3, then: Callable) -> void:
@@ -574,7 +610,7 @@ func _lead_on() -> void:
 	_is_waiting_up = false
 	look_at_this(Vector3.ZERO, false)
 	walk_via(_way, _place.basis.z, hurry_pace, func() -> void:
-		_way = []
+		_errand = Mood.SETTLED
 		_settle()
 		led.emit())
 
@@ -694,7 +730,9 @@ func _go_to_eat() -> void:
 	var food: Vector3 = _meal.global_position
 	var from: Vector3 = (global_position - food).slide(Vector3.UP)
 	from = from.normalized() if from.length() > 0.05 else -basis.z
-	if not is_full:
+	# Counting it may make it full at once, but this one it has chosen.
+	if not is_full and not _is_its_own:
+		_is_its_own = true
 		_meal.claimed = true
 		var lying: Pickup3D = _meal.get_parent() as Pickup3D
 		if lying != null:
@@ -708,7 +746,7 @@ func _eat() -> void:
 		_settle()
 		return
 	mood = Mood.EATING
-	if is_full:
+	if not _is_its_own:
 		_turned_down.append(_meal.get_instance_id())
 		act(&"sniff", 0.0, _settle)
 		return
@@ -717,8 +755,10 @@ func _eat() -> void:
 		if _is_still_there():
 			var what: ItemInstance = _meal.take()
 			_meal = null
+			_is_its_own = false
 			ate.emit(what)
 		_meal = null
+		_is_its_own = false
 		if mood == Mood.EATING:
 			_settle())
 

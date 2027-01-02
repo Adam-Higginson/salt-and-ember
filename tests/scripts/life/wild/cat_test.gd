@@ -151,6 +151,66 @@ func test_a_fright_does_not_make_it_forget_where_it_was_leading() -> void:
 	assert_int(there[0]).is_equal(1)
 
 
+func test_a_fright_on_the_way_does_not_make_it_forget_what_it_was_going_to_do() -> void:
+	var cat: Cat = _cat()
+	cat.go_and(Cat.SITS, _at(Vector3(0, 0, 12)), [Vector3(0, 0, 6)], cat.wait_for)
+	for fright: int in 3:
+		_live(cat, 1.5, Vector3(0, 0, -30))
+		cat.startle(cat.global_position + Vector3.RIGHT)
+	_live(cat, 50.0, Vector3(0, 0, -30))
+	assert_int(cat.mood).is_equal(Cat.Mood.WAITING)
+	assert_float(cat.global_position.z).is_equal_approx(12.0, 0.3)
+
+
+func test_frights_one_after_the_other_do_not_stop_it_waiting() -> void:
+	var cat: Cat = _cat()
+	cat.wait_for()
+	for fright: int in 3:
+		cat.startle(cat.global_position + Vector3.RIGHT)
+		_live(cat, 2.5, Vector3(0, 0, -30))
+	_live(cat, 30.0, Vector3(0, 0, -30))
+	assert_int(cat.mood).is_equal(Cat.Mood.WAITING)
+	assert_float(cat.global_position.length()).is_less(0.3)
+
+
+func test_a_fright_as_it_gets_up_to_lead_still_gets_it_there() -> void:
+	var cat: Cat = _cat()
+	var there: Array[int] = [0]
+	cat.led.connect(func() -> void: there[0] += 1)
+	cat.lead(PackedVector3Array([Vector3(0, 0, 8)]), _at(Vector3(0, 0, 16)), Cat.SLEEPS)
+	_live(cat, 0.1, Vector3(0, 0, -1))
+	cat.startle(cat.global_position + Vector3.RIGHT)
+	_live(cat, 70.0, Vector3(0, 0, -30))
+	assert_int(there[0]).is_equal(1)
+
+
+func test_it_eats_the_one_it_chose_though_that_made_it_full_and_it_had_a_fright() -> void:
+	var cat: Cat = _cat()
+	var eaten: Array[int] = [0]
+	cat.chose.connect(func(_what: ItemInstance) -> void: cat.is_full = true)
+	cat.ate.connect(func(_what: ItemInstance) -> void: eaten[0] += 1)
+	var smell: Smell = Smell.new()
+	auto_free(smell)
+	add_child(smell)
+	smell.item = ItemInstance.new(load("res://data/items/herring.tres") as Item)
+	smell.global_position = Vector3(0, 0, 3)
+	cat._meal = smell
+	cat._go_to_eat()
+	_live(cat, 0.3, Vector3(0, 0, -30))
+	cat.startle(cat.global_position + Vector3.RIGHT)
+	_live(cat, 20.0, Vector3(0, 0, -30))
+	assert_int(eaten[0]).is_equal(1)
+
+
+func test_woken_it_goes_back_to_its_bed() -> void:
+	var cat: Cat = _cat()
+	cat.be_at(Cat.SLEEPS, _at(Vector3.ZERO))
+	cat.come_to(_at(Vector3(0, 0, 3)), cat.let_go)
+	_live(cat, 25.0, Vector3(0, 0, -30))
+	assert_int(cat.mood).is_equal(Cat.Mood.SETTLED)
+	assert_float(cat.global_position.length()).is_less(0.3)
+
+
 func _cat() -> Cat:
 	var cat: Cat = (load("res://scenes/wildlife/cat.tscn") as PackedScene).instantiate() as Cat
 	auto_free(cat)

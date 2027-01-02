@@ -51,7 +51,11 @@ func test_it_chooses_them_and_sees_them_home() -> void:
 			home.place()
 			await _go_beside(runner, run)
 			run._use()
-		home.offering._it_takes_it()
+		if morning == 0:
+			# Left to itself it comes, and takes it.
+			await _until(runner, func() -> bool: return Belongings.carried(me, FISH) == 0)
+		else:
+			home.offering._it_takes_it()
 		assert_int(Belongings.carried(me, FISH)).is_zero()
 		assert_int(home.trust.count()).is_equal(morning + 1)
 		assert_bool(me.controls_enabled).is_true()
@@ -69,6 +73,12 @@ func test_it_chooses_them_and_sees_them_home() -> void:
 	home._process(0.0)
 	assert_bool(run.days.pages.written.has(DayPages.CAT)).is_true()
 	assert_bool(ResourceLoader.exists(run.days.pages.spread(DayPages.CAT))).is_true()
+
+	# When it has eaten the third it goes round them, and then shows them the step.
+	me.global_position = home.cat.global_position + Vector3(0.0, 0.05, 1.0)
+	home.thank()
+	await _until(runner, home.is_shown)
+	assert_int(home.cat.mood).is_not_equal(Cat.Mood.HELD)
 
 	# Stroked by day, it still waits for them that evening.
 	home.greeted(false)
