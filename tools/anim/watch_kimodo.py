@@ -1,11 +1,11 @@
-"""A whole-body move made by Kimodo (text to motion), put on one of the garrison's own bodies and fitted to
-their bunk: a trial of it for getting out of bed.
+"""Bram getting out of bed: a whole-body move made by Kimodo (text to motion), put on Bram's own body and
+fitted to the bunk. Sarr's and Wilf's are posed by hand in watch_bunk.py.
 
 Kimodo gives the body, the legs and the arms; it knows nothing of the bunk and has no fingers. So the clip sets
 off from exactly how they sleep, ends in exactly how they stand, and in between the hips are laid on the
 mattress, the boots are kept where they come down, and the hands are put flat where they push.
 
-    WATCH_TAKE=FOLDER/take.bvh blender ... watch_clips.py -- bram Sleep_Up_Kimodo --idle IDLE.json --look FOLDER
+    WATCH_TAKE=FOLDER/take.bvh blender ... watch_clips.py -- bram Sleep_Up --idle IDLE.json --look FOLDER
 """
 
 import math
@@ -17,7 +17,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 import watch_rig as rig
 from watch_bunk import Bed, carried, getting_in, over, room, sides, way
-from watch_hands import BED, L, R, SEAT, clip, grip, on_thigh, seated
+from watch_hands import BED, CLIPS, L, R, SEAT, clip, grip, is_, on_thigh, seated
 from watch_rig import BACK, FOOT, FPS, P, SPINE, Hold, Track, smooth
 
 OTHER = {L: R, R: L}
@@ -436,11 +436,10 @@ def Act_still(b):
     return dict(body=dict(rig.BODY), back=dict(BACK), head=dict(rig.HEAD), feet={L: dict(FOOT), R: dict(FOOT)}, hands=still, first=(L, R))
 
 
-@clip("bram")
-def Sleep_Up_Kimodo(b):
+def bram_gets_up(b):
     take = Take(os.environ.get("WATCH_TAKE", TAKE), way() > 0)
     when = [(0, 1.25), (.6, 1.6), (1.9, 2.95), (3.15, 4.08), (4.1, 5.35), (5.05, 6.35)]
-    a = Raised(b, "Sleep_Up_Kimodo", take, when, {R: (2.35, 3.15), L: (2.6, 3.2)}, (1.5, 3.2, 3.9, 4.7))
+    a = Raised(b, "Sleep_Up", take, when, {R: (2.35, 3.15), L: (2.6, 3.2)}, (1.5, 3.2, 3.9, 4.7))
     a.carried = lambda share: carried(1 - share)
     a.drapes = None
     l, r = sides()
@@ -462,31 +461,12 @@ def Sleep_Up_Kimodo(b):
     a.steady()
     # He doesn't lie waiting on his side, and he is a heavy old man to get upright.
     a.pace([(0, 0), (1.3, 1.3), (1.52, 1.88), (2.05, 2.35), (2.8, 3.05), (3.2, 3.4), (3.95, 4.05), (4.35, 4.25), (5.0, 4.68), (5.45, 5.05)])
-    if "WATCH_SAY" in os.environ:
-        was = None
-        for f in range(round(a.length * FPS) + 1):
-            warn = []
-            now = a.pose(f / FPS, warn)
-            at = {n: now[n] @ b.head[n] for n in ("LeftFoot", "RightFoot", "LeftHand", "RightHand", "Hips", "Head", "LeftForeArm", "RightForeArm")}
-            if was and f % 3 == 0:
-                print("SAY %.2f" % (f / FPS), "boots %.2f %.2f" % (at["LeftFoot"].z, at["RightFoot"].z), "m/s", " ".join("%s %.1f" % (n.replace("Left", "L").replace("Right", "R"), (at[n] - was[n]).length * FPS) for n in at),
-                      "| wrist, roll", " ".join("%s %d %d" % (w[0][0], w[1], w[2]) for w in sorted(warn)), flush=True)
-            was = at
-            if f % 6 == 0:
-                skin = b.skin_at(now)
-                under = [round(float(np.percentile(skin[np.isin(b.main, [i for n, i in b.col.items() if n in (side + "Foot", side + "ToeBase")]), 2], 1)) - SEAT, 3) for side in (L, R)]
-                print("SAY under the boots %.2f" % (f / FPS), *under, flush=True)
-                print("SAY sunk %.2f body %.3f arm %.3f board %d" % (f / FPS, *sunk(b, now)), flush=True)
-        whole = getting_in(b, 4.6).ease()
-        print("SAY sitting before, board", sunk(b, whole.pose(1.4))[2], "asleep", sunk(b, whole.pose(4.6)), flush=True)
     return room(a)
 
 
-def sunk(b, now):
-    """How deep the skin goes into the mattress and into the board along the front of the bunk."""
-    p = b.skin_at(now)
-    arm = np.isin(b.main, [i for n, i in b.col.items() if any(w in n for w in ("Arm", "Hand", "Thumb", *rig.FINGERS))])
-    bed = (p[:, 1] > BED - .42) & (np.abs(p[:, 0]) < .97)
-    board = (np.abs(p[:, 1] - (BED - .48)) < .0175) & (p[:, 2] < .48) & (p[:, 2] > .04) & (np.abs(p[:, 0]) < .97)
-    deep = lambda w: max(0.0, float(SEAT - np.percentile(p[w, 2], .5))) if w.sum() > 20 else 0.0  # noqa: E731
-    return deep(bed & ~arm), deep(bed & arm), int(board.sum())
+POSED = CLIPS["Sleep_Up"][0]
+
+
+@clip()
+def Sleep_Up(b):
+    return bram_gets_up(b) if is_("bram") else POSED(b)

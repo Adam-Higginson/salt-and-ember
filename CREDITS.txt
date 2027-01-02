@@ -259,3 +259,5 @@ signal lamp were generated with Tripo Studio, then finished and rigged for Salt 
 The watch's signal shutter, flag, quill, net and snore (assets/third_party/elevenlabs/watch/)
 were generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, under a commercial
 licence, then cut and levelled. All are kept in the private art library.
+Bram's getting out of bed began as a motion made with NVIDIA's Kimodo, run on our own machine, then
+fitted to him and finished in Blender.
