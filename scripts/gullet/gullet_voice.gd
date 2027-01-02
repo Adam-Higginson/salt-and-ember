@@ -35,10 +35,12 @@ const SAYS: Dictionary[StringName, Array] = {
 	&"stone_cracks": [&"gullet_crack_1", 10.0, 1.0],
 	&"anchor_gives": [&"gullet_crack_2", 3.0, 0.8],
 	&"plate_tears": [&"gullet_plate_tears", 9.0, 1.0],
+	&"falls_in": [&"gullet_sink", -1.0, 0.9],
 	&"great_wave": [&"gullet_wave", 3.0, 0.9],
 	&"pillar_goes": [&"bridge_falls", 8.0, 0.66],
 	&"hurt_roar": [&"gullet_hurt", 5.0, 1.0],
 	&"cut": [&"gullet_cut", 2.0, 1.0],
+	&"slips_off": [&"gullet_sink", -11.0, 1.35],
 	&"pulls_free": [&"gullet_sweep_warn", -7.0, 0.8],
 	&"last_call": [&"gullet_hurt", 5.0, 0.72],
 }
@@ -65,6 +67,8 @@ var _loosens: AudioStreamPlayer3D
 var _long: AudioStreamPlayer3D
 ## The groan of the arm that is stuck, which makes way for the knife.
 var _groan: AudioStreamPlayer3D
+## The chain taking the weight of a plate, for as long as it has hold of it.
+var _strain: AudioStreamPlayer3D
 var _hurts: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -80,6 +84,8 @@ func _ready() -> void:
 	gullet.cue.connect(hear)
 	gullet.part_begun.connect(_on_part)
 	gullet.tried_again.connect(_strike_up)
+	for plate: GulletPlate in gullet.body.all_plates():
+		plate.lost_grip.connect(_ease)
 
 
 ## Plays the sound for [param title] from [param at].
@@ -119,6 +125,8 @@ func hear(title: StringName, at: Vector3) -> void:
 	if title == &"cut" and is_instance_valid(_groan):
 		_fade_out(_groan, 0.15)
 		_groan = null
+	if title == &"chain_takes":
+		_strain = voice
 	if title == &"struggles":
 		_groan = voice
 	if title in [&"heaves_up", &"first_roar"]:
@@ -157,6 +165,12 @@ func _most_cracked() -> int:
 		if plate.is_gripped:
 			most = plate.times_cracked()
 	return most
+
+
+func _ease() -> void:
+	if is_instance_valid(_strain):
+		_fade_out(_strain, 0.12)
+	_strain = null
 
 
 func _fade_out(voice: AudioStreamPlayer3D, seconds: float) -> void:

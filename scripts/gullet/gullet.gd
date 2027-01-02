@@ -832,24 +832,29 @@ func _on_torn(plate: GulletPlate) -> void:
 		clock = SLACKS - 1.6
 
 
-# It goes spinning away over the water.
+# It goes up across the view, and then spinning away over the water.
 func _throw_off(plate: GulletPlate) -> void:
 	var flung: Node3D = Node3D.new()
 	add_child(flung)
 	flung.global_transform = plate.global_transform
 	for child: Node in plate.get_children():
-		if child is MeshInstance3D:
+		# Its model is a scene of its own, with the stone further in.
+		if child is Node3D and not child is CollisionShape3D:
 			flung.add_child(child.duplicate())
 	plate.be_gone()
-	var away: Vector3 = flung.position + Vector3(signf(plate.position.x) * 7.0, -9.0, 9.0)
+	var away: Vector3 = flung.position + Vector3(signf(plate.position.x) * 3.0, -9.0, 5.0)
 	var goes: Tween = flung.create_tween().set_parallel()
 	goes.tween_property(flung, "position:x", away.x, 1.3)
 	goes.tween_property(flung, "position:z", away.z, 1.3)
-	goes.tween_property(flung, "position:y", flung.position.y + 2.5, 0.45) \
+	goes.tween_property(flung, "position:y", flung.position.y + 2.6, 0.55) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	goes.tween_property(flung, "position:y", away.y, 0.85).set_delay(0.45) \
+	goes.tween_property(flung, "position:y", away.y, 0.75).set_delay(0.55) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	goes.tween_property(flung, "rotation", Vector3(3.0, 1.0, signf(plate.position.x) * -4.0), 1.3)
+	goes.tween_callback(func() -> void:
+		var at: Vector3 = arena.to_local(flung.global_position)
+		WaterSplash.make(self, arena.to_global(Vector3(at.x, GulletArena.WATER, at.z)), 2.0)
+		cue.emit(&"falls_in", flung.global_position)).set_delay(1.1)
 	goes.chain().tween_callback(flung.queue_free)
 
 

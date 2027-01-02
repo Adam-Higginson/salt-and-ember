@@ -22,9 +22,11 @@ const RING_HIGH: float = 4.5
 ## From the middle of an anchor to its ring, and the way the ring faces.
 const RING_OUT: float = 1.25
 const RING_WAY: Vector3 = Vector3(-1.0, 0, -0.35)
-## Where the bracket that holds a ring up is: above the middle of it, and how far back the stone is.
-const TOP: float = 0.54
-const BACK: float = 0.5
+## Where the lowest link of a ring's chain is above the middle of it, how far apart they are, and
+## how high up the roof is.
+const TOP: float = 0.56
+const LINK: float = 0.25
+const CEILING: float = 33.0
 const SLIPS: float = 0.35
 const WIDE: float = 65.0
 ## How far down the bars lie while the way is open, in metres.
@@ -187,7 +189,7 @@ func _walls() -> void:
 	disc.height = 1.0
 	roof.mesh = disc
 	roof.material_override = _stone
-	roof.position.y = 33.0
+	roof.position.y = CEILING
 	add_child(roof)
 	var lining: MeshInstance3D = _parts.get_node(^"Wall") as MeshInstance3D
 	lining.hide()
@@ -221,31 +223,33 @@ func _anchor(side: float) -> void:
 	var ring: Grip = GoldRing.make(at + out * RING_OUT + Vector3.UP * RING_HIGH, at + out * 2.2, out, 4.0)
 	ring.hangs = true
 	add_child(ring)
-	_hold_up(ring)
+	_hang_up(ring)
 	anchors.append(ring)
 	posts.append(post)
 
 
-# What a ring is held up by: a bar and its plate. They stay when the pillar is thinned out, or
-# whoever hangs there hangs from nothing.
-func _hold_up(ring: Grip) -> void:
-	var iron: StandardMaterial3D = StandardMaterial3D.new()
-	iron.albedo_color = Color("2b2521")
-	iron.metallic = 0.5
-	iron.roughness = 0.55
-	_bar(ring, Vector3(0, TOP, 0.05 - BACK * 0.5), Vector3(0.09, 0.09, BACK + 0.1), iron)
-	_bar(ring, Vector3(0, TOP - 0.14, -BACK * 0.75), Vector3(0.07, 0.2, 0.07), iron)
-	_bar(ring, Vector3(0, TOP - 0.08, -BACK), Vector3(0.34, 0.5, 0.08), iron)
-
-
-func _bar(ring: Grip, at: Vector3, size: Vector3, iron: StandardMaterial3D) -> void:
-	var bar: MeshInstance3D = MeshInstance3D.new()
-	var box: BoxMesh = BoxMesh.new()
-	box.size = size
-	bar.mesh = box
-	bar.material_override = iron
-	bar.position = at
-	ring.add_child(bar)
+# What a ring hangs from: a chain down out of the dark. It stays when the pillar is thinned out,
+# or whoever hangs there hangs from nothing.
+func _hang_up(ring: Grip) -> void:
+	var link: TorusMesh = TorusMesh.new()
+	link.inner_radius = 0.062
+	link.outer_radius = 0.118
+	link.rings = 14
+	link.ring_segments = 8
+	var links: MultiMesh = MultiMesh.new()
+	links.transform_format = MultiMesh.TRANSFORM_3D
+	links.mesh = link
+	links.instance_count = ceili((CEILING - RING_HIGH) / LINK)
+	# Stood on edge and drawn out long, each across the one before.
+	var stood: Basis = Basis.from_scale(Vector3(1.0, 1.55, 1.0)) * Basis(Vector3.RIGHT, PI / 2)
+	for i: int in links.instance_count:
+		links.set_instance_transform(i, Transform3D(
+				Basis(Vector3.UP, PI / 2 * ((i + 1) % 2)) * stood, Vector3.UP * (TOP + LINK * i)))
+	var chain: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	chain.multimesh = links
+	chain.material_override = _iron()
+	chain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.add_child(chain)
 
 
 func _cover(side: float) -> void:

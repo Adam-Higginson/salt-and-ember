@@ -10,7 +10,8 @@ signal cut_loose
 ## Nobody cut it, and it has got itself out.
 signal pulled_free
 signal finished
-## Something to hear: &"slam_warns", &"sweep_warns", &"slams", &"sweeps", &"cut", &"pulls_free".
+## Something to hear: &"slam_warns", &"sweep_warns", &"slams", &"sweeps", &"cut", &"pulls_free",
+## &"slips_off".
 signal cue(title: StringName, at: Vector3)
 
 enum Act { AWAY, RAISED, FALLING, DOWN, STUCK, BACKING, SWEEPING, LEAVING }
@@ -342,6 +343,7 @@ func _play() -> void:
 			_moves.play(&"hurt", 0.05)
 		Act.LEAVING:
 			_moves.play(&"leaves", 0.2)
+			cue.emit(&"slips_off", along(0.6))
 		Act.SWEEPING:
 			var way: String = "l" if _by > 0.0 else "r"
 			_moves.play("sweep_warns_" + way, 0.0)
