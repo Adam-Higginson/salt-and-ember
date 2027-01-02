@@ -10,6 +10,8 @@ signal hid
 
 ## Everything in this group is shown the watcher by [ReefLife].
 const GROUP: StringName = &"reef_shy"
+## This close to where it means to be, and this slow, it has got there.
+const SETTLED: float = 0.0005
 
 ## What moves. Left empty, the first [Node3D] child.
 @export var what: Node3D
@@ -81,11 +83,17 @@ func tick(delta: float) -> void:
 		_hiding = false
 		peeped.emit()
 	var goal: float = 0.0 if _hiding else 1.0
+	# At rest there's nothing to move (#1215).
+	if out == goal and _speed == 0.0:
+		return
 	var stiff: float = stiffness * (4.0 if _hiding else 1.0)
 	var drag: float = damping * (2.0 if _hiding else 1.0)
 	var step: float = minf(delta, 1.0 / 30.0)
 	_speed += ((goal - out) * stiff - _speed * drag) * step
 	out = clampf(out + _speed * step, 0.0, 1.15)
+	if absf(out - goal) < SETTLED and absf(_speed) < SETTLED:
+		out = goal
+		_speed = 0.0
 	if what != null:
 		what.position = _home + hidden_offset * (1.0 - out)
 		what.scale = _size * hidden_scale.lerp(Vector3.ONE, out)
