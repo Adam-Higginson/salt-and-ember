@@ -2335,17 +2335,18 @@ def glass():
 PARTS = {"outside": (outside, .5), "down": (downstairs, .55), "up": (upstairs, .5), "sign": (sign, 0), "door": (door, 0),
         "table": (table, .4), "stool": (stool, .2), "supper": (supper, .1), "bowls": (bowls, .1), "places": (places, .1), "lamp": (lamp, 0), "flowers": (lambda: jug_of_flowers(0, 0, 0, .13), 0), "jar": (lambda: jug_of_flowers(0, 0, 0, .15, ["8a4a2c", "7a3e24"], 5, 1.25), 0),
         "mat": (lambda: [turned([(0, 0), (.118, 0), (.122, .003), (.118, .006), (.09, .005), (.085, .0065), (.05, .005), (.045, .0065), (0, .006)], (0, 0, 0), "Cloth", ["b8935a", "a37d48"], 36, .02)], 0), "bridge": (bridge, .4), "lived": (lived, .16), "guest": (guest, .16), "glass": (glass, 0)}
-os.makedirs(OUT, exist_ok=True)
-for part, (build, corners) in PARTS.items():
-    if ONLY and part not in ONLY:
-        continue
-    kit.clear()
-    mats()
-    R.seed(1154 + len(part))
-    whole = kit.joined(part.capitalize(), build())
-    if corners:
-        kit.shade_corners(corners, .7, 14)
-    kit.save(os.path.join(OUT, part + ".glb"))
-    print("TURNED", len(TURNED), sorted(set(n.split(".")[0] for n in TURNED)))
-    TURNED.clear()
-    print("BUILT", part, len(whole.data.vertices), "corners", len(whole.data.polygons), "faces")
+if __name__ == "__main__":  # watch_house.py borrows the joinery
+    os.makedirs(OUT, exist_ok=True)
+    for part, (build, corners) in PARTS.items():
+        if ONLY and part not in ONLY:
+            continue
+        kit.clear()
+        mats()
+        R.seed(1154 + len(part))
+        whole = kit.joined(part.capitalize(), build())
+        if corners:
+            kit.shade_corners(corners, .7, 14)
+        kit.save(os.path.join(OUT, part + ".glb"))
+        print("TURNED", len(TURNED), sorted(set(n.split(".")[0] for n in TURNED)))
+        TURNED.clear()
+        print("BUILT", part, len(whole.data.vertices), "corners", len(whole.data.polygons), "faces")

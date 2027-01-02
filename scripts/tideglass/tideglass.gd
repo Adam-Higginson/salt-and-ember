@@ -7,6 +7,8 @@ const PAINT: Shader = preload("res://shaders/tideglass.gdshader")
 const SIZE: float = 0.65
 const FLECKS: float = 0.39
 const HOVER: float = 0.69
+## Nearer the player than this it always minds them, in metres, seen or not.
+const CLOSE: float = 3.0
 
 @export var found_flag: StringName
 ## Also gone once this is set: the find it belongs to ([LooseCoins]) was taken whole.
@@ -87,6 +89,9 @@ func _physics_process(delta: float) -> void:
 			hide()
 			set_physics_process(false)
 		return
+	# Off where nobody can see it, it needn't bob, and nobody is near enough to touch it (#1215).
+	if InSight.share(self, global_position, 1.0) <= 0.0 and not _is_close_to_player():
+		return
 	_float()
 	if player == null or not is_visible_in_tree():
 		return
@@ -143,3 +148,9 @@ func _fit_shadow() -> void:
 		var point: Vector3 = hit["position"]
 		_shadow.global_position = point + normal * 0.02
 		_shadow.global_basis = Basis(Quaternion(Vector3.UP, normal))
+
+
+# The camera can be off elsewhere while somebody walks into it.
+func _is_close_to_player() -> bool:
+	return player != null \
+			and player.global_position.distance_squared_to(global_position) < CLOSE * CLOSE

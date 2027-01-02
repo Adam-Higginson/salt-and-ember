@@ -247,3 +247,13 @@ func test_a_near_silence_hushes_other_spot_sounds_but_not_its_own() -> void:
 	add_child(own)
 	assert_bool(stranger.play_now(Vector3.ZERO)).is_false()
 	assert_bool(own.play_now(Vector3.ZERO)).is_true()
+
+
+func test_a_zone_counts_only_while_it_is_in_the_game() -> void:
+	var zone: AmbienceZone = _zone()
+	assert_array(AmbienceZone.zones_in(get_tree())).contains([zone])
+	var parent: Node = zone.get_parent()
+	parent.remove_child(zone)
+	assert_array(AmbienceZone.zones_in(get_tree())).not_contains([zone])
+	parent.add_child(zone)
+	assert_int(AmbienceZone.zones_in(get_tree()).count(zone)).is_equal(1)

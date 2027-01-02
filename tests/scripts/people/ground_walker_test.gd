@@ -62,6 +62,23 @@ func test_they_go_through_each_point_in_turn() -> void:
 	assert_vector(_person.global_position).is_equal_approx(MARK.origin, NEAR)
 
 
+func test_somebody_stood_on_a_corner_of_their_way_doesnt_hold_them_up() -> void:
+	_build()
+	var corner: Vector3 = Vector3(0, 0, -6)
+	# However they've stopped there: a little short of it, past it or to either side.
+	for beside: Vector3 in [Vector3.ZERO, Vector3(0.15, 0, 0.1), Vector3(-0.2, 0, 0.1),
+			Vector3(0.1, 0, -0.2)] as Array[Vector3]:
+		var idler: Crewmate = ISLANDER.instantiate() as Crewmate
+		idler.position = corner + beside
+		idler.name = "Idler%d" % _player.get_parent().get_child_count()
+		_player.get_parent().add_child(idler)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.walk_via(PackedVector3Array([corner, MARK.origin]))
+	await physics_ticks(runner, 10 * 60)
+	assert_bool(_walker.is_walking).is_false()
+
+
 func test_with_nowhere_to_go_they_stay() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
@@ -173,6 +190,33 @@ func test_they_stand_on_a_paths_stones_and_not_in_them() -> void:
 	assert_int(on_stone).is_greater(30)
 	# Off the far end, back on the ground.
 	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
+
+
+func test_off_a_high_stone_unseen_they_are_down_by_the_next_look() -> void:
+	_build(true)
+	var stones: PathStones = PathStones.new()
+	_player.get_parent().add_child(stones)
+	var line: PathLine = PathLine.new()
+	for i: int in 3:
+		line.steps.append(Vector4(0.0, 0.1 * (i + 1), START.z - 1.0 - 0.4 * i, PI))
+		line.step_sizes.append(Vector2(0.1, 0.4))
+	stones.build(IslandPath.STONE_MATERIAL, [line])
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_look_away()
+	await physics_ticks(runner, 2)
+
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -7)]))
+	var highest: float = 0.0
+	for tick: int in 300:
+		await physics_ticks(runner, 1)
+		highest = maxf(highest, _person.global_position.y)
+		if _person.global_position.z < START.z - 1.8 - 0.25 - Footing.STONE_REACH:
+			break
+	assert_float(highest).is_greater(0.25)
+	await physics_ticks(runner, ceili(GroundWalker.UNSEEN_FOOTING * 1.2 * 60.0) + 2)
+	assert_bool(_walker.is_walking).is_true()
+	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.01)
 
 
 func test_leading_they_wait_while_you_fall_behind_until_you_catch_up() -> void:
@@ -356,6 +400,23 @@ func test_they_walk_over_something_walkable_rather_than_under_it() -> void:
 	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
 
 
+func test_they_still_cross_the_bridge_and_arrive_where_nobody_can_see_them() -> void:
+	_build(true)
+	_add_block(Vector3(0, 0.1, -7), true)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_look_away()
+	await physics_ticks(runner, 2)
+	assert_float(InSight.share(_person, _person.global_position, GroundWalker.TALL)).is_equal(0.0)
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -11)]))
+
+	var highest: float = await _highest_on_the_way(runner)
+
+	assert_float(highest).is_equal_approx(_BLOCK_TOP, 0.02)
+	assert_bool(_walker.is_walking).is_false()
+	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
+
+
 func test_they_dont_step_onto_what_isnt_walkable_or_is_out_of_reach() -> void:
 	_build(true)
 	# A plain box in the way, and a walkable deck too high above to step onto.
@@ -396,6 +457,15 @@ func _highest_on_the_way(runner: GdUnitSceneRunner) -> float:
 		await physics_ticks(runner, 10)
 		highest = maxf(highest, _person.global_position.y)
 	return highest
+
+
+# Puts the camera far off, looking the other way.
+func _look_away() -> void:
+	var camera: Camera3D = auto_free(Camera3D.new())
+	camera.position = Vector3(0, 0, 100)
+	camera.rotation.y = PI
+	_player.get_parent().add_child(camera)
+	camera.make_current()
 
 
 func _gap_to_player() -> float:

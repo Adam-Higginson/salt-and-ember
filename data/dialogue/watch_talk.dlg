@@ -1,0 +1,170 @@
+# What the garrison says about the watch itself, in speech bubbles: the relief, a late relief, a
+# murmur from a bunk, and the page of the signal book. Played by WatchRelief, WatchSignal and WatchDay.
+# Cooldowns are in minutes by the clock: 4320 is three days. Moments: relief, late, asleep, arch.
+
+# ---- Bram to Sarr, at noon ----
+~ noon_boats [on relief] [cooldown 4320]
+tully: All quiet. Every boat that went out has come back.
+sarr: The log says none went out before first bell.
+tully: Then I'd go by the log.
+sarr: Thank you, Bram. I have the watch.
+
+~ noon_light [on relief] [cooldown 4320]
+sarr: Good morning, Bram. How was the light?
+tully: I've put the figure down. You'll want to look at it yourself.
+sarr: I will. I have the watch.
+
+~ noon_dinner [on relief] [cooldown 4320]
+tully: Wind's gone round, and the lamp's filled. That's the lot.
+sarr: I have the watch. Go and have your dinner. Tom will be waiting.
+
+~ noon_kettle [on relief] [cooldown 4320]
+tully: Nothing to tell. Kettle's still warm.
+sarr: You always say that there is nothing to tell.
+tully: It's how I like it.
+sarr: So do I. I have the watch.
+
+? home_watch_sent
+~ noon_arch [on relief] [cooldown 4320] [priority 1]
+sarr: Did anything come back from the Admiralty?
+tully: Not a word. And nothing under the arch either, this morning.
+sarr: I have the watch. Thank you for looking.
+
+# ---- Sarr to Wilf, at eight ----
+~ eight_report [on relief] [cooldown 4320]
+wilf: Commander. I'm early. I mean, I'm here.
+sarr: Good evening, Wilf. Four boats in, none out. The lamp is trimmed.
+wilf: Four in, none out. I have the watch.
+
+~ eight_cloud [on relief] [cooldown 4320]
+sarr: The wind is light, and the boats are in. What would you look at first?
+wilf: The light. Then the boats. Then the light again.
+sarr: Good. You have the watch.
+
+~ eight_warm [on relief] [cooldown 4320]
+sarr: There is nothing to hand over but the log. Did you eat?
+wilf: Yes, Commander. Two helpings.
+sarr: Then you have the watch. Keep the stove in.
+
+~ eight_wake [on relief] [cooldown 4320]
+sarr: If you are not sure of something, wake me. I would rather be woken.
+wilf: Yes, Commander. I have the watch.
+
+? home_watch_sent
+~ eight_ships [on relief] [cooldown 4320] [priority 1]
+sarr: If you see their lamps, write down how many, and which way they were going.
+wilf: And I don't answer.
+sarr: No. Write it down, and then wake me.
+wilf: I have the watch.
+
+# ---- Wilf to Bram, at four ----
+~ four_awake [on relief] [cooldown 4320]
+wilf: Three gulls, one cloud, and the light never flickered. I watched it the whole time.
+tully: I don't doubt it. Off to bed, lad. I have the watch.
+
+~ four_boats [on relief] [cooldown 4320]
+wilf: I thought I heard an oar. I've put a question mark.
+tully: That'll be somebody's rope. I have the watch.
+
+~ four_stove [on relief] [cooldown 4320]
+tully: Morning, Wilf. Anything?
+wilf: No. I left you the warm end of the bench.
+tully: That was good of you. I have the watch.
+
+~ four_crust [on relief] [cooldown 4320]
+wilf: All quiet. There's a crust under the cloth. I wasn't hungry.
+tully: You're always hungry. Thank you. I have the watch.
+
+? home_watch_sent
+~ four_arch [on relief] [cooldown 4320] [priority 1]
+wilf: I looked for them all night. I didn't see a single lamp.
+tully: No. Get some sleep, lad. I have the watch.
+
+# ---- When the turns have gone round out of order ----
+~ odd_sarr_bram [on relief]
+sarr: There you are, Bram. All quiet.
+tully: Sorry to keep you. I have the watch.
+
+~ odd_sarr_bram_2 [on relief]
+tully: You should have been off your feet hours ago. Anything?
+sarr: Nothing. It is all in the log.
+tully: I have the watch.
+
+~ odd_bram_wilf [on relief]
+tully: All quiet, Wilf. Take your time.
+wilf: I have the watch.
+
+~ odd_bram_wilf_2 [on relief]
+wilf: I'm here. I ran the last bit.
+tully: No need to run. You have the watch.
+
+~ odd_wilf_sarr [on relief]
+wilf: Commander. All quiet. I've written it all down.
+sarr: I am sure you have. I have the watch.
+
+~ odd_wilf_sarr_2 [on relief]
+sarr: You have stood long enough, Wilf. I have the watch.
+wilf: Yes, Commander. Thank you, Commander.
+
+# ---- A relief who hasn't come ----
+~ late_sarr [on late]
+sarr: They are late. I shall wait.
+
+~ late_sarr_2 [on late]
+sarr: I hope that nothing is the matter. [thought]
+
+~ late_bram [on late]
+tully: Somebody's been stopped for a chat. I'm in no hurry.
+
+~ late_bram_2 [on late]
+tully: I'll stop on a bit, then. It's a nice view.
+
+~ late_wilf [on late]
+wilf: It's gone the hour. That's all right. I'm not tired.
+
+~ late_wilf_2 [on late]
+wilf: Do I log that nobody's come? [thought]
+
+# ---- Asleep ----
+~ asleep_sarr [on asleep]
+sarr: Hold her steady... [thought]
+
+~ asleep_sarr_2 [on asleep]
+sarr: Mm. Write that down. [thought]
+
+~ asleep_bram [on asleep]
+tully: Hrrm. [sound]
+
+~ asleep_bram_2 [on asleep]
+tully: Under, and round... [thought]
+
+~ asleep_wilf [on asleep]
+wilf: Coming, Mum. [thought]
+
+~ asleep_wilf_2 [on asleep]
+wilf: Mmf. [sound]
+
+# ---- The page of the signal book ----
+~ arch_wilf [on arch]
+wilf: White arch on blue. I know this one.
+wilf: "Report at once. Do not answer."
+
+~ arch_wilf_2 [on arch]
+wilf: White arch on blue. It's here, it's in the book.
+wilf: "Report at once. Do not answer."
+
+~ arch_sarr [on arch]
+sarr: White arch on blue.
+sarr: "Report at once. Do not answer."
+
+~ arch_sarr_2 [on arch]
+sarr: White arch, on blue. I had better read it, to be sure.
+sarr: "Report at once. Do not answer."
+
+~ arch_bram [on arch]
+tully: White arch on blue. Well, there you are.
+tully: "Report at once. Do not answer."
+
+~ arch_bram_2 [on arch]
+tully: I don't need the book for this one.
+tully: "Report at once. Do not answer."

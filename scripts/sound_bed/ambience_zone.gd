@@ -69,9 +69,17 @@ var active: bool = false
 
 var _area: Area3D = null
 
+# Every zone in the game now. Each sound asks them all every frame.
+static var _about: Array[AmbienceZone] = []
+
 
 func _enter_tree() -> void:
 	add_to_group(GROUP)
+	_about.append(self)
+
+
+func _exit_tree() -> void:
+	_about.erase(self)
 
 
 func _ready() -> void:
@@ -190,14 +198,8 @@ static func quiet_factor(tree: SceneTree) -> float:
 
 ## Every zone in [param tree].
 static func zones_in(tree: SceneTree) -> Array[AmbienceZone]:
-	var found: Array[AmbienceZone] = []
-	if tree == null:
-		return found
-	for node: Node in tree.get_nodes_in_group(GROUP):
-		var zone: AmbienceZone = node as AmbienceZone
-		if zone != null:
-			found.append(zone)
-	return found
+	var none: Array[AmbienceZone] = []
+	return _about if tree != null else none
 
 
 # Routes the sounds heard from inside the zone through its reverb. Godot does it

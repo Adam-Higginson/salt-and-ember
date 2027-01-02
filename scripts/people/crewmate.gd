@@ -49,6 +49,8 @@ var looks_up: bool = false
 
 ## In a seat they look round at you, and the body stays where the seat has it.
 var keeps_seat: bool = false
+## Asleep where you can see them ([BedRest]): nobody greets them, and noise doesn't wake them.
+var asleep: bool = false
 
 ## The way the model is turning to face, as a turn about the up axis in the
 ## body's own space. 0 is the way they stand when left alone.

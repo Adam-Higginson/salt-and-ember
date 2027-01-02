@@ -72,7 +72,8 @@ func sunlight(sky: VoyageSky) -> void:
 		patch.light_projector = DAPPLE
 		patch.distance_fade_enabled = true
 		patch.distance_fade_begin = 12.0
-		patch.distance_fade_shadow = 12.0
+		# Shadows are drawn again every frame, for the swaying leaves: no farther than they show (#1215).
+		patch.distance_fade_shadow = 6.0
 		patch.distance_fade_length = 5.0
 		patch.spot_angle_attenuation = 1.65
 		patch.spot_attenuation = .8
@@ -115,7 +116,7 @@ func _opening(point: Vector2, offset: Vector3) -> void:
 	sun.light_energy = 6.0
 	sun.distance_fade_enabled = true
 	sun.distance_fade_begin = 22.0
-	sun.distance_fade_shadow = 22.0
+	sun.distance_fade_shadow = 10.0
 	sun.distance_fade_length = 8.0
 	# Register the projector with its final bounds to avoid stale culling pairs.
 	add_child(sun)

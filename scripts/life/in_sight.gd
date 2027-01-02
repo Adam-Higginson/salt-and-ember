@@ -29,7 +29,9 @@ static var _frustums: Array[Array] = []
 
 ## How much of the picture's height something [param across] metres big at [param at] takes up, in
 ## whichever camera sees it best. 0 is out of sight. INF is near by, or no camera to go by.
-static func share(asker: Node3D, at: Vector3, across: float) -> float:
+## [param near] is how near always counts: 0 for what has no shadow and makes no sound, which
+## only has to be right while it's in the picture.
+static func share(asker: Node3D, at: Vector3, across: float, near: float = NEAR) -> float:
 	if not is_resting_allowed or Engine.is_editor_hint() or not asker.is_inside_tree():
 		return INF
 	_look(asker)
@@ -38,7 +40,7 @@ static func share(asker: Node3D, at: Vector3, across: float) -> float:
 	var best: float = 0.0
 	for i: int in _eyes.size():
 		var away: float = _eyes[i].distance_to(at)
-		if away - across * 0.5 < NEAR:
+		if away - across * 0.5 < near:
 			return INF
 		if _holds(_frustums[i], at, across * 0.5 + SLACK):
 			best = maxf(best, across / (away * _spreads[i]))

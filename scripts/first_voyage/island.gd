@@ -140,6 +140,7 @@ func _ready() -> void:
 	home.worth_writing.connect(_record_discovery)
 	hut.changed.connect(home.turn_page)
 	hut.changed.connect(_record_discovery)
+	hut.recognised.connect(days.see_the_arch)
 	shore.changed.connect(_save)
 	mill.changed.connect(supplies.refresh)
 	mill.changed.connect(_save)
@@ -156,6 +157,7 @@ func _ready() -> void:
 	inn.follow(days.sky, days.village)
 	world.add_child(inn_talk)
 	inn_talk.setup(world, days, inn.public_floor)
+	days.watch.talk_through(inn_talk)
 	hearth = HEARTH.instantiate() as InnHearth
 	inn.add_child(hearth)
 	days.life.keep_hens(hearth)
@@ -687,7 +689,7 @@ func _load_checkpoint() -> bool:
 	var x: float = xyz[0]
 	var y: float = xyz[1]
 	var z: float = xyz[2]
-	safe = Vector3(x, y, z)
+	safe = WatchHouse.clear_of(get_tree(), Vector3(x, y, z))
 	world.swimmer.let_go()
 	var course: Dictionary = data["rowing"]
 	days.unpack(book, course)

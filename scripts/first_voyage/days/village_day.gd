@@ -17,6 +17,8 @@ extends Node3D
 
 ## Somebody has begun a new part of their day.
 signal moved_on(who: StringName, block: DayBlock)
+## A story has taken somebody, so anything else that had them should let them go.
+signal taken(who: StringName)
 ## Everybody has been put where the clock says, all at once: a loaded voyage, or a sleep.
 signal settled
 
@@ -38,6 +40,8 @@ const ON_THE_STEP: float = 0.5
 const HELD_UP: float = 3.0
 const IN_THE_WAY: float = 1.6
 const EXCUSE_ME: String = "Mind if I get by?"
+## Each of them is seen to once in this many ticks.
+const TURNS: int = 4
 
 
 ## One resident, and how they're getting on.
@@ -61,6 +65,14 @@ class Resident:
 	var lent_to: Array[Object] = []
 	var lent_at: Vector3
 	var was_asleep: bool = false
+	## Another place to be for the rest of this block, instead of the block's own.
+	var spot: Node3D
+	## They've a post to keep, whatever the time, until they're relieved.
+	var posted: bool = false
+	## Who has asked them to stay as they are for a moment.
+	var held_by: Array[Object] = []
+	## Seconds since they were last seen to.
+	var unminded: float = 0.0
 
 
 var clock: VoyageClock
@@ -71,6 +83,7 @@ var bell: DayBell = DayBell.new()
 
 var _world: Node3D
 var _last_minute: float = -1.0
+var _turn: int = 0
 
 @onready var _links: Node3D = $Links
 
@@ -85,19 +98,27 @@ func setup(world: Node3D, time: VoyageClock) -> void:
 			(door as DayDoor).setup(world)
 			doors.append(door as DayDoor)
 	paths = DayPaths.lay(world, _links, doors)
-	for child: Node in get_children():
-		var plan: DayPlan = child as DayPlan
-		if plan != null:
-			_enrol(plan)
+	# Somebody's plans may be in a scene of their own, instanced here.
+	for plan: Node in find_children("*", "Node3D", true, false):
+		if plan is DayPlan:
+			_enrol(plan as DayPlan)
 	settle()
 
 
 func _physics_process(delta: float) -> void:
 	if clock == null:
 		return
+	# A few of them each tick, by turns: what they wait for is counted in seconds.
+	_turn += 1
+	var place: int = _turn
 	for who: Resident in residents.values():
-		_mind(who, delta)
-		_say_if_held_up(who, delta)
+		who.unminded += delta
+		place += 1
+		if place % TURNS != 0:
+			continue
+		_mind(who, who.unminded)
+		_say_if_held_up(who, who.unminded)
+		who.unminded = 0.0
 	_ring_the_hours()
 
 
@@ -124,6 +145,9 @@ func lend(who: StringName, source: Object) -> void:
 	one.lent_to.append(source)
 	if one.where == Where.LENT:
 		return
+	one.held_by.clear()
+	one.routine.held = false
+	taken.emit(who)
 	one.was_asleep = one.where == Where.INSIDE
 	var in_the_doorway: bool = one.where != Where.ABOUT
 	_come_away_from_the_door(one)
@@ -158,6 +182,87 @@ func recall_everybody() -> void:
 		if who.where == Where.LENT:
 			who.lent_to.clear()
 			_take_back(who)
+
+
+## Keeps [param who] as they are, for [param source], until [method release]: no moving on, and no
+## next stop. They can still be startled, talked to, and lent to a story, which ends it.
+func hold(who: StringName, source: Object) -> void:
+	var one: Resident = residents.get(who)
+	if one != null and one.where == Where.ABOUT and not one.held_by.has(source):
+		one.held_by.append(source)
+		one.routine.held = true
+
+
+func release(who: StringName, source: Object) -> void:
+	var one: Resident = residents.get(who)
+	if one == null or not one.held_by.has(source):
+		return
+	one.held_by.erase(source)
+	one.routine.held = not one.held_by.is_empty()
+
+
+## Whether anything besides [param source] is holding [param who].
+func is_held(who: StringName, source: Object = null) -> bool:
+	var one: Resident = residents.get(who)
+	return one != null and one.held_by.size() > (1 if one.held_by.has(source) else 0)
+
+
+## Gives [param who] a [param spot] to belong at for the rest of this block, instead of the block's own.
+## With [param called] they walk there now and stay until this is called again. Null is the
+## block's own place.
+func stand_at(who: StringName, spot: Node3D, called: bool = true) -> void:
+	var one: Resident = residents.get(who)
+	if one == null or one.where != Where.ABOUT or one.block == null or one.block.indoors:
+		return
+	one.spot = spot
+	one.routine.move_home(_post(one, one.block))
+	if called:
+		# Already on the way home, that was to somewhere else.
+		if one.routine.place == Islander.Place.TO_HOME:
+			one.routine.walker.stop()
+		one.routine.stay_home()
+		if one.routine.place == Islander.Place.HOME and not _is_at(one, 0.2):
+			one.routine.send_home()
+	else:
+		one.routine.go_round_again()
+
+
+## Whether [param who] still belongs at [param spot], and their day hasn't moved on since they were
+## sent there.
+func belongs_at(who: StringName, spot: Node3D) -> bool:
+	var one: Resident = residents.get(who)
+	return one != null and one.spot == spot
+
+
+## Puts [param who] on [param spot] at once, unseen, on their round from there.
+func put_at(who: StringName, spot: Node3D) -> void:
+	var one: Resident = residents.get(who)
+	if one == null or one.where != Where.ABOUT:
+		return
+	one.spot = spot
+	_put_on_their_place(one)
+	one.routine.move_home(_post(one, one.block))
+	one.routine.start_over(true)
+
+
+## Whether [param who] has got to where they belong and is standing there.
+func has_come(who: StringName) -> bool:
+	var one: Resident = residents.get(who)
+	return one != null and one.where == Where.ABOUT and one.block != null \
+			and one.routine.place == Islander.Place.HOME and not one.routine.walker.is_walking \
+			and _is_there(one)
+
+
+## Says whether [param who] has a post they can't leave, whatever their timetable wants next.
+func post(who: StringName, keeps: bool) -> void:
+	if residents.has(who):
+		residents[who].posted = keeps
+
+
+## Whether they're at home for the night: indoors, or lying in a bed that can be seen.
+func is_in_bed(who: StringName) -> bool:
+	var one: Resident = residents.get(who)
+	return one != null and (one.where == Where.INSIDE or one.routine.is_abed())
 
 
 func rest_spots() -> Array[RestSpot]:
@@ -241,15 +346,39 @@ func _enrol(plan: DayPlan) -> void:
 	if who.body == null or plan.blocks().is_empty():
 		push_warning("VillageDay: nobody at '%s' for %s." % [plan.person, plan.name])
 		return
+	var house: Node3D = null
+	if not plan.house.is_empty():
+		house = _world.get_node_or_null(plan.house) as Node3D
+		if house == null:
+			return
 	who.routine = who.body.get_node_or_null(^"Routine") as Islander
 	who.door = plan.door
 	who.idle = who.routine.home_animation
 	who.rest = who.routine.home_seconds
 	who.body.directed = false
 	for block: DayBlock in plan.blocks():
+		if house != null:
+			_put_on_the_marks(block, house)
 		_set_on_the_ground(block)
-		_give_company(block)
+		_give_company(block, house)
 	residents[who.name] = who
+
+
+func _put_on_the_marks(block: DayBlock, house: Node3D) -> void:
+	if not block.mark.is_empty():
+		block.global_transform = _mark(house, block.mark, block.global_transform)
+	for child: Node in block.get_children():
+		var stop: HouseStop = child as HouseStop
+		if stop != null and not stop.mark.is_empty():
+			stop.global_transform = _mark(house, stop.mark, stop.global_transform)
+
+
+func _mark(house: Node3D, title: String, otherwise: Transform3D) -> Transform3D:
+	var mark: Node3D = house.get_node_or_null("Marks/%s" % title) as Node3D
+	if mark == null:
+		push_warning("VillageDay: %s has no mark called '%s'." % [house.name, title])
+		return otherwise
+	return mark.global_transform
 
 
 # A post drawn a little off the ground stands on it all the same. In a room built into the hill
@@ -268,15 +397,19 @@ func _set_on_the_ground(block: DayBlock) -> void:
 			spot.global_position.y = ground
 
 
-# People chat only at a stop marked for it, so standing in company is a round of one.
-func _give_company(block: DayBlock) -> void:
-	if not block.company or block.stops_here():
+# People chat only at a stop marked for it, so standing in company is a round of one. So is a job
+# of work, sitting down or going to bed: they walk up to it on their feet, and begin when there.
+func _give_company(block: DayBlock, house: Node3D) -> void:
+	if not (block.company or block.clip != &"" or not block.lies_on.is_empty()) \
+			or block.stops_here() or block.indoors or not block.round_path.is_empty():
 		return
 	var stop: IslanderStop = IslanderStop.new()
 	stop.name = "Company"
-	stop.company = true
+	stop.company = block.company
 	stop.animation = block.clip
 	stop.seconds = Vector2(900.0, 1200.0)
+	if house != null and not block.lies_on.is_empty():
+		stop.bed = house.get_node_or_null("Marks/%s" % block.lies_on) as Node3D
 	block.add_child(stop)
 
 
@@ -288,8 +421,10 @@ func _mind(who: Resident, delta: float) -> void:
 		Where.GOING_IN, Where.COMING_OUT:
 			_mind_the_door(who, delta)
 			return
+	if not who.held_by.is_empty():
+		return
 	var wanted: DayBlock = who.plan.at(clock.now())
-	if wanted != who.block:
+	if wanted != who.block and not (who.posted and who.block != null and who.block.post):
 		_move_on(who, wanted, delta)
 		return
 	if who.where != Where.ABOUT:
@@ -330,6 +465,12 @@ func _move_on(who: Resident, next: DayBlock, delta: float) -> void:
 			_come_out(who)
 		moved_on.emit(who.name, next)
 		return
+	if _stays_in_the_seat(who, next):
+		who.block = next
+		_belongs(who, next)
+		who.routine.go_straight_on(next.get_node(^"Company") as IslanderStop)
+		moved_on.emit(who.name, next)
+		return
 	if not _hands_are_free(who, delta):
 		return
 	who.waiting = 0.0
@@ -338,6 +479,15 @@ func _move_on(who: Resident, next: DayBlock, delta: float) -> void:
 	_belongs(who, next)
 	who.routine.send_home()
 	moved_on.emit(who.name, next)
+
+
+# Supper, then a letter, at the same place at the same table.
+func _stays_in_the_seat(who: Resident, next: DayBlock) -> bool:
+	return next.clip in CrewAnimator.SEATED and next.has_node(^"Company") \
+			and who.block != null and who.block.clip in CrewAnimator.SEATED \
+			and who.block.global_position.distance_to(next.global_position) < 0.1 \
+			and who.routine.animator.is_seated() and who.routine.current_stop() != null \
+			and not _is_talking(who)
 
 
 func _hands_are_free(who: Resident, delta: float) -> bool:
@@ -354,6 +504,9 @@ func _hands_are_free(who: Resident, delta: float) -> bool:
 		if routine.place == Islander.Place.ERRAND and not routine.animator.is_directed():
 			routine.set_off()
 		return false
+	if routine.is_abed():
+		routine.get_up()
+		return false
 	if routine.animator.is_down():
 		routine.animator.set_idle(who.idle)
 		return false
@@ -362,15 +515,17 @@ func _hands_are_free(who: Resident, delta: float) -> bool:
 
 # Tells the routine where they belong for [param block].
 func _belongs(who: Resident, block: DayBlock) -> void:
+	who.spot = null
+	who.routine.go_round_again()
 	who.routine.move_home(_post(who, block))
-	# A seat is taken at the stop, so that they get there on their feet.
-	var stands: bool = block.clip == &"" or block.indoors or block.clip in CrewAnimator.SEATED
+	# A job is done at the stop, so that they're only walking until they get there.
+	var stands: bool = block.clip == &"" or block.indoors or block.has_node(^"Company")
 	who.routine.home_animation = who.idle if stands else block.clip
 	who.routine.errand = null
 	# A round, even an empty one, is what puts them on the footpaths.
 	who.routine.stops = block
 	who.routine.home_seconds = who.rest
-	if block.company:
+	if block.company or block.has_node(^"Company"):
 		who.routine.home_seconds = Vector2(0.4, 0.8)
 	if not block.round_path.is_empty() and not block.indoors:
 		var round_there: Node3D = _world.get_node_or_null(block.round_path) as Node3D
@@ -379,6 +534,8 @@ func _belongs(who: Resident, block: DayBlock) -> void:
 
 
 func _post(who: Resident, block: DayBlock) -> Transform3D:
+	if who.spot != null:
+		return who.spot.global_transform
 	if not block.indoors or who.door == null:
 		return block.global_transform
 	var at: Transform3D = who.door.global_transform
@@ -387,8 +544,12 @@ func _post(who: Resident, block: DayBlock) -> Transform3D:
 
 
 func _is_there(who: Resident) -> bool:
+	return _is_at(who, THERE)
+
+
+func _is_at(who: Resident, near: float) -> bool:
 	var gap: Vector3 = who.body.global_position - _post(who, who.block).origin
-	return Vector2(gap.x, gap.z).length() < THERE and absf(gap.y) < 2.0
+	return Vector2(gap.x, gap.z).length() < near and absf(gap.y) < 2.0
 
 
 func _is_talking(who: Resident) -> bool:
@@ -404,6 +565,9 @@ func _stand(who: Resident, block: DayBlock) -> void:
 	who.waiting = 0.0
 	who.opened = false
 	who.pause = 0.0
+	who.posted = false
+	who.held_by.clear()
+	who.routine.held = false
 	who.body.directed = false
 	who.routine.walker.stop()
 	_belongs(who, block)
@@ -414,17 +578,20 @@ func _stand(who: Resident, block: DayBlock) -> void:
 		return
 	who.where = Where.ABOUT
 	who.body.set_present(true)
-	var post: Transform3D = _post(who, block)
-	who.body.global_position = post.origin
+	who.routine.start_over(true)
+	_put_on_their_place(who)
+	var seat: IslanderStop = block.get_node_or_null(^"Company") as IslanderStop
+	if seat != null and (seat.bed != null or block.clip != &""):
+		who.routine.start_at(seat)
+
+
+func _put_on_their_place(who: Resident) -> void:
+	var post_at: Transform3D = _post(who, who.block)
+	who.body.global_position = post_at.origin
 	who.body.rest()
-	who.body.global_rotation.y = post.basis.get_euler().y
+	who.body.global_rotation.y = post_at.basis.get_euler().y
 	who.body.snap_turn()
 	who.body.reset_physics_interpolation()
-	var seat: IslanderStop = block.get_node_or_null(^"Company") as IslanderStop
-	if seat != null and block.clip in CrewAnimator.SEATED:
-		who.routine.start_at(seat)
-	else:
-		who.routine.start_over(true)
 
 
 # --- The front door ---

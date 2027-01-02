@@ -194,6 +194,7 @@ func _is_free(islander: Islander) -> bool:
 		return false
 	var who: Crewmate = islander.crewmate
 	if who == null or who.directed or not who.is_present() or islander.is_busy() \
+			or who.asleep or islander.held \
 			or Onlooker.is_busy_reacting(who):
 		return false
 	var conversation: Conversation = Conversation.find(self)
