@@ -30,10 +30,20 @@ const OFF: float = 3.0
 const SNIFFS: float = 0.5
 const MOUTHFULS: float = 3.0
 ## Leading, how far behind you may fall before it stops, how near you must come before it goes
-## on, and how long it gives you, in metres and seconds.
-const BEHIND: float = 6.5
-const CAUGHT_UP: float = 3.5
+## on, and how long it gives you, in metres and seconds. Any nearer and you hide it from yourself.
+const BEHIND: float = 9.0
+const CAUGHT_UP: float = 5.0
 const GIVES_YOU: float = 14.0
+## Nearer than this it goes its fastest, which is how many times the pace its run is drawn at: a
+## little more than you can jog.
+const CLOSE: float = 3.5
+const FLAT_OUT: float = 1.45
+## How far to one side of the way it goes, in metres, where there's room: straight ahead of you,
+## your own back would hide it.
+const TO_ONE_SIDE: float = 1.3
+## How often it calls while it waits for you, and as it goes, in seconds.
+const CALLS: float = 4.5
+const CHATS: float = 8.0
 ## Waiting, how near you are when it knows you, in metres.
 const KNOWS_YOU: float = 12.0
 ## How wide it goes round your legs, and how high a fish lies, in metres.
@@ -70,6 +80,7 @@ var _meal: Smell = null
 var _turned_down: Array[int] = []
 var _way: PackedVector3Array = []
 var _waited: float = 0.0
+var _led_for: float = 0.0
 var _is_waiting_up: bool = false
 var _knows_you: bool = false
 var _carried: Node3D = null
@@ -133,7 +144,7 @@ func lead(way: PackedVector3Array, place: Transform3D, what: StringName) -> void
 	doing = what
 	_place = place
 	_leave()
-	_way = way.duplicate()
+	_way = _beside(way)
 	_way.append(place.origin)
 	_trill.call_out()
 	_up_and(_lead_on)
@@ -443,18 +454,46 @@ func _lead_on() -> void:
 		led.emit())
 
 
+# [param way] kept to one side of, the one that has more room, all along it.
+func _beside(way: PackedVector3Array) -> PackedVector3Array:
+	var best: PackedVector3Array = way.duplicate()
+	var most: int = 0
+	for side: float in [1.0, -1.0]:
+		var shifted: PackedVector3Array = way.duplicate()
+		var fitted: int = 0
+		for i: int in way.size():
+			var along: Vector3 = way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]
+			var out: Vector3 = along.slide(Vector3.UP).normalized().cross(Vector3.UP) * side
+			for far: float in [TO_ONE_SIDE, TO_ONE_SIDE * 0.65]:
+				var to: Vector3 = way[i] + out * far
+				if can_walk_between(way[i], to):
+					shifted[i] = to
+					fitted += 1
+					break
+		if fitted > most:
+			most = fitted
+			best = shifted
+	return best
+
+
 # Ahead of you, at your pace. It stops and looks back when you drop behind.
 func _mind_who_follows(delta: float, at: Vector3) -> void:
 	var away: float = at.distance_to(global_position)
 	if _is_waiting_up:
+		if fmod(_waited, CALLS) + delta >= CALLS:
+			_meow.call_out()
 		_waited += delta
 		look_at_this(at + Vector3.UP * 1.1)
 		if away < CAUGHT_UP or _waited > GIVES_YOU:
 			_lead_on()
 			_waited = GIVES_YOU if away >= CAUGHT_UP else 0.0
 	elif is_walking():
+		_led_for += delta
+		if _led_for > CHATS:
+			_led_for = 0.0
+			_trill.call_out()
 		_way = _route.slice(_leg)
-		going = lerpf(bolt_pace, hurry_pace, clampf((away - 1.5) / 3.0, 0.0, 1.0))
+		going = lerpf(bolt_pace * FLAT_OUT, hurry_pace, clampf((away - CLOSE) / CLOSE, 0.0, 1.0))
 		# It has waited once already and you didn't come: it goes on alone till you do.
 		if away < CAUGHT_UP:
 			_waited = 0.0

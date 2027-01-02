@@ -86,6 +86,18 @@ func test_it_waits_for_whom_it_leads_and_goes_on_when_they_come() -> void:
 	assert_bool(cat.is_waiting_up()).is_false()
 
 
+func test_it_leads_to_one_side_so_that_you_do_not_hide_it() -> void:
+	var cat: Cat = _cat()
+	cat.lead(PackedVector3Array([Vector3(0, 0, 4), Vector3(0, 0, 8), Vector3(0, 0, 12)]),
+			_at(Vector3(0, 0, 16)), Cat.SLEEPS)
+	for tick: int in 300:
+		var behind: Vector3 = Vector3(0, 0, cat.global_position.z - 4.0)
+		cat.step(STEP, behind, 0.0)
+		if cat.global_position.z > 6.0 and cat.global_position.z < 10.0:
+			assert_float(absf(cat.global_position.x)).is_greater(0.5)
+	assert_vector(cat.global_position).is_equal_approx(Vector3(0, 0, 16), Vector3.ONE * 0.3)
+
+
 func test_left_behind_it_still_gets_there() -> void:
 	var cat: Cat = _cat()
 	var there: Array[int] = [0]
