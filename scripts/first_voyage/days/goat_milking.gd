@@ -57,6 +57,7 @@ var _wanted: int = AFTER
 var _done: int = 0
 var _hurry: float = 0.0
 var _grace: float = 0.0
+var _is_warned: bool = false
 var _since: float = 1.0
 var _is_off: bool = false
 var _kid_came: bool = false
@@ -201,6 +202,8 @@ func _process(delta: float) -> void:
 	_since += delta
 	_hurry = maxf(_hurry - delta * 0.35, 0.0)
 	_grace = maxf(_grace - delta, 0.0)
+	if _hurry <= 0.0:
+		_is_warned = false
 	for i: int in _teats.size():
 		_drawing[i] = minf(_drawing[i] + delta / DRAW_SECONDS, 1.0)
 		# The hand whose turn it isn't pulls half as far, and nothing comes.
@@ -279,7 +282,10 @@ func _squeeze(side: int) -> void:
 	if _hurry >= 1.0:
 		_step_off()
 	elif _hurry >= WARNS and _grace <= 0.0:
-		_grace = GRACE
+		# The moment to slow down comes once, not with every grumble.
+		if not _is_warned:
+			_is_warned = true
+			_grace = GRACE
 		_goats.nanny.grumble()
 		_goats.nanny.show_held(&"warn", _goats.nanny.be_held.bind(&"milked"))
 	elif full >= KID_AT and not _kid_came:
