@@ -13,12 +13,6 @@ var _watch: ReefWatcher = ReefWatcher.new()
 
 func setup(world: ReefWaters, terrain: Terrain3D) -> void:
 	_player = world.walk.player
-	var flock: Node3D = preload("res://scenes/prototype/weather/coastal_gulls.tscn").instantiate() as Node3D
-	flock.position = Vector3(-75, 0, 88)
-	flock.set("birds", 3)
-	flock.set("height", 6.0)
-	flock.set("call_range", 37.0)
-	add_child(flock)
 	_bird = Gull.new()
 	add_child(_bird)
 	_bird.flee_range = 4.5

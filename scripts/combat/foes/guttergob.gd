@@ -6,6 +6,8 @@ extends MooringFoe
 enum Phase { WATCH, INFLATE, RECOIL, HOP, TETHER, HAULED, STUN }
 
 const BODY: String = "res://assets/third_party/tripo/guttergob/rigged.glb"
+## Newer versions of some of its clips (tools/anim/foes/moves.py).
+const MOVES: String = "res://assets/third_party/tripo/guttergob/moves.glb"
 const SKIN: Shader = preload("res://shaders/foes/guttergob.gdshader")
 const BUBBLE: Shader = preload("res://shaders/foes/spit_bubble.gdshader")
 const SPREAD: Array[float] = [0.0, -8.0, 8.0]
@@ -60,6 +62,7 @@ func _build() -> void:
 		var model: Node3D = scene.instantiate() as Node3D
 		add_child(model)
 		_anim = model.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
+		ClipUpdate.over(_anim, MOVES)
 		for part: Node in model.find_children("*", "MeshInstance3D", true, false):
 			var mesh: MeshInstance3D = part as MeshInstance3D
 			var painted: BaseMaterial3D = mesh.get_active_material(0) as BaseMaterial3D
@@ -82,6 +85,9 @@ func _play(clip: StringName) -> void:
 	if clip == &"Watch":
 		_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_anim.play(clip, 0.08)
+	# A second cut in the same flinch is felt as well.
+	if clip == &"Flinch":
+		_anim.seek(0.0)
 
 
 func take_strike(_push: Vector3, damage: int, _spin: bool) -> bool:

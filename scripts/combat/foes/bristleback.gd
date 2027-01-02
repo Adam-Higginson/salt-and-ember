@@ -5,6 +5,8 @@ extends MooringFoe
 enum Motion { WAIT, SCUTTLE, TUCK, ROLL, BOWL, OPEN, FLINCH }
 
 const BODY: String = "res://assets/third_party/tripo/bristleback/rigged.glb"
+## Newer versions of some of its clips (tools/anim/foes/moves.py).
+const MOVES: String = "res://assets/third_party/tripo/bristleback/moves.glb"
 const SHELL: Shader = preload("res://shaders/foes/bristleback.gdshader")
 const RADIUS: float = 0.27
 const SPEED: float = 5.8
@@ -46,6 +48,7 @@ func _dress() -> void:
 	add_child(body)
 	for child: Node in body.find_children("*", "AnimationPlayer", true, false):
 		_clips = child as AnimationPlayer
+		ClipUpdate.over(_clips, MOVES)
 	for child: Node in body.find_children("*", "MeshInstance3D", true, false):
 		var skin: MeshInstance3D = child as MeshInstance3D
 		_skins.append(skin)
@@ -64,6 +67,9 @@ func _play(clip: StringName, speed: float = 1.0) -> void:
 	if clip in [&"Idle", &"Scuttle", &"Roll"]:
 		_clips.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_clips.play(clip, 0.065, speed)
+	# A second cut in the same flinch is felt as well.
+	if clip == &"Flinch":
+		_clips.seek(0.0)
 
 
 func _enter(next: Motion, seconds: float, clip: StringName, rate: float = 1.0) -> void:

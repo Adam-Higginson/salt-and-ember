@@ -11,6 +11,8 @@ extends Node
 signal fish_seen
 ## The player has followed them all the way.
 signal fish_followed
+## The echo wren has got the tower bell right, with the player listening.
+signal wren_got_it
 
 const SHOAL: String = "Lanterns"
 ## Off the end of the jetty, where they come up at night, and how far under.
@@ -64,11 +66,13 @@ const CRICKET_DB: Vector2 = Vector2(-24.0, -14.0)
 const DAWN_CALLS: PackedFloat32Array = [0.2, 1.7, 2.6, 5.0]
 const GULLS: Array[String] = ["res://assets/audio/sea/gull_2.wav",
 	"res://assets/audio/sea/gull_3.wav", "res://assets/audio/sea/gull_4.wav"]
-const WOOD_OWL: NodePath = ^"ShrineWood/Sound/Wood/Owl"
-const OWL: String = "res://assets/third_party/elevenlabs/shrine_wood/owl.mp3"
 ## How much of the painted wind is left in the dark, where white lines shout.
 const NIGHT_WIND: float = 0.07
 const CRICKET: String = "res://assets/audio/water/bank_cricket.ogg"
+## The day a gull last let its fish fall on land: once each day.
+const FISH_DAY: StringName = &"home_gull_fish_day"
+## How near you are for Clem to look round at the night's first owl, in metres.
+const HEARS_WITH_YOU: float = 24.0
 const JETTY_WORDS: String = "See that? There’s a light under the water."
 
 var is_risen: bool = false
@@ -86,11 +90,10 @@ var _deep_cruise: float
 var _glow: float = 0.0
 var _gulls: Dictionary[Gull, float] = {}
 var _flocks: Array[Node3D] = []
+var _fishers: Array[FishingGulls] = []
 var _bees: Array[Node3D] = []
 var _wind: Dictionary[WindStreaks, float] = {}
 var _by_day: Dictionary[BedShot, Vector2] = {}
-var _hours: Array[SoundHours] = []
-var _owls: Array[Node] = []
 var _was_dark: float = 0.0
 var _dawn: float = INF
 var _dawn_voices: Array[BedShot] = []
@@ -101,6 +104,7 @@ var _looked: float = 0.0
 var _was_seen: bool = false
 var _was_followed: bool = false
 var _has_pointed: bool = false
+var _owl_was_heard: bool = false
 
 
 ## Before the reef stocks itself: a shoal only knows the water between the places it was made for,
@@ -132,14 +136,18 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 			for gull: Gull in (node as HomeGulls).gulls:
 				if gull.perch == null:
 					_gulls[gull] = gull.circuit_radius
+		elif node is EchoWren:
+			(node as EchoWren).learnt.connect(func(_tune: Tune) -> void: wren_got_it.emit())
+		elif node is FishingGulls:
+			_fishers.append(node as FishingGulls)
+			(node as FishingGulls).dropped_ashore.connect(func(_fish: Smell) -> void:
+				Game.dialogue.set_flag(FISH_DAY, _village.clock.day()))
 		elif node is GullFlock:
 			_flocks.append(node as Node3D)
 		elif node is BeeSwarm:
 			_bees.append(node as Node3D)
 		elif node is WindStreaks:
 			_wind[node as WindStreaks] = (node as WindStreaks).opacity
-		elif node is SoundHours:
-			_hours.append(node as SoundHours)
 	# The trail to the wax is the voyage's own, beside the world and not in it.
 	for line: Node in world.get_parent().find_children("*", "Path3D", true, false):
 		if line is BeeLine:
@@ -150,7 +158,8 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 	_hums = (world.get_node(^"AskTheBees") as AskTheBees).hums
 	_place_gulls(world)
 	_place_crickets(world)
-	_place_owl(world)
+	for owl: Node in get_tree().get_nodes_in_group(Owl.GROUP):
+		(owl as Owl).called.connect(_let_clem_listen.bind(owl))
 	_was_dark = sky.dark
 	show_now()
 
@@ -165,6 +174,9 @@ func restore(seen: bool, followed: bool) -> void:
 func _process(delta: float) -> void:
 	show_now()
 	_wake_the_gulls(delta)
+	var is_owed: bool = Game.dialogue.value(FISH_DAY) != _village.clock.day()
+	for flock: FishingGulls in _fishers:
+		flock.may_drop = is_owed
 	if _shoal == null:
 		return
 	_shine(delta)
@@ -179,6 +191,8 @@ func show_now() -> void:
 	for flock: Node3D in _flocks:
 		flock.visible = night < 0.5
 	bees_are_home = night > 0.3
+	if night < 0.3:
+		_owl_was_heard = false
 	for bees: Node3D in _bees:
 		_send_home(bees, bees_are_home)
 	for hum: AudioStreamPlayer3D in _hums:
@@ -195,13 +209,10 @@ func show_now() -> void:
 		sound.set_process(thin < 1.0)
 		sound.min_gap = _by_day[sound].x * lerpf(1.0, GAPS, thin)
 		sound.max_gap = _by_day[sound].y * lerpf(1.0, GAPS, thin)
-	for hours: SoundHours in _hours:
-		hours.show_hour(_sky.minute_shown / 60.0)
+	Hours.tell(get_tree(), _sky.minute_shown / 60.0)
 	for cricket: BedShot in _crickets:
 		cricket.set_process(night > CRICKETS_FROM)
 		cricket.volume_db = lerpf(CRICKET_DB.x, CRICKET_DB.y, smoothstep(CRICKETS_FROM, 0.8, night))
-	for owl: Node in _owls:
-		owl.set_process(night > 0.6)
 	_raise(_sky.lamps > 0.15)
 
 
@@ -366,25 +377,20 @@ func _place_crickets(world: Node3D) -> void:
 		cricket.pitch_spread = 0.12
 		cricket.scatter = 2.5
 		cricket.layer = "Crickets"
+		# One in the grass beside you stops dead, and starts again behind you.
+		cricket.living = true
+		cricket.shy_metres = 4.0
 		world.add_child(cricket)
 		_crickets.append(cricket)
 
 
-# One owl for the whole island, over in the wood. The wood's own is for when you're in there.
-func _place_owl(world: Node3D) -> void:
-	_owls.append(world.get_node(WOOD_OWL))
-	if not ResourceLoader.exists(OWL):
+# Once a night, if they are out with you when it starts. No words: it's there to be followed.
+func _let_clem_listen(owl: Owl) -> void:
+	if _owl_was_heard or not _village.is_about(RowingMate.WHO):
 		return
-	var owl: BedShot = BedShot.new()
-	owl.name = "NightOwl"
-	owl.recordings = [OWL]
-	owl.anchors = [_village.get_node(^"Crickets/Wood") as Node3D]
-	owl.audible_range = 120.0
-	owl.min_gap = 35.0
-	owl.max_gap = 80.0
-	owl.volume_db = -12.0
-	owl.pitch_spread = 0.04
-	owl.lift = 6.0
-	owl.layer = "Owl"
-	world.add_child(owl)
-	_owls.append(owl)
+	_owl_was_heard = true
+	var clem: Crewmate = _village.residents[RowingMate.WHO].body
+	var ears: Onlooker = clem.get_node_or_null(^"Onlooker") as Onlooker
+	if ears != null and not clem.head.is_busy() \
+			and clem.global_position.distance_to(_world.walk.player.global_position) < HEARS_WITH_YOU:
+		ears.react(Commotion.Kind.HEARD, owl, false)

@@ -199,20 +199,20 @@ def plan(clip):
         return left, right, hips
     # escape: the game carries him forward from 13 to 29. He is still going as he lands.
     left = Foot(still, still, [(-9, 13, L0, 0, 0), (29, 60, L0, 0, 0)],
-        lambda t: leapt(t, 13, 29, .10),
+        lambda t: leapt(t, 13, 29, .36),
         [(0, 0), (10, 0), (13, -26), (17, -40), (21, -22), (25, 0), (28.5, 5), (31.5, 0), (40, 0)],
-        [(13, (.05, .16, radians(8)))])
+        [(13, (.12, -.04, radians(14)))])
     right = Foot(still, still, [(-9, 13.6, R0, 0, 0), (29.8, 60, R0, 0, 0)],
-        lambda t: leapt(t, 13.6, 29.8, .17),
+        lambda t: leapt(t, 13.6, 29.8, .48),
         [(0, 0), (10, 0), (13.6, -28), (18, -46), (22, -30), (26, -4), (29.5, 6), (32.3, 0),
          (40, 0)],
-        [(13.6, (-.05, .34, radians(-10)))])
+        [(13.6, (-.14, .30, radians(-16)))])
     return left, right, {
         # These stand in for his own: up off the toes, a true arc, then the knees take him.
         "rise": [(0, 0), (8, -.34), (10, -.26), (11.5, -.11), (13, .06)],
         "forward": [(0, 0), (9, .03), (13, -.10), (20, -.03), (27, .07), (29, .05), (32, -.15),
                     (35, -.13), (40, 0)],
-        "pitch": [(0, 0), (9, 5), (13, 12), (19, 2), (26, -7), (29, -3), (32.5, 12), (36, 7),
+        "pitch": [(0, 0), (9, 5), (13, 12), (19, 2), (26, -7), (29, -3), (32.5, 8), (36, 5),
                   (40, 0)],
     }
 

@@ -78,10 +78,14 @@ func find(eye: Transform3D) -> HookCatch:
 	if best != null and least < SMALL_FIRST:
 		return best
 	var straight: Dictionary = _sight(eye, 0.0, 0.0)
-	if _holds(straight):
+	# A pot is small, and the help would slide you off it to what's behind.
+	var is_at_pot: bool = not straight.is_empty() and straight["collider"] is Breakable
+	if not is_at_pot and _holds(straight):
 		return _plan(straight)
 	if best != null:
 		return best
+	if is_at_pot:
+		return _miss(eye, straight)
 	var off_by: float = HELP_STEP
 	while off_by <= HELP:
 		for i: int in 8:

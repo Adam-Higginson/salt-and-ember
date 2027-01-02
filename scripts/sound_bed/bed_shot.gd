@@ -33,6 +33,14 @@ const MIN_GAIN: float = 0.05
 ## How high above its anchor it sounds, in metres, as the gulls are.
 @export var lift: float = 0.0
 
+@export_group("Alive")
+## Whether something alive makes it, so that it goes quiet with the place it is in ([Hush]).
+## Anything you could walk up to needs a body, and a [WildVoice] instead: a sound that hasn't
+## one is listed with the reason in [code]data/life/no_body.txt[/code].
+@export var living: bool = false
+## It stops, and doesn't start, while you are this near where it comes from, in metres.
+@export var shy_metres: float = 0.0
+
 @export_group("Zone")
 ## An [AmbienceZone] this sound belongs to (#630): it only plays while the
 ## listener is in the zone.
@@ -80,9 +88,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	# A sound already playing follows the zones as the listener moves.
-	if _speaker.playing and is_inside_tree() and not _apply_zones():
+	if _speaker.playing and is_inside_tree() and (not _apply_zones() or _is_hiding()):
 		_speaker.stop()
-	_wait -= delta * often
+	_wait -= delta * often * (Hush.rate(_quiet()) if living else 1.0)
 	if _wait > 0.0 or often <= 0.0:
 		return
 	_wait = next_gap()
@@ -113,7 +121,7 @@ func play_now(listener: Vector3) -> bool:
 		# inside the zone last, after the offsets.
 		spot = zone.inside_point(spot)
 	_speaker.global_position = spot
-	if is_inside_tree() and not _apply_zones():
+	if is_inside_tree() and (not _apply_zones() or _is_hiding()):
 		return false
 	_speaker.stream = _streams[_rng.randi_range(0, _streams.size() - 1)]
 	_speaker.pitch_scale = 1.0 + _rng.randf_range(-pitch_spread, pitch_spread)
@@ -148,6 +156,27 @@ func is_audible() -> bool:
 ## [member max_gap] seconds.
 func next_gap() -> float:
 	return _rng.randf_range(min_gap, max_gap)
+
+
+# How quiet it has gone where this sounds: its zone, or wherever it last came from.
+func _quiet() -> float:
+	if not is_inside_tree():
+		return 0.0
+	if zone != null:
+		var hush: Hush = Hush.of(zone)
+		return hush.amount if hush != null else 0.0
+	return Hush.at(get_tree(), _speaker.global_position)
+
+
+# Whether whatever makes it has stopped, for a noise or for you standing over it.
+func _is_hiding() -> bool:
+	if living and Hush.rate(_quiet()) <= 0.0:
+		return true
+	if shy_metres <= 0.0:
+		return false
+	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	return player != null \
+			and player.global_position.distance_to(_speaker.global_position) < shy_metres
 
 
 # Applies what the zones leave this sound: its volume, and a bus of its own to

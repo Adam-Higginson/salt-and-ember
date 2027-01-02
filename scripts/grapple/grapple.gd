@@ -638,6 +638,8 @@ func _still_player() -> void:
 
 # Off stone it rings out, and anything near hears it.
 func _clang() -> void:
+	if _smashes():
+		return
 	var at: Vector3 = _guns[_firing].tip
 	var cove: FishingCove = FishingCove.at(get_tree(), at)
 	if cove != null and cove.is_under(at):
@@ -652,6 +654,21 @@ func _clang() -> void:
 	if at.distance_to(_hand()) < _finder.reach - 0.1:
 		Sneaker.noise(get_tree(), at, BITE_NOISE)
 		_sound(MISS_SOUND, at, 1.3)
+
+
+# A pot, a barrel or a crate gives way to it, where stone would ring (#1209).
+func _smashes() -> bool:
+	var from: Vector3 = _hand()
+	var tip: Vector3 = _guns[_firing].tip
+	var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			from, tip + from.direction_to(tip) * 0.2, HookAim.SOLID, [player.get_rid()])
+	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(look)
+	if not hit.is_empty() and hit["collider"] is Breakable:
+		var prop: Breakable = hit["collider"]
+		if prop.smash(from):
+			player.camera_rig.shake(Breakable.JOLT)
+			return true
+	return false
 
 
 func _take_player() -> void:

@@ -5,6 +5,8 @@ extends MooringFoe
 enum Flight { REST, HOVER, WARN, DIVE, RECOVER, SNAGGED, REEL }
 
 const MODEL: String = "res://assets/third_party/tripo/wickwing/rigged.glb"
+## Newer versions of some of its clips (tools/anim/foes/moves.py).
+const MOVES: String = "res://assets/third_party/tripo/wickwing/moves.glb"
 const PAINT: Shader = preload("res://shaders/foes/wickwing.gdshader")
 const CHEST: float = 1.08
 const FALTER: float = 0.8
@@ -63,6 +65,7 @@ func _make_body() -> void:
 		var players: Array[Node] = _body.find_children("*", "AnimationPlayer", true, false)
 		if not players.is_empty():
 			_clips = players[0] as AnimationPlayer
+			ClipUpdate.over(_clips, MOVES)
 		_paint.shader = PAINT
 		for child: Node in _body.find_children("*", "MeshInstance3D", true, false):
 			var model: MeshInstance3D = child as MeshInstance3D
@@ -93,7 +96,9 @@ func _light(delta: float) -> void:
 
 func _play(clip: StringName) -> void:
 	if _clips != null and _clips.has_animation(clip):
-		_clips.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		# She draws back once and holds it until she dives.
+		_clips.get_animation(clip).loop_mode = Animation.LOOP_NONE if clip == &"brace" \
+				else Animation.LOOP_LINEAR
 		_clips.play(clip, 0.11)
 		if clip == &"rest" or clip == &"hover":
 			_clips.seek(fposmod(_phase, _clips.get_animation(clip).length))
