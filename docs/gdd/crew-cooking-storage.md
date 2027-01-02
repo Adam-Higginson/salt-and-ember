@@ -120,6 +120,8 @@ Food is modelled, not cubes: the vegetables are KayKit's (tomato, slices, lettuc
 | Pan-fried Herring | Catch a herring, fillet it on the board (3 cuts), fry the fillet in the pan on the hob (6s). | A whole herring straight into the pan (9s) |
 | Pan-seared Crab | Hunt a crab ashore and pick up its meat; sear it in the pan on the hob (5s). The meat's quality is the crab's level. | None |
 | Hot Chocolate (the storm night only, #834) | Milk and chocolate in the pot on Nell’s range, then pour. It is never judged. The last of it goes in a flask and fills every heart (#950). | None |
+| Honeyed Milk (First Voyage, the inn's fire, #1239) | Milk from the big goat and meadow honey, warmed in the long pan. Off the fire at the golden moment for ★★★, and ★★ if you miss it. | None |
+| Ember Eggs (First Voyage, the inn's fire, #1239) | An egg from Bea's basket, cracked into the long pan. Judged the same way. | None |
 
 Garden Salad, Tomato Soup, Spicy Tomato Soup, Pan-fried Herring and Pan-seared Crab work today, and the **journal** (reopen with J or View/Back) opens to show how to make each, a page a dish (`data/recipes/`; see Books). The hearth has two hobs (the soup hob, empty until you set the captain's pot on it, and the frying pan's); bowls are stacked on the crew table. Grilled Cheese still needs butter and the sandwich step.
 
