@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Recipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe.gd" id="1_recipe"]
+[ext_resource type="Resource" path="res://data/items/honeyed_milk.tres" id="2_dish"]
+[ext_resource type="Texture2D" path="res://assets/journal/recipe_honeyed_milk.png" id="3_spread"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"honeyed_milk"
+dish = ExtResource("2_dish")
+title = "Honeyed Milk"
+steps = PackedStringArray("Goat’s milk in the long pan.", "Honey in after it. Don’t rush it.", "Lift it off when it turns gold.")
+spread = ExtResource("3_spread")
+note = "Tastes like the headland, if the headland was warm."
+learned_by = &"home_inn_milk_made"
+page_flag = &"home_recipe_inn_milk"
+unread_flag = &"home_unread_recipe_inn_milk"

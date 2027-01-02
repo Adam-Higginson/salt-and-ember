@@ -20,6 +20,8 @@ const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
 const Chore = preload("res://scripts/first_voyage/days/chore.gd")
+const PassingWord = preload("res://scripts/first_voyage/days/passing_word.gd")
+const RecipeNotes = preload("res://scripts/reading/recipe_notes.gd")
 const HomeGoats = preload("res://scripts/first_voyage/days/home_goats.gd")
 const Mill = preload("res://scripts/first_voyage/mill.gd")
 const Beach = preload("res://scripts/first_voyage/beach.gd")
@@ -163,6 +165,11 @@ func _ready() -> void:
 	goats.milking.setup(player, notes, goats)
 	goats.patch.join(home.finds)
 	_take_on(goats.milking)
+	hearth.egg.join(home.finds)
+	hearth.cooking.setup(player, notes, _who_might_eat, func() -> Array[Hen]: return hearth.hens)
+	_take_on(hearth.cooking)
+	hearth.cooking.learned.connect(_write_recipe)
+	_words_in_passing()
 	home.days.follow(days)
 	var trail: Trail = Trail.new()
 	world.add_child(trail)
@@ -457,6 +464,39 @@ func _take_on(chore: Chore) -> void:
 	days.chores.append(chore)
 	chore.picked_up.connect(home.finds.picked_up.emit)
 	chore.worth_keeping.connect(_save)
+
+
+func _write_recipe(recipe: Recipe) -> void:
+	Game.dialogue.set_flag(recipe.learned_by)
+	RecipeNotes.changed(Game.dialogue, recipe.learned_by)
+	if days.pages.write(recipe.id):
+		Game.dialogue.set_flag(recipe.unread_flag)
+		notes.recipe_badge.flash()
+
+
+# Who knows about the goats and the eggs, and says so as you go by.
+func _words_in_passing() -> void:
+	var goats: HomeGoats = days.life.goats
+	var word: PassingWord = PassingWord.new()
+	days.add_child(word)
+	word.setup(days.village, player)
+	word.add(&"Mara", ["The big one won’t be milked for nothing.", "Sea kale, by the hives. She’s soft on it."],
+			Vector2(7 * 60 + 45, 18 * 60),
+			func() -> bool: return _ready_to_play and not goats.is_fed() and not goats.is_milked())
+	word.add(&"Bea", ["If there’s an egg in my basket, have it.", "There’s a pan on the fire. Cook it low."],
+			Vector2(17 * 60 + 30, 20 * 60 + 20),
+			func() -> bool: return _ready_to_play \
+					and not Game.dialogue.is_set(&"home_inn_eggs_made"))
+
+
+# The two who are about the inn and hungry.
+func _who_might_eat() -> Array[Crewmate]:
+	var here: Array[Crewmate] = []
+	for who: StringName in hearth.cooking.THANKS:
+		var one: Crewmate = days.village.residents[who].body
+		if days.village.is_about(who) and one.is_present():
+			here.append(one)
+	return here
 
 
 # What has their hands full, or null.

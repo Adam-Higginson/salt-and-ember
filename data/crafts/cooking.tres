@@ -17,6 +17,8 @@ sources = Dictionary[StringName, int]({
 &"garden_pot": 6,
 &"grans_stew": 14,
 &"herring_fillet": 10,
+&"inn_egg": 5,
+&"inn_milk": 6,
 &"lamp_soup": 16
 })
 home_path = Array[StringName]([&"herring_fillet", &"grans_stew"])

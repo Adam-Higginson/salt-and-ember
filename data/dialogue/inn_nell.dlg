@@ -7,7 +7,7 @@ nell: Morning, love. You've brought half the beach in with you.
 - (I'm just looking.) -> looking
 
 ~ tonight
-nell: Kit and Fern, once the net's put by. Bea looks in after her walk.
+nell: Kit and Fern, once the net's put by. Bea looks in after her walk, and her hens with her.
 nell: There's always a bowl over. Sit where you like.
 -> END
 
@@ -19,6 +19,16 @@ nell: Look all you like. There's a window at the top of the stairs you can see t
 nell: Listen to that. I can tell how Kit's day is going by the needle.
 - (How is it going?) -> going
 - (I'll go and see.) -> see
+- (Is that an egg by the fire?) -> egg
+
+~ egg
+nell: Bea's hens sleep on my hearth, and that's the rent. Go on, take it.
+nell: There's a pan on the fire. Milk and honey's good in it too, if you've been up to the goats.
+- (What do I do with the egg?) -> low
+
+~ low
+nell: Crack it in low, love, and take it off when it turns gold. They don't like you to waste one.
+-> END
 
 ~ going
 nell: Slowly. Fern will be down soon, and then it won't matter.

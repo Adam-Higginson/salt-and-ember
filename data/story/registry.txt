@@ -183,6 +183,12 @@ flag home_spent_coin You have spent a coin at a shop.
 flag home_gull_fish_day The day a fishing gull last dropped its fish on land (#1238): once each day.
 flag home_goat_fed_day The morning the headland's big goat last had sea kale from you (#1239).
 flag home_goat_milked_day The morning she last gave you milk (#1239): one bottle a day.
+flag home_inn_milk_made You have made honeyed milk at the inn's fire (#1239).
+flag home_recipe_inn_milk First position of the honeyed milk among the recipes.
+flag home_unread_recipe_inn_milk The page for the honeyed milk has not been seen.
+flag home_inn_eggs_made You have made ember eggs at the inn's fire (#1239).
+flag home_recipe_inn_eggs First position of the ember eggs among the recipes.
+flag home_unread_recipe_inn_eggs The page for the ember eggs has not been seen.
 flag tune.* How far the echo wren has got with a tune: tune.bell.learnt is the best the player has heard it sing, tune.bell.ready what it could do next.
 flag shop.* A shop's record: shop.<shop>.<item> counts what it has sold, shop.<shop>.gaps.<item> which places on the counter stand empty, shop.<shop>.met is its greeting heard.
 

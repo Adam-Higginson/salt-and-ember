@@ -1,0 +1,24 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/cooking/station_setup.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="i"]
+[ext_resource type="Script" path="res://scripts/data/recipe.gd" id="r"]
+[ext_resource type="Resource" path="res://data/items/saucepan.tres" id="2"]
+[ext_resource type="Resource" path="res://data/items/chopping_board.tres" id="3"]
+[ext_resource type="Resource" path="res://data/elements/fire.tres" id="4"]
+[ext_resource type="Resource" path="res://data/elements/cut.tres" id="5"]
+[ext_resource type="Resource" path="res://data/recipes/honeyed_milk.tres" id="6"]
+[ext_resource type="Resource" path="res://data/items/milk.tres" id="c0"]
+[ext_resource type="Resource" path="res://data/items/meadow_honey.tres" id="c1"]
+
+[resource]
+script = ExtResource("1")
+id = &"inn_milk"
+ingredients = Array[ExtResource("i")]([ExtResource("c0"), ExtResource("c1")])
+recipes = Array[ExtResource("r")]([ExtResource("6")])
+pan = ExtResource("2")
+board = ExtResource("3")
+heat = ExtResource("4")
+cut = ExtResource("5")
+steps = PackedStringArray("honeyed_milk")
+xp_source = &"inn_milk"

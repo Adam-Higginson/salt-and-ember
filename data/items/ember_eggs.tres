@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"ember_eggs"
+display_name = "Ember Eggs"
+lore = "The yolk goes on glowing for a while after it leaves the pan."
+color = Color(1, 0.6, 0.14, 1)
+model_path = "res://assets/placeholder/wild/ember_eggs.glb"
+model_size = Vector3(0.22, 0.22, 0.22)
+hold_up_path = "res://assets/placeholder/wild/ember_eggs.glb"
+hold_up_size = Vector3(0.26, 0.26, 0.26)
+hold_up_turn_degrees = 0.0
+throwable = false

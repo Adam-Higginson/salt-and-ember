@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Recipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe.gd" id="1_recipe"]
+[ext_resource type="Resource" path="res://data/items/ember_eggs.tres" id="2_dish"]
+[ext_resource type="Texture2D" path="res://assets/journal/recipe_ember_eggs.png" id="3_spread"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"ember_eggs"
+dish = ExtResource("2_dish")
+title = "Ember Eggs"
+steps = PackedStringArray("One egg from Bea’s basket.", "Crack it in low, so the yolk holds.", "Lift it off when it turns gold.")
+spread = ExtResource("3_spread")
+note = "One of the hens was watching. I said sorry."
+learned_by = &"home_inn_eggs_made"
+page_flag = &"home_recipe_inn_eggs"
+unread_flag = &"home_unread_recipe_inn_eggs"

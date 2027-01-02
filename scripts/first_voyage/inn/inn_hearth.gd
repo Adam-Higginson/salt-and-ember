@@ -2,6 +2,8 @@ extends Node3D
 ## The fire at the Needle & Net at night: where Bea's hens sleep, the lantern Nell leaves for
 ## them, and the chair beside it. Somebody who sits there and keeps still has company.
 
+const Cooking = preload("res://scripts/first_voyage/days/hearth_cooking.gd")
+const MorningFind = preload("res://scripts/first_voyage/days/morning_find.gd")
 const SCENE: String = "res://scenes/prototype/first_voyage/inn/inn_hearth.tscn"
 ## With somebody sat here, one looks up after this long, and comes down after this, in seconds.
 const LOOKS_UP: float = 5.0
@@ -22,6 +24,8 @@ var _sitter: Player3D = null
 
 @onready var lantern: LeanedLantern = $Lantern
 @onready var seat: Sit = $Chair
+@onready var cooking: Cooking = $Cooking
+@onready var egg: MorningFind = $Egg
 @onready var _chair: CSGShape3D = get_node(CHAIR)
 @onready var _stand: Marker3D = $StandUp
 @onready var _by_the_boots: Marker3D = $ByTheBoots

@@ -12,7 +12,10 @@
 [ext_resource type="PackedScene" path="res://scenes/wildlife/goat_kid.tscn" id="10_kid"]
 [ext_resource type="Resource" path="res://data/appetites/goat.tres" id="11_kale"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/first_voyage/days/milking_place.tscn" id="12_milking"]
-[ext_resource type="Script" path="res://scripts/first_voyage/days/kale_patch.gd" id="13_patch"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/morning_find.gd" id="13_patch"]
+[ext_resource type="Resource" path="res://data/items/sea_kale.tres" id="14_kale"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/kale_clump.glb" id="15_clump"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/wild/kale_cut.glb" id="16_cut"]
 
 [sub_resource type="CapsuleShape3D" id="SnagShape"]
 radius = 0.24
@@ -313,6 +316,12 @@ rotation = Vector3(0, 2.54, 0)
 editor_description = "Sea kale to pick, back every morning."
 position = Vector3(23.5, 28.3, 97.2)
 script = ExtResource("13_patch")
+id = "headland_kale"
+item = ExtResource("14_kale")
+action = "Cut the sea kale"
+words = "Sea kale. It squeaks."
+model = ExtResource("15_clump")
+left_behind = ExtResource("16_cut")
 
 [node name="Nanny" parent="HeadlandGoats" node_paths=PackedStringArray("pasture") instance=ExtResource("9_goat")]
 position = Vector3(17, 28.8, 96)

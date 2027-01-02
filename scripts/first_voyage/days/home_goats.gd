@@ -6,7 +6,7 @@ extends Node
 ## [constant MILKED]).
 
 const Milking = preload("res://scripts/first_voyage/days/goat_milking.gd")
-const Patch = preload("res://scripts/first_voyage/days/kale_patch.gd")
+const MorningFind = preload("res://scripts/first_voyage/days/morning_find.gd")
 const FED: StringName = &"home_goat_fed_day"
 const MILKED: StringName = &"home_goat_milked_day"
 const UP: float = 6.0 * 60.0
@@ -23,7 +23,7 @@ var is_wanted_there: Callable = func() -> bool: return false
 
 ## The milking, and the kale it takes.
 var milking: Milking
-var patch: Patch
+var patch: MorningFind
 
 var _village: VillageDay
 var _beds: Node3D
@@ -43,7 +43,7 @@ func setup(world: Node, village: VillageDay) -> void:
 	nanny = home.get_node(^"Nanny") as Goat
 	kid = home.get_node_or_null(^"Kid") as GoatKid
 	milking = home.get_node(^"Milking") as Milking
-	patch = home.get_node(^"SeaKale") as Patch
+	patch = home.get_node(^"SeaKale") as MorningFind
 	nanny.fed.connect(_on_fed)
 	nanny.rising.connect(_on_rising)
 	village.settled.connect(place)

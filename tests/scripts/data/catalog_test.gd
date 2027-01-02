@@ -38,6 +38,7 @@ func test_catalog_has_the_mvp_items() -> void:
 		&"bay_coin", &"crab_button", &"wax", &"meadow_honey", &"pitch", &"resin",
 		&"blackberries", &"sea_glass", &"amber_bee", &"glass_float", &"bait_pinch",
 		&"brass_compass", &"tide_glass", &"moon_shell", &"tide_shell",
+		&"sea_kale", &"ember_egg", &"ember_eggs", &"honeyed_milk",
 	])
 
 
@@ -113,6 +114,7 @@ func test_storage_kinds_match_design_doc() -> void:
 		&"diced_tomato", &"garden_salad", &"grilled_cheese", &"herring", &"herring_fillet",
 		&"pan_fried_herring", &"chopped_onion", &"mackerel", &"mackerel_fillet",
 		&"pan_fried_mackerel", &"crab_meat", &"pan_seared_crab", &"chopped_chilli",
+		&"ember_egg",
 	]
 	var cupboard: Array[StringName] = [&"onion", &"bread", &"chilli", &"meadow_honey"]
 	for item: Item in _catalog.items:
