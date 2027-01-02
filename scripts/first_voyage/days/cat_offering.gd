@@ -78,6 +78,8 @@ var _seen_off: float = 0.0
 var _was_steering: bool = false
 # They have turned it on the way home, and it is theirs for the rest of that walk.
 var _is_their_view: bool = false
+# Whether a turn they made before it set off is still counting.
+var _is_old_turn: bool = false
 var _is_stroking: bool = false
 var _is_down: bool = false
 # How much of getting up is left, in seconds.
@@ -336,10 +338,12 @@ func _see_it_off(delta: float) -> void:
 	if _home.cat.mood != Cat.Mood.LEADING:
 		_seen_off = 0.0
 		_is_their_view = false
+		_is_old_turn = rig != null and rig.is_steered()
 		return
 	if rig == null or away() > FOLLOWING:
 		return
-	_is_their_view = _is_their_view or rig.is_steered()
+	_is_old_turn = _is_old_turn and rig.is_steered()
+	_is_their_view = _is_their_view or (rig.is_steered() and not _is_old_turn)
 	if _is_their_view:
 		return
 	var way: Vector3 = (_home.cat.global_position - _player.global_position).slide(Vector3.UP)

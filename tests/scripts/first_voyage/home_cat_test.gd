@@ -84,10 +84,15 @@ func test_it_chooses_them_and_sees_them_home() -> void:
 	home.place()
 	await _go_beside(runner, run)
 	assert_str(run._action()).is_equal("Stroke the cat")
+	# It purrs under their hand, and stops when they get up.
+	run._use()
+	home.offering._stroke(home.offering._turn)
+	assert_bool(home.cat._is_purring).is_true()
+	home.offering._get_up()
+	assert_bool(home.cat._is_purring).is_false()
 
 	# Left behind on the way, it still gets there. Quitting on the way puts it there.
 	var hut: Vector3 = home._hut.global_position
-	home.greeted(true)
 	assert_bool(home.is_longed_for()).is_false()
 	run._save()
 	run._load_checkpoint()

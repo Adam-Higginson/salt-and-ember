@@ -28,7 +28,6 @@ const MOVES_AGAIN: float = 1.2
 const OFF: float = 3.0
 ## How often it tries the air for something to eat, in seconds.
 const SNIFFS: float = 0.5
-const MOUTHFULS: float = 3.0
 ## Leading, how far behind you may fall before it stops, how near you must come before it goes
 ## on, and how long it gives you, in metres and seconds. Any nearer and you hide it from yourself.
 const BEHIND: float = 9.0
@@ -59,6 +58,10 @@ const CALLS_TO: float = 20.0
 const BESIDE_IT: float = 4.0
 ## When in its clip its food touches the ground, in seconds.
 const LAYS_IT: float = 0.42
+## Once it has eaten the sound of it dies away in this long, in seconds.
+const SWALLOWS: float = 0.3
+## Further from your legs than this it hurries to them, in metres.
+const COMES_QUICKLY: float = 1.0
 ## Begging, how long it is before it asks again, in seconds.
 const ASKS: float = 20.0
 ## A purr that is over dies away in this long, in seconds.
@@ -273,6 +276,7 @@ func eat_up(then: Callable) -> void:
 	_munch.call_out(LAYS_IT)
 	_lays_in = LAYS_IT
 	show_held(&"eat", func() -> void:
+		_munch.die_away(SWALLOWS)
 		if is_instance_valid(_carried):
 			_carried.queue_free()
 		_carried = null
@@ -300,13 +304,15 @@ func go_round(you: Vector3, then: Callable) -> void:
 	if way.is_empty() or not can_walk_to(you + from):
 		then.call()
 		return
-	way.insert(0, you + from)
+	var away: float = global_position.distance_to(you + from)
 	_trill.call_out()
 	purr()
 	_legs = you
 	_after_legs = then
 	_is_rubbing = true
-	walk_via(way, Vector3.ZERO, pace * 1.3, _leave_their_legs)
+	var quickly: float = hurry_pace if away > COMES_QUICKLY else pace * 1.3
+	walk_via(PackedVector3Array([you + from]), Vector3.ZERO, quickly,
+			walk_via.bind(way, Vector3.ZERO, pace * 1.3, _leave_their_legs))
 
 
 func meow() -> void:
@@ -706,8 +712,8 @@ func _eat() -> void:
 		_turned_down.append(_meal.get_instance_id())
 		act(&"sniff", 0.0, _settle)
 		return
-	_munch.call_out()
-	act(&"eat", MOUTHFULS, func() -> void:
+	_munch.call_out(LAYS_IT)
+	act(&"eat", long(&"eat", 2.8), func() -> void:
 		if _is_still_there():
 			var what: ItemInstance = _meal.take()
 			_meal = null
