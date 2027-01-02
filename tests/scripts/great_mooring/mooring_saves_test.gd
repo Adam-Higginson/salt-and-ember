@@ -48,6 +48,10 @@ func test_every_place_you_can_stop_is_somewhere_you_can_go_on_from() -> void:
 	for space: String in ["nest", "vault"]:
 		stops.append([space, solved.slice(0, 10)])
 	stops.append(["vault", solved.duplicate()])
+	# The teeth are up, and then down in the cistern with more and more of it torn away.
+	for key: String in ["teeth", "gullet_met", "gullet_right", "gullet_left"]:
+		solved.append(key)
+		stops.append(["gullet", solved.duplicate()])
 	for key: String in DEEPER:
 		solved.append(key)
 		stops.append(["chamber", solved.duplicate()])

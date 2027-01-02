@@ -180,6 +180,9 @@ var look_up: float = 0.0:
 var head_tilt: float = 0.0
 ## How much further back than usual the camera sits, in metres.
 var stand_back: float = 0.0
+## Whether it goes up over whatever is in its way. Off while you hang by a wall with
+## something to look at, where that would be a view of the top of your head.
+var climbs: bool = true
 ## How far the camera's pivot is held at [member ride_anchor] instead of going with the
 ## player, 0 to 1, and how much further back it sits meanwhile. A rope swing sets them, so
 ## you see yourself swing away and back, and eases them to 0.
@@ -189,6 +192,8 @@ var ride_back: float = 0.0
 ## The same for the throwing arm (#1142), which has its own so that neither eases the
 ## other's aim away. See [method over_shoulder].
 var throw_shoulder: float = 0.0
+## And a fight's, to hold the view where it is for a moment after a pull.
+var held_shoulder: float = 0.0
 
 ## Left/right turn in radians. 0 looks along -Z (Godot's forward).
 var yaw: float:
@@ -402,7 +407,7 @@ func next_zoom() -> float:
 
 ## How far in over the shoulder the camera is, 0 to 1, for whatever is aiming.
 func over_shoulder() -> float:
-	return maxf(shoulder, throw_shoulder)
+	return maxf(maxf(shoulder, throw_shoulder), held_shoulder)
 
 
 ## Turns the camera by [param yaw_degrees] (positive turns left) and tilts it by
@@ -533,6 +538,15 @@ func hold_shot(shot: Node3D, cut: bool = false, first_person: bool = false) -> v
 ## one moved while the game is held.
 func reframe() -> void:
 	_place_camera(true)
+
+
+## Lets the camera back away through [param body], or not any more. Whoever asks for it has to make
+## what it looks like give way.
+func see_through(body: CollisionObject3D, yes: bool) -> void:
+	if yes:
+		_arm.add_excluded_object(body.get_rid())
+	else:
+		_arm.remove_excluded_object(body.get_rid())
 
 
 ## Takes a ride's hold and pull-back off at once, the distance already eased out too, for
@@ -771,7 +785,7 @@ func _unseen() -> Array[RID]:
 func _update_lift(delta: float) -> void:
 	# Shots and the lock-on camera are framed their own way.
 	var goal: float = 0.0 if is_fixed or is_locked() else _lift_goal()
-	if over_shoulder() > 0.1:
+	if over_shoulder() > 0.1 or not climbs:
 		# Rising would take the aim off what they're looking at.
 		goal = -1.0
 	var ease_rate: float = lift_rise_ease if goal > _lift else lift_fall_ease

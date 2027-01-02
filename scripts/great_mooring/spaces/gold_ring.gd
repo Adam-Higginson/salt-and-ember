@@ -88,6 +88,14 @@ func be_loose() -> void:
 	_glow.light_energy = 0.7
 
 
+## Working loose under somebody, from 0 to 1: it shakes, and its light goes red.
+func work_loose(much: float) -> void:
+	var band: Node3D = get_node(^"Band") as Node3D
+	band.position = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.07 * much
+	_glow.light_color = Color("ffd488").lerp(Color("ff3a1c"), much)
+	_glow.light_energy = lerpf(2.2, 6.0, much)
+
+
 ## Whether it can be hooked. An unlit ring still hangs there to be seen.
 func set_lit(lit: bool) -> void:
 	if _glow.visible != lit:

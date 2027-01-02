@@ -29,6 +29,8 @@ chamber is 9 m below it. The summit is 49 m above the chamber.
 | 6 Black stair | -1 down to -9 | 3.2 x 16.5 | Vault to the east, nest to the west behind bars |
 | 7 Stone vault | -9 | 14 x 14 | Back to the foot of the stair |
 | 8 Nest | -9 | 26 x 21 | Root passage |
+| 8a Swallow | -9, well down to -50 | 9 x 7, shaft 6.8 across | The gap behind the teeth, before the root passage |
+| 8b Cistern (the Gullet) | -50, water -52.6 | 66 across | Back up the well |
 | 9 Chain chamber | -9, pit -14 | 25 x 34 with the pit | Hoist, 15 m up to the hall |
 
 **The chain** runs in a straight line from the summit mooring. It comes through the hall's roof, slants
@@ -92,6 +94,19 @@ the well down. From then on the lower levels are kept dry by the wheel.
    a blast, hang from it while the maw draws breath, and pull a plug out with the other hook. It turns on
    anybody who hangs too long and knocks them off, which costs nothing but the climb. With both plugs out
    it runs dry, its eyes close and its teeth lift. Or leave it the bait.
+
+   **The swallow and the Gullet.** Behind the teeth bars shut off the root passage. The other way is a
+   gap in the wall, and a small round room with a well in it, full to the brim. Stand on the stone that
+   floats there and something drinks the well dry: you ride it 41 m down. At the bottom a causeway leads
+   to a round dais in a black cistern, and what looks like a gate with a brass ring each side.
+   It wakes as you reach the dais, and bars come up across the causeway behind you. They go down when
+   it has gone. It is held off by three things you have learnt: hang from a ring, pull
+   with the other hook, and use the knife on whatever is stuck. Each time it opens wide to draw breath a
+   ring on its face can be reached. Two plates of stone come off it, then the old iron in its throat. From
+   the floor a pull only strains. The water sends you back to the stone for half a heart. When it has gone
+   the bars above lift, the well fills and brings you up again.
+   Nobody says what it is or where it went. `scripts/gullet/` is the fight, `roots/swallow.gd` the well,
+   and `gullet_trial.tscn` the fight by itself.
 9. **Chain chamber.** Alone, with the chain. The hoist's call lever is beside the shaft: it goes up and
    comes down with Clem, who was left at the top. Wind the collar up two turns. Clem runs over and takes
    the capstan, and the rings on the two great jaws turn from cold iron to gold, one either side of the
@@ -100,6 +115,12 @@ the well down. From then on the lower levels are kept dry by the wheel.
    means hooking it again. Before the collar is up a jaw only shudders.
    The jaws shut, there is a hush, and the summit answers.
 10. **Up.** The hoist rises into the hall, now lit and running. Out by the shutter to the fall.
+
+## What stirs before that
+
+Four signs, each once, none explained, and nothing touches you (`stirrings.gd`): a long shadow under the
+pool once you have the clawshot, a tug on the great chain in the hall after you are back up beside Clem,
+the back that goes by on the black stair with the water running after it, and a groan through the vault's floor.
 
 ## Small fights
 
@@ -135,7 +156,8 @@ What you smashed, what still lies there and what you picked up are saved with th
 Falls, except the drop into the pool under the wheel, put the player back on
 the last safe floor in the same room, with solved things still solved.
 A flag each for: sluices, parted, keeper (the Chainkeeper is beaten), launcher, culvert, freed (the wheel's timber), met (up beside Clem),
-loft (Clem has the plate; the name is older than the plate), stair, vault, nest, Clem back, chain. The save also keeps
+loft (Clem has the plate; the name is older than the plate), stair, vault, teeth (the Maw is done), gullet_met, gullet_right and gullet_left (the plates that are off),
+nest (the Gullet has gone), Clem back, chain. A save from before the Gullet that has nest has all of it. The save also keeps
 which space the player is in. The stone goes back to its
 first place if you stop before it is home, and so does the timber over the pool's ring until the
 culvert is open. Loading stands them at that space's entrance, except where the way in has
@@ -148,7 +170,9 @@ gone:
 | culvert | at the culvert's door into the well |
 | met | on the walkway with Clem, by the brass plate |
 | loft | at the foot of the wheel, beside the open black stair |
-| nest | at the nest's open teeth |
+| teeth | at the nest's open teeth |
+| gullet_met | at the foot of the well. It wakes quickly this time, with the plates you took still off |
+| nest | at the foot of the well, which takes you up, or wherever you went from there |
 | Clem back, or chain | at the foot of the hoist |
 
 Nothing in the well is a trap. Drop off the walkway early and the cradle always comes round again. There is no ladder to learn.

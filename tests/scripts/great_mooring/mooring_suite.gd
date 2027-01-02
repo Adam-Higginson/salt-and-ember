@@ -8,6 +8,7 @@ const Mill = preload("res://scripts/great_mooring/spaces/mill.gd")
 const Sluices = preload("res://scripts/great_mooring/spaces/sluices.gd")
 const Crossing = preload("res://scripts/great_mooring/spaces/crossing.gd")
 const Nest = preload("res://scripts/great_mooring/roots/guardians_nest.gd")
+const Swallow = preload("res://scripts/great_mooring/roots/swallow.gd")
 const Vault = preload("res://scripts/great_mooring/roots/stone_vault.gd")
 const Chamber = preload("res://scripts/great_mooring/roots/chain_chamber.gd")
 const Falls = preload("res://scripts/great_mooring/spaces/falls.gd")
@@ -216,7 +217,7 @@ func pull_plugs() -> bool:
 	var nest: Nest = trial.spaces["nest"] as Nest
 	var spot: Vector3 = in_space("nest", Vector3(3.4, 0, 5.6))
 	for tries: int in 6:
-		if trial.done("nest"):
+		if trial.done("teeth"):
 			return true
 		if not await go_to([spot], "a shot at the ring", 0.6):
 			return false
@@ -234,7 +235,42 @@ func pull_plugs() -> bool:
 		if hook.is_busy():
 			await press(runner, "use_tool")
 		await until(func() -> bool: return player.is_on_floor() and not hook.is_busy(), "the floor", 300)
-	return trial.done("nest")
+	return trial.done("teeth")
+
+
+func deep() -> Swallow:
+	return trial.spaces["gullet"] as Swallow
+
+
+## From the passage behind the teeth to the foot of the well.
+func ride_down() -> bool:
+	if not await go_to([in_space("gullet", Vector3(3.6, 0, 37.5)), in_space("gullet", Swallow.WELL)],
+			"the stone in the well", 0.5):
+		return false
+	return await until(func() -> bool: return deep().here().y < 0.2 and not deep().is_riding(),
+			"the foot of the well", 1500)
+
+
+## Along the causeway and in through the gate, until it has them.
+func meet_it() -> bool:
+	if not await go_to([in_space("gullet", Vector3(0, 0, 8.0))], "the cistern", 0.5):
+		return false
+	return await until(func() -> bool: return deep().is_fighting(), "it to wake", 60)
+
+
+## The fight itself is gullet_test.gd's job. Here it is only over.
+func lay_it_to_rest() -> void:
+	for side: int in 2:
+		deep().gullet.plate_lost.emit(side)
+	deep().gullet.be_gone()
+	deep().gullet.beaten.emit(1.0)
+
+
+func ride_up() -> bool:
+	if not await go_to([in_space("gullet", Vector3(0, 0, 32)), in_space("gullet", Swallow.WELL)], "the well", 0.5):
+		return false
+	return await until(func() -> bool: return deep().here().y > Swallow.TOP - 0.3 and not deep().is_riding(),
+			"the top of the well", 1500)
 
 
 func _pull_plug(i: int) -> void:

@@ -123,7 +123,7 @@ func test_bait_ends_the_maw_too_and_a_blast_never_costs_the_fish() -> void:
 	place_player_3d(runner, in_space("nest", Nest.PAN + Vector3(0, 0.05, 1.5)))
 	await physics_ticks(runner, 4)
 	await use("Put down")
-	await until(func() -> bool: return trial.done("nest"), "the teeth lift", 400)
+	await until(func() -> bool: return trial.done("teeth"), "the teeth lift", 400)
 	await physics_ticks(runner, 80)
 	assert_bool(nest._jet.visible or nest._pool.visible).override_failure_message(
 			"the Maw's water hangs in the air after it is beaten").is_false()

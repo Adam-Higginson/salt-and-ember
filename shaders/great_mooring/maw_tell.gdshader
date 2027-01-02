@@ -8,6 +8,8 @@ uniform vec3 body : source_color = vec3(0.10, 0.36, 0.46);
 uniform vec3 froth : source_color = vec3(0.55, 0.76, 0.84);
 // How much of the ring has filled.
 uniform float share : hint_range(0.0, 1.0) = 0.0;
+// 1 once it has stopped following them.
+uniform float fixed : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	// The sheet is a little wider than the ring, so the foam has room to break.
@@ -30,4 +32,6 @@ void fragment() {
 	ALBEDO = mix(body, froth, clamp(max(line, lip) + churn * 0.5, 0.0, 1.0));
 	ALPHA = clamp(max(line * mix(0.35, 0.72, share), max(lip * 0.6 * smoothstep(0.35, 0.6, grain + 0.1), inside * mix(0.22, 0.42, churn))), 0.0, 1.0)
 			* smoothstep(1.14, 0.92, out_by);
+	ALBEDO = mix(ALBEDO, vec3(0.86, 0.97, 1.0), fixed * max(line, 0.35));
+	ALPHA = clamp(ALPHA + line * fixed * 0.5, 0.0, 1.0);
 }

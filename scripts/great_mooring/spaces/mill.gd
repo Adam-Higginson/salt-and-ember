@@ -5,6 +5,9 @@ extends "res://scripts/great_mooring/spaces/space.gd"
 ## Positions on the machinery are given on the wheel: along its face (towards the
 ## sluices), up, and along its axle.
 
+const Takes = preload("res://scripts/night/night_recordings.gd")
+const CHAIN_GROANS: String = "res://assets/third_party/elevenlabs/opening/chain_groan.ogg"
+const CHAIN_KNOCKS: AudioStream = preload("res://assets/audio/ship/hull_creak_3.ogg")
 const HALL: PackedScene = preload("res://scenes/prototype/great_mooring/rooms/02_mill_hall.tscn")
 const SKY: Shader = preload("res://shaders/great_mooring/sky_hole.gdshader")
 const Wheel = preload("res://scripts/great_mooring/wheel.gd")
@@ -82,6 +85,7 @@ const AFLOAT: Vector3 = Vector3(-7.9, POOL_TOP + 0.02, 4.35)
 const HEAVES: float = 2.3
 const HELD_AT: float = 5.55
 
+var _chain_links: Array[Node3D] = []
 var hoist: Node3D
 var _wheel: Wheel
 var _pool: Sea
@@ -490,7 +494,37 @@ func _clems_ring() -> void:
 	_lamp(on_walk(RING_WAY - 0.15, 15.0) + Vector3.UP * 2.3, 7, 1.0)
 
 
+## Whether the great chain is in the picture, no further off than [param from] metres.
+func sees_chain(from: float) -> bool:
+	var view: Camera3D = get_viewport().get_camera_3d()
+	if view == null:
+		return false
+	for link: Node3D in _chain_links:
+		if view.is_position_in_frustum(link.global_position) \
+				and view.global_position.distance_to(link.global_position) < from:
+			return true
+	return false
+
+
+## Something down below has hold of the far end of it, for a moment.
+func tug_chain() -> void:
+	var axis: Vector3 = (inside(Map.CHAIN_END) - inside(Map.CHAIN_TOP)).normalized()
+	for i: int in _chain_links.size():
+		var link: Node3D = _chain_links[i]
+		var lay: Vector3 = link.position
+		var pull: Tween = link.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		# The low end goes first, and it runs up through the roof.
+		pull.tween_interval(0.05 * (_chain_links.size() - 1 - i))
+		pull.tween_property(link, "position", lay + axis * 0.34, 0.16).set_trans(Tween.TRANS_QUAD)
+		pull.tween_interval(0.7)
+		pull.tween_property(link, "position", lay, 1.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not _chain_links.is_empty():
+		knock(Takes.clip(CHAIN_GROANS, CHAIN_KNOCKS), _chain_links[-1].position, -3.0, 0.8)
+	player.camera_rig.shake(0.03, axis)
+
+
 func _chain_tail() -> void:
+	var had: int = get_child_count()
 	var from: Vector3 = inside(Map.CHAIN_TOP)
 	var to: Vector3 = inside(Map.CHAIN_END)
 	var axis: Vector3 = (to - from).normalized()
@@ -505,6 +539,9 @@ func _chain_tail() -> void:
 			for side: float in [-1.0, 1.0]:
 				block(at + axes.x * side * 0.9, Vector3(0.5, 4.0, 0.5), IRON, axes)
 				block(at + axes.y * side * 1.85, Vector3(2.2, 0.5, 0.5), IRON, axes)
+	for i: int in range(had, get_child_count()):
+		if get_child(i) is MeshInstance3D or not get_child(i) is CollisionObject3D and get_child(i) is Node3D:
+			_chain_links.append(get_child(i) as Node3D)
 
 
 func restore() -> void:

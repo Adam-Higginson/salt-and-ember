@@ -208,11 +208,19 @@ func _down_to_the_chain() -> bool:
 	await _stop_here()
 	if not await pull_plugs():
 		return false
-	assert_bool(trial.done("nest")).is_true()
+	assert_bool(trial.done("teeth")).is_true()
 	await physics_ticks(runner, 80)
 	await _stop_here()
 	if not await go_to([in_space("nest", Vector3(0, 0, 4)), in_space("nest", Vector3(0, 0, -11.3)),
-			in_space("nest", Nest.WAY_OUT), Vector3(-19, 0, 101.7), Vector3(-22.5, 0, 101.4)], "the chamber"):
+			in_space("nest", Nest.WAY_DOWN)], "the passage behind the teeth"):
+		return false
+	if not await ride_down() or not await meet_it():
+		return false
+	lay_it_to_rest()
+	await physics_ticks(runner, 30)
+	assert_bool(trial.done("nest")).is_true()
+	await _stop_here()
+	if not await ride_up() or not await go_to([in_space("nest", Nest.WAY_DOWN), in_space("nest", Nest.WAY_OUT), Vector3(-19, 0, 101.7), Vector3(-22.5, 0, 101.4)], "the chamber"):
 		return false
 	assert_str(trial.space).is_equal("chamber")
 	await _stop_here()

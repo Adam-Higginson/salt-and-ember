@@ -140,6 +140,8 @@ var state: State = State.READY
 var aim: HookCatch = null
 ## Keeps the lantern out of the view for something else in hand, like the net.
 var lantern_aside: bool = false
+## Something is about to land on them: the button that dodges does only that.
+var is_hurried: bool = false
 
 var _finder: HookAim = null
 var _caught: HookCatch = null
@@ -282,7 +284,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _aim_button.is_empty() and _may_aim():
 		for button: StringName in [&"interact", &"lock_on"]:
 			# On a pad the left trigger aims, and only that: its X is for what is in front.
-			if button == &"interact" and event is InputEventJoypadButton:
+			# Nor on a keyboard while something is coming: then it has to be a dodge, and at once.
+			if button == &"interact" and (event is InputEventJoypadButton or is_hurried):
 				continue
 			if PadPress.pressed(event, button):
 				get_viewport().set_input_as_handled()
@@ -544,7 +547,7 @@ func _wind_back() -> void:
 func _find() -> HookCatch:
 	_finder.moving_help = swing.moving_help if _is_on_chain() else 0.0
 	var found: HookCatch = _finder.find(player.camera_rig.camera.global_transform)
-	if found.heavy != null and (_hanging or found.heavy.pair != null):
+	if found.heavy != null and (_hanging or found.heavy.pair != null or found.heavy.stands_off):
 		found.kind = HookCatch.Kind.HEAVE
 	return found
 
@@ -717,7 +720,9 @@ func _take_fish() -> void:
 
 # You're held where you are, so it's the other thing that has to come.
 func _take_heavy() -> void:
-	if not _hanging and _caught.heavy.pair != null:
+	if not _hanging and _caught.heavy.stands_off:
+		_caught.heavy.refused.emit()
+	elif not _hanging and _caught.heavy.pair != null:
 		if player.is_on_floor() and _caught.heavy.next_stop(player.global_position) >= 0:
 			_stand_fast()
 			return
@@ -1284,6 +1289,8 @@ func _leap() -> void:
 	match state:
 		State.FISHING, State.TUGGING:
 			release(0.0)
+		State.HEAVING when _caught.heavy.lets_go():
+			release(0.0)
 		State.PULLING:
 			if swing != null:
 				_throw(player.velocity * keep + Vector3.UP * swing.jump_rise * 0.5)
@@ -1419,6 +1426,8 @@ func _hand() -> Vector3:
 func _prompt() -> String:
 	if state == State.FISHING:
 		return "Yank!" if _tug.is_ready() else ""
+	if state == State.HEAVING and is_instance_valid(_caught.heavy):
+		return _caught.heavy.says()
 	if state == State.HANGING and not is_aiming():
 		return "" if _passes_another() else "Let go"
 	if aim == null:
@@ -1431,6 +1440,8 @@ func _prompt() -> String:
 		HookCatch.Kind.LINE:
 			return "Hook the line"
 		HookCatch.Kind.HEAVE, HookCatch.Kind.TUG:
+			if aim.heavy != null and aim.heavy.stands_off and not _hanging:
+				return "Hang on to something first"
 			return "Pull"
 		HookCatch.Kind.FISH:
 			return "Hook %s" % aim.fish.called()
