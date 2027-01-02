@@ -36,7 +36,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	light_energy = energy_at(_time)
+	# Most of an island's lamps are out at any time (#1215).
+	if is_visible_in_tree():
+		light_energy = energy_at(_time)
+
+
+func _notification(what: int) -> void:
+	# Lit again, it burns as it should from the first frame.
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_node_ready():
+		light_energy = energy_at(_time)
 
 
 ## The brightness at [param time] seconds, always within

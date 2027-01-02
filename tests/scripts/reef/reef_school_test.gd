@@ -202,7 +202,13 @@ func test_a_shy_thing_hides_and_peeps() -> void:
 		shy.watcher.see(STEP, Vector3(0.9, 0.0, 0.0), Vector3.ZERO, true, true)
 		shy.tick(STEP)
 	assert_bool(peeps[0]).is_true()
-	assert_float(body.scale.x).is_greater(0.9)
+	# Right out and at rest, and no less quick to hide for it.
+	assert_float(shy.out).is_equal(1.0)
+	assert_float(body.scale.x).is_equal(1.0)
+	for i: int in 30:
+		shy.watcher.see(STEP, Vector3(0.3, 0.0, 0.0), Vector3(2.0, 0.0, 0.0), true, true)
+		shy.tick(STEP)
+	assert_float(body.scale.x).is_less(0.5)
 
 
 func test_the_reef_never_stays_muffled() -> void:
