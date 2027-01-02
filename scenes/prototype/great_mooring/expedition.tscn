@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="foe_item"]
+[ext_resource type="Resource" path="res://data/items/frying_pan.tres" id="foe_pan"]
+
+[ext_resource type="Script" path="res://scripts/great_mooring/expedition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/twin.tscn" id="4"]
+[ext_resource type="Script" path="res://scripts/night/clem_follows.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/senses/sneaker.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/grapple/grapple.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/grapple/safe_return.gd" id="8"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/story.tscn" id="11"]
+[ext_resource type="Script" path="res://scripts/art/painted_look.gd" id="12"]
+[ext_resource type="Environment" path="res://scenes/prototype/great_mooring/gullet_air.tres" id="13"]
+
+[sub_resource type="Environment" id="HallAir"]
+background_mode = 1
+background_color = Color(0.06, 0.065, 0.1, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.68, 0.67, 0.8, 1)
+ambient_light_energy = 0.36
+tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.0
+ssao_intensity = 2.3
+ssao_power = 1.6
+ssao_light_affect = 0.36
+glow_enabled = true
+glow_intensity = 0.85
+glow_bloom = 0.04
+adjustment_enabled = true
+adjustment_saturation = 0.93
+fog_enabled = true
+fog_light_color = Color(0.29, 0.3, 0.42, 1)
+fog_light_energy = 0.65
+fog_density = 0.005
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.002
+volumetric_fog_albedo = Color(0.86, 0.84, 0.92, 1)
+
+[sub_resource type="Environment" id="DeepAir"]
+background_mode = 1
+background_color = Color(0.016, 0.022, 0.036, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.53, 0.7, 1)
+ambient_light_energy = 0.4
+tonemap_mode = 2
+tonemap_exposure = 1.1
+ssao_enabled = true
+ssao_radius = 1.6
+ssao_intensity = 2.2
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.04
+fog_enabled = true
+fog_light_color = Color(0.09, 0.15, 0.24, 1)
+fog_light_energy = 0.5
+fog_density = 0.008
+fog_sky_affect = 0.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0022
+volumetric_fog_albedo = Color(0.84, 0.84, 0.88, 1)
+volumetric_fog_length = 60.0
+volumetric_fog_ambient_inject = 0.0
+
+[node name="Expedition" type="Node3D" node_paths=PackedStringArray("chest_cues")]
+script = ExtResource("1")
+hall_air = SubResource("HallAir")
+deep_air = SubResource("DeepAir")
+gullet_air = ExtResource("13")
+chest_cues = NodePath("Story/ChestCues")
+
+[node name="Air" type="WorldEnvironment" parent="."]
+
+[node name="PaintedLook" type="Node" parent="." node_paths=PackedStringArray("world")]
+editor_description = "The painted finish the ship and home waters wear, on the whole dungeon."
+script = ExtResource("12")
+world = NodePath("../Air")
+keep_scene_grade = true
+haze_strength = 0.0
+far_start = 3.0
+far_end = 14.0
+far_brush = 1.8
+near_paint = 0.75
+
+[node name="Player" parent="." instance=ExtResource("3")]
+position = Vector3(-12, 10.45, 35)
+start_items = Array[ExtResource("foe_item")]([ExtResource("foe_pan")])
+
+[node name="Clem" parent="." instance=ExtResource("4")]
+position = Vector3(-13, 10.45, 35)
+
+[node name="Companion" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="Sneaker" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("6")
+player = NodePath("../Player")
+can_sneak = false
+
+[node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
+script = ExtResource("7")
+player = NodePath("../Player")
+sneaker = NodePath("../Sneaker")
+
+[node name="ScreenFade" parent="." instance=ExtResource("10")]
+
+[node name="SafeReturn" type="Node" parent="." node_paths=PackedStringArray("player", "fade")]
+script = ExtResource("8")
+player = NodePath("../Player")
+fade = NodePath("../ScreenFade")
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("9")]
+player = NodePath("../Player")
+
+[node name="Story" parent="." instance=ExtResource("11")]

@@ -6,3 +6,6 @@
 
 scripts/reef/reef_sleeper.gd        Lives under the sea.
 scripts/sea/starback_passage.gd     Lives in the sea.
+scripts/combat/foes/wickwing.gd     Only flies.
+scripts/gullet/gullet.gd            Never leaves its water, and its stone is always wet.
+scripts/gullet/gullet_tendril.gd    Is never out of the water for long enough to dry.

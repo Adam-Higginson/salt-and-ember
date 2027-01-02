@@ -16,6 +16,8 @@ extends Node3D
 ## foot points, its radius and its height, in metres;
 ## [br][code]--hands=LeftHand:1.2,RightHand:0.4[/code] each of those hands at that moment,
 ## large, square on to its back, its palm and its thumb's side, whichever way it is turned.
+## [br][code]--faces[/code] their face in the clip's first moment: at rest, shut-eyed, speaking
+## and in each mood, from the front and from beside.
 
 const COLUMNS: int = 8
 const CELL: Vector2i = Vector2i(240, 300)
@@ -23,6 +25,7 @@ const CELL: Vector2i = Vector2i(240, 300)
 const HALF: Vector2i = Vector2i(540, 960)
 ## [code]--hands[/code]: the size of each picture, and how many sides of a hand there are.
 const HAND_CELL: Vector2i = Vector2i(420, 420)
+const FACE_CELL: int = 420
 const HAND_SIDES: int = 3
 ## How far in front of a hand's middle still belongs to the hand, in metres.
 const HAND_ROOM: float = 0.09
@@ -87,7 +90,9 @@ func _go() -> void:
 		_ahead = _facing()
 		# Over the front camera's shoulder.
 		_sun.rotation = Vector3(deg_to_rad(-40.0), atan2(_ahead.x, _ahead.z) + 0.5, 0.0)
-		if not hands.is_empty():
+		if args.has("--faces"):
+			await _faces(args[1].path_join("faces.png"), StringName(clip))
+		elif not hands.is_empty():
 			await _hands(args[1].path_join(clip + "_hands.png"), StringName(clip), hands, length)
 		elif every:
 			await _film_all(args[1].path_join(clip), StringName(clip), length)
@@ -147,6 +152,41 @@ func _hands(path: String, clip: StringName, asked: PackedStringArray, length: fl
 			var shot: Image = _views[view].get_texture().get_image()
 			shot.convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, HAND_CELL), Vector2i(view, row) * HAND_CELL)
+	sheet.save_png(path)
+
+
+# A column for each look the face has, front over three-quarter.
+func _faces(path: String, clip: StringName) -> void:
+	var looks: Array[StringName] = [&"", ShapeFace.BLINK_SHAPE, ShapeFace.SPEECH_SHAPE]
+	looks.append_array(ShapeFace.MOODS.values())
+	var sheet: Image = Image.create_empty(FACE_CELL * looks.size(), FACE_CELL * 2, false,
+			Image.FORMAT_RGB8)
+	_person.hold(clip, 0.0)
+	await get_tree().process_frame
+	var own: Node = _person.get_node_or_null("Face")
+	if own != null:
+		own.set_process(false)
+	var middle: Vector3 = (_place("LeftEye") + _place("RightEye")) * 0.5 + Vector3.DOWN * 0.035
+	for view: int in 2:
+		_views[view].size = Vector2i(FACE_CELL, FACE_CELL)
+		_eyes[view].near = 0.01
+	_look(0, middle + _ahead * 0.52, middle)
+	_look(1, middle + _ahead.rotated(Vector3.UP, 0.85) * 0.52, middle)
+	for column: int in looks.size():
+		for child: Node in _person.skeleton.get_children():
+			var skin: MeshInstance3D = child as MeshInstance3D
+			if skin == null:
+				continue
+			for look: StringName in looks:
+				var at: int = skin.find_blend_shape_by_name(look) if look != &"" else -1
+				if at >= 0:
+					skin.set_blend_shape_value(at, 1.0 if look == looks[column] else 0.0)
+		for frame: int in SETTLE:
+			await RenderingServer.frame_post_draw
+		for view: int in 2:
+			var shot: Image = _views[view].get_texture().get_image()
+			shot.convert(Image.FORMAT_RGB8)
+			sheet.blit_rect(shot, Rect2i(0, 0, FACE_CELL, FACE_CELL), Vector2i(column, view) * FACE_CELL)
 	sheet.save_png(path)
 
 

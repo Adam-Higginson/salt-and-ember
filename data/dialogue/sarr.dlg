@@ -1,0 +1,229 @@
+# Commander Sarr, who keeps the harbour watch. She finishes her sentences and asks real questions.
+# What troubles her comes out over several talks, and is never explained: the letters_ sections.
+# One file for First Voyage, where the clock says who has the watch, and for the campaign's evening.
+
+~ start
+? home_twins_asleep
+-> late_evening
+? watch_evening and home_quay_heard
+-> heard
+? watch_evening and find_twins_flag
+-> speech
+? home_watch_sent and not talked.sarr.signal_seen
+-> signal_seen
+? talked.sarr >= 1 and sarr_has_more and not talked.sarr.letters_1
+-> letters_1
+? talked.sarr >= 3 and sarr_has_more and not talked.sarr.letters_2
+-> letters_2
+? talked.sarr >= 5 and sarr_has_more and not talked.sarr.letters_3
+-> letters_3
+? watch_evening
+-> evening
+? sarr_on_watch and watch_hour >= 18
+-> watch_dusk
+? sarr_on_watch and home_watch_sent and not watch_odd
+-> watch_ships
+? sarr_on_watch and not watch_odd
+-> watch_day_2
+? sarr_on_watch
+-> watch_day
+? watch_hour >= 20
+-> supper
+? watch_hour < 8
+-> early
+-> off_watch
+
+~ watch_day
+sarr: Good afternoon. I have the watch until eight, so I shall keep my eyes on the water while we talk.
+- (What are you looking for?) -> looking
+- (I'll let you get on.) -> get_on
+
+~ watch_day_2
+sarr: Good afternoon. You have come at a good moment. Would you count the boats at the jetty for me?
+- (Why, don't you know?) -> count_why
+- (I make it four.) -> count_four
+
+~ count_why
+sarr: I do. But it is a poor sort of count that only one person has made.
+-> END
+
+~ count_four
+sarr: Did you count the one behind the wall? Most people miss it. I did, for a week.
+-> END
+
+~ looking
+sarr: Sails, weather, and anybody in a small boat who has gone further out than they meant to.
+sarr: It is mostly the last one. Have you two been careful today?
+- (Yes.) -> careful
+- (Nearly.) -> nearly
+
+~ careful
+sarr: Thank you. I shall write down that the harbour is quiet.
+-> END
+
+~ nearly
+sarr: Then tell me where you were, next time, before you go. I would rather know where to look.
+-> END
+
+~ get_on
+sarr: Thank you for stopping. Mind the lamp as you go past. The glass is hot.
+-> END
+
+~ watch_dusk
+sarr: Stand here a moment, if you would. Look at the light, and tell me whether you think it is bright.
+- (It looks bright to me.) -> bright
+- (I can't tell.) -> cant_tell
+
+~ bright
+sarr: You have better eyes than mine. I will still measure it again at eight.
+-> END
+
+~ cant_tell
+sarr: Neither can I, by looking. That is why I write it down every night, and compare.
+-> END
+
+~ watch_ships
+sarr: Good afternoon. I have a page for every sail now, whoever it belongs to.
+- (Why all of them?) -> every_sail
+- (I'll let you get on.) -> get_on
+
+~ every_sail
+sarr: Because somebody may ask me what I saw, and I should like to be able to answer.
+-> END
+
+~ off_watch
+sarr: Good morning. Bram has the watch, so I have only my own work to do.
+- (What work is that?) -> own_work
+- (Good morning.) -> good_morning
+
+~ own_work
+sarr: The harbour entries. I take them to Nell, and she finds what I have got wrong.
+sarr: She is usually right. I have learned to bring a pencil.
+-> END
+
+~ good_morning
+sarr: And to you. Have you eaten? Bram leaves bread out. Nobody would mind.
+-> END
+
+~ early
+sarr: You are up early. So is the harbour. Listen, and you can hear the ropes before you can hear a person.
+- (Did you sleep?) -> slept
+- (I like it quiet.) -> quiet
+
+~ slept
+sarr: Long enough. On the cutter I had four hours at a time. A whole night still feels like a present.
+-> END
+
+~ quiet
+sarr: So do I. Sit down, if you like. We needn't talk.
+-> END
+
+~ supper
+sarr: I have just handed Wilf the watch. Forgive me if I go on eating.
+- (Is Wilf any good?) -> wilf
+- (Good night.) -> good_night
+
+~ wilf
+sarr: He writes down too much. That is the right mistake to make, and he will grow out of it.
+sarr: I ought to tell him so. I will.
+-> END
+
+~ good_night
+sarr: Good night. Go straight home, please, and I shall not have to wonder.
+-> END
+
+~ evening
+sarr: Good evening. I have the watch until the bells, and then Wilf has it.
+- (Is anything out there?) -> out_there
+- (Good evening.) -> get_on
+
+~ out_there
+sarr: The boats are all in. I counted them, and then I counted again.
+-> END
+
+# The letters, the light and the Steadfast, a little at a time.
+~ letters_1
+sarr: May I ask you something? You walk up to the hideout in the evenings. How far off can you still see our light?
+- (All the way up.) -> letters_all
+- (I've never thought about it.) -> letters_never
+
+~ letters_all
+sarr: Good. Would you tell me, if that changed?
+-> END
+
+~ letters_never
+sarr: Most people don't, and I am glad of it. But if you ever do think about it, would you tell me?
+-> END
+
+~ letters_2
+sarr: I had a letter this week. The Admiralty thanks me for my returns. That is what they call the figures I send them.
+- (That's nice of them.) -> letters_nice
+- (What figures?) -> letters_figures
+
+~ letters_nice
+sarr: It was a polite letter. I have read it several times, to be sure which figures they meant.
+-> END
+
+~ letters_figures
+sarr: How high the light burns, every night, to the nearest line on the glass. I do not round it up.
+-> END
+
+~ letters_3
+sarr: That makes three letters. They are pleased to hear that our light is steady.
+- (Isn't it?) -> letters_isnt
+- (Did you say it was?) -> letters_say
+
+~ letters_isnt
+sarr: It is a good light, and it is burning. I should like you to hear me say both of those.
+sarr: I have never written the word "steady". I went back through the book and looked.
+-> END
+
+~ letters_say
+sarr: No. I once wrote that a light was sound because a keeper asked me to, very kindly, and I have not done it since.
+-> END
+
+# The Returners.
+~ signal_seen
+sarr: You will have seen them too, I expect. A white arch, on blue.
+- (Who are they?) -> who_they
+- (Did you signal to them?) -> signal_them
+
+~ who_they
+sarr: People who sail to the old mainland, and ask whether anybody there needs a boat. They have a right to call here. It is a very old one.
+sarr: I have a duty to say that I saw them. So I have said it.
+-> END
+
+~ signal_them
+sarr: Not to them. We sent word that we had seen them. The book is quite clear about which of those to do.
+-> END
+
+~ speech
+sarr: I am listening, the same as everybody. Stand where you can hear.
+- (Are you going to stop them?) -> stop_them
+- (I'll go down.) -> go_down
+
+~ stop_them
+sarr: No. They may ask, and people may answer. I am here to write down who sails, and to look for them afterwards.
+-> END
+
+~ go_down
+sarr: Go on, then. Come and tell me if Vale says anything about the light.
+-> END
+
+~ heard
+sarr: I am writing down what Vale said, while I still have the words in order.
+- (About the old lighthouse?) -> old_lighthouse
+- (About the beacons?) -> beacons
+
+~ old_lighthouse
+sarr: Yes. Names, one after another, all night. I have written that exactly as it was said, and I do not know what to put after it.
+-> END
+
+~ beacons
+sarr: Eleven islands. I had only been sure of ours.
+sarr: Please don't worry about it tonight. It is burning. I have just been out to look.
+-> END
+
+~ late_evening
+sarr: It is very late for you to be up. Wilf is on the deck, and the light is burning. Go home to bed.
+- (Good night.) -> END

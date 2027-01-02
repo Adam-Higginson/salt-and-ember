@@ -54,7 +54,7 @@ func _why_not(eye: Transform3D, missed: HookCatch) -> Why:
 	var way: Vector3 = -eye.basis.orthonormalized().z
 	var past: float = maxf(0.0, (_hand() - eye.origin).dot(way) - 0.2)
 	var hit: Dictionary = _ray(eye.origin + way * past, eye.origin + way * (past + SEES))
-	if hit.is_empty():
+	if hit.is_empty() or hit["collider"] is Breakable:
 		return Why.NONE
 	if not _is_a_hold(hit):
 		# Ground a long way off says nothing worth knowing.

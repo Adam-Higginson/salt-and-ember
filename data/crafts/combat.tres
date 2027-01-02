@@ -16,6 +16,7 @@ sources = Dictionary[StringName, int]({
 &"stumpback": 30,
 &"bay_sapling": 6,
 &"night_briar": 6,
-&"hollow_door": 23
+&"hollow_door": 23,
+&"gullet": 30
 })
 home_path = Array[StringName]([&"stumpback", &"night_briar", &"hollow_door"])

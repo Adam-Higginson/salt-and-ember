@@ -218,6 +218,21 @@ func test_somebody_placed_in_a_seat_is_sitting_already() -> void:
 	assert_bool(animator.is_directed()).is_false()
 
 
+func test_a_gesture_does_not_follow_somebody_to_where_they_are_put() -> void:
+	var animator: CrewAnimator = _animator()
+	_dress_with_stand_in(animator)
+	animator.direct(IDLE, &"once")
+	animator.start_standing(IDLE)
+	# A cutscene's own pose is the cutscene's to let go.
+	assert_bool(animator.is_directed()).is_true()
+	animator.release_pose()
+
+	animator._gesture = animator.pose_number() + 1
+	animator.direct(IDLE, &"once")
+	animator.start_standing(IDLE)
+	assert_bool(animator.is_directed()).is_false()
+
+
 func test_somebody_put_elsewhere_by_the_story_stands_there_at_once() -> void:
 	var animator: CrewAnimator = _animator()
 	var player: AnimationPlayer = _dress_with_stand_in(animator)

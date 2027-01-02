@@ -30,6 +30,8 @@ var when: StringName = &"":
 ## Where they put it, if not back where they found it. It stays there until
 ## it's next moved.
 @export var puts_at: Marker3D
+## A mattress: they lie down on it here and sleep ([BedRest]). Its -Z points towards the feet.
+@export var bed: Node3D
 @export_group("Steadying hand")
 ## A mark on something fixed here that a hand closes on while they stay: a bell
 ## rope, the edge of a bench. Green arrow along it towards the thumb, blue out

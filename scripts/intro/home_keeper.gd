@@ -237,7 +237,8 @@ func _place() -> void:
 
 ## Puts [param player] on the spot [param here] tells of, looking the same way.
 static func stand(player: Player3D, here: Dictionary) -> void:
-	player.global_position = vector_of(here.get("at")) + Vector3.UP * 0.05
+	player.global_position = WatchHouse.clear_of(player.get_tree(), vector_of(here.get("at"))) \
+			+ Vector3.UP * 0.05
 	player.reset_motion()
 	player.reset_physics_interpolation()
 	player.face_towards(player.global_position + vector_of(here.get("facing")))

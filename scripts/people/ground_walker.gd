@@ -30,6 +30,16 @@ const STEP_UP: float = 0.6
 const ROUND_FROM: float = 1.7
 const ROUND_BY: float = 0.75
 const IN_THE_WAY: float = 0.6
+## Nearer than this, in metres, two people's shoulders would meet: whoever is walking gives
+## ground, this fast at most in metres a second. Not in their last steps to where they're going.
+const ELBOW_ROOM: float = 0.55
+const GIVES_GROUND: float = 1.0
+const LAST_STEPS: float = 0.6
+## After this long giving ground they carry on regardless, or somebody stood on a corner of their
+## way would hold them there.
+const GIVES_UP: float = 1.0
+## And how far up or down the ground there may be, in metres: no stepping aside off a jetty.
+const DROP: float = 0.5
 ## How often they look whether somebody is in the way, in seconds.
 const ROUND_LOOKS: float = 0.1
 ## How many things in the way a look down for something walkable passes
@@ -61,7 +71,11 @@ const TALL: float = 5.0
 var _terrain: Terrain3D = null
 ## Who they're stepping round just now, so they only do it once each.
 var _rounding: Node3D = null
+## Seconds they have been giving ground without a break.
+var _giving: float = 0.0
 var _round_in: float = 0.0
+## Who was near enough to brush past at the last look, by instance id: they may be gone by now.
+var _near: PackedInt64Array = []
 ## How far a path's stones hold them above the ground just now.
 var _lift: float = 0.0
 ## Where they were last stood on the ground, for good, and how long until they look again.
@@ -78,11 +92,15 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	# A cutscene's or a guide's way is laid out by hand: they keep to it.
 	_round_in -= delta
-	if steps_round and is_walking and _moving and not is_leading and _round_in <= 0.0 \
+	if steps_round and is_walking and _moving and not is_leading \
 			and not _crewmate.get(&"directed"):
-		# Over in half a pace, and it means asking where everybody is.
-		_round_in = ROUND_LOOKS
-		_step_round()
+		if _round_in <= 0.0:
+			# Over in half a pace, and it means asking where everybody is.
+			_round_in = ROUND_LOOKS
+			_step_round()
+			_see_who_is_near()
+		# Every tick, or they'd edge aside in jerks.
+		_give_ground(delta)
 	_level_the_way()
 	super(delta)
 	_look_in -= delta
@@ -153,12 +171,64 @@ func _step_round() -> void:
 		var right: Vector3 = ahead.cross(Vector3.UP)
 		for side: Vector3 in [right, -right]:
 			var step: Vector3 = here + ahead * along + side * ROUND_BY
-			if _is_clear(here, step):
+			# And on from there, or a step beside a doorway is a step into its post.
+			if _is_clear(here, step) and _is_clear(step, _path[_next]):
 				step.y = _ground_at(step)
 				_path.insert(_next, step)
 				break
 		_rounding = other
 		return
+
+
+# Anybody they could be shoulder to shoulder with before the next look.
+func _see_who_is_near() -> void:
+	_near.clear()
+	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
+		var other: Crewmate = node.get_parent() as Crewmate
+		if other != null and other != _crewmate \
+				and _flat(other.global_position - _crewmate.global_position).length() < ROUND_FROM:
+			_near.append(other.get_instance_id())
+
+
+# Paths that cross at an angle, or a gap with no room to step round: they edge past each other
+# rather than through.
+func _give_ground(delta: float) -> void:
+	_giving = _giving + delta if _edge_past(delta) else 0.0
+
+
+# Whether somebody is that close. Past GIVES_UP they are left where they are.
+func _edge_past(delta: float) -> bool:
+	var here: Vector3 = _crewmate.global_position
+	if _next == _path.size() - 1 and _flat(_path[_next] - here).length() < LAST_STEPS:
+		return false
+	for id: int in _near:
+		var other: Crewmate = instance_from_id(id) as Crewmate
+		if other == null or not other.is_present() or other.asleep:
+			continue
+		var apart: Vector3 = _flat(here - other.global_position)
+		var gap: float = apart.length()
+		if gap >= ELBOW_ROOM or absf(other.global_position.y - here.y) > 1.5:
+			continue
+		if _giving > GIVES_UP:
+			return true
+		var ahead: Vector3 = _flat(_path[_next] - here).normalized()
+		var aside: Vector3 = ahead.cross(Vector3.UP)
+		# To the side they're already on, or their right if they're face to face.
+		if apart.dot(aside) < -0.05:
+			aside = -aside
+		if not _can_step_to(here + aside * ELBOW_ROOM):
+			aside = -aside
+			if not _can_step_to(here + aside * ELBOW_ROOM):
+				return true
+		_crewmate.global_position += aside * minf(GIVES_GROUND * delta, ELBOW_ROOM - gap)
+		return true
+	return false
+
+
+# Whether there's room to step aside to [param point], and ground there to stand on.
+func _can_step_to(point: Vector3) -> bool:
+	return _is_clear(_crewmate.global_position, point) \
+			and absf(_ground_at(point) - point.y) < DROP
 
 
 # Whether nothing solid (people aside) stands between two points at knee height.

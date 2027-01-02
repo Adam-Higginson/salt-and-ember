@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/people/worn_on_belt.gd" id="Worn"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="Model"]
+
+[node name="Satchel" type="Node3D"]
+editor_description = "Wilf's satchel, hung on his belt at the left hip. Without the private art he goes without it."
+script = ExtResource("Worn")
+at_hip = Vector3(-0.172, -0.06, 0.035)
+turned = Vector3(0, -90, 0)
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("Model")
+path = "res://assets/third_party/tripo/watch_satchel/model.glb"

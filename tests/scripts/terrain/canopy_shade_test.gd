@@ -5,8 +5,8 @@ extends GameTestSuite
 ## rules, not how the floor looks.
 
 const ISLAND: String = "res://scenes/props/home/home_island.tscn"
-## A spot in the middle meadow where the grass is thick.
-const THICK: Vector3 = Vector3(1.0, 16.0, 27.6)
+## A spot in the lower meadow where the grass is thick and no path is near.
+const THICK: Vector3 = Vector3(44.0, 16.0, 27.6)
 
 var _island: Node3D = null
 var _grass: IslandGrass = null

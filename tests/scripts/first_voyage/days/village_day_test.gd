@@ -35,9 +35,14 @@ func test_everybody_has_a_way_home_every_night() -> void:
 	assert_int(village.residents.size()).is_greater(10)
 	for who: VillageDay.Resident in village.residents.values():
 		var blocks: Array[DayBlock] = who.plan.blocks()
-		assert_object(who.door).override_failure_message("%s has no door." % who.name).is_not_null()
-		assert_bool(blocks[-1].indoors).override_failure_message(
-				"%s has nowhere to sleep." % who.name).is_true()
+		# The garrison sleep in their own bunks, in a room you can walk into, at any hour.
+		var beds: Array[DayBlock] = blocks.filter(
+				func(block: DayBlock) -> bool: return block.lies_on != "")
+		if beds.is_empty():
+			assert_object(who.door).override_failure_message(
+					"%s has no door." % who.name).is_not_null()
+			assert_bool(blocks[-1].indoors).override_failure_message(
+					"%s has nowhere to sleep." % who.name).is_true()
 		for i: int in blocks.size() - 1:
 			assert_int(blocks[i].minute()).is_less(blocks[i + 1].minute())
 
@@ -53,6 +58,11 @@ func test_two_days_running_and_everybody_in_by_night() -> void:
 		days.clock.wait_until(LATE)
 		days.village.settle()
 		for who: StringName in days.village.residents:
+			if days.village.residents[who].door == null:
+				# Somebody has the harbour's watch. The others are in bed.
+				assert_bool(days.village.is_in_bed(who) or days.village.doing(who).post) \
+						.override_failure_message("%s is up all night." % who).is_true()
+				continue
 			assert_bool(days.village.is_indoors(who)).override_failure_message(
 					"%s is out all night." % who).is_true()
 			assert_bool(days.village.residents[who].body.is_present()).is_false()

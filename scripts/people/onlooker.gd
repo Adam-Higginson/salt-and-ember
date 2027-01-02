@@ -525,6 +525,8 @@ func _is_free() -> bool:
 			and not _is_waving(animator):
 		return false
 	# Fast asleep, they sleep through it.
+	if crewmate.asleep:
+		return false
 	if animator != null and (String(animator.idle_animation).contains("Asleep")
 			or String(animator.idle_animation).begins_with("Lay")):
 		return false

@@ -126,6 +126,16 @@ func remaining() -> PackedVector3Array:
 	return _path.slice(_next)
 
 
+## Which way they will face at the end of this walk, in the world, or nought to face however they
+## arrive.
+func facing_at_end() -> Vector3:
+	if is_nan(_end_yaw):
+		return Vector3.ZERO
+	var facing: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, _end_yaw)
+	var around: Node3D = get_parent().get_parent() as Node3D
+	return around.global_basis * facing if around != null else facing
+
+
 func _physics_process(delta: float) -> void:
 	if _crewmate == null:
 		return

@@ -72,7 +72,7 @@ Built, on the home island: two owls, the echo wren and the fishing gulls. The sh
 - **Not moved over:** the bay's creatures (`BayWildlife`) extend `WildAnimal` but are still put out by code. The circling gulls are `Gull`, which is older.
 
 ## Things to smash (#1209)
-Built, on the test beach. Five scenes in `scenes/props/breakables/`, all `Breakable` (`scripts/props/breakable.gd`). What the design allows is in `combat.md`, "Things to smash"; how to place one is in `docs/working-in-the-editor.md`.
+Built, on the test beach and in the Great Mooring (`scenes/prototype/great_mooring/stores.tscn`). Five scenes in `scenes/props/breakables/`, all `Breakable` (`scripts/props/breakable.gd`). What the design allows is in `combat.md`, "Things to smash"; how to place one is in `docs/working-in-the-editor.md`.
 
 - **The way in:** `Breakable.swept(player, cut)` breaks every one a cut reaches. The `Duellist` calls it at the start of `_land`, before it looks for creatures, so it works with none about. A new weapon calls it too. Anything that isn't a cut calls `smash(from)`.
 - **The pieces:** `BrokenPieces` makes a rigid body for each `Piece_*` node in the model and throws it. They're on no collision layer, so nothing can trip on them, and they spare the player and people. Nothing is thrown back at whoever hit it, and wood is heavier than clay. `MOST` caps how many are about; the oldest go early. Without the private art, eight plain lumps stand in.
