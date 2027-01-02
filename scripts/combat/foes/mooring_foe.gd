@@ -42,6 +42,22 @@ func can_attack() -> bool:
 	return true
 
 
+## Which way to drift, and how hard from 0 to 1, so that two of a pack never share one body.
+func elbow_room(reach: float) -> Vector3:
+	var drift: Vector3 = Vector3.ZERO
+	for node: Node in get_parent().get_children():
+		var other: MooringFoe = node as MooringFoe
+		if other == null or other == self or other.dead:
+			continue
+		var gap: Vector3 = (global_position - other.global_position).slide(Vector3.UP)
+		if gap.length() >= reach:
+			continue
+		if gap.is_zero_approx():
+			gap = Vector3.RIGHT * (0.01 if get_index() > other.get_index() else -0.01)
+		drift += gap.normalized() * (1.0 - gap.length() / reach)
+	return drift.limit_length(1.0)
+
+
 func take_strike(_push: Vector3, _damage: int, _spin: bool) -> bool:
 	return false
 

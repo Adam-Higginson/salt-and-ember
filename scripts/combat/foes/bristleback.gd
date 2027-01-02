@@ -100,11 +100,14 @@ func _break_shell() -> void:
 	sound("crack")
 	_enter(Motion.OPEN, 0.0, &"Break")
 	set_physics_process(false)
-	# Break folds in on itself after the last kick, at frame 42 of 52.
+	# The mist goes up as the last of the shell folds in on itself, never after it has gone.
+	var folds: float = 0.43
+	if _clips != null and _clips.has_animation(&"Break"):
+		folds = _clips.get_animation(&"Break").length
 	var end: Tween = create_tween()
-	end.tween_interval(42.0 / 60.0)
+	end.tween_interval(folds * 0.66)
 	end.tween_callback(_sea_mist)
-	end.tween_interval(10.0 / 60.0)
+	end.tween_interval(folds * 0.34)
 	end.tween_callback(_hide_shell)
 	end.tween_interval(0.4)
 	end.tween_callback(queue_free)
@@ -163,6 +166,7 @@ func _finish_roll() -> void:
 		_break_shell()
 	else:
 		_enter(Motion.OPEN, 0.55, &"Unfold")
+		sound("unfold")
 
 
 func _physics_process(delta: float) -> void:
@@ -184,7 +188,9 @@ func _physics_process(delta: float) -> void:
 	# A knife combo steps forward. Give the player's boots room between cuts.
 	if motion not in [Motion.ROLL, Motion.BOWL] and offset.length() < 0.72:
 		var away: Vector3 = -offset.normalized() if not offset.is_zero_approx() else hero.facing
-		_move(away * minf(7.0, (0.72 - offset.length()) / delta), delta)
+		_move(away * minf(7.0, (0.72 - offset.length()) / delta), delta, false)
+	if motion not in [Motion.ROLL, Motion.BOWL]:
+		_move(elbow_room(1.1) * 4.5, delta, false)
 	match motion:
 		Motion.WAIT, Motion.SCUTTLE:
 			if offset.length() > 7.0 or global_position.distance_to(home) > 8.0:
@@ -240,7 +246,7 @@ func _contact() -> void:
 			_finish_roll()
 
 
-func _move(speed: Vector3, delta: float) -> bool:
+func _move(speed: Vector3, delta: float, turns: bool = true) -> bool:
 	_bumped_hero = false
 	if speed.is_zero_approx():
 		return false
@@ -251,7 +257,7 @@ func _move(speed: Vector3, delta: float) -> bool:
 	var floor_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(probe)
 	if floor_hit.is_empty():
 		return false
-	if motion != Motion.FLINCH:
+	if turns and motion != Motion.FLINCH:
 		look_at(global_position + speed)
 	var floor_point: Vector3 = floor_hit["position"]
 	step.y = floor_point.y - global_position.y

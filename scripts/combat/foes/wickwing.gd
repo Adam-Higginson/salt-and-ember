@@ -150,10 +150,11 @@ func _physics_process(delta: float) -> void:
 			_enter(Flight.HOVER, &"hover")
 		Flight.HOVER:
 			var radius: float = 1.45 + sin(_phase * 2.0) * 0.18
-			var orbit: Vector3 = away.normalized().rotated(Vector3.UP, 0.32)
+			var orbit: Vector3 = away.normalized().rotated(Vector3.UP, 0.32 if get_index() % 2 == 0 else -0.32)
 			if orbit.is_zero_approx():
 				orbit = -global_basis.z
-			var desired: Vector3 = target + orbit * radius + Vector3.UP * sin(4.2 * _phase) * 0.12
+			var desired: Vector3 = target + orbit * radius + Vector3.UP * sin(4.2 * _phase) * 0.12 \
+					+ elbow_room(1.4) * 1.2
 			move_and_collide(global_position.direction_to(desired) *
 					minf(2.6 * delta, global_position.distance_to(desired)))
 			if _elapsed > 0.85 and global_position.distance_to(target) < 2.5 \

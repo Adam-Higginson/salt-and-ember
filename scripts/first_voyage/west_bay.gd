@@ -6,6 +6,7 @@ extends "res://scripts/first_voyage/bay_joinery.gd"
 const Pool = preload("res://scripts/first_voyage/oak_brook.gd")
 const Life = preload("res://scripts/first_voyage/bay_life.gd")
 const Planting = preload("res://scripts/first_voyage/bay_planting.gd")
+const ShrineTrail = preload("res://scripts/first_voyage/shrine_trail.gd")
 const LAND: Image = preload("res://data/terrain/bay/bay_land.res")
 ## Where the land's first corner is, and how far apart its heights are.
 const CORNER: Vector2 = Vector2(-124.0, 20.0)
@@ -46,6 +47,7 @@ const REACH: float = 48.0
 const NEAR_END: Vector3 = Vector3(-8.5, 42.0, 7.6)
 const FAR_END: Vector3 = Vector3(-0.1, 42.0, 7.6)
 
+var trail := ShrineTrail.new()
 var _terrain: Terrain3D
 var _pool: bool = false
 var bridge_near: Vector3 = NEAR_END
@@ -137,10 +139,10 @@ func _clear(world: HomeWaters) -> void:
 			(body as CollisionObject3D).collision_layer = 0
 		if gone is CollisionObject3D:
 			(gone as CollisionObject3D).collision_layer = 0
-	var trail: Node = world.get_node_or_null("Island/Lines/Paths/ShelfTrail")
-	if trail != null:
-		trail.get_parent().remove_child(trail)
-		trail.queue_free()
+	var old_trail: Node = world.get_node_or_null("Island/Lines/Paths/ShelfTrail")
+	if old_trail != null:
+		old_trail.get_parent().remove_child(old_trail)
+		old_trail.queue_free()
 		IslandPaths.invalidate()
 	var trees: TreePlanter = world.get_node("ShrineWood/Trees") as TreePlanter
 	var kept: Array[Dictionary] = []
@@ -148,6 +150,7 @@ func _clear(world: HomeWaters) -> void:
 		var at: Vector3 = tree["pos"]
 		if _moved(trees.to_global(at)) < 0.45 and _from_path(trees.to_global(at)) > 2.6:
 			kept.append(tree)
+	ShrineTrail.extend_wood(kept)
 	trees.placements = kept
 	trees.rebuild()
 	for path: String in ["ShrineWood/Understory", "ShrineWood/DeepUnderstory"]:
@@ -268,6 +271,8 @@ func _shape() -> void:
 					paint = paint.lerp(Color("48514a"), smoothstep(2.9, 0.66, under))
 				data.set_color(here, paint)
 		data.set_height(here, land.r)
+	add_child(trail)
+	trail.wear_path(_terrain)
 	data.update_maps(Terrain3DRegion.TYPE_HEIGHT, true, false)
 	data.update_maps(Terrain3DRegion.TYPE_CONTROL, true, false)
 	data.update_maps(Terrain3DRegion.TYPE_COLOR, true, false)
@@ -336,7 +341,7 @@ func _stair() -> void:
 				deep = maxf(deep, at.y + 0.12 - GroundSnap.height_at(_terrain, end.x, end.z))
 			var stone: ThirdPartyModel = art(STONE_STEP, at + Vector3.UP * (0.04 - deep),
 					Vector3(tread, deep, wide), turn + PI / 2,
-					Color(0.48, 0.58, 0.64) * (1.0 + 0.16 * sin(j * 2.9 + i)))
+					Color(0.72, 0.72, 0.74) * (1.0 + 0.09 * sin(j * 2.9 + i)))
 			if stone.model == null:
 				box(at - Vector3.UP * 0.16, Vector3(wide, 0.34, run.length() / count), STONE) \
 						.rotation.y = turn
@@ -514,7 +519,15 @@ func _flag(foot: Vector3, high: float, wide: float, lit: bool = true,
 func _flags() -> void:
 	_flag(_ground(Vector2(-31, 70.8)), 2.2, 1.0)
 	_flag(_ground(BayFrame.spot(-20.2, 53.4)), 2.2, 1.0)
-	_flag(_ground(BayFrame.spot(-3.4, 63.7)), 2.2, 1.0)
+	# The fork is seen from both paths. The embroidered sail sits above the
+	# verge, clear of the camera as it turns from the den towards the shrine.
+	for post: Vector2 in [Vector2(6.0, 52.9), Vector2(-3.4, 64.1)]:
+		var foot := _ground(BayFrame.spot(post.x, post.y))
+		_porch_colours(foot, 2.32, .93)
+		var hook := foot + Vector3(.16, 1.88, -.14)
+		rod(hook + Vector3.UP * .14, hook + Vector3.UP * .28, .018, ROPE)
+		lamp(hook, glow)
+		light_at(hook, .68, 2.9)
 	_flag(_ground(BayFrame.spot(-4.15, 19.95)), 4.1, 1.35, false, 1.5, BAY_FLAG)
 	_porch_colours(_ground(BayFrame.spot(20.8, 57.4)), 3.5, 1.25)
 

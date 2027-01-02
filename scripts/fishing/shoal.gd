@@ -20,6 +20,8 @@ const SAFE_SHORT: float = 10.0
 ## How long before another comes to take a caught one's place, in seconds.
 const RESTOCK: float = 25.0
 const LENGTH: float = 0.42
+## Further than this from you, and too small to make out, they keep still, in metres.
+const REST_FROM: float = 75.0
 ## How deep they swim, and the least water they'll come into, in metres.
 const SWIM_DEPTH: float = 0.24
 const LEAST: float = 0.34
@@ -86,6 +88,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	if _is_far_off():
+		# Another still comes to take a caught one's place.
+		for i: int in count:
+			_missing[i] = maxf(_missing[i] - delta, 0.01) if _missing[i] > 0.0 else 0.0
+		return
 	_feed(delta)
 	for i: int in count:
 		if i in _held:
@@ -97,6 +104,18 @@ func _physics_process(delta: float) -> void:
 			continue
 		_swim(i, delta)
 	_draw()
+
+
+# Nobody is near enough to fish here, or to make out a herring under the water.
+func _is_far_off() -> bool:
+	if not _held.is_empty() or player == null:
+		return false
+	var where: Vector3 = cove.to_global(Vector3(home.x, 0.0, home.y))
+	if player.global_position.distance_to(where) < REST_FROM:
+		return false
+	# Whether any of the water they roam is in the picture, and how big one fish is there.
+	var across: float = 2.0 * (roam.length() + 2.0)
+	return InSight.share(self, where, across) * LENGTH / across < InSight.TINY
 
 
 ## Anything loud enough to reach a fish sends it off.

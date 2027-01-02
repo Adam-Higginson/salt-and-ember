@@ -6,8 +6,12 @@ extends Node3D
 signal disturbed
 
 const SCENE: String = "res://scenes/prototype/great_mooring/stores.tscn"
+## How far past its own width each one's soft shadow spreads on the floor.
+const SHADOW_SPREAD: float = 2.3
 
 var hero: Player3D
+
+var _shade: GradientTexture2D = _pool()
 
 
 func _ready() -> void:
@@ -59,6 +63,7 @@ func restore(data: Dictionary) -> void:
 func _watch(node: Node) -> void:
 	if node is Breakable:
 		(node as Breakable).broke.connect(_changed)
+		_ground(node as Breakable)
 	elif node is Pickup3D:
 		(node as Pickup3D).picked_up.connect(_changed.unbind(1))
 
@@ -66,3 +71,26 @@ func _watch(node: Node) -> void:
 # Once what fell out is lying there, or what was picked up has left the ground.
 func _changed() -> void:
 	disturbed.emit.call_deferred()
+
+
+# A soft pool of shade under each, so it stands on the floor. It goes when the prop is broken.
+func _ground(prop: Breakable) -> void:
+	var shadow: Decal = Decal.new()
+	shadow.texture_albedo = _shade
+	var across: float = prop.radius * 2.0 * SHADOW_SPREAD
+	shadow.size = Vector3(across, 0.24, across)
+	shadow.normal_fade = 0.5
+	prop.add_child(shadow)
+
+
+func _pool() -> GradientTexture2D:
+	var falloff: Gradient = Gradient.new()
+	falloff.colors = PackedColorArray([Color(0.05, 0.035, 0.06, 0.85),
+			Color(0.06, 0.05, 0.1, 0.5), Color(0.08, 0.06, 0.12, 0.0)])
+	falloff.offsets = PackedFloat32Array([0.35, 0.6, 1.0])
+	var pool: GradientTexture2D = GradientTexture2D.new()
+	pool.gradient = falloff
+	pool.fill = GradientTexture2D.FILL_RADIAL
+	pool.fill_from = Vector2(0.5, 0.5)
+	pool.fill_to = Vector2(1.0, 0.5)
+	return pool

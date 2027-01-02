@@ -65,13 +65,17 @@ func say(title: StringName, at: Vector3, volume: float = 0.0, pitch: float = 1.0
 		var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 		voice.stream = load(path) as AudioStream
 		voice.volume_db = volume
-		voice.pitch_scale = pitch
+		voice.pitch_scale = pitch * randf_range(0.96, 1.04)
+		# In a cave he sounds like the cave. On the beach there is no such bus.
+		if AudioServer.get_bus_index(&"MooringCavern") >= 0:
+			voice.bus = &"MooringCavern"
 		voice.unit_size = 12.0
 		voice.max_db = minf(volume, 6.0)
 		voice.position = at
 		add_child(voice)
 		voice.finished.connect(voice.queue_free)
-		voice.play()
+		# The roar begins after a breath that would leave it behind his mouth.
+		voice.play(0.42 if title == &"fury" else 0.0)
 		return
 
 
@@ -323,6 +327,11 @@ func _clang(cue: StringName, at: Vector3) -> void:
 	match cue:
 		&"challenge":
 			say(&"bellow", at, 0.0, 0.88)
+		&"ground_bark":
+			say(&"bark", at, -2.0, 0.76)
+			say(&"taut", at, -4.0, 0.8)
+		&"felled":
+			say(&"stone_plate", at, -8.0)
 		&"last_roar":
 			say(&"bellow", at, 0.0, 0.74)
 		&"knees":

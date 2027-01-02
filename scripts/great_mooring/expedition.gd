@@ -249,8 +249,8 @@ func _load() -> void:
 	# Before there was anything under it, the teeth were all there was to the nest.
 	if flags.has("nest"):
 		flags["teeth"] = true
+	var stores: Dictionary = save.get_value("trial", "stores", {})
 	if _stores != null:
-		var stores: Dictionary = save.get_value("trial", "stores", {})
 		_stores.restore(stores)
 
 

@@ -146,13 +146,12 @@ chamber puts the clawshot, the heavy pull and working with Clem together and add
 
 ## Things to smash
 Twenty pots, barrels and crates from #1209 stand in corners, in `stores.tscn`. Most are empty; six
-hold something that keeps: thyme, honey or spice. None is in the Chainkeeper's room, on the way
+hold something that keeps: honey or spice. One of the first two you meet pays, by the falls' door. None is in the Chainkeeper's room, on the way
 through, or on a line the hook, a block or a Bristleback needs. Nobody has to break one. No hearts
 in them, and no Tideglass until the dungeon is part of a voyage that can remember it was paid.
 
 ## If you stop or slip
 What you smashed, what still lies there and what you picked up are saved with the rest.
-
 
 Falls, except the drop into the pool under the wheel, put the player back on
 the last safe floor in the same room, with solved things still solved.

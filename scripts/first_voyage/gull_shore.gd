@@ -386,7 +386,7 @@ func _roost(at: Vector3) -> void:
 func _process(delta: float) -> void:
 	if is_instance_valid(_traveller):
 		for bird: Gull in _residents:
-			bird.step(delta, _traveller.global_position, WindModel.shared)
+			bird.live(delta, _traveller.global_position, WindModel.shared)
 
 
 func _tideline() -> void:

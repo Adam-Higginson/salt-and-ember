@@ -63,3 +63,15 @@ func test_hook_pulls_a_high_moth_out_of_flight_before_it_can_attack() -> void:
 	assert_bool(moth.dead).is_true()
 	assert_float(hero.global_position.distance_to(moth.global_position)).is_less(before)
 	assert_int(duellist_of(hero).hearts.halves).is_equal(health)
+
+
+func test_two_moths_never_hang_in_one_place() -> void:
+	var hero: Player3D = new_player_3d_on_floor()
+	var moth: Wickwing = _moth(hero)
+	var other: Wickwing = _moth(hero)
+	other.position += Vector3(0.1, 0, 0)
+	var runner: GdUnitSceneRunner = scene_runner(hero.get_parent())
+	moth.active = true
+	other.active = true
+	await physics_ticks(runner, 45)
+	assert_float(moth.global_position.distance_to(other.global_position)).is_greater(0.6)

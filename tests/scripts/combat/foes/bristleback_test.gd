@@ -67,3 +67,14 @@ func test_roll_in_progress_cannot_damage_player_during_dialogue() -> void:
 	player.controls_enabled = false
 	await physics_ticks(runner, 74)
 	assert_int(hearts.halves).is_equal(before)
+
+
+func test_two_that_stand_in_one_another_walk_apart_and_leave_the_dead_alone() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var bug: Bristleback = _bug(player, Vector3(0, 0, -5.5))
+	var other: Bristleback = _bug(player, Vector3(0.1, 0, -5.5))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	assert_float(bug.global_position.distance_to(other.global_position)).is_greater(0.7)
+	other.retire()
+	assert_vector(bug.elbow_room(5.0)).is_equal(Vector3.ZERO)

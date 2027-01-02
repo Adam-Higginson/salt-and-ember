@@ -8,7 +8,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/breakables/pot_ochre_rope.tscn" id="b_pot_ochre_rope"]
 [ext_resource type="Resource" path="res://data/items/meadow_honey.tres" id="i_meadow_honey"]
 [ext_resource type="Resource" path="res://data/items/spice_packet.tres" id="i_spice_packet"]
-[ext_resource type="Resource" path="res://data/items/thyme.tres" id="i_thyme"]
 
 [node name="Stores" type="Node3D"]
 script = ExtResource("s")
@@ -21,6 +20,7 @@ transform = Transform3D(0.9397, 0, 0.3420, 0, 1, 0, -0.3420, 0, 0.9397, 2.55, 6,
 
 [node name="PotBesideIt" parent="Falls" instance=ExtResource("b_pot_ochre_rope")]
 transform = Transform3D(0.8192, 0, -0.5736, 0, 1, 0, 0.5736, 0, 0.8192, 1.85, 6, 50.5)
+item = ExtResource("i_meadow_honey")
 
 [node name="PotInTheCorner" parent="Falls" instance=ExtResource("b_pot_cream_fish")]
 transform = Transform3D(0.3420, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.3420, -12.9, 6, 50.35)
@@ -29,10 +29,10 @@ item = ExtResource("i_spice_packet")
 [node name="Mill" type="Node3D" parent="."]
 
 [node name="StepsCrate" parent="Mill" instance=ExtResource("b_crate")]
-transform = Transform3D(0.9703, 0, 0.2419, 0, 1, 0, -0.2419, 0, 0.9703, -5.62, -1, 97.35)
+transform = Transform3D(0.9703, 0, 0.2419, 0, 1, 0, -0.2419, 0, 0.9703, 6.4, -1, 94.5)
 
 [node name="StepsBarrel" parent="Mill" instance=ExtResource("b_barrel")]
-transform = Transform3D(0.7660, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.7660, -4.94, -1, 98.74)
+transform = Transform3D(0.7660, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.7660, 7.28, -1, 93.78)
 
 [node name="WellCrate" parent="Mill" instance=ExtResource("b_crate")]
 transform = Transform3D(0.9903, 0, 0.1392, 0, 1, 0, -0.1392, 0, 0.9903, 11.35, -1, 80.25)
@@ -41,20 +41,19 @@ transform = Transform3D(0.9903, 0, 0.1392, 0, 1, 0, -0.1392, 0, 0.9903, 11.35, -
 transform = Transform3D(-0.3420, 0, 0.9397, 0, 1, 0, -0.9397, 0, -0.3420, 11.77, -1, 81.28)
 
 [node name="FarPot" parent="Mill" instance=ExtResource("b_pot_cream_fish")]
-transform = Transform3D(0.6428, 0, -0.7660, 0, 1, 0, 0.7660, 0, 0.6428, -15.4, -1, 93.3)
+transform = Transform3D(0.6428, 0, -0.7660, 0, 1, 0, 0.7660, 0, 0.6428, -14.9, -1, 93.3)
 item = ExtResource("i_meadow_honey")
 
 [node name="Sluices" type="Node3D" parent="."]
 
 [node name="SluicePot" parent="Sluices" instance=ExtResource("b_pot_blue_wave")]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -33.35, 6, 55.65)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -32.95, 6, 55.6)
 
 [node name="SluicePotToo" parent="Sluices" instance=ExtResource("b_pot_cream_fish")]
-transform = Transform3D(0.1736, 0, 0.9848, 0, 1, 0, -0.9848, 0, 0.1736, -32.75, 6, 55.05)
+transform = Transform3D(0.1736, 0, 0.9848, 0, 1, 0, -0.9848, 0, 0.1736, -32.66, 6, 55.05)
 
 [node name="SluiceCrate" parent="Sluices" instance=ExtResource("b_crate")]
 transform = Transform3D(0.6428, 0, 0.7660, 0, 1, 0, -0.7660, 0, 0.6428, -31.9, 6, 54.75)
-item = ExtResource("i_thyme")
 
 [node name="Crossing" type="Node3D" parent="."]
 
@@ -68,10 +67,10 @@ item = ExtResource("i_spice_packet")
 [node name="Vault" type="Node3D" parent="."]
 
 [node name="VaultPot" parent="Vault" instance=ExtResource("b_pot_ochre_rope")]
-transform = Transform3D(0.8660, 0, 0.5000, 0, 1, 0, -0.5000, 0, 0.8660, 18.3, -9, 95.8)
+transform = Transform3D(0.8660, 0, 0.5000, 0, 1, 0, -0.5000, 0, 0.8660, 15.17, -9, 107.25)
 
 [node name="VaultPotToo" parent="Vault" instance=ExtResource("b_pot_blue_wave")]
-transform = Transform3D(-0.8660, 0, 0.5000, 0, 1, 0, -0.5000, 0, -0.8660, 18.95, -9, 95.85)
+transform = Transform3D(-0.8660, 0, 0.5000, 0, 1, 0, -0.5000, 0, -0.8660, 15.8, -9, 108.2)
 
 [node name="Nest" type="Node3D" parent="."]
 
@@ -85,11 +84,11 @@ item = ExtResource("i_meadow_honey")
 [node name="Chamber" type="Node3D" parent="."]
 
 [node name="DeepPot" parent="Chamber" instance=ExtResource("b_pot_blue_wave")]
-transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -44.45, -9, 102.4)
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -43.98, -9, 89.4)
 item = ExtResource("i_spice_packet")
 
 [node name="DeepCrate" parent="Chamber" instance=ExtResource("b_crate")]
-transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, -43.6, -9, 102.35)
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, -43.78, -9, 90.3)
 
 [node name="HoistBarrel" parent="Chamber" instance=ExtResource("b_barrel")]
 transform = Transform3D(0.9063, 0, 0.4226, 0, 1, 0, -0.4226, 0, 0.9063, -21.55, -9, 94.0)

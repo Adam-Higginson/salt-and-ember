@@ -165,9 +165,7 @@ func build() -> void:
 		keeper = KEEPER.instantiate() as Chainkeeper
 		keeper.position = KEEPS
 		keeper.add_to_group(CameraRig.LOOKED_PAST)
-		keeper.beaten.connect(func(_quality: float) -> void:
-			keeper.remove_from_group(CameraRig.LOOKED_PAST)
-			mark(BEATEN))
+		keeper.beaten.connect(func(_quality: float) -> void: mark(BEATEN))
 		add_child(keeper)
 	_roof_light(Vector3(33, 16.2, 86.5), Vector3(33.6, -2.4, 90.2), 0.36)
 	var sky: ShaderMaterial = ShaderMaterial.new()
@@ -670,8 +668,9 @@ func tick(delta: float) -> void:
 	_wait = maxf(0.0, _wait - delta)
 	if not done("launcher") and Game.dialogue.is_set(OWNED):
 		mark("launcher")
-	# His tells are heard over the water.
-	var fighting: bool = is_instance_valid(keeper) and keeper.active
+	# His tells are heard over the water, and so is his fall.
+	var fighting: bool = is_instance_valid(keeper) \
+			and (keeper.active or keeper.phase == &"collapse")
 	_pool_sound.volume_db = move_toward(_pool_sound.volume_db, -12.0 if fighting else -5.0, 12.0 * delta)
 	_falls_sound.volume_db = move_toward(_falls_sound.volume_db, -11.0 if fighting else -1.0, 14.0 * delta)
 	match _stage:

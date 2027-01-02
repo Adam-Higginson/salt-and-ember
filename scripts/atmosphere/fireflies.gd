@@ -116,6 +116,10 @@ var _phases: PackedFloat32Array = PackedFloat32Array()
 var _rates: PackedFloat32Array = PackedFloat32Array()
 var _risers: PackedByteArray = PackedByteArray()
 var _time: float = 0.0
+# The ball of air they keep to, in this node's own space, and how long since they were drawn.
+var _middle: Vector3 = Vector3.ZERO
+var _across: float = 1.0
+var _unplaced: float = 0.0
 var _ground_followed: bool = false
 var _scatter_queued: bool = false
 
@@ -142,6 +146,12 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	# The scatter may hang over ground far above or below this node, so ask about where they are.
+	var seen: float = InSight.share(self, global_transform * _middle, _across)
+	_unplaced += delta
+	if seen <= 0.0 or (is_finite(seen) and _unplaced < InSight.SMALL_GAP):
+		return
+	_unplaced = 0.0
 	_place()
 
 
@@ -252,6 +262,13 @@ func _scatter() -> void:
 		_rates.append(fast)
 		_risers.append(1 if rising > 0.0 and extra.randf() < rising else 0)
 	multimesh.instance_count = anchors.size()
+	if not anchors.is_empty():
+		var room: AABB = AABB(anchors[0], Vector3.ZERO)
+		for spot: Vector3 in anchors:
+			room = room.expand(spot)
+		room.size.y += rise_height if rising > 0.0 else 0.0
+		_middle = room.get_center()
+		_across = room.size.length() + 2.0 * wander
 	_place()
 
 

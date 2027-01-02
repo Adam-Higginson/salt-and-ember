@@ -115,13 +115,25 @@ twin: I’ll hold her steady. Where shall we look?
 - Where the oar goes. -> END
 - Let’s come back later. -> END
 
+~ wood_path
+twin: Up past the bridge. Take the narrow path before the den.
+-> END
+
+~ wood_stump
+twin: There! See the hoop catching the light?
+-> END
+
+~ wood_stone
+twin: Gran’s stone is just past the net. Come and see.
+-> END
+
 ~ branch
-twin: That stump by our net just blinked at me.
+twin: Look at that branch. Just the right size for you.
 - Lend me that branch. -> branch_tip
 - I’ll come back. -> END
 
 ~ branch_tip
-twin: Here. Step back when it raises its fist. You’ll get a swing while it’s stuck.
+twin: Mind where you swing it. I like my nose.
 -> END
 
 ~ have_timber
