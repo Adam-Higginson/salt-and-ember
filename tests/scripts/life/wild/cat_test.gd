@@ -98,6 +98,38 @@ func test_it_leads_to_one_side_so_that_you_do_not_hide_it() -> void:
 	assert_vector(cat.global_position).is_equal_approx(Vector3(0, 0, 16), Vector3.ONE * 0.3)
 
 
+func test_it_does_not_wait_for_somebody_in_front_of_it() -> void:
+	var cat: Cat = _cat()
+	cat.lead(PackedVector3Array([Vector3(0, 0, 4), Vector3(0, 0, 8), Vector3(0, 0, 12)]),
+			_at(Vector3(0, 0, 16)), Cat.SLEEPS)
+	_live(cat, 2.0, Vector3(0, 0, -1))
+	for tick: int in 600:
+		cat.step(STEP, Vector3(0, 0, 13), 0.0)
+		assert_bool(cat.is_waiting_up()).is_false()
+	assert_vector(cat.global_position).is_equal_approx(Vector3(0, 0, 16), Vector3.ONE * 0.3)
+
+
+func test_it_greets_you_again_each_time_you_come() -> void:
+	var cat: Cat = _cat()
+	cat.wait_for()
+	for time: int in 2:
+		_live(cat, 4.0, Vector3(0, 0, Cat.FORGETS + 1.0))
+		assert_bool(cat._knows_you).is_false()
+		_live(cat, 4.0, Vector3(0, 0, Cat.KNOWS_YOU - 1.0))
+		assert_bool(cat._knows_you).is_true()
+
+
+func test_it_leaves_your_legs_when_you_walk_off() -> void:
+	var cat: Cat = _cat()
+	var done: Array[int] = [0]
+	cat.go_round(Vector3(0, 0, 1), func() -> void: done[0] += 1)
+	_live(cat, 1.0, Vector3(0, 0, 1))
+	assert_int(done[0]).is_zero()
+	_live(cat, 0.1, Vector3(0, 0, 4))
+	_live(cat, 8.0, Vector3(0, 0, 4))
+	assert_int(done[0]).is_equal(1)
+
+
 func test_left_behind_it_still_gets_there() -> void:
 	var cat: Cat = _cat()
 	var there: Array[int] = [0]

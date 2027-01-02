@@ -46,6 +46,8 @@ var _offered: Item = null
 var _is_stroking: bool = false
 var _was_waiting: bool = false
 var _gone: float = 0.0
+# The stick has been let go since you got down, so a push on it is meant.
+var _is_let_go: bool = false
 # Counts the crouches, so that what an earlier one set going knows it is over.
 var _turn: int = 0
 
@@ -111,8 +113,10 @@ func _physics_process(delta: float) -> void:
 	_gone += delta
 	if _hold != null:
 		_hold.amount = smoothstep(0.0, DOWN, _gone)
-	if _gone > DOWN and Input.get_vector(&"move_left", &"move_right", &"move_up",
-			&"move_down").length() > DEAD_ZONE:
+	var push: float = Input.get_vector(&"move_left", &"move_right", &"move_up",
+			&"move_down").length()
+	_is_let_go = _is_let_go or push < DEAD_ZONE * 0.5
+	if _is_let_go and push > DEAD_ZONE:
 		_get_up()
 		return
 	if _is_stroking:
@@ -146,6 +150,7 @@ func _get_down(to_stroke: bool) -> void:
 	is_busy = true
 	_turn += 1
 	_gone = 0.0
+	_is_let_go = false
 	_is_stroking = false
 	_was_waiting = _home.is_waiting()
 	_controls = _player.take_controls()

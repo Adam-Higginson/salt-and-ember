@@ -55,6 +55,8 @@ func test_it_chooses_them_and_sees_them_home() -> void:
 		assert_int(Belongings.carried(me, FISH)).is_zero()
 		assert_int(home.trust.count()).is_equal(morning + 1)
 		assert_bool(me.controls_enabled).is_true()
+		home._process(0.0)
+		assert_bool(run.days.pages.written.has(DayPages.CAT)).is_false()
 		run._save()
 		run._load_checkpoint()
 		assert_int(Belongings.carried(me, FISH)).is_zero()
@@ -63,6 +65,8 @@ func test_it_chooses_them_and_sees_them_home() -> void:
 		if morning < HomeCat.NEEDED - 1:
 			assert_bool(home.trust.is_won()).is_false()
 			_sleep(run)
+	# What they write of it waits until it has eaten, or until a voyage left first is taken up.
+	home._process(0.0)
 	assert_bool(run.days.pages.written.has(DayPages.CAT)).is_true()
 	assert_bool(ResourceLoader.exists(run.days.pages.spread(DayPages.CAT))).is_true()
 

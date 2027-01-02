@@ -32,6 +32,10 @@ const DAWN: float = 5.0
 const OUT: float = 7.0
 ## How long it sits on the step when it has brought you there by day, in seconds.
 const SITS_THERE: float = 40.0
+## How near you must still be, when it has eaten, for it to go round your legs, and to be shown
+## the step, in metres.
+const STILL_HERE: float = 1.6
+const IN_SIGHT: float = 10.0
 ## Where it is when it isn't on its round.
 const AT_THE_STEP: StringName = &"step"
 const AT_THE_HUT: StringName = &"hut"
@@ -52,6 +56,7 @@ var _hut_marks: Node3D
 var _where: StringName = &""
 # It is showing them the step by day. The round waits.
 var _is_showing: bool = false
+var _has_told: bool = false
 var _has_left: int = -1
 
 
@@ -89,11 +94,8 @@ func is_waiting() -> bool:
 
 ## A fish is its own, and so is the day.
 func count() -> void:
-	var was_won: bool = trust.is_won()
 	trust.be_kind(today())
 	_know_them()
-	if trust.is_won() and not was_won:
-		chose_them.emit()
 
 
 ## What it does about a fish it has just finished, which says how far they have got.
@@ -104,8 +106,14 @@ func thank() -> void:
 		2:
 			cat.show_held(&"slow_blink", cat.let_go)
 		_:
-			cat.go_round(_player.global_position,
-					_show_the_step if not is_shown() else cat.let_go)
+			var away: float = _player.global_position.distance_to(cat.global_position)
+			# If they have gone it keeps the step for another day, or they find it there by themselves.
+			var then: Callable = _show_the_step if not is_shown() and away < IN_SIGHT \
+					else cat.let_go
+			if away < STILL_HERE:
+				cat.go_round(_player.global_position, then)
+			else:
+				then.call()
 
 
 ## Whether it has shown them the step already, once and for all.
@@ -145,6 +153,7 @@ func sit_up_again(was_waiting: bool) -> void:
 ## Puts it where the clock says at once.
 func place() -> void:
 	_is_showing = false
+	_has_told = false
 	_know_them()
 	_where = _wanted()
 	match _where:
@@ -159,7 +168,14 @@ func place() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _village == null or _is_showing or cat.mood == Cat.Mood.HELD:
+	if _village == null or cat.mood == Cat.Mood.HELD:
+		return
+	# Once it has eaten and made up its mind, or as soon as a voyage left in between is taken up.
+	if not _has_told and trust.is_won() \
+			and not cat.mood in [Cat.Mood.EATING, Cat.Mood.GOING_TO_EAT]:
+		_has_told = true
+		chose_them.emit()
+	if _is_showing:
 		return
 	if _where == AT_THE_HUT and _hour() < OFF and cat.mood == Cat.Mood.SETTLED \
 			and _player.global_position.distance_to(_hut.global_position) > OUT \

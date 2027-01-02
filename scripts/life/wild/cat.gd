@@ -36,19 +36,38 @@ const CAUGHT_UP: float = 5.0
 const GIVES_YOU: float = 14.0
 ## Nearer than this it goes its fastest, which is how many times the pace its run is drawn at: a
 ## little more than you can jog.
-const CLOSE: float = 3.5
+const CLOSE: float = 2.8
 const FLAT_OUT: float = 1.45
+## How fast it picks up or eases off, in metres a second each second, and slower than this you
+## aren't coming yet, in metres a second.
+const PICKS_UP: float = 2.5
+const DAWDLING: float = 0.5
+## How near the way ahead of it you have to be to have gone in front, in metres.
+const ON_THE_WAY: float = 4.0
 ## How far to one side of the way it goes, in metres, where there's room: straight ahead of you,
 ## your own back would hide it.
 const TO_ONE_SIDE: float = 1.3
 ## How often it calls while it waits for you, and as it goes, in seconds.
 const CALLS: float = 4.5
 const CHATS: float = 8.0
-## Waiting, how near you are when it knows you, in metres.
+## Waiting, how near you are when it knows you, how far you go before it will greet you again, and
+## how near it calls out to you now and then, in metres.
 const KNOWS_YOU: float = 12.0
-## How wide it goes round your legs, and how high a fish lies, in metres.
-const ROUND: float = 0.52
+const FORGETS: float = 16.0
+const CALLS_TO: float = 20.0
+const WAITING_CALLS: float = 9.0
+## How wide it goes round your legs, how far of the whole way round, and how high a fish lies.
+## It gives it up when you have gone this far, in metres.
+const ROUND: float = 0.34
+const EIGHTHS: int = 6
+const LEFT_IT: float = 0.6
 const LIES: float = 0.02
+## The clips it is already sitting in, which it needn't sit down after.
+const SEATED: Array[StringName] = [&"sit", &"sit_down", &"beg", &"groom", &"take", &"stroked",
+		&"slow_blink", &"turn_away"]
+## Showing you the way it has its tail straight up, where you can see it.
+const TAIL_UP: Dictionary[StringName, StringName] = {&"walk": &"walk_proud", &"trot": &"trot_proud",
+		&"run": &"run_proud"}
 ## Clear ground it wants in front of it when it goes off to eat, in metres.
 const ELBOW_ROOM: float = 0.8
 ## Something long, held crosswise.
@@ -61,7 +80,7 @@ const ACROSS: Basis = Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0
 ## How far in front of its feet its mouth comes down, in metres.
 @export var reach: float = 0.26
 ## Where its mouth is as it stands, from its feet, in metres.
-@export var mouth: Vector3 = Vector3(0.0, 0.25, 0.2)
+@export var mouth: Vector3 = Vector3(0.0, 0.235, 0.27)
 ## Where the top of its head is as it stands, between its ears.
 @export var crown: Vector3 = Vector3(0.0, 0.36, 0.12)
 
@@ -83,6 +102,13 @@ var _waited: float = 0.0
 var _led_for: float = 0.0
 var _is_waiting_up: bool = false
 var _knows_you: bool = false
+var _till_call: float = 0.0
+# It is on its way to somebody who has asked, and hasn't sat down yet.
+var _is_called: bool = false
+# Whose legs it is going round, where they stood, and what it does after.
+var _is_rubbing: bool = false
+var _legs: Vector3 = Vector3.ZERO
+var _after_legs: Callable = Callable()
 var _carried: Node3D = null
 var _jaw: BoneAttachment3D = null
 # What a fright broke into, and where. A second one on top of it is the same fright.
@@ -135,7 +161,11 @@ func wait_for() -> void:
 	_leave()
 	mood = Mood.WAITING
 	_knows_you = false
-	act(&"sit", INF)
+	_till_call = WAITING_CALLS
+	if _is_seated():
+		act(&"sit", INF)
+	else:
+		act(&"sit_down", 0.0, func() -> void: act(&"sit", INF))
 
 
 ## Leads the player along [param way], in the world, to [param place], stopping for them when they
@@ -146,6 +176,7 @@ func lead(way: PackedVector3Array, place: Transform3D, what: StringName) -> void
 	_leave()
 	_way = _beside(way)
 	_way.append(place.origin)
+	_waited = 0.0
 	_trill.call_out()
 	_up_and(_lead_on)
 
@@ -164,12 +195,16 @@ func show_held(clip: StringName, then: Callable = Callable()) -> void:
 	act(clip, 0.0, then)
 
 
-## Trots to [param place] and is held there, facing along it, and does [param then].
+## Trots to [param place], sits down there facing along it, and does [param then].
 func come_to(place: Transform3D, then: Callable) -> void:
 	_leave()
+	_is_called = true
 	_up_and(func() -> void:
 		mood = Mood.HELD
-		walk_via(PackedVector3Array([place.origin]), place.basis.z, hurry_pace, then))
+		walk_via(PackedVector3Array([place.origin]), place.basis.z, hurry_pace, func() -> void:
+			act(&"sit_down", 0.0, func() -> void:
+				_is_called = false
+				then.call())))
 
 
 ## Walks off a little way from [param from] with what it has, and then does [param then] there
@@ -179,14 +214,16 @@ func take_it_away(from: Vector3, then: Callable) -> void:
 	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
 		var way: Vector3 = away.rotated(Vector3.UP, turn)
 		if can_walk_to(global_position + way * (OFF + ELBOW_ROOM)):
-			walk_via(PackedVector3Array([global_position + way * OFF]), way, hurry_pace, then)
+			act(&"get_up", 0.0, func() -> void:
+				walk_via(PackedVector3Array([global_position + way * OFF]), way, hurry_pace, then))
 			return
 	then.call()
 
 
 ## Back to what it was doing, where it is.
 func let_go() -> void:
-	if mood in [Mood.HELD, Mood.EATING]:
+	if mood in [Mood.HELD, Mood.EATING] or _is_called:
+		_is_called = false
 		_settle()
 
 
@@ -233,17 +270,23 @@ func eat_up(then: Callable) -> void:
 		then.call())
 
 
-## Goes round somebody's legs at [param you], and rubs against them, and then does
-## [param then].
+## Goes round somebody's legs at [param you], rubbing against them as it goes, and then does
+## [param then]. If they walk off, it leaves it at that.
 func go_round(you: Vector3, then: Callable) -> void:
 	mood = Mood.HELD
 	var from: Vector3 = (global_position - you).slide(Vector3.UP)
 	from = from.normalized() * ROUND if from.length() > 0.05 else Vector3.BACK * ROUND
-	var way: PackedVector3Array = _ring(you, from, 1.0)
-	if way.is_empty():
-		way = _ring(you, from, -1.0)
+	# They are on its left all the way, which is the side it leans on.
+	var way: PackedVector3Array = _ring(you, from)
+	if way.is_empty() or not can_walk_to(you + from):
+		then.call()
+		return
+	way.insert(0, you + from)
 	_trill.call_out()
-	walk_via(way, -from, pace * 2.0, show_held.bind(&"rub", then))
+	_legs = you
+	_after_legs = then
+	_is_rubbing = true
+	walk_via(way, Vector3.ZERO, pace * 1.3, _leave_their_legs)
 
 
 func meow() -> void:
@@ -307,15 +350,17 @@ func _after_fright() -> void:
 func _think(delta: float, at: Vector3, speed: float) -> void:
 	super(delta, at, speed)
 	_moved = maxf(_moved - delta, 0.0)
+	if _is_rubbing and at.distance_to(_legs) > LEFT_IT:
+		_leave_their_legs()
 	_sniffed -= delta
 	if _sniffed <= 0.0:
 		_sniffed = SNIFFS
 		_try_the_air(at)
 	match mood:
 		Mood.LEADING:
-			_mind_who_follows(delta, at)
+			_mind_who_follows(delta, at, speed)
 		Mood.WAITING:
-			_watch_for(at)
+			_watch_for(delta, at)
 
 
 func _live(delta: float, at: Vector3, speed: float) -> void:
@@ -360,6 +405,8 @@ func _settle() -> void:
 		look_at_this(Vector3.ZERO, false)
 		_sleepy.call_out()
 		act(&"curl_up", 0.0, func() -> void: act(&"sleep", INF))
+	elif _is_seated():
+		_next_thing()
 	else:
 		act(&"sit_down", 0.0, _next_thing)
 
@@ -385,26 +432,45 @@ func _leave() -> void:
 	_meal = null
 	_is_waiting_up = false
 	_is_frightened = false
+	_is_called = false
+	_is_rubbing = false
+
+
+func _is_seated() -> bool:
+	return _clips != null and not is_walking() and _clips.current_animation in SEATED
+
+
+func _leave_their_legs() -> void:
+	_is_rubbing = false
+	_stop_short()
+	_after_legs.call()
+
+
+func _play(clip: StringName, blend: float = 0.16, rate: float = 1.0) -> void:
+	if _is_rubbing and clip == strolls:
+		clip = &"rub"
+	elif mood == Mood.LEADING and not _is_waiting_up:
+		clip = TAIL_UP.get(clip, clip)
+	super(clip, blend, rate)
+
+
+# Nobody is in the way whose legs it has come for.
+func _room_from_others(at: Vector3) -> Vector3:
+	return Vector3.ZERO if _is_rubbing else super(at)
 
 
 # As much of the way round as it can get before something is in it.
-func _ring(you: Vector3, from: Vector3, hand: float) -> PackedVector3Array:
+func _ring(you: Vector3, from: Vector3) -> PackedVector3Array:
 	var way: PackedVector3Array = []
 	var last: Vector3 = you + from
 	last.y = global_position.y
-	for i: int in range(1, 9):
-		var spot: Vector3 = you + from.rotated(Vector3.UP, hand * TAU * i / 8.0)
+	for i: int in range(1, EIGHTHS + 1):
+		var spot: Vector3 = you + from.rotated(Vector3.UP, TAU * i / 8.0)
 		spot.y = last.y
 		if not can_walk_between(last, spot):
 			break
 		way.append(spot)
 		last = spot
-	# Back the way it came, if it is only part of it.
-	if way.size() < 8:
-		for i: int in range(way.size() - 2, -1, -1):
-			way.append(way[i])
-		if not way.is_empty():
-			way.append(you + from)
 	return way
 
 
@@ -433,10 +499,19 @@ func _turn_to(what: Vector3, then: Callable) -> void:
 	walk_via(PackedVector3Array([global_position + way.normalized() * 0.1]), way, pace, then)
 
 
-func _watch_for(at: Vector3) -> void:
-	if _knows_you or at.distance_to(global_position) > KNOWS_YOU or is_resting():
+# It greets you each time you come, and calls while you are anywhere about.
+func _watch_for(delta: float, at: Vector3) -> void:
+	var away: float = at.distance_to(global_position)
+	_till_call -= delta
+	if _till_call <= 0.0 and away < CALLS_TO:
+		_till_call = WAITING_CALLS
+		_meow.call_out()
+	if away > FORGETS:
+		_knows_you = false
+	if _knows_you or away > KNOWS_YOU or is_resting():
 		return
 	_knows_you = true
+	_till_call = WAITING_CALLS
 	_turn_to(at, func() -> void:
 		_trill.call_out()
 		act(&"greet", long(&"greet", 2.4) * 2.0, func() -> void: act(&"sit_down", 0.0,
@@ -446,7 +521,6 @@ func _watch_for(at: Vector3) -> void:
 func _lead_on() -> void:
 	mood = Mood.LEADING
 	_is_waiting_up = false
-	_waited = 0.0
 	look_at_this(Vector3.ZERO, false)
 	walk_via(_way, _place.basis.z, hurry_pace, func() -> void:
 		_way = []
@@ -499,32 +573,53 @@ func _fits_between(from: Vector3, to: Vector3) -> bool:
 			and can_walk_between(from - half, to - half)
 
 
-# Ahead of you, at your pace. It stops and looks back when you drop behind.
-func _mind_who_follows(delta: float, at: Vector3) -> void:
+# Ahead of you, at your pace. It stops and looks back when you drop behind, and hurries after
+# you if you have gone in front.
+func _mind_who_follows(delta: float, at: Vector3, speed: float) -> void:
 	var away: float = at.distance_to(global_position)
+	var is_in_front: bool = _is_past_it(at)
 	if _is_waiting_up:
 		if fmod(_waited, CALLS) + delta >= CALLS:
 			_meow.call_out()
 		_waited += delta
 		look_at_this(at + Vector3.UP * 1.1)
-		if away < CAUGHT_UP or _waited > GIVES_YOU:
-			_lead_on()
-			_waited = GIVES_YOU if away >= CAUGHT_UP else 0.0
+		if away < CAUGHT_UP or is_in_front or _waited > GIVES_YOU:
+			_waited = GIVES_YOU if away >= CAUGHT_UP and not is_in_front else 0.0
+			_is_waiting_up = false
+			act(&"get_up", 0.0, _lead_on)
 	elif is_walking():
 		_led_for += delta
 		if _led_for > CHATS:
 			_led_for = 0.0
 			_trill.call_out()
 		_way = _route.slice(_leg)
-		going = lerpf(bolt_pace * FLAT_OUT, hurry_pace, clampf((away - CLOSE) / CLOSE, 0.0, 1.0))
+		var wanted: float = lerpf(bolt_pace * FLAT_OUT, hurry_pace,
+				clampf((away - CLOSE) / CLOSE, 0.0, 1.0))
+		if is_in_front:
+			wanted = bolt_pace * FLAT_OUT
+		elif speed < DAWDLING:
+			wanted = hurry_pace
+		going = move_toward(going, wanted, PICKS_UP * delta)
 		# It has waited once already and you didn't come: it goes on alone till you do.
-		if away < CAUGHT_UP:
+		if away < CAUGHT_UP or is_in_front:
 			_waited = 0.0
 		elif away > BEHIND and _waited < GIVES_YOU and _way.size() > 0:
 			_is_waiting_up = true
 			_waited = 0.0
 			act(&"sit_down", 0.0, func() -> void: act(&"sit", INF))
 			_meow.call_out(0.6)
+
+
+# Whether you are nearer some of the way still to come than you are to it. A bank above you that
+# the way goes round to isn't near.
+func _is_past_it(at: Vector3) -> bool:
+	var away: float = at.distance_to(global_position)
+	for point: Vector3 in _way:
+		var near: float = at.distance_to(point)
+		if near < minf(away, ON_THE_WAY) and absf(point.y - at.y) < 1.0 \
+				and point.distance_to(global_position) > near:
+			return true
+	return false
 
 
 # Food lying where it can smell it. It has manners: full, it looks, and leaves it to you.
