@@ -15,6 +15,12 @@ func prompt() -> String:
 	return ""
 
 
+## How far they are from the spot it is done on, in metres. A chair beside it gives way when
+## the spot is nearer.
+func away() -> float:
+	return INF
+
+
 func use() -> void:
 	pass
 

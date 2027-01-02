@@ -93,6 +93,14 @@ func test_a_day_with_the_goats_and_an_evening_at_the_fire() -> void:
 	assert_str(fire.prompt()).is_equal("Make ember eggs")
 	Belongings.give(me, &"meadow_honey")
 	assert_str(fire.prompt()).is_equal("Make honeyed milk")
+	# The chair is within reach of the fire as well. Whichever is nearer has the button.
+	await physics_ticks(runner, 4)
+	assert_str(run._seat_action()).is_empty()
+	me.global_position = run.hearth.seat._seat.global_position + run.hearth.global_basis.x * 0.6 \
+			+ Vector3.UP * 0.05
+	await physics_ticks(runner, 12)
+	assert_str(run._seat_action()).is_equal(run.hearth.seat.prompt_text)
+	me.global_position = fire._stand.global_position
 	# Nothing in the pan yet, so you can think better of it and lose nothing.
 	fire.use()
 	await _until(runner, func() -> bool: return fire._is_ready_for_more)
@@ -121,8 +129,30 @@ func test_a_day_with_the_goats_and_an_evening_at_the_fire() -> void:
 	Belongings.give(me, &"milk")
 	Belongings.give(me, &"meadow_honey")
 	assert_int(await _cook(runner, fire, false)).is_less(caught)
+	assert_int(caught).is_equal(ItemInstance.MAX_QUALITY)
+	# Everybody who might be given one has something to say for it.
+	run.days.go_to(19 * 60)
+	await physics_ticks(runner, 4)
+	assert_array(run._who_might_eat()).is_not_empty()
+	Belongings.take(me, &"honeyed_milk")
+	for who: StringName in Cooking.THANKS:
+		if run.days.village.is_about(who):
+			for dish: StringName in DayPages.RECIPES:
+				await _give_and_hear(runner, run, who, dish)
 	# Made before: nothing new to read.
 	assert_bool(DayPages.has_new_recipe()).is_false()
+
+
+func _give_and_hear(runner: GdUnitSceneRunner, run: IslandRun, who: StringName, item: StringName) -> void:
+	var fire: Cooking = run.hearth.cooking
+	var body: Crewmate = run.days.village.residents[who].body
+	Belongings.give(run.player, item)
+	run.player.global_position = body.global_position + Vector3(0.9, 0, 0)
+	await physics_ticks(runner, 3)
+	assert_str(fire.prompt()).contains(body.person.display_name)
+	fire.use()
+	assert_int(Belongings.carried(run.player, item)).is_zero()
+	assert_bool(body.head.is_busy()).is_true()
 
 
 func _cook(runner: GdUnitSceneRunner, fire: Cooking, on_gold: bool) -> int:

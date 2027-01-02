@@ -101,13 +101,26 @@ position = Vector3(0, 0.032, 0)
 mesh = SubResource("Surface")
 
 [node name="Pouring" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
+volume_db = -6.0
+unit_size = 2.0
+max_distance = 16.0
 script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/milk_pour.ogg"
 
 [node name="Sizzle" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
+volume_db = -10.0
+unit_size = 2.0
+max_distance = 16.0
 script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/egg_sizzle.ogg"
+loop = true
 
 [node name="Crack" type="AudioStreamPlayer3D" parent="Cooking/Pan"]
+volume_db = -6.0
+unit_size = 2.0
+max_distance = 16.0
 script = ExtResource("6_sound")
+recording = "res://assets/third_party/elevenlabs/island_life/egg_crack.ogg"
 
 [node name="Out" type="Marker3D" parent="Cooking"]
 transform = Transform3D(0.906308, 0, 0.422618, 0, 1, 0, -0.422618, 0, 0.906308, -2.77, 0.62, 2.02)

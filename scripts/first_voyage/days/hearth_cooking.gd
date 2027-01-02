@@ -70,7 +70,9 @@ var _body: CharacterModel
 @onready var _view: Camera3D = $View
 @onready var _face_view: Camera3D = $FaceView
 @onready var _pouring: OptionalSound3D = $Pan/Pouring
+@onready var _pouring_db: float = _pouring.volume_db
 @onready var _sizzle: OptionalSound3D = $Pan/Sizzle
+@onready var _sizzle_db: float = _sizzle.volume_db
 @onready var _crack: OptionalSound3D = $Pan/Crack
 
 
@@ -110,6 +112,10 @@ func prompt() -> String:
 		return "Have the %s" % dish.title.to_lower()
 	var menu: Setup = _can_make()
 	return "" if menu == null else "Make %s" % menu.recipes[0].title.to_lower()
+
+
+func away() -> float:
+	return _player.global_position.distance_to(_stand.global_position)
 
 
 func use() -> void:
@@ -310,6 +316,8 @@ func _add(food: Item) -> void:
 	if session.heating:
 		await _slide(_rest)
 		_follow_the_pan()
+		# An egg fries. Milk only murmurs.
+		_sizzle.volume_db = _sizzle_db if _egg != null else _sizzle_db - 14.0
 		_play(_sizzle)
 		_wake_a_hen()
 	_is_ready_for_more = true
@@ -319,6 +327,11 @@ func _follow_the_pan() -> void:
 	var held: ItemInstance = ItemInstance.new(_menu.pan)
 	held.contents = session.pan
 	_feel.follow_pot(held, _menu.heat)
+
+
+# Where their left hand hangs, so that what it brings is in it from the start.
+func _by_their_side() -> Vector3:
+	return _stand.position + _stand.basis * Vector3(-0.24, 0.62, -0.03)
 
 
 # Tipped about its lip, which stays over the pan, in the left hand.
@@ -336,14 +349,23 @@ func _pour(food: Item) -> void:
 		var lean: Basis = Basis(Vector3.RIGHT, -t * 1.8)
 		var lip: Vector3 = over + Vector3(0.10, 0.08, 0.22) * (1.0 - smoothstep(0.0, 0.45, t))
 		jar.transform = Transform3D(lean, lip - lean * Vector3(0, tall, -0.03))
-	tip.call(0.0)
+	var held: Vector3 = Vector3(0, tall * 0.42, 0)
+	var ready: Callable = func(t: float) -> void:
+		tip.call(0.0)
+		jar.position = (_by_their_side() - held).lerp(jar.position, t)
+	ready.call(0.0)
 	var hold: HandClasp = _take_hold(true, grip, BOTTLE) if _body != null else null
-	await _wait(0.35)
+	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	up.tween_method(ready, 0.0, 1.0, 0.55)
+	await up.finished
 	var lift: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 	lift.tween_method(tip, 0.0, 1.0, 0.75)
 	await lift.finished
 	_stream.be(food.color if food.id == &"milk" else HONEY)
 	_stream.girth = POURS[food.id].y
+	# Honey is slow and nearly silent.
+	_pouring.pitch_scale = 1.0 if food.id == &"milk" else 0.6
+	_pouring.volume_db = _pouring_db if food.id == &"milk" else _pouring_db - 10.0
 	_play(_pouring)
 	var lasts: float = POURS[food.id].x
 	var gone: float = 0.0
@@ -356,20 +378,21 @@ func _pour(food: Item) -> void:
 		_stream.ends_at = _stream.cut_at
 		_stream.advance(over, rate, 0.0, delta)
 		if food.id == &"milk":
-			_surface.show()
 			_surface.scale = Vector3.ONE * lerpf(0.3, 1.0, smoothstep(0.05, 0.9, gone / lasts))
+			_surface.show()
+			_surface.reset_physics_interpolation()
 			_milk.set_shader_parameter(&"colour", food.color)
 		_milk.set_shader_parameter(&"ripple_strength", 1.6)
-	_pouring.stop()
+	create_tween().tween_property(_pouring, "volume_db", -60.0, 0.25)
 	for i: int in 20:
 		await get_tree().process_frame
 		_stream.advance(over, 0.0, 0.0, get_process_delta_time())
 	_stream.clear()
 	var away: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 	away.tween_method(tip, 1.0, 0.0, 0.5)
+	away.tween_method(ready, 1.0, 0.0, 0.5)
 	await away.finished
 	_let_go(hold)
-	await _wait(0.3)
 	jar.queue_free()
 
 
@@ -382,10 +405,10 @@ func _break_in() -> void:
 	grip.position = Vector3(0, 0.03, 0)
 	grip.rotation.y = PI
 	var rim: Vector3 = _pan.position + Vector3(0.10, 0.085, 0.07)
-	egg.position = rim + Vector3(0.14, 0.12, 0.05)
+	egg.position = _by_their_side()
 	var hold: HandClasp = _take_hold(true, grip, 0.024) if _body != null else null
-	await _wait(0.4)
 	var knock: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	knock.tween_property(egg, "position", rim + Vector3(0.14, 0.12, 0.05), 0.55)
 	knock.tween_property(egg, "position", rim + Vector3(0.02, 0.07, 0.02), 0.3)
 	knock.tween_property(egg, "position", rim, 0.09)
 	knock.tween_callback(_play.bind(_crack))
@@ -419,7 +442,11 @@ func _wake_a_hen() -> void:
 
 func _lift_off() -> void:
 	_is_ending = true
-	var stars: int = session.serve()
+	session.serve()
+	# Nothing is chopped or salted here. The one thing to get right is when it comes off.
+	var stars: int = ItemInstance.MAX_QUALITY if session.caught_gold else ItemInstance.MAX_QUALITY - 1
+	session.portion.quality = stars
+	session.stars = stars
 	_feel.show_done(session.portion, PanFeel.GOLD if session.caught_gold else PanFeel.DONE_COLOUR)
 	_sizzle.stop()
 	var lift: Tween = create_tween().set_trans(Tween.TRANS_SINE)
@@ -467,7 +494,7 @@ func _finish() -> void:
 
 func _give(who: Crewmate, dish: Recipe) -> void:
 	var portion: ItemInstance = _take_out(dish.dish)
-	var says: Array = THANKS[who.name][dish.id]
+	var says: Array = THANKS[StringName(who.person.display_name)][dish.id]
 	var line: String = says[1 if portion.quality >= ItemInstance.MAX_QUALITY else 0]
 	_player.face_towards(who.global_position)
 	who.head.say_now(line)

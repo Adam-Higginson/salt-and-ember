@@ -160,11 +160,16 @@ static func at(player: Player3D) -> Sit:
 			return seat
 		if not player.controls_enabled or not player.is_on_floor() or seat.prompt().is_empty():
 			continue
-		var away: float = player.global_position.distance_to(seat._seat.global_position)
+		var away: float = seat.away_from(player)
 		if away < AT_HAND and (nearest == null
-				or away < player.global_position.distance_to(nearest._seat.global_position)):
+				or away < nearest.away_from(player)):
 			nearest = seat
 	return nearest
+
+
+## How far [param player] is from where you sit, in metres.
+func away_from(player: Player3D) -> float:
+	return player.global_position.distance_to(_seat.global_position)
 
 
 ## What Interact does here now: sits you down or, for a little while after that, gets you up.

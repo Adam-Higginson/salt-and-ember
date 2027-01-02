@@ -517,7 +517,12 @@ func _chore_here() -> Chore:
 # The listening seat they are at or in, if any.
 func _seat_action() -> String:
 	var seat: Sit = Sit.at(player)
-	return seat.says() if seat != null else ""
+	if seat == null:
+		return ""
+	var chore: Chore = _chore_here()
+	if not seat.is_sitting() and chore != null and chore.away() < seat.away_from(player):
+		return ""
+	return seat.says()
 
 
 # What the finds and the hut offer. Never in the way of the boat: the voyage comes first.

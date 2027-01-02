@@ -133,8 +133,10 @@ out of the public repository and licensed through the ElevenLabs account.
 The island's owls, echo wren and fishing gulls (assets/third_party/elevenlabs/island_life/)
 were generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, on 31 December 2026
 and 1 January 2027, under a commercial licence. Not CC0: kept out of the public repository.
-The owl and the echo wren were generated with Tripo Studio from our own paintings, then
-rigged and animated for Salt and Ember.
+The hens, the goats, the milking and the inn's pan (the same folder) were made the same way
+on 2 January 2027.
+The owl, the echo wren, the ember hen and the headland's goats were generated with Tripo
+Studio from our own paintings, then rigged and animated for Salt and Ember.
 
 
 TERRAIN
