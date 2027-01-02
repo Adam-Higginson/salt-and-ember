@@ -329,6 +329,9 @@ const CHOP_GUIDE_FLAT: Vector3 = Vector3(-0.075, 0.04, 0.015)
 
 ## Stepping backwards, so the walk plays in reverse.
 var backing: bool = false
+## How far under the body the floor is, in metres, while something carries it: getting out of a
+## bed the boots are down before the body is, and must not be lifted to where it is.
+var floor_below: float = 0.0
 ## An animation to be held still on instead of idling, [member held_at]
 ## seconds in: someone asleep ([code]LayToIdle[/code] at 0 is lying flat).
 ## Empty to idle as usual.
@@ -1174,7 +1177,8 @@ func plant_feet() -> void:
 		var toe: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
 		lowest = minf(lowest, to_local(toe).y)
 	# On stairs each boot is put on its own tread, and the hips over them.
-	character.position.y = clampf(character.position.y + _toe_height - lowest, 0.0, 0.2) \
+	var sole: float = _toe_height - floor_below
+	character.position.y = clampf(character.position.y + sole - lowest, 0.0, 0.2) \
 			* (1.0 - _on_stairs())
 
 
