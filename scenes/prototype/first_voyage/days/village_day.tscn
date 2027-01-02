@@ -1186,10 +1186,20 @@ position = Vector3(32.00, 1.62, 12.00)
 script = ExtResource("5")
 links = Array[StringName]([&"AlongTheQuay5"])
 
+[node name="ShortOfTheQuayLamp" type="Marker3D" parent="Links"]
+position = Vector3(33.50, 1.60, 14.30)
+script = ExtResource("5")
+links = Array[StringName]([&"AlongTheQuay6"])
+
+[node name="RoundTheQuayLamp" type="Marker3D" parent="Links"]
+position = Vector3(34.60, 1.60, 15.75)
+script = ExtResource("5")
+links = Array[StringName]([&"ShortOfTheQuayLamp"])
+
 [node name="AlongTheQuay7" type="Marker3D" parent="Links"]
 position = Vector3(36.00, 1.60, 15.50)
 script = ExtResource("5")
-links = Array[StringName]([&"AlongTheQuay6"])
+links = Array[StringName]([&"RoundTheQuayLamp"])
 
 [node name="AlongTheQuay8" type="Marker3D" parent="Links"]
 position = Vector3(37.50, 1.60, 15.50)
