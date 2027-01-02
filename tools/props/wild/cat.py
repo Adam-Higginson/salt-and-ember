@@ -62,7 +62,9 @@ def lay_tail(o, ways, k):
         n = f"Tail{i}"; head_, end, up = feet.at[n]; rest = end - head_; turned, place = feet.frame(o, up); own = o.get(n, {})
         at = place(head_); a_ = math.radians(ways[i] + own.get("y", 0) * k); drop = max(-.96, min(.96, (FLOOR[i] - at.z) / rest.length)); flat = math.sqrt(1 - drop * drop)
         want = Vector((math.sin(a_) * flat, math.cos(a_) * flat, drop)); was = (turned @ feet._local(own)[0] @ rest).normalized()
-        now = was.lerp(want, k).normalized(); o[n] = {**own, **feet.asked(turned.inverted() @ rest.normalized().rotation_difference(now).to_matrix())}
+        now = was.lerp(want, k).normalized()
+        if now.z < drop: side = Vector((now.x, now.y, 0)).normalized() * flat; now = Vector((side.x, side.y, drop))
+        o[n] = {**own, **feet.asked(turned.inverted() @ rest.normalized().rotation_difference(now).to_matrix())}
 def stood(o, moves=None, fold=None):
     """moves: leg -> (forward, left, up, pitch)."""
     laid = o.pop("_tail", None)
@@ -118,7 +120,7 @@ def trot(t, flag=None):
     return stood(o, m)
 def run(t, flag=None):
     # Gathered, then long, the back doing half the work.
-    m = gait(t, (.52, .62, 0, .08), .27, .165, .055); flex = wave(t, 1, .10)
+    m = gait(t, (.52, .62, 0, .08), .27, .165, .046); flex = wave(t, 1, .10)
     o = {"Body": {"m": (0, 0, -.030 + .018 * wave(t, 1, -.2)), "p": 7 * wave(t, 1, -.02)}, "Hips": {"p": -14 * flex}, "Chest": {"p": 10 * flex}, **nose(-6 * wave(t, 1, -.02)), **ears(34, 8), **(flag or tail((26, 4, 4, 6, 8), 5, t, 1)), **lids(0)}
     return stood(o, m)
 def blend(a_, b_, k):
@@ -163,13 +165,16 @@ def reach(k):
     return o, m
 def take(t):
     # Out comes the neck. Sniff, sniff. A look at you. Then it is gone.
-    k = hold(t, .04, .30, .74, .86); snap = bump(t, .64, .76); o, m = reach(k + .14 * snap); look = hold(t, .46, .50, .58, .62)
+    k = hold(t, .04, .30, .74, .86); snap = bump(t, .64, .76); o, m = reach(k + .25 * snap); look = hold(t, .46, .50, .58, .62)
+    b_ = o["Body"]; b_["m"] = (b_["m"][0] + .062 * snap, 0, b_["m"][2] + .012 * snap); b_["p"] -= 7 * snap
     o["Head"]["p"] += 2.5 * wave(t, 12) * hold(t, .28, .32, .42, .46) + 16 * look - 8 * snap; o["Head"]["r"] = 9 * snap
     return stood({**o, **ears(-8 * k + 22 * snap, 4 * snap), **lids(max(.25 * look, bump(t, .66, .74)))}, m)
 def eat(t):
     # Down to it, a tug to one side, and up a little to chew. Three mouthfuls, and the last is the biggest.
+    # It starts with its head up and the food still in its mouth, which cat.gd lays down at LAYS_IT.
+    d = ease(t, 0, .15); t = max(0., (t - .15) / .85)
     o, m = sat(.45); tug = bump(t, .06, .26) + bump(t, .38, .58) * -1 + 1.3 * bump(t, .68, .90); up = bump(t, .18, .40) + bump(t, .50, .70) + bump(t, .84, 1); chew = wave(t, 14) * up
-    o["Body"].update({"p": -4, "m": (.010, 0, -.060)}); o["Chest"]["p"] = -18; o["Neck"].update({"p": -54 + 13 * up, "z": (1, 1.16, 1), "y": 6 * tug}); o["Head"].update({"p": -4 + 9 * up + 3.5 * chew, "r": 15 * tug, "y": 9 * tug})
+    o["Body"].update({"p": 8 - 12 * d, "m": (.010 * d, 0, -.034 - .034 * d)}); o["Chest"]["p"] = 4 - 22 * d; o["Neck"].update({"p": -8 - 53 * d + 13 * up, "z": (1, 1 + .18 * d, 1), "y": 6 * tug}); o["Head"].update({"p": -12 + 6 * d + 9 * up + 3.5 * chew, "r": 15 * tug, "y": 9 * tug})
     o["Tail4"]["y"] += 20 * bump(t, .30, .44)
     return stood({**o, **ears(8 + 4 * chew, 4, 24 * bump(t, .44, .50)), **lids(.35 + .3 * up)}, m)
 def slow_blink(t):
@@ -197,9 +202,9 @@ def curled():
     """A loaf going round into a ring, nose on its tail."""
     o = {"Body": {"m": (-.02, 0, -.203), "r": 12, "z": (1.06, 1.04, 1)}, "Chest": {"y": 30, "p": -4}, "Hips": {"y": -36}, "Neck": {"y": 36, "p": -30}, "Head": {"y": 26, "p": -2, "r": 8}}
     o.update(tail()); o["_tail"] = ((52, 88, 128, 168, 205), 1)
-    return o, {"Fore.L": (-.030, .010, 0, 0), "Fore.R": (-.045, .060, 0, 0), "Hind.L": (.115, -.020, 0, 0), "Hind.R": (.105, .045, 0, 0)}
+    return o, {"Fore.L": (.045, .010, 0, 0), "Fore.R": (.085, .050, 0, 0), "Hind.L": (.115, -.020, 0, 0), "Hind.R": (.105, .045, 0, 0)}
 def curl_up(t):
-    o, m = step_to(t, up_(), curled(), (.22, .36, .30, .44)); o["_tail"] = (o["_tail"][0], ease(t, 0, .30)); return stood({**o, **ears(4 * t), **lids(ease(t, .7, 1))}, m)
+    o, m = step_to(t, up_(), curled(), (.14, .40, .24, .46)); o["_tail"] = (o["_tail"][0], ease(t, 0, .30)); return stood({**o, **ears(4 * t), **lids(ease(t, .7, 1))}, m)
 def sleep(t):
     # One ear goes on working.
     o, m = curled(); o["Body"]["z"] = breath(t, 2, 1.8); o["Tail4"]["y"] += 10 * bump(t, .62, .74)
@@ -215,7 +220,7 @@ def startle(t):
     o = {"Body": {"m": (-.02 * k, 0, .078 * k + .05 * hop_), "z": (1, 1 + .09 * k, 1 + .07 * k)}, "Chest": {"p": -20 * k, "m": (-.012 * k, 0, -.052 * k)}, "Hips": {"p": 24 * k, "m": (.016 * k, 0, -.058 * k)}, **nose(-4 * k), **ears(46 * k, 20 * k), **lids(0), **tail((128 * k, 10 * k, 0, 0, -12 * k), 3, t, 5)}
     for i in range(5): o[f"Tail{i}"]["z"] = (1 + (.5 if i == 0 else .06) * k, 1, 1 + (.5 if i == 0 else .06) * k)
     z = .05 * hop_; return stood(o, {"Fore.L": (-.055 * k, 0, z, 0), "Fore.R": (-.055 * k, 0, z, 0), "Hind.L": (.065 * k, 0, z, 0), "Hind.R": (.065 * k, 0, z, 0)})
-MOVES = (("stand", 6, stand), ("walk", .8, walk), ("trot", .4, trot), ("run", .3667, run), ("walk_proud", .8, proudly(walk)), ("trot_proud", .4, proudly(trot)), ("run_proud", .3667, proudly(run)), ("sit_down", 1.1, sit_down), ("sit", 7, sit), ("get_up", .9, get_up), ("groom", 6, groom), ("beg", 4, beg), ("sniff", 2.4, sniff), ("take", 2.8, take), ("eat", 2.4, eat), ("slow_blink", 3, slow_blink), ("turn_away", 2.4, turn_away), ("rub", 1.6, rub), ("greet", 2.4, greet), ("stroked", 3.2, stroked), ("curl_up", 2.2, curl_up), ("sleep", 7, sleep), ("jump", .8, jump), ("startle", 1.1, startle))
+MOVES = (("stand", 6, stand), ("walk", .8, walk), ("trot", .4, trot), ("run", .3667, run), ("walk_proud", .8, proudly(walk)), ("trot_proud", .4, proudly(trot)), ("run_proud", .3667, proudly(run)), ("sit_down", 1.1, sit_down), ("sit", 7, sit), ("get_up", .9, get_up), ("groom", 6, groom), ("beg", 4, beg), ("sniff", 2.4, sniff), ("take", 2.8, take), ("eat", 2.8, eat), ("slow_blink", 3, slow_blink), ("turn_away", 2.4, turn_away), ("rub", 1.6, rub), ("greet", 2.4, greet), ("stroked", 3.2, stroked), ("curl_up", 2.2, curl_up), ("sleep", 7, sleep), ("jump", .8, jump), ("startle", 1.1, startle))
 only = os.environ.get("ONLY")
 for n, sec, fn in MOVES:
     if not only or n in only.split(","): c.clip(n, sec, fn)

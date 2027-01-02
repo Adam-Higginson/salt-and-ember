@@ -130,6 +130,18 @@ func test_it_leaves_your_legs_when_you_walk_off() -> void:
 	assert_int(done[0]).is_equal(1)
 
 
+func test_it_purrs_while_it_is_stroked_and_stops_when_you_do() -> void:
+	var cat: Cat = _cat()
+	var you: Vector3 = Vector3(0, 0, 0.6)
+	cat.be_held(&"stroked", you)
+	cat.purr()
+	_live(cat, 1.0, you)
+	cat._purr._physics_process(STEP)
+	assert_int(cat._purr.calls).is_greater(0)
+	cat.let_go()
+	assert_bool(cat._is_purring).is_false()
+
+
 func test_left_behind_it_still_gets_there() -> void:
 	var cat: Cat = _cat()
 	var there: Array[int] = [0]

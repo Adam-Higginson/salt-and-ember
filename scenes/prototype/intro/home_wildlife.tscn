@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="AudioStream" path="res://assets/audio/combat/cloth1.ogg" id="rustle"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/owl.tscn" id="1_owl"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/echo_wren.tscn" id="2_wren"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/listening_seat.tscn" id="3_seat"]
@@ -430,7 +431,7 @@ position = Vector3(0, 0.07, 0.38)
 editor_description = "What the lamp throws on the ground where the cat waits. It goes on and off with the flame."
 position = Vector3(0.236, -1.85, 2.45)
 light_color = Color(1, 0.76, 0.46, 1)
-light_energy = 0.7
+light_energy = 0.56
 omni_range = 2.5
 
 [node name="UnderTheLamp" type="Marker3D" parent="HarbourCat"]
@@ -483,8 +484,13 @@ fit_size = Vector3(0.28, 0.24, 0.3)
 script = ExtResource("20_offering")
 
 [node name="CatSpot" type="Marker3D" parent="HarbourCat/Offering"]
-position = Vector3(0.06, 0, -0.78)
+position = Vector3(0.08, 0, -0.73)
 gizmo_extents = 0.15
+
+[node name="Rustle" type="AudioStreamPlayer3D" parent="HarbourCat/Offering"]
+position = Vector3(0, 0.6, 0)
+stream = ExtResource("rustle")
+volume_db = -12.0
 
 [node name="StrokeSpot" type="Marker3D" parent="HarbourCat/Offering"]
 position = Vector3(0.12, 0, -0.5)

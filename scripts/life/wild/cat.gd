@@ -55,6 +55,10 @@ const CHATS: float = 8.0
 const KNOWS_YOU: float = 12.0
 const FORGETS: float = 16.0
 const CALLS_TO: float = 20.0
+## Nearer than this it has you, and needn't call, in metres.
+const BESIDE_IT: float = 4.0
+## When in its clip its food touches the ground, in seconds.
+const LAYS_IT: float = 0.42
 ## Begging, how long it is before it asks again, in seconds.
 const ASKS: float = 20.0
 ## A purr that is over dies away in this long, in seconds.
@@ -113,6 +117,7 @@ var _is_purring: bool = false
 # It is on its way to somebody who has asked, and hasn't sat down yet.
 var _is_called: bool = false
 # Whose legs it is going round, where they stood, and what it does after.
+var _lays_in: float = 0.0
 var _is_rubbing: bool = false
 var _legs: Vector3 = Vector3.ZERO
 var _after_legs: Callable = Callable()
@@ -265,18 +270,23 @@ func top_of_its_head() -> Vector3:
 ## Lays what it has on the ground under its nose and eats it, and then does [param then].
 func eat_up(then: Callable) -> void:
 	mood = Mood.HELD
+	_munch.call_out(LAYS_IT)
+	_lays_in = LAYS_IT
+	show_held(&"eat", func() -> void:
+		if is_instance_valid(_carried):
+			_carried.queue_free()
+		_carried = null
+		then.call())
+
+
+# Its head goes down with the food still in its mouth, and only then is that on the ground.
+func _lay_it_down() -> void:
 	if is_instance_valid(_carried):
 		_carried.reparent(get_parent(), false)
 		var spot: Vector3 = global_position + basis.z.slide(Vector3.UP).normalized() * reach
 		spot.y = Footing.under(self, spot) + LIES
 		_carried.global_transform = Transform3D(global_basis * ACROSS * ON_ITS_SIDE, spot)
 	_let_go_of_jaw()
-	_munch.call_out()
-	show_held(&"eat", func() -> void:
-		if is_instance_valid(_carried):
-			_carried.queue_free()
-		_carried = null
-		then.call())
 
 
 ## Goes round somebody's legs at [param you], rubbing against them as it goes, and then does
@@ -361,6 +371,10 @@ func _after_fright() -> void:
 func _think(delta: float, at: Vector3, speed: float) -> void:
 	super(delta, at, speed)
 	_moved = maxf(_moved - delta, 0.0)
+	if _lays_in > 0.0:
+		_lays_in -= delta
+		if _lays_in <= 0.0:
+			_lay_it_down()
 	if _is_rubbing and at.distance_to(_legs) > LEFT_IT:
 		_leave_their_legs()
 	_asked += delta
@@ -453,6 +467,7 @@ func _leave() -> void:
 		_carried.queue_free()
 	_carried = null
 	_let_go_of_jaw()
+	_lays_in = 0.0
 	_meal = null
 	_is_waiting_up = false
 	_is_frightened = false
@@ -534,7 +549,7 @@ func _turn_to(what: Vector3, then: Callable) -> void:
 # It greets you each time you come, and calls while you are anywhere about.
 func _watch_for(delta: float, at: Vector3) -> void:
 	var away: float = at.distance_to(global_position)
-	if _hail.is_due(delta) and away < CALLS_TO:
+	if _hail.is_due(delta) and away < CALLS_TO and away > BESIDE_IT:
 		_hail.call_out()
 	if away > FORGETS:
 		_knows_you = false

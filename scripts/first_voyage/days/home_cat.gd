@@ -34,7 +34,7 @@ const OUT: float = 7.0
 const SITS_THERE: float = 40.0
 ## How near you must still be, when it has eaten, for it to go round your legs, and to be shown
 ## the step, in metres.
-const STILL_HERE: float = 1.6
+const STILL_HERE: float = 2.6
 const IN_SIGHT: float = 10.0
 ## Where it is when it isn't on its round.
 const AT_THE_STEP: StringName = &"step"

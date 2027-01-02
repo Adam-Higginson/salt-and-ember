@@ -91,7 +91,7 @@ pitch_spread = 0.04
 
 [node name="Scrabble" type="AudioStreamPlayer3D" parent="."]
 position = Vector3(0, 0.05, 0)
-volume_db = -4.0
+volume_db = 2.0
 script = ExtResource("2_voice")
 recordings = Array[String](["res://assets/third_party/elevenlabs/island_life/cat_scrabble_1.ogg", "res://assets/third_party/elevenlabs/island_life/cat_scrabble_2.ogg"])
 carries = 12

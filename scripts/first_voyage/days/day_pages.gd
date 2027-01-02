@@ -78,7 +78,7 @@ const WORDS: Dictionary[StringName, String] = {
 	FISH: "Lantern fish!\n\nThey come up by the jetty\nonce the lamps are lit. They\ndon’t mind me if I swim\ngently. I think they want\nto show me something.",
 	FOLLOWED: "Where they went\n\nI swam after the lantern\nfish, right out and down,\nto stone lanterns on the\nsea bed. Who would light\na lantern down there?",
 	WREN: "It’s doing the bell!\n\nThe little rust-red bird\nby the tower listens to\nevery peal. Now it’s got\nall the notes. It sings\nbest if I stand still.",
-	CAT: "The harbour cat\n\nThree fish on three days!\nToday it went right round\nmy legs, then up towards\nNell’s. I think that’s where\nit’ll wait for us when the\nlamps come on.",
+	CAT: "The harbour cat\n\nThree fish on three days!\nI think it’s ours now, or\nwe’re its. If I were a cat\nI’d wait on Nell’s step\nwhen the lamps come on.\nWe should go and look.",
 }
 ## Drawn recipes, words and all (#1239). They go at the back, after everything that happened.
 const RECIPES: Dictionary[StringName, Recipe] = {

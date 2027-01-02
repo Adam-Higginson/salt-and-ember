@@ -24,7 +24,7 @@ const UP: float = 0.65
 const RUNS_ON: float = 0.15
 const DEAD_ZONE: float = 0.4
 ## When in its clip it has the fish, and when it has turned it down, in seconds.
-const TAKES_AT: float = 1.85
+const TAKES_AT: float = 1.94
 ## How long it is stroked before it has had enough for now, in seconds.
 const STROKES: float = 7.0
 ## Where the hand starts on it, over its brow, and how far it goes from there, to the back of its
@@ -54,7 +54,10 @@ const PAST_YOU: float = 24.0
 const FOLLOWING: float = 12.0
 ## How thick what is in the hand is, in metres: a fish by the tail, a cat's head.
 const TAIL: float = 0.008
-const HEAD: float = 0.05
+const HEAD: float = 0.1
+## How far the fingers close on it before it comes, and off it between strokes, and how fast.
+const LOOSE: float = 0.3
+const CLOSES: float = 14.0
 ## Anything longer than this is held by its tail, this much of it in the fist, in metres.
 const LONG: float = 0.15
 const GRIPPED: float = 0.05
@@ -71,6 +74,10 @@ var _offered: Item = null
 # Which way the view looks while you are down. Nowhere, once you have turned it yourself.
 var _view: Vector3 = Vector3.ZERO
 var _seen_off: float = 0.0
+# They were turning the view as they got down, which says nothing about the view they want there.
+var _was_steering: bool = false
+# They have turned it on the way home, and it is theirs for the rest of that walk.
+var _is_their_view: bool = false
 var _is_stroking: bool = false
 var _is_down: bool = false
 # How much of getting up is left, in seconds.
@@ -86,6 +93,7 @@ var _turn: int = 0
 @onready var _stroke_spot: Marker3D = $StrokeSpot
 @onready var _fish: Marker3D = $Fish
 @onready var _palm: Marker3D = $Palm
+@onready var _rustle: AudioStreamPlayer3D = $Rustle
 @onready var _palm_rest: Vector3 = _palm.position
 @onready var _palm_turn: Basis = _palm.basis
 
@@ -167,6 +175,9 @@ func _physics_process(delta: float) -> void:
 		var head: Vector3 = to_local(_home.cat.top_of_its_head())
 		_palm.position = _palm.position.lerp(head + BROW + ALONG * along + Vector3.UP * clear,
 				1.0 - exp(-FOLLOWS * delta))
+		if _hold != null:
+			_hold.closed = lerpf(_hold.closed, LOOSE if at > GOING else 1.0,
+					1.0 - exp(-CLOSES * delta))
 		_palm.basis = Basis(Vector3.RIGHT, -deg_to_rad(TURNS) * along) * _palm_turn
 		if _gone > STROKES:
 			_get_up()
@@ -206,12 +217,16 @@ func _get_down(to_stroke: bool) -> void:
 	var way: Vector3 = (cat.global_position - _player.global_position).slide(Vector3.UP)
 	global_transform = Transform3D(Basis.looking_at(way.normalized()), _player.global_position)
 	_view = _clear_side(way.normalized())
+	_was_steering = _player.camera_rig != null and _player.camera_rig.is_steered()
+	_rustle.play()
 	var body: CharacterModel = _body()
 	if body != null:
 		body.direct(GETS_DOWN, &"hold", 0.0, RUNS_ON)
 	if not to_stroke:
 		_show_fish()
 	_clasp(_palm if to_stroke else _fish, HEAD if to_stroke else TAIL)
+	if _hold != null and to_stroke:
+		_hold.closed = LOOSE
 	set_physics_process(true)
 	var spot: Transform3D = (_stroke_spot if to_stroke else _cat_spot).global_transform
 	spot.origin.y = Footing.under(cat, spot.origin)
@@ -260,8 +275,8 @@ func _stroke(turn: int) -> void:
 	_is_down = true
 	_gone = DOWN
 	_pose(STROKING, &"loop")
-	_home.cat.purr()
 	_home.cat.be_held(&"stroked", _player.global_position)
+	_home.cat.purr()
 
 
 func _get_up_from(turn: int) -> void:
@@ -283,6 +298,7 @@ func _get_up(lets_go: bool = true) -> void:
 	_palm.position = _palm_rest
 	_palm.basis = _palm_turn
 	_rising = UP
+	_rustle.play()
 	_pose(GETS_UP, &"hold")
 	_put_aside(false)
 	_player.give_back_controls(_controls)
@@ -319,15 +335,19 @@ func _see_it_off(delta: float) -> void:
 	var rig: CameraRig = _player.camera_rig
 	if _home.cat.mood != Cat.Mood.LEADING:
 		_seen_off = 0.0
+		_is_their_view = false
 		return
 	if rig == null or away() > FOLLOWING:
+		return
+	_is_their_view = _is_their_view or rig.is_steered()
+	if _is_their_view:
 		return
 	var way: Vector3 = (_home.cat.global_position - _player.global_position).slide(Vector3.UP)
 	# On whichever side of you it is already.
 	var side: float = signf(angle_difference(CameraRig.yaw_along(way), rig.yaw))
 	var look: Vector3 = way.rotated(Vector3.UP, deg_to_rad(PAST_YOU) * (side if side else 1.0))
 	if _seen_off < SEES_IT_OFF:
-		_seen_off = SEES_IT_OFF if rig.is_steered() else _seen_off + delta
+		_seen_off += delta
 		rig.ease_towards(look, delta)
 	elif _player.velocity.slide(Vector3.UP).normalized().dot(way.normalized()) > 0.5:
 		rig.follow_heading(look, delta)
@@ -337,7 +357,8 @@ func _look_from_the_side(delta: float) -> void:
 	var rig: CameraRig = _player.camera_rig
 	if rig == null or _view == Vector3.ZERO:
 		return
-	if rig.is_steered():
+	_was_steering = _was_steering and rig.is_steered()
+	if rig.is_steered() and not _was_steering:
 		_view = Vector3.ZERO
 	else:
 		rig.ease_towards(_view, delta)
