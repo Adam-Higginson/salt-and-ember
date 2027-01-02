@@ -505,7 +505,8 @@ func _physics_process(delta: float) -> void:
 		_play_by_the_water()
 		# A swimmer needs both hands. Wait for solid footing, including after a dive.
 		if not _prizes.is_empty() and not _presenting and not talk.is_active() \
-				and not supplies.mixing and not grapple.is_busy() and not _aboard() \
+				and not supplies.mixing and _busy_with() == null and not grapple.is_busy() \
+				and not _aboard() \
 				and not world.swimmer.is_swimming() and player.is_on_floor():
 			var prize: StringName = _prizes.pop_front()
 			_save()

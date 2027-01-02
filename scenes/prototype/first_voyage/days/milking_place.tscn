@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/days/goat_milking.gd" id="1_milking"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="2_model"]
+[ext_resource type="Script" path="res://scripts/audio/optional_sound_3d.gd" id="3_sound"]
+
+[sub_resource type="CylinderMesh" id="Milk"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.004
+radial_segments = 28
+
+[node name="MilkingPlace" type="Node3D"]
+editor_description = "Where the big goat stands to be milked (#1239), facing along +Z, with the stool at her left. Seat is where you sit, Teats where your hands go (the first is your left), and View is the camera while you milk."
+script = ExtResource("1_milking")
+
+[node name="Stool" type="Node3D" parent="."]
+position = Vector3(0.68, 0, -0.2)
+script = ExtResource("2_model")
+path = "res://assets/third_party/tripo/nells_stool/nells_stool.fbx"
+fit_size = Vector3(0.27, 0.27, 0.27)
+
+[node name="Seat" type="Marker3D" parent="."]
+position = Vector3(0.68, 0, -0.2)
+rotation = Vector3(0, 1.5707964, 0)
+gizmo_extents = 0.2
+
+[node name="Teats" type="Node3D" parent="."]
+
+[node name="Left" type="Marker3D" parent="Teats"]
+position = Vector3(0.27, 0.36, -0.14)
+rotation = Vector3(0, 2.75, 0)
+gizmo_extents = 0.05
+
+[node name="Right" type="Marker3D" parent="Teats"]
+position = Vector3(0.27, 0.36, -0.26)
+rotation = Vector3(0, 0.39, 0)
+gizmo_extents = 0.05
+
+[node name="Pail" type="Node3D" parent="."]
+position = Vector3(0.28, 0, -0.2)
+
+[node name="Model" type="Node3D" parent="Pail"]
+script = ExtResource("2_model")
+path = "res://assets/third_party/tripo/den_bucket/model.glb"
+fit_size = Vector3(0.28, 0.24, 0.3)
+
+[node name="Milk" type="MeshInstance3D" parent="Pail"]
+position = Vector3(0, 0.164, 0)
+mesh = SubResource("Milk")
+
+[node name="Ring" type="AudioStreamPlayer3D" parent="Pail"]
+script = ExtResource("3_sound")
+
+[node name="Froth" type="AudioStreamPlayer3D" parent="Pail"]
+script = ExtResource("3_sound")
+
+[node name="View" type="Camera3D" parent="."]
+position = Vector3(1.12, 1.2, 1.02)
+rotation = Vector3(-0.4449, 0.6598, 0)
+fov = 46.0

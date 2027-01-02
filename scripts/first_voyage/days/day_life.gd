@@ -15,6 +15,7 @@ signal fish_followed
 signal wren_got_it
 
 const HomeHens = preload("res://scripts/first_voyage/days/home_hens.gd")
+const HomeGoats = preload("res://scripts/first_voyage/days/home_goats.gd")
 const SHOAL: String = "Lanterns"
 ## Off the end of the jetty, where they come up at night, and how far under.
 const UP: Vector3 = Vector3(35.4, -1.7, -8.5)
@@ -80,6 +81,7 @@ var is_risen: bool = false
 var bees_are_home: bool = false
 
 var hens: HomeHens = HomeHens.new()
+var goats: HomeGoats = HomeGoats.new()
 
 var _world: ReefWaters
 var _sky: VoyageSky
@@ -171,6 +173,14 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 func keep_hens(hearth: HomeHens.Hearth) -> void:
 	add_child(hens)
 	hens.setup(_world, _village, hearth)
+
+
+## The goats on the headland have theirs. [param is_wanted] says when the story is sending the
+## player past them.
+func keep_goats(is_wanted: Callable) -> void:
+	goats.is_wanted_there = is_wanted
+	add_child(goats)
+	goats.setup(_world, _village)
 
 
 ## What has been seen already, from a kept voyage.

@@ -15,7 +15,9 @@ def soft(x, a, b):
 
 
 class Painted(Creature):
-    def start(self, source, gape=None):
+    def start(self, source, gape=None, drop=None, warp=None):
+        """drop: (places, which piece each is in) -> the points to leave out. warp: places -> new places,
+        for making a young one from a grown one; its bones move too, and self.was keeps the old places."""
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=source)
         self.skin = next(o for o in bpy.context.scene.objects if o.type == "MESH")
@@ -25,13 +27,50 @@ class Painted(Creature):
         self.skin.name = self.name + "Skin"
         for o in list(bpy.context.scene.objects):
             if o != self.skin: bpy.data.objects.remove(o)
+        if drop:
+            import bmesh
+            out = drop(self._places(), pieces(self.skin)); bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[bm.verts[int(i)] for i in np.nonzero(out)[0]], context="VERTS"); bm.to_mesh(me); bm.free()
         self.jaw = np.zeros(len(me.vertices), bool)
         if gape: self._open_beak(gape)
-        co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co)
-        co = co.reshape(-1, 3) / self.scale
-        self.at = np.stack([-co[:, 1], co[:, 0], co[:, 2]], 1)
+        self.was = self._places()
+        if warp:
+            new = warp(self.was); me.vertices.foreach_set("co", (np.stack([new[:, 1], -new[:, 0], new[:, 2]], 1) * self.scale).ravel()); me.update()
+            self.bones = [(n, tuple(warp(np.array([h], float))[0]), tuple(warp(np.array([q], float))[0]), up) for n, h, q, up in self.bones]
+        self.at = self._places()
         self.rig = self._rig()
         self._hang(self.skin, self.rig)
+
+    def _places(self):
+        me = self.skin.data; co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3) / self.scale
+        return np.stack([-co[:, 1], co[:, 0], co[:, 2]], 1)
+
+    def paint(self):
+        """The colour of the skin at each point."""
+        image = next(n.image for m in self.skin.data.materials for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.outputs[0].links and n.outputs[0].links[0].to_socket.name == "Base Color")
+        me = self.skin.data; w, h = image.size; px = np.array(image.pixels[:]).reshape(h, w, 4); out = np.ones((len(me.vertices), 3)); uv = me.uv_layers[0].data
+        for q in me.loops: x, y = uv[q.index].uv; out[q.vertex_index] = px[int(y % 1 * (h - 1)), int(x % 1 * (w - 1)), :3]
+        return out
+
+    def lids(self, eye, look, wide, high, colours, swell=.0060):
+        """Eyelids that lie on the skin itself: each point is dropped on to the face from in front of the
+        eye. eye: the left one's place; look: which way it faces; colours: (rim, upper, lower)."""
+        from mathutils.bvhtree import BVHTree
+        me = self.skin.data; face = BVHTree.FromPolygons([v.co for v in me.vertices], [q.vertices[:] for q in me.polygons])
+        for k, m in (("L", 1), ("R", -1)):
+            way = np.array([look[0], m * look[1], look[2]], float); way /= np.linalg.norm(way); across = np.array([-m * way[1], m * way[0], 0]) * m; across /= np.linalg.norm(across)
+            at = np.array([eye[0], m * eye[1], eye[2]]); pts, faces, col = [], [], []
+            for i in range(6):
+                for j in range(17):
+                    r, a = i / 5, TAU * j / 16; x, z = math.cos(a) * r * wide, math.sin(a) * r * high
+                    hit = face.ray_cast(world(at + way * .2 + across * x + np.array([0, 0, z])) * self.scale, world(-way))[0]
+                    q = np.array([-hit.y, hit.x, hit.z]) / self.scale if hit else at
+                    pts.append(tuple(q + way * (swell * (1 - r ** 3) + .0006))); col.append(hexed(colours[0] if r > .75 and z < -.37 * high else colours[1] if z > .44 * high else colours[2]))
+            for i in range(5):
+                for j in range(16):
+                    q = i * 17 + j; f = (q, q + 1, q + 18, q + 17); faces.append(f if m < 0 else tuple(reversed(f)))
+            self.sheet("Lid" + k, {"Lid." + k: [1] * len(pts)}, pts, faces, col)
 
     def _open_beak(self, gape):
         """Cuts a beak that was made shut along its gape, so the lower half can drop.
@@ -99,6 +138,15 @@ class Painted(Creature):
             glow = bpy.data.images.new("Embers", size, size); glow.pixels.foreach_set(px.ravel().astype(np.float32)); glow.pack()
             node = tree.nodes.new("ShaderNodeTexImage"); node.image = glow
             tree.links.new(node.outputs["Color"], face.inputs["Emission Color"]); face.inputs["Emission Strength"].default_value = strength
+
+    def gather(self):
+        """Makes one part of all the loose painted parts that share a paint, so they are drawn in one go."""
+        for key in ("Feather", "Lid"):
+            same = [o for o in bpy.context.scene.objects if o.type == "MESH" and o != self.skin and o.data.materials and o.data.materials[0].name == key]
+            if len(same) < 2: continue
+            bpy.ops.object.select_all(action="DESELECT")
+            for o in same: o.select_set(True)
+            bpy.context.view_layer.objects.active = same[0]; bpy.ops.object.join()
 
     def finish(self):
         self._animate(self.rig)

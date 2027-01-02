@@ -8,6 +8,11 @@
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="6_model"]
 [ext_resource type="PackedScene" path="res://scenes/wildlife/hen.tscn" id="7_hen"]
 [ext_resource type="Script" path="res://scripts/life/wild/flock.gd" id="8_flock"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/goat.tscn" id="9_goat"]
+[ext_resource type="PackedScene" path="res://scenes/wildlife/goat_kid.tscn" id="10_kid"]
+[ext_resource type="Resource" path="res://data/appetites/goat.tres" id="11_kale"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/first_voyage/days/milking_place.tscn" id="12_milking"]
+[ext_resource type="Script" path="res://scripts/first_voyage/days/kale_patch.gd" id="13_patch"]
 
 [sub_resource type="CapsuleShape3D" id="SnagShape"]
 radius = 0.24
@@ -251,6 +256,81 @@ yard = NodePath("../Yard")
 [node name="Flock" type="Node" parent="BeasHens" node_paths=PackedStringArray("members")]
 script = ExtResource("8_flock")
 members = [NodePath("../Cinder"), NodePath("../Clinker"), NodePath("../Smut")]
+
+[node name="HeadlandGoats" type="Node3D" parent="."]
+editor_description = "The goats above the hives (#1239). Drag the markers under Pasture to say where they graze, and under Beds where they sleep, one each. AcrossThePath is where the big one lies, along its arrow, and Milking where she stands for the pail."
+
+[node name="Pasture" type="Node3D" parent="HeadlandGoats"]
+
+[node name="Brow" type="Marker3D" parent="HeadlandGoats/Pasture"]
+position = Vector3(17.5, 29.0, 95.5)
+gizmo_extents = 0.3
+
+[node name="UnderTheCliff" type="Marker3D" parent="HeadlandGoats/Pasture"]
+position = Vector3(11.5, 29.5, 97.5)
+gizmo_extents = 0.3
+
+[node name="Slope" type="Marker3D" parent="HeadlandGoats/Pasture"]
+position = Vector3(13.5, 28.2, 100.5)
+gizmo_extents = 0.3
+
+[node name="ByTheLamp" type="Marker3D" parent="HeadlandGoats/Pasture"]
+position = Vector3(17.0, 28.0, 99.5)
+gizmo_extents = 0.3
+
+[node name="Beds" type="Node3D" parent="HeadlandGoats"]
+
+[node name="Bed1" type="Marker3D" parent="HeadlandGoats/Beds"]
+position = Vector3(11.0, 29.4, 97.6)
+rotation = Vector3(0, 1.9, 0)
+gizmo_extents = 0.3
+
+[node name="Bed2" type="Marker3D" parent="HeadlandGoats/Beds"]
+position = Vector3(12.6, 29.2, 97.2)
+rotation = Vector3(0, 1.2, 0)
+gizmo_extents = 0.3
+
+[node name="Bed3" type="Marker3D" parent="HeadlandGoats/Beds"]
+position = Vector3(9.8, 29.4, 96.9)
+rotation = Vector3(0, 2.3, 0)
+gizmo_extents = 0.3
+
+[node name="Bed4" type="Marker3D" parent="HeadlandGoats/Beds"]
+position = Vector3(11.9, 29.1, 98.7)
+rotation = Vector3(0, 1.6, 0)
+gizmo_extents = 0.3
+
+[node name="AcrossThePath" type="Marker3D" parent="HeadlandGoats"]
+position = Vector3(25.4, 29.2, 92.6)
+rotation = Vector3(0, 1.15, 0)
+gizmo_extents = 0.3
+
+[node name="Milking" parent="HeadlandGoats" instance=ExtResource("12_milking")]
+position = Vector3(23.3, 28.7, 95)
+rotation = Vector3(0, 2.54, 0)
+
+[node name="SeaKale" type="Node3D" parent="HeadlandGoats"]
+editor_description = "Sea kale to pick, back every morning."
+position = Vector3(23.5, 28.3, 97.2)
+script = ExtResource("13_patch")
+
+[node name="Nanny" parent="HeadlandGoats" node_paths=PackedStringArray("pasture") instance=ExtResource("9_goat")]
+position = Vector3(17, 28.8, 96)
+appetite = ExtResource("11_kale")
+pasture = NodePath("../Pasture")
+
+[node name="Wether" parent="HeadlandGoats" node_paths=PackedStringArray("pasture") instance=ExtResource("9_goat")]
+position = Vector3(13, 29, 98.5)
+pasture = NodePath("../Pasture")
+
+[node name="Yow" parent="HeadlandGoats" node_paths=PackedStringArray("pasture") instance=ExtResource("9_goat")]
+position = Vector3(15, 28.4, 99.5)
+pasture = NodePath("../Pasture")
+
+[node name="Kid" parent="HeadlandGoats" node_paths=PackedStringArray("pasture", "mother") instance=ExtResource("10_kid")]
+position = Vector3(17.8, 28.8, 96.8)
+pasture = NodePath("../Pasture")
+mother = NodePath("../Nanny")
 
 [editable path="Owl"]
 [editable path="FarOwl"]

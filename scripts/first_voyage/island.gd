@@ -19,6 +19,8 @@ const HEARTH: PackedScene = preload("res://scenes/prototype/first_voyage/inn/inn
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
+const Chore = preload("res://scripts/first_voyage/days/chore.gd")
+const HomeGoats = preload("res://scripts/first_voyage/days/home_goats.gd")
 const Mill = preload("res://scripts/first_voyage/mill.gd")
 const Beach = preload("res://scripts/first_voyage/beach.gd")
 const Rings = preload("res://scripts/first_voyage/golden_rings.gd")
@@ -59,6 +61,7 @@ var shore: Beach = Beach.new()
 ## Finds, what they do to the hut, Clem up there, and Jo.
 var home: HomeShelf = HomeShelf.new()
 var days: VoyageDays = VoyageDays.new()
+var _chores: Array[Chore] = []
 var _suggestion: int = 0
 var _wide_zoom: float = -1.0
 var _cove_view: Marker3D
@@ -154,6 +157,12 @@ func _ready() -> void:
 	hearth = HEARTH.instantiate() as InnHearth
 	inn.add_child(hearth)
 	days.life.keep_hens(hearth)
+	days.life.keep_goats(func() -> bool:
+		return book.boat_leaks.call() and book.leak_seen.call() and "wax" not in book.stores)
+	var goats: HomeGoats = days.life.goats
+	goats.milking.setup(player, notes, goats)
+	goats.patch.join(home.finds)
+	_take_on(goats.milking)
 	home.days.follow(days)
 	var trail: Trail = Trail.new()
 	world.add_child(trail)
@@ -386,12 +395,16 @@ func _process(delta: float) -> void:
 		if not _discovered() and not book.lens_found and not days.pages.written.has(DayPages.OUTING):
 			notes.objective.text = "Find our hut through the wood gate"
 	if not player.controls_enabled and not _aboard() and notes.lens == null \
-			and not supplies.mixing and not days.rest.is_busy and not world.swimmer.is_swimming() \
+			and not supplies.mixing and _busy_with() == null and not days.rest.is_busy \
+			and not world.swimmer.is_swimming() \
 			and _seat_action().is_empty():
 		notes.prompt.text = ""
 		return
 	if supplies.mixing:
 		notes.prompt.text = supplies.stir_prompt()
+		return
+	if _busy_with() != null:
+		notes.prompt.text = _busy_with().busy_prompt()
 		return
 	if days.rest.is_busy:
 		notes.prompt.text = days.rest.choosing_prompt()
@@ -420,6 +433,8 @@ func _action() -> String:
 		return days.rest.prompt()
 	if not inn_talk.prompt().is_empty():
 		return inn_talk.prompt()
+	if _chore_here() != null:
+		return _chore_here().prompt()
 	if not hut.prompt().is_empty():
 		return hut.prompt()
 	if not _home_action().is_empty():
@@ -434,6 +449,29 @@ func _action() -> String:
 	if source.is_empty():
 		source = _boat_action()
 	return source if not source.is_empty() else days.rest.prompt()
+
+
+# A job to offer, and to hold the clock for while it's being done.
+func _take_on(chore: Chore) -> void:
+	_chores.append(chore)
+	days.chores.append(chore)
+	chore.picked_up.connect(home.finds.picked_up.emit)
+	chore.worth_keeping.connect(_save)
+
+
+# What has their hands full, or null.
+func _busy_with() -> Chore:
+	for chore: Chore in _chores:
+		if chore.is_busy:
+			return chore
+	return null
+
+
+func _chore_here() -> Chore:
+	for chore: Chore in _chores:
+		if not chore.prompt().is_empty():
+			return chore
+	return null
 
 
 # The listening seat they are at or in, if any.
@@ -474,6 +512,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if supplies.mixing:
 		supplies.stir(event)
+	elif _busy_with() != null:
+		_busy_with().take(event)
 	elif event.is_action_pressed("interact") and not _from_glass and not _action().is_empty():
 		_use()
 	elif event.is_action_pressed("quick_save"):
@@ -516,6 +556,8 @@ func _use() -> void:
 		days.rest.use()
 	elif not inn_talk.prompt().is_empty():
 		inn_talk.use()
+	elif _chore_here() != null:
+		_chore_here().use()
 	elif not hut.prompt().is_empty():
 		hut.use()
 	elif not _home_action().is_empty():
@@ -568,6 +610,8 @@ func where() -> StringName:
 
 
 func why_not() -> String:
+	if _busy_with() != null:
+		return HomeKeeper.NOT_NOW
 	if not _ready_to_play or (book.campaign and not VoyageSlots.being_played):
 		return HomeKeeper.NOT_NOW
 	return ""

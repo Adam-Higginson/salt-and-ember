@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"sea_kale"
+display_name = "Sea Kale"
+lore = "Thick, salty and squeaky. Goats think the world of it."
+color = Color(0.36, 0.55, 0.46, 1)
+food_kinds = Array[int]([4])
+model_path = "res://assets/placeholder/wild/kale_bunch.glb"
+model_size = Vector3(0.24, 0.3, 0.24)
+throw_weight = 1
+landing = 4

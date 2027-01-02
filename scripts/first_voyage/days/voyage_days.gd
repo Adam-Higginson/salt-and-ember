@@ -14,6 +14,7 @@ const VILLAGE: PackedScene = preload(
 		"res://scenes/prototype/first_voyage/days/village_day.tscn")
 
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
+const Chore = preload("res://scripts/first_voyage/days/chore.gd")
 ## What the voyage's save calls this.
 const SECTION: String = "clock"
 
@@ -29,6 +30,8 @@ var lamps: DayLamps = DayLamps.new()
 var mate: RowingMate = RowingMate.new()
 var rest: DayRest = DayRest.new()
 var story: DayStory = DayStory.new()
+## Jobs that hold the clock while they are being done.
+var chores: Array[Chore] = []
 
 var _notes: Notes
 var _supplies: Supplies
@@ -173,6 +176,8 @@ func _mind_the_pauses() -> void:
 	_hold(_notes, _notes.page.visible)
 	_hold(_supplies, _supplies.mixing)
 	_hold(rest, rest.is_busy)
+	for chore: Chore in chores:
+		_hold(chore, chore.is_busy)
 	if _talk != null:
 		_hold(_talk, _talk.is_active())
 
