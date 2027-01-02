@@ -151,7 +151,7 @@ func busy_prompt() -> String:
 	if _letting_go:
 		return ""
 	if _is_off:
-		return "Give her a moment"
+		return "Gently. Give her a moment."
 	# A stick looks the same both ways, so the words say which.
 	var side: StringName = &"move_left" if _next == 0 else &"move_right"
 	return "%s   Squeeze %s       %s   Leave" % [InputGlyphs.name_of(side),
