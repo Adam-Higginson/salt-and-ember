@@ -9,22 +9,37 @@ extends "res://scripts/first_voyage/days/chore.gd"
 const Belongings = preload("res://scripts/first_voyage/home_shelf/belongings.gd")
 const HomeCat = preload("res://scripts/first_voyage/days/home_cat.gd")
 const CROUCH: StringName = &"Crouch_Offer"
+const GETS_DOWN: StringName = &"Crouch_Down"
+const GETS_UP: StringName = &"Crouch_Rise"
+const STROKING: StringName = &"Crouch_Stroke"
 ## What it would take from a hand, the one that costs you least first.
 const FISH: Array[StringName] = [&"bait_pinch", &"herring", &"mackerel"]
 ## How near you can hold something out to it, and stroke it, in metres.
 const NEAR: float = 2.4
 const BESIDE: float = 1.7
 ## How long you take to get down and up, and how long before a step counts, in seconds.
-const DOWN: float = 0.45
-const UP: float = 0.35
+const DOWN: float = 0.78
+const UP: float = 0.65
+## How long one pose takes to run on into the next, in seconds.
+const RUNS_ON: float = 0.15
 const DEAD_ZONE: float = 0.4
 ## When in its clip it has the fish, and when it has turned it down, in seconds.
 const TAKES_AT: float = 1.85
 ## How long it is stroked before it has had enough for now, in seconds.
 const STROKES: float = 7.0
-## How far the hand goes along its head and back, in metres, and how long a stroke takes.
-const ALONG: float = 0.1
+## Where the hand starts on it, over its brow, and how far it goes from there, to the back of its
+## head, in metres from the crown. Any further is out of reach.
+const BROW: Vector3 = Vector3(0.0, 0.008, 0.045)
+const ALONG: Vector3 = Vector3(0.0, 0.026, -0.095)
+## How long a stroke takes, and how much of that the hand is on the way out. tools/anim/crouch_clips.py
+## moves the shoulder and the chest to the same time.
 const STROKE: float = 1.6
+const GOING: float = 0.62
+## How far the hand lifts off it on the way back, in metres, and turns with its neck, in degrees.
+const LIFTS: float = 0.045
+const TURNS: float = 18.0
+## How far its head stands out of the straight way from brow to nape, in metres.
+const ROUNDS: float = 0.01
 ## How fast the hand goes with the head under it.
 const FOLLOWS: float = 12.0
 ## How far round to the side the view goes while you are down, in degrees, for your own back hides
@@ -57,6 +72,9 @@ var _offered: Item = null
 var _view: Vector3 = Vector3.ZERO
 var _seen_off: float = 0.0
 var _is_stroking: bool = false
+var _is_down: bool = false
+# How much of getting up is left, in seconds.
+var _rising: float = 0.0
 var _was_waiting: bool = false
 var _gone: float = 0.0
 # The stick has been let go since you got down, so a push on it is meant.
@@ -69,6 +87,7 @@ var _turn: int = 0
 @onready var _fish: Marker3D = $Fish
 @onready var _palm: Marker3D = $Palm
 @onready var _palm_rest: Vector3 = _palm.position
+@onready var _palm_turn: Basis = _palm.basis
 
 
 func _ready() -> void:
@@ -118,6 +137,7 @@ func take(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if _home == null or is_busy:
 		return
+	_finish_rising(delta)
 	_see_it_off(delta)
 	_home.cat.is_hopeful = is_open.call() and not _home.is_fed() and away() < NEAR + 2.0 \
 			and _in_the_bag() != null
@@ -127,6 +147,9 @@ func _physics_process(delta: float) -> void:
 	_gone += delta
 	if _hold != null:
 		_hold.amount = smoothstep(0.0, DOWN, _gone)
+	if not _is_down and _gone > DOWN - RUNS_ON:
+		_is_down = true
+		_pose(CROUCH, &"loop")
 	_look_from_the_side(delta)
 	var push: float = Input.get_vector(&"move_left", &"move_right", &"move_up",
 			&"move_down").length()
@@ -135,11 +158,16 @@ func _physics_process(delta: float) -> void:
 		_get_up()
 		return
 	if _is_stroking:
-		# From between its ears, down its neck, and up again.
-		var along: float = 0.5 - 0.5 * cos(TAU * _gone / STROKE)
+		# From its brow back between its ears, and back again clear of it.
+		var at: float = fposmod((_gone - DOWN) / STROKE, 1.0)
+		var along: float = smoothstep(0.0, GOING, at) if at < GOING \
+				else 1.0 - smoothstep(GOING, 1.0, at)
+		var clear: float = sin(PI * maxf(0.0, (at - GOING) / (1.0 - GOING))) * LIFTS \
+				+ sin(PI * along) * ROUNDS
 		var head: Vector3 = to_local(_home.cat.top_of_its_head())
-		_palm.position = _palm.position.lerp(head + Vector3(0.0, -0.5, -1.0) * ALONG * along,
+		_palm.position = _palm.position.lerp(head + BROW + ALONG * along + Vector3.UP * clear,
 				1.0 - exp(-FOLLOWS * delta))
+		_palm.basis = Basis(Vector3.RIGHT, -deg_to_rad(TURNS) * along) * _palm_turn
 		if _gone > STROKES:
 			_get_up()
 
@@ -167,6 +195,8 @@ func _get_down(to_stroke: bool) -> void:
 	_gone = 0.0
 	_is_let_go = false
 	_is_stroking = false
+	_is_down = false
+	_rising = 0.0
 	_was_waiting = _home.is_waiting()
 	_controls = _player.take_controls()
 	_player.velocity = Vector3.ZERO
@@ -178,7 +208,7 @@ func _get_down(to_stroke: bool) -> void:
 	_view = _clear_side(way.normalized())
 	var body: CharacterModel = _body()
 	if body != null:
-		body.direct(CROUCH, &"loop", 0.0, DOWN)
+		body.direct(GETS_DOWN, &"hold", 0.0, RUNS_ON)
 	if not to_stroke:
 		_show_fish()
 	_clasp(_palm if to_stroke else _fish, HEAD if to_stroke else TAIL)
@@ -227,7 +257,9 @@ func _stroke(turn: int) -> void:
 		_home.cat.let_go()
 		return
 	_is_stroking = true
+	_is_down = true
 	_gone = DOWN
+	_pose(STROKING, &"loop")
 	_home.cat.purr()
 	_home.cat.be_held(&"stroked", _player.global_position)
 
@@ -249,9 +281,9 @@ func _get_up(lets_go: bool = true) -> void:
 		_shown.queue_free()
 		_shown = null
 	_palm.position = _palm_rest
-	var body: CharacterModel = _body()
-	if body != null:
-		body.release_pose(UP)
+	_palm.basis = _palm_turn
+	_rising = UP
+	_pose(GETS_UP, &"hold")
 	_put_aside(false)
 	_player.give_back_controls(_controls)
 	is_busy = false
@@ -260,6 +292,26 @@ func _get_up(lets_go: bool = true) -> void:
 	elif lets_go:
 		_home.sit_up_again(_was_waiting)
 	worth_keeping.emit()
+
+
+func _pose(clip: StringName, mode: StringName) -> void:
+	var body: CharacterModel = _body()
+	if body != null:
+		body.direct(clip, mode, 0.0, RUNS_ON)
+
+
+# You can walk off before you are quite up: the walk takes over from there.
+func _finish_rising(delta: float) -> void:
+	if _rising <= 0.0:
+		return
+	_rising -= delta
+	var walks: bool = _player.velocity.slide(Vector3.UP).length() > 0.3
+	if _rising > 0.0 and not walks:
+		return
+	_rising = 0.0
+	var body: CharacterModel = _body()
+	if body != null:
+		body.release_pose(RUNS_ON * 1.5)
 
 
 # It can set off any way, and the view may have been left looking another.

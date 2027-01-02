@@ -315,7 +315,10 @@ whole_clips = Dictionary[StringName, String]({
 &"Drop_Down": "res://assets/third_party/characters/twin_girl/clips/approved/Drop_Down.glb",
 &"Land_Crouch": "res://assets/third_party/characters/twin_girl/clips/approved/Land_Crouch.glb",
 &"Milk_Sit": "res://assets/third_party/characters/twin_girl/clips/approved/Milk_Sit.glb",
-&"Crouch_Offer": "res://assets/third_party/characters/twin_girl/clips/approved/Crouch_Offer.glb"
+&"Crouch_Offer": "res://assets/third_party/characters/twin_girl/clips/approved/Crouch_Offer.glb",
+&"Crouch_Down": "res://assets/third_party/characters/twin_girl/clips/approved/Crouch_Down.glb",
+&"Crouch_Rise": "res://assets/third_party/characters/twin_girl/clips/approved/Crouch_Rise.glb",
+&"Crouch_Stroke": "res://assets/third_party/characters/twin_girl/clips/approved/Crouch_Stroke.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Sword_Heavy_Rec": "Animation",
@@ -385,7 +388,10 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Arrive_Sit_Lap": "Animation",
 &"Sitting_Exit_Lap": "Animation",
 &"Milk_Sit": "Animation",
-&"Crouch_Offer": "Animation"
+&"Crouch_Offer": "Animation",
+&"Crouch_Down": "Animation",
+&"Crouch_Rise": "Animation",
+&"Crouch_Stroke": "Animation"
 })
 whole_from_packs = PackedStringArray("Death01", "Hit_Knockback", "Idle_Shield", "Jump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle")
 knife_hand = &"knife_girl"
